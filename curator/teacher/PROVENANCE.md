@@ -183,11 +183,12 @@ that of the lean frame, and never where time alone does. A count is the same on 
 time is not.
 
 - `test_works.nim`, `test_works_blocks.nim` and `test_works_javascript.nim` hold it for each fault
-  of a work.
+  of a work that the import names. `test_works_inspected.nim` holds it for the others.
 - The suite of the page holds it for each fault, in the words that a person reads there. The faults
   of a browser stand in that suite alone.
 
-**The import of tallier misses four faults, and Inspect reads each one:**
+**The import of tallier misses four faults. Inspect names three, and shows that gcc removes the
+fourth:**
 
 - `Built`, in the terminal program that ships: Nim takes that memory where no import can see it.
   Inspect counts the calls into the allocator of Nim. The build that counts blocks names the fault
@@ -195,12 +196,13 @@ time is not.
 - `Called`, in each work: Inspect counts the calls of each routine, in C and in the script.
 - `Filled` in the texts: C writes those zeros inline, with no call and no loop to count. Inspect
   counts the bytes that each routine writes.
-- `Copied` in the Julia set, in C: gcc removes that copy. Inspect counts no more calls and no more
-  bytes written than in the lean form. The page counts the copy.
+- `Copied` in the Julia set, in C: gcc removes that copy. Inspect counts no more bytes written than
+  in the lean form, and no more blocks. It counts 3% more instructions. The page counts the copy.
 
-Verified by `test_works_inspected.nim`, on the lean form and one with the fault. The cost is that
-neither the panel nor the terminal report shows `Called`, so a person runs Inspect by hand
-(`README.md`).
+Verified by `test_works_inspected.nim`, which works out what each fault takes over all its items. A
+block shows as two calls into the allocator, and a light step as one call. The zeros show as at
+least their own bytes. The cost is that neither the panel nor the terminal report shows `Called`.
+So a person runs Inspect by hand (`README.md`).
 
 **No count names `Blurred`.** It stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
@@ -367,15 +369,15 @@ suite runs in both, and each program says under its report which count it lacks.
 **Inspect counts what the import cannot see, and it is no part of the program.** The import stands
 in the program that a person runs. Inspect builds a small program, runs it once under valgrind, and
 counts the calls, the instructions and the bytes of each routine. For the page, it runs the script
-in Node, and counts calls alone.
+in Node, and counts how often each line ran. The test reads the calls of a script alone.
 
 - **The test compares two forms from one compiler,** so nobody commits a count that a new gcc moves.
-- **Each routine names its module,** so one program holds all works, and the test sums the counts of
-  one work.
+- **One program holds all works,** since each routine names its module. The test reads the one
+  routine of each work that runs the faults, and that holds what it calls.
 - **Cost:** one form takes 6 to 8 s in C, and 0.5 s as a script, on the machine of Figures. So the
   stub inspects five forms in 34 s. One work alone took 34 to 55 s at the sizes of `test_works.nim`,
   so the program draws small works. Verified by hand, 2026-12-28.
-- **Cost:** it needs Linux on x86-64, with valgrind, binutils and `setpriv`.
+- **Cost:** it needs Linux on x86-64, with valgrind, binutils, `setpriv` and Node.
 
 The counts of both builds are verified by `test_works.nim` and `test_works_blocks.nim`. No test runs
 the terminal program itself. Its line under the report, and its refusal of the flag, are verified by

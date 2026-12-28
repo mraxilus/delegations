@@ -63,8 +63,9 @@ binaries/works --work:texts --fault:all           # each stage: time, steps, cop
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 ```
 
-Inspect prints each routine of one frame, with its calls, instructions and bytes. Name the fault in
-`works.form`, and give `Lean` for the frame without one:
+Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The
+program prepares each work and then draws one frame, so compare a fault with `Lean`. Name either one
+in `works.form`:
 
 ```sh
 nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
