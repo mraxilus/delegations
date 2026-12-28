@@ -4137,6 +4137,46 @@ those far past end".
   upper arm comes nearer to a part than its pair allows. The solver then stops the drag short.
 - Cost: no field for a knee or an ankle yet.
 
+## Pulls by hand
+
+**A person pulls one joint, and everything else stays where it stood** (`couple/pull.nim`). A page
+and a window both call it, so both answer a drag alike. The solver alone would ease the whole couple
+toward rest. So each arm, each leg, each trunk and the place of the follow are asked to stay.
+
+| Pulled | What comes along | Its end |
+| --- | --- | --- |
+| Elbow | the lower arm, which gives way where it must | the shoulder |
+| Free hand | the elbow, on the side where it was | the shoulder, the elbow and the wrist |
+| Joined hand | both hands, and both their arms | each joint of both arms |
+| Knee and foot | the rest of that leg | the hip and the knee |
+| Head | nothing | the neck |
+| Chest, facing, place | the own arms; joined hands stay | the waist, and what the arms let |
+
+- **A joint stops at its end, and joined hands stay joined.** Where a pull breaks a limit that no
+  round of easing mends, the couple stay as they stood in the picture before. Verified by the law
+  "pull parts no hands, passes no end and no body, and leads back to where it began".
+- **A pull is measured from the couple as they were grabbed.** So out and back leads home, however
+  long it takes. Half of such pulls end within 0.5 to 2 cm of the start, and 95 in 100 within 5 cm.
+- **The shoulder rides with the elbow**, so both are solved at once, as the field of a joint has
+  them. Rejected: a shoulder that stands still. The elbow then lands up to 4 cm off its place.
+- **A free arm goes where its field is open.** Of 1,362 open places of a wrist, a pull reaches all
+  but 7, within 3 cm. Of 1,456 open places of an elbow, it reaches three in four. The field of an
+  elbow does not look at the forearm, which meets a body on the way. Verified by the law "pull takes
+  free arm to each place that field leaves open".
+- **Joined hands take both arms along loosely.** Rejected: firmly. Then the whole couple moves with
+  the hand. Rejected: not at all. Then an elbow wanders, and out and back leaves it 20 cm off.
+- **A change of a couple adds up** (`pull.Change`). Each point is told in terms of its own dancer.
+  So a share of a change moves another moment of a dance part of the way, however the couple have
+  turned. Verified by the law "change fits couple however they have turned".
+
+One pull takes 0.1 to 0.3 ms on one core of the machine of a delegate. Measured 2026-12-28 on 283
+stations of the map, with 24 steps for each pull of up to 50 cm.
+
+- Cost: an arm can swing round between two pictures. A joint goes over 12 cm so in 1 of 1,000 steps,
+  and in 1 of 300 where a dancer turns.
+- Cost: the feet slide along with a dancer who is moved, since each leg hangs off its hips.
+- Unresolved: no trunk can be bent by hand. No limit of this project says how far a trunk leans.
+
 ## Limits of the couple model
 
 **What it does not hold.**
@@ -5792,7 +5832,8 @@ one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
 slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
-`test_passages.nim` and `test_field.nim` add it too, and link nothing of the engine.
+`test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link nothing of the
+engine.
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
