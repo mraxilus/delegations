@@ -27,11 +27,16 @@ import ./[attractor, forms, julia, pictures, studios]
 
 
 const  #  Fix size of poster, and points of attractor in it.
-  SCALE* = 4  ## Count cells of poster along side of one cell of sheet.
+  SCALE* = 4
+    ## Count cells of poster along side of one cell of sheet.
+    ##   Four makes each poster take many frames, which is what it shows, and file stay below 4 MB.
   SIDE_POSTER* = SCALE * SIDE  ## Count cells along one side of poster.
   CELLS_POSTER* = SIDE_POSTER * SIDE_POSTER
   ROUNDS_SETTLE* = 32  ## Count rounds of map before point leaves its first light, as frame does.
-  ROUNDS_LIT* = 256  ## Count rounds in which each point leaves light.
+  ROUNDS_LIT* = 256
+    ## Count rounds in which each point leaves light.
+    ##   Each point then adds 4 of 255 levels, so faint line is smooth; twice as many take twice
+    ##       as long.
   LEVELS_LIT* = 64 * SCALE * SCALE div ROUNDS_LIT
     ## Give level for each point that landed in cell, so point leaves as much light as in frame.
     ##   Point in each frame holds cell of sheet at level 64: its glow is 256, eight times over,

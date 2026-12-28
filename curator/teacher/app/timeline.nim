@@ -12,7 +12,9 @@ import std/options
 
 import ./picks
 
-const STEPS_MAX* = 64  ## Bound steps that ring keeps, one that page shows among them.
+const STEPS_MAX* = 64
+  ## Bound steps that ring keeps, one that page shows among them.
+  ##   Person seldom goes back so far by hand, and whole ring takes 2 KB.
 
 type Timeline* = object  ## Define steps in ring: live ones, and cursor among them.
   steps: array[STEPS_MAX, Picks]
