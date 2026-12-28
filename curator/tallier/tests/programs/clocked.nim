@@ -20,10 +20,14 @@ const  #  Fix how much garbage calls leave.
     ## Count calls that leave garbage: past tenth one, collection falls into some of them, where
     ##     none ran before (Chromium 159, 2026-12-27).
   NODES_LEFT = 4_000  ## Count nodes that each of them makes, element and text for each two.
+  TURNS_HOT = 3e6  ## Count calls of small routine, enough for engine to optimise its caller.
+  CALLS_HOT = 3
+    ## Count calls of that caller, since engine puts optimised one in place at next one.
 
 var  #  Hold what probes write.
   SEEN: seq[string]  ## List what ran, in order.
   LIST: seq[int]
+  HOT = 0.0  ## Hold what hot routine added up.
   JOINED: Many
 
 proc now(): float {.importjs: "performance.now()".}
@@ -43,8 +47,34 @@ proc isDateWhole(): bool {.importjs:
     "Date.UTC(1970, 0, 2) === 86400000 && new (class extends Date {})().getTime() === Date.now())".}
   ## Tell whether date is still one of page: made, called, read by its class, and extended.
 
-proc waitIdle(work: proc ()) {.importjs: "requestIdleCallback(#)".}
+proc isClockOne(): bool {.importjs:
+    "(new (new Date().constructor)().getTime() === Date.now() && " &
+        "performance.timeOrigin + performance.now() === Date.now() && " &
+        "new Event('press').timeStamp === performance.now())".}
+  ## Tell whether date by its maker, origin of page and stamp of event tell same clock.
+
+proc yearOther(): cstring {.importjs:
+    "new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'UTC' }).format()".}
+  ## Read year by clock of browser itself, which no script moves.
+
+proc waitIdle(work: proc ()): int {.importjs: "requestIdleCallback(#)".}
   ## Ask for work once page has time.
+
+proc waitTimed(work: proc (left: float)) {.importjs:
+    "requestIdleCallback((deadline) => #(deadline.timeRemaining()))".}
+  ## Ask for work that learns how much time page has.
+
+proc forgetIdle(which: int) {.importjs: "cancelIdleCallback(#)".}
+  ## Take such work back.
+
+proc waitText(text: cstring) {.importjs: "setTimeout(#, 0)".}
+  ## Ask for work that text of script holds, as old pages do.
+
+proc waitThis() {.importjs: "setTimeout(function () { globalThis.OWNER = this; }, 0)".}
+  ## Ask for work that notes whose routine it is.
+
+proc isOwnerPage(): bool {.importjs: "(globalThis.OWNER === globalThis && globalThis.TEXT === 7)".}
+  ## Tell whether work belonged to page, and text ran.
 
 proc askPerson(): bool {.importjs: "confirm('Go on?')".}
   ## Open dialog, which holds page until somebody answers.
@@ -90,11 +120,50 @@ proc checkClock() =
   doAssert SEEN.len == expected.len, "Work that is gone must not run; got `" & $SEEN & "`."
   doAssert now() == started + 131 and nowDate() == dated + 131 and nowMade() == nowDate()
   doAssert yearMade() == 2020 and isDateWhole()
-  waitIdle(note("idle"))
+  discard waitIdle(note("idle"))
+  forgetIdle(waitIdle(note("gone")))
+  waitTimed(proc (left: float) = doAssert left > 0, "Idle page must have time.")
+  waitText("globalThis.TEXT = 7")
+  waitThis()
   doAssert SEEN.len == expected.len, "Work that waits for idle page must wait for clock too."
   passTime(1)
   doAssert SEEN.len == expected.len + 1 and SEEN[^1] == "idle " & $(base + 131)
+  doAssert isOwnerPage() and isClockOne()
+  doAssert yearOther() == "2023", "Clock of browser must stand still; got `" & $yearOther() & "`."
   doAssert not askPerson(), "Dialog must be turned down."
+
+
+proc checkEndless() =
+  ## Hold clock to end of its move, though timers ask for next ones with no wait between.
+  ##   Browser lets six run at once, then one each 4 milliseconds.
+  var turns: array[3, int]
+
+  proc turnTimer() =
+    ## Ask for itself again.
+    inc turns[0]
+    discard setTimeout(turnTimer, 0)
+
+  proc turnIdle() =
+    ## Do so once page is idle.
+    inc turns[1]
+    discard waitIdle(turnIdle)
+
+  # Move clock past timers of each kind, which would keep it at one time for good.
+  let each = setInterval((proc () = inc turns[2]), 0)
+  discard setTimeout(turnTimer, 0)
+  discard waitIdle(turnIdle)
+  passTime(16)
+  doAssert turns == [10, 10, 10], "Timers must wait as in browser; got `" & $turns & "`."
+  clearInterval(each)
+
+  # Frame can take back one that same move of clock would draw.
+  var
+    drawn = 0
+    second = 0
+  discard window.requestAnimationFrame(proc (time: float) = window.cancelAnimationFrame(second))
+  second = window.requestAnimationFrame(proc (time: float) = inc drawn)
+  passTime(0)
+  doAssert drawn == 0, "Frame that was taken back must not run."
 
 
 proc fill(list: var seq[int], bound = 3) {.apart.} =
@@ -108,9 +177,18 @@ proc fill(items: openArray[string]) {.apart.} =
   ## Fill list with length of each text, under name that routine above has too.
   for item in items: LIST.add item.len
 
-
 proc shown*(given: int, `type` = 1): int {.apart.} = given + `type`
   ## Add numbers, in routine that module exports; second one has name that Nim keeps for itself.
+
+func addOne(sum: float): float = sum + 1
+  ## Add one, in routine so small that engine would put it into its caller.
+
+
+proc turnHot() {.apart.} =
+  ## Call small routine so often that optimiser of engine would take over.
+  var sum = 0.0  # Float takes no routine of Nim that would count beside small one.
+  while sum < TURNS_HOT: sum = addOne(sum)
+  HOT = sum
 
 
 func join(a, b: Many): Many {.apart.} =
@@ -132,11 +210,20 @@ proc makeNodes(count: int) {.importjs: "((most) => { let held = []; " &
 proc keepLarge() {.importjs: "((globalThis.KEPT ??= []).push(new Array(2e6).fill(1.5)))".}
   ## Keep list of 16 MB for good, so that engine looks for garbage sooner.
 
+proc crowdPage(count: int) {.importjs: "((most) => { " &
+    "for (let k = 0; k < most; k += 2) document.createElement('p').textContent = k; " &
+    "let held = []; for (let k = 0; k < 60; k += 1) { " &
+    "held.push(new Array(1e6).fill(k + 0.5)); if (held.length > 9) held = []; } })(#)".}
+  ## Make so many nodes that nobody keeps, then lists of 480 MB, which engine would collect.
+
 proc dirtyPage() {.importjs: "(document.body.append(document.createElement('p'), 'text'))".}
   ## Change page, so that browser has layout to do.
 
 proc leaveNodes() {.apart.} = makeNodes(NODES_LEFT)
   ## Make nodes, and leave them to collection.
+
+proc leaveCrowd() {.apart.} = crowdPage(NODES_LEFT)
+  ## Make nodes, and garbage that fills room of engine nearly.
 
 proc passNothing() {.apart.} = passTime(0)
   ## Ask clock for nothing, so its own work would be all that counts.
@@ -150,6 +237,7 @@ proc walkDrawn() {.apart.} =
 proc main() =
   ## Hold clock, then call each routine.
   checkClock()
+  checkEndless()
   LIST.fill
   LIST.fill(2)
   fill(["a", "bc"])
@@ -157,6 +245,8 @@ proc main() =
   JOINED = join(Many(numbers: [1.0, 2, 3, 4]), JOINED)
   doAssert JOINED.numbers[3] == 4.0 and first(@["one", "two"]) == "one"
   doAssert countDown(4) == 4 and shown(1) == 2
+  for _ in 0..<CALLS_HOT: turnHot()
+  leaveCrowd()
   dirtyPage()  # Outside any call, so no count holds its layout.
   passNothing()
   walkDrawn()

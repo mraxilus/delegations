@@ -154,8 +154,9 @@ suite "Internal: Guards of Page":
       names.add cost.name
       check cost.counts[CountPage.Copies] == 0 and cost.counts[CountPage.Words] > 0
     check names == @["countDown of clocked", "countUp of clocked", "fill of clocked",
-      "fill of clocked#2", "first of clocked", "join of clocked", "leaveNodes of clocked",
-      "passNothing of clocked", "shown of clocked", "walkDrawn of clocked"]
+      "fill of clocked#2", "first of clocked", "join of clocked", "leaveCrowd of clocked",
+      "leaveNodes of clocked", "passNothing of clocked", "shown of clocked", "turnHot of clocked",
+      "walkDrawn of clocked"]
     check clocked.find("countDown of clocked").counts[CountPage.Calls] == 1
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()
@@ -167,6 +168,8 @@ suite "Internal: Guards of Page":
       nothing = clocked.find("passNothing of clocked").counts
       leaving = clocked.find("leaveNodes of clocked").counts
     check nothing[CountPage.CallsInside] == 1 and nothing[CountPage.Layouts] == 0
+    check clocked.find("turnHot of clocked").counts[CountPage.CallsInside] == 3 * 3_000_001
+    check clocked.find("leaveCrowd of clocked").counts[CountPage.Nodes] == 4_000
     check leaving[CountPage.Calls] == 14
     check leaving[CountPage.Nodes] == 14 * 4_000
 
