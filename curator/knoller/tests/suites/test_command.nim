@@ -1,5 +1,5 @@
 ## Replicate command line of `command.nim` header.
-##   I.e. what `knoller [--check] [--nim:path] path...` reads, writes, prints and exits with.
+##   I.e. what `knoller [--dry-run] [--nim:path] path...` reads, writes, prints and exits with.
 ##   Command line is driven through `outcome` on text alone.
 ##   Command line is driven through `outcomeProven` too, with parser stubbed (`stubs.nim`).
 ##   Compiler of each file (`groupByCompiler`) is driven over real files.
@@ -111,7 +111,7 @@ proc calls(directory, tool: string): int =
 proc outcomeEvery(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory: string,
   prover: Prover,
 ): Outcome =
@@ -121,20 +121,20 @@ proc outcomeEvery(
   var
     proofs = Proofs()
     failure = ""
-  result = outcome(files, locked, is_check, directory, proofs)
+  result = outcome(files, locked, is_dry_run, directory, proofs)
   for ask in 1..ASKS_MAX:
     if result.asked.len == 0: break
     if failure.len > 0:
       for source in result.asked: proofs.answers[source] = @[]
     else: failure = proofs.answered(result.asked, prover)
-    result = outcome(files, locked, is_check, directory, proofs, failure)
+    result = outcome(files, locked, is_dry_run, directory, proofs, failure)
 
 
 func shown(path, directory, source, nimble: string): seq[string] =
   ## Print check of one file path names from directory, beside nimble file nearest it, path read
   ##     as `<path>`.
   let outcome = outcome(
-    [(path, source)], [], is_check = true, directory, nimbles = {path: nimble}.toTable
+    [(path, source)], [], is_dry_run = true, directory, nimbles = {path: nimble}.toTable
   )
   outcome.lines.mapIt(it.replace(path, "<path>"))
 
@@ -146,13 +146,13 @@ func isNaming(line: string, rule: Rule): bool =
 
 
 suite "Internal: Command Line":
-  test "path is required, and option other than `--check` is usage error":
+  test "path is required, and option other than `--dry-run` is usage error":
     check parseOptions(["a.nim"]).get.paths == @["a.nim"]  # path alone fixes
-    check parseOptions(["--check", "a.nim", "src"]).get.is_check  # check, two paths
+    check parseOptions(["--dry-run", "a.nim", "src"]).get.is_dry_run  # two paths
     check parseOptions([]).isNone  # `initOptParser` reads command line of this binary: no path
-    check parseOptions(["--check"]).isNone  # option alone names no path
+    check parseOptions(["--dry-run"]).isNone  # option alone names no path
     check parseOptions(["--width=80", "a.nim"]).isNone  # no style option
-    check parseOptions(["--check=no", "a.nim"]).isNone  # check takes no value
+    check parseOptions(["--dry-run=no", "a.nim"]).isNone  # option takes no value
     check parseOptions(["a.nim"]).get.nim.len == 0  # none named: pin above each file decides
     check parseOptions(["--nim:/p/bin/nim", "a.nim"]).get.nim == "/p/bin/nim"
     check parseOptions(["a.nim"]).get.form.isNone  # terminal picks form
@@ -172,21 +172,22 @@ suite "Internal: Command Line":
       "--form a.nim": @["Option takes `terminal` or `line` after `:`; got `` for `--form`."],
       "--form:json a.nim":
         @["Option takes `terminal` or `line` after `:`; got `json` for `--form`."],
-      "--check:no a.nim": @["Option takes no value; got `no` for `--check`."],
+      "--dry-run:no a.nim": @["Option takes no value; got `no` for `--dry-run`."],
       "--full=yes a.nim": @["Option takes no value; got `yes` for `--full`."],
       "--width=80 a.nim": @["Knoller takes no such option; got `--width`."],
+      "--check a.nim": @["Run that writes nothing takes `--dry-run`; got `--check`."],
       "-c a.nim": @["Knoller takes no such option; got `-c`."],
       "--c a.nim": @["Knoller takes no such option; got `--c`."],  # dashes as typed
       "-- a.nim": @["Knoller takes no such option; got `--`."],
       "--rules a.nim": @["Option takes ids of rules after `:`; got `` for `--rules`."],
       "a.nim --skip": @["Option takes ids of rules after `:`; got `` for `--skip`."],
-      "--check": @["Run names no path of file or directory."],
+      "--dry-run": @["Run names no path of file or directory."],
       "--nim --bogus": @[
         "Option takes path of compiler after `:`; got `` for `--nim`.",
         "Knoller takes no such option; got `--bogus`.",
         "Run names no path of file or directory.",
       ],  # each one, in order given
-      "--check --full --nim:/p/nim --form:line --form:terminal --rules:tab --skip:fence a.nim":
+      "--dry-run --full --nim:/p/nim --form:line --form:terminal --rules:tab --skip:fence a.nim":
         newSeq[string](),
       "--rules:nope a.nim": newSeq[string](),  # id is `idsUnknown`'s
     }:
@@ -425,7 +426,7 @@ suite "Internal: Command Line":
 
 
   test "fix writes changed file alone, and prints each rewrite by rule id, then sentence":
-    let outcome = outcome([("a.nim", DIRTY), ("b.nim", CLEAN)], [], is_check = false)
+    let outcome = outcome([("a.nim", DIRTY), ("b.nim", CLEAN)], [], is_dry_run = false)
     check outcome.written.len == 1 and outcome.written[0][0] == "a.nim"  # clean file unwritten
     check outcome.lines == @[
       "a.nim: strictfuncs fixed",  # whole file: path alone
@@ -436,23 +437,23 @@ suite "Internal: Command Line":
       "5 findings in 1 file: 5 fixed.",
     ]  # sorted by path, line, then rule id; sentence closes run, as in terminal form (#1139)
     check outcome.code == 0  # nothing left
-    let again = outcome([outcome.written[0]], [], is_check = false)
+    let again = outcome([outcome.written[0]], [], is_dry_run = false)
     check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
   test "check writes nothing, reports each change due, and exits 1 where any":
-    let outcome = outcome([("a.nim", DIRTY)], [], is_check = true)
+    let outcome = outcome([("a.nim", DIRTY)], [], is_dry_run = true)
     check outcome.written.len == 0
     check outcome.lines[^1] == "5 findings in 1 file: 5 auto."
     check outcome.lines[0] == "a.nim: strictfuncs to fix"
     check outcome.code == 1
-    check outcome([("b.nim", CLEAN)], [], is_check = true).code == 0  # nothing due
+    check outcome([("b.nim", CLEAN)], [], is_dry_run = true).code == 0  # nothing due
 
 
   test "finding fix leaves prints by rule id with its message, and exits 1":
     let
       crossing = "let A = 1+2\nvar M = f(\n  #!fix off\n  1,  0,\n)\n#!fix on\n"
-      outcome = outcome([("a.nims", crossing)], [], is_check = false)
+      outcome = outcome([("a.nims", crossing)], [], is_dry_run = false)
     check outcome.written.len == 0  # fence it cannot read leaves file as written
     check outcome.lines[0].startsWith("a.nims:2: fence: ")
     check "message=\"fence closes outside bracket" in outcome.lines[0]
@@ -466,7 +467,7 @@ suite "Internal: Command Line":
     #   It printed that column under `let h = …` as given, so marker stood off its rune.
     # Domain: line fix rewrites before span, and line fix extends after it.
     const help = " help=\"rename it to the case of its kind\""
-    check outcome([("a.nims", "let g = 1\nlet h = 2\n")], [], is_check = true).lines.filterIt(
+    check outcome([("a.nims", "let g = 1\nlet h = 2\n")], [], is_dry_run = true).lines.filterIt(
       "name-case" in it
     ) == @[
       "a.nims:1: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
@@ -474,7 +475,7 @@ suite "Internal: Command Line":
       "a.nims:2: name-case: actual=\"h\" expect=\"H\" message=\"global is " &
         "`SCREAMING_SNAKE_CASE`\"" & help,
     ]  # joined under one `let`, so no column
-    check outcome([("a.nims", "const g = 1\n")], [], is_check = true).lines.filterIt(
+    check outcome([("a.nims", "const g = 1\n")], [], is_dry_run = true).lines.filterIt(
       "name-case" in it
     ) == @[
       "a.nims:1:7: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
@@ -483,7 +484,7 @@ suite "Internal: Command Line":
 
 
   test "file fixers do not settle prints by path alone with no rule, before findings, and exits 1":
-    # Domain: unsettled file alone, and beside file that settles, under fix and `--check`. No
+    # Domain: unsettled file alone, and beside file that settles, under fix and `--dry-run`. No
     #     source of suite leaves chain unsettled, so part stands for what `part` gives.
     privateAccess(Part)
     let
@@ -493,27 +494,27 @@ suite "Internal: Command Line":
         Part(path: "b.nim", unsettled: UNSETTLED, left: @[tab]),
         Part(path: "a.nim", fixed: @[initReport("a.nim", 1, Rule.SpacingExpression)]),
       ]
-    for is_check in [false, true]:
+    for is_dry_run in [false, true]:
       let
-        outcome = if is_check: " to fix" else: " fixed"
-        word = if is_check: "auto" else: "fixed"
-      check alone.joined(is_check, []).lines ==
+        outcome = if is_dry_run: " to fix" else: " fixed"
+        word = if is_dry_run: "auto" else: "fixed"
+      check alone.joined(is_dry_run, []).lines ==
           @["b.nim: unsettled: " & UNSETTLED, "0 findings; 1 file unsettled."]
-      check alone.joined(is_check, []).code == 1  # unsettled file alone fails run
-      check beside.joined(is_check, []).lines == @[
+      check alone.joined(is_dry_run, []).code == 1  # unsettled file alone fails run
+      check beside.joined(is_dry_run, []).lines == @[
         "a.nim:1: expression-spacing" & outcome,
         "b.nim: unsettled: " & UNSETTLED,
         "b.nim:2: tab: message=\"line holds tab\"",
         "2 findings in 2 files: 1 " & word & ", 1 manual; 1 file unsettled.",
       ]  # after rewrites, before findings left; sentence counts it, as in terminal form
-      check beside.joined(is_check, []).code == 1
+      check beside.joined(is_dry_run, []).code == 1
 
 
   test "terminal form prints rows of `auto` first, then unsettled file, blocks, table, sentence":
     # Case:
     #   Terminal form printed one line for each rewrite and closed on count alone (#1127).
     #   Line form closed on `3 to fix.`, which left out each finding of `manual` and `note` (#1139).
-    # Domain: fix and `--check`, each group, and run of no finding.
+    # Domain: fix and `--dry-run`, each group, and run of no finding.
     privateAccess(Part)
     let
       tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
@@ -527,10 +528,10 @@ suite "Internal: Command Line":
           initReport("a.nim", 2, Rule.DocMissing),
         ]),
       ]
-    for is_check in [false, true]:
+    for is_dry_run in [false, true]:
       let
-        word = if is_check: "auto" else: "fixed"
-        lines = parts.joined(is_check, [], Form.Terminal).lines
+        word = if is_dry_run: "auto" else: "fixed"
+        lines = parts.joined(is_dry_run, [], Form.Terminal).lines
       check lines[0 .. 2] == @[
         "a.nim  :1, 3  expression-spacing  2 " & word,
         "       :2     missing-doc         1 " & word,
@@ -541,10 +542,10 @@ suite "Internal: Command Line":
       check lines[7] == "" and lines[8].endsWith("auto  manual  note")
       check lines[^1] == "5 findings in 2 files: 3 " & word & ", 1 manual, 1 note; 1 file " &
         "unsettled."  # sentence counts unsettled file
-      let alone = [Part(path: "b.nim", unsettled: UNSETTLED)].joined(is_check, [], Form.Terminal)
+      let alone = [Part(path: "b.nim", unsettled: UNSETTLED)].joined(is_dry_run, [], Form.Terminal)
       check alone.lines == @["b.nim: unsettled: " & UNSETTLED, "", "0 findings; 1 file unsettled."]
       check alone.code == 1  # so `0 findings.` never stands beside exit 1
-      check parts.joined(is_check, []).lines[^1] == lines[^1]  # line form: sentence, no table
+      check parts.joined(is_dry_run, []).lines[^1] == lines[^1]  # line form: sentence, no table
     check joined([], true, [], Form.Terminal).lines == @["0 findings."]  # clean run
     check parts.joined(true, [], Form.Terminal, is_colored = true).lines[0].startsWith(
       "\e[1ma.nim\e[0m  \e[1m:1, 3\e[0m  \e[2mexpression-spacing\e[0m")
@@ -589,7 +590,7 @@ suite "Internal: Command Line":
   test "finding left prints at its line in file as given, as each rewrite does":
     let
       source = "let A = 1  ## Set.\nlet B = not x == y  ## Keep.\n"
-      outcome = outcome([("a.nim", source)], [], is_check = true)
+      outcome = outcome([("a.nim", source)], [], is_dry_run = true)
     check outcome.lines.len == 5
     check outcome.lines[0..2] == @[
       "a.nim: missing-doc to fix", "a.nim: strictfuncs to fix", "a.nim:1: single-bindings to fix",
@@ -636,10 +637,10 @@ suite "Internal: Command Line":
       ("a.nim", module & "const A = 1\nconst B = \"\"\"\ntext\n\"\"\"\n", Rule.BindingsSingle),
     ]:
       let outcome =
-        outcome([(path, source)], [], is_check = true, nimbles = {path: "a.nimble"}.toTable)
+        outcome([(path, source)], [], is_dry_run = true, nimbles = {path: "a.nimble"}.toTable)
       check outcome.code == 1  # violation fails run
       check outcome.lines.anyIt(it.startsWith(path) and (" " & rule.id & ": ") in it)
-    let fenced = outcome([("a.nims", "#!fix off\nlet a = 1 \n#!fix on\n")], [], is_check = true)
+    let fenced = outcome([("a.nims", "#!fix off\nlet a = 1 \n#!fix on\n")], [], is_dry_run = true)
     check fenced.lines.anyIt("inside them trailing-whitespace breaks once at line 2" in it)
     check fenced.code == 1  # fence keeps line from fixer, never from finding
 
@@ -657,7 +658,7 @@ suite "Internal: Command Line":
       (@[("a/a.nim", module), ("b/b.nim", format)],
         @{"a/a.nim": "a/a.nimble", "b/b.nim": "b/b.nimble"}, true),  # other package
     ]:
-      let outcome = outcome(files, [], is_check = true, nimbles = nimbles.toTable)
+      let outcome = outcome(files, [], is_dry_run = true, nimbles = nimbles.toTable)
       check outcome.lines.anyIt(it.startsWith(due)) == is_due
       check outcome.lines.anyIt(it.startsWith("a/a.nim:3:") and "interpolation-braces: " in it) ==
         not is_due
@@ -673,7 +674,7 @@ suite "Internal: Command Line":
     let module = "{.experimental: \"strictFuncs\".}\n\nsleep(1)\n"
     for path in ["tests/suites/test_a.nim", "tools/build.nim", "src/tools/a.nim", "a.nim"]:
       let outcome =
-        outcome([(path, module)], [], is_check = true, nimbles = {path: "a.nimble"}.toTable)
+        outcome([(path, module)], [], is_dry_run = true, nimbles = {path: "a.nimble"}.toTable)
       check not outcome.lines.anyIt(Rule.WaitFixed.id in it)  # fixed wait unread
       check outcome.code == 0
 
@@ -689,24 +690,24 @@ suite "Internal: Command Line":
       let
         given = if path.endsWith(".nim"): "{.experimental: \"strictFuncs\".}\n\n" & source
           else: source
-        outcome = outcome([(path, given)], [], is_check = true)
+        outcome = outcome([(path, given)], [], is_dry_run = true)
       check outcome.lines == @["0 findings."] and outcome.code == 0
 
 
   test "command line sets no mode of articles, so it drops word reading as article anywhere":
     # Mode of articles is caller's policy (`chain.nim`), and command line holds none.
     #   So `a` of lojban, which joins two names as `or`, goes as English article does.
-    let outcome = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = true)
+    let outcome = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_dry_run = true)
     check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 finding in 1 file: 1 auto."]
     check outcome.code == 1  # change due fails check
-    let fixed = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = false)
+    let fixed = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_dry_run = false)
     check fixed.written == @[("a.nims", "# la .alis. la .bob. cu klama\n")]  # fix writes word away
 
 
   test "each fence prints as note naming what breaks inside it, and changes no exit code":
     let
       fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
-      outcome = outcome([("a.nims", fenced)], [], is_check = true)
+      outcome = outcome([("a.nims", fenced)], [], is_dry_run = true)
     check outcome.lines == @[
       "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
         "lines as written, and inside them definition-blank-lines breaks once at line 3 and " &
@@ -714,7 +715,7 @@ suite "Internal: Command Line":
       "1 finding in 1 file: 1 note.",
     ]  # sentence counts note, which asks no fix
     check outcome.code == 0  # break inside fence alone fails nothing
-    let written = outcome([("a.nims", fenced)], [], is_check = false)
+    let written = outcome([("a.nims", fenced)], [], is_dry_run = false)
     check written.written.len == 0 and written.code == 0  # nothing written
 
 
@@ -729,25 +730,25 @@ suite "Internal: Command Line":
     ]
     for rule in broken:
       let
-        skipped = outcome([("a.nim", DIRTY)], [], is_check = false, rules = RULES_EVERY - {rule})
-        alone = outcome([("a.nim", DIRTY)], [], is_check = false, rules = {rule})
-        due = outcome(skipped.written, [], is_check = true).lines.anyIt(it.isNaming(rule))
+        skipped = outcome([("a.nim", DIRTY)], [], is_dry_run = false, rules = RULES_EVERY - {rule})
+        alone = outcome([("a.nim", DIRTY)], [], is_dry_run = false, rules = {rule})
+        due = outcome(skipped.written, [], is_dry_run = true).lines.anyIt(it.isNaming(rule))
       check not skipped.lines.anyIt(it.isNaming(rule))
       for other in broken:
         if other != rule: check skipped.lines.anyIt(it.isNaming(other))  # every other rule fixes
       check due == (rule != Rule.SeparatorsParameter)  # still due, but where wrapping settles it
       check alone.lines[0 ..< ^1].allIt(it.isNaming(rule)) and alone.lines.len > 1
-      let left = outcome(alone.written, [], is_check = true).lines
+      let left = outcome(alone.written, [], is_dry_run = true).lines
       for other in broken:
         check left.anyIt(it.isNaming(other)) == (other != rule)  # each other rule still due
     let fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
     check outcome(
-      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.SpacingExpression}
+      [("a.nims", fenced)], [], is_dry_run = true, rules = RULES_EVERY - {Rule.SpacingExpression}
     ).lines[0].endsWith(
       "inside them definition-blank-lines breaks once at line 3\"",
     )  # fence counts rules run takes alone
     check outcome(
-      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.FenceHeld}
+      [("a.nims", fenced)], [], is_dry_run = true, rules = RULES_EVERY - {Rule.FenceHeld}
     ).lines == @["0 findings."]
 
 
@@ -858,7 +859,7 @@ suite "Internal: Command Line":
       "inner/tests/test_a.nim": slashed(root / "inner" / "inner.nimble"),
     }.toTable  # directory of two nimble files names no package, as nimble refuses it
     let lines = outcome(
-      paths.mapIt((it, readFile(root / it))), [], is_check = true, root, nimbles = nimbles
+      paths.mapIt((it, readFile(root / it))), [], is_dry_run = true, root, nimbles = nimbles
     ).lines
     check "src/foo.nim: profiler-import to fix" in lines  # umbrella of package at root of clone
     check "inner/tests/test_a.nim:3: stub-keys to fix" in lines  # stub of nearest package
@@ -866,7 +867,7 @@ suite "Internal: Command Line":
     let
       alone = ["tests/test_a.nim"]
       outside = outcome(
-        [(alone[0], STUB)], [], is_check = true, bare, nimbles = alone.nimblesNearest(bare)
+        [(alone[0], STUB)], [], is_dry_run = true, bare, nimbles = alone.nimblesNearest(bare)
       )
     check alone.nimblesNearest(bare).len == 0  # no nimble file above
     check not outside.lines.anyIt("stub-keys" in it)  # so no stub rule
@@ -895,13 +896,13 @@ suite "Internal: Command Line":
     let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
     check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
     let
-      run = @[binary, "--check", "--nim:" & NIM, "src", "tools"]
+      run = @[binary, "--dry-run", "--nim:" & NIM, "src", "tools"]
       (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = clone)
     check output.splitLines.filterIt(it.len > 0) == @[
       "src/foo.nim: profiler-import to fix",  # umbrella of `foo.nimble`, whatever folder holds it
       "1 finding in 1 file: 1 auto.",
     ]  # and no fixed wait under `tools`, since no caller names drive code
-    check code == 1  # change due under `--check`
+    check code == 1  # change due under `--dry-run`
 
 
   test "command line built from this source asks compiler for expensive rule under `--full` alone":
@@ -928,7 +929,7 @@ suite "Internal: Command Line":
     proc ran(options: openArray[string]): tuple[lines: seq[string], code: int] =
       ## Run built command line on project `p` with options, and read its lines and exit code.
       let
-        run = @[binary, "--check", "--nim:" & NIM] & @options & @["p"]
+        run = @[binary, "--dry-run", "--nim:" & NIM] & @options & @["p"]
         (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
       (output.splitLines.filterIt(it.len > 0), code)
 
@@ -964,8 +965,8 @@ suite "Internal: Command Line":
     check execCmd("git -C " & root.quoteShell & " add -A q") == 0
     for (arguments, wanted) in {
       "--nim p": "Option takes path of compiler after `:`; got `` for `--nim`.",
-      "--check p/p.txt": "Path names no file or directory; got `p/p.txt`.",
-      "--check p/x.txt": "No path names Nim file; got `p/x.txt`.",
+      "--dry-run p/p.txt": "Path names no file or directory; got `p/p.txt`.",
+      "--dry-run p/x.txt": "No path names Nim file; got `p/x.txt`.",
       "q/q.nimble": "Lock holds each file that paths name, so run reads none; got `q/q.nimble`.",
     }:
       let (output, code) = execCmdEx(
@@ -1025,7 +1026,7 @@ suite "Internal: Command Line":
       proc calls(options: openArray[string]): seq[string] =
         ## Run built command line on project `p` with stub toolchain, and read each call it logs.
         removeFile(log)
-        let run = @[binary, "--check", "--nim:" & root / "stub" / "nim"] & @options & @["p"]
+        let run = @[binary, "--dry-run", "--nim:" & root / "stub" / "nim"] & @options & @["p"]
         discard execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
         if fileExists(log): readFile(log).splitLines.filterIt(it.len > 0) else: @[]
 
@@ -1187,7 +1188,7 @@ suite "Internal: Command Line":
     let outcome = outcome(
       [("p/p.nimble", "version = \"0.1.0\" \n"), ("README.md", "x \n")],
       ["p/p.nimble"],
-      is_check = false,
+      is_dry_run = false,
     )
     check outcome.written.len == 0 and outcome.lines == @["0 findings."] and outcome.code == 0
 
@@ -1205,8 +1206,8 @@ suite "Internal: Command Line":
     answer.symbols[(3, 28)] = Symbol(kind: "skParam")
     let
       answers = {"a.nim": answer}.toTable
-      fixed = outcome([("a.nim", source)], [], is_check = false, answers = answers)
-      due = outcome([("a.nim", source)], [], is_check = true, answers = answers)
+      fixed = outcome([("a.nim", source)], [], is_dry_run = false, answers = answers)
+      due = outcome([("a.nim", source)], [], is_dry_run = true, answers = answers)
     check fixed.written == @[("a.nim", source.replace("x.float", "float(x)"))]
     check fixed.lines == @["a.nim:3: type-conversion fixed", "1 finding in 1 file: 1 fixed."]
     check due.written.len == 0 and due.code == 1
@@ -1214,7 +1215,7 @@ suite "Internal: Command Line":
     let unread = outcome(
       [("a.nim", source)],
       [],
-      is_check = true,
+      is_dry_run = true,
       answers = {"a.nim": Answer(path: "a.nim", reason: "no compiler serves pin 0.0.1")}.toTable,
     )
     check unread.lines == @[
@@ -1232,7 +1233,7 @@ suite "Internal: Command Line":
     let failed = outcome(
       [("a.nim", source)],
       [],
-      is_check = true,
+      is_dry_run = true,
       uses = {"a.nim": Uses(reason: "no nimsuggest serves pin")}.toTable,
       pures = {"a.nim": Pures(reason: "source checks clean in no configuration")}.toTable,
     )
@@ -1264,7 +1265,7 @@ suite "Internal: Command Line":
     check answers.len == 1  # `b.nim` holds no candidate
     check answers["p/src/a.nim"].reason.len == 0
     check answers["p/src/a.nim"].symbols[(3, 8)].kind == "skType"
-    let outcome = outcome(files, [], is_check = true, directory = root, answers = answers)
+    let outcome = outcome(files, [], is_dry_run = true, directory = root, answers = answers)
     check "p/src/a.nim:3: type-conversion to fix" in outcome.lines
 
 
@@ -1291,8 +1292,8 @@ suite "Internal: Command Line":
     let
       files = ["p/a.nim", "p/b.nim", "p/c.nim", "p/d.nim"].mapIt((it, readFile(root / it)))
       uses = files.resolveMarkers(NIM, root, toolchains, listings)
-      checked = outcome(files, [], is_check = true, directory = root, uses = uses)
-      fixed = outcome(files, [], is_check = false, directory = root, uses = uses)
+      checked = outcome(files, [], is_dry_run = true, directory = root, uses = uses)
+      fixed = outcome(files, [], is_dry_run = false, directory = root, uses = uses)
     check "p/a.nim:3: marker-used to fix" in checked.lines
     check "p/c.nim:3: marker-used to fix" in checked.lines
     check checked.lines.filterIt("marker-used" in it).len == 2  # `b.nim` and `d.nim` reach
@@ -1323,7 +1324,7 @@ suite "Internal: Command Line":
     let
       files = ["p/rig.nim", "p/floors.nim"].mapIt((it, readFile(root / it)))
       uses = files.resolveMarkers(NIM, root, toolchains, listings)
-      lines = outcome(files, [], is_check = true, directory = root, uses = uses).lines
+      lines = outcome(files, [], is_dry_run = true, directory = root, uses = uses).lines
     check lines.filterIt("marker-used" in it) == @["p/rig.nim:9: marker-used to fix"]  # `LONE`
 
 
@@ -1345,14 +1346,14 @@ suite "Internal: Command Line":
     let
       files = ["p/a.nim", "p/tests/suites.nim", "p/c.nim"].mapIt((it, readFile(root / it)))
       pures = files.resolvePures(NIM, root, toolchains, listings)
-      checked = outcome(files, [], is_check = true, directory = root, pures = pures)
+      checked = outcome(files, [], is_dry_run = true, directory = root, pures = pures)
     check pures["p/a.nim"].sites == @[(3, 0)]  # `shout` names output, so stays
     check pures["p/tests/suites.nim"].sites == @[(1, 0)]  # `Cell` stands in its includer
     check "p/a.nim:3: func-pure to fix" in checked.lines
     check "p/tests/suites.nim:1: func-pure to fix" in checked.lines
     check pures["p/c.nim"].pointing == @[(5, 0)]  # no `proc` stands there, and `func` points
     check "p/c.nim:5: func-pure to fix" in checked.lines
-    let fixed = outcome(files, [], is_check = false, directory = root, pures = pures)
+    let fixed = outcome(files, [], is_dry_run = false, directory = root, pures = pures)
     check fixed.written.anyIt(it[0] == "p/a.nim" and "func twice*(x: int): int = x * 2" in it[1])
 
 
@@ -1593,11 +1594,11 @@ suite "Internal: Command Line":
                            Edit(first: 63, after: 68, text: "count")]}.toTable,
         lines: @[("a.nim", 3), ("a.nim", 3)],
       )
-      fixed = outcome([("a.nim", source)], [], is_check = false, plans = [planned])
+      fixed = outcome([("a.nim", source)], [], is_dry_run = false, plans = [planned])
       refused = outcome(
         [("a.nim", source)],
         [],
-        is_check = true,
+        is_dry_run = true,
         plans = [Plan(rename: rename, refusal: "declaring file does not compile on its pin")],
       )
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
@@ -1613,7 +1614,7 @@ suite "Internal: Command Line":
     let lone = outcome(
       [("a.nim", source)],
       [],
-      is_check = true,
+      is_dry_run = true,
       plans = [Plan(rename: Rename(path: "a.nim", line: 1, name: "x", renamed: "y",
                                    rule: Rule.CaseName), refusal: "it is fenced")],
     )
@@ -1662,14 +1663,14 @@ suite "Internal: Command Line":
       check plan.refusal == reason
       let
         help = "help=\"rename by hand to another name, since " & reason & "\""
-        folded = outcome([("a.nim", source)], [], is_check = true, plans = [plan])
+        folded = outcome([("a.nim", source)], [], is_dry_run = true, plans = [plan])
       check "a.nim:3:12: name-case: actual=\"Line_count\" message=\"parameter is `snake_case`\" " &
         help in folded.lines  # value refused is expected nowhere
       var lone = plan
       lone.rename.line = 1  # no finding answers it
       check "a.nim:1: name-case: actual=\"Line_count\" message=\"name takes rename to " &
         "`line_count`, which fix refuses\" " & help in
-        outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
+        outcome([("a.nim", source)], [], is_dry_run = true, plans = [lone]).lines
 
 
   test "rename refused for its new name itself asks for another, and its finding expects no name":
@@ -1707,7 +1708,7 @@ suite "Internal: Command Line":
         listings = Listings()
       let
         plans = [("a.nim", source)].planRenames([], NIM, root, toolchains, listings)
-        lines = outcome([("a.nim", source)], [], is_check = true, root, plans = plans).lines
+        lines = outcome([("a.nim", source)], [], is_dry_run = true, root, plans = plans).lines
       check plans.mapIt((it.refusal, it.is_clash)) == @[(reason, true)]
       check finding & " help=\"rename by hand to another name, since " & reason & "\"" in lines
         # value refused is expected nowhere
@@ -1737,13 +1738,13 @@ suite "Internal: Command Line":
         "`snake_case`\" help=\"rename by hand, since "
       beside = "a.nim:3:19: name-case: actual=\"Other\" expect=\"other\" message=\"parameter " &
         "is `snake_case`\" help=\""
-    let alone = outcome([("a.nim", source)], [], is_check = true, plans = [count]).lines
+    let alone = outcome([("a.nim", source)], [], is_dry_run = true, plans = [count]).lines
     check alone == @[
       head & "declaring file does not compile on its pin\"",
       beside & "rename it to the case of its kind\"",
       "2 findings in 1 file: 2 manual.",
     ]  # name no plan reaches keeps help of its check
-    let both = outcome([("a.nim", source)], [], is_check = true, plans = [count, other]).lines
+    let both = outcome([("a.nim", source)], [], is_dry_run = true, plans = [count, other]).lines
     check both == @[
       head & "declaring file does not compile on its pin\"",
       beside & "rename by hand, since `a.nim:3` is fenced\"",
@@ -1771,7 +1772,7 @@ suite "Internal: Command Line":
     check alone.len == 1
     check alone[0].refusal == "it would write `src/b.nim`, which this run leaves alone"
     check both.len == 1 and both[0].refusal.len == 0
-    let outcome = outcome([a, b], [], is_check = false, directory = root, plans = both)
+    let outcome = outcome([a, b], [], is_dry_run = false, directory = root, plans = both)
     check outcome.written.mapIt(it[0]) == @["p/src/a.nim", "p/src/b.nim"]
     check outcome.written.allIt("countUp" in it[1] and "Count_up" notin it[1])
 
@@ -1791,11 +1792,11 @@ suite "Internal: Command Line":
           "  ## Write.\n"),
       ]
       nimbles = files.mapIt((it[0], "p/p.nimble")).toTable
-      wanted = files.outcome([], is_check = false, nimbles = nimbles)
+      wanted = files.outcome([], is_dry_run = false, nimbles = nimbles)
     check wanted.lines.anyIt("when-static fixed" in it)  # constant of `a.nim`
     check wanted.lines.anyIt("landmark-alias fixed" in it)  # alias of `a.nim`
     check not wanted.lines.anyIt("interpolation-braces fixed" in it)  # `formatValue` of `c.nim`
-    check files[0..1].outcome([], is_check = false, nimbles = nimbles).lines.anyIt(
+    check files[0..1].outcome([], is_dry_run = false, nimbles = nimbles).lines.anyIt(
       "interpolation-braces fixed" in it
     )  # which joins string once `c.nim` is absent
     var
@@ -1803,14 +1804,14 @@ suite "Internal: Command Line":
       count = 1
     while ordered.nextPermutation:
       inc count
-      let outcome = ordered.outcome([], is_check = false, nimbles = nimbles)
+      let outcome = ordered.outcome([], is_dry_run = false, nimbles = nimbles)
       check outcome.lines == wanted.lines and outcome.code == wanted.code
       check outcome.written.sorted == wanted.written.sorted
     check count == 6  # every order of three
 
 
   test "parentheses go where parser proves it, after one more run, and second run writes none":
-    let unanswered = outcome([("a.nim", GROUPED)], [], is_check = false)
+    let unanswered = outcome([("a.nim", GROUPED)], [], is_dry_run = false)
     check unanswered.written.len == 0 and unanswered.asked == @[GROUPED]  # waits for parser
     let outcome = outcomeProven([("a.nim", GROUPED)], [], false, "/", proverStub)
     check outcome.written == @[("a.nim", GROUPED.replace("@(x) +", "@x +"))]
@@ -1972,9 +1973,9 @@ suite "Internal: Command Line":
         ("p/p.nimble", "version = \"0.1.0\" \n"),
         ("README.md", "x \n"),
       ]
-      asking = files.filterIt(outcome([it], ["p/p.nimble"], is_check = true).asked.len > 0)
+      asking = files.filterIt(outcome([it], ["p/p.nimble"], is_dry_run = true).asked.len > 0)
     check asking.mapIt(it[0]) == @["a.nim", "d.nims", "e.nim"]  # some files ask, some do not
-    for is_check in [false, true]:
+    for is_dry_run in [false, true]:
       var calls = 0
       let
         counted = proc (sources: seq[string]): Proving =
@@ -1992,8 +1993,8 @@ suite "Internal: Command Line":
       ]
       for (fast, every) in pairs:
         let
-          proven = outcomeProven(files, ["p/p.nimble"], is_check, "/", fast)
-          reference = outcomeEvery(files, ["p/p.nimble"], is_check, "/", every)
+          proven = outcomeProven(files, ["p/p.nimble"], is_dry_run, "/", fast)
+          reference = outcomeEvery(files, ["p/p.nimble"], is_dry_run, "/", every)
         check proven.written == reference.written
         check proven.lines == reference.lines
         check proven.code == reference.code

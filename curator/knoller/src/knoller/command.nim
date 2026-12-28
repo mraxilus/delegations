@@ -1,4 +1,4 @@
-## Run knoller from shell: `knoller [--check] [--nim:path] [--form:terminal|line] [--full]
+## Run knoller from shell: `knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full]
 ##     [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
 ##   Run takes fast rules alone by default (`rulesTaken`, ruling 7253963358 of #1017).
 ##     So release build takes under 1 s on PGA library as given.
@@ -20,7 +20,7 @@
 ##   Git runs as direct process, its stderr read apart from paths (`runGit`).
 ##     So warning never glues to first of them.
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
-##   Fix writes only file that changes; `--check` writes none, and reports each change due.
+##   Fix writes only file that changes; `--dry-run` writes none, and reports each change due.
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
 ##     Finding left is `manual`, as every check of knoller reads fixed text (`checkSource`),
@@ -33,7 +33,7 @@
 ##     Rename refused folds into finding of its rule at its line, reason as its help.
 ##       So problem prints once and counts once.
 ##   Line form, sorted by path, line, then rule id, holds these in order:
-##     - `path:line: <rule-id> fixed`, or `to fix` with `--check`;
+##     - `path:line: <rule-id> fixed`, or `to fix` with `--dry-run`;
 ##     - `path: unsettled: <message>` for file fixers do not settle (`Fix.unsettled`).
 ##       That file stays as written, with no line and no rule, since fault is tool's.
 ##     - each finding of `manual`, then of `note`, through renderer (STYLE.md §3);
@@ -52,7 +52,7 @@
 ##     Finding left in fixed text is traced back through fix (`traced`), as each rewrite is.
 ##     Finding on line fix inserts has no line as given, so it prints at line `0`, path alone.
 ##       Its message echoes text of that line.
-##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--check`; 2 usage
+##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--dry-run`; 2 usage
 ##       error. Note changes no exit code, since fence is escape charter grants (Article X.1).
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`).
@@ -115,14 +115,14 @@ import ./[
 
 const  #  Hold usage text that command prints.
   USAGE = """
-Usage: knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
+Usage: knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
                [--skip:id,...] path...
 
 Fix each Nim file path names; directory stands for Nim files git lists under it.
 Run takes fast rules alone, unless options below name rules.
 
 Options:
-  --check        write nothing; report each change due, and exit 1 where any
+  --dry-run      write nothing; report each change due, and exit 1 where any
   --nim:path     compiler whose parser proves each parentheses removal; default:
                  compiler of pin of nearest nimble file above each file, else `nim`
   --form:terminal|line
@@ -148,7 +148,7 @@ Options:
 
 type  #  Define options of command, and what one run reads, asks and writes.
   Options* = object  ## Define parsed command line.
-    is_check*: bool  ## Tell whether run reports changes due and writes none.
+    is_dry_run*: bool  ## Tell whether run reports changes due and writes none.
     nim*: string
       ## Name compiler whose parser proves each removal of parentheses; empty: none named.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
@@ -158,7 +158,7 @@ type  #  Define options of command, and what one run reads, asks and writes.
   Outcome* = object  ## Define what one run writes and prints, and its exit code.
     written*: seq[(string, string)]  ## List path and new text of each file that changes.
     lines*: seq[string]  ## Hold lines printed, in order.
-    code*: int  ## Exit code: 0 clean; 1 finding left, file unsettled, change due on `--check`.
+    code*: int  ## Exit code: 0 clean; 1 finding left, file unsettled, change due on `--dry-run`.
     asked*: seq[string]  ## Hold source chain asked parser about and no answer holds yet.
 
   Batch* = object  ## Define files whose groups one compiler proves, and its prover.
@@ -258,7 +258,7 @@ type  #  Define options of command, and what one run reads, asks and writes.
     ##   Proofs of its batch and plans of run stay in caller, read in place.
     ##     They stay there as each copy would hold every source asked.
     path, source: string  ## Hold path as named, and text as given.
-    is_check: bool  ## Tell whether run reports changes due and writes none.
+    is_dry_run: bool  ## Tell whether run reports changes due and writes none.
     directory: string  ## Name directory path is named from.
     proofs: ptr Proofs  ## Refer to answers of parser of batch holding file.
     answer: Answer  ## Hold answer of semantic pass for file.
@@ -289,7 +289,8 @@ func refusal(kind: CmdLineKind; key, value: string): string =
     name = (if kind == cmdLongOption: "--" else: "-") & key
     given = "; got `" & value & "` for `" & name & "`."
   case key
-  of "check", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "dry-run", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "check": "Run that writes nothing takes `--dry-run`; got `" & name & "`."
   of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
   of "form":
     if value in [FORM_TERMINAL, FORM_LINE]: ""
@@ -317,7 +318,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
     of cmdLongOption, cmdShortOption:
       if refusal(kind, key, value).len > 0: return none(Options)
       case key
-      of "check": options.is_check = true
+      of "dry-run": options.is_dry_run = true
       of "nim": options.nim = value
       of "form":
         options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
@@ -461,7 +462,7 @@ func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): se
 
 func part(
   path, source: string;
-  is_check: bool;
+  is_dry_run: bool;
   directory: string;
   proofs: Proofs;
   answer: Answer;
@@ -616,7 +617,7 @@ func part(
   result.held = result.held.filterIt(it.rule in rules)
   if fix.source == source: return
   result.fixed = rewritten & fix.fixed.shownAs(path)
-  if not is_check: result.written.add (path, fix.source)
+  if not is_dry_run: result.written.add (path, fix.source)
 
 
 func fixedPart(job: JobPart): Part =
@@ -624,7 +625,7 @@ func fixedPart(job: JobPart): Part =
   part(
     job.path,
     job.source,
-    job.is_check,
+    job.is_dry_run,
     job.directory,
     job.proofs[],
     job.answer,
@@ -642,7 +643,7 @@ func fixedPart(job: JobPart): Part =
 
 func joined(
   parts: openArray[Part],
-  is_check: bool,
+  is_dry_run: bool,
   failures: openArray[string],
   form = Form.Line,
   is_colored = false,
@@ -690,21 +691,21 @@ func joined(
   let autos = fixed.sorted.mapIt(it.toNotice(group = GroupNotice.Auto))
   case form
   of Form.Line:
-    let outcome = if is_check: " to fix" else: " fixed"
+    let outcome = if is_dry_run: " to fix" else: " fixed"
     for report in fixed.sorted: result.lines.add report.located & outcome
     for line in unsettled.sorted: result.lines.add line
     for notice in notices: result.lines.add notice.render(form)
-    result.lines.add (autos & notices).renderSentence(not is_check, unsettled = unsettled.len)
+    result.lines.add (autos & notices).renderSentence(not is_dry_run, unsettled = unsettled.len)
   of Form.Terminal:
     # Rows of `auto` first, then unsettled files, then block of each other finding, then table.
-    result.lines.add autos.renderRows(not is_check, is_colored)
+    result.lines.add autos.renderRows(not is_dry_run, is_colored)
     for line in unsettled.sorted: result.lines.add line
     for notice in notices:
       result.lines.add ""
       result.lines.add notice.render(form, is_colored)
     if result.lines.len > 0: result.lines.add ""
-    result.lines.add (autos & notices).renderTally(not is_check, is_colored, unsettled.len)
-  result.code = if left.len + unsettled.len > 0 or (is_check and fixed.len > 0): 1 else: 0
+    result.lines.add (autos & notices).renderTally(not is_dry_run, is_colored, unsettled.len)
+  result.code = if left.len + unsettled.len > 0 or (is_dry_run and fixed.len > 0): 1 else: 0
   result.asked = result.asked.deduplicate
 
 
@@ -762,7 +763,7 @@ func namesByPackage(
 func outcome*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory = "/",
   proofs = Proofs(),
   failure = "",
@@ -808,7 +809,7 @@ func outcome*(
     parts.add part(
       path,
       source,
-      is_check,
+      is_dry_run,
       directory,
       proofs,
       answers.getOrDefault(path),
@@ -822,13 +823,13 @@ func outcome*(
       names.getOrDefault(nimbles.getOrDefault(path)),
       rules,
     )
-  parts.joined(is_check, [failure], form, is_colored)
+  parts.joined(is_dry_run, [failure], form, is_colored)
 
 
 proc outcomeProven*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory: string,
   batches: openArray[Batch],
   answers = initTable[string, Answer](),
@@ -872,7 +873,7 @@ proc outcomeProven*(
     jobs.add JobPart(
       path: path,
       source: source,
-      is_check: is_check,
+      is_dry_run: is_dry_run,
       directory: directory,
       proofs: proofs[owner].addr,
       answer: answers.getOrDefault(path),
@@ -905,19 +906,19 @@ proc outcomeProven*(
     if not is_asked: break
     let again = toSeq(0..<parts.len).filterIt(parts[it].asked.len > 0)
     for k, part in again.mapIt(jobs[it]).mapParallel(fixedPart): parts[again[k]] = part
-  parts.joined(is_check, failures, form, is_colored)
+  parts.joined(is_dry_run, failures, form, is_colored)
 
 
 proc outcomeProven*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory: string,
   prover: Prover,
 ): Outcome =
   ## Fix files as batch form does, every file proven by one prover, as `--nim` names it.
   let batch = Batch(paths: files.mapIt(it[0]), prover: prover)
-  outcomeProven(files, locked, is_check, directory, [batch])
+  outcomeProven(files, locked, is_dry_run, directory, [batch])
 
 
 proc pinning(directory: string, seen: var Table[string, Pinning]): Pinning =
@@ -1772,7 +1773,7 @@ proc main*[W](watcher: var W): int =
       outcomeProven(
         files,
         paths.locked,
-        options.get.is_check,
+        options.get.is_dry_run,
         directory,
         batches,
         answers,
