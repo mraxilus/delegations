@@ -377,6 +377,28 @@ suite "Internal: Sessions":
       check (opening & after).readSession.fault == Fault.None
 
 
+  test "source reads on clock that its own marks give, and on none where they contradict":
+    # Source with one mark was read on clock of session, however far off it was (2026-12-28).
+    let stream = sensor(12)
+    for (marks, off) in [
+      (newSeq[Mark](), some(0.0)),
+      (@[Mark(device: Tick(0), session: Instant(1_000_000_000))], some(1.0)),
+      (@[Mark(device: Tick(0), session: Instant(0)),
+         Mark(device: Tick(1_000_000_000), session: Instant(9_000_000_000))], none(float))]:
+      var journal: Journal
+      for _ in 0..1: discard journal.declare(Origin(name: "wrist"), stream)
+      check journal.tell(0, Mark(device: Tick(0), session: Instant(77)))
+      check journal.tell(1, stream)
+      for mark in marks: check journal.tell(1, mark)
+      let
+        session = journal.take.bytes.readSession.session
+        read = toStream[Instrument, WIDTH](session, 1)
+      check read.isSome == off.isSome
+      check session.clock(1).isSome == off.isSome
+      if off.isNone: continue
+      check read.get.clock.toSession(Tick(0)) == Instant(0) + off.get.toSpan
+
+
   test "piece with field that later version adds still reads":
     let
       stream = sensor(8)
