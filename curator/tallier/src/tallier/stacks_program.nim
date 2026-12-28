@@ -111,6 +111,9 @@ proc grow(): bool {.bare.} =
 
 proc noteStack*(measure: Measure, bytes: int) {.bare.} =
   ## Count work under stack that asked for it.
+  ##   Error of last call of system stays as it was, though kernel refuses pages, since program can
+  ##       copy between its call and its read of that error.
+  let error = errno
   var site = Site(is_taken: true, measure: measure, count: 1, bytes: bytes)
   site.frames_bound = int(backtrace(addr site.frames[0], cint(FRAMES_MAX)))
   locked:
@@ -127,6 +130,7 @@ proc noteStack*(measure: Measure, bytes: int) {.bare.} =
     else:
       inc LOST[measure].count
       LOST[measure].bytes = LOST[measure].bytes +% bytes
+  errno = error
 
 
 proc openLock() {.noconv.} = atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
