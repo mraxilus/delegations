@@ -234,9 +234,12 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
 async function driveEditorText(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
   const { page } = seat;
-  for (const line of ['dark', 'typeface sans', 'size 32', 'line spacing 7', 'hide glosses',
+  for (const line of ['dark', 'typeface sans', 'size 32', 'line spacing 1.25', 'hide glosses',
     'bars off', 'role', 'show word colours', 'heading My Words']) await seat.line(line);
   await seat.checkEach('Text');
+  report('line gives fraction, and slider stands on it', await seat.value('spacing') === '1.25' &&
+    await page.$eval('#field-spacing', (node) => (node as HTMLInputElement).value) === '1.25',
+  await seat.value('spacing'));
   report('line keeps case of words', await seat.value('heading') === 'My Words',
     await seat.value('heading'));
 
@@ -288,9 +291,11 @@ async function driveEditorVoice(browser: Browser): Promise<void> {
   const { page } = seat;
   await page.click('#voice');
   for (const line of ['Night theme please.', 'sans serif', 'Make the letters bigger',
-    'Line spacing seven.', 'Hide the glosses.', 'hide the bars', 'bar labels role',
+    'Line spacing one point five.', 'Hide the glosses.', 'hide the bars', 'bar labels role',
     'turn on the word colors', 'set the title to mi tavla do']) await seat.say(line);
   await seat.checkEach('Voice');
+  report('voice gives fraction', await seat.value('spacing') === '1.5',
+    await seat.value('spacing'));
   await seat.say('size');
   report('voice opens setting that it names', await page.isVisible('#control-size'),
     await seat.told());
@@ -326,7 +331,7 @@ async function driveEditorFile(browser: Browser): Promise<void> {
   await page.click('#tab-text');
   let text = await seat.file();
   for (const [from, to] of [['(theme auto)', '(theme paper)'], ['serif', 'mono'],
-    ['(size 26)', '(size 18)'], ['(spacing 4)', '(spacing 9)'], ['(glosses on)', '(glosses off)'],
+    ['(size 26)', '(size 18)'], ['(spacing 1)', '(spacing 2.5)'], ['(glosses on)', '(glosses off)'],
     ['(bars on)', '(bars off)'], ['meaning', 'role'], ['(colours off)', '(colours on)'],
     ['three sentences', 'mine']] as const) {
     text = text.replace(from, to);
@@ -571,6 +576,22 @@ async function driveEditorLost(browser: Browser): Promise<void> {
   report('slip in project stops nothing', await look() === 'dark', await seat.told());
 }
 
+/** Hold that letters lean each way, while English under them stays and no letter is cut. */
+async function holdLean(seat: Desk): Promise<void> {
+  const lefts = (selector: string): Promise<number[]> => seat.page.$$eval(selector,
+    (all) => all.map((node) => node.getBoundingClientRect().left));
+  await seat.line('slant 0');
+  const upright = await lefts('.word small');
+  for (const slant of [-20, 20]) {
+    await seat.line(`slant ${slant}`);
+    const moved = (await lefts('.word small')).map((left, i) => Math.abs(left - upright[i]!));
+    const room = Math.min(...await lefts('.word')) - (await lefts('#sample'))[0]!;
+    report(`slant ${slant} moves no English and cuts no letter`,
+      upright.length > 0 && Math.max(...moved) < 0.5 && room >= 0,
+      `${Math.max(...moved)} px moved, ${room} px of room`);
+  }
+}
+
 async function driveEditorProject(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
   const { page } = seat;
@@ -611,7 +632,7 @@ async function driveEditorProject(browser: Browser): Promise<void> {
     report(`“${line}” sets it`, await seat.value('weight') === value, await seat.told());
   }
   for (const [setting, words, line, selector] of [
-    ['slant', 'slant of the letters', 'slant 10', '--slant: 10deg'],
+    ['slant', 'slant of the letters', 'slant -10', '--slant: -10deg'],
     ['width', 'width of the page', 'ganra 50', '--width: 50%'],
     ['edge', 'edge around the page', 'edge on', 'edged']] as const) {
     await describe(setting, words);
@@ -621,6 +642,7 @@ async function driveEditorProject(browser: Browser): Promise<void> {
     const sample = await page.$eval('#sample', (node) =>
       `${node.className} ${node.getAttribute('style') ?? ''}`);
     report(`${setting} joins and shows on text`, sample.includes(selector), sample);
+    if (setting === 'slant') await holdLean(seat);
   }
 
   // Topics go and come back, and each setting still stands.
