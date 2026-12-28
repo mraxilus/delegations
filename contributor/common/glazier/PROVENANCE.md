@@ -181,7 +181,7 @@ old ones. `test_careless_library.nim` holds saves to a C library that drops a re
 It also holds them to a file system without `fsync` and attributes, and to a replacement of Windows
 that fails half way.
 
-Verified by 104 faults planted one at a time on 2026-12-28, each of which fails a test. They ran
+Verified by 119 faults planted one at a time on 2026-12-28, each of which fails a test. They ran
 where no program can replace a device, since a fault can put a file in its place.
 
 Verified by hand on 2026-12-28, on a disk of 64 KiB with 0 to 40 KB free, on Linux and under Wine
