@@ -1,6 +1,7 @@
 ## Run four works in terminal, and report where time of each goes: `works [option …]`.
 ##   Table of `options.nim` holds each option, and `works --help` prints it.
-##     Wrong argument prints as finding (`refusals.nim`), and nothing runs.
+##     Wrong argument stops program before anything runs, and last line of output names each one.
+##     Crier prints finding of each one before that line (`refusals.nim`).
 ##   Exit: 0 done, 2 where program refuses argument.
 ##
 ##   Report has one line for whole round, and one for each stage in it (`stages.nim`).
@@ -25,7 +26,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, strformat, strutils]
+import std/[options, os, sequtils, strformat, strutils]
 
 import pkg/tallier
 
@@ -38,7 +39,6 @@ import ./[
 
 
 const  #  Fix rounds and size of printed picture.
-  LINE_HELP = "`works --help` prints each option.\n"  ## Hold line under refusals.
   ROUNDS_WARM = 5  ## Count rounds before first timed one.
   ACTS = 6  ## Count acts of person in one round.
   TURN_ACT = 0.0005  ## Turn colours by this in each act, in whole turns.
@@ -160,6 +160,13 @@ proc printReport(work: Work, form: Form) =
         align(count.shown(Measure.Allocations), 9), align(count.shown(Measure.BytesHeld), 12)
 
 
+func lineRefused(refused: openArray[Refusal]): string =
+  ## Name each argument that program refuses, and say where right ones stand.
+  ##   Finding says more of each, but project can leave findings out, and this line stays.
+  let names = refused.mapIt("`" & it.actual & "`").join(", ")
+  &"Refused: {names}. `works --help` prints each option."
+
+
 proc main(): int =
   ## Run each work that person asked for, in each form, and print one row for each pair.
   let
@@ -167,7 +174,7 @@ proc main(): int =
     (ask, refused) = arguments.readAsk
   if refused.len > 0:
     refusals.write(stderr, refused, arguments, ask.layout)
-    stderr.write LINE_HELP
+    stderr.writeLine lineRefused(refused)
     return 2
   if ask.has_help:
     stdout.write usage()

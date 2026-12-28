@@ -2,8 +2,8 @@
 ##   One table names each option, so usage, reading and refusal never disagree (Article II.1).
 ##   Reading goes on past wrong argument, so person mends all of them at once.
 ##   Later option of one name wins, so script can add option of its own to command line.
-##   This module prints nothing: `refusals.nim` turns each refusal into finding.
-##     So project that wants no findings leaves that module out, and keeps this one.
+##   This module prints nothing, so project that wants no findings keeps it.
+##     Finding of each refusal comes from crier (`refusals.nim`).
 ##   Each argument is read alone, by `std/parseopt`.
 ##     Reason: after bare `:`, that module takes next argument as value.
 ##       Refusal could then not tell which of both was wrong.
@@ -157,12 +157,9 @@ func take(ask: var Ask, setting: Setting, value: string): bool =
     value.len == 0
 
 
-
-#[ Reading ]#
-
-proc readAsk*(arguments: openArray[string]): tuple[ask: Ask, refused: seq[Refusal]] =
-  ## Read each argument of command line, and refuse each wrong one, in their order.
-  result.ask = Ask(
+func initAsk(): Ask =
+  ## Give what program does where person names no option.
+  Ask(
     works: {Work.low..Work.high},
     forms: {Form.Lean},
     rounds: ROUNDS_DEFAULT,
@@ -171,6 +168,20 @@ proc readAsk*(arguments: openArray[string]): tuple[ask: Ask, refused: seq[Refusa
     layout: none(Layout),
     has_help: false,
   )
+
+
+func isTaken*(setting: Setting, value: string): bool =
+  ## Tell whether option has such value, for finding that proposes one.
+  var ask = initAsk()
+  ask.take(setting, value)
+
+
+
+#[ Reading ]#
+
+proc readAsk*(arguments: openArray[string]): tuple[ask: Ask, refused: seq[Refusal]] =
+  ## Read each argument of command line, and refuse each wrong one, in their order.
+  result.ask = initAsk()
   for at, argument in arguments:
     var parser = initOptParser(@[argument])
     parser.next
