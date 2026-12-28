@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | c08213d4341508f7 |
+| Rules   | 08054a41f1e8957d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -3106,10 +3106,19 @@ at the file, and it echoes the exit code.
   probes). So the order of output varies from run to run. The findings keep the order of the
   projects, then of the files.
 - Rejected: the output of every file once all ended. A run that a time limit stops then shows
-  nothing. Cost: such a run still shows no output of the files that ran.
+  nothing.
+- Cost: a run that is stopped shows no output of the files that ran. The log of a `test` job on the
+  runner shows none of a file until it ends.
 - Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
   a second run can meet it in the same `nimcache/`.
-- The runs of one project share `testresults/pattern.json` alone, and nobody reads it.
+- **Each file writes its temporary files to a folder of its own**, which koch makes and names in
+  `TMPDIR` (`testFiles`). Two files of `pga_visualiser` run one suite, and that suite writes fixed
+  names there. In one folder, 3 of 42 pairs of the two programs broke each other, started 0 to 4 s
+  apart. With a folder each, none of 42 did, by hand on 2026-12-28.
+- The folder goes once its file passed, or holds nothing. Else koch prints where it stays.
+- Rejected: files in turn for each project whose files share a name there. One green run shows no
+  such name, since the fault depends on the moment. So a list of them is never known to be whole.
+- The runs of one project also share `testresults/pattern.json`, and nobody reads it.
 - The files of the project with the most bytes of tests start first, so a long one seldom runs alone
   at the end. Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament
   never runs.
@@ -3118,24 +3127,28 @@ at the file, and it echoes the exit code.
   is absent. Four at once on a fresh checkout cloned it into one folder, and two of them failed,
   2026-12-28. Cost: the files of other projects wait for that file too.
 - Where the project lacks the file that its row names, its files run in turn. So a rename there
-  breaks nothing, and costs time until the row follows.
-- Cost: two files that write to one path break each other, and nothing checks for it. Each project
-  with two files or more ran with four at once on 2026-12-28, and only `dance_ontology` broke.
+  breaks nothing, and costs time until the row follows. A test names each row that is out of date.
+  Cost: a project that moves leaves its row behind, and duty 13 of `CURATOR.md` alone holds that.
+- Cost: two files that write to one path of their project break each other, and nothing checks for
+  it. The tests of each project with two files or more were read on 2026-12-28, and only the engine
+  of `dance_ontology` is such a path.
 
 Each row is one run of the tests of one project, warm, on a container of four cores, 2026-12-28.
 
 | Project | Files | In turn | Four at once | Its longest file |
 | --- | ---: | ---: | ---: | ---: |
-| `dance_ontology` | 9 | 428 s | 249 s | 249 s |
+| `dance_ontology` | 9 | 428 s | 300 s | 268 s |
 | `curator/tallier` | 9 | 268 s | 115 s | 115 s |
 | `pga_benchmark` | 4 | 170 s | 59 s | 59 s |
 | `curator/teacher` | 8 | 55 s | 30 s | 28 s |
 
-- `dance_ontology` ran three at once in that row, and the other three projects ran four.
+- The 300 s of `dance_ontology` hold the build of its engine, which took 23 s before all other files
+  start. The run in turn found that engine built.
 - Four files of `pga_benchmark` took 2.6 GB at once, the most of any project. The runner of GitHub
   holds 16 GB.
 - `ricysoho`, `pga_visualiser`, `rickuhi`, `rictadni` and `tsicrepu` gain little, since one file of
   each takes most of its time. `curator/wayfarer` and `glazier` take seconds either way.
+
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
