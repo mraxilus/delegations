@@ -2,21 +2,21 @@
 ##   Internal of glazier: `pictures.nim` and `films.nim` write through it, and no user imports it.
 ##     So umbrella leaves it out, and its names can change with any version.
 ##   Authority is Portable Network Graphics Specification, Third Edition (W3C, 24 June 2025).
-##   |--------------------------|---------------------------|----------------------------|----------|
-##   | Name here                | Name there                | Value                      | Section  |
-##   |--------------------------|---------------------------|----------------------------|----------|
-##   | `SIGNATURE`              | PNG signature             | eight bytes                | 5.2      |
-##   | `Chunk.Header`           | `IHDR`, image header      | size of picture, and form  | 11.2.1   |
-##   | `Chunk.Data`             | `IDAT`, image data        | `BYTES_PACKED` or less     | 11.2.3   |
-##   | `Chunk.End`              | `IEND`, image trailer     | nothing                    | 11.2.4   |
-##   | `Chunk.ControlAnimation` | `acTL`, animation control | how many frames and plays  | 11.3.6.1 |
-##   | `Chunk.ControlFrame`     | `fcTL`, frame control     | place of frame, and time   | 11.3.6.2 |
-##   | `Chunk.DataFrame`        | `fdAT`, frame data        | `BYTES_PACKED` or less     | 11.3.6.3 |
-##   | `Writer.sequence`        | sequence number           | count from 0               | 4.9.2    |
-##   | `DEPTH`                  | bit depth                 | 8 bits for each light      | 11.2.1   |
-##   | `KIND_COLOUR`            | color type                | 2, i.e. red, green, blue   | 11.2.1   |
-##   | `FILTER`                 | filter type               | 0, i.e. bytes as they are  | 9.2      |
-##   |--------------------------|---------------------------|----------------------------|----------|
+##   |--------------------------|---------------------------|---------------------------|----------|
+##   | Name here                | Name there                | Value                     | Section  |
+##   |--------------------------|---------------------------|---------------------------|----------|
+##   | `SIGNATURE`              | PNG signature             | eight bytes               | 5.2      |
+##   | `Chunk.Header`           | `IHDR`, image header      | size of picture, and form | 11.2.1   |
+##   | `Chunk.Data`             | `IDAT`, image data        | `BYTES_PACKED` or less    | 11.2.3   |
+##   | `Chunk.End`              | `IEND`, image trailer     | nothing                   | 11.2.4   |
+##   | `Chunk.ControlAnimation` | `acTL`, animation control | how many frames and plays | 11.3.6.1 |
+##   | `Chunk.ControlFrame`     | `fcTL`, frame control     | place of frame, and time  | 11.3.6.2 |
+##   | `Chunk.DataFrame`        | `fdAT`, frame data        | `BYTES_PACKED` or less    | 11.3.6.3 |
+##   | `Writer.sequence`        | sequence number           | count from 0              | 4.9.2    |
+##   | `DEPTH`                  | bit depth                 | 8 bits for each light     | 11.2.1   |
+##   | `KIND_COLOUR`            | color type                | 2, i.e. red, green, blue  | 11.2.1   |
+##   | `FILTER`                 | filter type               | 0, i.e. bytes as they are | 9.2      |
+##   |--------------------------|---------------------------|---------------------------|----------|
 ##
 ##   Rows go through zlib in stream, so writer holds no copy of picture.
 ##     Rejected: whole picture filtered and packed in memory of caller.

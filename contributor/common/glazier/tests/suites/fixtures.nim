@@ -35,6 +35,10 @@ const  #  Fix form of file, and bounds that writers state.
 
 
 
+randomize(0)  # Each suite does so again, so its samples stay as they are where suites move.
+
+
+
 #[ Reader ]#
 
 func number*(bytes: openArray[uint8], at: int): uint32 =

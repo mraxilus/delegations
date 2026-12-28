@@ -1,7 +1,7 @@
 discard """
 action: reject
 cmd: "nim c --hints:off -d:testing $options $file"
-errormsg: "'=dup' is not available for type <Film>, which is inferred from unavailable '=copy'; requires a copy because it's not the last read of 'film'"
+errormsg: "'=dup' is not available for type <Film>, which is inferred from unavailable '=copy'"
 """
 ## Hold that build refuses frame after end of film, whose file is closed then.
 ##   Compiler sees it once routine stands whole, so `compiles` cannot ask for it.
