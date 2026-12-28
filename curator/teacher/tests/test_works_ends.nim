@@ -5,8 +5,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 ## Run terminal programs at both ends of each setting that project takes at build (Article IX.13).
 ##   Every other suite runs at sizes near lowest ones, where copy of whole sheet fits any stack.
 ##     So this one alone fails where range allows size that program cannot hold.
-##   Side starts at 64 here, since terminal prints sheet in 64 columns; `test_works_inspected.nim`
-##       holds 32, which is lowest.
+##   Side starts at 64 here, since terminal prints sheet in 64 columns.
+##   Lowest side is 32, and `test_works_inspected.nim` draws each picture at it.
 ##   Page takes both ends by hand, since browser would run minutes for them.
 
 {.experimental: "strictFuncs".}
