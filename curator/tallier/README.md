@@ -407,9 +407,9 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   that does not come as the page opens. A page that leaves for another one is an error too.
 - **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
   So does a page that still asks for files after that time. `seconds` of `Host` changes it.
-- **Write the probes with no `await`.** Guard refuses a marked routine that is `async`, or that runs
-  after the program ended. But a program that waits for a timer just ends there, since nothing moves
-  the clock any more.
+- **Give a program that waits to `followProgram`**, as below. Guard refuses `awaitPage` in any other
+  program, a marked routine that is `async`, and one that runs after the program ended. A program
+  that waits for a timer waits in vain, since `passTime` alone moves the clock.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
 - **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
@@ -425,6 +425,34 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   window or of other `arguments` of `Host`.
 - **A dialog is turned down**, as a person does with `Escape`, and an animation of styles stands
   still.
+
+**A probe can wait for an answer of the page**, as that of a `Worker`. The page goes on while the
+program waits, and its clock stands still. So mark the routine that draws the answer, and not the
+wait:
+
+```nim
+import std/[asyncjs, dom]
+import tallier/probes
+
+proc answers(): int {.importjs: "globalThis.ANSWERS@".}  # page raises it with each answer
+
+proc drawAnswer() {.apart.} = passTime(16)      # page draws answer in its next frame
+
+proc main() {.async.} =
+  for number in 1..11:
+    document.querySelector("button").click()
+    await awaitPage(proc (): bool = answers() == number)
+    drawAnswer()
+
+followProgram main()
+```
+
+- **Wait for a sign that the answer itself sets**, as a count. What the page draws later comes only
+  in `passTime`, so a wait for that never ends.
+- **`awaitPage` asks again and again**, so its question only reads. The program may also await a
+  promise of the page.
+- **Start a `ResizeObserver` in a routine with no mark**, where the program waits for it. The
+  browser can lose its answer while Guard stops the page, and Guard then refuses the program.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 
