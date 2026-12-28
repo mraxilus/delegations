@@ -12,6 +12,8 @@ when compileOption("profiler"):
 
 import std/[options, strutils]
 
+import ./words
+
 
 type  #  Define nodes of text, and what goes wrong with them.
   Span* = object  ## Define place of one node in text.
@@ -22,11 +24,11 @@ type  #  Define nodes of text, and what goes wrong with them.
 
   Problem* = object  ## Define one thing in text that nobody could take.
     line*: int
-    text*: string
+    words*: Words  ## Say it in each language that page shows.
 
   Result*[T] = object  ## Define value that text gives, or reason why it gives none.
     value*: Option[T]
-    problem*: string  ## Hold reason; empty where value stands.
+    problem*: Words  ## Hold reason; empty where value stands.
 
 
 const  #  Name first line of file, and bytes that literal escapes.
@@ -69,9 +71,9 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   var
     at = 0
     waiting: seq[int]  # Lists that still wait for their end.
-  template report(at: int, message: string) =
+  template report(at: int, message: Message) =
     ## Name problem at its line.
-    problems.add Problem(line: text.line(at), text: message)
+    problems.add Problem(line: text.line(at), words: message.words)
   template add(span: Span) =
     ## Add node, and name it in list that holds it.
     result.add span
@@ -84,7 +86,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
     of '#':
       let stop = text.find('#', at + 1)
       if stop < 0:
-        report(at, "This comment has no closing `#`.")
+        report(at, Message.CommentOpen)
         break
       at = stop + 1
     of '(':
@@ -92,14 +94,14 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
       waiting.add result.high
       inc at
     of ')':
-      if waiting.len == 0: report(at, "This `)` closes nothing.")
+      if waiting.len == 0: report(at, Message.ListClosed)
       else: result[waiting.pop].stop = at + 1
       inc at
     of '"':
       let read = text.readLiteral(at)
       if read.is_closed:
         add Span(first: at, stop: read.stop, word: read.word, is_literal: true)
-      else: report(at, "This text has no closing `\"`.")
+      else: report(at, Message.LiteralOpen)
       at = read.stop
     else:
       var stop = at
@@ -109,7 +111,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
 
   # Close each list that text left open, and say so.
   for i in waiting:
-    report(result[i].first, "This `(` has no `)`.")
+    report(result[i].first, Message.ListOpen)
     result[i].stop = text.len
 
 

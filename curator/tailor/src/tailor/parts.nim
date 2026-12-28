@@ -11,7 +11,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[places, texts]
+import ./[places, texts, words]
 
 
 type  #  Define parts, and what act needs.
@@ -42,7 +42,7 @@ type  #  Define parts, and what act needs.
   Outcome*[S] = object  ## Define state after act, or why act did nothing.
     state*: S
     thing*: Option[string]  ## Name thing that act touched.
-    problem*: Option[string]  ## Hold reason of refusal.
+    problem*: Option[Words]  ## Hold reason of refusal.
 
 
 
@@ -72,7 +72,7 @@ func initText*(text: string): Part = Part(kind: Kind.Text, text: text)
 
 #[ Text ]#
 
-func toText*(direction: Direction): string = ($direction).toLowerAscii
+func toText*(direction: Direction): string = LUT_NAME_BY_DIRECTION[direction][Language.English]
   ## Write direction as line and file hold it.
 
 
@@ -109,14 +109,13 @@ func toPart*(slot: Slot, word: Span): Result[Part] =
   of Kind.Place, Kind.Stroke:
     let point = text.toPoint
     if point.isSome: result.value = some(initPlace(point.get))
-    else: result.problem = "A place takes pairs of digits from 1 to 9; got `" & text & "`."
+    else: result.problem = Message.PlaceNumber.words
   of Kind.Direction:
     for direction in Direction:
       if direction.toText == text: result.value = some(initDirection(direction))
-    if result.value.isNone:
-      result.problem = "A direction is left, right, up or down; got `" & text & "`."
+    if result.value.isNone: result.problem = Message.DirectionUnfit.words
   of Kind.Amount:
     let digits = text.strip(trailing = false, chars = {'+', '-'})
     if digits.len in 1..6 and text.len - digits.len <= 1 and digits.allCharsInSet(Digits):
       result.value = some(initAmount(text.parseInt, is_step = text[0] in {'+', '-'}))
-    else: result.problem = "An amount is a whole number; got `" & text & "`."
+    else: result.problem = Message.AmountUnfit.words

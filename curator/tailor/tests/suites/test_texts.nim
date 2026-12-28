@@ -4,7 +4,7 @@
 
 import std/[options, random, sequtils, strutils, unittest]
 
-import ../../src/tailor/[parts, places, texts]
+import ../../src/tailor/[parts, places, texts, words]
 
 
 const SAMPLES = 400  #  Count random literals.
@@ -67,4 +67,4 @@ suite "Internal: Parts":
     for (kind, word) in [(Kind.Place, "40"), (Kind.Place, "x"), (Kind.Direction, "north"),
         (Kind.Amount, "+"), (Kind.Amount, "1.5"), (Kind.Amount, "--2"), (Kind.Amount, "")]:
       let read = Slot(kind: kind).toPart(Span(word: word))
-      check read.value.isNone and "`" & word & "`" in read.problem
+      check read.value.isNone and read.problem[Language.English].len > 0

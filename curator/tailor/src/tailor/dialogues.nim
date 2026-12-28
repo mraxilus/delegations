@@ -33,6 +33,7 @@
 ##   | `current(state, act, given)` | part that act would leave as it is, where steps start    |
 ##   |------------------------------|----------------------------------------------------------|
 ##
+##   Reader of lines asks for three more (`lines.nim`).
 ##   Cost: compiler names missing routine only where dialogue first calls it.
 ##   Cost: act that starts over loses parts that person gave, save thing in hand.
 
@@ -43,7 +44,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[parts, places]
+import ./[parts, places, words]
 
 
 type  #  Define media, signals and dialogue.
@@ -90,7 +91,8 @@ type  #  Define media, signals and dialogue.
     typed*: string  ## Hold words so far.
     traced*: seq[Point]  ## Hold places of stroke so far.
     digits*: string  ## Hold digits so far, where they give place.
-    told*: string  ## Hold what dialogue says of last signal, where it did nothing.
+    told*: Option[Words]  ## Hold what dialogue says of last signal.
+    between*: seq[A]  ## Hold acts that last line fits alike.
     last*: Option[Ran[A]]
     undone*, redone*: seq[S]
 
@@ -106,6 +108,12 @@ const  #  Hold board of letters, and bounds.
 func initDialogue*[S, A](state: S): Dialogue[S, A] =
   ## Build dialogue with hand in middle and nothing asked.
   Dialogue[S, A](state: state, hand: Point(x: UNITS div 2, y: UNITS div 2))
+
+
+
+func answer*[S, A](dialogue: var Dialogue[S, A], message: Message) =
+  ## Answer person by message.
+  dialogue.told = some(message.words)
 
 
 
@@ -191,6 +199,7 @@ func restarted[S, A](dialogue: var Dialogue[S, A]) =
 
 func dropped[S, A](dialogue: var Dialogue[S, A]) =
   ## Forget act and its parts.
+  dialogue.between = @[]
   dialogue.act = none(A)
   dialogue.given = @[]
   dialogue.is_choosing = false
@@ -218,7 +227,7 @@ func isGone[S, A](dialogue: var Dialogue[S, A], medium: Medium): bool =
     outcome = dialogue.state.ran(act, given.mapIt(it.part))
     by_act = dialogue.by_act
   dialogue.dropped
-  dialogue.told = outcome.problem.get("")
+  dialogue.told = outcome.problem
   if outcome.problem.isSome: return false
 
   # Keep state for undo, and leave hand on what act touched.
@@ -244,7 +253,7 @@ func go*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
 
 func give*[S, A](dialogue: var Dialogue[S, A], part: Part, medium: Medium, is_go = true) =
   ## Add part; go follows where signal that gave it was deliberate.
-  dialogue.told = ""
+  dialogue.told = none(Words)
 
   # Newest thing in hand counts, until act is there and can want two.
   if dialogue.act.isNone: dialogue.given.keepItIf(it.part.kind != part.kind)
@@ -261,7 +270,7 @@ func begin*[S, A](dialogue: var Dialogue[S, A], act: A, medium: Medium) =
     if dialogue.act.isSome: @[]
     else: dialogue.given.filterIt(it.part.kind == Kind.Thing)
   dialogue.dropped
-  dialogue.told = ""
+  dialogue.told = none(Words)
   dialogue.act = some(act)
   dialogue.by_act = medium
   dialogue.by_hand = none(Medium)
@@ -285,7 +294,7 @@ func leave*[S, A](dialogue: var Dialogue[S, A]) =
   ## Drop act in making, or thing in hand.
   dialogue.dropped
   dialogue.near = none(string)
-  dialogue.told = ""
+  dialogue.told = none(Words)
 
 
 func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
@@ -293,7 +302,7 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
   mixin find
   let is_empty = if is_redo: dialogue.redone.len == 0 else: dialogue.undone.len == 0
   if is_empty:
-    dialogue.told = if is_redo: "Nothing to do again." else: "Nothing to undo."
+    dialogue.answer(if is_redo: Message.NothingToRedo else: Message.NothingToUndo)
     return
 
   # Swap state with last one of that side.
@@ -304,7 +313,7 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.hand)
   dialogue.last = none(Ran[A])
-  dialogue.told = if is_redo: "Done again." else: "Undone."
+  dialogue.answer(if is_redo: Message.Redone else: Message.Undone)
 
 
 func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
@@ -374,8 +383,8 @@ func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, medium: Medium)
   if not is_end:
     dialogue.traced.add point
     dialogue.digits = ""
-    dialogue.told = ""
-  elif dialogue.traced.len < 2: dialogue.told = "Now choose where the line goes."
+    dialogue.told = none(Words)
+  elif dialogue.traced.len < 2: dialogue.answer(Message.LineGoesOn)
   else:
     dialogue.give(initStroke(dialogue.traced), by, is_go = false)
     dialogue.go(medium)
@@ -385,7 +394,7 @@ func finish*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
   ## End stroke or words that person made so far.
   if dialogue.isWanting({Kind.Stroke}):
     if dialogue.traced.len > 1: dialogue.give(initStroke(dialogue.traced), medium)
-    else: dialogue.told = "A line needs two places."
+    else: dialogue.answer(Message.LineNeedsPlaces)
   elif dialogue.isWanting({Kind.Text}): dialogue.give(initText(dialogue.typed), medium)
 
 
@@ -455,7 +464,7 @@ func stepThing[S, A](dialogue: var Dialogue[S, A], direction: Direction, medium:
   ## Go to next thing in order of reading, also to one that lies under another.
   let names = dialogue.offered
   if names.len == 0:
-    dialogue.told = "Nothing stands here."
+    dialogue.answer(Message.NothingHere)
     return
   let
     at = if dialogue.near.isSome: names.find(dialogue.near.get) else: -1
@@ -470,7 +479,7 @@ func step*[S, A](
 ) =
   ## Go one step: to next thing, act, amount, letter or cell, by what act wants now.
   ##   Direction that act wants needs no step, since it is part itself.
-  dialogue.told = ""
+  dialogue.told = none(Words)
   if dialogue.isWanting({Kind.Direction}): dialogue.give(initDirection(direction), medium)
   elif dialogue.isWanting({Kind.Amount}): dialogue.stepAmount(direction, medium)
   elif dialogue.isWalking: dialogue.stepChoice(direction)
@@ -482,7 +491,7 @@ func step*[S, A](
 func isTaken*[S, A](dialogue: var Dialogue[S, A], digit: char, medium: Medium): bool =
   ## Take digit as amount, or as half of pair that gives place; false where it means nothing.
   if digit notin {'1'..'9'} or dialogue.isWanting({Kind.Text, Kind.Direction}): return false
-  dialogue.told = ""
+  dialogue.told = none(Words)
 
   # Read digit as amount, where each amount has one.
   if dialogue.isWanting({Kind.Amount}):
@@ -491,7 +500,7 @@ func isTaken*[S, A](dialogue: var Dialogue[S, A], digit: char, medium: Medium): 
       amount = ord(digit) - ord('0')
     if slot.high > 9: return false
     if amount in slot.low..slot.high: dialogue.give(initAmount(amount), medium)
-    else: dialogue.told = "This goes from " & $slot.low & " to " & $slot.high & "."
+    else: dialogue.told = some(amountUnfit(slot.low, slot.high))
     return true
 
   # Read digits as place, and start anew past exact one.
@@ -504,7 +513,7 @@ func isTaken*[S, A](dialogue: var Dialogue[S, A], digit: char, medium: Medium): 
 
 func take*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
   ## Take what hand or step stands on, as kind that act wants now.
-  dialogue.told = ""
+  dialogue.told = none(Words)
   let by = dialogue.by_hand.get(medium)
 
   # Take name or letter, or open names of acts for thing under hand.
@@ -524,7 +533,7 @@ func take*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
   case dialogue.wanted.get.kind
   of Kind.Thing:
     if dialogue.near.isNone or dialogue.near.get notin dialogue.offered:
-      dialogue.told = "Nothing to take stands there."
+      dialogue.answer(Message.NothingToTake)
       return
     dialogue.give(initThing(dialogue.near.get), by, is_go = false)
     dialogue.go(medium)
@@ -532,6 +541,6 @@ func take*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
     dialogue.give(initPlace(dialogue.hand), by, is_go = false)
     dialogue.go(medium)
   of Kind.Stroke: dialogue.trace(dialogue.hand, by, medium)
-  of Kind.Direction: dialogue.told = "Give a direction: left, right, up or down."
+  of Kind.Direction: dialogue.answer(Message.GiveDirection)
   of Kind.Amount: dialogue.give(initAmount(dialogue.amount), medium)
   of Kind.Text: discard

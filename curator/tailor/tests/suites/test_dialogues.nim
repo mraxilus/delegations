@@ -163,7 +163,7 @@ proc checkAlone(medium: Medium, way: Way, act: Act, signals_most: Signals) =
       expected = DESK.ran(act, parts)
     checkpoint toText($act, parts)
     check dialogue.state == expected.state and dialogue.act.isNone
-    check dialogue.told == expected.problem.get("")
+    check dialogue.told == expected.problem
     check signals <= signals_most
     if expected.problem.isNone:
       let ran = dialogue.last.get
@@ -255,7 +255,7 @@ suite "Internal: Dialogue":
       dialogue.turnBack
       check dialogue.state == states[i]
     dialogue.turnBack
-    check dialogue.state == DESK and dialogue.told == "Nothing to undo."
+    check dialogue.state == DESK and dialogue.told == some(Message.NothingToUndo.words)
     for i in 1..states.high:
       dialogue.turnBack(is_redo = true)
       check dialogue.state == states[i]
@@ -266,7 +266,7 @@ suite "Internal: Dialogue":
     dialogue.begin(Act.Size, Medium.Keys)
     dialogue.give(initThing("cup"), Medium.Keys)
     dialogue.give(initAmount(9), Medium.Keys)
-    check dialogue.state == DESK and dialogue.undone.len == 0 and dialogue.told.len > 0
+    check dialogue.state == DESK and dialogue.undone.len == 0 and dialogue.told.isSome
 
 
   test "leaving drops act, its parts and thing in hand":

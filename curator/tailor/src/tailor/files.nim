@@ -12,7 +12,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[parts, texts]
+import ./[parts, texts, words]
 
 
 type  #  Define act as text gives it.
@@ -27,23 +27,23 @@ type  #  Define act as text gives it.
 func readAct*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
   ## Read list as act with its parts, or say what is wrong with it.
   mixin needs
-  template refuse(message: string) =
+  template refuse(message: Words) =
     ## Give reason in place of act.
     result.problem = message
     return
-  let words = spans.words(node)
-  if words.len == 0: refuse "This node is empty."
-  if words.anyIt(it.is_list): refuse "An act takes no list."
+  let given = spans.words(node)
+  if given.len == 0: refuse Message.NodeEmpty.words
+  if given.anyIt(it.is_list): refuse Message.NodeNested.words
 
   # Find act by its name.
   var told = Told[A](node: node, line: text.line(spans[node].first))
-  let acts = A.toSeq.filterIt($it == words[0].word)
-  if acts.len == 0: refuse "No act is called `" & words[0].word & "`."
+  let acts = A.toSeq.filterIt($it == given[0].word)
+  if acts.len == 0: refuse given[0].word.actUnknown
   told.act = acts[0]
   let needs = told.act.needs
 
   # Take name of thing that act makes, which stands before its parts.
-  var rest = words[1..^1]
+  var rest = given[1..^1]
   let is_named = needs.is_making and rest.len > 0 and not rest[0].is_literal and
       rest[0].word.len > 0 and rest[0].word[0] in Letters
   if is_named:
@@ -64,8 +64,7 @@ func readAct*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
     let read = slot.toPart(rest[i])
     if read.value.isNone: refuse read.problem
     told.parts.add read.value.get
-  if rest.len != needs.slots.len:
-    refuse "`" & words[0].word & "` takes " & $needs.slots.len & " parts; got " & $rest.len & "."
+  if rest.len != needs.slots.len: refuse partsUnfit(needs.slots.len, rest.len)
   Result[Told[A]](value: some(told))
 
 
@@ -75,7 +74,7 @@ func readActs*[A](text, root: string): tuple[acts: seq[Told[A]], problems: seq[P
     spans = text.readSpans(result.problems)
     roots = spans.findLists(root)
   if roots.len == 0:
-    result.problems.add Problem(line: 1, text: "No `(" & root & " ...)` stands here.")
+    result.problems.add Problem(line: 1, words: root.rootMissing)
     return
 
   # Read each list there, and pass edition of file by.
@@ -85,7 +84,7 @@ func readActs*[A](text, root: string): tuple[acts: seq[Told[A]], problems: seq[P
     if read.value.isSome: result.acts.add read.value.get
     else:
       let line = text.line(spans[node].first)
-      result.problems.add Problem(line: line, text: read.problem)
+      result.problems.add Problem(line: line, words: read.problem)
 
 
 func toFile*(root: string, lines: openArray[string]): string =
