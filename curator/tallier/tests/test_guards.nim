@@ -19,6 +19,7 @@ import ../src/tallier/[guards, inspections]
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   BUILD_BEFORE = Baseline(
@@ -121,6 +122,22 @@ suite "Internal: Guards":
     check verdict.findings.len == 2 and verdict.dearer.len == 0
 
 
+  test "count that nobody took is told apart from count of nothing":
+    var after = BUILD_BEFORE
+    after.costs[1].uncounted = {Count.CallsLibrary}
+    let verdict = compare(BUILD_BEFORE, after)
+    check verdict == Verdict(recounted: @["∧ of algebra#2"])
+    check verdict.findings ==
+      @["`∧ of algebra#2` takes other counts than its baseline, so write that again."]
+    # Count that both took is told still, and one that either lacks is not.
+    after.costs[1].counts[Count.Calls] += 1
+    after.costs[1].counts[Count.CallsLibrary] += 1
+    for (old, new) in [(BUILD_BEFORE, after), (after, BUILD_BEFORE)]:
+      let (dearer, cheaper) = (compare(old, new).dearer, compare(old, new).cheaper)
+      check (dearer & cheaper).mapIt(it.count) == @[Count.Calls]
+    check compare(after, after) == Verdict()
+
+
   test "baseline of other build is told as such, and nothing is compared":
     for part in ["nim", "compiler", "flags", "tracer"]:
       var after = BUILD_BEFORE
@@ -140,6 +157,7 @@ suite "Internal: Guards":
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
     baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     for count in Count: baseline.costs[0].counts[count] = 1_234_567_890
+    baseline.costs[1].uncounted = {Count.BytesRead, Count.CallsLibrary}
     let text = baseline.toModule("folder/some.nim")
     for line in text.splitLines: check line.runeLen <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text
@@ -259,22 +277,30 @@ suite "Internal: Guards":
 
 
   test "each flag of guard keeps neighbour of one program from moving its probe":
-    # Fault of each program shows with gcc 13.3.0 on 2026-12-25, so other gcc can ask for other one.
+    # Fault of each program shows with gcc 13.3.0 on 2026-12-28, so other gcc can ask for other one.
     const
       flag_keep = " --passC:-fkeep-inline-functions"
       flag_whole = " --passC:-fno-partial-inlining"
-    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole
-    for (path, name, flag_needed, flag_other) in [
-      (PATH_PROGRAM, "mixTwo of guarded", flag_keep, flag_whole),
-      (PATH_SPLIT, "runProbe of split", flag_whole, flag_keep),
+      flag_inline = " --passC:--param=large-unit-insns=1000000000"
+      flag_copies = " --passC:-fno-ipa-cp-clone"
+    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies
+    for (path, flag_gone, names_moved) in [
+      (PATH_PROGRAM, "", newSeq[string]()),
+      (PATH_PROGRAM, flag_keep, @["mixTwo of guarded"]),
+      (PATH_SPLIT, "", @[]),
+      (PATH_SPLIT, flag_whole, @["runProbe of split"]),
+      (PATH_LIMITED, "", @[]),
+      (PATH_LIMITED, flag_inline, @["runInline of limited"]),
+      (PATH_LIMITED, flag_copies, @["runFixed of limited"]),
     ]:
-      for (flags, is_still) in [(FLAGS_DEFAULT & flag_needed, true),
-          (FLAGS_DEFAULT & flag_other, false)]:
-        checkpoint name & " with " & flags
-        let
-          alone = takeBaseline(path, flags).find(name)
-          beside = takeBaseline(path, flags & " -d:is_crowded").find(name)
-        check (alone == beside) == is_still
+      checkpoint path.lastPathPart & " without `" & flag_gone & "`"
+      let
+        flags = FLAGS_GUARD.replace(flag_gone)
+        beside = takeBaseline(path, flags & " -d:is_crowded")
+      var names: seq[string]
+      for cost in takeBaseline(path, flags).costs:
+        if beside.find(cost.name) != cost: names.add cost.name
+      check names == names_moved
 
 
   test "program that guard would hold less of than its reader thinks gives no baseline":

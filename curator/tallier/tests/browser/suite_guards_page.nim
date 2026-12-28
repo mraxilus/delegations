@@ -19,6 +19,8 @@ const  #  Locate programs, and list what each fault raises.
   PATH_PAGE = FOLDER_PROGRAMS / "acted.nim"
   PATH_PROBES = FOLDER_PROGRAMS / "probed_page.nim"
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
+  PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
+  PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts}
@@ -218,7 +220,7 @@ suite "Internal: Guards of Page":
       (" -d:is_bare", "must mark routine"),
       (" -d:is_async", "Marked routine must be done as it returns, so it is not `async`."),
       (" -d:is_waiting", "Marked routine must be done as it returns, so it is not `async`."),
-      (" -d:is_late", "Marked routine must run before its program ends; got `drawFrame of"),
+      (" -d:is_late", "Marked routine must run before its program ends, so give program that"),
     ]:
       checkpoint flags
       check words in told(PATH_PROBES, host, flags)
@@ -243,6 +245,142 @@ suite "Internal: Guards of Page":
       discard guardPage(PATH_PROBES, host, BEFORE)
       check false
     except ValueError as error: check words in error.msg
+
+
+  test "program waits for page between its calls, and each later call counts":
+    # Worker answers with one row more each time, so each draw makes more nodes.
+    const answering = """<p id="size"></p><script>
+      const worker = new Worker(URL.createObjectURL(new Blob([
+        "let asked = 0; onmessage = () => { asked += 1; postMessage(asked); }"])));
+      let settle = () => {};
+      worker.onmessage = ({ data }) => {
+        requestAnimationFrame(() => {
+          for (let row = 0; row < data; row += 1) {
+            document.body.append(document.createElement("p"));
+          }
+        });
+        globalThis.ANSWERS = data;
+        settle();
+      };
+      addEventListener("click", () => worker.postMessage(0));
+      Object.assign(globalThis, {
+        answered: () => new Promise((resolve) => { settle = resolve; }),
+        askSize: () => {
+          new ResizeObserver(() => { globalThis.IS_SIZED = true; })
+            .observe(document.querySelector("#size"));
+        },
+        IS_SIZED: false,
+      });
+    </script>"""
+    var host = hostWith("answering", answering)
+    let
+      awaited = takeBaselinePage(PATH_AWAITED, host)
+      drawn = awaited.find("drawAnswer of awaited").counts
+    check awaited.find("pressButton of awaited").counts[CountPage.Calls] == 3
+    check (drawn[CountPage.Calls], drawn[CountPage.Nodes]) == (3, 1 + 2 + 3)
+    check awaited.find("drawLate of awaited").counts[CountPage.Calls] == 1
+    check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
+    check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
+    check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
+
+    # Page that leaves in wait, or raises, says so.
+    var failing = hostWith("leaving_late", answering & """<script>
+      worker.addEventListener("message", () => location.reload());
+    </script>""")
+    check "left for" in told(PATH_AWAITED, failing)
+    failing = hostWith("raising_late", answering & """<script>
+      worker.onmessage = () => { throw new Error("Answer broke."); };
+    </script>""")
+    failing.seconds = 3
+    check "Page raised `Error: Answer broke." in told(PATH_AWAITED, failing)
+
+    # Garbage takes nodes along, so nobody counts those where engine collected some.
+    let
+      collecting = hostWith("collecting_press", answering & """<script>
+        addEventListener("click", () => gc());
+      </script>""")
+      collected = takeBaselinePage(PATH_AWAITED, collecting)
+    check collected.find("pressButton of awaited").uncounted == {CountPage.Nodes}
+    check collected.find("drawAnswer of awaited").uncounted == {}
+
+    # Wait that never ends is refused, also in page that asks for file after file meanwhile.
+    host.seconds = 3
+    check "or page that is never ready" in told(PATH_AWAITED, host, " -d:is_never")
+    host = hostWith("asking", answering & """<script>
+      const ask = () => fetch("data:,a").then(ask);
+      addEventListener("click", ask, { once: true });
+    </script>""")
+    host.seconds = 3
+    check "must come to rest within `3` s" in told(PATH_AWAITED, host, " -d:is_never")
+
+
+  test "count between two moments holds what page does with its answer, and nothing of program":
+    proc hostAnswering(name, drawing: string): Host =
+      ## Give host of page that asks its worker, and draws by so much script as answer comes.
+      hostWith(name, """<ul id="answers"></ul><script>
+        const worker = new Worker(URL.createObjectURL(
+          new Blob(["onmessage = () => postMessage(0)"])));
+        const answers = document.querySelector("#answers");
+        // Page of Nim copies value by routine of this name; script here has no address of its own.
+        const copy = (0, eval)("(function nimCopy(row) { return row; })");
+        let asked = 0;
+        addEventListener("click", async ({ target }) => {
+          asked += 1;
+          target.setAttribute("aria-busy", "true");
+          await new Promise((resolve) => { worker.onmessage = resolve; worker.postMessage(0); });
+          for (let row = 0; row < asked; row += 1) """ & drawing & """
+          target.setAttribute("aria-busy", "false");
+        });
+      </script>""")
+    const drawing = "answers.append(copy(document.createElement('li')));"
+    let
+      before = takeBaselinePage(PATH_ANSWERED, hostAnswering("drawing", drawing))
+      counts = before.find("drawAnswer of answered").counts
+      more = before.find("drawMore of answered").counts
+    # Button copies one value more at each press, by script that each page here ends in.
+    check (counts[CountPage.Calls], counts[CountPage.Copies]) == (4, 1 + 2 + 3 + 4 + 4)
+    check counts[CountPage.CallsInside] > counts[CountPage.Copies]
+    check more[CountPage.Words] > 0 and more[CountPage.Nodes] == 1 and more[CountPage.Layouts] == 1
+    check counts[CountPage.WordsFirst] < counts[CountPage.WordsMiddle]
+    check counts[CountPage.WordsMiddle] < counts[CountPage.WordsMost]
+    check counts[CountPage.Nodes] > 0
+    check before.costs.mapIt((it.name, it.uncounted)) == @[
+      ("drawAnswer of answered", DRAWING), ("drawMore of answered", {}),
+      ("drawOwn of answered", DRAWING), ("leaveBlock of answered", DRAWING)]
+
+    # Program counts no word there, but node that it makes; block that is left early counts too.
+    let own = before.find("drawOwn of answered").counts
+    check (own[CountPage.Words], own[CountPage.Nodes]) == (0, 1)
+    check before.find("leaveBlock of answered").counts[CountPage.Calls] == 3
+
+    # Work that page adds in turn of its answer is told by its name.
+    let dearer = guardPage(PATH_ANSWERED, hostAnswering("drawing_twice", "{ " & drawing & " " &
+      drawing & " }"), before).dearer
+    check dearer.allIt(it.name == "drawAnswer of answered")
+    for count in [CountPage.Words, CountPage.Nodes]: check dearer.anyIt(it.count == count)
+
+    # Count that would hold less than its reader thinks is refused.
+    let host = hostAnswering("drawing", drawing)
+    for (flags, words) in [
+      (" -d:is_nested", "got `pressMarked of answered` in `drawAnswer of answered`"),
+      (" -d:is_twice", "got `askPage of answered` in `askPage of answered`"),
+      (" -d:is_open", "got `askPage of answered` open"),
+      (" -d:is_alone", "Each wait must end before its program"),
+      (" -d:is_late", "got `drawAnswer of answered` after it"),
+    ]:
+      check words in told(PATH_ANSWERED, host, flags)
+    let collected = takeBaselinePage(
+      PATH_ANSWERED, hostAnswering("collecting", "{ " & drawing & " gc(); }"))
+      .find("drawAnswer of answered")
+    check collected.uncounted == DRAWING + {CountPage.Nodes}
+    check collected.counts[CountPage.Nodes] == 0 and collected.counts[CountPage.Copies] > 0
+
+    # Refusal tells error of page too, since that one came first.
+    let failing = hostWith("raising_press", """<script>
+      addEventListener("click", () => { throw new Error("Press broke."); });
+    </script>""")
+    let both = told(PATH_ANSWERED, failing, " -d:is_twice")
+    check "must hold no other one" in both and "Page raised `Error: Press broke." in both
 
 
   test "clock of tallier counts nowhere, also in page inside page":

@@ -220,7 +220,7 @@ func settle(trace: var Trace, address: uint) =
 
 #[ Lines ]#
 
-func readLine(line: string): tuple[address: uint, bytes: int] =
+func readLine(line: openArray[char]): tuple[address: uint, bytes: int] =
   ## Read address and bytes, which stand after mark; `fromHex` of library takes copy of text.
   var at = 3
   while at < line.len and line[at] != ',':
@@ -276,7 +276,7 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
   if owner >= 0: trace.shares[owner].own += work
 
 
-func read*(trace: var Trace, line: string) =
+func read*(trace: var Trace, line: openArray[char]) =
   ## Read one line of trace; line of valgrind itself says nothing here.
   if line.len < 5 or line[2] != ' ' or line[0] notin {'I', ' '}: return
   let (address, bytes) = line.readLine

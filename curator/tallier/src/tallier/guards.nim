@@ -21,9 +21,15 @@
 ##     Cost: calls must take equal input, else dearest one tells of its input.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
-##     Two flags of guard keep gcc from that, in 21 programs that were generated for it.
+##     Four flags of guard keep gcc from that.
 ##       One has it treat routine with one caller as any other, and one has it split no routine.
-##     Rejected: three flags of pga_benchmark, which changed no count of these 21 beside those two.
+##       One lets file grow as far as routines put inline take it.
+##         Without it, `answerMessage` of overseer read 189,953 instructions, and 211,575 once
+##             file of runtime held other types, as gcc then put `realloc` inline (#2017).
+##       One has it copy no routine for fixed operands, since it weighs those of all callers.
+##     Cost: program that ships keeps limit and copies, so it can hold calls that guard has not.
+##     Cost: gcc puts small routines inline in order that hangs on all callers, so neighbour can
+##         still move probe that shares some with it: 2 of 240, over 30 generated programs.
 ##     Cost: two routines that share hook of compiler, as `=sink` of list, can still move by some
 ##         instructions, and clang takes none of these flags.
 
@@ -35,8 +41,10 @@ import ./[inspections, routines, traces]
 
 
 const
-  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining"
+  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining" &
+      " --passC:--param=large-unit-insns=1000000000 --passC:-fno-ipa-cp-clone"
     ## Name flags of build where importer gives none.
+    ##   Number lifts what gcc lets one file grow, and no file here comes near it.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
   WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
@@ -57,6 +65,7 @@ type
     name*: string
       ## Name routine and its module, as `join of shapes`; second one of same name ends with `#2`.
     counts*: array[C, int]
+    uncounted*: set[C]  ## Name counts that nobody took here; each reads 0, and says nothing.
 
   BaselineOf*[C: enum] = object  ## Define counts of one program, with build that gave them.
     nim*, compiler*, flags*, tracer*: string
@@ -73,6 +82,8 @@ type
     dearer*, cheaper*: seq[ChangeOf[C]]
     absent*: seq[string]  ## List routines of baseline that ran no more.
     unknown*: seq[string]  ## List routines that baseline does not hold.
+    recounted*: seq[string]
+      ## List routines whose `uncounted` differs, so only counts that both took were compared.
 
   Cost* = CostOf[Count]  ## Define what one compiled routine costs.
   Baseline* = BaselineOf[Count]  ## Define counts of one compiled program.
@@ -178,7 +189,8 @@ func compare*[C: enum](
     for old in before.costs:
       if old.name != new.name: continue
       is_known = true
-      for count in C:
+      if old.uncounted != new.uncounted: result.recounted.add new.name
+      for count in {C.low..C.high} - old.uncounted - new.uncounted:
         let
           change = ChangeOf[C](
             name: new.name, count: count, before: old.counts[count], after: new.counts[count])
@@ -206,6 +218,8 @@ func findings*[C: enum](verdict: VerdictOf[C]): seq[string] =
       $change.before & "`.")
   for name in verdict.absent: result.add "`" & name & "` ran no more; baseline holds it."
   for name in verdict.unknown: result.add "`" & name & "` is new; baseline holds no count of it."
+  for name in verdict.recounted:
+    result.add "`" & name & "` takes other counts than its baseline, so write that again."
 
 
 proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): Verdict =
@@ -266,7 +280,8 @@ const COSTS* = Baseline""" & ending & """(  ## Hold build, then each routine.
         result.add "      " & line.strip & "\n"
         line = ""
       line.add part & " "
-    result.add "      " & line.strip & "\n    ]),\n"
+    result.add "      " & line.strip & "\n    ]" &
+      (if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted) & "),\n"
   result.add "  ],\n)\n"
 
 

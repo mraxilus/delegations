@@ -29,22 +29,67 @@ const  #  Spell mark in C, and say whether script has any.
     ## Say that guard of page builds this script, and gives page routines that stop it.
 
 when defined(js) and IS_PAGE_GUARDED:
+  import std/asyncjs
+
   proc stopBefore() {.importjs: "tallierOpen()".}
     ## Stop page before work of marked routine (`browsers.nim`).
 
   proc stopAfter() {.importjs: "tallierClose()".}
     ## Stop page after it.
 
+  proc stopBeforePage() {.importjs: "tallierOpenPage()".}
+    ## Stop page before work that page does while program waits.
+
+  template probePage*(name, body: untyped) =
+    ## Count all that script of page does until body ends, as probe of that name.
+    ##   Body can wait for page, so what page does with answer counts too.
+    ##     Without wait, promise of page runs after body, so it counts in no body or in next one.
+    ##   Script of program counts no call and no word here, since wait asks page again and again.
+    ##     Node that it makes counts, as each other one.
+    ##     So question of wait reads document alone: function of page that it calls would count.
+    ##   Styles and layouts count nowhere either, and cost names them under `uncounted`.
+    block:  # Body can call routine of that name, so it never sees this one.
+      proc name() = stopBeforePage()
+        ## Open count under that name.
+      name()
+    try: body
+    finally: stopAfter()
+
   proc passTime*(ms: float) {.importjs: "tallierPass(#)".}
     ## Move clock of page by so many milliseconds, and run what page asked for until then.
     ##   Timers run in order of their time, each once it is due, then each callback that waits for
     ##       animation frame runs once. So 16 milliseconds make one frame.
     ##   Clock of guarded page stands still else, so no work runs that no probe asked for.
+
+  proc awaitPage*(is_ready: proc (): bool): Future[void] {.importjs: "tallierAwait(#)".}
+    ## Wait until page says that it is ready, as once its worker answered.
+    ##   Page goes on meanwhile, though its clock stands still, and `passTime` alone moves that.
+    ##   Page is asked again and again, so `is_ready` only reads.
+    ##   Wait ends after next picture of browser, so observers of page ran too.
+
+  proc followProgram*(program: Future[void]) {.importjs: "tallierFollow(#)".}
+    ## Tell guard to follow program that waits until it ends, so calls after its waits count too.
+    ##   Such program may wait for any promise of page too.
 else:
   proc passTime*(ms: float) {.error:
     "Clock of page moves by hand only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse clock that no page here holds still.
+
+  template probePage*(name, body: untyped) {.error:
+    "Page is counted only in script that guard of page builds (`guards_page.nim`)."
+  .} = discard
+    ## Refuse count that nobody reads.
+
+  proc awaitPage*(is_ready: proc (): bool) {.error:
+    "Probe waits for page only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse wait that nobody would follow.
+
+  proc followProgram*[T](program: T) {.error:
+    "Guard follows program only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse program that nobody would follow.
 
 
 proc splitStopped(routine: NimNode): NimNode {.compileTime, used.} =  # By `apart` of page.
