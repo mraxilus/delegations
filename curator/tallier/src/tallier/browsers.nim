@@ -48,6 +48,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
   MS_CLOSING = 10_000
     ## Bound wait for answer of browser that ends; eight ends took 0.1 to 0.4 s (2026-12-28).
+  TRIES_REMOVING = 10
+    ## Bound tries to remove folder of browser, 100 ms apart.
+    ##   Killed process can still write there: 1 of 60 kills needed second try (2026-12-28).
   MS_START = 1_700_000_000_000
     ## Fix time that each clock of page tells first, since 1970; any past time serves, as this one.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
@@ -135,19 +138,24 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   SCRIPT_BROWSER = """
 folder=$1
 shift
+cd "$folder" || exit 1
 trap 'kill -s KILL -- "-$!"
-  for _ in 1 2 3 4 5 6 7 8 9 10; do rm -rf "$folder" && break; sleep 0.1; done
+  tries=0
+  until rm -rf "$folder" || [ $((tries += 1)) -ge """ & $TRIES_REMOVING & """ ]; do sleep 0.1; done
   exit 1' TERM INT HUP
-env --default-signal TZ=UTC LANGUAGE=en_US LC_ALL=en_US.UTF-8 TMPDIR="$folder" setsid "$@" \
-  3<"$folder/commands" 4>"$folder/answers" >"$folder/output" 2>&1 </dev/null &
+env --default-signal TZ=UTC LANGUAGE=en_US LC_ALL=en_US.UTF-8 TMPDIR=. setsid "$@" \
+  3<commands 4>answers >output 2>&1 </dev/null &
 wait $!
+kill -s KILL -- "-$!" 2>/dev/null
 """
     ## Hold script of shell that runs browser: its folder comes first, then command in full.
     ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops browser.
     ##     So does `SCRIPT_TRACE` of `inspections.nim`.
     ##   Folder takes name before `shift`, since first argument is binary of browser after it.
     ##   Browser leads group of its own (`setsid`), so all that it started stops with it.
-    ##     Dying process can still write into folder, so its removal is tried again.
+    ##     That holds where browser ends by itself too, as one that cannot start.
+    ##   Browser runs in its folder, and names its socket by path from there, however long that is.
+    ##     Cost: relative path among arguments of host counts from there too.
 
 type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
@@ -275,6 +283,16 @@ proc bound(client: Client): MonoTime = getMonoTime() + initDuration(seconds = cl
 
 #[ Browser ]#
 
+proc removeFolder(folder: string) =
+  ## Remove folder of browser that ended, though child of it can still write there as it dies.
+  for _ in 1..<TRIES_REMOVING:
+    try:
+      removeDir(folder)
+      return
+    except OSError: sleep(100)
+  removeDir(folder)
+
+
 proc openBrowser(host: Host): Client =
   ## Start browser with profile of its own, and hold both of its pipes.
   result.seconds = host.seconds
@@ -287,7 +305,8 @@ proc openBrowser(host: Host): Client =
       "setpriv",
       options = {poUsePath},
       args = @[
-        "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder, host.chromium,
+        "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder,
+        (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
         "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
@@ -318,7 +337,7 @@ proc close(client: var Client) =
   client.process.close
   client.commands.close
   discard posix.close(client.answers)
-  removeDir(client.folder)
+  removeFolder(client.folder)
 
 
 proc describe(details: JsonNode): string =
