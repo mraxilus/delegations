@@ -224,6 +224,36 @@ suite "Internal: Listening":
       check listener.pace == pace
 
 
+  test "Speech after pause stands behind speech before it, and is heard as alone":
+    var state = initRand(0)
+    for pace in Pace:
+      var
+        listener = Listener(pace: pace)
+        leaves: seq[Leaf]
+        length = 0  # Count samples of speeches that ended.
+      check listener.pause(hear).len == 0 and int(listener.time) == 0
+      for words in speechesRandom(SPEECHES):
+        let
+          samples = words.heardsSpoken.toSamples
+          at = if leaves.len > 0: leaves[^1].finish else: 0
+          next = listener.listen(samples, hear) & listener.pause(hear)
+        for (leaf, alone) in zip(next, samples.heardLive(proc (): int = STEP, pace)):
+          var moved = alone
+          moved.start += at
+          moved.finish += at
+          moved.time_start = Moment(int(alone.time_start) + length div (RATE div 1_000))
+          moved.time_finish = Moment(int(alone.time_finish) + length div (RATE div 1_000))
+          check leaf == moved
+        check next.len == samples.heardLive(proc (): int = STEP, pace).len
+        leaves.add next
+
+        # Silence between two speeches takes time, and gives no second pause.
+        let silence = newSeq[float32](state.rand(RATE))
+        check listener.listen(silence, hear).len == 0 and listener.pause(hear).len == 0
+        length += samples.len + silence.len
+      check leaves.toText.count("..") == 0
+
+
   test "Leaf comes soon after its syllable ends":
     for words in speechesRandom(SPEECHES):
       let samples = words.heardsSpoken.toSamples
