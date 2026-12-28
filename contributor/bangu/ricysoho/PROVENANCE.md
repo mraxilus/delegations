@@ -1911,11 +1911,12 @@ ni'o le tricu cu mintu le tricu poi pa nu tcidu be le mulselci'a cu dunda ke'a
   .i ki'u bo pa famvla poi se ciska cu fanmo pa kravla po'o
   .i lo mecraijva poi mulno cu se facki bu'u ro genvla ta'i lo nu sepli
   .i se ki'u bo no valsi poi nenri cu galfi le tricu pe le sruri
-  .i de'i `2026-12-27` pa cunso nu sisku cu karbi le re nu tcidu bu'u `77,681` selci'a
+  .i de'i `2026-12-27` pa cunso nu sisku cu karbi le re nu tcidu bu'u `381,002` selci'a poi le
+      gerna cu zbasu
   .i le genturfa'i cu curmi no selci'a poi le gerna cu to'e curmi ke'a
   .i de'i `2026-12-27` pa drata nu sisku cu karbi le mivyselci'a le mulselci'a gi'e facki no nu
-      frica bu'u `185,100` nu galfi
-  .i `182,490` le selci'a cu vasru lo srera
+      frica bu'u `837,948` nu galfi
+  .i `825,180` le selci'a cu vasru lo srera
 
 ni'o **ro nenri selci'a poi no famvla cu fanmo ke'a cu fanmo bu'u le romoi stuzi poi mapti** to
     `settle` toi Verified by `suites/test_grammar.nim`.
@@ -1947,15 +1948,22 @@ ni'o **le srejge pe pa jufra poi nenri pa kravla cu vasru le jufra po'o**
   .i pa lerfu poi rinka lo srera cu rinka lo nu le gerna cu tcidu le jufra po'o
       Verified by `suites/test_live.nim`.
 
-ni'o **le genturfa'i cu to'e curmi so'u selci'a poi `CLL 21.1` curmi ke'a**
-    Verified by `suites/test_grammar.nim`.
+ni'o **le genturfa'i cu curmi ro selci'a poi `CLL 21.1` curmi ke'a zi'e poi ro kravla pe ke'a cu
+    ponse lo famvla** Verified by `suites/test_grammar.nim`.
+  .i ku'i lo selci'a poi dukse pa jimte cu se to'e curmi
+  .i lo cunso selci'a poi le gerna cu zbasu ke'a cu cipra la'e di'u
+  .i se to'e cuxna fa lo nu lo cunso selci'a cu selzba fi po'o lo jufra pe pa liste
+  .i ki'u bo ca la'e di'u so'o basyjva cu cirko
+
+ni'o **le genturfa'i cu to'e curmi so'u selci'a poi `CLL 21.1` curmi ke'a zi'e poi pa kravla pe
+    ke'a cu claxu lo famvla** Verified by `suites/test_grammar.nim`.
   .i mupli fa lo'u to le to broda toi le'u noi le gerna cu tcidu ke'a va'o po'o lo nu le famvla cu
       fanmo le pamoi me zo to kei .e lo nu no valsi cu nenri le remoi me zo to
   .i mupli ji'a fa lo'u to nu lu broda .i .i bo le'u noi le gerna cu tcidu ke'a va'o po'o lo nu le
-      nenri be zo lu cu fanmo pu lo jufra poi se curmi
+      nenri be zo lu cu fanmo pu lo jufra poi se to'e curmi
   .i mupli ji'a fa lo'u coi lu pa coi le'u noi le remoi me zo coi cu ka'e jorne lo famvla poi no da
       ciska ke'a
-  .i 8 lo `77,681` cunso selci'a cu go'i
+  .i 51 lo `381,002` cunso selci'a poi le gerna cu zbasu cu go'i
   .i no selci'a pe le selci'agri cu go'i
   .i ji'a le genturfa'i cu cusku lo drata stuzi ne'i lo'u coi la djan. .i ni'o le'u
   .i `readGrammar` cu sisti bu'u zo ni'o
@@ -1964,6 +1972,17 @@ ni'o **le genturfa'i cu to'e curmi so'u selci'a poi `CLL 21.1` curmi ke'a**
   .i ki'u bo lo cmalu genvla po'o cu sinxa le selci'a poi lidne to `toContext` toi
   .i se to'e cuxna fa lo nu troci ro stuzi be ro famvla
   .i ki'u bo lo te kancu be lo nu troci cu zenba ta'i lo tenfa
+
+ni'o **pa pagbu poi lo jufra cu bilga lo nu nenri ke'a cu se tcidu re roi**
+    Verified by `suites/test_grammar.nim`.
+  .i mupli fa lo'u ni'o coi do .i mi klama le'u
+  .i le pagbu po'u lo'u ni'o coi do le'u cu vasru no jufra ca lo nu ri se tcidu ta'i lo nu sepli
+  .i ku'i no cmavo be `I` ka'e jersi la'e di'u to le javni pe li 2 toi
+  .i se ki'u bo zo do cu jufra ne'i le mulselci'a
+  .i `readJoined` cu tcidu ji'a le pagbu .e `FOLLOWERS` noi ba se vimcu le tricu
+  .i ki'u bo le gerna cu curmi zo ni'o ba po'o lo jufra .a lo kunti
+  .i se to'e cuxna fa lo nu tcidu le pagbu .e le bavla'i pagbu ta'i pa pagbu
+  .i ki'u bo ca la'e di'u lo nu rapli lo rinsa cu rinka lo nu ro pagbu cu clani zmadu le purci
 
 ni'o **`TRIES_MOST` cu jimte lo nu troci lo fanmo be lo nenri selci'a**
     Verified by `suites/test_grammar.nim`.
@@ -2815,7 +2834,7 @@ ni'o **no nu pagre le tricu cu fukpi pa jgena**
   .i `anyIt` .e `allIt` pe `node.children` cu fukpi ta'i le mintu
   .i se ki'u bo `isMother` .e `joined` cu pilno ji'a `walkChildren`
   .i pa nu tcidu cu fukpi su'e 725 dacti ro valsi Verified by `browser/suite_script.nim`.
-  .i pa nu tcidu lo clani selsku poi vasru pa spofu jufra cu fukpi su'e 443 dacti ro valsi
+  .i pa nu tcidu lo clani selsku poi vasru pa spofu jufra cu fukpi su'e 441 dacti ro valsi
       Verified by `browser/suite_script.nim`.
   .i lo panzi cu porsi ja'i lo valsi Verified by `suites/test_grammar.nim`.
   .i se ki'u bo `span` pe `places.nim` cu tcidu le re korbi po'o be pa jgena
