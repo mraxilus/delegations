@@ -91,6 +91,23 @@ suite "Internal: Attitudes":
     check initAttitude((0.0, 0.0, 0.0)).isNone  # It falls, so nothing tells up.
 
 
+  test "sensor that fell silent comes back toward up, however long it was, and never past it":
+    # Step of ten seconds turned sensor over by five times its tilt (2026-12-28).
+    var rng = initRand(2005)
+    for _ in 0..<LIMBS:
+      let
+        limb = initLimb((0.0, 0.0, 1.0), rng.way, rng.way)
+        weight = limb.own((0.0, 0.0, WEIGHT))
+        row = [Instrument.Pull: weight, Instrument.Turn: (0.0, 0.0, 0.0)]
+        tilted = initAttitude(unit(weight.unit.get + rng.way * 0.6).get * WEIGHT).get
+        before = off(tilted.way(limb.own(UP)), UP)
+      for step in [0.5, 2.0, 3.0, 10.0, 600.0]:
+        check off(tilted.followed(row, step).way(limb.own(UP)), UP) < before
+    for step in [0.0, -1.0, NaN]:
+      expect AssertionDefect:
+        discard initAttitude((0.0, 0.0, 1.0)).get.followed(default(array[Instrument, Vector]), step)
+
+
   test "sensor on swinging arm keeps up, through drift and noise, for minute":
     var
       rng = initRand(2002)

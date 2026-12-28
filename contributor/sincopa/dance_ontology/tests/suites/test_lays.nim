@@ -68,6 +68,14 @@ suite "Internal: Lays":
     check laid < 0.2 * plain
 
 
+  test "lens with no length lays no body":
+    # It threw body infinitely far (2026-12-28).
+    var rng = initRand(2304)
+    let (camera, row) = (rng.stood, rng.drawn)
+    for focal in [0.0, -0.8, NaN]:
+      expect AssertionDefect: discard row.relaid(camera, focal, Part.Hip)
+
+
   test "body that was moved whole goes back onto its sights, whatever wrong ones say":
     var rng = initRand(2302)
     for _ in 0..<BODIES:

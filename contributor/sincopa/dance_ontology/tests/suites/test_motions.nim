@@ -59,6 +59,12 @@ suite "Internal: Motions":
     check abs(norm(initLimb((0.0, 0.0, 1.0), along, along).axes[1]) - 1.0) < 1e-9
 
 
+  test "moments that lie at no distance from each other tell nothing, and are refused":
+    # They gave infinite pull and turn (2026-12-28).
+    let limb = initLimb((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    for step in [0.0, -STEP, NaN]: expect AssertionDefect: discard read(limb, limb, limb, step)
+
+
   test "limb at rest reads weight upward and no turn, whichever way it lies":
     var rng = initRand(1912)
     for _ in 0..<LIMBS:

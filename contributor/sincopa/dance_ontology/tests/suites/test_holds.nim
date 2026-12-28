@@ -31,12 +31,13 @@ func seen(rng: var Rand; holds: seq[Hold]; near, far: Slice[float]): seq[Pairs[f
 
 func score(holds: openArray[int]; chances: seq[Pairs[float]]): float =
   ## Weigh one run by itself, as reference for whole search.
+  let change = 1.0 - exp(-CHANGES * STEP)
   for moment, i in holds:
     let entry = COMMON_HOLDS[i]
     result += (
       if moment == 0: ln(entry.share)
-      elif holds[moment-1] == i: ln(1.0 - CHANGES * STEP)
-      else: ln(CHANGES * STEP * entry.share))
+      elif holds[moment-1] == i: ln(1.0 - change)
+      else: ln(change * entry.share))
     for a in Side:
       if entry.hold[a].isNone: continue
       let b = entry.hold[a].get
@@ -67,6 +68,17 @@ suite "Internal: Holds":
         if now > best: (best, likeliest) = (now, holds)
       let run = lasting(chances, STEP)
       for i in 0..4: check run[i] == COMMON_HOLDS[likeliest[i]].hold
+
+
+  test "moments however far apart are read, and those far apart each speak for themselves":
+    # Moments two seconds apart gave no number, and first hold for all of dance (2026-12-28).
+    var rng = initRand(2206)
+    for step in [2.0, 3.0, 5.0, 3600.0]:
+      let
+        holds = newSeqWith(RUNS, rng.sample(COMMON_HOLDS).hold)
+        run = lasting(rng.seen(holds, near = 0.9..0.99, far = 0.001..0.01), step)
+      check run == holds
+    for step in [0.0, -0.1, NaN]: expect AssertionDefect: discard lasting([COMMON_PAIRS], step)
 
 
   test "hold that is seen at each moment is read, but for some moments about its change":
