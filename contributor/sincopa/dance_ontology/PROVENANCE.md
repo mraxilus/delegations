@@ -5285,6 +5285,74 @@ fit in nine gave none, and we expect that the picture cut the dancers off there.
 - Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
   drawn.
 
+## A camera that moves
+
+**A phone that somebody holds finds its place at each moment off the couple that it films**
+(`capture/paths.nim`). A phone on a stand has placed both bodies by then. The second phone stands
+where its own sights pass nearest to the parts of those bodies. Its film then shows a hand that a
+body hides from the first phone. Verified by the law "camera that walks and shakes is found, though
+bodies are guesses and some spots stray".
+
+- **A hand that films moves smoothly, so each moment holds the ones beside it.** That carries the
+  camera over moments that show nobody. Verified by the law "moments that show nobody, or two parts
+  elsewhere, are bridged by ones beside them".
+- **The search begins where the picture shows most of the couple.** It tries six bearings round
+  them, and follows the camera from there, ahead and back. Then the whole path settles at once.
+  Verified by the law "path runs back from moments that show most, as film begins with half of
+  couple".
+- **A part counts by how sure its reader is of it.** A reader names each part in each picture, even
+  where nobody stands. Counted alike, such parts led half of the drawn paths off by a quarter of
+  the way to the couple. Two laws verify that:
+  - "marks of nobody, which reader hardly believes, neither begin path nor lead it off";
+  - "spots that reader itself doubts count for little, though they agree and are most".
+- **A film that never shows enough gives no path, and so does one that hardly fits its path.** Ten
+  moments in a row have to show eight sure parts each. Then two fifths of what the picture shows
+  has to pass near its part. `fits` gives that share to the caller. Two laws verify that:
+  - "film that never shows enough of couple gives no path";
+  - "path that picture hardly fits is refused, as one of parts that stand elsewhere".
+
+A probe outside the tree took 120 windows of measured couples, two seconds each. One phone stood
+still. The other walked, by half a metre at the median and 1.8 m at most. It swung meanwhile by 10
+degrees at the median, and 21 at most. The marks came from a real reader. One window showed too
+little of the couple, so the first phone stands alone there.
+
+Each row gives how far the wrists were off, over both dancers. Measured 2026-12-28.
+
+| What the pose was read off | Wrists off, mean | Median |
+| --- | ---: | ---: |
+| the phone on the stand alone | 98 mm | 87 mm |
+| both phones, the second one placed by this search | 84 mm | 72 mm |
+| the same, with its zoom a third too short | 84 mm | 72 mm |
+| the same, with its zoom half as long again | 84 mm | 72 mm |
+| both phones, the second one placed as it truly was | 83 mm | 72 mm |
+
+**The place itself comes out far off, and the hands do not mind.** The camera stood 42 cm off at the
+median, and was turned 4.5 degrees wrong. A step aside and a small turn draw nearly the same
+picture from three metres. So the sights still pass near the bodies, and that is all that the pose
+asks. With a wrong zoom the camera stands two metres off or more, and the sights still pass there.
+
+A second probe drew 100 walks of each of 18 kinds. They ran from 1.5 to 8 m off and from 0.3 to 3 m
+high. Phones were rolled by up to 90 degrees, shook by up to 10, and walked at up to 2 m/s. In 17
+kinds, each path was found, and none stood off by a quarter of the way to the couple. In the last
+one, the first phone had placed each part some 24 cm wrong, and no path was given.
+
+One window took 8 ms, and three minutes of ten moments each second took 0.2 s. That is a release
+build on the machine of a delegate.
+
+- Rejected: a miss sized at a distance that stays fixed, as the tilt of a stand needs (A camera on a
+  stand). The bodies already have places here, so no camera gains by coming nearer. The wrists came
+  out the same.
+- Rejected: twelve bearings at two distances each. They found nothing more, at four times the time.
+- Rejected: a second round, where the pose of both phones places the second one again. The wrists
+  came out the same.
+- Cost: an error of the first phone goes on into the place of the second one. So the second phone
+  gains nothing where the first one placed the whole couple wrong.
+- Cost: the place of this camera is no measure of where the phone was.
+- Cost: a film that is upside down goes wrong. Of 100 such walks, 29 were found, 64 were refused and
+  7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
+- Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
+  real. No hand has filmed yet.
+
 ## The one pose of all sources
 
 **Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
