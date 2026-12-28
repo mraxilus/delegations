@@ -1289,6 +1289,42 @@ Assumed: each fault still reads over its baseline, as each stand-in only adds wo
 Verified by a break on purpose, 2026-12-18, with the extent derived in each hover step. Each check
 of a drag failed, 220 calls against 190, with 13 functions apart.
 
+## Costs of the probes
+
+**`tests/probes.nim` does once what a person waits on the visualiser for, so `koch check-costs`
+holds its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The check counts the
+instructions of each probe on the branch and on `main`, and fails where one rises (Article VII.14).
+
+| Probe | What the person waits for | Scene | Instructions |
+|-------|---------------------------|-------|--------------|
+| `drawWhole` | One frame with nothing picked | Largest demo, 5,038 objects | 4.75 million |
+| `hoverSol` | The object under the pointer, at Sol | Largest demo | 2.09 million |
+| `joinObjects` | A join of two points, with its step to undo | Largest demo | 12,286 |
+| `undoJoin` | That step back, with every object picked | Largest demo | 0.66 million |
+| `openDemo` | The demo, from the press of its button | Default demo, 360 objects | 2.30 million |
+| `searchObjects` | The rows of the list after one letter | Default demo | 0.69 million |
+| `drawPicked` | The first frame after a pick of every object | Default demo | 1.92 million |
+
+Counted by `koch count-costs`, one run on gcc 13.3, 2026-12-28.
+
+- **`drawPicked` and `undoJoin` are the slow cases.** The first frame after a pick of all aims the
+  camera, lays each grid and shapes each marker. A step back reads each pick against two scenes.
+- **The last three run over the default demo.** Over the largest one they took 21, 12 and 16 million
+  instructions, and Guard reads about one million in a second. The work for each object is the same.
+  Cost: work that only a larger scene starts stays unseen in them.
+- **The frame of a probe is a copy of the walk that each front-end makes**, in the same order. The
+  walk of the window needs a graphics driver, and the walk of the page needs the page. So a step
+  that one front-end adds stays unseen until the probe makes it too.
+- **A join copies the scene into the timeline, and only the bytes show it.** The library of C copies
+  those 1.25 MB, and Guard counts its instructions nowhere. The check holds the bytes too.
+- **No probe counts a layout, an upload, a text or a file.** The first three need a window or a
+  page, and a probe reads no path. `counted.ts` counts the page itself (Counts of the machine).
+- Each probe that leaves no trace of its work ends the run with a failure.
+
+*Checked.* Verified by two runs of `koch count-costs`, 2026-12-28, which read each count the same.
+Verified by a break on purpose, on the same day: a frame that places each object twice. `drawWhole`
+rose to 7.25 million instructions and `drawPicked` to 2.15 million, and no other count moved.
+
 ## Browser front-end
 
 **The page is one self-contained file.** It opens from `file://`, or from an artefact host that
@@ -2464,10 +2500,10 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
-of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
-it cost about as much as one product. With a read for each product, the share then read 44 to 59%
-in 12 runs.
+**The loop that the suite samples ends once it has 40 samples, and takes no sum.** The kernel drops
+samples beside other loops that are busy. So a loop of 0.4 s gave as few as 1 of 100 (repository
+issue 2068). It takes the samples once for 256 products, since each act beside a product is time
+that is not PGA's. A bound of a billion products ends a loop whose sampler gives none.
 
 The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
 95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
@@ -2478,8 +2514,8 @@ sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the l
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
 desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
-runs of 100 on 2026-12-22.
+sampler counts a loop of products as PGA's, at 75 to 93% of 40 samples. On 2026-12-28 it passed 20
+runs of 20 beside 8 busy loops, on 4 cores, where the loop of 0.4 s lost half its samples.
 
 Verified by driven check: the page from a file says why once, and the served page agrees with the
 engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
