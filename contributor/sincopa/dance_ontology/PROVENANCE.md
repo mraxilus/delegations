@@ -571,6 +571,11 @@ The shell is the committed file `pages/app/index.html`, copied out by `tools/pag
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
 from `tools/title.nim`, so that a gallery sorts the body of work together.
 
+**Each published page opens with a link to the home page of the project.** `tools/title.nim` holds
+that link once, for the Explorer, the Reference and the viewer of the rig. It reads the address off
+the table of pages in `README.md` while it compiles, so no second copy of an address can go stale.
+Cost: that table names the home page on a line of its own, and a build without that line fails.
+
 ## Costs of the Explorer
 
 **A part at the foot of the Explorer shows what each act costs, and measures only while open.**
