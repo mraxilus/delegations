@@ -23,9 +23,9 @@
 #   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
 #   with options its testament header names. `summarize` reads verdicts of `list-projects`,
 #   `check-files`, `check-package`, `check-costs`, `test`, `test-windows`, `drive`,
-#   `check-types`, `check-drift` and `check-schemas`, and is gate branch protection requires,
-#   since matrix job names vary; `check-scope` and `check-commits` are required by name
-#   (CURATOR.md, repository settings section).
+#   `build-windows`, `drive-windows`, `check-types`, `check-drift` and `check-schemas`, and is
+#   gate branch protection requires, since matrix job names vary; `check-scope` and
+#   `check-commits` are required by name (CURATOR.md, repository settings section).
 #
 #   `drive` is matrix where `check-types` is one job, and difference is what each compiles.
 #   Type check derives declarations by reading source as text, so koch's compiler serves it;
@@ -37,11 +37,12 @@
 #   `nim r koch check` runs same checks locally before pull request opens; runner confirms,
 #   never discovers.
 #
-#   `test`, `drive` and `check-costs` run on `ubuntu-24.04`, never `ubuntu-latest`: they build
-#   and run project code, so their toolchain is measured. Machine baselines of pga_benchmark
-#   name gcc 13.3.0 and valgrind 3.22.0 of that release, and delegate containers run it too.
-#   `ubuntu-latest` moved to 26.04, with gcc 15.2.0, in 2026-11 (repository issue 848). Every
-#   other job runs koch alone on its own pin, so image moves nothing it reads.
+#   `test`, `drive`, `check-costs` and `build-windows` run on `ubuntu-24.04`, never
+#   `ubuntu-latest`: they build project code, and all but last run it, so toolchain is measured.
+#   Machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of that release, and
+#   delegate containers run it too. `ubuntu-latest` moved to 26.04, with gcc 15.2.0, in 2026-11
+#   (repository issue 848). Every other job on Linux runs koch alone on its own pin, so image
+#   moves nothing it reads.
 #
 #   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/overseer`'s pin, never
 #   second pin, and `toolchain.nim` fails audit when any workflow disagrees with it. Every
@@ -430,6 +431,7 @@ jobs:
   #     So run on Windows tests that program, and not another one that Windows built.
   #   Cost: caches of `drive` are left out, so each run fetches what `windows` verb needs.
   #   Cost: project on commit of Nim has no arm here, and stops where first step asks for `nim`.
+  #   Cost: where build of one project fails, GitHub skips `drive-windows` for each other too.
   build-windows:
     needs: list-projects
     if: needs.list-projects.outputs.windows != '[]'
@@ -469,8 +471,8 @@ jobs:
     needs: [list-projects, build-windows]
     if: needs.list-projects.outputs.windows != '[]'
     runs-on: windows-latest
-    # Trial took 183 s with runs in turn, 2026-12-28.
-    timeout-minutes: 30
+    # Trial took 199 s for 26 runs, 2026-12-28. Were each to hang, they would take 35 min.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

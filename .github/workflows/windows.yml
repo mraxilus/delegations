@@ -51,6 +51,21 @@ jobs:
             echo "PGA_FONT=/absent.ttf --hidden --drive-keys"
           } >> build/windows/runs.txt
           echo "NAME=$(basename "$PROJECT")" >> "$GITHUB_ENV"
+      # Two programs that must fail: one asks for library of compiler, and one never ends.
+      - run: |
+          mkdir -p bad/lacks hang/hangs
+          printf '#include <iostream>\nint main() { std::cout << "started"; }\n' > lacks.cpp
+          x86_64-w64-mingw32-g++ lacks.cpp -o bad/lacks/lacks.exe
+          echo "--any" > bad/runs.txt
+          cp -r "$PROJECT/build/windows/$NAME/." hang/hangs/
+          printf '%s\n' "--hidden --drive-undo" "--hidden" "--hidden --drive-keys" > hang/runs.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: must-fail
+          if-no-files-found: error
+          path: |
+            bad
+            hang
       - uses: actions/upload-artifact@v7
         with:
           name: windows-0
@@ -72,3 +87,22 @@ jobs:
       - uses: ./.github/actions/drive-windows
         with:
           folder: handed
+      - uses: actions/download-artifact@v8
+        with:
+          name: must-fail
+          path: must-fail
+      - id: bad
+        continue-on-error: true
+        uses: ./.github/actions/drive-windows
+        with:
+          folder: must-fail/bad
+      - id: hang
+        continue-on-error: true
+        uses: ./.github/actions/drive-windows
+        with:
+          folder: must-fail/hang
+          seconds: '40'
+      - shell: bash
+        run: |
+          echo "Library that is absent: ${{ steps.bad.outcome }}. Hang: ${{ steps.hang.outcome }}."
+          [ "${{ steps.bad.outcome }}" = failure ] && [ "${{ steps.hang.outcome }}" = failure ]
