@@ -109,6 +109,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
   CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
     ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
+  FIELDS_FRONT = ["name", "entry", "text"]
+    ## Hold id of each field of front, from top; line of its problem closes id with `-problem`.
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
@@ -275,7 +277,7 @@ proc ink(element: JsObject): string =
   let style = WINDOW.getComputedStyle(element)
   $style.color.to(cstring)
 
-proc isFailing(): bool = byId("status").ink == byId("problem").ink
+proc isFailing(): bool = byId("status").ink == byId("entry-problem").ink
   ## Test status is drawn in colour of failure, as line of refused words is.
 
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
@@ -318,6 +320,34 @@ proc checkNotice(message: Option[Message]) =
   discard animations[0].pause()
   animations[0].currentTime = 0
   expectThat notice.opacityDrawn == 1.0, "notice shows; got `" & $notice.opacityDrawn & "`"
+
+
+proc checkProblems(problems: openArray[(string, string)]) =
+  ## Check each field that problems name shows its text under itself, and each other field shows none.
+  ##   Form is one for all: line in colour of failure, field underlined in it, and mark on field.
+  for k, id in FIELDS_FRONT:
+    let
+      (field, line) = (byId(id), byId(id & "-problem"))
+      expected = problems.filterIt(it[0] == id).mapIt(it[1]).join
+      is_wrong = expected.len > 0
+    expectThat line.text == expected, "line under `" & id & "` says `" & expected & "`; got `" &
+        line.text & "`"
+    expectThat isShown(id & "-problem") == is_wrong, "line under `" & id & "` shows where it says"
+    expectThat (field.attribute("aria-invalid") == "true") == is_wrong,
+      "`" & id & "` marks itself wrong only where its line says why"
+    if not is_wrong: continue
+    let
+      (box, box_line) = (field.getBoundingClientRect(), line.getBoundingClientRect())
+      style = WINDOW.getComputedStyle(field.closest(cstring(".field")))
+    expectThat box.bottom.to(float) <= box_line.top.to(float), "line stands under `" & id & "`"
+    if k < FIELDS_FRONT.high:
+      let next = byId(FIELDS_FRONT[k + 1]).getBoundingClientRect()
+      expectThat box_line.bottom.to(float) <= next.top.to(float),
+        "line of `" & id & "` stands over field after it"
+    expectThat line.attribute("role") == "alert", "screen reader speaks line of `" & id & "`"
+    expectThat line.ink == byId("entry-problem").ink and
+        $style.borderBottomColor.to(cstring) == line.ink,
+      "line of `" & id & "` and line that underlines it have colour of each problem"
 
 
 proc ghost(id: string): float =
@@ -472,13 +502,17 @@ func indexStored(): Index =
 #[ Suite ]#
 
 proc checkRefusals() {.async.} =
-  ## Submit empty text, then text to stub that refuses, and check what status says of each.
-  let tiles_example = tiles()
-  byId("text").value = cstring("  ")
+  ## Submit empty text, then text to stub that refuses, and check what page says of each.
+  let (tiles_example, status_ready) = (tiles(), byId("status").text)
+  typeInto("text", "  ")
   discard byId("form").requestSubmit()
-  expectThat byId("status").text == Message.StatusBlank.words(LANGUAGE_PAGE), "status asks for text"
+  checkProblems([("text", Message.StatusBlank.words(LANGUAGE_PAGE))])
+  expectThat byId("status").text == status_ready and not isFailing(),
+    "status tells of asks alone, and page asked nothing"
   expectThat PROMPT_ASKED == "", "page asks Claude nothing"
-  byId("text").value = cstring(TEXT_ASKED)
+  look("with text asked for")
+  typeInto("text", TEXT_ASKED)
+  checkProblems([])
   for (code, status) in ERRORS_STUB:
     CODE_STUB = code
     let changed = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
@@ -491,7 +525,7 @@ proc checkRefusals() {.async.} =
     expectThat tiles() == tiles_example, "suggestions stay as they are"
     look("with status of `" & code & "`")
   CODE_STUB = ""
-  ended "Text left empty asks nothing, and status names why each ask failed"
+  ended "Text left empty asks nothing and says so under field, and status names why each ask failed"
 
   # Ask where runtime gives no `sample`, then where answer holds no gismu.
   let use = WINDOW.claude.use
@@ -825,7 +859,7 @@ proc checkTagging() =
   tagTyped(WORDS_TAGGED.join(" "))
   INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
   checkTags(NAME_TAGGED)
-  expectThat not isShown("problem"), "no problem"
+  checkProblems([])
   expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
   checkNotice(some(Message.NoticeKept))
   expectThat texts("#tags .remove .hidden-text") ==
@@ -842,18 +876,25 @@ proc checkTagging() =
   tagTyped(WORDS_REFUSED.join(" "))
   let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
   expectThat refused.code == 1 and not refused.is_changed, "`tag` refuses words whole"
-  expectThat byId("problem").text == refused.report.unmarked, "problem is report of `tag`"
-  expectThat WORDS_REFUSED[1] in texts("#problem code"), "word refused shows as code"
-  expectThat isShown("problem"), "problem shows"
+  checkProblems([("entry", refused.report.unmarked)])  # report of `tag`
+  expectThat WORDS_REFUSED[1] in texts("#entry-problem code"), "word refused shows as code"
   checkNotice(none(Message))
-  expectThat byId("entry").getAttribute(cstring("aria-invalid")).to(cstring) == "true",
-    "field marks words refused"
   expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
   checkTags(NAME_TAGGED)
   expectThat byId("card").className.to(cstring) == "card problem", "card shows problem"
   expectThat byId("card").querySelector(cstring(".title")).text == "qwzx",
     "card reads first word refused"
-  ended "Words where one is no tag tag nothing, and page says why as `tag` does"
+
+  # Tag thing by other act, then change its name: line stays while words refused do, and no longer.
+  discard tile(TAG_STORED).click()
+  typeInto("name", NAME_THIRD)
+  typeInto("name", NAME_TAGGED)
+  checkProblems([("entry", refused.report.unmarked)])
+  discard all("#tags .remove")[^1].click()
+  typeInto("entry", WORDS_REFUSED[0])
+  checkProblems([])
+  checkTags(NAME_TAGGED)
+  ended "Words where one is no tag tag nothing, and page says why as `tag` does, till they change"
 
   # Paste word far past length of any tag, as browser pastes it: each field takes its start alone.
   for id in ["entry", "query"]:
@@ -871,8 +912,7 @@ proc checkTagging() =
   for word in ["a`b", "a`b`c"]:
     tagTyped(word)
     let report = run(["tag", NAME_TAGGED, word], INDEX_EXPECTED).report
-    expectThat byId("problem").text == report, "problem is report whole; got `" &
-        byId("problem").text & "`"
+    checkProblems([("entry", report)])
     expectThat byId("card").querySelector(cstring(".meaning")).text == report.strip,
       "card says why whole"
     DOCUMENT.body.press("/")
@@ -883,17 +923,39 @@ proc checkTagging() =
   ended "Word that holds backtick shows whole in each report"
 
   # Tag thing whose name index cannot hold, which `tag` of `tagger` refuses with its usage.
+  let problem_name = ("name", Message.ProblemName.words(LANGUAGE_PAGE))
   typeInto("name", "")
-  expectThat not isShown("problem"), "problem of last words goes once name changes"
   tagTyped(WORDS_TAGGED[0])
   expectThat run(["tag", "", WORDS_TAGGED[0]], INDEX_EXPECTED).code == 2, "`tag` refuses name"
-  expectThat byId("problem").text == Message.ProblemName.words(LANGUAGE_PAGE),
-    "problem asks for name"
+  checkProblems([problem_name])
+  expectThat $byId("entry").value.to(cstring) == WORDS_TAGGED[0], "field keeps words for later"
   look("with name asked for")
   expectThat texts("#tags .chip").len == 0, "nothing is tagged"
   expectThat storageText() == INDEX_EXPECTED.toNif, "index stays as it is"
   typeInto("name", NAME_TAGGED)
-  ended "Thing of no name takes no tag, and page asks for its name"
+  checkProblems([])
+  ended "Thing of no name takes no tag, and page asks for its name till it has one"
+
+  # Fail in each field at once, last one by act far under its field: each line stands under its own.
+  tagTyped(WORDS_REFUSED[1])
+  let problem_entry = ("entry",
+    run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
+  typeInto("name", "")
+  DOCUMENT.body.style.minHeight = cstring("300vh")
+  discard WINDOW.scrollTo(0, byId("tiles").offsetTop)
+  discard tile(TAG_STORED).click()
+  closeCardSuite()  # sheet of small window stands over front
+  checkProblems([problem_name, problem_entry])
+  let line = byId("name-problem").getBoundingClientRect()
+  expectThat byId("name-problem").contains(DOCUMENT.elementFromPoint(line.left.to(float) + 1,
+      line.top.to(float) + 1)).to(bool), "line comes into view, since act stands far under it"
+  look("with two fields wrong")
+  DOCUMENT.body.style.minHeight = cstring("")
+  discard WINDOW.scrollTo(0, 0)
+  typeInto("name", NAME_TAGGED)
+  typeInto("entry", "")
+  checkProblems([])
+  ended "Each field says what is wrong with it under itself, and act that fails brings it to view"
 
 
 proc checkCard() =
@@ -1535,7 +1597,11 @@ proc checkPost() =
   byId("form").addEventListener(cstring("submit"), proc(event: JsObject) =
     is_posted = not event.defaultPrevented.to(bool)
     discard event.preventDefault())  # Post would leave page, so suite stops it here.
-  byId("text").value = cstring(TEXT_ASKED)
+  typeInto("text", " ")
+  discard byId("form").requestSubmit()
+  expectThat not is_posted, "form with no text posts nothing"
+  checkProblems([("text", Message.StatusBlank.words(LANGUAGE_PAGE))])
+  typeInto("text", TEXT_ASKED)
   discard byId("form").requestSubmit()
   expectThat is_posted, "form posts to server"
   let kept = readSession(cstring(KEY_NAME))
