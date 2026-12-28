@@ -2086,8 +2086,9 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
       to `splicesPending` .e `status` toi
   .i ro ju'agri poi darno cu ponse pa dacti to `placeheld` toi
   .i pa nu cenba le se jarco pe ro valsi cu pixra ro ju'agri za'u re'u to `drawnAnew` toi
-  .i mu'a le traji clani gunka be `Alt+G` cu temci `141–160 ms` ne'i le mulno cukta ca `9131234e1`
-      de'i `2026-12-26`
+  .i mu'a le traji clani gunka be `Alt+G` cu temci `145–170 ms` ne'i le mulno cukta ca `ed22cca8`
+      de'i `2026-12-28`
+  .i ri pu temci `207–252 ms` ca `896e7ec6` va'o le mintu nu cipra
   .i de'i `2026-12-18` ca `0780c6985` le pamoi se spuda ba pa batke cu se benji ze'a lo temci poi
       jbini `122 ms` ce `684 ms`
   .i le pamoi se spuda cu se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
@@ -2102,6 +2103,14 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i lo cumki cu du lo nu `namedUnits` cu sisku ta'i lo liste na ku ta'i `Table`
   .i ji'a lo cumki cu du lo nu le papri cu tcidu le stuzi be lo cnino valsi po'o
   .i le se nitcu cu du le temci be lo nu tcidu .e le temci be lo nu cmene
+- ny.mai **pa cnino selci'a cu jarco so'u pagbu poi na se pixra**
+  .i mu'a la'e di'u cu ranji ze'a `340 ms` ne'i pa korbi poi ganra `1920 px` va'o lo nu no linji cu
+      jarco ca `ed22cca8` de'i `2026-12-28`
+  .i ki'u bo le papri cu smadi le ni clani be ro pagbu ta'i `HEIGHT_WORD`
+  .i ku'i pa pagbu poi jarco no linji cu tordu zmadu
+  .i lo cumki cu du lo nu le papri cu pilno pa drata namcu va'o la'e di'u
+  .i ji'a lo cumki cu du lo nu `viewFilled` cu gunka ba ro nu tcidu
+  .i le se nitcu cu du le temci be le pamoi pixra ta'i ro le re cumki
 - ny.mai **le papri cu jdice pa cmalu ni clani le selfi'i pe `Alice`**
   .i le papri cu merli ro pagbu poi na pu se tcidu gi'e zvati le se viska
   .i ku'i pa pagbu poi na se tcidu cu ponse no linji
