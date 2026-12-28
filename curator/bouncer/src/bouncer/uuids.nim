@@ -82,6 +82,7 @@ const  #  Spell text of identifier, and place fields of version 7 in their halve
 
 func toUuid*(text: string): Option[Uuid] =
   ## Read identifier from hex-and-dash text in any case (§4, ABNF); none for other text.
+  ##   No flaw is named, as `flaw` names one for TypeID, since that grammar is one rule.
   if text.len != LENGTH_TEXT: return none(Uuid)
   var
     uuid: Uuid

@@ -151,14 +151,20 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CONTROL = "tests" / "fixtures" / "control_render.json"
     ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
     ##   says why.
-  RATIO_SHOWN = 1.25
+  RATIO_SHOWN = TOLERANCE
     ## Bound ratio of two times that `batches` prints by name, above it or below its inverse.
+    ##   Follows factor that opens gap on time, so notice names shift that alone would open one.
   RUNS_BENCH = 5
     ## Count timed runs of each algebra's bench and batches, and of each swept dimension.
     ##   Runs alternate algebras, so drift lands on all alike.
+    ##   Odd, so median of bench and of sweep is one run. With two runs slowed, it is still one
+    ##     that was not. Batches take least of five instead (`guard.nim`).
   LINES_SHOWN = 40
     ## Count lines of one function this driver prints before naming file rest sits in.
-  WIDTH_SHOWN = 150  ## Count characters of one line this driver prints before cutting it.
+    ##   About one screen of terminal, for C and again for machine code. Set by eye (intended).
+  WIDTH_SHOWN = 150
+    ## Count characters of one line this driver prints before cutting it.
+    ##   Names of C run long, so cut line still shows operation and its operands (intended).
 
 
 
@@ -450,7 +456,7 @@ proc generated(): (string, string) =
 
 
 proc gaps() =
-  ## Regenerate list and docket.
+  ## Regenerate gaps: their list, and docket that numbers each of them.
   let (text, ids) = generated()
   createDir BASELINE
   writeFile(PATH_GAPS, text)
