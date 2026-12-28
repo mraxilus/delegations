@@ -5,6 +5,7 @@
 ##   |-------------|------------------------------------------------------------------------|
 ##   | Wearing     | one band from when it woke until it slept, with what it read           |
 ##   | wearings    | each wearing of recording, with packets that never came                |
+##   | tie         | clock of both streams of wearing, set by marks                         |
 ##   | toSession   | file of session that holds each of them                                |
 ##   |-------------|------------------------------------------------------------------------|
 ##
@@ -94,6 +95,15 @@ func isRepeat(packet: Packet, packets: seq[Packet]): bool =
     if packets[i].sequence == packet.sequence: return packets[i].tick == packet.tick
 
 
+func tie*(wearing: var Wearing, marks: seq[Mark]) =
+  ## Set clock of what band read by moments that recorder knows too.
+  let clock = marks.initClock
+  doAssert clock.isSome, "Marks of band must tell one clock."
+  wearing.marks = marks
+  wearing.motion.clock = clock.get
+  wearing.sound.clock = clock.get
+
+
 func wearings*(recording: Recording): seq[Wearing] =
   ## Read each band of recording, from when it woke until it slept.
   ##   Packet that does not unpack counts as lost, since next one shows its gap.
@@ -109,13 +119,12 @@ func wearings*(recording: Recording): seq[Wearing] =
         for packet in packets:
           readings += packet.count
           levels += packet.count_levels
-        let marks = arrivals.quickest
         var wearing = Wearing(
           band: band,
-          marks: marks,
           motion: initStream[Instrument, 3](readings, GAP_MOTION.toSpan),
           sound: initStream[Sound, 1](levels, GAP_SOUND.toSpan),
         )
+        wearing.tie arrivals.quickest
         for i, packet in packets:
           wearing.add packet
           if i > 0: wearing.lost += int(packet.sequence - packets[i-1].sequence) - 1

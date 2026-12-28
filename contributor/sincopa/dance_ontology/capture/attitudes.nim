@@ -357,6 +357,26 @@ func headed*(way: Vector, heading: Radians): Vector = way.spun(UP, heading)
   ## Turn way in room of sensor to room of session.
 
 
+func next(stretch: Stretch, motion: Stream[Instrument, 3], at: Tick): int =
+  ## Find place of first reading of stretch that came past moment; one past its last where none did.
+  var high = stretch.first + stretch.attitudes.len
+  result = stretch.first
+  while result < high:
+    let middle = (result + high) div 2
+    if at < motion[middle].at: high = middle else: result = middle + 1
+
+
+func stood*(stretch: Stretch, motion: Stream[Instrument, 3], at: Tick): Option[Attitude] =
+  ## Read how sensor stood at moment, by reading nearest to it; none outside of stretch.
+  ##   Cost: limb that turns 700 degrees per second is some 2 degrees further by next reading.
+  let (first, next) = (stretch.first, stretch.next(motion, at))
+  if next == first: return none(Attitude)
+  if next == first + stretch.attitudes.len:
+    return if motion[next-1].at == at: some(stretch.attitudes[^1]) else: none(Attitude)
+  let is_nearer = motion[next].at - at < at - motion[next-1].at
+  some(stretch.attitudes[(if is_nearer: next else: next - 1) - first])
+
+
 func bend*(
   stretch: Stretch; motion: Stream[Instrument, 3]; at: Tick; step: Span
 ): Option[Vector] =
@@ -372,17 +392,11 @@ func bend*(
     (start, finish) = (at + Span(-int64(step)), at + step)
   if start < motion[first].at or motion[last].at < finish: return none(Vector)
 
-  # Find first reading past start of first step.
-  var (low, high) = (first, last)
-  while low < high:
-    let middle = (low + high) div 2
-    if start < motion[middle].at: high = middle else: low = middle + 1
-
   # Add up from reading to reading, each weighed by how near it is to end of its step.
   var
     sum, before: Vector
     at_before = start
-  for i in low..last:
+  for i in stretch.next(motion, start)..last:
     let sample = motion[i]
     if finish <= sample.at: break
     if sample.row[Instrument.Pull].isNone: continue

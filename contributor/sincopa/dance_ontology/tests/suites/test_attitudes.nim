@@ -329,6 +329,19 @@ suite "Internal: Attitudes":
     check most < 0.5
 
 
+  test "sensor stands at each moment as at nearest reading, and nowhere past its stretch":
+    var rng = initRand(2013)
+    let
+      dance = rng.swung.danced(rng, 1.0, drift = 0.0, noise = 0.0)
+      stretch = dance.motion.stretches[0]
+    for i, attitude in stretch.attitudes:
+      for by in [-0.45, 0.0, 0.45]:
+        let stood = stretch.stood(dance.motion, Tick(0) + toSpan((float(i) + by) * STEP))
+        if (i == 0 and by < 0.0) or (i == stretch.attitudes.high and by > 0.0):
+          check stood.isNone
+        else: check stood.isSome and stood.get.axes == attitude.axes
+
+
   test "sensor feels how far way of its limb bends, and nobody tells it place or speed":
     const (seconds, rests, step) = (20.0, 5.0, 0.1)
     var
