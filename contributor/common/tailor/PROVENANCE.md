@@ -181,6 +181,15 @@ with one setting of each kind. `faults` checks a table as the program compiles.
 - **A file gives the same state each time that somebody opens it.** So a setting that it lacks has
   its first value, and a step or a `flip` there is a named problem, and never runs. While a person
   writes, a setting whose node is broken keeps its last value.
+- **The state names each setting that the person chose**, in `chosen`. A page then works out the
+  first value of another one itself, as the language that the browser asks for (Article XIII.7).
+  That value stays out of the file. A person who picks the value that already shows still chose
+  it, so the file takes it. Asked by `contributor/bangu/rictaigau`, and verified by
+  `test_settings.nim`.
+  - Rejected: a list of the settings that the file holds, beside the state. The page would then have
+    to note each such pick itself.
+  - Cost: an undo of the first choice writes the value that stood before, so the file holds that
+    value from then on.
 - **The page holds the text, and the state holds the values.** So an undo gives back values alone,
   and leaves a comment that the person wrote since then.
 - **`flip` gives the next value of a list**, so that one key turns a setting on and off.

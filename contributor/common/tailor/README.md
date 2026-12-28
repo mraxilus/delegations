@@ -20,6 +20,16 @@ its words and its file. A program in one language leaves the cells of the other 
 its own to `faults`. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives
 the rows of a menu.
 
+The file of settings is a text, so a page can keep it in the storage of the browser. Where the
+browser gives a first value, as a language, put it in after each read:
+
+```nim
+var settings = text.readSettings("lamp", initSettings[Setting]()).settings
+if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
+```
+
+`withSettings` then writes what the person chose, and leaves that value out.
+
 **For any other program, write an enum of acts, a type for the state, and a few routines.** The
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
 one that uses every kind of part.
