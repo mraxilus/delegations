@@ -224,20 +224,34 @@ more:
 
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
 
-**A wrapper looks at no flag of exceptions, since a program can copy while one flies.** Nim holds an
-exception in a flag, and leaves after each call that finds the flag set. A `finally` that calls
-nothing that can raise runs with the flag still set, and so can a destructor. A wrapper that looks
-at the flag counts there, leaves, and never makes the copy, the fill or the block. The routines that
-keep a stack would leave with their lock held, so the next thread would wait for good. Each routine
-that runs under a wrapper is therefore `quirky`, which is the pragma of Nim for this.
+**A program that counts does what it does without tallier, also while an exception flies.** Nim
+holds an exception in a flag, and leaves after each call that finds the flag set. A `finally` that
+calls nothing that can raise runs with the flag still set, and so can a destructor. A wrapper that
+looks at the flag counts there, leaves, and never makes the copy, the fill or the block. The
+routines that keep a stack would leave with their lock held, so the next thread would wait for good.
 
+- **Each routine that runs under a wrapper is `quirky`**, which is the pragma of Nim that takes the
+  check out. Either side of a call is enough, so a routine that lost its pragma alone breaks
+  nothing.
+- **A stage puts the flag away while it opens or closes**, and gives it back. Each routine below it
+  then runs whole. Rejected: `quirky` on each of those too, since a new one without it would stop
+  the counts of its thread for good.
+- **Sizes are cast, and their sums wrap.** A check that fails in such a routine raises in the
+  program itself. A program that asks for more than `high(int)` bytes gets no block and no error,
+  and one that counted got a `RangeDefect`.
+- **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
+  moment, and does not live in the child. Before, 12 of 600 children waited for good.
 - Verified by `test_counters.nim`, under four builds: each of the nine routines counts and does its
-  work in a `finally` while an exception flies.
+  work in a `finally` while an exception flies. So does the quiet work of tallier.
 - Verified by `test_targets.nim`: three threads make 12,288 copies so, from 4,096 stacks, and the
-  trace names each one. The table of stacks grows while an exception flies.
-- Only `--exceptions:goto` has such a flag. It is the default of Nim in C, and `-d:danger` read
-  right even without the pragma.
-- Cost: Nim does not check a `quirky` routine, so one that raises there would go unseen.
+  trace names each one. The table of stacks grows while an exception flies. The program also asks
+  for refused blocks, and calls as deep as Nim lets it.
+- Only `--exceptions:goto` has such a flag. It is the default of Nim in C with ARC, ORC and
+  atomicArc. `-d:danger` read right even without the pragma.
+- Cost: a trace needs a stack of 8,192 bytes, so a handler of a signal on one of 4,096 dies. Counts
+  alone run there.
+- Cost: with `--tlsEmulation:on`, a thread that C made dies as it counts. Read by a review,
+  2026-12-28.
 
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
 wrapper stands. Without a flag, both measures are absent.
