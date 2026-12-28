@@ -1,11 +1,14 @@
 ## Do once what person waits on visualiser for, so `koch check-costs` can count it.
 ##   Frame, hover and edit run over largest demo, which is slowest scene that button opens.
-##   Demo itself, search and frame of all picks run over default demo.
+##   Demo itself, search and frames after pick run over default demo.
 ##     Each does same work for each object, and largest demo asked 50 million instructions of them.
 ##     Cost: work that only larger scene starts, as past some bound, stays unseen.
-##   Frame here is walk that `main.renderFrame` and `bridge.nimAssemble` each make of one frame.
-##     Neither runs without window or page, so probe makes its calls itself, in their order.
+##   Frame here is walk of `main.renderFrame` with its `assembleMeshes`, and of
+##       `bridge.nimBuildFrame` with its markers.
+##     None of them runs without window or page, so probe makes their calls itself.
 ##     Cost: step that front-end alone takes stays unseen: layout, upload, flattening, text.
+##     Cost: so do three small steps of both: focus dropped with its object, drag, and marker of
+##         hover and hold.
 ##   Each probe takes same scene, place of eye and time, so it does same work in each run.
 ##   Cost: page runs JavaScript of these calls, and nothing here counts that.
 ##     Drive counts what page does in frame (`tools/drive/counted.ts`).
@@ -13,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
+import std/[options, strformat]
 
 import pga
 import tallier/probes
@@ -63,20 +66,23 @@ proc drawWhereSeen(handle: int, bounds: ViewBounds) =
   )
 
 
-proc drawFrame() =
-  ## Make records and markers of one frame, in order that both front-ends make them.
+proc drawFrame(now: float) =
+  ## Make records and markers of one frame at time `now`, as window orders them.
+  ##   Page makes matrix after records, and same work of it.
   ##   Extent, matrix and placements end in globals of frame, as each reader of frame takes them.
   let aspect = WIDTH / HEIGHT
   COUNT_MARKED = 0
 
-  # Place each object and measure view, before anything reads either.
+  # Carry camera on toward what was picked, then place each object and measure view.
+  TWEEN.advance(CAMERA_PROBED, now, easeOutCubic)
   PLACED.placeEvery(SCENE_PROBED)
-  let
-    reach_scene = PLACED.reachFar(SCENE_PROBED)
-    (eye, frame) = CAMERA_PROBED.moveOriginView
-    sides = CAMERA_PROBED.viewSidesFor(eye, frame, aspect, HEIGHT)
-  CAMERA_PROBED.reach_near = PLACED.reachNear(SCENE_PROBED, sides)
+  let reach_scene = PLACED.reachFar(SCENE_PROBED)
+  var (eye, frame) = CAMERA_PROBED.moveOriginView
+  CAMERA_PROBED.reach_near = PLACED.reachNear(
+    SCENE_PROBED, CAMERA_PROBED.viewSidesFor(eye, frame, aspect, HEIGHT)
+  )
   SCALE = CAMERA_PROBED.drawExtentFor(eye, frame, HEIGHT, reach_scene)
+  let motor_offered = CAMERA_PROBED.motor
   TWEEN.offerAim(
     CAMERA_PROBED,
     SCENE_PROBED,
@@ -85,11 +91,12 @@ proc drawFrame() =
     SCALE,
     WIDTH,
     HEIGHT,
-    SECONDS_GROWN,
+    now,
     ANIMATION_SECONDS,
     POINTER,
     placed = PLACED,
   )
+  if CAMERA_PROBED.motor != motor_offered: (eye, frame) = CAMERA_PROBED.sight
   VIEW = CAMERA_PROBED.initMatrixViewProjection(eye, frame, aspect)
   let bounds = CAMERA_PROBED.viewBoundsFor(eye, frame, aspect, HEIGHT, reach_scene)
 
@@ -127,13 +134,17 @@ proc drawFrame() =
     inc COUNT_MARKED
 
 
-proc drawWhole() {.apart.} = drawFrame()
+proc drawWhole() {.apart.} = drawFrame(SECONDS_GROWN)
   ## Draw frame with nothing picked, as each frame of demo is until person picks.
 
 
-proc drawPicked() {.apart.} = drawFrame()
-  ## Draw first frame after person picked every object, which is slowest frame of any demo.
-  ##   It aims camera at all of them, lays each grid that frame holds, and shapes each marker.
+proc drawPicked() {.apart.} = drawFrame(SECONDS_GROWN)
+  ## Draw first frame after person picked every object: it aims camera at all, and marks each.
+  ##   No grid stands in it, since last planes picked are too far off to show any.
+
+
+proc drawEasing() {.apart.} = drawFrame(SECONDS_GROWN + 0.5 * ANIMATION_SECONDS)
+  ## Draw frame halfway on camera's way to plane just picked, whose grid it lays.
 
 
 proc hoverSol() {.apart.} =
@@ -168,6 +179,13 @@ proc pickEvery() =
     if SCENE_PROBED.isAlive(handle): PICKED.toggle handle
 
 
+proc handlePlane(): int =
+  ## Find first plane that stands somewhere, as last frame placed it.
+  for handle in 0..<SCENE_PROBED.bound:
+    if SCENE_PROBED.isAlive(handle) and PLACED[handle].kind == Case.PlaneOn: return handle
+  quit "Demo must hold plane that stands somewhere."
+
+
 proc main() =
   ## Run each probe once, and leave by failure where one leaves no trace of its work.
   # Draw, hover and edit largest demo.
@@ -175,23 +193,36 @@ proc main() =
   TIMELINE.initHistory(SCENE_PROBED, CAMERA_PROBED)
   drawWhole()
   if MESHES_SCENE.countCorners == 0: quit "Frame must draw some object."
+  let ribbons_axes = MESHES_FURNITURE.ribbons.count
   INTERACTION_PROBED.updateCursor(WIDTH / 2, HEIGHT / 2)
   hoverSol()
   if INTERACTION_PROBED.index_hover.isNone: quit "Pointer must stand over some object."
   joinObjects()
-  if not TIMELINE.isUndoable: quit "Edit must be step that can be taken back."
+  if SCENE_PROBED.len != countObjects(ScaleOrrery.Catalogue) + 1 or not TIMELINE.isUndoable:
+    quit &"Join must add one line, and step to undo; got `{SCENE_PROBED.len}` objects."
   pickEvery()
   undoJoin()
-  if PICKED.len != countObjects(ScaleOrrery.Catalogue): quit "Step back must drop joined line."
+  if PICKED.len != countObjects(ScaleOrrery.Catalogue):
+    quit &"Step back must drop joined line from picks; got `{PICKED.len}` picks."
 
   # Open default demo, then search it and pick each object of it.
   openDemo()
-  if SCENE_PROBED.len != countObjects(SCALE_ORRERY_DEFAULT): quit "Demo must open whole."
+  if SCENE_PROBED.len != countObjects(SCALE_ORRERY_DEFAULT):
+    quit &"Demo must open whole; got `{SCENE_PROBED.len}` objects."
   searchObjects()
   if COUNT_FOUND == 0: quit "Search must find some object."
   pickEvery()
   drawPicked()
   if COUNT_MARKED == 0: quit "Frame must mark some pick."
+
+  # Pick one plane, draw frame that aims camera at it, then one on its way there.
+  PICKED.clear
+  PICKED.toggle handlePlane()
+  drawFrame(SECONDS_GROWN)
+  let motor_aimed = CAMERA_PROBED.motor
+  drawEasing()
+  if CAMERA_PROBED.motor == motor_aimed: quit "Frame must carry camera on its way."
+  if MESHES_FURNITURE.ribbons.count <= ribbons_axes: quit "Frame must lay grid of picked plane."
 
 
 main()
