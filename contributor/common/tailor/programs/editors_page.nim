@@ -76,6 +76,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   SWEEP_TIMER, SCAN_TIMER: int
   SCAN_GROUP = none(int)  ## Hold group that one button is in; none while it steps through groups.
   SCAN_AT, SCAN_IDLE: int
+  IS_ASKED = false  ## Tell whether frame walks answers that page waits for.
   JOIN_KEY = ""  ## Name field whose changes in quick turn count as one act.
   JOIN_TIME = -1e9
 
@@ -343,9 +344,9 @@ proc draw(answer = none(Words)) =
 
 #[ Texts ]#
 
-proc readFile(text: string): Settings[Setting] =
+proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
   ## Read text of person, and name each setting there that stands in no menu.
-  let read = text.readSettings(ROOT, TALK.state.settings)
+  let read = text.readSettings(ROOT, start)
   (TEXT_FILE, FILE_KEYS, FILE_PROBLEMS) = (text, read.keys, read.problems)
   for told in readActs[Setting](text, ROOT).acts:
     if told.act in CATALOGUE.listed: continue
@@ -604,15 +605,17 @@ proc isTaken(node: JsObject, medium: Medium): bool =
 
 #[ Search ]#
 
-proc trial(query: string): Option[Found] =
-  ## Say line to dialogue of its own, and give what would come of it.
+proc trial(query: string): tuple[found: Option[Found], is_refused: bool] =
+  ## Say line to dialogue of its own, and give what would come of it, or that act refuses it.
   var talk = initDialogue[Editor, Setting](TALK.state)
   if TALK.act.isSome: talk.begin(TALK.act.get, Medium.Text)
   talk.say(query, Medium.Text)
   if talk.isReady: talk.go(Medium.Text)  # Near miss shows what it was taken for.
+  result.is_refused = talk.is_refused
   if talk.last.isNone: return
   let setting = talk.last.get.act
-  some(Found(setting: some(setting), part: some(talk.state.settings.part(setting)), is_line: true))
+  result.found = some(
+    Found(setting: some(setting), part: some(talk.state.settings.part(setting)), is_line: true))
 
 
 proc search(query: string) =
@@ -623,7 +626,8 @@ proc search(query: string) =
   if words.len == 0: return
   let
     command = query.toCommand
-    whole = if NAMED.len == 0 and command.isNone: trial(query) else: none(Found)
+    (whole, is_refused) =
+      if NAMED.len == 0 and command.isNone: trial(query) else: (none(Found), false)
   proc place(setting: Setting): Topic = CATALOGUE.placeFound(setting, words, NAMED)
     ## Give place that search shows setting at.
   if command.isSome or whole.isSome:
@@ -668,7 +672,7 @@ proc search(query: string) =
       ROWS.filterIt(it.setting.isSome).mapIt(
         Placed[Setting](act: it.setting.get, topic: it.place)), NAMED).mapIt(it.act)
   if best.setting.isSome: ROWS = ROWS.sortedByIt(order.find(it.setting))
-  AT = ROWS.find(best)
+  if not is_refused: AT = ROWS.find(best)  # Enter then says why, and runs no row that line meets.
 
 
 proc warmSearch() =
@@ -710,7 +714,7 @@ proc lineRun() =
   if named.len > 0: openTopic(named[0])
   elif row.is_line:
     said(text, Medium.Text)
-    let is_lost = TALK.told.isSome and TALK.act.isNone
+    let is_lost = TALK.told.isSome and not TALK.isReady
     if is_lost: byId("line").value = cstring(text)
   elif row.command.isSome: run(row.command.get)
   elif row.part.isSome: put(row.setting.get, row.part.get, Medium.Text)
@@ -743,7 +747,9 @@ proc looked(x, y: float) =
   GAZED = if branch.isNil: @[] else: ($branch.data("topic")).splitWhitespace
   let setting = if row.isNil: none(Setting) else: row.settingAt
   if setting.isSome and FOCUS != setting:
-    if setting.get.described.kind == Kind.Text: FOCUS = setting  # Words begin once row is taken.
+    # Words begin once row is taken, and look ends neither question nor words of other medium.
+    let is_waiting = TALK.isReady or TALK.isWanting({Kind.Text})
+    if is_waiting or setting.get.described.kind == Kind.Text: FOCUS = setting
     else: point(setting.get, Medium.Eyes)
     draw()
   if choice.isNil: rested() else: choice.restsOn(dwelt)
@@ -788,10 +794,13 @@ proc isGazeTaken(key: string): bool =
 #[ One button ]#
 
 proc groups(): seq[seq[JsObject]] =
-  ## Group what one button steps through: rows and languages, or values of open setting.
+  ## Group what one button steps through: answers that page waits for, then rows, languages and
+  ##     undo, or values of open setting.
+  for node in all("#ask:not([hidden]) button"): result.add @[node]
   if HELD.isNone:
-    for node in all("#menu > .told, #menu > .row:not([hidden]) > .told, " &
-        "[data-language][aria-pressed=false]"): result.add @[node]
+    for selector in ["#menu > .told, #menu > .row:not([hidden]) > .told",
+        "[data-language][aria-pressed=false]", "#undo:not([disabled])"]:
+      for node in all(cstring(selector)): result.add @[node]
     return
   for node in all(cstring("#control-" & $HELD.get & " [data-change]")): result.add @[node]
   for node in all("#letters button"):
@@ -801,10 +810,20 @@ proc groups(): seq[seq[JsObject]] =
   result.add @[HELD.get.nodeTold]  # Row of setting closes it again.
 
 
+proc rescan() =
+  ## Start frame anew where question came or went, or where other medium closed group under it.
+  let
+    is_asked = not byId("ask").hidden.to(bool)
+    is_gone = SCAN_GROUP.isSome and SCAN_GROUP.get > groups().high
+  if is_asked != IS_ASKED or is_gone: (SCAN_GROUP, SCAN_AT, SCAN_IDLE) = (none(int), 0, 0)
+  IS_ASKED = is_asked
+
+
 proc drawScan() =
   ## Mark group or choice that one button would take now.
   for node in all(".scanned"): node.marked("scanned", false)
   if not IS_SINGLE: return
+  rescan()
   let
     groups = groups()
     at = SCAN_GROUP.get(SCAN_AT mod groups.len)
@@ -819,6 +838,7 @@ proc scan() =
   ## Step to next group or choice in time; two empty rounds lead out of group or setting.
   proc goes() =
     ## Go on by one.
+    rescan()
     let
       groups = groups()
       count = if SCAN_GROUP.isNone: groups.len else: groups[SCAN_GROUP.get].len
@@ -1082,8 +1102,11 @@ proc isKeyTaken(event: JsObject): bool =
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
   # Give key that file names its act, in each view; one without modifier waits outside fields.
+  #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
   for binding in FILE_KEYS:
     if binding.chord != chord or (is_typing and not (is_control or is_alt)): continue
+    if event.repeat.to(bool) and not binding.parts.anyIt(it.kind == Kind.Amount and it.is_step):
+      return true
     said(toText($binding.act, binding.parts), Medium.Keys)
     return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
@@ -1133,13 +1156,14 @@ proc openView(view: View) =
   WINDOW.scrollTo(0, 0)
 
 
-proc fileEdited(text: string) =
+proc fileEdited(text: string, start = TALK.state.settings) =
   ## Take text as person writes it, and count each setting that it changed.
+  ##   Setting whose node is broken keeps value of start.
   let
     count = TALK.undone.len
     before = TALK.state.settings
   var state = TALK.state
-  state.settings = readFile(text)
+  state.settings = readFile(text, start)
   FILE_SETTINGS = state.settings
   TALK.replace(state)
   joined("file", count)
@@ -1153,12 +1177,13 @@ proc fileEdited(text: string) =
 
 proc fileOpened(text, name: string) =
   ## Take file that person opened or dropped; file of no settings changes nothing.
+  ##   Broken node gives first value there, so file gives same state whatever stood before.
   let problems = readActs[Setting](text, ROOT).problems
   if problems.anyIt(it.words == ROOT.rootMissing):
     draw(some(ROOT.rootMissing))
     return
   JOIN_KEY = ""
-  fileEdited(text)
+  fileEdited(text, start = initSettings[Setting]())
   draw(some(name.openedFile))
 
 

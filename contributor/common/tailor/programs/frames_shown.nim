@@ -16,7 +16,7 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
   # Tabs, and pane of text.
   ViewText, ViewWays, SaveFile, OpenFile, CopyFile, StartOver,
   # Line, languages, and ways to turn on.
-  LineLabel, LanguagesLabel, LettersLabel, Space, MoreWays, Eyes, Swipes, OneButton,
+  LineLabel, LanguagesLabel, LettersLabel, Space, Yes, No, MoreWays, Eyes, Swipes, OneButton,
   # What page answers.
   NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
   CannotSave, Copied, CannotCopy,
@@ -38,6 +38,8 @@ const  #  Hold words that both pages show.
     Framed.LanguagesLabel: ["Language of the page", "bangu cuxna"],
     Framed.LettersLabel: ["Letters to press", "lerfu batke"],
     Framed.Space: ["space", "canlu bu"],
+    Framed.Yes: ["Yes", "go'i"],
+    Framed.No: ["No", "na go'i"],
     Framed.MoreWays: ["More ways in", "drata tadji"],
     Framed.Eyes: ["Eyes", "kanla"],
     Framed.Swipes: ["Swipes", "sakli"],

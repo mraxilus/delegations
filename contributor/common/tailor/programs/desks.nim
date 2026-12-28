@@ -17,6 +17,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[algorithm, options, sequtils, strformat, strutils]
+from std/unicode import runeLen
 
 import ../src/tailor
 
@@ -303,6 +304,20 @@ func find*(desk: Desk, point: Point): Option[string] =
       if (thing.look == Look.Line) == is_line and thing.isAt(point): return some(thing.name)
 
 
+func isShowing*(desk: Desk, name: string): bool =
+  ## Tell whether pointer and eyes reach thing: some place of line, or middle of some cell of it.
+  let thing = desk.thing(name)
+  if thing.isNone: return
+  let (at, size) = (thing.get.at, thing.get.size)
+  if thing.get.look == Look.Line: return thing.get.stroke.anyIt(desk.find(it) == some(name))
+  for row in 0..<size:
+    for column in 0..<size:
+      let point = Point(
+        x: at.x + (2 * column + 1 - size) * CELL div 2, y: at.y + (2 * row + 1 - size) * CELL div 2
+      )
+      if desk.find(point) == some(name): return true
+
+
 func place*(desk: Desk, name: string): Option[Point] =
   ## Give middle of thing.
   let thing = desk.thing(name)
@@ -384,7 +399,7 @@ func ran*(
   of Act.Write:
     let text = parts[1].text.strip
     if text.len == 0: refuse REFUSED_NOTE_EMPTY
-    if text.len > LETTERS_MOST: refuse REFUSED_NOTE_LONG
+    if text.runeLen > LETTERS_MOST: refuse REFUSED_NOTE_LONG
     let note = Thing(
       name: name.get(desk.toName(Look.Note, text)),
       look: Look.Note,

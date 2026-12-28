@@ -68,7 +68,9 @@ proc shown*(words: Words): cstring =
 proc drawWords*(own: proc (name: string): Option[Words]) =
   ## Write each word of shell in language of page, and name language on root.
   ##   Page reads name of its own message; each other name is one that both pages show.
+  ##   Shell names page in English alone, for list of artifacts, so title is written here too.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
+  DOCUMENT.title = shown(own("Title").get)
   byId("page").lang = cstring($LANGUAGE_PAGE)
   for node in all("[data-shown]"):
     let
@@ -211,8 +213,9 @@ proc drawVoice(words: Words) =
 
 
 proc voiceEnded(reason: cstring) =
-  ## Say why listening ended.
+  ## Say why listening ended, and forget words that never became whole.
   IS_HEARING = false
+  VOICE_PAGE.note("")
   let framed =
     case $reason
     of "", "stopped", "viewer_stopped", "aborted": Framed.NotListening
@@ -227,6 +230,7 @@ proc turnVoice*(is_on: bool) =
   ## Start or stop to listen.
   if is_on == IS_HEARING: return
   if is_on:
+    VOICE_PAGE.note("")
     IS_HEARING = isListening()
     drawVoice(if IS_HEARING: VOICE_PAGE.invite else: Framed.HearsNothing.words)
   else:

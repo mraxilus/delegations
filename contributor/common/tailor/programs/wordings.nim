@@ -106,6 +106,12 @@ func bare*(word: string): string =
   else: word
 
 
+func isGismu*(word: string): bool =
+  ## Tell whether word is one gismu, so that it can stand as tag.
+  let reading = word.readTag
+  reading.is_tag and reading.tag.gismu.len == 1
+
+
 func toTagged*(word: string, words: openArray[Known]): seq[Tagged] =
   ## Lead word to gismu: by table, else by keyword or gloss of lists, else as lojban itself.
   let forms = [word, word.bare].deduplicate

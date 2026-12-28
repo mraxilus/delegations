@@ -14,12 +14,13 @@ import ../src/tailor
 
 
 type Shown* {.pure.} = enum  ## Define each message of page that holds no value.
-  ViewDesk, AboutText, Example, HelpDesk, HelpEyes, HelpSwipes, HelpButton, Start, Listening,
+  Title, ViewDesk, AboutText, Example, HelpDesk, HelpEyes, HelpSwipes, HelpButton, Start, Listening,
   FollowsFile, FirstAgain, AboutWays
 
 
 const  #  Hold words of page.
   LUT_WORDS_BY_SHOWN*: array[Shown, Words] = [
+    Shown.Title: ["Desk proof", "jubme cipra"],
     Shown.ViewDesk: ["Desk", "jubme"],
     Shown.AboutText: [
       "The desk as text. Change a line here, and the desk follows.",

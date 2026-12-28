@@ -39,8 +39,11 @@ const  #  Name nodes of file.
 
 #[ Words ]#
 
-const TOPIC_UNFIT: Words = ["A topic reads as `(ciska lerfu valsi)`.",
-    "lo pagbu cu simsa zoi gy. (ciska lerfu valsi) .gy."]
+const  #  Say how node of each kind reads.
+  TOPIC_UNFIT: Words = ["A topic reads as `(ciska lerfu valsi)`.",
+      "lo pagbu cu simsa zoi gy. (ciska lerfu valsi) .gy."]
+  WORD_UNFIT: Words = ["A word reads as `(word rotsu \"chunky\" tarmi)`, with a gismu first.",
+      "lo valsi cu simsa zoi gy. (word rotsu \"chunky\" tarmi) .gy."]
 
 
 func topicTwice(name: string): Words =
@@ -120,12 +123,19 @@ func readTopics(
     elif spans[child].children.len > 0: result.add spans.readTopics(child, topic, words)
 
 
+func isTeaching(spans: seq[Span], node: int): bool =
+  ## Tell whether node of word names gismu, and English that leads to it.
+  let given = spans.words(node)
+  given.len >= 3 and given[1].word.isGismu
+
+
 func readWords(spans: seq[Span]): seq[Known] =
   ## Read words that project teaches, then those of table.
   for node in spans.findNodes(WORD):
-    let given = spans.words(node)
-    if given.len < 3: continue
-    let broader = given[3..^1].mapIt(it.word.toLowerAscii.toTagged(WORDS_KNOWN)).concat
+    if not spans.isTeaching(node): continue
+    let
+      given = spans.words(node)
+      broader = given[3..^1].mapIt(it.word.toLowerAscii.toTagged(WORDS_KNOWN)).concat
     result.add Known(
       tag: given[1].word, names: given[2].word.toLowerAscii.splitWhitespace,
       broader: broader.toGismu
@@ -146,6 +156,8 @@ func readCuration*[A: enum](text: string): Curation[A] =
     result.problems.add Problem(line: 1, words: ROOT_PLACES.rootMissing)
     return
   result.words = spans.readWords
+  for node in spans.findNodes(WORD):
+    if not spans.isTeaching(node): report(node, WORD_UNFIT)
 
   # Read topics first, since each setting takes its places from them.
   for node in spans.findNodes(TOPICS):

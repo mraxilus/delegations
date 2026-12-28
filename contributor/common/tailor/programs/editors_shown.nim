@@ -17,7 +17,7 @@ import ../src/tailor
 type  #  Define messages and commands of page.
   Shown* {.pure.} = enum  ## Define each message of page that holds no value.
     # Tabs and menu.
-    Brand, ViewEditor, ViewProject, Search, Menu, NothingFound, Less, More, Yes, No,
+    Title, Brand, ViewEditor, ViewProject, Search, Menu, NothingFound, Less, More,
     # Pane of text, ways to turn on, and grid.
     AboutText, HelpEyes, HelpSwipes, HelpButton, Listening, FollowsFile, FirstAgain, AboutWays,
     # Side of project.
@@ -34,6 +34,7 @@ type  #  Define messages and commands of page.
 
 const  #  Hold words of page.
   LUT_WORDS_BY_SHOWN: array[Shown, Words] = [
+    Shown.Title: ["Editor settings proof", "ciska tutci cuxna cipra"],
     Shown.Brand: ["Editor settings", "ciska tutci cuxna"],
     Shown.ViewEditor: ["Editor", "cuxna"],
     Shown.ViewProject: ["Developer", "finti"],
@@ -42,8 +43,6 @@ const  #  Hold words of page.
     Shown.NothingFound: ["Nothing found", "no da se facki"],
     Shown.Less: ["Less", "jdika"],
     Shown.More: ["More", "zenba"],
-    Shown.Yes: ["Yes", "go'i"],
-    Shown.No: ["No", "na go'i"],
     Shown.AboutText: [
       "Every setting as text. Write here, and the page follows. A change made elsewhere rewrites " &
           "one value here, and your comments stay. A key line gives a key to a change.",

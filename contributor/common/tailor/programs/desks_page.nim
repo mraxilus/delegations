@@ -75,6 +75,7 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   SWEEP: Sweep
   MOTION_GRAB: Point  ## Hold units from pointer to middle of thing that it holds.
   MOTION_STROKE: seq[Point]
+  IS_GRABBED = false  ## Tell whether drag itself put its thing in hand.
   MOTION_TIMER, SCAN_TIMER: int
   IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
   REST_FROM, GAZE: tuple[x, y: float]
@@ -82,6 +83,10 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   MARK_EYES = none(Point)  ## Hold place that eyes rested at, which waits for its button.
   SCAN_GROUP = none(int)  ## Hold group that one button is in; none while it steps through groups.
   SCAN_AT, SCAN_IDLE: int
+  SCAN_OFFERED: seq[string]  ## Hold choices that frame walks, since other medium can change them.
+  NOTED: array[Medium, seq[Pointed]]
+    ## Hold hand at each word that points, apart for typed line and for voice, since both can stand
+    ##     unfinished at one time.
   FILE_TIME = -1e9
   IS_FILE_EDITED = false  ## Tell whether person writes in file, so page leaves its text alone.
 
@@ -132,6 +137,12 @@ func isNear(talk: Dialogue[Desk, Act], name: string): bool =
   ## Tell whether hand is on thing, where that means something.
   let is_told = talk.act.isNone or talk.isReady or talk.isWanting({Kind.Thing})
   is_told and talk.near == some(name)
+
+
+func isOnLine(talk: Dialogue[Desk, Act]): bool =
+  ## Tell whether act wants thing and hand is on line, which has no card for eyes to rest on.
+  if not talk.isWanting({Kind.Thing}) or talk.near.get("") notin talk.offered: return false
+  talk.state.thing(talk.near.get).get.look == Look.Line
 
 
 func isPlacing(talk: Dialogue[Desk, Act]): bool = talk.isWanting({Kind.Place, Kind.Stroke})
@@ -319,12 +330,13 @@ proc drawStrip() =
     letters = make("div")
     letters.id = cstring("letters")
 
-  # Offer choices that no place on desk stands for.
+  # Offer choices that nothing on desk stands for, as thing that another one covers whole.
   for i, choice in choices:
     case choice.kind
     of Choosing.Part:
-      if choice.part.kind in {Kind.Direction, Kind.Amount}:
-        strip.addChoice(i, "choice", choice.part.shownPart)
+      let is_named = choice.part.kind in {Kind.Direction, Kind.Amount} or
+          (choice.part.kind == Kind.Thing and not TALK.state.isShowing(choice.part.thing))
+      if is_named: strip.addChoice(i, "choice", choice.part.shownPart)
     of Choosing.Letter:
       if not is_open: continue
       if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Framed.Space.words))
@@ -333,15 +345,18 @@ proc drawStrip() =
       if not is_open: continue
       letters.addChoice(i, "wide", $shown(Message.Back.words))
     of Choosing.Finish:
-      let parent = if is_text and is_open: letters else: strip
-      parent.addChoice(i, "choice", $shown(Message.Finish.words))
+      let
+        parent = if is_text and is_open: letters else: strip
+        words = if TALK.isReady: Framed.Yes.words else: Message.Finish.words
+      parent.addChoice(i, "choice", $shown(words))
     of Choosing.Leave:
       if is_text and not is_open:
         let more = makeButton("", "abc")
         more.id = cstring("abc")
         more.attribute("aria-label", shown(Framed.LettersLabel.words))
         strip.add more
-      strip.addChoice(i, "leave", $shown(Message.Leave.words))
+      let words = if TALK.isReady: Framed.No.words else: Message.Leave.words
+      strip.addChoice(i, "leave", $shown(words))
     of Choosing.Act, Choosing.Undo: discard
   if is_text and is_open: strip.add letters
   let is_typing = has_words or (BY_LAST in {Medium.Keys, Medium.Touch} and not is_open)
@@ -478,6 +493,7 @@ proc pressed(event: JsObject) =
   byId("desk").captured(event)
   MOTION_FROM = moment
   MOTION_STROKE = @[point]
+  IS_GRABBED = false
   SWEEP = initSweep(moment)
   if not IS_SWIPES:
     MOTION_NOW = if corner.isNil: Motion.Tap else: Motion.Size
@@ -526,7 +542,17 @@ proc startDrag() =
   MOTION_NOW = if is_moving: Motion.Move else: Motion.Draw
   if is_moving and TALK.act.isNone:
     TALK.give(initThing(MOTION_THING.get), Medium.Touch)
+    IS_GRABBED = true
     draw()
+
+
+proc cancelled() =
+  ## End motion that browser took away, and let go of thing that it alone put in hand.
+  if MOTION_NOW == Motion.Move and IS_GRABBED: TALK.leave
+  MOTION_NOW = Motion.None
+  unlater(MOTION_TIMER)
+  for node in all(".dragged"): node.marked("dragged", false)
+  draw()
 
 
 proc dragged(event: JsObject) =
@@ -617,13 +643,13 @@ proc released(event: JsObject) =
 
 #[ Lines and voice ]#
 
-proc notePointing(text: string) =
-  ## Keep where hand stands at each word that points, as that word comes.
+proc notePointing(text: string, medium: Medium) =
+  ## Keep where hand stands at each word that points, as that word comes in line of that medium.
   if IS_EYES: looksAgain()
   let count = text.countPointing
-  while TALK.pointed.len < count:
-    TALK.pointed.add Pointed(at: TALK.hand, near: TALK.near, by: TALK.by_hand.get(BY_LAST))
-  TALK.pointed.setLen count
+  while NOTED[medium].len < count:
+    NOTED[medium].add Pointed(at: TALK.hand, near: TALK.near, by: TALK.by_hand.get(BY_LAST))
+  NOTED[medium].setLen count
 
 
 proc turnLanguage(language: Language) =
@@ -639,10 +665,11 @@ proc said(text: string, medium: Medium) =
   if language.isSome:
     turnLanguage(language.get)
     return
-  notePointing(text)
+  notePointing(text, medium)
   BY_LAST = medium
+  TALK.pointed = NOTED[medium]
   TALK.say(text, medium)
-  TALK.pointed = @[]
+  (TALK.pointed, NOTED[medium]) = (newSeq[Pointed](), newSeq[Pointed]())
   draw()
 
 
@@ -693,8 +720,12 @@ proc dwelt() =
 
 
 proc settled() =
-  ## Put mark where eyes stayed on bare place.
+  ## Put mark where eyes stayed on bare place, or take line that they stayed on.
   IS_SETTLING = false
+  if IS_EYES and TALK.isOnLine:
+    BY_LAST = Medium.Eyes
+    TALK.take(Medium.Eyes)
+    draw()
   if not IS_EYES or not TALK.isPlacing: return
   MARK_EYES = some(toPlace(REST_FROM.x, REST_FROM.y))
   drawHand()
@@ -702,19 +733,24 @@ proc settled() =
 
 proc looked(x, y: float) =
   ## Follow eyes: choice under them acts in time, and bare place takes mark.
-  let ring = byId("gaze")
+  ##   Line lies over cards and has none, so eyes rest on it as on place.
+  let
+    ring = byId("gaze")
+    before = TALK.near
   GAZE = (x, y)
   ring.hidden = false
   ring.style.transform = cstring("translate(" & $x & "px, " & $y & "px)")
+  looksAgain()
   let
     node = DOCUMENT.elementFromPoint(x, y)
-    before = TALK.near
     choices = "button[data-choice], [data-view], [data-language], #here, #undo, #redo, #eyes"
     choice =
-      if TALK.isWanting({Kind.Thing}): node.closest(cstring(choices & ", .thing"))
+      if TALK.isWanting({Kind.Thing}) and not TALK.isOnLine:
+        node.closest(cstring(choices & ", .thing"))
       else: node.closest(cstring(choices))
-  looksAgain()
-  if TALK.near != before and not TALK.isPlacing: drawThings()
+  if TALK.near != before and not TALK.isPlacing:
+    drawThings()
+    drawLines()
 
   # Wait on choice under eyes.
   if not choice.isNil:
@@ -722,8 +758,8 @@ proc looked(x, y: float) =
     choice.restsOn(dwelt)
     return
 
-  # Wait on bare place, while eyes stay near where they came to rest.
-  if not TALK.isPlacing or node.closest("#desk").isNil:
+  # Wait on bare place or line, while eyes stay near where they came to rest.
+  if not (TALK.isPlacing or TALK.isOnLine) or node.closest("#desk").isNil:
     unsettled()
     return
   if IS_SETTLING and abs(x - REST_FROM.x) + abs(y - REST_FROM.y) < PIXELS_REST: return
@@ -763,25 +799,34 @@ proc nodesChosen(i: int): seq[JsObject] =
   if choice.kind == Choosing.Undo: return @[byId("undo")]
   if choice.kind == Choosing.Part and choice.part.kind == Kind.Place:
     return @[byId(cstring("cell-" & choice.part.toText))]
+  result = all(cstring("[data-choice=\"" & $i & "\"]"))
   if choice.kind == Choosing.Part and choice.part.kind == Kind.Thing:
     let node = nodeThing(choice.part.thing)
-    if not node.isNil: return @[node]
+    if not node.isNil: result.add node
+    else:
+      # Line has no card, so it takes colour of hand.
+      TALK.near = some(choice.part.thing)
+      drawLines()
 
-    # Line has no card, so it takes colour of hand.
-    TALK.near = some(choice.part.thing)
-    drawLines()
-    return
-  all(cstring("[data-choice=\"" & $i & "\"]"))
+
+proc rescan() =
+  ## Start frame anew where other medium changed choices, since its group is gone then.
+  let offered = TALK.choices.mapIt($it)
+  if offered == SCAN_OFFERED: return
+  SCAN_OFFERED = offered
+  (SCAN_GROUP, SCAN_AT, SCAN_IDLE) = (none(int), 0, 0)
 
 
 proc drawScan() =
   ## Mark group or choice that one button would take now.
   for node in all(".scanned"): node.marked("scanned", false)
-  let groups = TALK.groups
-  if not IS_SINGLE or groups.len == 0: return
-  let marked =
-    if SCAN_GROUP.isNone: groups[SCAN_AT mod groups.len]
-    else: @[groups[SCAN_GROUP.get][SCAN_AT mod groups[SCAN_GROUP.get].len]]
+  if not IS_SINGLE: return
+  rescan()
+  let
+    groups = TALK.groups
+    marked =
+      if SCAN_GROUP.isNone: groups[SCAN_AT mod groups.len]
+      else: @[groups[SCAN_GROUP.get][SCAN_AT mod groups[SCAN_GROUP.get].len]]
   for i in marked:
     for node in nodesChosen(i): node.marked("scanned", true)
 
@@ -790,6 +835,7 @@ proc scan() =
   ## Step to next group or choice in time; two empty rounds inside group lead out of it.
   proc goes() =
     ## Go on by one.
+    rescan()
     let
       groups = TALK.groups
       count = if SCAN_GROUP.isNone: groups.len else: groups[SCAN_GROUP.get].len
@@ -809,9 +855,10 @@ proc scan() =
 
 proc singlePressed() =
   ## Take what is marked: group of several opens, and choice goes to act.
-  let groups = TALK.groups
-  if groups.len == 0: return
-  let at = SCAN_AT mod groups[SCAN_GROUP.get(0)].len
+  rescan()
+  let
+    groups = TALK.groups
+    at = SCAN_AT mod groups[SCAN_GROUP.get(0)].len
   SCAN_IDLE = 0
   if SCAN_GROUP.isNone and groups[SCAN_AT mod groups.len].len > 1:
     SCAN_GROUP = some(SCAN_AT mod groups.len)
@@ -871,7 +918,9 @@ proc escaped(id: string) =
   ## Leave way of input, begun line, or act, whichever person entered last.
   if IS_EYES: turnEyes(false)
   elif IS_SINGLE: turnSingle(false)
-  elif id == "line" and $byId("line").value.to(cstring) != "": byId("line").value = cstring("")
+  elif id == "line" and $byId("line").value.to(cstring) != "":
+    byId("line").value = cstring("")
+    notePointing("", Medium.Text)
   else:
     noted(Medium.Keys)
     TALK.leave
@@ -890,7 +939,7 @@ proc keyPressed(event: JsObject) =
     escaped(id)
     return
   if id == "file": return
-  if is_control and key.toLowerAscii in ["z", "y"]:
+  if is_control and key.toLowerAscii in ["z", "y"] and id notin ["line", "words"]:
     event.prevented
     TALK.turnBack(is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool))
     draw()
@@ -946,7 +995,8 @@ proc openView(view: View) =
 
 
 proc fileEdited(text: string) =
-  ## Take desk that person writes, once it has no problem; typing without rest is one act.
+  ## Take each whole node of desk that person writes; typing without rest is one act.
+  ##   Cost: thing whose node is broken leaves desk until node is whole again.
   let
     read = text.toDesk
     list = byId("file-problems")
@@ -955,7 +1005,7 @@ proc fileEdited(text: string) =
   list.replaceChildren()
   for problem in read.problems:
     list.add make("li", "", $shown(problemShown(problem.line, problem.words)))
-  if read.problems.len > 0 or read.desk == TALK.state: return
+  if read.problems.anyIt(it.words == ROOT.rootMissing) or read.desk == TALK.state: return
   TALK.replace(read.desk)
   if now() - FILE_TIME < PAUSE_JOIN and count > 0: TALK.undone.setLen count
   FILE_TIME = now()
@@ -963,10 +1013,13 @@ proc fileEdited(text: string) =
 
 
 proc fileOpened(text, name: string) =
-  ## Take whole file, and say what of it page could not read.
+  ## Take whole file, and say what of it page could not read; file of no desk changes nothing.
   let read = text.toDesk
   IS_FILE_EDITED = false
-  if read.desk.things.len > 0: TALK.replace(read.desk)
+  if read.problems.anyIt(it.words == ROOT.rootMissing):
+    draw(some(ROOT.rootMissing))
+    return
+  TALK.replace(read.desk)
   draw(some(name.openedFile))
   if read.problems.len == 0: return
   let problem = read.problems[0]
@@ -1018,10 +1071,7 @@ proc wirePointer() =
   desk.listen("pointerdown", pressed)
   desk.listen("pointermove", dragged)
   desk.listen("pointerup", released)
-  desk.listen("pointercancel", proc (event: JsObject) =
-    MOTION_NOW = Motion.None
-    for node in all(".dragged"): node.marked("dragged", false)
-    draw())
+  desk.listen("pointercancel", proc (event: JsObject) = cancelled())
   WINDOW.listen("pointermove", proc (event: JsObject) =
     if IS_EYES: looked(event.clientX.to(float), event.clientY.to(float)))
   DOCUMENT.listen("click", clicked)
@@ -1033,7 +1083,7 @@ proc wireFields() =
   DOCUMENT.listen("input", proc (event: JsObject) =
     let text = $event.target.value.to(cstring)
     case $event.target.id.to(cstring)
-    of "line": notePointing(text)
+    of "line": notePointing(text, Medium.Text)
     of "words": TALK.typed = text
     of "file": fileEdited(text)
     else: discard)
@@ -1059,7 +1109,7 @@ proc wireWays() =
     if not IS_SINGLE or event.detail.to(int) > 0: turnSingle(not IS_SINGLE))
   wireVoice(Voiced(
     tell: proc (words: Words) = drawTold(some(words)),
-    note: notePointing,
+    note: proc (text: string) = notePointing(text, Medium.Voice),
     say: heard,
     invite: Shown.Listening.words
   ))
@@ -1074,8 +1124,8 @@ proc tick() =
 proc main() =
   ## Read kept desk and language, build page, and wire every medium.
   let
-    kept = ($stored(KEY_FILE)).toDesk
-    is_kept = kept.problems.len == 0 and kept.desk.things.len > 0
+    kept = ($stored(KEY_FILE)).toDesk  # Desk that person emptied is kept too.
+    is_kept = kept.problems.len == 0
   TALK = initDialogue[Desk, Act](if is_kept: kept.desk else: TEXT_FIRST.toDesk.desk)
   findLanguage()
   buildPage()
