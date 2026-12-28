@@ -1180,7 +1180,7 @@ proc streamed() {.async.} =
   STATE.is_streaming = true
   STATE.text_streamed = cstring(text)
   field.readOnly = true
-  byId("stream").textContent = said(Message.Halt)
+  byId("stream").textContent = said(Message.Rest)
   typed("")
   if TALLY.isMeasuring: timedAnew(Run.Words)
   STATE.due = none(float)
@@ -1281,7 +1281,7 @@ proc spoke(language: Language) =
     node.attribute("placeholder", said(parseEnum[Message]($node.dataset.hint.to(cstring))))
   for node in DOCUMENT.queryAll("[data-language]"):
     node.attributeIs("aria-pressed", $node.dataset.language.to(cstring) == $language)
-  if STATE.is_streaming: byId("stream").textContent = said(Message.Halt)
+  if STATE.is_streaming: byId("stream").textContent = said(Message.Rest)
   if STATE.order.len == 0: emptied()
   legend()
   measured()

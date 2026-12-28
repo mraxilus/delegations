@@ -1585,7 +1585,7 @@ proc runSuite() {.async.} =
   await given(tale.text)
   byId("stream").click()
   expectThat field.readOnly.to(bool), "le ciska tanxe cu cpacu no lerfu ca lo nu benji"
-  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Halt),
+  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Rest),
       "le batke cu sinxa lo nu sisti"
   var lengths: seq[int]
   while field.readOnly.to(bool):

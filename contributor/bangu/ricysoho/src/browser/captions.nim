@@ -37,7 +37,7 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Field  ## le cmene be le stuzi be lo nu ciska
   Hint  ## le se cusku be le kunti stuzi be lo nu ciska
   Stream  ## le batke be lo nu benji ro valsi
-  Halt  ## le batke be lo nu sisti lo nu benji
+  Rest  ## le batke be lo nu jarco ro bavla'i valsi ca lo nu benji
   Paces  ## le cmene be le girzu be lo prenu poi le papri cu simsa ke'a lo ka sutra
   Speaker  ## le prenu poi traji lo ka sutra tavla
   Typist  ## le prenu poi traji lo ka sutra ciska
@@ -94,7 +94,7 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.Hint: ["Write or paste Lojban text of any length.",
     "ko ciska gi'a punji lo lojbo selci'a"],
   Message.Stream: ["Stream by word", "benji ro valsi"],
-  Message.Halt: ["Stop", "sisti"],
+  Message.Rest: ["Show the rest", "jarco ro bavla'i"],
   Message.Paces: ["Pace of the stream", "ni sutra fa lo nu benji"],
   Message.Speaker: ["Fastest speaker", "sutrai tavla"],
   Message.Typist: ["Fastest typist", "sutrai ciska"],
