@@ -2,7 +2,8 @@
 ##   Server of test on loopback stands for service, so `curl` runs, and nothing leaves machine.
 ##   Replies follow Messages API of service, as its reference gives them on 2026-12-22.
 ##     Not covered: whether service takes request, which `PROVENANCE.md` gives as verified by hand.
-##     Not covered: that limits of time end request, since test of them would wait each one out.
+##     Not covered: that `curl` ends request at its limits, since test of that would wait them out.
+##       So stub in place of `curl` shows that it gets them.
 ##   Effort is setting of build, so stub beside `test_suites.nim` runs this suite at each end of it.
 
 {.experimental: "strictFuncs".}
@@ -105,6 +106,23 @@ suite "Internal: Request":
     check asked($message("end_turn")).body.parseJson["max_tokens"].getInt >= TOKENS_LEAST
     check SECONDS_MOST >= SECONDS_LEAST
     check "max" notin EFFORTS  # Its thoughts alone passed 16,000 tokens in 12 of 70 questions.
+
+
+  test "Request gives both limits of time to `curl`":
+    let
+      directory = createTempDir("rickuhi", "")
+      path = getEnv("PATH")
+    defer:
+      putEnv("PATH", path)
+      removeDir(directory)
+    writeFile(directory / "curl", "#!/bin/sh\necho \"$@\" > '" & directory & "/arguments'\n")
+    setFilePermissions(directory / "curl", {fpUserExec, fpUserRead, fpUserWrite})
+    putEnv("PATH", directory & ":" & path)
+    expect IOError: discard ask(QUESTION, SCHEMA, "model-first", KEY_TEST, address = ADDRESS_CLOSED)
+    let arguments = readFile(directory / "arguments")
+    check "--max-time " & $SECONDS_MOST & " " in arguments
+    check "--connect-timeout " & $SECONDS_CONNECT_MOST & " " in arguments
+    check string(KEY_TEST) notin arguments
 
 
   test "Each model past first one may take over, and beta header asks for that":

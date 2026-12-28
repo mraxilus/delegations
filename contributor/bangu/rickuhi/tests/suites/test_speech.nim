@@ -30,8 +30,8 @@ const  #  Fix floors under what comes back.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
   SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.9.
   SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 83.6.
-  LETTERS_WORD_MOST = 18
-    ## Bound length of word that search builds from noise, i.e. three parts of gismu and hyphen.
+  LETTERS_WORD_MOST = 15
+    ## Bound length of word that search builds from noise, i.e. three parts as long as gismu.
   CHANCE_BESIDE_LEAST = 95  ## Require as much for word whose mark can be no vowel; run gave 97.
   POWER_TEXTS_MOST = 6  ## Give word in up to `2^6` texts, until habits beat sound heard.
   ENDS_SHARE = 40  ## Take one gismu of about as many, since each takes habits of its own.
@@ -138,6 +138,15 @@ suite "Words of speech":
       check habits.guesses(heard).mapIt(it.word) == @["lo", word]
 
 
+  test "Compound of four parts comes back only where texts hold it":
+    # Search that builds one gives false long words, and loses short ones that were said.
+    const
+      heard = "lo,CA,ky,GER,ny,KLA,ny,JDI,ka"
+      word = "cakygernyklanyjdika"
+    check initHabits([]).guesses(heard).allIt(it.word != word)
+    check initHabits(["lo " & word]).guesses(heard).mapIt(it.word) == @["lo", word]
+
+
   test "Row of noise makes no endless word, and no endless search":
     for noise in ["nr", "x", "kla,"]:
       for guess in HABITS.guesses(noise.repeat(LETTERS_NAME)):
@@ -223,7 +232,8 @@ suite "Guess for unclear sound":
 
 
   test "Guess of letter that lojban lacks is no guess":
-    for letter in ["h", "q", "w", "\xC3\xA9"]:
+    # Last bytes of `’` and `ç` would be letters of lojban with their highest bit gone.
+    for letter in ["h", "q", "w", "é", "’", "ç"]:
       for parts in [("", ",mi"), ("mi,", ",do"), ("mi,kl", ",ma"), ("mi.", "")]:
         let
           guesses = HABITS.guesses(parts[0] & "¿" & letter & "?" & parts[1])

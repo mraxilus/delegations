@@ -8,12 +8,15 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
+import std/[importutils, options]
 
 import ricysoho
 import tallier/probes
 
 import ../src/rickuhi
+import ../src/rickuhi/speech
+
+privateAccess(Habits)  # Its count of words shows that probe counted them.
 
 
 const  #  Fix texts that probes read, and answers of model.
@@ -85,9 +88,9 @@ proc findSlips() {.apart.} =
 #[ Speech ]#
 
 proc countHabits() {.apart.} =
-  ## Count which word follows which, as caller does once; empty speech reads count at no cost.
+  ## Count which word follows which, as caller does once.
   let habits = TEXTS_HABITS.initHabits
-  ANSWERED += 1 + habits.guesses("").len
+  ANSWERED += habits.total
 
 
 proc guessWords() {.apart.} = ANSWERED += HABITS.guesses(HEARD).len
