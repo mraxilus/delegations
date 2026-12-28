@@ -19,99 +19,104 @@ Where none was found, a list below says how much was tried. Such a search can st
 | low | above | one or both in a lock | 38 | 0 | 38 | 0 |
 | low | high | one in a wrap | 22 | 22 | 0 | 0 |
 | low | high | both in a wrap | 8 | 8 | 0 | 0 |
-| high | above | both open | 44 | 44 | 0 | 0 |
+| high | above | both open | 44 | 43 | 0 | 1 |
 | high | above | one in a wrap | 22 | 22 | 0 | 0 |
 | high | above | both in a wrap | 8 | 8 | 0 | 0 |
 
-That is 186 changes of height, and a route for 143.
+That is 186 changes of height, and a route for 142.
 
 No route was found for these, with the ways that both states were laid out, and the poses that a
 growing search reached from both. Where a state stands off the half turn alone, both dancers stand
 there, and the line says how far off.
 
 - L–to–l-lock-low, Face-to-face: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–l-lock-low, Face-to-face: L–to–l up,
-  60 ways, 30000 poses, lead 15 and follow 30 degrees off
+  120 ways, 60000 poses, lead 15 and follow 30 degrees off
 - L-Lock-Low–to–l, Face-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–l-wrap-low, Face-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–r-lock-low, Face-to-face: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–r-lock-low, Face-to-face: L–to–r up,
-  60 ways, 30000 poses, lead 0 and follow -15 degrees off
+  120 ways, 60000 poses, lead 0 and follow -15 degrees off
 - L-Lock-Low–to–r, Face-to-back: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–r-wrap-low, Face-to-back: L–to–r up,
-  60 ways, 30000 poses, lead 0 and follow 15 degrees off
+  120 ways, 60000 poses, lead 0 and follow 15 degrees off
 - L–to–r low and R-Lock-Low–to–l-lock-low, Face-to-face: R–to–l up,
-  60 ways, 30000 poses, lead -15 and follow 0 degrees off
+  120 ways, 60000 poses, lead -15 and follow 0 degrees off
 - L–to–r-lock-low and R–to–l low, Face-to-face: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–r-lock-low and R-Lock-Low–to–l, Face-to-face: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–r low and R-Lock-Low–to–l, Face-to-back: R–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–r low and R-Lock-Low–to–l-wrap-low, Face-to-back: R–to–l up,
-  60 ways, 30000 poses, lead -15 and follow -15 degrees off
+  120 ways, 60000 poses, lead -15 and follow -15 degrees off
 - L–to–r-wrap-low and R-Lock-Low–to–l, Face-to-back: R–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–r-lock-low and R–to–l high, Face-to-face: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–r-lock-low and R–to–l high, Face-to-face: L–to–r up,
-  60 ways, 30000 poses, lead 0 and follow -15 degrees off
+  120 ways, 60000 poses, lead 0 and follow -15 degrees off
 - L-Lock-Low–to–r and R–to–l high, Face-to-back: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–r and R–to–l-wrap-high, Face-to-back: L–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–r-wrap-low and R–to–l high, Face-to-back: L–to–r up,
-  60 ways, 30000 poses, lead 0 and follow 15 degrees off
+  120 ways, 60000 poses, lead 0 and follow 15 degrees off
 - L–to–r-lock-low and R–to–l above, Face-to-face: L–to–r up,
-  60 ways, 90000 poses
+  120 ways, 180000 poses
 - L-Lock-Low–to–r-lock-low and R–to–l above, Face-to-face: L–to–r up,
-  60 ways, 90000 poses, lead 15 and follow -15 degrees off
+  120 ways, 180000 poses, lead 15 and follow -15 degrees off
 - L-Lock-Low–to–r and R–to–l above, Face-to-back: L–to–r up,
-  60 ways, 60000 poses
+  120 ways, 120000 poses
 - L-Lock-Low–to–r-wrap-low and R–to–l above, Face-to-back: L–to–r up,
-  60 ways, 60000 poses, lead 0 and follow 15 degrees off
+  120 ways, 120000 poses, lead 0 and follow 15 degrees off
 - L–to–l-lock-low and R-Lock-Low–to–r, Face-to-face: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R–to–r-lock-low, Face-to-face: R–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R-Lock-Low–to–r-lock-low, Face-to-face: R–to–r up,
-  60 ways, 30000 poses, lead -30 and follow -30 degrees off
+  120 ways, 60000 poses, lead -30 and follow -30 degrees off
 - L–to–l low and R-Lock-Low–to–r, Face-to-back: R–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l-wrap-low and R-Lock-Low–to–r, Face-to-back: R–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R-Lock-Low–to–r-wrap-low, Face-to-back: R–to–r up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R-Wrap-Low–to–r-wrap-low, Back-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l-lock-low and R–to–r high, Face-to-face: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–l-lock-low and R–to–r high, Face-to-face: L–to–l up,
-  60 ways, 30000 poses, lead 15 and follow 30 degrees off
+  120 ways, 60000 poses, lead 15 and follow 30 degrees off
 - L-Lock-Low–to–l and R–to–r high, Face-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–l-wrap-low and R–to–r high, Face-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L-Lock-Low–to–l and R–to–r-wrap-high, Face-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R–to–r high, Back-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 30000 poses
 - L–to–l low and R–to–r-wrap-high, Back-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l low and R-Wrap-High–to–r-wrap-high, Back-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
 - L–to–l-lock-low and R–to–r above, Face-to-face: L–to–l up,
-  60 ways, 60000 poses
+  120 ways, 120000 poses
 - L-Lock-Low–to–l-lock-low and R–to–r above, Face-to-face: L–to–l up,
-  60 ways, 60000 poses, lead 15 and follow 30 degrees off
+  120 ways, 120000 poses, lead 15 and follow 30 degrees off
 - L-Lock-Low–to–l and R–to–r above, Face-to-back: L–to–l up,
-  60 ways, 90000 poses
+  120 ways, 180000 poses
 - L-Lock-Low–to–l-wrap-low and R–to–r above, Face-to-back: L–to–l up,
-  60 ways, 90000 poses
+  120 ways, 180000 poses
 - L–to–l low and R–to–r above, Back-to-back: L–to–l up,
-  60 ways, 30000 poses
+  120 ways, 60000 poses
+
+These were not asked. Either their two states stand at no facing alike, up to 30 degrees off the
+half turn, or the map refuses one of them.
+
+- L–to–l and R–to–r high, Back-to-back: L–to–l up

@@ -29,10 +29,12 @@ const  #  Lay out moments of lift, and firmness of band.
 func between*(first, last: Guide, share: float): Guide =
   ## Go part way from one guide to other, by height that each connection keeps to.
   ##   Seat stays that of connection that has one, and rises where both have.
+  ##   Side of head that hand keeps to is that of nearer guide.
   func mix(a, z: float): float = a * (1.0 - share) + z * share
     ## Go part way from one number to other.
   result = first
   result.is_led = first.is_led and last.is_led
+  if share > 0.5: result.beside = last.beside
   for link in Side:
     result.floor[link] = mix(first.floor[link], last.floor[link])
     result.ceiling[link] = mix(first.ceiling[link], last.ceiling[link])

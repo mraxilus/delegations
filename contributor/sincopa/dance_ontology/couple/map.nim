@@ -92,6 +92,8 @@ const  #  Lay out places of body.
     ## Lay locked hand on front of top of own shoulder: no pose has it on crest itself.
   HINTS_FOLDED: array[3, Vector] = [(0.05, 0.22, -0.18), (0.15, 0.15, -0.05), (-0.05, 0.12, -0.24)]
     ## Start with locked elbow so far out, ahead and up of its shoulder, as body has them.
+  WAYS_BACK = 40 .. 239
+    ## Lay state that no half turn has reached out so many more ways, to look back from it.
   STARTS_FOLDED = 100
     ## Lay arms out anew so many ways at exact half turn: eight of them missed four poses there.
   STARTS_FOLDED_OFF = 30  ## Lay them out so many ways for each facing off it.
@@ -131,7 +133,7 @@ proc step(
   ## Walk one half turn out of state, and look whether it starts there and arrives where it leads.
   ##   Chain whose hands cannot stay over heads all way is let rest them lower on it (`dipped`).
   let
-    ask = found.state.toAsk
+    ask = found.state.toAskTurn(who, target)
     amount = float(way) * PI
   var route =
     if found.state.isAbove: walk(ask, who, amount)
@@ -265,15 +267,21 @@ proc reach(map: var Map) =
           map.steps.replaceBy steps[^1]
     if at < nodes.len or walked < nodes.len: continue
 
-    # Look back at last from each pose of state that is left, and follow every half turn again.
+    # Look back at last from each pose of state that is left, until one half turn comes from reach.
+    #   Which connection lies over other decides that, so state is laid out anew many ways too.
     if is_looking_back: break
     is_looking_back = true
+    var desk: Desk
     for i, found in map.founds:
       if not nodes.isLeft(map.founds, i): continue
-      for stand in found.stands:
-        for (who, way, target, last) in map.turns(i):
-          steps.add found.step(@[stand], i, last, who, way, target)
-          map.steps.replaceBy steps[^1]
+      block looking:
+        for stand in found.stands & desk.standsLaid(found.state, WAYS_BACK):
+          for (who, way, target, last) in map.turns(i):
+            steps.add found.step(@[stand], i, last, who, way, target)
+            map.steps.replaceBy steps[^1]
+            if steps[^1].is_whole and
+                nodes.anyIt((it.found, it.crossing) == (last, steps[^1].crossings[1])):
+              break looking
     at = 0
   for node in nodes: map.founds[node.found].is_reached = true
 
@@ -545,6 +553,9 @@ goes round nothing, so it is no state of its own here, and is tried on each stat
 
 No state has an arm behind the own neck. From below, the hand climbs the own back, and the Architect
 calls that painful. From above, the arm wraps behind the own head, and nobody lets it do that.
+
+A joined hand that is held high lies beside the own head where the partner is behind, and never
+behind it. An open arm holds it on its own side, and an arm in a wrap on the other side.
 """  ## Open report: what its words mean, and what it cannot say.
 
 

@@ -183,7 +183,7 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   WIDE_CHEST = float(halfBreadth(HUMAN, rig.Part.Torso)) - RADIUS_CHEST
     ## Measure how far each of two rounds of chest stands from middle.
   RADIUS_NECK = float(radius(HUMAN, rig.Part.Neck))
-  RADIUS_HEAD = float(radius(HUMAN, rig.Part.Head))
+  RADIUS_HEAD* = float(radius(HUMAN, rig.Part.Head))
   RADIUS_FACE = 0.06
   RADIUS_GIRDLE = 0.05
   MIDDLE_GIRDLE = 1.3875  ## Measure height of girdle's line where hand is laid on shoulder.

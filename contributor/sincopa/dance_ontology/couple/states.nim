@@ -130,13 +130,21 @@ func roundAsked(arm: Arm, is_away, is_wound: bool): float =
   if is_wound: open - float(sgn(open)) else: open
 
 
+func sideBeside(state: State, arm: Arm): float =
+  ## Say on which side of own head joined hand of arm lies, where it is behind it: `hand` of side.
+  ##   Open arm keeps to own side, and arm in wrap comes round front to other one.
+  if state.is_wound[arm]: -arm.hand else: arm.hand
+
+
 func toAsk*(state: State): Ask =
   ## Say state in terms solver is asked in: turn of each dancer from Face-to-face.
   ##   Chain is wound by both turns together, so follow is given what lead leaves.
   ##     Lead who is turned goes same way as chain is wound, so neither turns further than need be.
   ##   Hands held above are over heads at each facing, since state is named by where they are.
+  ##   Hands held high keep to side of own head that arm reaches partner by.
   result = Ask(hold: state.hold, level: state.level, is_raised: true)
   for who in Dancer: result.turned[who] = PI * float(ord(state.is_away[who]))
+  for arm in Arm: result.beside[arm] = state.sideBeside(arm)
   if not (state.isAbove and state.hold.isTwo): return
   if state.crossed < 0: result.turned[Dancer.Lead] = -result.turned[Dancer.Lead]
   result.turned[Dancer.Follow] =
@@ -146,6 +154,13 @@ func toAsk*(state: State): Ask =
 func isDouble(state: State, who: Dancer): bool =
   ## Say whether one dancer has two modifiers, which rule 39 leaves out.
   state.is_wound[arm(who, Side.Left)] and state.is_wound[arm(who, Side.Right)]
+
+
+func toAskTurn*(state: State; who: Dancer; target: State): Ask =
+  ## Say state in those terms where dancer turns out of it by half turn, into target.
+  ##   Hand held high keeps to side of head that end with partner behind asks for.
+  result = state.toAsk
+  if target.is_away[who]: result.beside = target.toAsk.beside
 
 
 func turned*(state: State, who: Dancer, way: int): Option[State] =
@@ -394,14 +409,27 @@ func round*(figure: Figure, arm: Arm): float =
   result /= TAU
 
 
+func isBehindHead(figure: Figure; state: State; arm: Arm; at: Vector): bool =
+  ## Decide whether joined hand held high lies behind own head, or past it.
+  ##   Dancers hold it on side that arm reaches partner by, further out than head is broad.
+  ##     Of 1,083 joined hands behind line of head, 97 in 100 lay so, and 3 in 1,000 past head.
+  ##       Those are 18 dancers of CoMPAS3D, with partner behind and hand held high (2026-12-27).
+  ##   Read off middle of own body, whose head looks way that chest does.
+  let own = figure.chests[arm.dancer].toOwn(at)
+  own.y < 0.0 and own.x * state.sideBeside(arm) < RADIUS_HEAD
+
+
 func isIn*(figure: Figure, pose: Pose, state: State): bool =
   ## Decide whether couple as placed hold this state: arms lie as it says, and hands at its levels.
+  ##   Hand held high lies beside own head, and never behind it.
   if state.isAbove and state.hold.isTwo and not figure.isState(state.toAsk): return false
   for arm in Arm:
     let link = state.hold.link(arm)
     if link.isNone: continue
     if figure.level(pose[link.get.grip+2]) != state.level[link.get]: return false
     if not state.isRound(arm): continue
+    if state.level[link.get] == Level.High and figure.isBehindHead(state, arm, pose.point(link.get.grip)):
+      return false
     let asked = roundAsked(arm, state.is_away[arm.dancer], state.is_wound[arm])
     if abs(figure.round(arm) - asked) > ROUND_GIVE: return false
   true
@@ -577,6 +605,16 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
       is_taken[i] = true
       result.add found
   result.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
+
+
+proc standsLaid*(desk: var Desk; state: State; ways: Slice[int]): seq[Stand] =
+  ## Find pose of state from each way of laying it out, and none twice.
+  let guide = state.toAsk.guide
+  var figure = initFigure(state.hold)
+  for n in ways:
+    let stand = desk.tried(figure, state, guide, state.laid(n))
+    if stand.isNone or result.anyIt(stride(it.pose, stand.get.pose) < APART_STANDS): continue
+    result.add stand.get
 
 
 iterator facings*(state: State, ring: int): tuple[ask: Ask, off: float] =

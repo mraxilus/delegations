@@ -38,6 +38,9 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     level*: array[Side, Level]
     turned*: array[Dancer, float]
     is_raised*: bool  ## Say whether hands held above stay over heads Face-to-face too.
+    beside*: array[Arm, float]
+      ## Say on which side of own head hand held high lies, where it is behind it: `hand` of side.
+      ##   Nought where nobody asks.
 
   Guide* = object  ## Define heights each grip keeps to, and where lead carries it.
     turned*: array[Dancer, float]
@@ -48,6 +51,8 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     seat*: array[Side, Vector]  ## Hold place grip is drawn to.
     pull*: array[Side, float]  ## Hold how firmly it is drawn there; nought where it is not.
     pull_up*: array[Side, float]  ## Hold how firmly it is drawn to that height.
+    beside*: array[Arm, float]
+      ## Hold side of own head that grip keeps to where it is behind it, and nought for either.
     front*: float  ## Bound how far grips stay from dancer who turns, toward partner.
     is_led*: bool  ## Say whether `front` binds: only where every connection is above.
     center*: Dancer  ## Name dancer who turns, whose crown grips are carried over.
@@ -186,6 +191,9 @@ func guide*(ask: Ask): Guide =
     if level != Level.Above:
       result.floor[side] = FLOOR[level]
       result.ceiling[side] = CEILING[level]
+      if level == Level.High:
+        for arm in [arm(Dancer.Lead, side), arm(Dancer.Follow, ask.hold[side].get)]:
+          result.beside[arm] = ask.beside[arm]
       result.is_led = false
       continue
     result.floor[side] = FLOOR_REST + (FLOOR[Level.Above] - FLOOR_REST) * risen

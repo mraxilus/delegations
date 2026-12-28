@@ -169,6 +169,8 @@ func isKnown(passages: Passages, passage: Passage): bool =
 
 func thinned(passage: Passage, state: State): Passage =
   ## Leave out each moment that way past it is clear without, as file keeps poses.
+  ##   Way is measured from each dancer: twin that exchanges them stands room on other one, and
+  ##       follow who steps moves every point there.
   result = passage
   result.poses.setLen 0
   result.shares.setLen 0
@@ -180,6 +182,10 @@ func thinned(passage: Passage, state: State): Passage =
       turned[passage.who] += PI * float(passage.way) * passage.shares[k]
     figure.place(turned, passage.poses[k].rounded)
     figure.places
+  func strideMost(a, z: Pose): float =
+    ## Measure furthest any point moves, whichever dancer room stands on.
+    max(stride(a, z), stride(
+      a.seen(state.hold, Twin.Exchange), z.seen(state.hold, Twin.Exchange)))
   func isWhole(share: float): bool = share == 0.0 or share == 1.0
     ## Say whether dancer stands still at share of turn.
   var k = 0
@@ -192,7 +198,7 @@ func thinned(passage: Passage, state: State): Passage =
       let at = k + skip
       if at > passage.poses.high: continue
       if passage.shares[k].isWhole != passage.shares[at].isWhole: continue
-      if stride(passage.poses[k], passage.poses[at]) > STRIDE_SKIPPED: continue
+      if strideMost(passage.poses[k], passage.poses[at]) > STRIDE_SKIPPED: continue
       if not clearance(figure, figure.places(k), figure.places(at)).is_clear: continue
       next = at
       break
@@ -260,9 +266,11 @@ proc turn(joining: var Joining, at: int) =
   ## Join each half turn out of one station.
   let
     station = joining.passages.stations[at]
-    ask = station.state.toAsk
-  for (who, way, target, _) in joining.map.turns(joining.map.find(station.state)):
-    let amount = float(way) * PI
+    state = station.state
+  for (who, way, target, _) in joining.map.turns(joining.map.find(state)):
+    let
+      ask = state.toAskTurn(who, target)
+      amount = float(way) * PI
     var route =
       if station.state.isAbove: walk(ask, who, amount)
       else: walk(ask, who, amount, @[station.pose])

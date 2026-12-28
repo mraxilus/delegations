@@ -254,8 +254,8 @@ there, and the line says how far off.
 
 """  ## Open list of rises with no route.
   UNASKED = """
-These were not asked. Their two states stand at no facing alike, up to 30 degrees off the half
-turn.
+These were not asked. Either their two states stand at no facing alike, up to 30 degrees off the
+half turn, or the map refuses one of them.
 
 """  ## Open list of rises that no way was tried for.
   WORDS_WOUND = ["both open", "one in a wrap", "both in a wrap"]
