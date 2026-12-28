@@ -28,7 +28,9 @@ const  #  Fix names of arrays, and how weights are held back.
   NAME_STRESS = "stress"  ## Name output that gives chance of stress in each frame.
   KIND_REAL = 1  ## Name kind of numbers of 32 bits, by its code in ONNX.
   KIND_SETTING = 2  ## Name kind of setting that is whole number, by its code in ONNX.
-  HOLD = 0.01  ## Fix weight of square of weights beside loss, so no number of layer rules alone.
+  HOLD = 0.01
+    ## Fix weight of square of weights beside loss, so no number of layer rules alone.
+    ##   Guess: 512 weights learn from 9,813 vowels, so little holds them back.
   STEPS_MOST = 30  ## Bound steps of Newton; some eight suffice.
   STEP_LEAST = 1e-7  ## Fix greatest move of weight that ends them.
   SPREAD_LEAST = 1e-6  ## Fix least spread that divides, for number that never changes.

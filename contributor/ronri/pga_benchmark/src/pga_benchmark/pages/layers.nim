@@ -649,14 +649,16 @@ func overlaps(
   ## Count pairs of pieces of links that may not share line, and share stretch of one line.
   ##   Pair counts only where one selection shows both links, as lanes of bands share by it.
   for i in 0..<pieces.len:
+    let p = pieces[i]
     for j in i + 1 ..< pieces.len:
-      let (p, q) = (pieces[i], pieces[j])
+      let
+        q = pieces[j]
+        is_along =
+          if p.isAcross: q.isAcross and p.a.y == q.a.y and max(p.a.x, q.a.x) < min(p.b.x, q.b.x)
+          else: not q.isAcross and p.a.x == q.a.x and max(p.a.y, q.a.y) < min(p.b.y, q.b.y)
+      if not is_along: continue
       if isSharing(ends, columns, p.drawn, q.drawn): continue
-      if not showing[p.drawn].anyIt(it in showing[q.drawn]): continue
-      if p.a.y == p.b.y and q.a.y == q.b.y and p.a.y == q.a.y and
-          max(p.a.x, q.a.x) < min(p.b.x, q.b.x): inc result
-      if p.a.x == p.b.x and q.a.x == q.b.x and p.a.x == q.a.x and
-          max(p.a.y, q.a.y) < min(p.b.y, q.b.y): inc result
+      if showing[p.drawn].anyIt(it in showing[q.drawn]): inc result
 
 
 func hopsDrawn(pieces: openArray[Piece]; showing: openArray[seq[int]]): seq[(Point, seq[int])] =
@@ -844,6 +846,7 @@ func ordersColumns(
   ## Order lines of each gap, and entries of cards after it, for fewest overlaps, then crossings.
   ##   Return order of lines of each gap, and order of entries, top first, of each card it set.
   ##   Order of gap and of entries after it change pieces in that gap alone, so gaps order apart.
+  ##     Each try costs those pieces alone, since cost of every other one stands still.
   ##   Card picks order of its entries with gap, as rejection of #1481D9 asks.
   ##     So line from above can enter over line rising from below, and neither crosses other.
   ##   Past `COUNT_ORDERS_MOST` tries, entries keep `stackDefault`; past `COUNT_SEARCHED` lines,
@@ -882,9 +885,13 @@ func ordersColumns(
         for at, card in cards: stacks_tried[card] = choices[at][pick[at]]
         let
           entries = entriesColumns(places, links, ranks, stacks_tried)
-          pieces = piecesColumns(places, links, is_trunk, ranks, entries, tried)
+          pieces = piecesColumns(places, links, is_trunk, ranks, entries, tried).filterIt(
+            it.b.x > (gap, 1, 0) and it.a.x < (gap + 1, 0, 0))
+          overlapping = overlaps(pieces, links, columns, showing)
+        if overlapping > best[0]: continue
+        let
           moved = toSeq(0..<cards.len).countIt(pick[it] != 0)
-          cost = (overlaps(pieces, links, columns, showing), crossingsShown(pieces, showing), moved)
+          cost = (overlapping, crossingsShown(pieces, showing), moved)
         if cost < best: (best, chosen) = (cost, (tried[gap], cards.mapIt(stacks_tried[it])))
       if not order.nextPermutation: break
     orders[gap] = chosen[0]
@@ -1003,12 +1010,17 @@ func lanesBands(
 
   # Try each choice of lanes of each group that meets, and keep first of least cost.
   #   Lines of two groups never show runs that overlap together, so lanes of one cross no other.
+  #     So each try lays links of its own group alone.
   var showing = newSeq[seq[int]](links.len)  # Link, to selections that draw it on this side.
   for selection, drawn in shown:
     for at in drawn: showing[at].add selection
   for group in groupsMeeting(order, meeting):
     if group.len < 2 or toSeq(1..group.len).foldl(a * COUNT_LANES, 1) > COUNT_LANINGS_MOST:
       continue
+    let
+      own = toSeq(0..<links.len).filterIt(lines[it] in group)
+      (links_own, ranks_own) = (own.mapIt(links[it]), own.mapIt(ranks[it]))
+      showing_own = own.mapIt(showing[it])
     var
       chosen = lane_of
       best = (int.high, int.high)
@@ -1017,8 +1029,10 @@ func lanesBands(
       for at, line in group: tried[line] = pick[at]
       if tried != lane_of and not isLaningFit(group, tried, meeting): continue
       let
-        pieces = piecesBands(tops, links, side, lines.mapIt(tried[it]), ranks)
-        cost = (overlaps(pieces, links, columns, showing), crossingsShown(pieces, showing))
+        pieces = piecesBands(tops, links_own, side, own.mapIt(tried[lines[it]]), ranks_own)
+        overlapping = overlaps(pieces, links_own, columns, showing_own)
+      if overlapping > best[0]: continue
+      let cost = (overlapping, crossingsShown(pieces, showing_own))
       if cost < best or (cost == best and tried == lane_of): (best, chosen) = (cost, tried)
     lane_of = chosen
   lines.mapIt(lane_of[it])
@@ -1329,8 +1343,7 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
   ##     So they keep number order among themselves, and turn tries fewer orders.
   ##   Cost: crossing that only change of three layers at once clears stays (unmeasured).
   ##   Cost: each order tried lays out whole layout, as `ordersColumns` and `lanesBands` search.
-  ##     Both searches took 6.2 to 6.7 s in debug build, over 14 undecided proposals (measured
-  ##     2026-12-18, three runs); number order took 0.06 s.
+  ##     Both searches took 2.5 s in build of driver, over 18 undecided proposals (2026-12-28).
 
   func arranged(
     layers: Layers;

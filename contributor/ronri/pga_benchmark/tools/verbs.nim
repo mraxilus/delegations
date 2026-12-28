@@ -125,6 +125,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate messages harness found outside their box in false language, page by page, as data
     ##   (`render.nim`).
   PATH_VERBS = "tools" / "verbs.nim"  ## Locate this program, which `drive` builds again there.
+  FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
+    ## List flags of each build of this program.
+    ##   Twin of `FLAGS_VERBS` in `tools/build.nim`, which imports `std/` alone and gives reason.
   FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
     ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
     ##   Twin of `FLAGS_WORDED` in `tools/build.nim`, which imports `std/` alone.
@@ -855,7 +858,7 @@ proc startWorded(): Process =
   removeFile PATH_WORDED
   startProcess(
     "nim",
-    args = @["r", "--hints:off"] & @FLAGS_WORDED & @[PATH_VERBS, "worded"],
+    args = @["r"] & @FLAGS_VERBS & @FLAGS_WORDED & @[PATH_VERBS, "worded"],
     options = {poUsePath, poParentStreams},
   )
 

@@ -13,11 +13,13 @@ import ../../src/tsicrepu/leaves
 import ./words
 
 
-func toMarkup*(leaves: openArray[Leaf]; first, at: int): string =
+func toMarkup*(leaves: openArray[Leaf]; first, at: int; is_parted = false): string =
   ## Give markup of next leaves: button for each syllable, and mark for each pause.
   ##   Caller counts leaves before these in `first`, and bytes of their text in `at`.
+  ##   Leaves of new speech are parted from those before them by new line, for eye alone.
   ##   Syllable that is not clear differs in form too, since colour alone tells some people nothing.
   var at = at
+  if is_parted: result.add "<br>"
   for i, leaf in leaves:
     if at < leaf.start: result.add "<span class=\"break\">,</span>"
     at = leaf.finish

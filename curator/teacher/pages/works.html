@@ -6,7 +6,7 @@
        Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, and `@LANGUAGE@` tag
        of their language. `@EMBED:<file>@` takes font face of store, and `@SCRIPT@` takes script.
        Build replaces each before page ships (`tools/page.nim`).
-       List of faults stays empty here, since script makes row for each form of `forms.nim`.
+       List of faults stays empty here, since script makes row for each fault of `faults.nim`.
        Veil over picture blurs it and then hides blur, so fault costs paint and changes nothing. -->
 <html lang="@LANGUAGE@">
 <head>
@@ -156,7 +156,11 @@ td { font: 400 13px/20px var(--mono); white-space: nowrap; }
 .found span + span::before { content: " · "; color: var(--soft); }
 .found td:empty { display: none; }
 
-/* Faults: each row is one radio, its name, and line that says what it does once picked. */
+/* Faults: each row is one check box, its name, and line that says what it does once picked.
+   Line above them counts those that person planted, beside button that clears them. */
+.planted { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 8px; }
+.planted p { color: var(--soft); font-size: 15px; line-height: 1.45; }
 .faults { display: grid; gap: 2px; margin-top: 8px; }
 .faults .group { margin: 12px 0 4px; color: var(--soft); font-size: 14px; }
 .faults label { display: grid; grid-template-columns: 20px 1fr; gap: 0 12px; align-items: center;
@@ -169,12 +173,15 @@ td { font: 400 13px/20px var(--mono); white-space: nowrap; }
 .faults label:has(:checked) small { display: block; }
 
 /* Acts of person, and census that opens on demand. */
-.acts { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
+.acts { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 12px; }
 .acts label { flex: 1 1 200px; display: grid; gap: 6px; }
 input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
-#pause { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 999px;
-  background: none; cursor: pointer; }
-#pause:hover { border-color: var(--accent); }
+.acts button, .planted button { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line);
+  border-radius: 999px; background: none; cursor: pointer; }
+.acts button:hover, .planted button:hover { border-color: var(--accent); }
+.acts button[aria-disabled="true"], .planted button[aria-disabled="true"] {
+  border-color: transparent; color: var(--soft); cursor: default; }
+.acts p { flex: 1 0 100%; margin-top: -10px; color: var(--soft); font-size: 14px; }
 summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 #chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
 
@@ -251,7 +258,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
   <div class="side">
     <header>
-      <h1>@WORD:Title@</h1>
+      <h1>@WORD:HeadPage@</h1>
       <p class="lead">@WORD:Lead@</p>
     </header>
 
@@ -262,7 +269,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
       <p id="notation" class="notation" data-notation></p>
     </fieldset>
 
-    <div class="acts">
+    <div id="acts" class="acts">
       <label for="turn">@WORD:NameTurn@
         <input id="turn" type="range" min="0" max="1" step="0.005" value="0"></label>
       <button id="pause" type="button">@WORD:NamePause@</button>
@@ -270,6 +277,10 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
     <fieldset>
       <legend>@WORD:HeadFaults@</legend>
+      <div class="planted">
+        <p id="planted" role="status"></p>
+        <button id="clear" type="button">@WORD:NameClear@</button>
+      </div>
       <div id="faults" class="faults"></div>
     </fieldset>
 

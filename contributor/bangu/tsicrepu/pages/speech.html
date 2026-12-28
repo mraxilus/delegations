@@ -16,7 +16,9 @@
 /* Page: buttons, state, then syllables, in one column.
      Column is as wide as bar, so line of syllables breaks at edge of page alone (#1920). */
 .work { width: 100%; padding: 8px 16px 96px; display: grid; gap: 14px; }
-@media (min-width: 761px) { .work { padding-inline: 32px; } }
+.home { padding: 10px 16px 0; font-size: 14px; }
+.home a { color: var(--accent-ink); }
+@media (min-width: 761px) { .home, .work { padding-inline: 32px; } }
 .work > * { min-width: 0; }
 .work > .about { padding-inline: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -73,6 +75,9 @@
 </head>
 <body>
 <main class="page" lang="en">
+  <!-- Home page of project; `README.md`, Pages, holds same address. -->
+  <nav class="home"><a href="https://claude.ai/artifact/A1EM6GuEd9SPQTHT7s3qQ4" lang="jbo"
+    translate="no">tsicrepu</a></nav>
   <header class="bar">
     <h1 class="brand" data-word="PageTitle"></h1>
     <div class="tools">

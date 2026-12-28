@@ -1,0 +1,59 @@
+{
+  "items": {
+    "delegations": {
+      "dir": "$deps/delegations",
+      "url": "https://github.com/mraxilus/delegations",
+      "commit": "9dd01d0728a5e207d08368eacb3ed116663c007d",
+      "version": ""
+    }
+  },
+  "nimcfg": [
+    "# Configure every build of tailor: unused import fails it, as it fails each build of crier.",
+    "#   Compiler reads `nim.cfg` of each directory above its project file, so flag here reaches",
+    "#     each suite, and program that imports tailor reads no config here.",
+    "",
+    "--warningAsError:UnusedImport",
+    "",
+    "# Find tagger and parser of lojban, which page of settings and its suites alone import, in clone",
+    "#     that Atlas restores; `tests/probes.nim` alone imports tallier of same clone.",
+    "#   Clone is whole repository, and Atlas writes path of its package, which no hook fills here.",
+    "--path:\"dependencies/delegations/contributor/bangu/rictadni/src\"",
+    "--path:\"dependencies/delegations/contributor/bangu/ricysoho/src\"",
+    "--path:\"dependencies/delegations/curator/tallier/src\"",
+    "",
+    "############# begin Atlas config section ##########",
+    "--noNimblePath",
+    "--path:\"dependencies/delegations/build/packages\"",
+    "--define:\"features.tailor.programs\"",
+    "--define:\"feature.tailor.programs\"",
+    "############# end Atlas config section   ##########",
+    ""
+  ],
+  "nimbleFile": {
+    "filename": "tailor.nimble",
+    "content": [
+      "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
+      "#   Module takes standard library alone, so program that imports it installs nothing more.",
+      "#   Page of settings alone reads tags by `rictadni` and lojban by `ricysoho`, so feature requires",
+      "#       them, as `curator/knoller` requires its profiler.",
+      "#     Both stand in one clone, since requirement gives address of repository.",
+      "",
+      "version = \"0.1.2\"",
+      "author = \"Emmanuel M. Smith\"",
+      "description = \"Let every way of input reach every act of program, alone or with another.\"",
+      "license = \"Prosperity-3.0.0\"",
+      "srcDir = \"src\"",
+      "",
+      "requires \"nim == 2.4.4\"",
+      "",
+      "feature \"programs\":",
+      "  requires \"https://github.com/mraxilus/delegations#9dd01d0728a5e207d08368eacb3ed116663c007d\"",
+      ""
+    ]
+  },
+  "hostOS": "linux",
+  "hostCPU": "amd64",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
+  "gccVersion": "13.3.0",
+  "clangVersion": ""
+}

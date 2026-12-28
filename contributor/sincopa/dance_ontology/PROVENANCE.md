@@ -532,6 +532,12 @@ marks the frame that they go to as soon as they leave. So a node pressed there w
 The first half of a compound move, chosen by name, is no change of mind. `undo` takes back the move
 in flight alone. A new size of the window lets that move go on.
 
+`undo` and `reset` are idle while nothing was danced, and live from the moment that the first move
+leaves. An idle one looks dim and does nothing. It carries `aria-disabled` and not `disabled`, by
+which a browser would drop the focus of the reader who just pressed it. Verified by
+`tools/drive/focus.ts`, which presses each one by a real key before a move and after it. A script
+starts the move, and draws the page again while the move leaves.
+
 Verified by `tools/drive/choices.ts`, which `drive` runs over each move from each frame, and each
 control in its middle. Its timers run at once, in their own order. Cost: 19 s of `drive`.
 
@@ -3180,8 +3186,8 @@ one moment short of it, as Limits of the couple model says.
   gives what the ruled edge does here, and the Architect rules which edge holds (#611D4).
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
-- **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
-  shape, and #796 holds the decision.
+- **The way into a high lock** (#375, item 6). The map tries its shape in each state, and #796D1
+  says which of two rulings on that shape it takes. How the hand comes there is not asked.
 - **A hand that comes behind the own neck from above, over the own shoulder.** No state asks for it,
   and no end refuses it. The Architect decides whether such an arm hurts (#796).
   - Four turns of one pair held high end so, with the joined hands 14 to 15 cm behind the middle of
@@ -3190,8 +3196,8 @@ one moment short of it, as Limits of the couple model says.
     other pose that the map keeps is at ease. High reaches up to the top of the head, so an open arm
     can go over the own shoulder to a partner behind. Both are measured 2026-12-26 by probes outside
     the tree.
-- **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
-  back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
+- **A change of level in the middle of a turn.** The model turns at one level, and changes a level
+  while both dancers stand still (Changes of height).
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
   cross-name chain still turns two whole turns under the follow. #1207 looks for such a turn in the
   older simulation, so no ruling settles it.
@@ -3235,7 +3241,7 @@ as far as wrist bends, and thigh points there too".
 The solver keeps the two pairs of thighs apart. A shin and a foot are drawn and judged, and nothing
 pushes them. Cost: the score itself has to keep them off the legs of the partner. A repair moves a
 body and its legs with it, so each score is checked for that once more. Verified by the law "legs of
-social dance bend as knees do, stand on floor and pass clear of partner's".
+social dance bend as knees do, stand on floor and pass through no other leg".
 
 Rejected: a score that holds the thigh alone. A page then had to guess the shin, and set it opposite
 to the thigh. So each thigh behind its hip got a knee that bent backward, and no law could say so.
@@ -3312,7 +3318,7 @@ straight still pulls, with 0.25.
 Verified by the law "free arm stands where it is told to, and comfort draws one that nothing tells
 of". It asks 259 poses all over the reach of an arm. In the two social dances, one elbow in ten
 stands 13 mm off its place or more. Verified by the law "nine elbows in ten of social dance stand
-where their score tells them".
+where its score tells them".
 
 - Rejected: let comfort pull there too. One elbow in ten then stands 28 mm off in the first dance,
   and 19 in the second.
@@ -3494,17 +3500,32 @@ Verified by the law "pair passed over for its room is one that measuring would n
 
 ## Comfort and pain
 
-**The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
-of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
-that `simulation/` reads refuses 30.3% of them. Most of those arms hang a little behind the body,
-where the trunks of the ten men were strapped. With the sixteen adults of Haering 2015 below
-horizontal too, 0.02% lie outside.
+**The limits of the joints are held to dancers whose salsa was measured.** The evidence is CoMPAS3D,
+18 dancers through 69 dances, which hold 1.25 million arm-moments. Eight dances of two more come
+from the Carnegie Mellon database, as subjects 60 and 61.
 
-**The furthest of 26 people is no measure of comfort, so an arm also stays within reach of the two
-who dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is
-level (`limits.behindMost`). The two dancers reach 60 and 23. The 45 is a choice between them and
-the study, so it is expected and not measured. Cost: a dancer as supple as the best of the study
-reaches 13 degrees further, and is refused.
+**The upper arm keeps the wider edge, since real dancers use it.** The edge that `simulation/` reads
+refuses an arm that hangs within some 10 degrees of the side of the body. The trunks of its ten men
+were strapped, and 16 of the 18 dancers let an arm hang there. So the sixteen adults of Haering 2015
+decide too, below horizontal. The Architect left this choice to the delegate, on #611.
+
+| Measure on the 18 dancers | Edge of `simulation/` | Edge here |
+| --- | ---: | ---: |
+| Arm-moments that it refuses | 0.35% | 0.04% |
+| Directions inside it that somebody went into | unmeasured | 97% |
+
+The shoulder was found in two ways that share no mark: off the marks on its skin, and off the turns
+of the fitted bodies. The two agree on the middle hanging arm to 1 degree. Measured 2026-12-26 by a
+probe outside the tree. The skeleton of the older database gives 30.3% for the edge of
+`simulation/`. Its shoulder most likely lies further out, and nobody tested that. So this record
+rests one choice alone on it: how far behind the own chest a hanging arm goes, which is next.
+
+**The furthest of 26 people is no measure of comfort, so an arm also stays within reach of those who
+dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is level
+(`limits.behindMost`). The 60 is the furthest arm of the two dancers of the older database. Half way
+up, the furthest of the 18 dancers goes 64. With a level arm, the middle one goes 26 and the
+furthest 55, each at 999 moments in 1,000. Cost: a dancer as supple as the furthest is refused some
+10 degrees of a level arm.
 
 **The end of a turn outward leans with the arm** (`limits.rollUpper`). An arm out to the side turns
 125 degrees out, and one that hangs or goes back turns some 80. Rejected: one end for each
@@ -3667,8 +3688,7 @@ while the couple are Face-to-face, up to 1.80 m high.
   head go over that one first. Cost: in the two social dances, 117 connections near a half turn are
   above by the shorter dancer, and high by the taller one. The Architect can still overturn it
   (#1405D9).
-- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck. In the
-  narrow band, the same-name pair held high Back-to-back was refused, and it stands at ease.
+- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck.
 
 **How far an arm goes round its own body says how it lies, and no picture is judged by eye**
 (`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
@@ -3685,6 +3705,33 @@ inference.
 
 Verified by the law "no state asks for arm behind own neck, and half turn that would ask for one
 leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
+
+**A joined hand held high lies beside the own head, and never behind it** (`states.isBehindHead`).
+That holds where the partner is behind, for a hand behind the line of the own head. An open arm
+holds it on its own side, and an arm in a wrap on the other side. It lies further out than half the
+breadth of the head. A hand ahead of the own body is not asked. Of the 268 such hands in the
+stations of the passages, 7 lie ahead and on another side than this.
+
+Real dancers do so. The evidence is 18 dancers of CoMPAS3D, with the partner behind and a joined
+hand held high. Of 1,083 such hands behind the line of the head, 97 in 100 lie so. 3 in 100 lie
+behind the head, and 3 in 1,000 past it. Measured 2026-12-27 by a probe outside the tree.
+
+- **The solver pushes the hand out to that side** (`settle.weighBeside`), as a wish and no limit.
+  The state then judges the pose. A dance takes no such wish, so each dance settles as it did.
+- **Rejected: judge the pose alone.** A half turn then arrives with the hand behind the head, and
+  nothing moves it aside. Two states lost their way in.
+- **Rejected: push to the nearer side.** The hand of an open arm then goes past the head, with the
+  forearm behind it.
+- **A half turn of a passage asks for the side of the state that it leads to**
+  (`states.toAskTurn`). Without it, a new search gives 279 stations and 336 half turns, against 283
+  and 345. The map asks for the side of the state that a turn leaves, and finds the same states.
+- **Cost:** `L–to–l and R–to–r high, Back-to-back` is refused. One such connection stands alone,
+  since the couple shift aside. The two ask for opposite shifts, which is an inference from the
+  poses of the one.
+- Cost: the law reads the joined hand alone. In 8 kept arms of high wraps Back-to-back, the forearm
+  passes over the back of the crown.
+- Verified by the law "joined hand held high lies beside own head, and never behind it". It reads
+  the hand off the capsule of the head, in each kept pose of each state and of each high lock.
 
 So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
 follows from that count alone. Rule 40 gives a wrap by half a turn to one side, and a lock by a
@@ -3703,12 +3750,13 @@ arm. So the map cannot say whether such a state would stand.
 **The way that a dancer turns decides between a wrap and a lock, and not the size of the turn.** By
 half a turn to the other side, the held arm goes straight back to the partner, and is open.
 `rotation.modifier` reads the size alone, so it calls that arm a wrap. Both readings give the two
-turns of rule 40. The Architect rules which one the drawings follow (#796).
+turns of rule 40. The drawings still read the size, and #796 holds that work.
 
 **A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
 round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
-comes out of 30 of 200 ways. So 40 ways miss it in 2 searches of 1,000. Where none of the 40 gave a
-pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
+comes out of 66 of 200 ways. Were the ways independent, 40 of them would miss it once in 9 million
+searches. Where none of the 40 gave a pose, 1,000 more gave none either. Measured 2026-12-28 by a
+probe outside the tree.
 
 An open arm that is held high goes to a partner behind in one of two ways. It goes straight out to
 the side, or the hand comes over the own shoulder with the elbow up. Half of the 40 ways start so.
@@ -3733,19 +3781,20 @@ pose with most room that its search finds, and not easiest ones alone".
 
 **Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
 just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
-the feet. At exact half turns, 14 states are refused. With the feet free none is, and one is near an
+the feet. At exact half turns, 15 states are refused. With the feet free one is, and one is near an
 end. The next facing is nearer from 45 degrees on.
 
 | Verdict | One connection wound round both dancers | Every other state |
 | --- | --- | --- |
-| At ease at the exact half turn | 20 | 118 |
+| At ease at the exact half turn | 20 | 117 |
 | At ease 15 or 30 degrees off it | 11 | 2 |
 | Near an end | 1 | 0 |
-| Refused | 0 | 0 |
+| Refused | 0 | 1 |
 
 **The one state near an end stands Face-to-face**: `L-Lock-Low–to–l-lock-low and R–to–r above`. Its
 best pose leaves 6 degrees. The 16 ways at each facing miss it, so 84 more are tried before a state
-is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks".
+is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks,
+and one refused".
 
 **A half turn that stops short of a state can still show a pose of it** (`map.seek`). No way of
 laying the arms out from nothing finds the same-name swan Back-to-back. The half turn toward it
@@ -3755,10 +3804,12 @@ is refused only once those poses were tried too.
 The room of the states runs on past the mark of 8 degrees with no gap (`states.NEAR`). So the room
 says more than the word.
 
+## Half turns of the map
+
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
 poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
-150 half turns, 129 are danced whole. Of the other 21, 19 lead to or from a state with no pose at
+150 half turns, 130 are danced whole. Of the other 20, 19 lead to or from a state with no pose at
 the exact half turn.
 
 Verified by the law "half turn that is danced whole goes from state to state that count gives, clear
@@ -3775,23 +3826,28 @@ straight ways to two poses that stand there were tried, and each broke. So the m
 that swan reached, and nothing proves that no way leads there.
 
 **A state is in reach where a chain of half turns leads to it, each one joined to the next**
-(`map.reach`). In 59 states, the two connections lie over each other in more ways than one. A turn
+(`map.reach`). In 58 states, the two connections lie over each other in more ways than one. A turn
 that arrives one way is never joined to a turn that leaves from another. Where no turn leads to a
 state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
 by state alone. That names states as reached that no joined chain has shown.
 
-The half turns reach 137 of the 138 states that stand at the exact half turn. They start where a
+A state that is still left is laid out in 200 more ways, and each half turn is walked back from
+there (`map.WAYS_BACK`). Which connection lies over the other decides whether such a turn joins.
+Rejected: keep more poses of each state. With 10 poses in place of 6, or twice the ways to lay a
+state out, other states were left each time. Measured 2026-12-27 by a probe outside the tree.
+
+The half turns reach 136 of the 137 states that stand at the exact half turn. They start where a
 couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
 left is the same-name swan, Face-to-face. Verified by the law "half turns reach each state that
 stands, from those where every arm is open".
 
-The other 14 states stand off the half turn alone, and a half turn ends at an exact one. So no half
-turn was asked to end there.
+Of the other 15 states, 14 stand off the half turn alone, and a half turn ends at an exact one. So
+no half turn was asked to end there. The last one is refused.
 
 **Two other measures agree with the map, and each says less than it seems to.**
 
 - **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
-  alone. The 572 moments name 29 states. Each one is at ease in the map, and within reach. In 7
+  alone. The 571 moments name 29 states. Each one is at ease in the map, and within reach. In 7
   moments the hands are on their way over a head, and name no state.
 
   The holds and their order come from film. The poses come from the same solver, under the same
@@ -3805,8 +3861,14 @@ turn was asked to end there.
 
 **A free hand keeps no state from standing.** In each of the 38 states of one connection, each free
 hand comes to the waist and the torso of either dancer. Where it misses a place higher up, the
-report names it. Verified by the law "each free hand comes to
-waist and torso of either dancer, in each state of one connection".
+report names it. Verified by the law "each free hand comes to waist and torso of either dancer, in
+each state of one connection".
+
+**Whether a free arm hangs or goes ahead changes no verdict.** One search of those 38 states kept
+each free arm by the side, and one kept it ahead of the body. No verdict differs. Ahead leaves up to
+8 degrees more room, in `L–to–l-lock-low` and `L-Lock-Low–to–l`. So the map lets them hang, and a
+picture for the Architect lays them in front of the connection, as asked. Measured 2026-12-26 by a
+probe outside the tree.
 
 **The laws judge the map by measures of their own.** Off the points of a pose, they read the height
 of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
@@ -3820,21 +3882,266 @@ stop, no room, no pose off the half turn and no crossing.
 
 **What the map does not say:**
 
-- **Whether a high lock stands.** A high lock folds the arm at the elbow, with the hand on top of
-  the own shoulder (rule 41). It goes round nothing, so no count finds it, and the map tries none.
-- **That a half turn is easy on its way.** Of the 129 danced whole, 80 press some joint to within
+- **How a high lock is reached, or turned.** Each one is tried at the facing of a state. How the
+  hand comes to the shoulder is not asked, and no half turn is walked with it there.
+- **That a half turn is easy on its way.** Of the 130 danced whole, 82 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
-  easiest one. Measured 2026-12-26 by a probe outside the tree.
-- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
-  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
-  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
+  easiest one. Measured 2026-12-28 by a probe outside the tree.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
-Rejected: threads for the map. It takes about a minute on one core, and the engine of `simulation/`
-has a routine for every core at once. That module brings the whole engine with it, and a copy in
-`couple/` would have to be named in it. A change to any file of `simulation/` asks for all its kept
-answers again, 24 min of work. Cost: `tests/test_states.nim` adds about 80 s to each check.
+The map takes about 90 s on one core, measured 2026-12-26. The high locks take some 36 of them.
+Cost: `tests/test_states.nim` adds about 120 s to each check.
+
+Rejected: threads for the map. The engine of `simulation/` has a routine for every core at once.
+That module brings the whole engine with it, and a copy in `couple/` would have to be named in it. A
+change to any file of `simulation/` asks for all its kept answers again, 24 min of work.
+
+## High locks on the map
+
+**A high lock is no state of its own, so the map tries it on each state** (`map.fold`). It folds the
+arm at the elbow, and the hand lies on top of the own shoulder with the elbow in front. Rule 37 and
+the Architect on 2026-10-22 say so. So it goes round nothing, and no count of turns finds it.
+
+The map lays the held hand there on each open arm that is held high, where that dancer has no other
+modifier (rule 39). It does so on one arm, and on one arm of each dancer at once. A state can be its
+own mirror twin, so two of its arms ask one question. There are 66 such questions, and each is asked
+once (`states.twins`).
+
+| Locked | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
+| --- | --- | --- | --- | --- |
+| One arm | 41 | 14 | 4 | 1 |
+| One arm of each dancer | 3 | 1 | 0 | 2 |
+
+**No connection is locked high at both of its ends**, as in `L-Lock-High–to–l-lock-high`, so the map
+does not ask it. The joined hands are in one place, and it would have to be on two shoulders at
+once. Those come no nearer than 10 cm where the trunks touch, and the model lets the hand lie 3 cm
+off each. Verified by the law "two shoulders never come so near that one joined hand lies on both".
+It goes over how upright dancers stand about a half turn. Shoulders that touch side by side lie
+outside it.
+
+**The four near an end are one kind.** The couple stand Back-to-back, and the locked connection
+joins a left hand to a right one. The partner is in a high wrap on it. Verified by the law "high
+lock presses joint only Back-to-back, across two names, with partner in high wrap".
+
+**Two of the three refused ones are tried on a state that is refused itself**, `L–to–l and R–to–r
+high, Back-to-back`. The third is `L-Lock-High–to–r and R–to–l-lock-high,
+Face-to-back`. No search found a pose of any of them, and nothing shows that none exists. For the
+first two, 80 more ways at each facing gave none either (2026-12-26).
+
+**The search lays the arms out in 100 ways at the half turn, and in 30 at each facing off it**
+(`map.STARTS_FOLDED`). Rejected: eight ways at each. It called four high locks hard that stand at
+ease. With 100 ways off the half turn too, no verdict changes and the search takes twice as long.
+Measured 2026-12-26 by a probe outside the tree.
+
+Verified by the law "high lock that is not at ease at half turn stays so, however its arms are laid
+out". It tries 40 other ways.
+
+**The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
+itself folds both to within 10 degrees of their ends, wherever it stands. The Architect judged two
+pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold is no
+strain wherever it stands is inferred from those two. Verified by the law "high lock has hand on its
+own shoulder, with elbow ahead, and state stands as it was".
+
+Rejected: a verdict on every joint. It calls each high lock near an end, so it says nothing of where
+one can be danced.
+
+**The hand lies on the front of the top of the shoulder.** No search found a pose with the hand on
+the crest. On the back of the top it stands too, but the elbow then goes up over the shoulder. The
+map takes no raised elbow, since the ruling puts it in front (`map.isFolded`). Each law of this
+section stands in `tests/test_states.nim`.
+
+## Changes of height
+
+**A rise changes the height of one connection, while both dancers stand still** (`couple/rise.nim`).
+A half turn of the map keeps every height, so the two together lead from state to state. Each arm
+keeps its way round its own body from low to high, and over the heads it goes round nobody
+(`states.raised`). A route goes both ways, so a connection also comes down by it.
+
+| From | To | Arms on that connection | Asked | Route found | None found | Not asked |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| low | high | both open | 44 | 39 | 5 | 0 |
+| low | above | one or both in a lock | 38 | 0 | 38 | 0 |
+| low | high | one in a wrap | 22 | 22 | 0 | 0 |
+| low | high | both in a wrap | 8 | 8 | 0 | 0 |
+| high | above | both open | 44 | 43 | 0 | 1 |
+| high | above | one in a wrap | 22 | 22 | 0 | 0 |
+| high | above | both in a wrap | 8 | 8 | 0 | 0 |
+
+A rise is not asked where its two states stand at no facing alike, up to 30 degrees off the half
+turn. Nor is it asked where one of them is refused. One is so, out of the refused state (States of
+the map). Where a state stands off the half turn alone, the rise is asked there. Where two
+connections of a state are twins, one of them is asked for both.
+
+**Each end of a route is in its state, by the height of the joined hands alone.** A law reads both
+heights off the joints, against the shoulders and the heads of both dancers (States of the map).
+The hands go straight from height to height, so a rise to above ends over the heads at each facing.
+
+**Five rises of open arms have no route, and each lifts the connection of left to left out of low,
+Back-to-back.** Right to right is held too, wrapped low, high or above. The rise of right to right
+there has a route, so the two connections do not come up alike. Whether a couple can do it is
+unverified.
+
+**No route was found over the heads out of a low lock, in any of the 38.** Rule 37
+and the workbook say that a low lock is entered from low alone. Verified by the law "arm in low lock
+never comes up over heads, as low lock is entered from low alone". That is a search that finds
+nothing, and no proof.
+
+The model was told one part of that rule. A hand behind the own back goes no higher than 19 cm under
+the shoulder (Comfort and pain). Most of these locked arms stop there first. With that end taken
+away, a probe outside the tree raised the hands to 1.62 m at most. It still found no route
+(2026-12-26).
+
+**Above leads to a high wrap, in each state where one dancer is wrapped.** Rules 8 and 37 say so
+too. Verified by the law "above leads to high wrap of either dancer". Where one connection wraps
+both dancers, a route was found for each too.
+
+**Each change of height in the two social dances has a route.** They hold 24 where nothing else
+changes. Verified by the law "each change of height in two social dances is one that model finds
+route for".
+
+**No change of height reaches the same-name swan Face-to-face either.** No half turn does (Half
+turns of the map). The rise of left to left has a route there, and it ends in a cross. None of 60
+ways of standing gave a route that ends in the swan. Measured 2026-12-26 by a probe outside the
+tree.
+
+**Which way a rise is found depends much on where it starts, so two searches look for it.** A pose
+that is carried up goes round the side where it starts, and a body may be in the way there. It gives
+131 routes, the last of them at the 57th way of standing. Two trees of poses then grow from both
+states, and go round sides that nobody named (`couple/grow.nim`). They give 11 more, ten of them
+Back-to-back.
+
+The search runs as an instrument, and each run goes on from where the last one stopped.
+`couple/rises.json` keeps the start of each route, or the few poses that it runs through. Verified
+by the law "each route that file keeps is walked again, and nothing meets or strains on way". No
+point moves 10 cm or more between two of the 49 moments of a route.
+
+- Rejected: search in each check. A run of the search takes some 30 min on four cores.
+- Rejected: join a pose of each state by a straight line that is then relaxed. Tried 300 times for
+  each open rise, it found a route for three, and the trees found those three too.
+- Cost: the file is one more thing to make again, where a change of the model breaks a route.
+- Cost: a route that is not found may exist. `couple/rises.md` lists each rise with none, and how
+  much was tried.
+- Cost: two connections above are a chain, and one winding of it is enough for a route. No row says
+  which other windings a rise can lead to.
+
+## Passages between stations
+
+**Each state has a pose where passages into it end, and passages out of it start.** That pose is its
+station (`couple/passages.nim`). A passage is a half turn or a change of height that is laid again
+with both ends at stations. The map finds each half turn from whatever pose is easiest there. So two
+of its turns rarely meet, and a couple who danced both would jump.
+
+A state whose two connections lie over each other in more ways than one has a station for each. So
+136 of the 137 states that stand at the exact half turn have 283 stations. The one without is the
+same-name swan, Face-to-face, since nothing leads there. Nothing here says whether a couple can go
+from one such way to the other. A state that is its own twin has the pose of its
+station and the twins of that pose. So a station and a twin together name a pose (`Place`), and a
+state alone does not.
+
+**A station is settled on where the first passage into it arrives** (`couple/join.nim`). It takes
+the pose of the map with the most room there, where the passage can end in that one. Otherwise it
+takes the arrival, eased where that is possible. A later passage bends to the station. Where it does
+not hold so, the arms shift before it or after it, while neither dancer turns.
+
+| Between | Found | Joined |
+| --- | ---: | ---: |
+| states a half turn apart | 130 | 125 |
+| states one height apart, at the exact half turn | 133 | 119 |
+
+Two states count as joined where some station of one leads to some station of the other. The file
+keeps 345 half turns and 195 changes of height, one for each way that the connections cross. The
+rest is left out, and that is no proof that a couple cannot dance it.
+
+**One file serves all four twins of a state, and both ways.** The map asks a state once for itself,
+its mirror twin, its exchange and both together. So a passage is kept once, and shown through one of
+these four changes (`couple/twin.nim`), forward or back. Two changes in either order give a third,
+so a couple can walk on through state after state.
+
+- Verified by the law "couple never jump, from station to station and at each moment between, as any
+  twin". It plays each passage from both its ends, for each of the four twins.
+- Verified by the law "passage leads to state that map says, from each state and each twin of it".
+- Verified by the law "nothing meets on any passage, no joint goes past its end, and hands stay
+  joined". It measures each pair of parts at each moment, and half way to the next. The file keeps
+  millimetres, so the law lets two parts overlap by half a millimetre.
+- Verified by the law "joined hands are as high as name of each station says, by joints, seen
+  through any change". It reads each height off the shoulders and the heads.
+
+The first three laws failed on each of 22 faults put in on purpose, 2026-12-26. Between two moments,
+a probe looked at three more places, 35,451 in all, 2026-12-28. Two parts overlapped by 0.06 mm at
+most, and no joint stood past its end.
+
+**The file leaves a moment out only where no point then moves far in one step, seen from either
+dancer.** The room stands on one dancer, so a step of the other moves each point there. A step that
+is short seen one way can so be a long one seen the other. Verified by the law "couple never jump,
+from station to station and at each moment between, as any twin".
+
+**How two connections cross is read off the pose that the file keeps.** Two ends of them can lie one
+over the other. There, half a millimetre of rounding takes a crossing in or out. Two stations read
+one crossing before their pose was rounded, and another one after it. Verified by the law "pose seen
+through change stands in state seen through it".
+
+The laws take about 6 s. The search takes some 9 min on one core, so it runs as an instrument, and
+`couple/passages.json` keeps what it finds, at 0.9 MB.
+
+- Rejected: find each turn in the browser. In Node 22, one half turn took 6 to 14 s, on 2026-12-26.
+  The C build took 0.04 to 0.27 s for the same ones.
+- Rejected: one passage for each twin. The file would be up to four times as large.
+- Rejected: the arrival of the first passage as the station, just as it is. On the map of
+  2026-12-26, 50 states then had a joint pressed in each of their stations, and no more states were
+  joined.
+- Cost: a station has less room than the best pose of the map. The median over the states is 19.9
+  degrees against 21.8, and 7 states have a joint pressed in each station, against none. Verified by
+  the law "most states have station with room at each joint".
+- Cost: the follow steps nearer or further off on a passage. The distance changes by 17 cm in the
+  median half turn, and by 59 cm at most. No page shows feet.
+- Cost: the walks fall into 14 groups that no passage joins. The two largest hold 928 of the 1132
+  places, and a place is a station seen as one twin.
+- Cost: a state that stands off the half turn alone has no station, and no passage.
+
+## Field of a joint
+
+**Each joint of an arm has a field: the places where it could go, and what bars the rest**
+(`couple/field.nim`). The Architect asked to see that field while a person moves a joint (#1903). A
+joint moves on a ball about the joint before it. So a field is one place for each of 720 ways from
+there, about eight degrees apart.
+
+| Bar | What it says | Read off |
+| --- | --- | --- |
+| end | the joint would stand past its stop | the ends of the shoulder and the elbow |
+| body | the forearm or a free hand would come too near a part | the pairs that keep clear |
+| hold | the joined hands would be out of reach | the length of both arms |
+
+The stop lies 6 degrees inside the end, where the solver stops too. So the room that a place gives
+is nought where a drag comes to rest.
+
+**A field is worked out by itself, and held to the figure.** Couples stand in each hold, at four
+facings and two heights, and half of the couples are of two sizes.
+
+Two laws put the elbow, and then the wrist, at each seventh place. They read the end and the body
+off the figure there, as the solver does. They measure the hold off its points, with both arms laid
+straight. A third law asks the solver itself, and it kept a free wrist at each of the 672 open
+places that were tried.
+
+An elbow field takes 0.1 ms and a wrist field 0.3 ms. In JavaScript they take 3 ms and 11 ms, so
+one can be drawn again in each picture of a drag. Measured 2026-12-26 with Node 22, on a machine
+that ran other checks at the time.
+
+Verified by the law "elbow at each place of field stands as far inside its stop as field says".
+Verified by the law "wrist at each place of field stands as far inside its stops, and meets what
+field says". Verified by the law "solver keeps free wrist at open places, and draws it back from
+those far past end".
+
+- Rejected: place the figure for each way. In JavaScript that takes 131 ms for one field, and no
+  limit is read yet.
+- Rejected: rings of ways round an axis. They crowd at both poles.
+- Cost: a field says what one joint can do while all else stays. A drag can go further, because the
+  solver moves the rest of the couple out of the way.
+- Cost: an arm that is all but straight shows an end of its roll that the solver does not read. That
+  is 44 of the 1,210 places far past an end that the law tried.
+- Cost: an elbow field does not look at the upper arm. At 3,735 of 47,256 open places, 8 in 100, the
+  upper arm comes nearer to a part than its pair allows. The solver then stops the drag short.
+- Cost: no field for a knee or an ankle yet.
 
 ## Limits of the couple model
 
@@ -4547,9 +4854,68 @@ the hand.
   where it parts from the fit before. The law above holds that with one way in five wrong. A film
   that errs one way more often than that could still lead the first round astray, and no law tries
   it.
+- **The pull says how far the way of the sensor bends,** once its lean and its heading are known. A
+  jolt past the range of the chip gives no pull, and then no bend either.
+  Three laws verify it:
+  - "sensor feels how far way of its limb bends, and nobody tells it place or speed";
+  - "bend that sensor felt comes out alike, though third of readings were lost";
+  - "bend is none where chip gave no pull for long, and each stretch reads what is its own".
 - **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
+
+**A dance that is over is read both ways, and then says more** (`stretches`). Three things change
+against the live form:
+
+- **The pull is smoothed forth and back,** so its mean is not late, and leans the sensor behind no
+  limb. The smoothing goes by the time that passed, so a lost reading shifts nothing.
+- **The drift of the chip comes off.** Weight stays where it is, so what turns it is drift. Least
+  squares find one drift for the stretch, and hold it near nought by what the maker of the chip
+  states.
+- **A limb that rests for three seconds tells its drift whole,** about the upright too, which weight
+  never tells. So a recording starts with a moment of rest. The best rest of a recording serves each
+  stretch of it, since the chip stays the same through a break.
+
+These laws verify it:
+
+- "dance that is over tells drift of chip, and how sensor stood far better than live";
+- "break starts stretch anew, and reading that chip had no number for breaks nothing";
+- "turn that chip had no number for breaks stretch, once that lasts longer than stream spans";
+- "limb that rested once tells drift of each stretch, before break and after it";
+- "limb that turns evenly is no limb at rest, and weight tells so where chip cannot".
+
+In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
+4.5 there.
+
+The forearms of the probe below judged this form too, in halves: one half set its numbers, and the
+other one gave these figures. Each says how many degrees the limb points off. Measured 2026-12-28.
+
+| Way | Drift, degrees a second | Median | 90% within | 99% within |
+| --- | --- | --- | --- | --- |
+| live form | 0.5 | 3.50 | 10.74 | 46.1 |
+| VQF, both ways | 0.5 | 3.07 | 8.52 | 30.4 |
+| `stretches` | 0.5 | 3.21 | 8.63 | 28.9 |
+| live form | 3 | 5.48 | 14.70 | 47.5 |
+| VQF, both ways | 3 | 3.20 | 8.85 | 31.0 |
+| `stretches` | 3 | 3.41 | 9.15 | 29.1 |
+| live form, after a rest | 3 | 5.81 | 16.08 | 49.4 |
+| VQF, both ways, after a rest | 3 | 3.45 | 12.63 | 36.6 |
+| `stretches`, after a rest | 3 | 3.54 | 12.39 | 36.3 |
+
+The last three rows put five seconds of rest before the same dances. They also judge the moments of
+that rest, so they compare with each other alone.
+
+- Rejected: VQF, the best published way (`https://arxiv.org/abs/2203.17024`). It follows a drift
+  that changes, by a Kalman filter each way, and points 0.1 to 0.2 degrees nearer at the median. One
+  drift and one solve do nearly as well here, and err less at their worst.
+- Cost: one drift serves the whole stretch, though a chip that warms drifts on. A drift that changed
+  by some 2 degrees a second over two minutes cost 0.1 degree at the median.
+- Cost: 1.3 µs for each reading, on the processor of a delegate, measured 2026-12-28.
+- Cost: an even turn about the upright reads as rest, where it lasts three seconds at under 9
+  degrees a second. Nothing in the sensor tells one from the other. A limb that truly rests varies
+  less, so it wins where a recording holds both. Half that bound would refuse the rest of every
+  second chip that drifts as its maker says.
+- Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
 
 A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
 have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
@@ -4565,6 +4931,359 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
   in a hundred was more than 38 degrees off.
 - Unresolved: a real sensor. No board has been read, and the noise is that of a data sheet, recalled
   and not verified.
+
+## A band on a limb
+
+**A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
+Architect has four boards of the kind Arduino Nano 33 BLE Sense Rev2 (#2061). The first recording
+takes one on each wrist of the couple, and two phones that film.
+
+**The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
+board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
+`boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
+
+**One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
+its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
+
+| Board | Module | Core | Storage | Memory |
+| --- | --- | --- | ---: | ---: |
+| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
+
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
+were built on 2026-12-28. No board has run either yet.
+Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+
+- **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
+  Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
+  the board. It raises no pin as a reading is ready.
+- **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
+  only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
+  everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
+  nobody knows. The Nano waits so too.
+- **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
+  Verified by the law "each count of chip comes out as turn that it means, or as end of range".
+- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
+  first reading and its span, so the reader needs no rate.
+- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
+  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
+  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
+  part and one more hole in the housing.
+- **A trap in the files of its maker:** they number the lights one too high. So the pin that they
+  call blue light feeds the motion chip. The program names each pin as the processor does. Verified
+  by the law "each light stands for its own pin, and none for pin that feeds motion chip".
+- **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
+
+**Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
+reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
+never delays a reading.
+
+- It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
+  second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
+  dancers.
+- It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
+  listen to leaves the board. The sound of a film then sets the clock of the band.
+- It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
+  radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
+  oldest ones alone where it is full".
+- It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
+  up to four packets that it took, and never says which. The reader drops what came before. Two laws
+  verify this:
+  - "store sends its last packets again, as many as nothing overwrote, and then goes on";
+  - "packets that band sends again after its link broke count once".
+- It sets the count of packets in the radio back to zero as a link breaks. `ArduinoBLE` 2.1.1 never
+  does, and it waits for ever once that count reaches four. So the program reaches a field that the
+  library keeps to itself. A later library without that field stops the build.
+- It counts loudness as 10 ms older than its interrupt. The driver of the microphone gives the
+  buffer before the last one, by its source.
+- Its light has the colour of its limb. The recorder and the board read it from one table
+  (`capture/bands.nim`). It flickers red where a part of the board does not start.
+
+**One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
+15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
+most counts take a byte or two. A limb that whips changes more, and its packet closes with fewer
+readings. Two laws verify this:
+
+- "packet comes back as it was packed, whatever limb does";
+- "each reading comes out once, whole, in order, and within tenth of its millisecond".
+
+**The board and the page put their Protocol Buffers together from one small module**
+(`capture/wires.nim`). The library that sessions use allocates and raises, and does not compile to
+JavaScript. Each form stands twice, in code and in a schema, and a law holds each pair together both
+ways.
+
+- Rejected: a program in the C++ of Arduino. The form of a packet would then stand in two languages.
+- Rejected: MicroPython. Nobody measured whether it keeps 200 readings a second beside a radio.
+- Rejected: raw sound over the radio. It takes 32 kB a second for each band, and holds speech.
+- Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
+  the tools of Arduino, or a board.
+
+## A recording of bands
+
+**The recorder keeps each packet as it came, with the moment at which it came**
+(`capture/recordings.nim`). It works nothing out. So a later reader can learn a better way, and read
+an old dance again. The file stands in pieces as the file of a session does, and one module holds
+that form for both (`capture/pieces.nim`).
+
+- Each packet is a piece of its own, so a recorder that dies loses the last one alone. Verified by
+  the law "file that is cut gives every piece that stands whole".
+- Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
+  Expected, and unmeasured with bands.
+
+**One page records up to four bands** (`recorder/`). A person connects each band on the card of its
+limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
+dancers, or on the wrists and ankles of the lead (`recorder/places.nim`). The Architect asked for
+wrists and ankles alone (#2061).
+
+- **It is a file that a person opens from disk.** Only Chromium lets a page reach Bluetooth, and a
+  page that claude.ai serves may not. So this page stands in no table of published pages.
+- **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
+  by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
+  file then holds each reading, by `tools/heard.nim`.
+- **Stop waits for each band that still holds a part of the dance,** and the person can save without
+  it. Verified by the same drive.
+- **A band is up to date only once its least wait stands still for a second.** A band that comes
+  back sends what it kept faster than time goes, so each packet waits less than the one before.
+- **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
+  keep packets by the code of the board. Only the radio and the chips are made up. No real band has
+  been on the page yet.
+- The page draws a strip only after a packet of its band. Verified by the same drive.
+- Rejected: a program for the desktop. It would need a Bluetooth library for each system.
+- It asks the device to stay awake while it records, and asks again each time a person comes back to
+  the page. The browser takes that right away as soon as the page is hidden.
+- Cost: a recording stays in memory until it is saved. A page that dies loses the dance.
+
+**A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
+sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
+counts from zero, so it is a source of its own from there on. Verified by the law "band that woke
+anew is source of its own, and packets that never came are counted".
+
+**The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
+radio only ever adds time, so no arrival comes before the line that the clock follows. Such lines
+are edges of the hull below the arrivals. The longest edge that a crystal can follow gives the
+clock. Two laws verify this:
+
+- "device that was away sends its heap at once, and clock still comes from what waited least";
+- "session gives each reading of board, at its moment, however radio waited".
+
+The heap of the first law is 30 seconds long, before 20 seconds live. The radio of the second waits
+up to 31 ms, and at times 3 seconds. Its clock is within 1.5 ms over one minute, apart from the
+least wait itself.
+
+What this costs, and what it leaves:
+
+- Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
+  film heard too tells how much longer it is for one band than for another (`capture/sounds.nim`).
+- A count at the end of its range is no reading, since the limb was faster than the chip can say.
+- The trust of a reading is what the makers say of offset and noise at rest. `stretches` takes the
+  offset of the turn off, and nothing takes off that of the pull yet.
+
+**A film takes its clock from the sound that the bands heard too** (`capture/sounds.nim`). A phone
+filmed since a moment that nobody knows, by a crystal of its own. Each band keeps how loud each
+hundredth of a second was, and the film holds the whole sound. So the film is measured at each
+thousandth, and all bands are laid on it at once, by the moments at which the sound rises.
+
+- **It finds the start and the rate of the film together.** The crystals of the law part by 7 to
+  10 ms over the song. Verified by the law "four bands set clock of film at both ends, though cloth
+  rubs on each".
+- **One place has to stand clear of the others, or there is no clock.** Loudness names six places
+  where the bands may lie, and the rises say how alike each one is. For another song, the best place
+  is hardly better than the next one. Verified by the law "film that heard other song sets no clock,
+  and nor does silence or nothing".
+- **A song that was played twice fits at two places, so it sets no clock.** That holds where cloth
+  rubbed on the bands in one of the two times, and that time looks less alike. Then the second place
+  stands clear of the rest. Verified by the law "song that fits at two places sets no clock, though
+  cloth rubs on one of them alone".
+- **The clock carries the shortest wait of the radio, and no longer one.** Each band takes a place
+  of its own, which tells how much later it stands than the others. Verified by the law "band whose
+  packets radio held longer is told by how much, and leaves clock alone".
+- **One rate serves all bands, and each has its own place while that rate is sought.** Bands may
+  have heard different parts of the film, since one slept early or woke late. With one place for
+  all, the rate then leaned to make up for the waits. Verified by the law "bands that heard other
+  parts of film are told as well, at one rate for all".
+
+A probe outside the tree cut films out of two songs of 190 seconds, 310 for each row. Four made-up
+bands heard them through an echo and with cloth that rubs on each. The radio held the packets of
+each by up to 8 ms more or less. A film counts as off by its worse end, with the shortest wait taken
+off. Measured 2026-12-28.
+
+| Rubs a second, on each band | Length of the film | Films | Placed | Off on average | Off at most |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | 31 to 60 s | 180 | 168 | 1.3 ms | 3.1 ms |
+| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.2 ms |
+| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.5 ms |
+| 3 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
+| 6 | 31 to 60 s | 180 | 116 | 2.0 ms | 7.8 ms |
+| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.0 ms |
+| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.3 ms |
+| 10 | 90 s and more | 130 | 45 | 2.6 ms | 5.4 ms |
+
+No film of the 1,240 got a wrong place, and no film of the other song got a clock, in 1,240 more. Of
+240 films of a song that was played twice, one got a clock, and it was the right one.
+
+A band can stand further off than the film does. Of the 902 films that were placed, 12 had a band
+over 5 ms off, and one had a band 19 ms off. In a second probe, two of four bands slept early and
+two woke late, in 40 films of 56 seconds. With one place for all bands, 90% of them stood within
+4.1 ms, and with a place for each within 0.5 ms.
+
+- Rejected: a bound on how alike the best place is, which stood here first. A review laid the bands
+  of one song on films of the other. Of 30 films of 15 seconds, 17 got a clock. A song that was
+  played twice got a clock 200 s off in 10 runs of 18.
+- Rejected: loudness itself, less its mean, in place of its rises. It came out 3 to 14 ms off on the
+  same sound, since the echo of a room fades slowly.
+- Rejected: the falls of loudness beside its rises. They placed 8% more films. But a band then stood
+  over 9 ms off in five films of 661, and without them in none of 613.
+- Rejected: each window of a few seconds placed alone, and a line through those places. A window
+  that locks onto a wrong beat leaned that line by up to 47 ms.
+- Cost: a film under half a minute gets no clock, and nor does a session of over six hours.
+- Cost: a match takes a third of a second for three minutes, and 70 s for an hour. Measured
+  2026-12-28.
+- Cost: sound takes 3 ms for each metre, and no distance is taken off.
+- Unresolved: a song that was played twice, where rubs drowned the time that the film saw. The other
+  time then fits alone, and the clock is wrong. A caller that knows when the film began can give the
+  bands about that hour alone.
+- Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
+
+## One take
+
+**One take holds all bands and films of a dance, on one clock** (`capture/takes.nim`). The recorder
+sets the clock of each band by the packets that the radio held least. Each band still stands late by
+a wait of its own. The film whose place in the sound is clearest tells how much longer each one
+waited, and `taken` takes that off. Verified by the law "films and bands come on one clock,
+though radio held packets of each band another time".
+
+- **Films that know different bands agree through a band that both know.** A film that such a band
+  links comes before a clearer one that nothing links yet. Verified by the law "films that know
+  other bands agree, though one band slept early and one woke anew".
+- **The take says of each band whether the sound told its wait** (`is_tied`). A band that no film
+  could tell stays on the clock of the recorder. Verified by the law "film that heard other song has
+  no clock, and changes nothing for bands and other film".
+- **A film then tells how a band lies on its limb, and the band tells the way of that limb**
+  (`told`). It says how far the way bends too, as the window of all sources takes it. Verified by
+  the law "band tells way of limb and how it bends, though film gets fifth of ways wrong".
+- **The fit runs over a minute, and anew for each ten seconds.** The heading of a band drifts on,
+  and each packet that is lost gives it a new one. Verified by the law "heading that drifts is
+  followed, through packets that are lost and band that woke anew".
+- **A band tells nothing where the film saw too little of its limb.** The ways that agree with the
+  fit within 30 degrees have to cover 3 seconds, and to be a quarter of all. Verified by the law
+  "band tells nothing past what it read, nor off sight that is short, all noise or none".
+- Cost: two films that no band links stand apart by as much as their least waits differ.
+
+A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
+it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
+seconds before, and saw one way in five wrong, each moment for itself. The table gives how far the
+way of a forearm points off. Each figure is the range over 24 fits, of four bands to two films in
+three dances. Measured 2026-12-28.
+
+| Fit of band to film runs over | Median | 90% within |
+| --- | ---: | ---: |
+| 11 s | 2.1 to 3.4 degrees | 3.8 to 7.3 degrees |
+| 20 s | 1.7 to 2.8 degrees | 3.0 to 4.8 degrees |
+| 60 s | 1.0 to 2.2 degrees | 2.0 to 3.9 degrees |
+| 90 s | 0.9 to 2.2 degrees | 1.7 to 3.8 degrees |
+| the whole dance | 1.1 to 4.1 degrees | 2.0 to 9.0 degrees |
+
+So the fit runs over 60 seconds, and 90 seconds gain nothing. All stood 2 to 6 ms late together, and
+bands and films came within 4 ms of each other. The way of a hand bent 1.7 to 3.2 mm off at the
+median. One clock takes 0.6 s, and what a band tells takes 0.06 s for each film.
+
+**A reader of film errs for some moments on end, and the fit still holds.** A second probe took the
+poses that the model of one camera gave for 19 stretches of 13 to 30 seconds, off five measured
+dances. Its input was what a real reader saw in the real films. One forearm of each dancer is mostly
+behind a body, which is the hidden one here. The bands were made up, and stood right but for heading
+and lay.
+
+Each figure is how far a way is off, at the median and with 90% within, in degrees. Measured
+2026-12-28.
+
+| Limb that the film saw | Film alone | Off 3 s | Off 12 s | Off 30 s |
+| --- | ---: | ---: | ---: | ---: |
+| hidden forearms, one reader | 28 and 36 | 18 and 46 | 11 and 26 | 7 and 14 |
+| other limbs of the arms, one reader | 12 and 17 | 8 and 19 | 6 and 12 | 5 and 8 |
+| hidden forearms, with the network of bodies | 21 and 26 | 12 and 30 | 7 and 17 | 5 and 10 |
+| other limbs of the arms, with that network | 10 and 13 | 6 and 13 | 4 and 8 | 4 and 6 |
+
+- Off one second, the fit came out worse than the film itself in 25 to 37 cases of 100. Off
+  12 seconds that was one case at most.
+- As few as 0.36 of the ways of a hidden forearm agree with a right fit over 30 seconds. Ways that
+  are noise alone reach 0.23, off 6 seconds or more. So a quarter is asked, and no more.
+- Rejected: to ask that three in five agree. It came out better on made-up ways that stood wrong for
+  20 seconds on end. On these real ones it would leave the hidden forearm out, where a band gains
+  most. That is 26 of 38 cases with one reader, and 6 of 38 with the network.
+- Unresolved: a reader that takes the left arm for the right one all through a fit. The band then
+  tells a way 46 degrees off at the median, and nothing says so.
+- Unresolved: a real band, and a strap that slides.
+
+**One of the two phones stands still, so its path is known** (`Message.StepFilm`). It then says
+where the phone that moves truly was. A probe outside the tree took ten captured dances of 150
+seconds. The hand that films and the faults of reading are made up. Each figure is how far the path
+of the couple over the floor is off. Measured 2026-12-28.
+
+| How the path is found | Median | 90% within |
+| --- | ---: | ---: |
+| standing feet, and the turn off the room in the picture | 10.7 cm | 20.1 cm |
+| standing feet, and the turn off a motion chip on the phone | 10.4 cm | 20.1 cm |
+| the same, and the pull that this chip feels | 8.5 cm | 15.4 cm |
+| standing feet alone, where the picture shows no room | 16.8 cm | 32.9 cm |
+| a phone that stands still | 2.2 cm | 4.6 cm |
+
+- Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
+  phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
+  pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Cost: the still phone of the probe knows its own place and turn exactly. A real one has to find
+  them first, and no figure here holds that fault.
+- Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
+  can tell.
+
+## A camera on a stand
+
+**A phone on a stand finds its own tilt off the dancers that it films** (`capture/tilts.nim`). A
+dancer stands upright on average, and the height of both is known. So the feet say where a dancer
+stands, and hips, shoulders and ears have to rise straight over them. Verified by the law "camera on
+stand finds its tilt off dancers, and its height where nobody measured it".
+
+- **A mark that lies far off counts for little.** A reader puts some marks on the other dancer.
+  Verified by the law "marks that reader put on other dancer count for little".
+- **A miss is measured in metres at the body, at a distance that stays fixed while two tilts are
+  compared.** Else a steeper tilt brings the dancers nearer, makes each miss smaller, and wins.
+  Verified by the law "camera that stands high and far, rolled far, or over dancers finds its tilt".
+- **A picture that cannot tell the tilt gives none.** Each half of the dance has to show enough
+  bodies with their feet. Most of its marks also have to fit the tilt that this half gives alone.
+  Verified by the law "picture that cannot tell tilt gives none: feet alone, few bodies, and one on
+  its head".
+- **`apart` says whether the two halves agree, and not how near the tilt is.** A stand that somebody
+  knocked once shows. An error that both halves share does not. Verified by the law "camera that was
+  knocked during dance says that its halves part".
+
+A probe outside the tree tried 20 standing cameras of five measured dances, whose tilt and place are
+known. A real reader read the marks, off 129 to 301 moments. Each row gives the worse sign of an
+error. Measured 2026-12-28.
+
+| What is known | Tilt off, median | At most | Height off, median | At most |
+| --- | ---: | ---: | ---: | ---: |
+| both heights, and the height of the lens | 0.4 degrees | 0.9 | – | – |
+| the same, with each dancer 2 cm wrong | 0.5 degrees | 1.0 | – | – |
+| the same as the first, with the zoom 10% wrong | 0.6 degrees | 1.0 | – | – |
+| both heights alone | 0.8 degrees | 2.0 | 5 cm | 16 cm |
+
+A second probe drew 1,080 dances before cameras of nine kinds. They stood 0.2 to 5 m high and 3 to
+14 m off. They looked from 20 degrees up to 60 down, and rolled by up to 45. No tilt was over 3.4
+degrees off. With the height of the lens told, it was 0.03 to 0.5 at the median of each kind. One
+fit in nine gave none, and we expect that the picture cut the dancers off there.
+
+- Rejected: the zoom as a further unknown. It came out 8 to 12% wrong off a guess that was 10%
+  wrong, since a longer zoom looks like dancers who stand nearer. A sheet of known size gives it.
+- Rejected: more starts than two. Eight of them, from 10 degrees up to 60 down, found nothing more.
+- Rejected: a miss sized by the tilt itself. A camera 3 m high and 8 m off then came out 50 degrees
+  wrong. One that looks 50 degrees down came out 5 degrees too steep.
+- Cost: the height of the lens came out low on each of the 20 cameras, by 5 cm at the median. A body
+  whose hips and shoulders stand a little higher than ours takes most of that away.
+- Cost: the shares of the body come off the one couple of those five dances, and so do the heights
+  that the probe tells. So the figures flatter them.
+- Cost: a body that leans one way all through leans the tilt with it.
+- Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
+  drawn.
 
 ## The one pose of all sources
 
@@ -4586,6 +5305,11 @@ nearer to its place".
 - **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
   forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
   guess has backward along sight".
+- **A sensor says how its limb jolts, and the guess has no say in that.** The pull that a sensor
+  feels, less weight, is how speed changes. Added up twice over a tenth of a second, it says how far
+  the way of the hand bends (`bend` in `capture/attitudes.nim`). So a moment that the camera saw
+  well holds the moments beside it, where the hand was hidden or misread. Verified by the law "hand
+  keeps to way that sensor on it felt, where guess wanders and no camera sees".
 - **Joined hands stand a palm apart, and never at one place.** The marks of two joined hands stand
   12 cm apart. On two measured couples, the middle half of the holds had them 8 to 14 cm apart. In
   CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
@@ -4606,6 +5330,10 @@ nearer to its place".
   "limb that guess has in body comes out, and one that stands clear stays". Two lines that cross at
   one place part too, square to both, and so do two joined hands. Verified by the law "limbs that
   cross at one place part, and so do joined hands that guess puts at one".
+- **A dancer stands in balance, and no source needs to say so.** The weight stands over the feet, or
+  between them. Each moment asks that alone, so the last moment of a live dance is held as well as
+  each other one. Verified by the law "dancer whose trunk guess has behind feet comes back at each
+  moment, as far as trust lets".
 - **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
   it, and goes there only where the cost falls.
 
@@ -4626,6 +5354,62 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera | 155 mm | 145 mm | 78 mm |
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
+
+**The pull that a band feels brings its hand a tenth to a fifth nearer.** A probe outside the
+tree took 600 windows of measured couples, with one moving camera and the network of whole bodies.
+The bands are made up. They lean 1.5 degrees off about each level axis, and 5 about the upright.
+Each figure is how far a hand is off in the middle of a window. Measured 2026-12-28.
+
+| Bands, and what they say | Lead, joined | Lead, free | Follow, joined | Follow, free |
+| --- | ---: | ---: | ---: | ---: |
+| None | 70 mm | 125 mm | 70 mm | 146 mm |
+| Wrists of the lead: ways alone | 56 mm | 86 mm | 68 mm | 147 mm |
+| Wrists of the lead: ways and pull | 48 mm | 71 mm | 67 mm | 146 mm |
+| Wrists of both: ways alone | 56 mm | 87 mm | 55 mm | 99 mm |
+| Wrists of both: ways and pull | 48 mm | 71 mm | 47 mm | 80 mm |
+| Wrists and upper arms of both: ways alone | 48 mm | 67 mm | 47 mm | 74 mm |
+| Wrists and upper arms of both: ways and pull | 42 mm | 56 mm | 42 mm | 60 mm |
+
+- **It holds for a worse pull too.** Where the pull alone leans 5 degrees off, and 20 about the
+  upright, wrists of both still come 6 to 12 mm nearer. A band that is held to 2 mm of its word
+  brings them further off then.
+- **The bend itself comes out 2.8 mm off at the median,** and under 7.5 mm nine times in ten. It is
+  58 mm long at the median. A probe took 48 forearms through dances of CoMPAS3D, with noise, drift,
+  and a scale that is off by a hundredth.
+- Unresolved: a real band. One that slides on its strap jolts where the arm does not.
+
+**Balance keeps a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
+Architect asked for it on 2026-12-28, since a body that leans out of balance would fall. The table
+gives how far the weight stands off the line between the ankles. The windows are the 180 above,
+settled with the solids and no sensor, and each of their moments counts.
+
+| Weight off the feet, half of the time and 95 in 100 | One camera | Two cameras |
+| --- | ---: | ---: |
+| Measured couple | 4.9 and 12.8 cm | 4.7 and 12.4 cm |
+| Settled without balance | 6.3 and 13.4 cm | 5.1 and 12.8 cm |
+| Settled with balance | 4.6 and 10.6 cm | 4.3 and 11.0 cm |
+| Joints off the truth mid-window, without and with | 84.0 and 83.8 mm | 50.5 and 50.5 mm |
+| The same at the last moment | 108.4 and 108.4 mm | 59.5 and 59.6 mm |
+
+Measured 2026-12-28 by a probe outside the tree. The weight of the term is set on these windows, so
+its likeness to the measured couple is a fit, and no finding. The guess of that couple was near
+balance before. So the term matters where a guess leans far, and no table here measures that case.
+
+- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3.7 cm off the
+  line between the feet for half of the time. It stands under 10.9 cm off it for 95 in 100. A probe
+  outside the tree measured these 633,442 moments on 2026-12-28.
+- Rejected: move the weight back by what its speed gains, as a push of the floor asks. It suits
+  those 70 dances a little better, at 3.2 and 10.1 cm. But a body that falls speeds up just as its
+  lean asks, so it meets that balance at no cost. A dancer whose guess stood 25 cm behind their feet
+  then ended 28 to 33 cm behind them at both ends of a window. Of the 180 windows, the last moment
+  was 0.3 to 0.4 mm worse than with no balance.
+- Rejected: count balance whole at each moment. A dancer leans alike for some moments on end, so
+  that counts one fact many times. The weight then stood 2 and 6 cm off, and the ankles went
+  5 to 6 mm further from the truth.
+- Cost: it knows no hand that holds a dancer up, and no foot that is in the air. It draws a dancer
+  who speeds up a little too upright.
+- Cost: it asks nothing of a dancer at a moment where a foot, or a part that carries weight, has no
+  guess.
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
 couple on 2026-12-27, with one camera. The table gives the share of moments with a limb deeper than
@@ -4657,9 +5441,18 @@ was measured 2026-12-27 over both films, and that pose is a guide too.
 
 So a page draws a hand that nothing backs as a guess, and never as something that was seen.
 
-One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
-holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
-two seconds again for each moment, at ten moments a second.
+One window of 21 moments takes 74 ms at most, and 19 ms on average. That is a release build on the
+machine of a delegate, measured 2026-12-28 over 1,080 windows. Each window holds two cameras, four
+pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds again for
+each moment, at ten moments a second.
+
+**Each step of the solver is first divided by what each part weighs along all moments** (`brace`).
+Without that, the same windows took 96 ms at most and 26 on average, and one with four bands that
+feel took 60 on average. The places differ by 0.6 mm on average. One in a hundred differs by over
+1 cm. We expect that a guess with two rests near it explains those. Two laws verify the solver:
+
+- "eased pull is step that takes pull away, where parts hang on nothing but themselves";
+- "solver takes few turns, since all that speaks of part weighs in what eases it".
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
@@ -4682,10 +5475,16 @@ two seconds again for each moment, at ten moments a second.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: a sight that lies a metre or more off its part draws nothing, even where it is right. So a
   guess has to stand within some half metre of the truth.
-- Cost: the spreads are set by hand, on another couple than the one of the table.
-- Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
-  of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
-  couple model). So no reading goes through it whole, and what that would cost is unmeasured.
+- Cost: the spreads are set by hand, on another couple than the one of the tables. The spread of
+  balance is measured, and its weight is set on the couple of the tables.
+- Rejected for now: ends of the joints. The guess comes from measured couples, so it seldom breaks
+  one, and the ends can gain some 3% at most. Measured 2026-12-28, over 600 windows off one camera:
+  - Of the hands, 1.2% stood in a trunk, 25 cm or more behind the shoulders, or on an elbow that
+    bent past 145 degrees. They hold 1.6% of all that hands are off.
+  - Arms that stand further from each measured arm than 999 in 1,000 measured ones hold 3.3%.
+- Cost: an elbow can bend back here. The couple model holds the ends of the joints. But it moves the
+  joined hands of captured dances by 17 to 25 cm (Limits of the couple model). So no reading goes
+  through it whole.
 
 ## A body on its sights
 
@@ -5479,13 +6278,25 @@ runner walks every kept sweep and both drawn walks to the numbers this container
 
 **Testament over `tests/t*.nim` from the project directory, with one binary for each.**
 `test_engine.nim`, `test_plan.nim`, `test_read.nim` and `test_rigid.nim` link the C archive of the
-engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every other suite from
-`tests/suites/`, and each of them runs at import under its own suite name. `test_suites.nim` links
-the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
+engine. `test_said.nim` and `test_browser.nim` compile to JavaScript. `test_suites.nim` imports
+every other suite from `tests/suites/`, and each of them runs at import under its own suite name.
+`test_suites.nim` links the C archive of the engine too, through `simulation/rigid.nim`, and calls
+nothing in it.
+
+**`test_browser.nim` reads the states and the file of passages in JavaScript, with its checks on.**
+A whole number has 32 bits there, against 64 in the C build. So a number that the C build holds can
+overflow in a page, and no law of the C build sees that. The order of the four twins of a state is
+one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
-nothing of the engine.
+slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
+`test_passages.nim` and `test_field.nim` add it too, and link nothing of the engine.
+
+**`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
+suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller
+has. A message inside a generic routine looks its names up where the caller stands. So it names
+locals alone. Verified by the law "caller who sees exported names alone tells window every source,
+and settles it".
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
@@ -5537,13 +6348,19 @@ breaks the build of the suite, and not the build of the library. So a rename in 
 suite.
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
-sets the count of places, and the default is 9.
+sets the count of places, from 6 to 13, and the default is 9. A static check refuses any other.
 
-Verified by runs of `test_suites`, `test_engine`, `test_read`, `test_plan` and `test_rigid` on
-2026-12-11. At 9 and at 12 places every law passes. At 15 places, three laws fail, since the
-rounding of their trigonometry passes 1e-15. They are `Equation 3.5.1` and the mirror law of
-`suites/test_shoulder.nim`, and the curl of a free hand in `test_plan.nim`. The reader at a knife
-edge jitters each point by a tenth of the tolerance, so it passes at 15 places too.
+`test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28, in a copy of the project. Every
+law that computes passes from 6 to 13. The law of the font faces failed at each count, since it
+reads a folder that the copy lacked.
+
+At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
+`Equation 3.5.1` of `suites/test_shoulder.nim`. `test_places_6.nim` and `test_places_13.nim` run the
+suites of those two laws at each end. `test_places_few.nim` and `test_places_many.nim` hold that the
+build refuses 5 and 14.
+
+The suites that drive the engine ran at 9 and at 12 places alone, on 2026-12-11. The reader at a
+knife edge jitters each point by a tenth of the tolerance, so it follows the count.
 
 A bound with a physical margin stays a bound. Examples are 0.05 m, ten degrees, 1 mm of a measured
 girth and a milliradian of a settled chest. It is a law of its own, and not an equality. A value
@@ -5653,6 +6470,29 @@ recording, and the law of hands above stands the kept answer.
 Both figures come from four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12. Each is
 the run of that law alone by name, less the time that its binary takes with no law named. That time
 is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
+
+## Probes
+
+**`tests/probes.nim` does once what somebody waits for, and `koch check-costs` counts it.** A
+change that makes one of them dearer than `main` fails, unless its commit says what the cost buys.
+The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
+
+| What somebody waits for | Instructions |
+| --- | ---: |
+| the whole map of the Explorer, once a move has landed | 0.4 million |
+| the close drawing, once a move is clicked | 0.1 million |
+| one pose of a couple who hold both hands above | 21 million |
+| two seconds of one arm, off every source | 4 million |
+| five seconds of a band, read forth and back | 9 million |
+| one packet of a band, on the page that records | 8 thousand |
+
+- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a
+  change that makes it slower is seen by hand alone.
+- Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
+- Cost: the check counts C, and both pages run in JavaScript. So what is dear in a page alone, as a
+  deep copy, stays unseen.
+- Cost: the window of the probe has four parts, and a couple has 32. The count of a whole one would
+  take over a minute.
 
 ## Figures
 
@@ -6424,7 +7264,10 @@ is inline in each caller and writes each element once. It was read by hand on 20
 (Costs of the Explorer), and no other code here imports it. `atlas.config` maps its name to its
 folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
-2026-12-25. Cost: every build of this project restores a clone of the repository first.
+2026-12-28. Cost: every build of this project restores a clone of the repository first.
+
+- `atlas pin` also moves three packages of `protobuf_serialization` to newer releases. So a later
+  commit of tallier goes into `atlas.lock` by hand, and `atlas rep` restores from it.
 
 **`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
 (CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six

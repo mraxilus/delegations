@@ -39,7 +39,10 @@ const  #  Bound what tally holds.
     ##   That is 17 s of frames at that rate.
   LUT_ROWS_BY_UNIT: array[Unit, int] = [READINGS, 64, 64, 64]
     ## Give readings kept with their rows by default, since frames come far more often.
-  DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
+  DEPTH_MAX = 64
+    ## Bound stages open at once; deeper one counts, and its time stays outside.
+    ##   Recursion passes any bound, so this one is what start can spare: 8 bytes for name of each
+    ##       here, and `LEVEL` cells of 8 bytes for its figures.
   PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
   BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
@@ -51,6 +54,10 @@ const  #  Bound what tally holds.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
   ROUNDS_WARM = 4  ## Count rounds before first read, since engine of page runs new code slowly.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
+  STEPS_ENOUGH = 8.0
+    ## Count steps of clock that calibration lasts, where `ROUNDS_CALIBRATED` leaves it that long.
+    ##   Read errs by one step at most, so cost of stage then errs by eighth of itself at most.
+    ##   Those rounds can end sooner where step is 1 ms, as in Firefox, and it errs by more there.
   MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
   MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
 
@@ -703,7 +710,7 @@ proc calibrate[S](tally: var Tally[S]): Option[float] =
   for _ in 1..ROUNDS_WARM: tally.runRound
   let
     ms_start = nowMilliseconds()
-    ms_enough = 8.0 * tally.instrument.ms_step.get(0.0)
+    ms_enough = STEPS_ENOUGH * tally.instrument.ms_step.get(0.0)
   var pairs = 0
   for _ in 1..ROUNDS_CALIBRATED:
     tally.runRound
@@ -739,6 +746,8 @@ proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive =
   ##     Each one takes 0.2 kB, and 0.2 kB more for each stage.
   ##   `times` counts whole times alone, of 8 bytes each, which `times` and `shares` take.
   ##     They reach as far back as rows at least, since each row has its time.
+  ##   Each call sets both, so one without `times` takes default again.
+  ##   Start takes memory of each window at once, so one that memory cannot hold ends program there.
   ##   Unit that importer never names here keeps `TIMES` times, and rows of 480 frames or of 64
   ##       acts, runs or batches.
   tally.rows[unit] = rows

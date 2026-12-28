@@ -49,8 +49,8 @@ const  #  Bound texts and samples.
   ]
     ## List each pair of quote marks or brackets, beside words that it stands for.
   MARKS_TURNING = ["\"", "`", "“"]  ## List marks that open quotation after space or opening mark.
-  COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
-  COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
+  COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair; run gave 95.
+  COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those; run gave 5,901.
 
 
 type Damage = enum  ## Define what happens to one word of sentence.

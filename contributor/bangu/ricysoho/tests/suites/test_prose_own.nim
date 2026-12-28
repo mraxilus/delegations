@@ -294,6 +294,10 @@ suite "Internal: Prose of project, in lojban":
   test "Span that holds word of delimiter takes next delimiter":
     check textsRead("README.md", "`gy` cu lerfu") == @["la'o ky. gy .ky. cu lerfu"]  # `#818`
 
+  test "Line that gives the address of a named link reads not, and a sentence that opens so does":
+    check textsRead("README.md", "[a]: https://claude.ai/b\n\nmi klama\n") == @["mi klama"]
+    check textsRead("README.md", "[a]: mi klama\n").len == 1
+
   test "Title, table, quotation and fenced code read not; each list item reads alone":
     let texts = textsRead("README.md", "# barda\n\n| a | b |\n> zoi\n\n```\nnaku\n```\n" &
       "- mi klama\n- do cadzu\nle zarci\n")

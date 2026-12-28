@@ -6,6 +6,8 @@
 ##   |------------------|-------------------------------------------------------------------------|
 ##   | lo fancu         | lo smuni                                                                |
 ##   |------------------|-------------------------------------------------------------------------|
+##   | `fontFaces`      | lo stuzi pe ro lertai poi le tarmi cu vasru ke'a ku'o ta'i le sorcu     |
+##   | `works`          | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`       |
 ##   | `compiledLayers` | le se fanva samtci pe le papri                                          |
 ##   | `builtEditor`    | le papri poi selzba fi le calku .e le se dunda samtci                   |
 ##   | `writePage`      | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda    |
@@ -34,28 +36,32 @@
 ## ni'o ti sepli samtci gi'e se gasnu `tools/build.nim`
 ##   .i ki'u bo `koch` pilno le jitro samtci pu lo nu le bakfu cu zvati
 ##
-## ni'o `tools/page.nim` pe `ricysoho` cu sabji `digestText` .e `fontFaces` .e `works`
-##   .i ki'u bo le re selgu'a cu zbasu pa papri pe vo'a ta'i lo mintu lertai .e lo mintu selfi'i
-##   .i `mediaType` .e `worksJson` cu fukpi le mintu cmene to `Article II.9` toi
-##   .i ki'u bo le krasi datnyvei na benji ri
+## ni'o ti fukpi pa pagbu be `tools/page.nim` pe `ricysoho` to `Article II.9` toi
+##   .i le pagbu cu du `digestText` .e `fontFaces` .e `fontFacesAsked` .e `mediaType` .e `works`
+##       .e `worksJson`
+##   .i ki'u bo pa selgu'a cu cpacu pa drata selgu'a tu'a lo nu tcidu po'o to `#1058D1 a` toi
+##   .i ku'i le stopapri be ro selfi'i cu datni le bangu gi'e klama `tools/translations.nim`
+##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, strutils, tables]
+import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 from ricysoho/samples import TEXT_TALE
 from ricysoho/style import STYLE_SHARED, STYLE_TREE
 
-import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, translations]
-from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
-    digestText, fontFaces, works
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 from ../src/browser/opening import plain
-import ./meanings
+import ./[browser_compile, meanings]
 
-export page_parser.digestText, page_parser.fontFaces, page_parser.works
+
+type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
+  name*: string  ## le cmene pe le batke
+  text*: string  ## le selci'a be le selfi'i
+  source*: string  ## le krasi be le selfi'i
 
 
 const  # lo stodi pe le zbasu be le papri
@@ -84,7 +90,10 @@ const  # lo stodi pe le zbasu be le papri
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
     ##   .i `@` fanmo le sinxa
-  NAME_TRANSLATION = "alis"  ## le cmene be le xe fanva poi `works` cu sabji ke'a
+  NAMES_WORKS = [("alis", "la .alis.")]
+    ## le cmene be ro xe fanva poi le papri cu vasru ke'a ku'o jo'u le cmene pe le batke
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"
+    ## le jitro samtci pe `delegations` ge'u zi'e poi le vi samtci cu cpedu lo lertai ke'a
   TOKEN_MEANINGS = "@MEANINGS@"  ## le sinxa poi le smuni be ro valsi ta'i `JSON` cu basti ke'a
   TOKEN_WORKS = "@WORKS@"  ## le sinxa poi ro selfi'i ta'i `JSON` cu basti ke'a
   TOKEN_SCRIPT = "@SCRIPT@"
@@ -93,9 +102,26 @@ const  # lo stodi pe le zbasu be le papri
     ##   .i le se fanva be `PATH_ENTRY_OPENING` cu basti le pamoi
     ##   .i le sinxa cu se basti ba ro drata
 
+static:  # le zbasu cu fliba va'o lo nu `ricysoho` cu basti le cmene be pa xe fanva
+  for (name, _) in NAMES_WORKS:
+    doAssert TRANSLATIONS.anyIt(it.name == name),
+        "Work should be translation of `ricysoho`; got `" & name & "`."
+
 
 
 #[ ni'o ni'o ni'o le calku ]#
+
+func fontFacesAsked(shell: string): seq[string] =
+  ## liste lo lertai poi lo sinxa pe lo nu punji ne'i `shell` cu cmene ke'a ku'o ta'i le porsi be
+  ##     lo pamoi nu pilno
+  var at = shell.find(TOKEN_EMBED)
+  while at >= 0:
+    let close = shell.find('@', at + TOKEN_EMBED.len)
+    if close < 0: break
+    let name = shell[at + TOKEN_EMBED.len ..< close]
+    if name notin result: result.add name
+    at = shell.find(TOKEN_EMBED, close + 1)
+
 
 func facesParted(style: string): tuple[faces, rest: string] =
   ## fendi `style` ro javni be pa lertai .e ro drata javni
@@ -123,8 +149,36 @@ func mediaType(name: string): string =
   if name.endsWith(".woff2"): "font/woff2" else: "font/ttf"
 
 
+proc digestText*(text: string): string =
+  ## dunda lo snina'u pe le selci'a ta'i `SHA-256` sepi'o `sha256sum`
+  let (output, code) = execCmdEx("sha256sum", input = text)
+  if code != 0:
+    raise newException(OSError, "Digest of text should be read; got `" & output & "`.")
+  output.splitWhitespace[0]
+
+
 
 #[ ni'o ni'o ni'o lo nu zbasu ]#
+
+proc fontFaces*(): Table[string, string] =
+  ## cpedu ro lertai poi le tarmi cu punji ke'a ku'o fi `koch fetch-assets` gi'e tcidu lo stuzi pe
+  ##     ro le lertai
+  ##   .i le cmene cu ckiku le stuzi
+  ##   .i le te kancu be lo judri cu se cipra
+  ##   .i ki'u bo le minde cu ciska no da va'o lo nu le minde cu na ka'e sabji pa lertai
+  let
+    names = STYLE_SHARED.fontFacesAsked
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+      " fetch-assets " & names.quoteShellCommand)
+  if code != 0:
+    raise newException(OSError, "`koch fetch-assets` should fetch each font face; it exits `" &
+        $code & "`, and says `" & output.strip & "`.")
+  let paths = output.strip.splitLines.mapIt(it.strip).filterIt(it.len > 0 and it.fileExists)
+  if paths.len != names.len:
+    raise newException(OSError, "`koch fetch-assets` should name " & $names.len &
+        " paths; got `" & $paths.len & "`.")
+  for k in 0..<names.len: result[names[k]] = readFile(paths[k])
+
 
 proc compiled(entry, output: string): string =
   ## fanva le datnyvei `entry` gi'e dunda le selci'a be le se fanva
@@ -142,6 +196,18 @@ proc compiledOpening*(): string =
   ##   .i ri gunka ne'i pa fancu
   ##   .i ki'u bo re samtci poi `Nim` cu fanva ke'a cu cmene so'i fancu ta'i le mintu cmene
   "(function() {\n" & compiled(PATH_ENTRY_OPENING, PATH_COMPILED_OPENING) & "\n})();"
+
+
+proc works*(root: string): seq[Work] =
+  ## ro selfi'i poi lo stopapri be ke'a cu zvati `root` gi'e mapti le stosni
+  ##   .i pa kunti linji cu sepli re ju'agri
+  for (name_translation, name) in NAMES_WORKS:
+    for translation in TRANSLATIONS:
+      if translation.name != name_translation: continue
+      let paragraphs = translation.readTranslation(root)
+      if paragraphs.isNone: continue
+      result.add Work(name: name, text: paragraphs.get.join("\n\n"),
+          source: translation.title & ", " & translation.url)
 
 
 proc worksJson(root: string): string =
@@ -195,7 +261,7 @@ proc writeWorks(): int =
   ## cpacu lo stopapri be ro selfi'i poi le papri cu jarco ke'a gi'e karbi le snina'u le stosni
   ##   .i dunda li 1 va'o lo nu pa snina'u cu frica
   for translation in TRANSLATIONS:
-    if translation.name != NAME_TRANSLATION: continue
+    if NAMES_WORKS.allIt(it[0] != translation.name): continue
     let digest = translation.fetchTranslation(getCurrentDir())
     if digest == translation.digest:
       echo translation.name, " ", digest
