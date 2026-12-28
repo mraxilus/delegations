@@ -532,6 +532,11 @@ marks the frame that they go to as soon as they leave. So a node pressed there w
 The first half of a compound move, chosen by name, is no change of mind. `undo` takes back the move
 in flight alone. A new size of the window lets that move go on.
 
+`undo` and `reset` are idle while nothing was danced, and live from the moment that the first move
+leaves. An idle one looks dim and does nothing. It carries `aria-disabled` and not `disabled`, by
+which a browser would drop the focus of the reader who just pressed it. Verified by
+`tools/drive/focus.ts`, by real keys.
+
 Verified by `tools/drive/choices.ts`, which `drive` runs over each move from each frame, and each
 control in its middle. Its timers run at once, in their own order. Cost: 19 s of `drive`.
 
