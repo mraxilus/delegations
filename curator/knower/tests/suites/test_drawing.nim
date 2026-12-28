@@ -199,7 +199,7 @@ suite "Internal: Parts of page":
     let drawn = Part.Limits.draw(page, PLAIN, "abc")
     check heads.allIt(it in drawn)
     check "checked 50 that" in drawn and "refused 2." in drawn and "about 3 points" in drawn
-    check "601 older claims" in drawn and "the last of them of 30 November 2026" in drawn
+    check "601 older claims" in drawn and "up to 30 November 2026" in drawn
 
 
   test "limits give least counts that measures take":

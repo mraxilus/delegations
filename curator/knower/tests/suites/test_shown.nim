@@ -110,9 +110,8 @@ suite "Internal: Sentences shown":
 
     check PLAIN.rolledShown(1, "2026-11-30") == "1 older claim, of 30 November 2026, is folded " &
       "into sums. No figure here counts it, so the week of that day misses it."
-    check PLAIN.rolledShown(1200, "2026-11-30") == "1,200 older claims are folded into sums, the " &
-      "last of them of 30 November 2026. No figure here counts them, so weeks up to that day " &
-      "miss claims."
+    check PLAIN.rolledShown(1200, "2026-11-30") == "1,200 older claims, up to 30 November 2026, " &
+      "are folded into sums. No figure here counts them, so weeks up to that day miss claims."
 
     for (points, said) in [(0.4, "about 0 points"), (1.2, "about 1 point less"),
         (2.4, "about 2 points")]:
@@ -128,9 +127,9 @@ suite "Internal: Sentences shown":
 
   test "least counts of band stand in its sentence, each beside what it counts":
     check PLAIN.bandsShown(20, 30, 10) == "Under 100 claims, a band is a little too narrow. A " &
-      "mark of a curve joins 20 claims or more. Any other mark gives no clear answer from fewer " &
-      "than 30 claims or ranges, nor from fewer than 10 pieces of work. Right order also needs " &
-      "10 claims that came true and 10 that failed."
+      "mark of a curve joins 20 claims or more. For a clear answer, any other mark needs 30 " &
+      "claims or ranges, from 10 pieces of work. Right order also needs 10 claims that came true " &
+      "and 10 that failed."
 
 
   test "mark says its values, and what luck gives were each figure right":

@@ -311,11 +311,12 @@ proc checkTicks(plot: JsObject, name: string) =
 
 proc checkSizes(dots: openArray[JsObject], name: string) =
   ## Hold that mark of more claims is larger, and none smaller; marks of alike counts can tie.
+  ##   Least mark holds 20 claims, and half as many again widen it by 0.3 px on small curve.
   let sizes = dots.mapIt((count: it.attribute("title").numbers[2],
     width: ($it.styleOf.width.to(cstring)).numbers[0])).sorted
   for i in 1..sizes.high:
     expectThat sizes[i].width >= sizes[i-1].width, "mark of `" & name & "` grows with its claims"
-  expectThat sizes[^1].count < 1.5 * sizes[0].count or sizes[^1].width > sizes[0].width + 0.5,
+  expectThat sizes[^1].count < 1.5 * sizes[0].count or sizes[^1].width > sizes[0].width + 0.2,
     "largest mark of `" & name & "` stands out"
 
 
