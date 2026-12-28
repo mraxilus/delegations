@@ -610,11 +610,13 @@ Every later delegate:
    of `main`. Most often, a package of this repository changed. The finding fails your next pull
    request, and no pull request of another project. In that pull request, take the newest commit of
    each such package that your lock pins (How to add a dependency). Then change what fails.
-5. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
+5. **Where several forms could serve, try at least three on the real case before you build one.**
+   Record why the others lost.
+6. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
    and prune what the change replaced.
-6. Before you merge several states or paths into one, list every behaviour that the old design
+7. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
-7. Raise the version in the nimble file of the project in each pull request that changes its
+8. Raise the version in the nimble file of the project in each pull request that changes its
    code. The version reads `X.Y.Z`, as the Architect numbers each release:
    - `Z` rises for a feature or a patch that keeps compatibility.
    - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool
@@ -622,6 +624,24 @@ Every later delegate:
    - `X` rises only where the Architect tags a new version by hand. `Y` and `Z` then go back to 0.
 
    A change to records, tests or the charter alone keeps the version.
+
+### How far some rules reach
+
+Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
+
+- **What is of one kind looks alike (II.10):** the rule holds inside one project. Where one of them
+  stands in another project, open an issue there, since your branch writes your project alone.
+- **A chosen number has its reason (II.11):** the reason stands in the doc of the number, or in the
+  record. The default of a setting is a chosen number too, so it takes a reason.
+- **A result that can be wrong says so (IV.9):** such a result is a guess. The pick of a model is
+  one, and so is the answer of a search that stops early. A value that the code computes keeps its
+  policy from IV.5.
+- **A routine does what its name says (V.14):** to keep a result for the next call is nothing more,
+  since the caller sees no difference. A download or a build is more, because somebody waits for it.
+- **The slowest time goes first (VII.13):** the rule is about an action that somebody repeats. To
+  compare two builds, take the least median of each, as How to profile code gives.
+- **Try each setting (IX.13):** a test holds each try that can run in one. A run by hand counts
+  elsewhere, and the pull request names it.
 
 ### How to profile code
 
@@ -719,9 +739,10 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 
 ### How to keep a project from getting slower
 
-**`koch check-costs` fails a change that makes something slower that somebody waits for.** That is
-one drawn frame, one key press or click, or one run of a command. For each of them, the project
-writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a probe.
+**`koch check-costs` fails a change that makes something slower that somebody waits for** (Article
+VII.14). That is one drawn frame, one key press or click, or one run of a command. For each of them,
+the project writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a
+probe.
 
 The check counts the machine work of each probe on the branch, and on the commit of `main` that the
 branch started from. It names each probe that costs more, and each one that is gone. Load on the
@@ -741,8 +762,9 @@ machine never moves a count (Article VII.10).
    it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
-The check reads compiled programs alone, and no page. `curator/overseer/tests/probes.nim` is an
-example, over the hooks that each delegate waits on.
+The check reads compiled programs alone, and no page. So a drive of the project compares what a page
+costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
+one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
@@ -1314,6 +1336,8 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   reading alone holds it.
 - Write each rule as widely as its reason holds, also one that you propose. The case that raised it
   is an example, and no part of the rule. A limit in a rule needs a reason of its own.
+- **A correction shows one case of a rule.** So look for each other place that breaks that rule, in
+  your project and in the others. Name each one on an issue of its role.
 
 #### A decision explained
 

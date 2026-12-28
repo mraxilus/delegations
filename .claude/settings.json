@@ -25,7 +25,11 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" prompt"}
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" prompt",
+            "timeout": 600
+          }
         ]
       }
     ],
