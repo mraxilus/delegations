@@ -561,27 +561,44 @@ when it goes.
 - A line of text is a node of its own, as in a browser. Text inside a control that has just spoken
   is left out, since that control says it. So is text over the scene, which the page hides too.
 - What a person asks waits for the next frame, since it comes on a thread of the library. It is a
-  press, the keyboard, a text or a step of a number. The control answers it where it answers the
-  pointer, so both act alike.
+  press, the keyboard, a text or a step of a number. The control answers it by the routine that
+  answers the pointer. A press on an open list shuts it, and one beside it acts and shuts it too.
+- A control has the name of node that Dear ImGui gives it. A line of text is named by the control
+  before it, so a line that joins above renames few. Cost: a new control renames the lines after it.
+- A field of a number takes a text only where all of it is one finite number, as on the page. That
+  holds for a person who types too.
 - The first answer names the window alone, and the next frame tells the rest. Rejected: an empty
   first answer, which the library allows. Wine 9.0 then fails on a null pointer inside its own part.
 - The window is made hidden and shown once the library stands, as Windows asks.
 
-*Checked.* `--drive-speech` takes the place of a reader, on Linux and under Wine. It reads the tree
-that the library holds, and asks by it. Each control stands there once, by the name of the log. Each
-node stands under one other, and a still window tells nothing. A press, a text, the keyboard and a
-step arrive.
+**One part of the page tells each change by itself: the notice.** An element `<output>` does so too.
+So the figures of the view stand in plain text, or a camera that turns would be read out without
+end. The walk takes each such part, so a new one fails against the window.
 
-Verified by five breaks on purpose: each fails a check. Verified by Orca 46.1 on Linux, 2026-12-28,
-over the same 29 keys on both. It speaks the same words, but for three:
+*Checked.* `--drive-speech` takes the place of a reader, on Linux and under Wine. It reads the
+update that the window gives the library, as the library writes it out, and asks by its names. Each
+control of the log stands there with its role, name, value, states and description. Each node stands
+under one other.
+
+`--drive-alike` holds the same in each of its 141 states. The adapter of the library stays out of
+these runs, so they hold no bus and no thread of it.
+
+Verified by breaks on purpose. The run fails where a control is left out, its description or its
+state is lost, or a still window tells a tree. It fails where a press does not arrive, a text that
+is no number passes, or an open list opens again.
+
+Verified by Orca 46.1 on Linux, 2026-12-28, over the same 29 keys on both. It speaks the same words,
+but for three:
 
 - it says no `expanded` or `collapsed` of the window, and no `search` of its field. AccessKit 0.24.0
   passes neither on to Linux;
 - where a removed button held the keyboard, it names the window by its caption, and the page by its
   own.
 
-Measured the same day on 4 cores, software GL, 5 objects and the drawer open. The stage `ui` had a
-median of 1.87 and 1.83 ms unheard, and of 1.87 and 1.92 ms with a listener on the bus.
+Verified on the bus the same day: a still window moved by 90 and 66 pixels, and each place in its
+tree with it. Measured there on 4 cores, software GL, 5 objects and the drawer open. The stage `ui`
+had a median of 1.87 and 1.83 ms unheard, and of 1.87 and 1.92 ms with a listener. Each figure is
+over the last 480 frames of one run.
 
 **Unverified**: what a reader says on Windows. Wine cannot tell, because its client reads nothing
 from the smallest window of the library either.
@@ -6235,6 +6252,10 @@ verb in `check.yml`, where each merge would wait on a library that moves without
 each byte that its SHA-256 does not name. It takes the header, one archive for Linux and one for
 Windows, and two licences, into `build/accesskit`. The licence is MIT or Apache 2.0, and a part from
 Chromium has a BSD licence. The zip for Windows holds the text of both.
+
+The archive brings parts of Rust that offer the same licence, by the list of crates in its names and
+from memory of each. It also brings a part of musl under MIT. The linker keeps none of that, by
+`nm` of the program with its names left in (2026-12-28).
 
 - The library is Rust, so its source needs a toolchain that nothing else here needs. Rejected: a
   build from source. Cost: the bytes stand on the word of its project, as a compiler's do.
