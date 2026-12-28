@@ -17,6 +17,7 @@ import ../../../crier/src/crier
 import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
 ]
+from ../../src/knoller/chain import ASKS_MAX
 from ../../src/knoller/command {.all.} import
   filesNamed, joined, locked, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./[folders, stubs]
