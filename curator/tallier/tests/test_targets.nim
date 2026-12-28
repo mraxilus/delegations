@@ -92,6 +92,20 @@ suite "Internal: Targets":
     removeDir(folder)
 
 
+  test "stack that trace knows keeps its name where kernel gives no more memory":
+    let folder = getTempDir() / "tallier_starved_" & $getCurrentProcessId()
+    for flags in ["-d:release", "--stackTrace:on"]:
+      let (output, code) = execCmdEx(
+        "nim c -r --hints:off --warnings:off " & flags & " --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "starved") & " " &
+          quoteShell(FOLDER_PROGRAMS / "starved.nim")
+      )
+      checkpoint flags & ": " & output
+      check code == 0
+      check output.strip == "9000 known, 200 new, named in part: true"
+      removeDir(folder)
+
+
   test "library names its own routines, in program that holds tallier too":
     # Found by reviewer on 2026-12-24: it looked for them in file of program, and named others.
     let
