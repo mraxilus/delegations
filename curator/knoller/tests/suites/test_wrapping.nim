@@ -223,6 +223,21 @@ suite "Wrapping":
     check rows.fixed.isSettled
 
 
+  test "bracket spanning lines after split call keeps its indent":
+    # Case as found (#1980): each pass moved list of `test_blocks.nim` of `knower` two further in.
+    #   Passes ended at `LINE_MAX`, or at bound of passes, so list stood up to 14 spaces too deep.
+    # Domain: list, table and group, after operator and after field, at each of two indents.
+    let argument = "\"" & "x".repeat(60) & "\".replace(\"a\", \"b\")"
+    for indent in ["", "    "]:
+      for (between, opened, closed) in [
+        (") == ", "@[", "]"), (") & ", "{", "}"), (") + ", "(", ")"), (").len == ", "@[", "]"),
+      ]:
+        let source = [
+          "check " & NAME_LONG & "(", "  " & argument, between & opened, "  1,", "  2,", closed,
+        ].mapIt(indent & it & "\n").join
+        check source.isSettled
+
+
   test "line no call split fits breaks after operator of lowest precedence, latest that fits":
     let
       sum = "offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &

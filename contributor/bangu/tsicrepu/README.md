@@ -109,7 +109,25 @@ It misses about three in ten of the short words that went wrong and that you say
 then names a slip there. A word that you say again only after the last sentence stays a slip too,
 since it stands out of its place.
 
-This is what it prints:
+Where some words of a sentence went wrong, you need not read all of it again. Read those words
+alone, or a phrase that holds them. Then give `judge` the old recording, a new name for the result,
+and each short recording:
+
+```sh
+nim r tools/build.nim judge old.wav joined.wav words_1.wav words_2.wav
+```
+
+It finds which words each short recording holds, puts them in the place of the old ones, and says
+where they stand. It keeps an old word that is clearly better. A new word that went wrong too stays
+out, and `judge` says what it heard there. All times are then those of the joined file:
+
+```text
+Recording 1 of few words: `sidbo` now stands in sentence 27, at 0:02.
+Recording 2 of few words: went wrong too, so nothing of it is used.
+  `spuda`: `i` was heard in place of `u`
+```
+
+This is what it prints for a whole reading:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg
@@ -217,14 +235,34 @@ before it runs the suites.
 
 ## Pages
 
-One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
-appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
-read its time, its stress and the likely reasons. `Play it` gives its sound, with a quarter of a
-second on each side where the audio holds it. `Copy text` and `Copy NIF` give the syllables to the
-other projects.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [tsicrepu][home] ![][home.svg] | home | Lojban speech as text, with a mark on each unclear sound |
+| [Lojban speech to text][speech] ![][speech.svg] | tool | a voice or a recording, as syllables |
+| [Hare and tortoise, read aloud][tale] ![][tale.svg] | practice | a tale, to hear, say and record |
+
+[home]: https://claude.ai/artifact/A1EM6GuEd9SPQTHT7s3qQ4
+[home.svg]: pages/pictures/tsicrepu.svg
+[speech]: https://claude.ai/artifact/3P27niM9UB1YX9bCAESWB4
+[speech.svg]: pages/pictures/speech.svg
+[tale]: https://claude.ai/artifact/HfZHMXn3TLUK9cvZ5y38si
+[tale.svg]: pages/pictures/tale.svg
+
+The last page is private, since it holds recordings of a person. No file here builds it.
+
+The page of the speech shows how speech becomes text. Press `Listen` and speak, or open a
+recording. Each syllable appears as the page hears it, and one that was not clear stands between
+marks. Press a syllable to read its time, its stress and the likely reasons. `Play it` gives its
+sound, with a quarter of a second on each side where the audio holds it. `Copy text` and `Copy NIF`
+give the syllables to the other projects.
+
+`Stop` ends your speech, and `Listen` goes on behind it, on a line of its own. So does each
+recording that you open. `Clear` alone removes text, and the microphone stays on if it was on. It
+also drops a recording that the page still reads or hears.
 
 `Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
-also shows how late the syllables come.
+also shows how late the slowest syllable and the middle one came. `Escape` closes the open card, and
+then this panel.
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:

@@ -34,9 +34,13 @@ type  #  Define what voice says.
     stresses*: seq[bool]  ## Tell of each sound whether voice stresses it.
 
 const  #  Fix how often each choice falls, and what voice may say for each letter.
-  WORDS = 2..9  ## Bound words of sentence.
-  CHANCE_PAUSE = 0.08  ## Fix how often speaker pauses after word that asks for none.
-  CHANCE_STRESS_SHORT = 0.25  ## Fix how often word without place of stress takes one.
+  WORDS = 2..9
+    ## Bound words of sentence, so that clip of 8 s holds some whole ones; those of passage have
+    ##     6 to 50, and are heard in windows all same.
+  CHANCE_PAUSE = 0.08
+    ## Fix how often speaker pauses after word that asks for none, i.e. in one sentence of three.
+  CHANCE_STRESS_SHORT = 0.25
+    ## Fix how often word without place of stress takes one, which rule of 3.9 leaves free; guess.
   CHANCE_MOVED* = 0.5  ## Fix how often long word takes stress on any vowel, where stress teaches.
     ##   Rule of 3.9 alone would teach place in word, and learner puts stress elsewhere.
   STRESS = "ˈ"  ## Name mark that voice reads before stressed vowel.

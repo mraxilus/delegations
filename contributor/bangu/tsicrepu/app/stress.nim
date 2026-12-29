@@ -20,8 +20,9 @@ import ./teaching/[corpora, stresses]
 
 
 const  #  Fix how speech is heard, and which chances are printed.
-  THREADS_STRESS = 4  ## Fix threads of model.
-  CHANCES_PRINTED = [0.5, 0.6, 0.7]  ## List chances from which vowel counts as stressed.
+  THREADS_STRESS = 4  ## Fix threads of model, as `THREADS_PREPARE` of `prepare.nim`.
+  CHANCES_PRINTED = [0.5, 0.6, 0.7]
+    ## List chances from which vowel counts as stressed: `STRESS_CLEAR`, and one on each side of it.
 
 
 proc hearVowels(model: Model; phones: seq[Phone]; path: string): seq[Vowel] =

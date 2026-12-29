@@ -225,6 +225,14 @@ suite "Audit":
     check gated.auditTree.filterIt(it.rule == "koch.workflow-gate").mapIt(it.path) == @[check_yml]
 
 
+  test "job with no limit of time reaches umbrella":
+    let
+      path = ".github/workflows/other.yml"
+      tree = treeGood().with(entry(path, "jobs:\n  a:\n    runs-on: x\n"))
+    check tree.auditTree.filterIt(it.rule == "koch.job-limit").mapIt((it.path, it.line)) ==
+      @[(path, 2)]
+
+
   test "action by tag, in workflow and in action of this tree, reaches umbrella (#1525)":
     let
       paths = @[".github/actions/x/action.yml", ".github/workflows/other.yml"]

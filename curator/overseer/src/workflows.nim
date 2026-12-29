@@ -36,6 +36,12 @@
 ##     Job that continues on error reads as success, so gate would never see its failure.
 ##     Cost: `needs` takes one name to line, so list between brackets is finding for each job.
 ##     Cost: lines of gate are held as written, so gate worded otherwise asks for change here.
+##   Limit of time: each job names `timeout-minutes`, since GitHub stops job without it after 6 h.
+##     Mirror of packages that stalled held one job so long, and its pull request with it.
+##     Limit on step bounds that step alone, so it is no limit of job.
+##     Job that calls workflow takes no limit, and jobs of that workflow name their own.
+##     Workflow that speaks of jobs, and whose jobs this reader cannot read, is finding too.
+##     Cost: limit written as expression or in quotes is finding, since only plain number is read.
 ##   Actions: `uses:` of third party names exact commit, since tag or branch can move to
 ##       other code (row 39 of #1525).
 ##     Two others pass: action of this tree, and action of account `actions`.
@@ -86,7 +92,10 @@ const  #  Spell lines of workflow that rules on token and on merge gate read.
   WEEKDAY_WEEKLY = "3"  ## Spell Wednesday, day of each weekly run, as `cron` counts from Sunday.
   PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
   KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
+  WORD_JOBS = "jobs"  ## Spell word that each workflow with jobs holds, however it lays them out.
   KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
+  KEY_LIMIT = "timeout-minutes:"  ## Spell key that bounds time of job or step.
+  MINUTES_LIMIT_DEFAULT = 360  ## Count minutes after which GitHub stops job that names no limit.
   JOB_GATE = "summarize"  ## Name job that branch protection requires for jobs whose names vary.
   JOBS_REQUIRED = ["check-commits", "check-scope"]
     ## List jobs that branch protection requires by name (CURATOR.md, repository settings).
@@ -240,13 +249,14 @@ func checkWeekday*(path, workflow: string): seq[Finding] =
     )
 
 
-func jobs(workflow: string): seq[tuple[name, text: string]] =
-  ## Read each job of workflow with its text, comments dropped.
+func jobs(workflow: string): seq[tuple[line: int, name, text: string]] =
+  ## Read each job of workflow with its line and its text, comments dropped.
   ##   Indent of first job is that of each job, as YAML has it.
   var
     is_inside = false
     indent = 0
-  for line in workflow.splitLines:
+  let lines: seq[string] = workflow.splitLines
+  for i, line in lines:
     let
       at = line.find(" #")
       s = (if at < 0: line else: line[0..<at]).strip(leading = false)
@@ -258,8 +268,40 @@ func jobs(workflow: string): seq[tuple[name, text: string]] =
       continue
     if not is_inside: continue
     if indent == 0: indent = depth
-    if depth == indent: result.add (s.strip(chars = {' ', ':', '"', '\''}), "")
+    if depth == indent: result.add (i + 1, s.strip(chars = {' ', ':', '"', '\''}), "")
     elif result.len > 0: result[^1].text.add s & "\n"
+
+
+func checkLimits*(path, workflow: string): seq[Finding] =
+  ## Report each job that names no limit of time below that which GitHub sets by default.
+  ##   Workflow that names jobs in layout that `jobs` cannot read is one finding, never silence.
+  let jobs = workflow.jobs
+  if jobs.len == 0 and workflow.splitLines.anyIt(WORD_JOBS in it.split('#')[0]):
+    result.add finding(
+      path,
+      0,
+      Check.LimitJob,
+      "Check of limits reads no job of workflow; got none below `" & KEY_JOBS & "`.",
+      help = "open jobs with `" & KEY_JOBS & "` alone on its line, at column zero",
+    )
+  for (line, name, text) in jobs:
+    # Read keys of job itself, which stand at indent of its first, and never those of its steps.
+    let
+      indent = text.len - text.strip(trailing = false).len
+      keys = text.splitLines.filterIt(it.len - it.strip(trailing = false).len == indent)
+        .mapIt(it.strip)
+      limits = keys.filterIt(it.startsWith(KEY_LIMIT)).mapIt(it[KEY_LIMIT.len .. ^1].strip)
+    if keys.anyIt(it.startsWith(KEYS_USES[0])): continue  # Called workflow bounds its own jobs.
+    if limits.len == 1 and limits[0].len in 1..3 and limits[0].allIt(it in Digits) and
+      limits[0].parseInt in 1..<MINUTES_LIMIT_DEFAULT: continue
+    result.add finding(
+      path,
+      line,
+      Check.LimitJob,
+      "Job names its limit of time, since GitHub stops one without it after " &
+        $MINUTES_LIMIT_DEFAULT & " minutes; got `" & limits.join(", ") & "` for `" & name & "`.",
+      help = "write `" & KEY_LIMIT & "` in job, well above its slowest run",
+    )
 
 
 func checkGate*(path, workflow: string): seq[Finding] =
@@ -291,7 +333,7 @@ func checkGate*(path, workflow: string): seq[Finding] =
   for line in LINES_GATE:
     if line in lines: continue
     report("Gate `" & JOB_GATE & "` lacks line by which failed job blocks merge", line, "add it")
-  for (name, text) in jobs:
+  for (_, name, text) in jobs:
     if KEY_CONTINUE in text:
       report("Job continues on error, so its failure blocks no merge", name, "drop `" &
         KEY_CONTINUE & "`")

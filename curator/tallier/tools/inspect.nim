@@ -3,7 +3,8 @@
 ##   Names some: prints for each its counts, its C, and its machine code, line by line.
 ##     Column of figures says what each line of C ran, and how often each instruction ran.
 ##   `--script` compiles program for page, and runs it in Node: prints how often each line ran.
-##   `--flags:"<flags>"` names flags of build, in place of `-d:release`; empty gives plain build.
+##   `--flags:"<flags>"` names flags of build, beside `-d:release`, as `guard.nim` takes them.
+##     So `--flags:"--opt:none --checks:on"` gives build with checks and no optimiser.
 ##   Program gets no input and no arguments, and runs in folder where command does.
 ##   Exit: 0 done, 1 routine with no machine code or failed command, 2 usage error.
 ##   Command itself is built for release (`inspect.nim.cfg`), since it reads each instruction.
@@ -193,7 +194,7 @@ proc main(): int =
     flags = FLAGS_DEFAULT
     is_script = false
   for argument in commandLineParams():  # Library takes operator `-` for option, so read by hand.
-    if argument.startsWith(OPTION_FLAGS): flags = argument[OPTION_FLAGS.len..^1]
+    if argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
     elif argument == OPTION_SCRIPT and program.len == 0: is_script = true
     elif program.len > 0: names.add argument
     elif argument.startsWith("-"): break

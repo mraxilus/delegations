@@ -103,11 +103,15 @@ and the name of a tool does not say which one a call takes. The measurement is i
 Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
 here. No hook holds this rule, so reading does.
 
-1. **Start no new work, and stop at the first safe point.** Finish only the step in hand. Wait for a
-   subagent that is nearly done, and stop each other one.
-2. **Save everything that stands nowhere else.** Commit, run `koch check`, then push. Where the
-   check fails, post the diff as a patch on your issue, then discard the edit. Post each script,
-   figure, ruling and report that has no other home.
+1. **Finish small work that you began, and start nothing new** (row 71 of #1525).
+   - Small work is a repair that you began. Its tests, its check, its push and its step to ready
+     belong to it.
+   - A new item, a new subagent and a run that takes hours are not small. Stop such a run, and
+     record how to start it again. Wait only for a subagent that is nearly done, and stop each
+     other one.
+2. **Save everything that stands nowhere else, and record where you stand.** Commit, run
+   `koch check`, then push. Where the check fails, post the diff as a patch on your issue, then
+   discard the edit. Post each script, figure, ruling and report that has no other home.
 3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
    `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
    `seven_day`, since another limit resets at another time. Where it reads another type, read
@@ -115,7 +119,17 @@ here. No hook holds this rule, so reading does.
 4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
    next.
 5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
-6. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
+6. **End the watch on each of your pull requests**, since each event wakes you too. The wake reads
+   what happened, and starts the watch again.
+7. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
+
+Two waits stop until the wake:
+
+- **A merge starts no work.** The coordinator reads `main` after each merge of the Architect. It
+  wakes a delegate only where the merge of that delegate turned `main` red. So the coordinator keeps
+  its own watch on `main`.
+- **No silence of an importer counts as yes.** Its 4 hours start again at the wake (How to change a
+  project that others import).
 
 ## Work for subagents
 
@@ -639,6 +653,31 @@ Every later delegate:
    issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
    with the label `curator/teacher`.
 
+### How to change a project that others import
+
+**Each project of `contributor/common/` that somebody works on has a group from the start** (row 70
+of #1525). The group is that project, each project that imports it or plans to, and
+`curator/teacher`, which shows each shared feature. `nim r koch list-importers <project>` names
+those that import it. The group has the name of the project until the Architect gives another, and
+one shared issue (`COORDINATOR.md`, Work that projects share). `curator/tallier` counts as such a
+project.
+
+The importers have a say in each change that they can see, as the Architect ruled (#2000D3 a):
+
+1. **Post the change on the shared issue,** before you build it or while you do. Give the surface
+   before and after, what each importer would change, and what you ask of whom.
+2. **Build on.** Only the step to ready waits.
+3. **As an importer, answer there in a few lines.** Agree, or say what you need and why. The
+   coordinator wakes each importer that is idle.
+4. **Go ready once each answer is taken in.** Four hours after the post, an importer that said
+   nothing has agreed. Delegates here read their waits about every 4 hours. In a hold, those hours
+   start at its wake (A hold until the usage resets).
+5. **Where you and an importer disagree, the Architect decides,** with a card on the shared issue.
+
+A repair that no importer can see asks nobody. A repair of a serious fault goes alone and first. The
+lock protects each importer that pins one, since a change reaches it only once it moves its pin. An
+importer by path, as a curator project is, takes the change at once.
+
 ### How far some rules reach
 
 Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
@@ -668,43 +707,84 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    ```md
    | Page | State | What it shows |
    | --- | --- | --- |
-   | [Dance Ontology](https://claude.ai/artifact/abc) | home | couple dances as states and moves |
-   | [Explorer](https://claude.ai/artifact/def) | tool | every move, from any hold |
+   | [Dance Ontology][home] ![][home.svg] | home | couple dances as states and moves |
+   | [Explorer][explorer] ![][explorer.svg] | tool | every move, from any hold |
+
+   [home]: https://claude.ai/artifact/abc
+   [home.svg]: pages/pictures/home.svg
+   [explorer]: https://claude.ai/artifact/def
+   [explorer.svg]: pages/pictures/explorer.svg
    ```
 
-   - The first cell opens with a plain link, whose text is the title of the page. The second gives
-     its state or one figure, and the third says in one line what it shows. Each further column is
-     yours, as the file that is built.
+   - The first cell opens with a plain link, whose text is the title of the page. Its picture stands
+     after the link (step 2). The second cell gives its state or one figure.
+   - The third cell says in one line what the page is, or why it exists. It is the text of its card.
+     Each further column is yours, as the file that is built.
    - The title of the first row is the name of the project. Its third cell says what the project is.
-     Both stand on the page of the repository, so write them for a reader who does not know it.
+     The page of the repository shows that text under the name of the folder. So write it for a
+     reader who does not know the project.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
    - koch reads no word of the table, so write it in the language of your records.
-2. **Commit the table, then build the home page, and publish it.** At the repository root,
+2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
+   the cards read as one set:
+   - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
+     the domain below, as its first `rect`. `koch build-home` refuses a drawing with another ground.
+     It stays the same in light and in dark.
+   - It takes the five colours of its domain, and few others.
+   - It draws one idea in a few large, simple shapes, and is abstract. Leave out each shape that the
+     idea does not need.
+   - Where the page shows something, as a chart, a scene or a diagram, the picture comes from that.
+     Open the built page, choose its strongest shape, and draw that shape alone. A cut of the whole
+     page does not read at the size of a card.
+   - It holds no text, since a card stands beside its name and its text.
+
+   | Domain | Ground | Deep | Middle | Light | Accent |
+   | --- | --- | --- | --- | --- | --- |
+   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
+   | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
+   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
+   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
+   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
+
+   One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
+   hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
+   gets its row from a curator. A warm dark grey stays free for `comma_games`, if that domain comes
+   back.
+3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
-3. **Open each other page with a link to the home page,** whose text is the title of the home page.
-   One line serves: `<nav><a href="<address>">Dance Ontology</a></nav>`. The home page itself links
-   the page of the repository.
-4. **Give a page that the repository must not name in a file outside it.** A page made from film is
-   one. The file holds rows of the same form, and `nim r koch build-home <project> <file>` adds
-   them. Then no title and no link of such a page stands on GitHub.
-5. **Build a home page of your own where it shows live figures,** as
+4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
+   Explorer`. The list of pages and the tab of a browser show that title. So each page there says
+   where it belongs.
+   - `nim r koch name-pages contributor/<domain>/<project>` prints the title of each page of the
+     table, and one line of HTML with the same path as links. Nobody types a path.
+   - Give the title as `title` in each call that publishes, also where it stays the same. The hook
+     on such a call refuses another title for a page of the table, and a page that does not link
+     its path. Any other page, as one made from film, takes a title of the same form.
+   - Put the line of HTML above the heading of the page. The heading itself stays short.
+   - Give each page an icon of its own, where the tool takes one. A narrow tab cuts the end of a
+     title, which is the part that differs.
+5. **Give a page that the repository must not name in a file outside it.** A page made from film is
+   one. The file holds rows of the same form, with each picture beside it. `nim r koch build-home
+   <project> <file>` adds them. Then no title and no link of such a page stands on GitHub.
+6. **Build a home page of your own where it shows live figures,** as
    `contributor/ronri/pga_benchmark` does. The table then still names each page.
-6. **Commit, build and publish again when the table changes.** The last line of the page names the
+7. **Commit, build and publish again when the table changes.** The last line of the page names the
    commit that is checked out, so a table with no commit yet gives it the wrong one.
-7. **Delete a page that nobody needs,** once a record on `main` or an issue holds what is useful of
+8. **Delete a page that nobody needs,** once a record on `main` or an issue holds what is useful of
    it. Nothing brings a deleted page back. So ask first about a page that the Architect pinned, and
    about one that waits on an answer. Never delete a page that another project may own. In the same
    change, take out its row and each link to it.
-8. **Read the list of all published pages each time you publish.** The tool that lists artifacts
-   gives it. Each page of your project stands in the table or in the file of step 4, or goes.
+9. **Read the list of all published pages each time you publish.** The tool that lists artifacts
+   gives it. Each page of your project stands in the table or in the file of step 5, or goes.
 
 `koch check-files` reports a page that a record of the project links and no table names. It takes
-both forms of an address as one page, and it also reports a row without one of its three cells.
-Nothing checks step 3, or finds a page that no record links.
+both forms of an address as one page. It also reports a row without one of its three cells, and a
+picture that the project lacks. Nothing finds a page that no record links.
 
 ### How to profile code
 
@@ -714,29 +794,43 @@ gives each call. A package that other projects require asks for tallier in a fea
 file, as `curator/knoller` does.
 
 **Try a step on a fault that you know, before you trust it on your own code.** `curator/teacher`
-plants one fault at a time, and its picture stays the same (`curator/teacher/PROVENANCE.md`,
-Planted faults). First run `nim r koch fetch-deps curator/teacher` at the repository root. In the
-folder of the teacher, `nim r tools/build.nim terminal` then builds `binaries/works`. Run it as
-`binaries/works --work:attractor --fault:copied`, and with `--fault:lean`, which plants none. For
-its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a button for each fault.
+plants any set of faults, and its picture stays the same (`curator/teacher/PROVENANCE.md`, Planted
+faults). First run `nim r koch fetch-deps curator/teacher` at the repository root. In the folder of
+the teacher, `nim r tools/build.nim terminal` then builds `binaries/works`. Run it as
+`binaries/works --work:attractor --fault:copied`, and without `--fault`, which plants none. For its
+page, `nim r tools/build.nim page` builds `build/page/works.html`, with a check box for each fault.
+
+The faults of a real program stand together, so stack some once you can read each one alone. In
+`lace`, `--fault:copied` copies 197 MB in a frame. With `--fault:overrun` beside it, that is
+268 MB, since the copy follows the walk.
 
 1. **Profile the target that ships.** A compiler can remove a fault on one target, and leave it on
    another.
    - In `julia`, `copied` copies nothing in the terminal, since gcc removes the copy. On the page,
-     the Julia set with `Copied value` makes about a million copies in a frame.
+     the Julia set with `Copied value` makes 131,072 copies in a frame, one for each cell of its
+     upper half.
 2. **Name each stage, and each act of a person that runs outside the frame.** Look for a stage whose
    result nobody sees, and for one that runs again before anybody sees its last result.
-   - In `attractor`, `unread` adds the stage `census`, and `bursting` runs `colour` for each event.
+   - In `attractor`, `unread` adds the stage `census`, `bursting` runs `colour` for each event, and
+     `clocked` runs it for each row. In `lace`, `unchanged` gives steps to `compute`, which rests
+     without it.
 3. **Read the counts before the times.** A time says which stage is slow, and a count says why. A
    fault can also cost less than two single runs of the same code differ, and one count still shows
    it. Next, ask tallier for the routine behind the count.
-   - In `attractor`, `copied` copies all points twice in `compute`, and adds a tenth to the time.
+   - In `attractor`, `copied` copies the live points once in `compute`, and adds about 7% to its
+     time. `grown` copies its list 15 times, since that list grows from empty.
 4. **Set each count beside the number that the work needs.** That is the number of live items, times
    the steps that one item needs. A count above it can be a walk past the last item, an answer
    derived again, a search or a fill. An answer that the whole frame shares needs one derivation.
    - In `attractor`, `compute` needs one step for each of 20,000 points. There `overrun` takes
      three, `repeated` two and `filled` 17.
    - In `texts`, `searched` takes 200 steps for each of 20,000 texts, which need one.
+
+   Then run the work at the largest size that a person gives it. A count that grows faster than the
+   need passes the others there. At each size, repair first what takes the most time.
+   - In `texts`, `searched` takes less time than `clocked` with `--texts:10000`, and more with
+     `--texts:33333`. With twice the texts, `searched` takes four times the steps, and `clocked`
+     two times.
 5. **Read the slowest round beside the median, and the bytes that stay held.** Work that comes
    seldom leaves the median as it was.
    - In `attractor`, `hoarded` has a median of 0.000 ms in `keep`, and a slowest round of
@@ -758,12 +852,13 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    `--script` prints how often each line of the script ran. It runs in Node, which has no
    `document`, so take the work out of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
-     routine that each cell calls. A program over the works needs the flags `-d:release`,
-     `-d:teacher.modulus=5` and `--path:<teacher>/src`.
-   - In `texts`, `filled` takes about a third more time with the same counts. Inspect then names the
-     routine that writes the zeros.
-   - In `julia`, `copied` runs the line that copies a value 1.2 million times on a page, as
-     `--script` shows.
+     routine that each cell calls, `colourCalled`, where a run with no fault lists none. The
+     `README.md` of the teacher gives that command.
+   - In `texts`, `filled` takes two to three times as long with the same counts. Inspect then names
+     the routine that writes the zeros.
+   - In `julia`, `copied` runs the line that copies a value 131,072 times on a page. To see it, take
+     that command without its three size flags. Put `--script` before them, `Copied` for the fault,
+     and `initComplex` after the program.
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
@@ -777,28 +872,35 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    the stage then takes no longer, the value forced the layout that the figure now shows. Where the
    stage takes longer, as for a colour, the read added that layout itself. Nobody tried this outside
    Chromium.
-   - The buttons are `Layout after each write`, `Same rows built again` and `Picture read back`.
+   - The check boxes are `Layout after each write`, `Same rows built again` and `Picture read back`.
 9. **Where frames come later and the code stays as fast, switch one effect off at a time.** Do so
    too where a page feels slow and no figure moves. With a software GPU, compare the processor time
    of the graphics process with the effect and without. That is the process of Chromium with
    `--type=gpu-process`, whose time stands in `/proc/<pid>/stat`. Nobody tried this step on a real
    GPU.
    - `Blur that nobody sees` can leave each figure of the panel as it was. That process then takes
-     about five times as long for each frame.
+     five to seven times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
     each time. Where the code keeps something from its last call, measure a first call and a later
     one apart. In a compiled program with two calls, Inspect prints the least and the most.
     With `--script`, and at each line, it adds up all calls. There, take a program with one call
     away from one with two.
-    - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
-      it took fewer steps. Alone, `called` is the slower one.
+    - On the page, the Julia set moves on between two picks. So `Call in a tight loop` can read as
+      if it cost nothing, over fewer steps. Load the page anew for each pick, and read both at the
+      same age. The panel counts the first eight frames alone, and times the later ones.
+    - With `--fault:each`, the terminal starts each row at the same picture, so each row does the
+      same work. Step 11 still binds their times.
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
-    - Run `lace` with `lean` ten times. One run can read half as much again as the least.
+    - Run `attractor` with no fault ten times while the tests of a project run. The slowest round
+      then takes 5 ms in some runs, beside 1.2 ms. Now and then, a median reads nearly half as much
+      again as the least.
 12. **After a repair, give that routine a probe, as the next part says.** Each later change that
     makes it slower then fails its check. A program outside this repository takes the command Guard
     of tallier instead, which writes a baseline for a test.
-    - A baseline of `julia` with `lean` fails once the program takes `called`.
+    - `nim r koch count-costs curator/teacher` counts one frame of each work. Write `Fault.Called`
+      into the set of faults that `draw` takes in its `tests/probes.nim`. `drawJulia` then takes
+      nearly twice the instructions.
 13. **Where the fault stood on `main`, report it once its repair is ready.** This is for a fault of
     speed or memory that no check and no review caught before its merge. Post one comment, with one
     row for each fault, on
@@ -954,7 +1056,7 @@ Rules of the file:
   supplies the list. The Architect selects a standard once, and a delegate then adds a symbol
   that it defines with no new ruling.
 
-Six moves throughout the work, and not at its end:
+Seven moves throughout the work, and not at its end:
 
 1. **Challenge against the glossary.** Where the Architect or the code uses a term that
    conflicts with an entry, say so at once and ask which meaning holds.
@@ -968,7 +1070,11 @@ Six moves throughout the work, and not at its end:
    glossary before you propose a word. A word that a selected standard defines is taken, and
    not coined. A term of a glossary wins over the word of a standard, and the `_Avoid_` line
    of the term names that word.
-6. **Propose the term. Never write it on sight.** Set out the concept, offer candidate names
+6. **Search the words of the field before you coin one** (row 72 of #1525). Read its papers, its
+   standards and its toolkits, as the documentation of a library. Start from the common word of the
+   field, and offer it as an option. A word of our own beside it needs a reason. The card gives that
+   reason, and each word with its source (A decision).
+7. **Propose the term. Never write it on sight.** Set out the concept, offer candidate names
    with what each one would displace, and stop. Only the name that the Architect selects is
    written, and only then. The audit checks the shape of a glossary, and never whether its
    words were chosen. This rule holds by the reading of the Architect, and by nothing else.
@@ -1092,7 +1198,8 @@ two merges, and so do two delegates.
 1. **Keep a pull request for each part**, against `main`, with a review and a run of its own.
 2. **Start a part on the branch of the part before it, where it needs that part.** The later branch
    then holds each commit of the earlier one. A part that needs no other one starts from `main`, so
-   it can be ready first.
+   it can be ready first. Where the earlier part merges by itself, the later branch takes `main`
+   only through it. Else each branch joins `main` alone, and the second merge conflicts.
 3. **Join the parts that are ready into the last branch**, and then `main`. Merge each branch that
    the last one lacks.
 4. **Read what each join changed by hand**, that of `main` too:
@@ -1177,7 +1284,7 @@ follows a text longer than a sentence or two, the app can show one line of summa
 a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
 after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
 
-The coordinator sends no sign-off after a message that gives an act, and closes each other answer
+The coordinator sends no sign-off after a message that gives a step, and closes each other answer
 to the Architect with one (`COORDINATOR.md`, Your sign-off).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
@@ -1367,11 +1474,11 @@ alone (#1433). Its options stand in the order of the chance that the Architect p
 ```md
 **⚠️ #310D1. Keep the names `rga4d` and `cga5d` in the tests?** It blocks this delegate, and
 its ruling goes on [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310).
-The authority names its algebras so, and the root glossary lacks both names.
+The authority names its algebras so, and nothing in this repository explains both names.
 
 - **a. Keep** (75%): the tests stay as they are, and each suite reads as the book does. The
-  root glossary gains two names.
-- **b. Rename** (25%): twelve suites change, and a reader new to the book needs no glossary.
+  record gains a line on each name.
+- **b. Rename** (25%): twelve suites change, and a reader new to the book needs no such line.
   The gap list waits one turn.
 
 **I predict you choose a**, because you kept the names of the authority before.
@@ -1413,6 +1520,13 @@ The authority names its algebras so, and the root glossary lacks both names.
   chance is how likely you think it is that the option is right. It can name another option than
   the prediction does.
 - **Delay costs** says what waits while nobody decides.
+- **Words of the field** stands after the options, only where the decision proposes a term of a
+  glossary. It is one paragraph and no list, and gives each word that the field uses, with a link to
+  its source. Where no source holds a word, it says so, and links where you looked. The options keep
+  the order of their chances, also where a word of our own leads. #913D1 below shows the line.
+
+  The `stop` hook reports a card that lacks such a link. It knows the card by its question, as
+  `Which word …` or `… as the term …`, or by an option that says `the glossary gains`.
 
 **A fact records a choice that you made alone.** Its marker is ℹ️, and its heading states the
 choice. Its first sentence names its home, as `A fact on #331, which you can still overturn`. Two
@@ -1635,6 +1749,10 @@ blocks this delegate, and its ruling goes on
   `unlisted`. A reader tells the two kinds apart in the output.
 - **b. Lujvo alone** (30%): the term `lujvo` covers both kinds. The output marks no difference,
   and the glossary stays as it is.
+
+**Words of the field:** [the reference grammar](https://lojban.github.io/cll/4/5/) says `lujvo` for
+both kinds. Linguists say [nonce word](https://en.wikipedia.org/wiki/Nonce_word) for one that is
+made for a single use. Neither word says that a list lacks it, so a goes past both.
 
 **I predict you choose a**, because the README already names the lujvo list.
 

@@ -241,7 +241,7 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc collectPages(chromium: string, faces: Table[string, string]): int =
+proc collectPages(chromium: string, faces: Table[string, string], place: Place): int =
   ## tcidu le papri pe lo tricu sepi'o le crepu
   ##   .i va'o lo nu `koch drive` cu ba'o ciska pa tropapri kei tcidu ji'a le tropapri
   ##   .i ciska lo se tcidu be le crepu fi `written.json`
@@ -250,7 +250,7 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   var written = newJObject()
-  let tree = chromium.collected(builtPage(compiledPage(), faces))
+  let tree = chromium.collected(builtPage(compiledPage(), faces, place))
   if tree.isNil:
     stderr.writeLine "le crepu cu bilga lo ka benji le datni pe `" & PAGE_TREE & "` .i ku'i " &
         "benji no da"
@@ -287,7 +287,7 @@ proc runDrive*(): int =
   ##   .i ba bo pilno ro cipra .e le crepu ne'i `Chromium`
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra cu fliba
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
-  let faces = fontFaces()
+  let (faces, place) = (fontFaces(), placePage())
   for name in ["suite_script", "suite_live", "suite_points", "suite_tanru", "suite_tree"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         (if name == "suite_tree": @["testing", DEFINE_TIMED] else: @["testing"])) != 0:
@@ -298,6 +298,6 @@ proc runDrive*(): int =
   let chromium = findChromium()
   if chromium.len == 0: return 1
   for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))
-  let suite_tree = builtPage(readFile(DIRECTORY_DRIVE / "suite_tree.js"), faces)
+  let suite_tree = builtPage(readFile(DIRECTORY_DRIVE / "suite_tree.js"), faces, place)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_tree, mode))
-  result = max(result, chromium.collectPages(faces))
+  result = max(result, chromium.collectPages(faces, place))

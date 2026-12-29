@@ -20,6 +20,9 @@ const  #  Fix speech that laws are held over.
   SEED = 1837  ## Fix seed of each corpus.
   CASES = SAMPLES div 10  ## Count excerpts of each law, each of which holds some 20,000 samples.
   RATES_HEARD = [16_000, 44_100, 48_000]  ## List rates of recording, and of microphones.
+  SECONDS_LATE = [30, 44, 45, 134, 135, 3_600, 44_000]
+    ## List lengths of speech before syllable; page counts samples in 32 bits (`Wave`), so speech at
+    ##   48,000 can last 44,739 s there.
   NEAR = 1e-6  ## Fix how far sample of 32 bits may lie from its law.
 
 static: doAssert CASES > 10, "Each law should hold over some cases; got `" & $CASES & "`."
@@ -61,6 +64,22 @@ suite "Internal: Excerpts":
         if finish <= 3_000:
           check cut.own.a == start * rate div 1_000
           check abs(cut.own.len - (finish - start) * rate div 1_000) <= 1
+
+
+  test "Excerpt moves with its syllable, however late that comes":
+    # Fault that it pins: product of time and rate left 32 bits of page after 45 s at 48,000.
+    for rate in RATES_HEARD:
+      for seconds in SECONDS_LATE:
+        checkpoint $rate & " " & $seconds
+        let
+          count = 3 * rate
+          near = excerpt(Moment(1_234), Moment(1_457), rate, count)
+          late = excerpt(Moment(1_000*seconds + 1_234), Moment(1_000*seconds + 1_457), rate,
+            seconds * rate + count)
+        check late.own.a - seconds * rate == near.own.a
+        check late.own.b - seconds * rate == near.own.b
+        check late.around.a - seconds * rate == near.around.a
+        check late.around.b - seconds * rate == near.around.b
 
 
   test "Syllable reaches peak whatever its level is, and louder audio around it stays under peak":

@@ -1,0 +1,16 @@
+<!-- Coefficients that count, and noise under line that narrowing drops. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<rect x="36" y="68" width="17" height="98" rx="6" fill="#fff0dd"/>
+<rect x="61.4" y="154" width="17" height="12" rx="6" fill="#e4a969"/>
+<rect x="86.8" y="42" width="17" height="124" rx="6" fill="#fff0dd"/>
+<rect x="112.2" y="152" width="17" height="14" rx="6" fill="#e4a969"/>
+<rect x="137.6" y="155" width="17" height="11" rx="6" fill="#e4a969"/>
+<rect x="163" y="56" width="17" height="110" rx="6" fill="#fff0dd"/>
+<rect x="188.4" y="153" width="17" height="13" rx="6" fill="#e4a969"/>
+<rect x="213.8" y="151" width="17" height="15" rx="6" fill="#e4a969"/>
+<rect x="239.2" y="30" width="17" height="136" rx="6" fill="#fff0dd"/>
+<rect x="264.6" y="154" width="17" height="12" rx="6" fill="#e4a969"/>
+<path d="M30 132H290" stroke="#632300" stroke-width="5" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+</svg>

@@ -1,0 +1,10 @@
+<!-- Walk over bases that ends where it writes its result. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<rect x="41" y="76" width="52" height="48" rx="10" fill="#fff0dd"/>
+<rect x="103" y="76" width="52" height="48" rx="10" fill="#fff0dd"/>
+<rect x="165" y="76" width="52" height="48" rx="10" fill="#fff0dd"/>
+<rect x="227" y="76" width="52" height="48" rx="10" fill="#632300"/>
+<path d="M67 60C67 22 253 22 253 56M239 44L253 60L267 44" stroke="#e4a969" stroke-width="6"
+stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
