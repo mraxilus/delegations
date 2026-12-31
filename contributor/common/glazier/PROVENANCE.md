@@ -453,12 +453,16 @@ In each other place that was tried, every pixel is equal.
   size, so it draws one box in two ways at two places. Glazier gives the pixels of one place, so a
   program can keep them. A shadow has its own picture on the page, so its place changes nothing.
   - Of 300 random round boxes and borders at whole pixels, 17 part. Each does so in 41 pixels at
-    most, by up to 8 of 255. A copy that drew each box at its place on the page had all 300 equal.
+    most, by up to 8 of 255. Larger ones part by up to 13. A copy that drew each box at its place on
+    the page had all 300 equal.
   - Of 300 random lines and outlines, 4 part, by up to 6.
   - Rejected: to draw each shape at its place in the window. It would then change as it moves, and
     the page would be met only where both stand at the same place.
 - **A shape that two tiles of the page share.** The page draws in tiles that start each 254 px, and
-  cuts the shape there. A few pixels part, by up to 72.
+  cuts the shape there. Most cards and panels are larger than that, so most of them meet it.
+  - Of 744 cards, buttons, menus and the like, at densities 1 to 2, the worst was a ring of 3 px
+    around a field. It parts in 520 pixels, by up to 78. A circle parts in 66, by up to 83.
+  - The same shapes in tiles of 4,096 px lose that difference. Blurred shadows never have it.
 - **A letter of quadratic curves whose font face states a point midway between its neighbours.**
   `stbtt_vertex` cannot tell that point from one that the font face leaves out. Up to 0.4% of the
   pixels of a size part, by up to 48 of 255. Those are the figures of DejaVu Sans and DejaVu Sans
@@ -508,8 +512,8 @@ In each other place that was tried, every pixel is equal.
   line is rounded from its start, so the order shows.
 - **The page has three ways to a shadow of a box**, and so has the port:
   - A long sharp box takes a formula, which blurs by less than a third of a pixel too.
-  - A large round box takes the shadow of a small one, whose middle is stretched. So a panel of any
-    size costs the same blur.
+  - A large round box takes the shadow of a small one, whose middle is stretched. So a panel costs
+    no more than its patch, whatever its size and its radius.
   - Any other box is drawn on a picture of its own, and blurred there.
 - **A shadow is blurred in room that reaches past the patch.** So a patch shows the part of the
   shadow that stands there, whatever stands beside it.
@@ -523,21 +527,24 @@ bits.
 those of the largest patch and outline once. A letter after that takes no memory. The probe
 `inkWord` counts it.
 
-- The walk ends where the patch ends, so a strip of a large shape costs no more than its own rows.
+- The walk ends where the patch ends, and passes the rows above it without ink. A strip at the foot
+  of a border 30,000 px high takes 1.4 ms, and one at its top 0.01 ms. The probe `inkStrip` holds
+  that end.
 - Rejected: lists of a fixed length. A font face, a curve or a panel of a user would then meet a
   bound that nobody can explain to it. `POINTS_MAX` of `pga_visualiser` was one.
 - Edges that are alike cost no more than others, because the sort takes a heap where it parts badly.
-  Edges that all cross each other do. 20,000 of them take 0.15 s, and 100,000 take 12 s.
+  Edges that all cross each other do. A zigzag of 20,000 points takes 0.8 s, and one of 100,000
+  takes 30 s.
 
 | Drawn | Time in the median | `ink.nim` of `pga_visualiser` |
 | --- | ---: | ---: |
-| Letter of 16 px, at density 1 | 4 to 6 µs | 4 to 6 µs |
-| Letter of 32 px, at density 1 | 7 to 9 µs | 9 to 11 µs |
-| Halo of a letter of 16 px | 16 to 23 µs | 66 to 85 µs |
-| Shadow of a letter of 16 px, blurred by 4 px | 9 to 10 µs | 22 to 32 µs |
-| Round box of 140 px a side | 56 µs | not taken |
-| Its shadow, blurred by 16 px | 185 µs | not taken |
-| Line of 1.5 px through 201 points | 230 µs | not taken |
+| Letter of 16 px, at density 1 | 5 to 6 µs | 5 to 6 µs |
+| Letter of 32 px, at density 1 | 8 to 10 µs | 9 to 11 µs |
+| Halo of a letter of 16 px | 20 to 24 µs | 71 to 105 µs |
+| Shadow of a letter of 16 px, blurred by 4 px | 15 to 18 µs | 22 to 25 µs |
+| Round box of 140 px a side, with a radius of 12 px | 9 µs | not taken |
+| Its shadow, blurred by 16 px | 0.4 ms | not taken |
+| Line of 1.5 px through 201 points | 0.3 ms | not taken |
 
 The speed of the container swings by a factor of two, and the table holds its fast half. A frame
 draws a letter once for each size, quarter of a pixel and level, and keeps its pixels.
@@ -572,6 +579,9 @@ share.
   shapes. Each pixel was that of Chromium or of Skia.
 - The 94 printed letters of ASCII in Inter, at six sizes and four quarters, have each pixel of
   Chromium. From `ink.nim`, 40% to 87% of their pixels parted.
+- 300 faults were planted one at a time in the nine modules. 31 did not build, and the suites
+  noticed 239. One of the 30 others showed a gap, and it has its check now. The last 29 give the
+  same result, or move a bound that only a tie or a letter of thousands of pixels meets.
 - 24,000 calls took places, sizes and outlines that no window has, and some took 6,000 points. Half
   ran under the checkers of gcc for addresses and undefined behaviour. 3,000 broken font faces did
   too, and 6,000 more in 32 bits. Each call ended, or stopped with its words.
@@ -590,7 +600,7 @@ ImGui reads neither table. The authority is the OpenType Specification 1.9.1, an
 each module gives the parts that it reads.
 
 - **`read` of kerning takes the moves of all pairs of printed ASCII at once.** A line then costs one
-  lookup for each letter. It takes 0.1 to 0.2 ms for a whole font face of 600 to 780 KB.
+  lookup for each letter. It takes 0.1 to 0.3 ms for a whole font face of 600 to 780 KB.
 - **`move` gives 0 for a pair with a letter past ASCII.** The teacher and `dance_ontology` answered
   on repository issue 1986 that this serves them. A word such as `café` then stands a fraction of a
   pixel wider than on a page.
@@ -621,7 +631,8 @@ Inter. Each of 40,000 random lines of Commit Mono takes the same forms, with `ss
 **`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
-They draw a word, its halo, a panel and a curve, read a font face, and shape one line of figures.
+They draw a word, its halo, a panel, the top of a tall border and a curve. They read a font face,
+and shape one line of figures.
 
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
