@@ -66,6 +66,10 @@ type  #  Define words of page by message and language.
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
     NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
+    # Views that person keeps: list, acts on it, and what is wrong with view of file.
+    HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
+    NameViewsSave, NameViewsOpen, LineViewKept, LineViewHeld, LineViewsForeign
+    LineViewNode, LineViewIdentifier, LineViewPicture, LineViewTurn, LineViewFault, LineViewTwin
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -528,6 +532,71 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "No key has this name. Write it as P, Comma or Ctrl+Shift+K.",
       Language.Lojban: "no batke cu se cmene le valsi .i mu'a zoi gy. Ctrl+Shift+K .gy.",
     ],
+    Message.HeadViews: [
+      Language.English: "Kept views",
+      Language.Lojban: "se ralte se catlu",
+    ],
+    Message.LineViews: [
+      Language.English: "Keep the picture with its colours and its faults, and come back to it.",
+      Language.Lojban: "ko ralte le pixra .e lo se skari be ri .e lo cfila be le pixra tezu'e lo " &
+          "nu do za'u re'u catlu",
+    ],
+    Message.NameViewKeep: [
+      Language.English: "Keep this view",
+      Language.Lojban: "ralte le vi se catlu",
+    ],
+    Message.NameViewRemove: [
+      Language.English: "Remove",
+      Language.Lojban: "vimcu",
+    ],
+    Message.NameViewBefore: [
+      Language.English: "Bring the views back",
+      Language.Lojban: "pilno le purci se catlu",
+    ],
+    Message.NameViewsSave: [
+      Language.English: "Save the views",
+      Language.Lojban: "ralte le datnyvei be lo se catlu",
+    ],
+    Message.NameViewsOpen: [
+      Language.English: "Open views",
+      Language.Lojban: "tcidu lo datnyvei be lo se catlu",
+    ],
+    Message.LineViewKept: [
+      Language.English: "The page keeps this view now.",
+      Language.Lojban: "le papri ca ralte le vi se catlu",
+    ],
+    Message.LineViewHeld: [
+      Language.English: "The page keeps this view already.",
+      Language.Lojban: "le papri ca'o ralte le vi se catlu",
+    ],
+    Message.LineViewsForeign: [
+      Language.English: "That file holds no views of this page.",
+      Language.Lojban: "le datnyvei cu vasru no se catlu",
+    ],
+    Message.LineViewNode: [
+      Language.English: "This is no view, as (view view_… lace 0.25 copied).",
+      Language.Lojban: "ti na se catlu",
+    ],
+    Message.LineViewIdentifier: [
+      Language.English: "The identifier of this view is broken. It opens with view_.",
+      Language.Lojban: "le tcita be le vi se catlu cu spofu",
+    ],
+    Message.LineViewPicture: [
+      Language.English: "No picture of the page has this name.",
+      Language.Lojban: "no pixra cu se cmene le vi valsi",
+    ],
+    Message.LineViewTurn: [
+      Language.English: "The turn of the colours goes from 0 to 1.",
+      Language.Lojban: "le ni carna cu bilga lo nu nenri li no bi'i li pa",
+    ],
+    Message.LineViewFault: [
+      Language.English: "No fault has this name.",
+      Language.Lojban: "no cfila cu se cmene le vi valsi",
+    ],
+    Message.LineViewTwin: [
+      Language.English: "This view stands twice, and the first one counts.",
+      Language.Lojban: "le vi se catlu cu mintu lo purci",
+    ],
     Message.HeadCensus: [
       Language.English: "Brightness of the picture",
       Language.Lojban: "ni le pixra cu carmi",
@@ -689,7 +758,7 @@ func givenShown*(language: Language, file: string): string =
 
 
 func problemShown*(language: Language, line: int, words: string): string =
-  ## Say what is wrong with line of settings file; words come from tailor, in same language.
+  ## Say what is wrong with line of text that person keeps; words come in same language.
   case language
   of Language.English: dressed(&"Line {line}: {words}", IS_FALSE)
   of Language.Lojban: dressed(&"linji {line}: {words}", IS_FALSE)
@@ -707,6 +776,33 @@ func idleShown*(language: Language, name: string): string =
   case language
   of Language.English: dressed(&"“{name}” has nothing to do now.", IS_FALSE)
   of Language.Lojban: dressed(&"na cumki: {name}", IS_FALSE)
+
+
+func viewShown*(
+  language: Language; place: int; work: Work.Attractor..Work.Lace; turn: float; faults: int
+): string =
+  ## Name view by its place in list, its picture, turn of its colours, and how many faults it holds.
+  let
+    picture = LUT_NAME_BY_WORK[work].words(language, is_false = false)
+    colours = language.percentShown(turn)
+  case language
+  of Language.English:
+    let counted =
+      case faults
+      of 0: ""
+      of 1: ", 1 fault"
+      else: &", {language.countShown(faults)} faults"
+    dressed(&"View {place}: {picture}, colours at {colours}%{counted}", IS_FALSE)
+  of Language.Lojban:
+    let counted = language.countShown(faults)
+    dressed(&"{place}moi se catlu: {picture} · skari: {colours}% · cfila: {counted}", IS_FALSE)
+
+
+func removalShown*(language: Language, place: int): string =
+  ## Name act that removes view, for person who hears page and sees no row beside it.
+  case language
+  of Language.English: dressed(&"Remove view {place}", IS_FALSE)
+  of Language.Lojban: dressed(&"vimcu le {place}moi se catlu", IS_FALSE)
 
 
 func choicesShown*(language: Language, name: string, choices: openArray[string]): string =

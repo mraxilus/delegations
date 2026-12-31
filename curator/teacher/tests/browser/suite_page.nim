@@ -17,6 +17,7 @@
 ##   | `settings`  | text of settings and page never disagree, over four visits                 |
 ##   | `lines…`    | typed line does what control does, and spoken one too, by browser, by host |
 ##   |             | or by neither                                                              |
+##   | `views`     | page keeps views, over four visits, and gives and takes them as file       |
 ##   | `poster…`   | poster of picture reaches person by link, by host of page, or by no button |
 ##   | `measure`   | no law: time of frame for each work and fault, on real clock               |
 ##   |-------------|----------------------------------------------------------------------------|
@@ -42,6 +43,7 @@ import ./[
   report,
   settings_page,
   undo_page,
+  views_page,
 ]
 
 
@@ -777,6 +779,7 @@ proc checkBoxes(is_false: bool) =
   for details in all("details"): details.open = true
   breakText()  # So words on lines of settings show too.
   askWhich()  # So question of lines_page shows too.
+  keepOne()  # So row of views_page shows too.
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
@@ -948,6 +951,7 @@ proc runSuite(mode: string) =
   of "languages": checkLanguages(); return
   of "settings": discard checkSettings(); return
   of "lines", "lines_host", "lines_none": discard checkLines(mode); return
+  of "views": discard checkViews(); return
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
@@ -966,6 +970,7 @@ proc main() =
   if mode == "languages": holdLanguages()
   if mode == "settings": holdSettings()
   if mode.startsWith("lines"): holdLines(mode)
+  if mode == "views": holdViews()
   if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 

@@ -113,9 +113,22 @@ proc checkTyped() =
     ("plant", "Which one: Motion, log scale, Brightness of the picture, Copied value …?",
       "#fault-Built:checked"),
     ("purple", "I know no “purple” here.", "#work-Julia:checked"),
+    ("keep this view", "Keep this view", ".views li:only-child"),  # Views_page too.
+    ("lace", "(picture lace)", "#work-Lace:checked"),
+    ("view 1", "View 1: Julia set, colours at 50%, 1 fault", "#work-Julia:checked"),  # Views_page.
+    ("view 2", "I know no “2” here.", ".views li:only-child"),  # Views_page too.
+    ("view lace", "I know no “view” here.", ".views li"),  # Views_page too.
+    ("remove",  # Views_page too.
+      "Which one: Motion, log scale, Brightness of the picture, Copied value …?", ".views li"),
+    ("remove view 1", "Remove", ".views ol:empty"),  # Views_page too.
     ("la .lojban.", "(language jbo)", "#language-jbo:checked"),
     ("purpla", "mi na jimpe zoi gy. purpla .gy.", "#work-Julia:checked"),
+    ("ralte le vi se catlu", "ralte le vi se catlu", ".views li:only-child"),  # Views_page too.
+    ("1moi se catlu",  # Views_page too.
+      "1moi se catlu: julias. zei selcmi · skari: 50% · cfila: 1", ".views li"),
+    ("vimcu le 2moi se catlu", "mi na jimpe zoi gy. 2moi .gy.", ".views li"),  # Views_page too.
     ("vimcu", "vimcu", "#faults:not(:has(:checked))"),
+    ("vimcu le 1moi se catlu", "vimcu", ".views ol:empty"),  # Views_page too.
     ("english", "(language en)", "#language-en:checked"),
   ]:
     let answered = typeLine(line)

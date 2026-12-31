@@ -20,7 +20,7 @@ proc keep*(key, text: cstring) {.importjs:
 
 
 proc whenOther*(key: cstring, take: proc (text: string)) =
-  ## Hand on each text that other tab of same page keeps by that key.
+  ## Take each text that other tab of same page keeps by that key.
   ##   Browser tells tab that wrote text nothing, so nothing comes back to it.
   WINDOW.listen("storage", proc (event: JsObject) =
     if event.key.to(cstring) != key or event.newValue.isNull: return

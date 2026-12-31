@@ -17,6 +17,7 @@ when compileOption("profiler"):
 import std/[strutils, unittest]
 
 import ../app/shown
+import ../src/works/faults
 
 
 type Sentence = tuple  ## Define routine that counts, and what person reads at each of `COUNTS`.
@@ -61,6 +62,10 @@ const
     (proc (count: int): string = Language.English.imageShown(count), [
       "PNG of 0 by 0 pixels", "PNG of 1 by 1 pixels", "PNG of 2 by 2 pixels",
       "PNG of 1,234 by 1,234 pixels",
+    ]),
+    (proc (count: int): string = Language.English.viewShown(3, Work.Lace, 0.255, count), [
+      "View 3: Lace, colours at 25.5%", "View 3: Lace, colours at 25.5%, 1 fault",
+      "View 3: Lace, colours at 25.5%, 2 faults", "View 3: Lace, colours at 25.5%, 1,234 faults",
     ]),
     (proc (count: int): string = Language.Lojban.plantedShown(count), [
       "no cfila .i le samselpla cu pa roi zukte ro pagbu be le se gunka",

@@ -36,6 +36,7 @@ import ./[
   settings_page,
   shown,
   undo,
+  views_page,
   wording,
 ]
 
@@ -145,6 +146,7 @@ proc sayValues() =
   sayPoster()
   saySettings()
   sayLine()
+  sayViews()
 
 
 
@@ -364,6 +366,7 @@ proc main() =
   sayValues()
   if isMotionReduced(): switchMotion(true)
   else: ask()
+  prepareViews(proc (): Picks = PICKED.now, pick)
   prepareSettings(settingsNow, showSettings)
   prepareLine(settingsNow)
   prepareUndo(proc (): Picks = PICKED.now, restore)

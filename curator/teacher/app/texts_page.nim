@@ -1,6 +1,6 @@
-## Show what each part shares that keeps text of person: its acts, its file, and what is wrong in it.
-##   Text of settings and list of views both go out as file and come in again, so both look alike
-##       and answer alike (Article II.10).
+## Show what parts that keep text of person share: acts, file, and what is wrong in text.
+##   Each such text goes out as file and comes in again, so each part looks alike and answers alike
+##       (Article II.10).
 ##   Module keeps no state, since each part holds its own text and its own elements.
 
 {.experimental: "strictFuncs".}

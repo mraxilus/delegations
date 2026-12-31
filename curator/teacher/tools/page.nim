@@ -90,6 +90,7 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "lines", is_false: false, width: 1280, height: 900),
     (mode: "lines_host", is_false: false, width: 1280, height: 900),
     (mode: "lines_none", is_false: false, width: 1280, height: 900),
+    (mode: "views", is_false: false, width: 1280, height: 900),
     (mode: "poster", is_false: false, width: 1280, height: 900),
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),

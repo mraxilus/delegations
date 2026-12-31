@@ -54,25 +54,43 @@ proc sayLine*() =
   if not ANSWER_SAID.isNil: answer(ANSWER_SAID)
 
 
-proc buttonNamed(line: string): Option[tuple[button: JsObject, message: Message]] =
-  ## Find button that page shows with those words, in any language, and message that they are of.
+proc buttonNamed(line: string): Option[tuple[button: JsObject, name: Saying]] =
+  ## Find button that page shows with those words, in any language, and give how page names it.
+  ##   Button of row lists in `data-said` what person says for it (`views_page.nim`).
   let words = line.toWords
   for button in all("button, summary"):
     if button.hidden.to(bool): continue
+    if not button.dataset.said.isUndefined:
+      for said in ($button.dataset.said.to(cstring)).split('|'):
+        if said.toWords != words: continue
+        let name = $button.textContent.to(cstring)
+        return some((button, (proc (language: Language): string = name)))
+      continue  # Words that it shows stand in each row, and so name none.
     for mark in [button.dataset.word, button.dataset.label]:
       if mark.isUndefined: continue
       let message = parseEnum[Message]($mark.to(cstring))
       for language in Language:
         if message.words(language, is_false = false).toWords == words:
-          return some((button, message))
+          return some((button, message.toSaying))
 
 
-proc press(button: JsObject, message: Message) =
+proc numberStrange(line: string): Option[string] =
+  ## Find number that no row has, as `7` in `view 7` where list holds three.
+  ##   Tailor knows no word of row, so it would call `view` unknown.
+  let words = line.toWords
+  for button in all("[data-said]"):
+    for said in ($button.dataset.said.to(cstring)).split('|'):
+      let strange = zip(words, said.toWords).filterIt(it[0] != it[1]).mapIt(it[0])
+      if said.toWords.len == words.len and strange.len == 1 and strange[0].anyIt(it in Digits):
+        return some(strange[0])
+
+
+proc press(button: JsObject, name: Saying) =
   ## Press button for person, and answer by words that it shows.
   if button.getAttribute("aria-disabled").to(cstring) == "true":
-    answer(proc (language: Language): string = language.idleShown(message.words(language)))
+    answer(proc (language: Language): string = language.idleShown(name(language)))
     return
-  answer(message.toSaying)  # Press can change words of button.
+  answer(name)  # Press can change words of button.
   discard button.click()
 
 
@@ -115,6 +133,11 @@ proc obey(line: string, modality: Modality) =
   if line.strip.len == 0: return
   var named = line.buttonNamed
   if named.isNone:
+    let number = line.numberStrange
+    if number.isSome:
+      answer(proc (language: Language): string =
+        spoken.wordUnknown(number.get)[language.toSpoken].answerShown)
+      return
     TALK.state = READ()
     TALK.last = none(Ran[Setting])
     TALK.say(line, modality)
@@ -122,7 +145,7 @@ proc obey(line: string, modality: Modality) =
     if isTelling(spoken.Message.NothingToUndo):  # More words for `NameUndo`, as `go back`.
       named = Message.NameUndo.words(language(), is_false = false).buttonNamed
   if named.isSome:
-    press(named.get.button, named.get.message)
+    press(named.get.button, named.get.name)
     return
   if TALK.last.isSome: put(TALK.state)
   sayAnswer()

@@ -1,9 +1,6 @@
 ## Hold that text of settings and page never disagree, whoever changed one of them.
-##   Each case is one visit: suite loads page anew, and hash of address says which visit comes.
-##     So text that one visit left is what next one opens with.
+##   Each case is one visit, and next one opens with text that it left (`edge_page.nim`).
 ##   State of page is what person sees there: controls, words of buttons, and language.
-##   Suite stands at edge of browser: it takes file that page gives, and gives one that person
-##       chose.
 
 {.experimental: "strictFuncs".}
 
@@ -15,6 +12,7 @@ import ../../app/[
 ]
 import ./[
   acts,
+  edge_page,
   language_page,
   report,
 ]
@@ -26,47 +24,10 @@ const
               ##   browser keeps nothing, and one in host that saves files.
   TEXT_BROKEN = "(.nif27)\n(teacher 1\n  (picture lace)\n  (turn 9)\n  (language xx)\n)\n"
     ## Hold text with two lines that nobody can read, beside one that counts.
-  TURNS_MOST = 2000  ## Bound turns of browser in which it reads file, so lost file ends run.
-
-proc readStorage(key: cstring): JsObject {.importjs: "localStorage.getItem(#)".}
-  ## Read value that browser keeps, null where it keeps none.
-
-proc writeStorage(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
-  ## Keep value in browser.
-
-proc refuseStorage() {.importjs:
-    "Object.defineProperty(window, 'localStorage', {get() { throw new Error('refused'); }})".}
-  ## Make browser refuse storage at each use.
 
 proc askLessMotion() {.importjs:
     "(window.matchMedia = (query) => ({matches: query.includes('prefers-reduced-motion')}))".}
   ## Answer page as system of person who asked for less motion does.
-
-proc watchFiles() {.importjs:
-    "(() => { HELD.files = []; HTMLAnchorElement.prototype.click = function () { " &
-        "HELD.files.push({name: this.download, address: this.href}); }; })()".}
-  ## Take each file that page gives by link.
-
-proc nameTaken(): cstring {.importjs: "(HELD.files.at(-1).name)".}
-  ## Read name of last file that page gave.
-
-proc textTaken(): Future[cstring] {.importjs:
-    "fetch(HELD.files.at(-1).address).then((it) => it.text())".}
-  ## Read last file that page gave.
-
-proc chooseFile(input: JsObject, text: cstring) {.importjs:
-    "((input, text) => { const chosen = new DataTransfer(); " &
-        "chosen.items.add(new File([text], 'mine.nif.txt')); input.files = chosen.files; " &
-        "input.dispatchEvent(new Event('change', {bubbles: true})); })(#, #)".}
-  ## Choose file of that text, as person does in dialogue of browser.
-
-proc offerHost() {.importjs:
-    "(() => { const save = async () => { if (HELD.code) throw {code: HELD.code}; }; " &
-        "window.claude = {use: async (name) => name === 'downloads' ? {save} : null}; })()".}
-  ## Stand for host of claude.ai, which saves files.
-
-proc answerFile(code: cstring) {.importjs: "(HELD.code = #)".}
-  ## Let host refuse each file from now on by this code; empty one takes it.
 
 proc sendKey(element: JsObject; kind, code, marks: cstring): bool {.importjs:
     "((element, kind, code, marks) => !element.dispatchEvent(new KeyboardEvent(kind, " &
@@ -74,23 +35,10 @@ proc sendKey(element: JsObject; kind, code, marks: cstring): bool {.importjs:
         "...marks.split(' ').filter(Boolean).map((it) => ({[it]: true}))))))(#, #, #, #)".}
   ## Send key at place of board, with marks of its event, and tell whether page took it for itself.
 
-proc sendStorage(key: cstring, value: JsObject) {.importjs:
-    "window.dispatchEvent(new StorageEvent('storage', {key: #, newValue: #}))".}
-  ## Tell page that other tab wrote value, as browser does.
-
 proc pressUndo(element: JsObject): bool {.importjs:
     "(!#.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true, bubbles: true, " &
         "cancelable: true})))".}
   ## Press Ctrl+Z at element, and tell whether page took it for itself.
-
-proc turnReal(): Future[void] {.importjs: "new Promise((go) => setTimeout(go, 0))".}
-  ## Let browser hand on what it does later, as `toggle` of element that opens.
-
-
-proc visitNow(): int =
-  ## Give place of visit, which hash of address holds.
-  let hash = $WINDOW.location.hash.to(cstring)
-  if hash.len > 1: hash[1..^1].parseInt else: 0
 
 
 proc holdSettings*() =
@@ -113,10 +61,6 @@ proc text(): string = $field().value.to(cstring)
 proc problems(): seq[string] = all(".settings li").mapIt(acts.text(it))
   ## Read what page says of lines that nobody can read.
 
-proc button(name: string): JsObject =
-  ## Find button by its words.
-  all("button").filterIt(acts.text(it) == name)[0]
-
 proc press(code: string, marks = ""): bool =
   ## Press key where person types into no field, with marks as `ctrlKey` and `repeat`.
   DOCUMENT.body.sendKey("keydown", cstring(code), cstring(marks))
@@ -127,6 +71,10 @@ proc letGo(code: string) =
 
 proc line(): string = acts.text(all(".settings > p")[^1])
   ## Read what page says of file.
+
+proc chooseText(text: string): Future[void] =
+  ## Choose file, and wait until page answers it: by its text, or by line that refuses it.
+  all(".settings input")[0].choose(text, proc (): string = text() & line())
 
 
 proc state(): string =
@@ -159,15 +107,6 @@ proc letTurn(place: string) =
   ## Move slider to place, and let it go.
   turnTo(place)
   discard byId("turn").dispatchEvent(initEvent("change"))
-
-
-proc fileChosen(text: string) {.async.} =
-  ## Choose file, and wait until page answers it: by its text, or by line that refuses it.
-  let before = (text(), line())
-  all(".settings input")[0].chooseFile(cstring(text))
-  for _ in 1..TURNS_MOST:
-    if (text(), line()) != before: return
-    await turnReal()
 
 
 proc checkControls() {.async.} =
@@ -339,11 +278,11 @@ proc checkLost() {.async.} =
   discard before.click()
 
   # Open what is no file of page, and one with marks at which reader of tailor never ended.
-  await fileChosen("\xEF\xBF\xBDPNG\r\n")
+  await chooseText("\xEF\xBF\xBDPNG\r\n")
   expectThat line() == "That file holds no settings of this page." and text() == mine,
     "page refuses picture, and keeps text"
   line.expectLojban("le datnyvei cu vasru no se cuxna")
-  await fileChosen("(teacher 1 (picture lace))\f\v")
+  await chooseText("(teacher 1 (picture lace))\f\v")
   expectThat "work-Lace" in state() and line().len == 0, "page reads file whatever its spaces are"
   discard before.click()
 
@@ -373,7 +312,7 @@ proc checkFiles() {.async.} =
     "file holds text"
   expectThat line() == "Your browser has teacher.nif.txt.", "line names file"
   for _ in 1..2:  # Same file comes twice.
-    await fileChosen("(teacher 1 (picture julia))")
+    await chooseText("(teacher 1 (picture julia))")
     expectThat "work-Julia" in state() and text() == "(teacher 1 (picture julia))",
       "page follows file; got `" & state() & "`"
     expectThat all(".settings input")[0].files.length.to(int) == 0, "browser forgets its choice"
@@ -439,8 +378,4 @@ proc checkSettings*() {.async.} =
   if at == 2:
     expectThat all(".settings")[0].open.to(bool), "page opens text that has broken lines"
   await checkVisit()
-  if countFailures() > 0 or at == VISITS - 1:
-    reportEnd(if countFailures() > 0: 1 else: 0)
-    return
-  WINDOW.location.hash = cstring($(at + 1))
-  WINDOW.location.reload()
+  visitNext(VISITS)
