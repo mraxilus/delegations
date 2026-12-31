@@ -4506,8 +4506,11 @@ ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro l
 ni'o **lo nu cipra cu sisti ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro pruce pu lo nu vimcu le
     vreji pe `Chromium`**
   .i `Chromium` jatna pa girzu pe vo'a
-  .i ca lo fanmo be lo nu cipra kei le samtci pe `Nim` catra ro pruce pe le girzu gi'e denpa lo nu
-      ro pruce cu morsi
+  .i `Chrome` noi mulno cu zbasu ji'a pa pruce poi jatna pa drata girzu mu'u
+      `chrome_crashpad_handler`
+  .i ca lo fanmo be lo nu cipra kei le samtci pe `Nim` catra ro pruce pe le girzu .e ro drata pruce
+      poi le samtci cu kurji ke'a ku'o gi'e denpa lo nu ro pruce cu morsi
+  .i `/proc/thread-self/children` pe `Linux` liste ro pruce poi le samtci cu kurji ke'a
   .i lo pruce pe `Chromium` ciska fi le vreji ba lo nu le pamoi pruce cu sisti
   .i `Chrome for Testing 153.0.8010.12` noi mulno cu ciska `Default/TransportSecurity` ta'i la'e
       di'u
@@ -4526,6 +4529,11 @@ ni'o **`runPage` cu tcidu ro se ciska be `Chromium` gi'e vimcu ri** to `drain` t
 ni'o **le nu cipra cu sisti `Chromium` gi'e vimcu le vreji ca ji'a lo nu `runPage` cu renro lo
     srera** Verified by `suites/test_drive.nim`.
   .i `poll` cu renro ro srera poi pa nu spuda cu renro ke'a mu'u lo nu pa datnyvei na ka'e se tcidu
+  .i `startProcess` cu renro lo srera va'o lo nu `Chromium` na ka'e cfari
+
+ni'o **`runPage` cu jarco le famna'u be `Chromium` .e le romoi se ciska be ri va'o lo nu `Chromium`
+    cu sisti pu lo nu le papri cu cusku lo fanmo** Verified by `suites/test_drive.nim`.
+  .i mu'i bo le se ciska cu cusku lo krinu mu'u lo nu pa pagbu be ri cu na zvati
 
 ni'o le samtci pe `Nim` kurji ro pruce poi selkra le samtci ta'i `subreaper` to `prctl(2)` toi
   .i se ki'u bo ro pruce pe `Chromium` ge'u zi'e poi lo rirni be ke'a cu morsi cu klama le samtci
@@ -4540,6 +4548,10 @@ ni'o se to'e cuxna fa `SIGTERM`
 ni'o jdima fa lo nu va'o lo nu `Linux` na selpli kei pa pruce poi lo rirni be ke'a cu morsi cu klama
     `init`
   .i se ki'u bo le nu vimcu cu ka'e jivna le pruce
+
+ni'o jdima fa lo nu lo drata pruce poi le samtci cu zbasu ke'a cu se catra ji'a ca lo fanmo be lo nu
+    cipra
+  .i no minde cu zbasu pa drata pruce ca lo nu cipra
 
 ni'o **ro cipra cu fasnu ne'i pa datpapri gi'e vasru le cripu**
   .i ro samtci poi `Nim` fanva ke'a punji ro fancu pe vo'a lo stuzi poi ro da ka'e pilno ke'a
@@ -5325,17 +5337,18 @@ ni'o **`suites/test_driver.nim` tcidu le jitro samtci ta'i `koch`**
 
 ni'o **`suites/test_drive.nim` cipra lo du'u le samtci pe `Nim` sisti ro pruce poi `Chromium` rinka
     lo nu ke'a cfari**
-  .i le cipra cu pilno ci fukpi be `Chromium` be'o noi selci'a fi `shell`
+  .i le cipra cu pilno vo fukpi be `Chromium` be'o noi selci'a fi `shell`
   .i le pamoi fukpi cu zbasu pa pruce poi ciska fi le vreji ca ro lo nu ke'a zasti ku'o .e pa pruce
       poi lo rirni be lo rirni be ke'a cu du le fukpi
-  .i ro pruce pe ro fukpi cu sisti ba `60 s` va'o lo nu no da cu sisti ri
-  .i se ki'u bo no srera be `runPage` cu rinka lo nu le cipra cu ze'e denpa
-  .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
+  .i le romoi cu jatna pa girzu pe vo'a ta'i pa pruce pe `Chrome` noi mulno
+  .i no nu denpa pe ro fukpi cu temci za'u `60 s`
+  .i se ki'u bo lo nu `runPage` cu denpa lo fanmo be pa fukpi cu fanmo
+  .i lo fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
 
 ni'o le cipra cu cipra lo du'u no pruce pe le fukpi cu jmive ba lo nu `runPage` xruti kei kei .e lo
     du'u le vreji na zasti
-  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `head` .e `sleep` .e `timeout` gi'e nitcu no
-      tcidu be lo papri
+  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `head` .e `setsid` .e `sleep` .e `timeout` gi'e
+      nitcu no tcidu be lo papri
 
 ## ni'o ni'o ni'o lo prosa pe la lojban.
 
@@ -5681,8 +5694,8 @@ ni'o lo minde po'u `lists` .e `head` ge'u .e lo cipra pe lo datselci'a cu nitcu
   .i `koch fetch-assets` cu cpacu `Chromium` pe lo sorcu gi'e nitcu `curl` .e `sha256sum`
   .i `system` cusku ro le ci samtci
 
-ni'o `suites/test_drive.nim` nitcu `curl` .e `head` .e `sleep` .e `timeout` vu'o noi `system` cusku
-    ji'a ke'a
+ni'o `suites/test_drive.nim` nitcu `curl` .e `head` .e `setsid` .e `sleep` .e `timeout` vu'o noi
+    `system` cusku ji'a ke'a
   .i pa bakfu pe le skami cu ponse no stodi
   .i se ki'u bo lo favna'u pe le bakfu cu du lo favna'u poi le skami cu ralte ke'a
 
