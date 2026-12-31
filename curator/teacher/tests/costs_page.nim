@@ -19,8 +19,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       WordsMost: 285_930, Copies: 5_748, Nodes: 935, Styles: 11, Layouts: 11,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
-      Calls: 11, CallsInside: 4_017_586, Words: 242_443_782, WordsFirst: 19_714_142,
-      WordsMiddle: 19_713_143, WordsMost: 45_284_037, Copies: 393_654, Nodes: 3, Styles: 1,
+      Calls: 11, CallsInside: 4_017_553, Words: 242_442_877, WordsFirst: 19_713_237,
+      WordsMiddle: 19_713_143, WordsMost: 45_284_037, Copies: 393_649, Nodes: 3, Styles: 1,
       Layouts: 1,
     ]),
     CostPage(name: "drawJulia of probes_page", counts: [

@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, dom]
+import std/dom
 
 import pkg/tallier/probes
 
@@ -66,18 +66,17 @@ proc chooseLanguage() {.apart.} =
   document.querySelector("[name=language]:not(:checked)").click()
 
 
-proc main() {.async.} =
+proc main() =
   ## Run each probe as often, with its work picked before.
-  ##   Page hears of its own opening from browser, sooner or later.
-  ##     So program waits for one picture first, and then no probe holds that answer.
+  ##   Each pick starts tally of page anew, and first pick here is work that page did not open on.
+  ##     Tally of opening hears of each task past 50 ms of real time, so its first frame can differ.
   ##   With fault planted, act on cheapest work alone, since it shows whether guard names fault.
-  await awaitPage(proc (): bool = true)
   when FAULT_PLANTED.len > 0: press("fault-" & FAULT_PLANTED)
   else:
-    press("work-Attractor")
-    for _ in 1..CALLS: drawAttractor()
     press("work-Julia")
     for _ in 1..CALLS: drawJulia()
+    press("work-Attractor")
+    for _ in 1..CALLS: drawAttractor()
   press("work-Lace")
   for _ in 1..FRAMES_PANEL: drawLace()
   for _ in 1..CALLS: turnColours()
@@ -86,4 +85,4 @@ proc main() {.async.} =
     for _ in 1..CALLS: chooseLanguage()
 
 
-followProgram main()
+main()
