@@ -308,6 +308,25 @@ proc hold() =
       check typed.isSome and $typed.get.text.text == "a"
 
 
+    test "a text that a script posts stands until it is taken, though the script let it go":
+      let window = open()
+      proc postText(window: Window, count: int) =
+        ## Post text that ends with this routine.
+        var text = "text "
+        text.add $count
+        var event: Event
+        event.text = TextInputEvent(text: cstring(text))
+        event.kind = uint32(EventKind.TextInput)
+        window.postEvent(event)
+      var taken: seq[string]
+      for round in 1..3:  # Second and third text of each round stand while first is taken.
+        for count in 1..3: window.postText(10 * round + count)
+        for _ in 1..40: taken.add "junk " & $taken.len  # Take room that texts let go.
+        for count in 1..3:
+          let text = window.await(EventKind.TextInput)
+          check text.isSome and $text.get.text.text == "text " & $(10 * round + count)
+
+
     test "an act that a script posts comes back as it was posted, and names the window":
       let
         window = open()

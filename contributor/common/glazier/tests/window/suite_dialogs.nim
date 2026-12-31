@@ -91,6 +91,16 @@ exit "$(cat "$folder/code.txt")"
           check given.isSome and given.get.ending == Ending.Chosen and given.get.path == path
 
 
+      test "a name that holds a line break comes whole, and never as the name of another file":
+        # Zenity writes one name to line, so SDL3 takes such name for several.
+        for path in ["/tmp/a\nb.png", "/tmp/\n\n.png", "/tmp/a.png\n"]:
+          answerNext(path & "\n", 0)
+          check window.ask(Asked.Save, "Picture", "png")
+          let given = window.await
+          check given.isSome and given.get.ending == Ending.Chosen
+          if given.isSome and given.get.ending == Ending.Chosen: check given.get.path == path
+
+
       test "a dialog that a person dismissed gives no path":
         answerNext("", 1)
         check window.ask(Asked.Open, "Picture", "png")
