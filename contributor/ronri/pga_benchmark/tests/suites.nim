@@ -3819,7 +3819,7 @@ suiteInProc "Internal: Pages":
         "url(data:font/ttf;base64,dXZ3)</style><p>body</p>"  # each byte, media type by extension
 
 
-  test "font face goes in at each token that names it, and token of one that lacks stays":
+  test "font face goes in at each token that names it, and token of font face unknown stays":
     let font_faces = {"a.ttf": "xyz".toDataUrl("a.ttf")}.toTable
     for (text_shell, page) in {
       "@BODY@": "B",  # shell with no token
@@ -3830,6 +3830,7 @@ suiteInProc "Internal: Pages":
       "(@EMBED:a.ttf": "(@EMBED:a.ttf",  # token that nothing closes
     }:
       check assemble(text_shell, "", "B", font_faces) == page
+    check fontFacesAsked("(@EMBED:a.ttf@)(@EMBED:a.ttf@)") == @["a.ttf"]  # named once
     for font_face in ["a.otf", "a", ""]:
       expect ValueError: discard "xyz".toDataUrl(font_face)  # media type that shell never names
 
@@ -6748,7 +6749,8 @@ suiteInProc "Internal: Driver":
     check body.count("pagesBuilt(") == 1  # one build serves digests and render alike
     check "pinnedChecked(pin, built)" in body  # digests of that build
     check "renderedChecked(built, font_faces)" in body  # render of that build
-    check verbs.count("toDataUrl(") == 1  # font face is encoded as store gives it, for all pages
+    check verbs.count("toDataUrl(") == 1 and "readFile(paths[index]).toDataUrl(" in verbs
+      # font face is encoded once, as store gives it, for all pages
     check "(\"nodejs\"," in driver  # node that render runs under, declared
 
 
@@ -6797,23 +6799,38 @@ suiteInProc "Internal: Driver":
 
 
   test "file that somebody keeps is whole, or its write raises on full disk":
+
+    func countOpen(): int =
+      ## Count files that this process holds open, as Linux lists them.
+      {.cast(noSideEffect).}: toSeq(walkDir("/proc/self/fd")).len
+
     let path = getTempDir() / "pga_benchmark_kept_" & $getCurrentProcessId() & ".txt"
     for size in [1, 4095, 4096, 4097, 100_000]:  # about buffer of C library, 4,096 bytes
       let text = repeat('x', size)
       writeKept(path, text)
       check readFile(path) == text  # whole
       when defined(linux):
+        let count_open = countOpen()
         expect IOError: writeKept("/dev/full", text)  # device that takes no byte, as full disk
+        check countOpen() == count_open  # and file is closed, whichever step refused its text
     removeFile path
     when not defined(linux): skip()  # no such device there, so half of law stands untested
 
 
-  test "each verb writes file that somebody keeps through routine that tells full disk":
-    for kept in [
-      "PATH_GAPS", "PATH_DOCKET", "PATH_PUBLICATIONS", "PATH_SWEEP", "PATH_UNITIZED",
-      "DIRECTORY_EVALUATIONS", "BASELINE", "recorded",
-    ]:
-      check "writeFile(" & kept notin verbs  # file that git holds
+  test "each file that verb records, and each page that goes up, is written so full disk is told":
+    const
+      inspect = staticRead("../src/pga_benchmark/inspect.nim")
+      openings_plain = [
+        "BUILD / name & \".html\"", "path, hosted(page))\n      findings.add checkWorded",
+        "PATH_WORDED,", "paths_worded[^1],", "path_control,",
+      ]
+        ## List opening of each plain write: pages to look at here, and files that verb reads next.
+    var at = verbs.find("writeFile(")
+    while at >= 0:
+      let call = verbs[at+"writeFile(".len .. ^1].strip(trailing = false)
+      check openings_plain.anyIt(call.startsWith(it))  # each other write tells full disk
+      at = verbs.find("writeFile(", at + 1)
+    check "copyFile(" notin verbs and "writeFile(" notin inspect  # these tell nobody either
     check "writeKept(path, hosted(page))" in verbs  # page that goes up
 
 
