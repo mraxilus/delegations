@@ -2,7 +2,7 @@
 ##   Only DOM wiring lives here; rules are `search.nim`, which suites run natively.
 ##   Runs once at load too, since browser may restore typed text.
 ##   Words of each row are read at load alone, since each read copies text letter by letter.
-##   No check types in box yet, so nothing holds words to their rows but index of loop (#2103).
+##   Place of row alone ties words to it, so `drive` types in box (`tools/drive/search.ts`).
 ##
 ##   Cost: JavaScript backend brings its runtime into page, 28 KiB under `-d:release`. Source
 ##     stays Nim, so compiler checks script as it checks rest (Article II.9).

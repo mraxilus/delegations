@@ -142,6 +142,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_WALKED = BUILD / "walked.json"
     ## Locate taps on library map and its walker harness found faulty, page by page, as data.
     ##   Tap leaves its box out of view, or rings other box (`render.nim`).
+  PATH_SEARCHED = BUILD / "searched.json"
+    ## Locate texts typed in search box whose rows are not those that hold their words, page by
+    ##   page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
@@ -899,15 +902,16 @@ proc renderedChecked(
   ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
   ##   Judge where click on card of layers scrolls page, or draws what is not its own.
   ##   Judge where tap on library map or its walker leaves its box out of view, or rings other.
+  ##   Judge where search box shows rows that lack words typed, or hides rows that hold them.
   ##   Judge where message of page in false language leaves its box.
-  ##   Hold each control to cards, boxes and messages it expects.
+  ##   Hold each control to cards, boxes, rows and messages it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page as it goes up, and control page of layout in same skeleton.
   let
     control = readDocument(PATH_CONTROL)
     (cards, boxes, picks, walks) = (cards(control), boxes(control), picks(control), walks(control))
-    messages = messages(control)
+    (rows, messages) = (rows(control), messages(control))
     text_shell = readFile(PATH_SHELL)
     widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
@@ -929,7 +933,10 @@ proc renderedChecked(
     hosted(assemble(
       text_shell,
       "Render Control",
-      bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER))),
+      bodyControl(
+        cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)), rows,
+        compileScript(ENTRY_FIND),
+      ),
       font_faces,
     )),
   )
@@ -942,12 +949,13 @@ proc renderedChecked(
       PATH_WRITTEN, " holds pages alone."
 
   # Render, then judge each file but written one, which `koch drive` judges after.
-  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED]:
-    removeFile path
+  const paths_read = [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED,
+    PATH_SEARCHED, PATH_SPILLED]
+  for path in paths_read: removeFile path
   let
     arguments = argumentsHarness(
-      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,
-      path_control, widths, paths, paths_worded, control_font_faces,
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SEARCHED,
+      PATH_SPILLED, path_control, widths, paths, paths_worded, control_font_faces,
     )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
@@ -965,6 +973,7 @@ proc renderedChecked(
     checkWalked(
       readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths), CONTROL, BUILD_HOSTED
     ) &
+    checkSearched(readDocument(PATH_SEARCHED), searchedExpected(rows), CONTROL, BUILD_HOSTED) &
     checkSpilled(
       readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED, BUILD_WORDED
     ) &

@@ -6546,6 +6546,63 @@ suiteInProc "Internal: Render":
     check "<svg" notin plain and "<script>" notin plain  # no boxes of map, no map nor script
 
 
+  test "control fixture expects row kept and row lost, under search box and its script":
+    let
+      rows = rows(parseJson(fixture))
+      expected = searchedExpected(rows)
+      body = bodyControl(
+        cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)),
+        rows = rows, finder = "/* finder */",
+      )
+    check expected == @[("kept control row", "kept"), ("lost control row", "lost")]
+      # control proves each fault read
+    check rows.anyIt(not (it.is_kept or it.is_lost))
+      # one row raises nothing, so read that raises every row raises it too
+    check "<input type=\"search\" id=\"find\" placeholder=\"control\">" in body
+    check body.count("<script>(() => {/* finder */})();</script>") == 1
+      # script runs apart from names of walker
+    check "<details class=\"row\" id=\"row-found\" data-find=\"found control row\"><summary>" in
+        body  # row neither fault marks takes no style
+    check "data-find=\"kept control row\" style=\"display: block !important\">" in body
+      # outranks rule of shell that hides row
+    check "<style>#find:not(:placeholder-shown)~#row-lost{display:none}</style>" in body
+      # hides once box holds text, whatever its words
+    let plain = bodyControl(
+      cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)))
+    check "id=\"find\"" notin plain  # no rows, no search box
+
+
+  test "searched control fault absent is blind, and texts that fail many rows are one finding each":
+    let
+      expected = @[("kept control row", "kept"), ("lost control row", "lost")]
+      once = %*{"docket": [], "control": [
+        {"tab": "", "typed": "found", "kept": ["kept control row"], "lost": []},
+        {"tab": "", "typed": "lost", "kept": ["kept control row"], "lost": ["lost control row"]}]}
+    check checkSearched(once, expected, "control", "h").len == 0  # each fault, whatever text
+    check checkSearched(%*{"control": []}, expected, "control", "h").mapIt(it.render) == @[
+      "h/control.html:0: details.row `kept control row`: Check is blind, since control raised no " &
+          "`kept` here; got none.",
+      "h/control.html:0: details.row `lost control row`: Check is blind, since control raised no " &
+          "`lost` here; got none.",
+    ]  # read that sees nothing fails
+    let page = %*{"docket": [
+      {"tab": "algebra-rga4d", "typed": "g001", "kept": ["dot g003", "wedge g002"],
+        "lost": ["wedge g001"]}]}
+    check checkSearched(page, [], "control", "h").mapIt(it.render) == @[
+      "h/docket.html:0: input#find `g001`: Search box keeps rows that lack words typed; got `2` " &
+          "rows, first `dot g003`, on tab `algebra-rga4d`.",
+      "h/docket.html:0: input#find `g001`: Search box hides rows that hold every word typed; got " &
+          "`1` rows, first `wedge g001`, on tab `algebra-rga4d`.",
+      "h/control.html:0: Control expects no fault of search box, so search check proves nothing; " &
+          "got `0` expected.",
+    ]  # page faults counted by text, and vacuous control refused
+    let crossed = %*{"control": [
+      {"tab": "", "typed": "kept", "kept": ["kept control row", "found control row"],
+        "lost": ["kept control row", "lost control row"]}]}
+    check checkSearched(crossed, expected, "control", "h").len == 2
+      # row control does not expect is finding, and so is fault it expects of other row
+
+
   test "walked control fault absent at one width is blind there, and one nobody expects is finding":
     let
       expected = @[("rect#covered", "outside"), ("rect#astray", "wrong")]
@@ -6674,22 +6731,22 @@ suiteInProc "Internal: Render":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "h/control_render.html", [861, 320], pages,
+      "b/searched.json", "b/spilled.json", "h/control_render.html", [861, 320], pages,
       ["w/home.worded.html", "w/control_worded.html"], some("f/control.html"),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html",
-      "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
+      "b/searched.json", "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320",
+      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
       "w/home.worded.html", "--words-only", "w/control_worded.html", "--text-only",
       "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
+      "b/searched.json", "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "--widths", "320", "--widths-picked", "320", "h/docket.html",
-      "h/home.html", "--layout-only", "h/control_render.html",
+      "b/searched.json", "b/spilled.json", "--widths", "320", "--widths-picked", "320",
+      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -6800,8 +6857,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,\n" &
-        "      path_control, widths, paths, paths_worded, control_font_faces," in body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SEARCHED,\n" &
+        "      PATH_SPILLED, path_control, widths, paths, paths_worded, control_font_faces," in body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -6811,8 +6868,11 @@ suiteInProc "Internal: Driver":
       # judge reads picked file, held to control at each width harness clicked
     check "readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths)," in body
       # judge reads walked file, held to control at each width harness tapped
-    check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
-        body  # control runs style and script Progress page runs
+    check "checkSearched(readDocument(PATH_SEARCHED), searchedExpected(rows), CONTROL," in body
+      # judge reads searched file, held to rows of control
+    check "cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)), rows,\n" &
+        "        compileScript(ENTRY_FIND)," in body
+      # control runs style and script Progress page runs, and script Performance page runs
     check "readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED," in body
       # judge reads messages outside their box, held to control of false language
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch

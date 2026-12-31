@@ -48,9 +48,9 @@
 ##   |           | for `koch drive` to judge, and fail where blocks of card touch, or   |
 ##   |           | card of layers clips at narrowest width of band of shell, or click   |
 ##   |           | on card of layers scrolls page or draws what is not its own, or      |
-##   |           | where control page raises other cards than it expects                |
-##   |           | (`render.nim`); runs `worded` too, and fails where longer message    |
-##   |           | leaves its box                                                       |
+##   |           | where search box shows other rows than hold words typed, or control  |
+##   |           | page raises other cards than it expects (`render.nim`); runs         |
+##   |           | `worded` too, and fails where longer message leaves its box          |
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
 ##   |           | docket, `baseline/docket.json`, which numbers each of them           |
