@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | bfc96134c6dfb7d7 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -140,8 +140,8 @@ nimble carry it, and they are the kinds that read as Nim syntax. No other langua
   kinds of Nim syntax and no other kind.
 
 **A gated kind argues for itself in its header, and the gate is checked rather than trusted.**
-`Cpp` and `C` join TypeScript as languages admitted only where Nim cannot serve. `.hpp` reads
-as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
+`Cpp`, `C` and Kotlin join TypeScript as languages admitted only where Nim cannot serve. `.hpp`
+reads as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
 demands `not Nim because <reason>` in the opening comment run. A gap of one line is allowed,
 so an include guard above the block, and a blank line inside it, both keep the run whole.
 
@@ -163,6 +163,18 @@ the hook glue of the curator: the command that Claude Code runs, and the scripts
 as hooks. It never enters a project, by the ruling of the Architect (CONTRIBUTOR.md, The
 language is Nim). Verified by `suites/test_layout.nim`.
 
+**Kotlin and Swift are the languages of a phone app, each for the part that its system calls**, as
+the Architect ruled on #2112. Android starts an app through classes that extend its own, and no Nim
+writes such a class. `.kt` has its row, and it is gated as TypeScript is. Every other part of an app
+stays Nim, as the page that it shows and the manifest that its build writes.
+
+- `.swift` has no row until an iPhone app starts, since no file needs one before.
+- Rejected: a rule for each system that calls classes of its own language. The Architect named these
+  two alone.
+- Rejected: Java, which needs no compiler beside the one of a Java kit. The Architect ruled for
+  Kotlin.
+- Unchecked: that a file of Kotlin holds no more than its system calls. A curator reads that.
+
 **Protocol Buffers is admitted by rule, and not by gate.** Its schema is the form of data that
 one program writes and another reads, as the Architect ruled on #761. No Nim serves a schema
 that both Nim and a page read, so no header argues for it. A schema takes the `//` syntax. A
@@ -182,13 +194,18 @@ Verified by `suites/test_kinds.nim`, which holds both rows, and by `suites/test_
 - YAML and protobuf text format: `#` at line start, or after whitespace, outside quotes. Inside
   double quotes, a backslash escapes the next character, as both formats read it.
 - Ignore files: a leading `#` only.
-- TypeScript and protobuf schemas: `//`, `/* */`, the string forms, and doc stars stripped.
+- TypeScript, C, C++ and protobuf schemas: `//`, `/* */`, the string forms, and doc stars stripped.
+  A template `${}` holds code again, and a regex literal hides its quotes and slashes.
+- Kotlin: the same, where blocks nest, `"""` opens a raw string, and each string holds templates.
 - Markup: `<!-- -->`, which may span lines.
 
 Whitespace runs collapse, so texts compare stably.
 
 - Rejected: real parsers, which cost dependencies for a question that needs no syntax tree.
-- Cost, assumed: a TypeScript regex literal that holds `//` opens a false comment.
+- Cost: the slash of `a++ / 2` opens a regex literal, and one after `)` or `}` never does. Either
+  misreads no further than the end of its line.
+- Cost: a Kotlin string that opens with several `$` holds `${` as text, and the scanner reads code
+  there. So a quote inside those braces misreads.
 - Cost: the markup scanner reads `<!-- -->` only, so comments inside `<script>` and `<style>`
   stay unread. Markup inside a Nim string has the same blind spot.
 - Cost: no escape counts inside single quotes, as in YAML, so `\'` ends a protobuf text string.
@@ -1900,6 +1917,19 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
 - Cost: a cold store of a job that asks for the archive takes 119.8 MB more. `check.yml` caches
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/overseer`. So
   each new row starts a new entry of each cache.
+
+**Two rows let a check compile the Kotlin of an Android app** (#2112). They give the compiler of
+Kotlin 2.5.0 (Apache 2.0), and the library of Android 35, revision 2, whose calls it checks. Android
+comes under the licence of its own kit. So the repository holds its address alone, and no copy. The
+project unpacks both under `build/`, and runs the compiler with a Java runtime of its machine.
+
+- Verified on 2026-12-31. `koch fetch-assets` filled an empty store with the 91,490,731 and
+  64,273,788 bytes in 1.5 s, and served them warm. The first digest is the one that JetBrains
+  publishes beside its archive. The list of Google gives the size and the SHA-1 of the second.
+- Verified by hand on the same day, with Java 21. The compiler took 3.9 to 6.2 s for two classes. It
+  refused one misspelled call of `WebSettings`, with its file, line and column.
+- The name of the package of Google holds its version and its revision, and its folder holds
+  neither. So the test of addresses takes that form for that host alone.
 
 **The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
 (#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
