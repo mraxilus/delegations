@@ -9,7 +9,11 @@ import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../src/works
 import ../../src/works/posters
-import ./[acts, report]
+import ./[
+  acts,
+  language_page,
+  report,
+]
 
 
 const  #  Fix line that page opens with, and moment of press.
@@ -127,10 +131,12 @@ proc checkLink() {.async.} =
   pick("work", "Lace")
   for _ in 1..FRAMES_FADING: stepClock(STEP)
   expectThat line() == LINE_OPEN, "line says what file holds; got `" & line() & "`"
+  line.expectLojban("PNG · mokca: 2,048 × 2,048")
   let shown = byId("picture").pixelsShown
   discard buttonPoster()[0].click()
   expectThat isDrawing() and filesTaken() == 0, "press returns before poster is there"
   expectThat line() == "The page draws the large picture now.", "line says that page draws"
+  line.expectLojban("le papri ca'o zbasu le barda pixra")
   let frames = await save()  # Second press, while worker draws, asks for nothing.
   expectThat workersStarted() == 1, "page starts one worker for both presses"
   expectThat frames > 0, "picture plays on while worker draws"
@@ -138,6 +144,7 @@ proc checkLink() {.async.} =
   expectThat workersEnded() == 1, "worker ends with its poster"
   expectThat filesTaken() == 1 and $nameTaken(0) == "Lace.png", "file is named after picture"
   expectThat line() == "Your browser has Lace.png.", "line names file; got `" & line() & "`"
+  line.expectLojban("se ralte datnyvei: Lace.png")
 
   # Read file back, and hold it against picture that stood there when person pressed.
   let file = await pixelsAt(addressTaken(0))
@@ -164,6 +171,7 @@ proc checkLink() {.async.} =
     discard await save()
     expectThat line() == LINE_FAILED, "line says that `" & fault & "` failed; got `" & line() & "`"
     expectThat filesTaken() == 2 and not isDrawing(), "button can be pressed after `" & fault & "`"
+    line.expectLojban("le vi samtci cu na ka'e ralte le barda pixra")
   plantFault("")
   discard await save()
   expectThat filesTaken() == 3, "next press saves poster"
@@ -188,6 +196,7 @@ proc checkHost() {.async.} =
     expectThat filesTaken() == count + 1 and $nameTaken(count) == "Attractor.png",
       "host takes file"
     expectThat line() == expected, "line after `" & code & "`; got `" & line() & "`"
+    if code == "rate_limited": line.expectLojban("du'e datnyvei .i ko za'u re'u troci ba zi")
   let file = await pixelsAt(addressTaken(0))
   expectThat file.width.to(int) == SIDE_POSTER, "host takes whole picture"
 
@@ -197,6 +206,7 @@ proc checkHost() {.async.} =
   discard buttonPoster()[0].click()
   while filesTaken() == files: await turnReal()
   expectThat line() == "Confirm the file to save it.", "line says what page waits for"
+  line.expectLojban("ko zanru le datnyvei tezu'e lo nu ralte ri")
   expectThat isDrawing(), "button takes no press while host asks person"
   discard buttonPoster()[0].click()
   expectThat workersStarted() == workers + 1, "press while host asks starts no second worker"

@@ -58,6 +58,10 @@ const
       "1 in 100 takes 1.5 ms, of 0 frames", "1 in 100 takes 1.5 ms, of 1 frame",
       "1 in 100 takes 1.5 ms, of 2 frames", "1 in 100 takes 1.5 ms, of 1,234 frames",
     ]),
+    (proc (count: int): string = Language.English.imageShown(count), [
+      "PNG of 0 by 0 pixels", "PNG of 1 by 1 pixels", "PNG of 2 by 2 pixels",
+      "PNG of 1,234 by 1,234 pixels",
+    ]),
     (proc (count: int): string = Language.Lojban.plantedShown(count), [
       "no cfila .i le samselpla cu pa roi zukte ro pagbu be le se gunka",
       "cfila ca ro nu pixra: 1",
@@ -93,6 +97,10 @@ const
       "pa fi'u panono: 1.5 ms · nu pixra: 2",
       "pa fi'u panono: 1.5 ms · nu pixra: 1,234",
     ]),
+    (proc (count: int): string = Language.Lojban.imageShown(count), [
+      "PNG · mokca: 0 × 0", "PNG · mokca: 1 × 1", "PNG · mokca: 2 × 2",
+      "PNG · mokca: 1,234 × 1,234",
+    ]),
   ]
   PARTS = [(name: "a", milliseconds: 0.5), (name: "b", milliseconds: 1_234.0)]
     ## Hold parts of frame that bar names.
@@ -123,6 +131,15 @@ suite "Shown":
         "snorai nu pixra: 9.0 ms · samselpla: 2.5 ms · pa nu pixra: 7.2 ms"
     check Language.Lojban.budgetShown(8.3).plain == "samselpla: su'e 8.3 ms"
     check Language.Lojban.axisShown(48).plain == "% · nu mleca ro temci · jimte: 48 ms"
+
+
+  test "each language writes figure of panel alike, and with decimal only where it holds one":
+    for language in Language:
+      check language.millisecondsShown(1_234.56).plain == "1234.6 ms"
+      for (share, words) in {0.0: "0", 0.5: "50", 0.125: "12.5", 1.0: "100"}:
+        check language.percentShown(share) == words
+      for (milliseconds, words) in {8.3: "8.3", 99.9: "99.9", 100.0: "100", 1_536.0: "1,536"}:
+        check language.markShown(milliseconds) == words
 
 
   test "file takes name of its picture, and no name that person's system hides":

@@ -74,6 +74,15 @@ proc chooseLanguage*(language: Language) =
   pick("language", $language)
 
 
+proc expectLojban*(line: proc (): string, words: string) =
+  ## Hold that line says these words in Lojban, and then again what it said before.
+  let before = line()
+  chooseLanguage(Language.Lojban)
+  expectThat line() == words, "line says `" & words & "`; got `" & line() & "`"
+  chooseLanguage(Language.English)
+  expectThat line() == before, "line says `" & before & "` again; got `" & line() & "`"
+
+
 proc textsShown(): seq[tuple[element: JsObject, text: string]] =
   ## Read each text that person sees or hears, with element that holds it.
   ##   Path of page and names of languages stand in language of their own, and notation in none.
