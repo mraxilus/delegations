@@ -435,14 +435,10 @@ func meant[A](item: Item[A], action: A): Option[Parameter] =
 
 
 func isOwning[A](action: A, items: var seq[Item[A]]): bool =
-  ## Give each word what it means to action; tell whether action owns each value among them.
-  ##   Step of other actions stays, since it counts as one step of this one.
+  ## Give each word what it means to action, or change none where action lacks one of them.
+  if items.anyIt(it.fits.len > 0 and it.meant(action).isNone): return false
   for item in items.mitems:
-    if item.fits.len == 0: continue
-    let parameter = item.meant(action)
-    if parameter.isSome: item.parameter = parameter
-    elif item.parameter.get.kind == Kind.Amount: item.action = some(item.fits[0].action)
-    else: return false
+    if item.fits.len > 0: item.parameter = item.meant(action)
   true
 
 
@@ -468,20 +464,13 @@ func isFitting[S, A](state: S, action: A, items: seq[Item[A]]): bool =
   amount.isSome and state.isTaking(action, amount.get)
 
 
-func actionsTaking[S, A](state: S, items: seq[Item[A]]): seq[Fit[A]] =
-  ## List actions that take value which line names and no action names, where program holds none so.
-  ##   Word that some actions own fits those alone, so "off" fits each setting whose value it is.
-  ##   So does "other" each short list, since it is word of module, and "clock" is thing on desk.
+func isShared[S, A](state: S, item: Item[A]): bool =
+  ## Tell whether item is value that names no action, as "off" of two settings.
+  ##   Thing that program offers while nothing is asked is none, as clock on desk.
   mixin offers
-  for item in items:
-    if item.sign != Sign.Parameter or item.action.isSome: continue
-    if item.fits.len > 0: return item.fits.filterIt(state.isTaking(it.action, it.parameter))
-    let parameter = item.parameter.get
-    if parameter.kind != Kind.Thing: continue
-    if parameter.thing in state.offers(none(A), @[]): return @[]
-    for action in A:
-      if state.isTaking(action, parameter): result.add (action, parameter)
-    return
+  item.sign == Sign.Parameter and item.action.isNone and (item.fits.len > 0 or (
+    item.parameter.get.kind == Kind.Thing and
+        item.parameter.get.thing notin state.offers(none(A), @[])))
 
 
 func actionsNamed[A](items: seq[Item[A]]): seq[A] =
@@ -524,6 +513,18 @@ func refusal(slots: seq[Slot], given: seq[Given]): Option[Message] =
     left.delete at
 
 
+func refusal[S, A](state: S, action: A, items: seq[Item[A]]): Words =
+  ## Say why action has no room for word: line holds more than one action, or value is none of its.
+  mixin needs, ran
+  if items.countIt(it.sign in {Sign.Number, Sign.Parameter, Sign.Step}) > 1:
+    return Message.OneAction.words
+  let slots = action.needs.slots
+  if slots.len == 1 and slots[0].kind == Kind.Thing:
+    let outcome = state.ran(action, [initThing("")])  # No value has empty name, so list comes back.
+    if outcome.problem.isSome: return outcome.problem.get
+  Message.ParameterUnfit.words
+
+
 func pointedAt[S, A](dialogue: Dialogue[S, A], nth: int, modality: Modality): Pointed =
   ## Give what focus stood on as that word came, or stands on now.
   if nth < dialogue.pointed.len: dialogue.pointed[nth]
@@ -552,7 +553,8 @@ func toGiven[S, A](
     is_leaving = false  # Tell whether line says from where thing comes.
   let is_stroke = isIn({Kind.Stroke})
   template addStep(is_up: bool) =
-    ## Add one step of amount, where action takes one.
+    ## Add one step of amount, and refuse it where action takes none.
+    if action.isSome and not isIn({Kind.Amount}): refuse dialogue.state.refusal(action.get, items)
     for slot in slots:
       if slot.kind == Kind.Amount:
         steps.add initAmount(if is_up: slot.step else: -slot.step, is_step = true)
@@ -655,6 +657,19 @@ func toGiven[S, A](
     let message = slots.refusal((if is_new: @[] else: dialogue.given) & given)
     if message.isSome: refuse message.get.words
   Result[seq[Given]](value: some(given))
+
+
+
+func toMeant[S, A](
+  dialogue: Dialogue[S, A], items: seq[Item[A]]
+): seq[tuple[action: A, given: seq[Given]]] =
+  ## Give whole line to each action that takes all of it, where value in it names none.
+  if not items.anyIt(dialogue.state.isShared(it)): return
+  for action in A:
+    var owned = items
+    if not action.isOwning(owned) or not dialogue.state.isFitting(action, owned): continue
+    let given = dialogue.toGiven(some(action), owned, is_new = true)
+    if given.value.isSome: result.add (action, given.value.get)
 
 
 
@@ -801,8 +816,10 @@ func say*[S, A](
     if dialogue.isReady and dialogue.told.isNone: dialogue.answer(Message.SayYes)
   let text = line.strip
   if text.len == 0: return
+  let waiting = dialogue.meant  # Line that names one of its settings alone takes it.
   dialogue.told = none(Words)
   dialogue.between = @[]
+  dialogue.meant = @[]
   dialogue.is_refused = false
 
   # Read exact form, as file holds it.
@@ -886,21 +903,25 @@ func say*[S, A](
     dialogue.is_refused = true
     return
 
-  # Hold value that several actions take, and ask which is meant, unless action in making takes it.
-  let
-    is_held = dialogue.action.isSome and dialogue.state.isFitting(dialogue.action.get, items)
-    fitting = if action.isNone and not is_held: dialogue.state.actionsTaking(items) else: @[]
-  if fitting.len > 0:
-    dialogue.leave
-    dialogue.give(fitting[0].parameter, modality)
-    (dialogue.between, dialogue.meant) = (fitting.mapIt(it.action), fitting)
-    dialogue.answer(Message.SayWhich)
-    return
+  # Ask which action is meant where several take whole line, unless action in making takes it.
+  let is_held = dialogue.action.isSome and dialogue.state.isFitting(dialogue.action.get, items)
+  if action.isNone and not is_held:
+    let meant = dialogue.toMeant(items)
+    if meant.len == 1: action = some(meant[0].action)
+    elif meant.len > 1:
+      dialogue.leave
+      (dialogue.between, dialogue.meant) = (meant.mapIt(it.action), meant)
+      dialogue.answer(Message.SayWhich)
+      return
+    elif items.anyIt(it.fits.len > 0):
+      dialogue.answer(Message.OneAction)
+      dialogue.is_refused = true
+      return
 
   # Give action what items mean to it.
   let actor = if action.isSome: action else: dialogue.action
   if actor.isSome and not actor.get.isOwning(items):
-    dialogue.answer(Message.ParameterUnfit)
+    dialogue.told = some(dialogue.state.refusal(actor.get, items))
     dialogue.is_refused = action.isSome
     return
   let given = dialogue.toGiven(actor, items, is_new = action.isSome)
@@ -908,6 +929,7 @@ func say*[S, A](
     dialogue.told = some(given.problem)
     dialogue.is_refused = action.isSome
     return
+  if action.isSome and given.value.get.len == 0: dialogue.meant = waiting
   dialogue.gave(action, given.value.get, modality, is_activating = not is_guessed)
   dialogue.is_refused = action.isSome and dialogue.told.isSome
   ask()
