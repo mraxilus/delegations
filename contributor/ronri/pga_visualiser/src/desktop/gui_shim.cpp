@@ -1424,14 +1424,16 @@ static void stopGlide(const ImGuiWindow* window) {
   if (window->ID == id_glided) id_glided = 0;
 }
 
-// End run of part after finger, as wheel or key takes it over.
+// End drag of part by finger, and its run after that, as wheel or key takes it over.
 static void stopRun(const ImGuiWindow* window) {
   if (window->ID == scrolled) scrolled = 0;
 }
 
 // Read where part will stand once it is laid out: what moved it last frame waits for that.
+//   Dear ImGui itself asks for place to show at share of part, and that is no top.
 static float topOf(const ImGuiWindow* window) {
-  return window->ScrollTarget.y < FLT_MAX ? window->ScrollTarget.y : window->Scroll.y;
+  const bool is_top = window->ScrollTarget.y < FLT_MAX && window->ScrollTargetCenterRatio.y == 0.0f;
+  return is_top ? window->ScrollTarget.y : window->Scroll.y;
 }
 
 // Move part down by so many pixels at once, and tell whether it had way to go.
@@ -1478,7 +1480,8 @@ static void takeTurn(double now) {
   // Give wheel over number field that is typed into to its number, one step for each event.
   //   Browser does so however far wheel turned, and then scrolls nothing. Run of wheel that began
   //     over panel stays with panel, though field comes under pointer as panel moves.
-  if (window != nullptr && turned.events != 0) {
+  //   Turns up and down of one frame can come to no event, and still leave part of one.
+  if (window != nullptr && (turned.events != 0 || turned.part != 0.0f || turned.notches != 0.0f)) {
     const ImVec2 place = g.IO.MousePos;
     const bool is_field = window->ID == number_open.window &&
       number_open.frame == g.FrameCount - 1 && number_open.box.Contains(place);
