@@ -35,6 +35,10 @@
 ##   |----------------------------------|------------------------------------------------------|
 ##
 ##   Program can give `actionsOffered(state, actions)` too, which orders its actions for steps.
+##     Cost: compiler names no fault where it is not exported, or has other parameters.
+##         Steps then take order of enum.
+##   Page shows `choices[cursor]` while `is_choosing` holds, whichever modality steps, undo too.
+##     Else take runs what person does not see.
 ##   Reader of lines asks for three more (`lines.nim`).
 ##   Cost: compiler names missing routine only where dialogue first calls it.
 ##   Cost: action that starts over loses parameters that person gave, save held thing.
