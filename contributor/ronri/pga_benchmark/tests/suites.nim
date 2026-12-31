@@ -6898,6 +6898,24 @@ suiteInProc "Internal: Driver":
       check flags(driver, name) == flags(verbs, name) and flag in flags(driver, name)  # twins agree
 
 
+  test "drive holds acts of each counted page, and each such page has probes, counts and branch":
+    let
+      start = verbs.find("proc drive() =")
+      body = verbs[start..<verbs.find("\n\n\n", start)]
+      directory = currentSourcePath().parentDir
+      guard = readFile(directory / "browser" / "guard_pages.nim")
+      first = verbs.find("PAGES_COUNTED = [")
+      names = verbs[first..<verbs.find(']', first)].split('"')
+    check "processes_acts = startGuarded(built)" in body  # it counts pages of that build
+    check "findings.add actsChecked(processes_acts)" in body  # its findings are findings
+    check names.len == 7  # three names between quotes
+    for index in countup(1, names.high, 2):
+      let name = names[index]
+      check fileExists(directory / "probes_" & name & ".nim")
+      check fileExists(directory / "costs_" & name & ".nim")
+      check "of \"" & name & "\": costs_" & name & ".COSTS" in guard  # each page takes own counts
+
+
   test "file that somebody keeps is whole, or its write raises on full disk":
 
     func countOpen(): int =
