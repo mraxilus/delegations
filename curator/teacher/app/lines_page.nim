@@ -192,11 +192,23 @@ proc hear(text: string, is_whole: bool) =
   if is_whole: obey(text, Modality.Voice)
 
 
+proc reveal(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll page just as far as element needs to stand in window.
+
+proc hearKey(signal: Signal) =
+  ## Do what key of file asks beside settings, as same word in brackets does.
+  ##   Person who steps has to see answer, since it says what `take` would run.
+  ##     Undo shows on page itself, so page stays where it stands.
+  obey("(" & $signal & ")", Modality.Keys)
+  if signal in {Signal.Redo, Signal.Undo}: return
+  ANSWER.reveal
+
+
 proc prepareLine*(read: proc (): Kept) =
   ## Add field for one line under acts of person.
   READ = read
   TALK = initDialogue[Kept, Setting](read())
-  hearSignals(proc (signal: Signal) = obey("(" & $signal & ")", Modality.Keys))
+  hearSignals(hearKey)
   let (form, label, row) = (make("form", "line"), make("label"), make("div", "acts"))
   FIELD = make("input", "field")
   FIELD["type"] = cstring("text")
