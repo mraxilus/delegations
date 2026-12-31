@@ -22,7 +22,6 @@ const  #  Fix sizes and words that probes read.
     ## Hold half of longest word of project record (`PROVENANCE.md`, Figures).
     ##   Its time grows faster than its length, so whole word would take tens of millions of
     ##       instructions.
-  ENGLISH_BROAD = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
   SENTENCE = "Alice was beginning to get very tired of sitting by her sister on the bank. "
     ## Hold sentence that passage and page repeat.
   COUNT_SENTENCES = 50

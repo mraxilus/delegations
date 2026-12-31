@@ -19,6 +19,7 @@ const  #  Fix size of index, and words that probes read and write.
   THING* = "thing/100"  ## Hold thing in middle of index, which subcommands of one thing name.
   GISMU* = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO* = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
+  ENGLISH_BROAD* = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
 
 
 func initTextIndex*(): string =

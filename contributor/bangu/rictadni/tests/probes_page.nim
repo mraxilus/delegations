@@ -5,7 +5,9 @@
 ##   Probe holds act and next frame alone, since its own words count too.
 ##     So acts that only bring page back to where it was stand outside probe.
 ##   Each act must leave its mark on page, else program raises and guard stops.
-##     Else act that broke would only look cheaper.
+##     Else act that broke would only look cheaper, and next `recount` would take it so.
+##   Acts are those that page listens for: each `listen` and each `button` of `app/`.
+##     `PROVENANCE.md`, Drive of tag page, names those that no probe counts.
 ##   `costs_page.nim` holds what each act took, and `browser/guard_page.nim` compares it.
 ##   Siblings: `tests/probes_page.nim` of `curator/teacher`, and probes of pages of `pga_benchmark`.
 
@@ -21,9 +23,11 @@ import ./things
 const  #  Fix how often each act runs, and length of frame.
   CALLS = 4
     ## Count calls of each act: first one apart, then middle and dearest of later ones.
-    ##   Page stands as before at each call, so more calls tell nothing.
+    ##   From second call on, page stands as before at each, so more calls tell nothing.
   MS_FRAME = 16.0  ## Move clock by one frame of usual screen.
   MODEL_STUB = "claude-stub"  ## Hold name of model that stub of runtime answers as.
+  ROWS = "#found [data-name]"  ## Select each thing that menu lists.
+  ENGLISH = "book"  ## Hold English word that is no tag, and that leads to gismu.
 
 
 proc require(is_done: bool, act: string) =
@@ -87,9 +91,27 @@ proc openMenu() {.apart.} = act("#menu-open")
   ## Open menu, which lists each thing of index.
 
 
+proc stepMenu() {.apart.} =
+  ## Choose next row of whole list, as arrow key does.
+  "#query".find.press("ArrowDown")
+  passTime(MS_FRAME)
+
+
+proc findEnglish() {.apart.} =
+  ## Write English word of most meanings into field of menu.
+  write("#query", ENGLISH_BROAD)
+  passTime(MS_FRAME)
+
+
 proc findTag() {.apart.} =
-  ## Write gismu into field of menu, which one thing holds.
+  ## Write tag into field of menu, which one thing holds.
   write("#query", LUJVO)
+  passTime(MS_FRAME)
+
+
+proc typeName(name: cstring) {.apart.} =
+  ## Name thing in front, as each key pressed there does.
+  write("#name", name)
   passTime(MS_FRAME)
 
 
@@ -108,10 +130,33 @@ proc untagThing() {.apart.} = act("#tags .tag:last-child .remove")
   ## Remove last tag of thing in front.
 
 
-proc typeLetter(text: cstring) {.apart.} =
-  ## Change text of thing in front, as each key pressed there does.
+proc refuseTag() {.apart.} =
+  ## Tag thing in front by English word, which card refuses with gismu that it leads to.
+  write("#entry", ENGLISH)
+  "#entry".find.press("Enter")
+  passTime(MS_FRAME)
+
+
+proc readMeaning() {.apart.} = act("#card button.meaning")
+  ## Read first gismu that English word of card leads to.
+
+
+proc keepRead() {.apart.} = act("#card .actions button")
+  ## Keep word of card as tag of thing in front.
+
+
+proc findRead() {.apart.} = act("#card .actions button:last-child")
+  ## Find things that hold tag of card, in menu.
+
+
+proc typeText(text: cstring) {.apart.} =
+  ## Change text of thing in front, as paste does; key pressed there asks same of page.
   write("#text", text)
   passTime(MS_FRAME)
+
+
+proc keepSuggested() {.apart.} = act("#tiles .tile")
+  ## Keep first gismu suggested as tag of thing in front, and read it.
 
 
 
@@ -132,8 +177,16 @@ proc hasFaces(): bool {.importjs:
   ## Tell whether each font face of page came, since one that comes later styles page again.
 
 
+proc isHidden(selector: cstring): bool = selector.find.toJs.hidden.to(bool)
+  ## Tell whether page hides element.
+
+
 proc isAsking(): bool = "#suggest".find.disabled
   ## Tell whether page waits for answer.
+
+
+proc rowChosen(): cstring = "#query".find.getAttribute("aria-activedescendant")
+  ## Name row that menu has chosen.
 
 
 proc drawn(): Future[void] = awaitPage(proc(): bool = true)
@@ -147,11 +200,22 @@ proc point(selector: cstring) {.async.} =
   await drawn()
 
 
+proc bringBack() {.async.} =
+  ## Put `THING` in front with `GISMU` among its tags, so next index of other page shows there.
+  act("#menu-open")
+  write("#query", LUJVO)
+  act(ROWS)
+  require(isHidden("#palette-back"), "openThing")
+  if not isTagged(): (write("#entry", GISMU); "#entry".find.press("Enter"))
+  if not isHidden("#card"): act("#card .close")
+  require(isTagged() and "#name".find.value == cstring(THING), "bringBack")
+  await drawn()
+
+
 proc main() {.async.} =
-  ## Run each act as often, and bring page back after each round.
-  ##   `openThing` and `openSample` close menu, so `probePage` counts them, with no styles.
-  ##     Where part that hides holds focus, browser takes one empty pass of styles more in some runs
-  ##         (#2221).
+  ## Run each act as often, and bring page back before each round.
+  ##   Acts that hide element with focus go into `probePage`, which counts no styles.
+  ##     Browser takes one empty pass of styles more in some runs there (#2221).
   let
     text_index = cstring(initTextIndex())
     text_example = document.getElementById("example-text").textContent
@@ -161,45 +225,94 @@ proc main() {.async.} =
   while not hasFaces():
     passTime(MS_FRAME)
     await drawn()
+  keepOther("rictadni index", text_index)
   for _ in 1..CALLS:
 
-    # Take index, then find thing in menu, and tag it.
-    await drawn()
+    # Take index of other page, then walk menu, search it, and leave it.
+    await bringBack()
     takeIndex(text_index)
+    require(not isTagged(), "takeIndex")
     await point("#menu-open")
     openMenu()
-    require(count("#found [data-name]") == COUNT_THINGS, "openMenu")  # Index of storage is read.
+    require(count(ROWS) == COUNT_THINGS, "openMenu")
+    await drawn()
+    let row = rowChosen()
+    stepMenu()
+    require(rowChosen() != row, "stepMenu")
+    await drawn()
+    findEnglish()
+    require(count("#terms li") > 0 and count(ROWS) != COUNT_THINGS, "findEnglish")
+    await point("#palette-back")
+    probePage closeMenu: act("#palette-back")
+    require(isHidden("#palette-back"), "closeMenu")
+
+    # Find thing by its tag, put it in front, and name other one there.
+    act("#menu-open")
     await drawn()
     findTag()
-    require(count("#found [data-name]") == 1, "findTag")
-    await point("#found [data-name]")
-    probePage openThing: act("#found [data-name]")
-    require("#name".find.value == cstring(THING), "openThing")
+    require(count(ROWS) == 1, "findTag")
+    await point(ROWS)
+    probePage openThing: act(ROWS)
+    require("#name".find.value == cstring(THING) and isHidden("#palette-back"), "openThing")
+    await point("#name")
+    typeName(THING & "0")
+    require(count("#tags .tag") == 0, "typeName")
+    write("#name", THING)
+
+    # Tag thing, close card of that tag, read its first tag, and remove its last one.
     await point("#entry")
     tagThing()
     require(isTagged(), "tagThing")
-    act("#card .close")
-
-    # Read its first tag, and remove its last one.
+    await point("#card .close")
+    probePage closeCard: act("#card .close")
+    require(isHidden("#card"), "closeCard")
     await point("#tags .chip")
     readTag()
-    require(not "#card".find.toJs.hidden.to(bool), "readTag")
+    require(not isHidden("#card"), "readTag")
     await point("#tags .tag:last-child .remove")
     untagThing()
     require(not isTagged(), "untagThing")
 
-    # Open sample, whose chip stands in menu, then ask for gismu of text of worked example.
-    act("#menu-open")
+    # Have English word refused, read gismu that it leads to, keep that one, and find it.
+    await point("#entry")
+    refuseTag()
+    require(not isHidden("#entry-problem") and count("#card button.meaning") > 0, "refuseTag")
+    await point("#card button.meaning")
+    readMeaning()
+    require(count("#card .actions button") == 2, "readMeaning")
+    let count_tags = count("#tags .tag")
+    await point("#card .actions button")
+    keepRead()
+    require(count("#tags .tag") == count_tags + 1, "keepRead")
+    await point("#card .actions button:last-child")
+    findRead()
+    require(not isHidden("#palette-back") and count(ROWS) > 0, "findRead")
+
+    # Open sample, whose chip stands in menu, then give text of worked example in place of none.
+    write("#query", "")
     await point("#samples .chip")
     probePage openSample: act("#samples .chip")
-    require("#text".find.value != text_example and count("#tiles .tile") == 0, "openSample")
+    require("#text".find.value != text_example and count("#tiles .tile") == 0 and
+        isHidden("#palette-back"), "openSample")
+    write("#text", "")
+    act("#suggest")
+    require(not isHidden("#text-problem"), "emptyText")
     await point("#text")
-    typeLetter(text_example)
+    typeText(text_example)
+    require(isHidden("#text-problem"), "typeText")
+
+    # Ask for gismu of that text, keep first one, then rest.
     await point("#suggest")
     probePage askGismu:
       "#suggest".find.click()
       await awaitPage(proc(): bool = not isAsking())
-    require(count("#tiles .tile") > 0, "askGismu")
+    require(count("#tiles .tile") > 1, "askGismu")
+    await point("#tiles .tile")
+    keepSuggested()
+    require(count("#tiles [aria-pressed=true]") == 1, "keepSuggested")
+    await point("#keep")
+    probePage keepAll: act("#keep")
+    require(isHidden("#keep"), "keepAll")
 
 
 probeLoad openPage

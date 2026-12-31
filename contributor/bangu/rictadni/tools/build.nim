@@ -14,10 +14,11 @@
 ##   |              | `build/examples/`, and print command replaying each                     |
 ##   | page         | build tag page into `build/page/tagger.html` (`tools/page.nim`)         |
 ##   | translations | fetch text of Alice, which git holds no copy of, for menu of page       |
-##   | drive        | build tag page, run its suite and collect what it draws in Chromium,    |
-##   |              | and write `build/font-faces/written.json`, which `koch drive` judges    |
-##   | recount      | build tag page, and write what each act costs there to                  |
-##   |              | `tests/costs_page.nim`, which `drive` holds page to                     |
+##   | drive        | build tag page, run its suite, hold its acts to what they cost, and     |
+##   |              | collect what it draws in Chromium; write                                |
+##   |              | `build/font-faces/written.json`, which `koch drive` judges              |
+##   | recount      | build tag page, and write what its acts cost to `tests/costs_page.nim`, |
+##   |              | which `drive` holds page to                                             |
 ##   | system       | print packages subcommands, `suggester` and suites need, one per line:  |
 ##   |              | `openssl` and `protoc` commands among them, which `test_exchanges` runs |
 ##   |--------------|-------------------------------------------------------------------------|

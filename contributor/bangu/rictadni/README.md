@@ -56,8 +56,8 @@ nim r tools/build.nim lists                       # write both lists again from 
 nim r tools/build.nim head                        # compare committed lists with lojban-common
 nim r tools/build.nim page                        # build tag page into build/page/tagger.html
 nim r tools/build.nim translations                # fetch text of Alice, for menu of tag page
-nim r tools/build.nim drive                       # build tag page, run its suite, collect it
-nim r tools/build.nim recount                     # write what each act of tag page costs
+nim r tools/build.nim drive                       # build tag page, run its suite and its guard
+nim r tools/build.nim recount                     # write what the acts of the tag page cost
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because

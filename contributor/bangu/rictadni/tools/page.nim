@@ -11,11 +11,11 @@
 ##   | translations | fetch each work of `NAMES_WORKS` into `build/translations/`, and check  |
 ##   |              | its digest; exit 1 where work moved from its pin                        |
 ##   | drive        | build page, run `tests/browser/suite_page.nim` in it in each mode, and  |
-##   |              | in page of stretched words at each width; run collector on page and on  |
-##   |              | control page of `koch drive` in Chromium, and write                     |
-##   |              | `build/font-faces/written.json` for `koch drive`; hold each act of page |
-##   |              | to what `tests/costs_page.nim` says that it costs                       |
-##   | recount      | build page, and write what each act costs to `tests/costs_page.nim`     |
+##   |              | in page of stretched words at each width; hold its acts to what         |
+##   |              | `tests/costs_page.nim` says that they cost; run collector on page and   |
+##   |              | on control page of `koch drive` in Chromium, and write                  |
+##   |              | `build/font-faces/written.json` for `koch drive`                        |
+##   | recount      | build page, and write what its acts cost to `tests/costs_page.nim`      |
 ##   |--------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
@@ -461,7 +461,7 @@ proc writePageCounted() =
 
 
 proc runGuard(chromium: string): int =
-  ## Hold acts of page to what they cost before; exit code of suite.
+  ## Hold acts of page to what they cost before; exit code of guard.
   ##   Baseline is of Chromium of store, so guard says that it did not run where person names other.
   if getEnv(VARIABLE_CHROMIUM).len > 0:
     echo "Guard counts in Chromium of store alone, so it did not run in that of `" &
@@ -491,8 +491,8 @@ proc recount(): int =
 
 
 proc runDrive(): int =
-  ## Build page, run its suite, collect it and control page of `koch drive`, and write
-  ##   `written.json`. Exit 1 where build, suite, collector or control page fails.
+  ## Build page, run its suite and its guard, collect it and control page of `koch drive`, and
+  ##   write `written.json`. Exit 1 where build, suite, guard, collector or control page fails.
 
   # Build page, then each script that drive adds, at once.
   if writePage() != 0: return 1
