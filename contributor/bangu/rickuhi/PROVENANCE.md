@@ -59,6 +59,11 @@ Each walk imports the parser without `rule`, so one that reads it directly does 
 - Verified by `suites/test_laws.nim`. It writes each rule of the grammar in turn into the marks of
   20 random texts, and no answer changes. Without the test for a mark in `isRule`, it fails.
 - Cost: a walk that needs the place where the grammar stopped has to read `stop`. None does today.
+- `isRule` compares the numbers that the parser gives its rules. A constant takes each number from
+  the parser by the name of the rule, so a wrong name does not build. With names, the probe
+  `findPronouns` of `tests/probes.nim` runs 1.51 M instructions, and 1.24 M with numbers. Both
+  counts are of 2026-12-31, by `koch count-costs`.
+- Cost: a walk that compares `number` of a node by hand still builds. The law then has to find it.
 
 ## What a ri counts
 
