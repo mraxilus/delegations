@@ -304,7 +304,8 @@ proc drawText(id, text: string, problems: seq[Problem]) =
   list.replaceChildren()
   for problem in problems:
     list.add make("li", "", $shown(problemShown(problem.line, problem.words)))
-  byId(cstring(id & "-state")).textContent = shown(linesCounted(problems.len))
+  byId(cstring(id & "-state")).textContent = shown(
+    linesCounted(problems.mapIt(it.line).deduplicate.len))
 
 
 proc drawKeys() =
@@ -362,6 +363,7 @@ proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
   for told in readActions[Setting](text, ROOT).actions:
     if told.action in CATALOGUE.listed: continue
     FILE_PROBLEMS.add Problem(line: told.line, words: ($told.action).settingHidden)
+  FILE_PROBLEMS = FILE_PROBLEMS.inOrder
   read.settings
 
 

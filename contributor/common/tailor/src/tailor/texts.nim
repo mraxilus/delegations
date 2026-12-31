@@ -11,7 +11,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 
 import ./words
 
@@ -36,6 +36,7 @@ type  #  Define nodes of text, and what goes wrong with them.
 
 const  #  Name first line of file, and bytes that literal escapes.
   VERSION* = "(.nif27)"  ## Hold first line of each NIF file.
+  MARK_ORDER = "\xEF\xBB\xBF"  ## Hold mark of byte order in UTF-8, which means nothing here.
   ESCAPED = {'\0'..'\31', '(', ')', '[', ']', '{', '}', '~', '\'', '"', '\\', '@'}
     ## List bytes that literal writes as two digits.
 
@@ -82,6 +83,24 @@ func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_cl
       count -= ord(text[result.stop] == ')')
 
 
+func isHiding(text: string, first, stop: int): bool =
+  ## Tell whether comment holds line past its first one that opens with list, as setting does.
+  ##   Bracket inside prose of comment hides nothing.
+  var at = text.find('\n', first, stop)
+  while at >= 0:
+    while at < stop and text[at] in Whitespace: inc at
+    if text[at] == '(': return true
+    at = text.find('\n', at, stop)
+
+
+func inOrder*(problems: sink seq[Problem]): seq[Problem] =
+  ## Give problems in order of their lines, as person goes through text.
+  ##   Most lists stand so already, and one walk tells it.
+  result = problems
+  for i in 1..result.high:
+    if result[i].line < result[i-1].line: return result.sortedByIt(it.line)
+
+
 func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   ## Read each node with its place; node past broken byte still counts.
   ##   Its lines are counted on from node to node, so broken file costs one walk as whole one does.
@@ -102,7 +121,8 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
     result.add span
     if waiting.len > 0: result[waiting[^1]].children.add result.high
 
-  # Read node after node.
+  # Read node after node, past mark of byte order that some editors of Windows write first.
+  if text.startsWith(MARK_ORDER): at = MARK_ORDER.len
   while at < text.len:
     count()
     case text[at]
@@ -113,8 +133,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
         report(line, Message.CommentOpen)
         break
       # Person who writes comments as shell does ends one by mark of next, and hides nodes between.
-      let next = text.find('\n', at, stop)
-      if next >= 0 and text.find('(', next, stop) >= 0: report(line, Message.CommentLong)
+      if text.isHiding(at, stop): report(line, Message.CommentLong)
       at = stop + 1
     of '(':
       add Span(first: at, stop: at + 1, line: line, is_list: true)
