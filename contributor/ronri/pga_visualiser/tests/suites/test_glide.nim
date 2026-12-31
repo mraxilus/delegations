@@ -169,6 +169,34 @@ when not defined(js):
       check count_held > COUNT_GLIDES * 9 div 10
 
 
+    test "the same goal again changes nothing, as each notch asks at the end of a part":
+      var (glide, other) = (Glide(), Glide())
+      for one in [addr glide, addr other]: one[].ask(120.0, Mover.Wheel)
+      for _ in 1..20:
+        glide.ask(120.0, Mover.Wheel)
+        check glide.step(SECONDS_FRAME) == other.step(SECONDS_FRAME)
+      check not other.isGliding
+
+
+    test "a fast glide that is nearly there takes two and a half times its way at its speed":
+      # Leave short way at high speed, so bound of time rules and not pixels of way.
+      const (seconds_short, seconds_set) = (1e-5, 0.06)
+      var glide = Glide()
+      glide.ask(480.0, Mover.Wheel)
+      discard glide.step(0.0)
+      let
+        first = glide.step(seconds_set)
+        second = glide.step(seconds_short)
+        speed = (second - first) / seconds_short
+        way = 40.0
+      glide.ask(second + way, Mover.Wheel)
+      discard glide.step(0.0)
+      let whole = 2.5 * way / speed
+      check whole < 0.05  # Far under time that way of 40 pixels takes from rest.
+      check glide.step(0.99 * whole) != second + way
+      check glide.step(0.02 * whole) == second + way
+
+
     test "a glide that is shifted keeps its speed, and lands as far on":
       var (glide, other) = (Glide(), Glide())
       for one in [addr glide, addr other]: one[].ask(240.0, Mover.Wheel)

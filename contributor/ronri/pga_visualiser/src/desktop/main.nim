@@ -247,6 +247,9 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   PIXELS_TURN_DRIVEN = when defined(windows): 100.0 else: 120.0
     ## Expect one notch of wheel to count so many pixels, as browser of same system gives page.
     ##   Windows scrolls three lines for it where person set no other count, and so does Wine.
+  CRUMBS_GLIDE_DRIVEN = 24  ## Send this many small parts of notch, one in each frame.
+  TURN_CRUMB_DRIVEN = 0.003
+    ## Turn wheel this far for each: less than half pixel, as slow touchpad does.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
@@ -655,13 +658,18 @@ type  #  Define options of command line, and state of each scripted drive.
     milliseconds: array[Act, Option[float]]  ## Keep what row of each act read, once each had run.
     milliseconds_shut: array[Act, Option[float]]  ## Keep what each read once section was shut.
 
-  AskGlide {.pure.} = enum  ## Define what `--drive-glide` scrolls drawer by, in order.
-    Notch, Part, Tab, Arrow,
+  AskGlide {.pure.} = enum  ## Define what `--drive-glide` does to drawer, in order.
+    Notch, Part, Crumbs, Tab, Arrow,  # Ways that it moves.
+    Foot, Lens, Up, Back, Again, Rest, Rested,  # Field that comes under pointer.
 
   GlideDrive = object  ## Define what `--drive-glide` reads, for its verdict.
     top: float  ## Hold where heading of drawer stood before drawer moved.
     moves: array[AskGlide, array[FRAMES_GLIDE_DRIVEN, float]]
       ## Measure how far drawer has moved, by frames drawn since it was asked.
+    box_lens: array[4, cfloat]  ## Hold where field of lens stood as click opened it.
+    is_lens_back: bool  ## Tell whether it stood there again, under pointer.
+    degrees: array[3, float]
+      ## Read lens as field opened, after wheel ran on over it, and after wheel had rested.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -3830,16 +3838,21 @@ proc driveActs(
   else: discard
 
 
-proc driveGlide(drive: var GlideDrive; window: Window; panel: Panel; count_drawn: int) =
+proc driveGlide(
+  drive: var GlideDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+) =
   ## Scroll drawer by notch of wheel, by part of one and by arrow, for `--drive-glide`.
-  ##   Three sections stand open, so drawer has way to go.
+  ##   Every section stands open, so drawer has way to go.
   ##   Click on heading leaves pointer over drawer, and Tab after it brings keyboard into drawer.
+  ##   Field of lens then opens at foot, leaves pointer as drawer goes up, and comes back under it.
+  ##     Same run of wheel turns on there, and one more turn comes once that run has ended.
   const
     frame_brand = 3  # Past startup, so first frame's layout has settled.
     frame_heading = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
-    frame_first = frame_heading + 2 * FRAMES_SLIDE_DRAWER
+    sections = [Section.View, Section.Diagnostics, Section.Apply]  # Lowest first, all in view.
+    frame_first = frame_heading + len(sections) * FRAMES_SLIDE_DRAWER
   window.clickIn(panel.box_brand, count_drawn - frame_brand)
-  for index, section in [Section.Diagnostics, Section.Apply]:
+  for index, section in sections:
     window.clickIn(
       panel.boxes_heading[section], count_drawn - frame_heading - index * FRAMES_SLIDE_DRAWER
     )
@@ -3857,10 +3870,33 @@ proc driveGlide(drive: var GlideDrive; window: Window; panel: Panel; count_drawn
     if phase == 0: window.pushWheel(-1.0)
   of AskGlide.Part:
     if phase == 0: window.pushWheel(-0.5)
+  of AskGlide.Crumbs:
+    if phase < CRUMBS_GLIDE_DRIVEN: window.pushWheel(-TURN_CRUMB_DRIVEN)
   of AskGlide.Tab:
     if phase in 0..1: window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
   of AskGlide.Arrow:
     if phase in 0..1: window.pushKey(Scancode.Down, 1073741905'u32, 0, is_down = phase == 0)
+  of AskGlide.Foot:
+    if phase == 0: window.pushWheel(-100.0)
+  of AskGlide.Lens:
+    window.clickIn(panel.box_lens, phase)
+    if phase < FRAMES_GLIDE_DRIVEN - 1: return
+    (drive.box_lens, drive.degrees[0]) = (panel.box_lens, camera.degrees_field_of_view)
+  of AskGlide.Up:
+    if phase == 0: window.pointAt(drive.box_lens, at_x = -0.05)  # Beside field, still over drawer.
+    elif phase == 1: window.pushWheel(1.0)
+  of AskGlide.Back:
+    if phase == 0: window.pointAt(drive.box_lens)
+    elif phase == 1: window.pushWheel(-1.0)
+  of AskGlide.Again:
+    if phase == 0:
+      drive.is_lens_back = panel.box_lens == drive.box_lens
+      window.pushWheel(-1.0)
+    drive.degrees[1] = camera.degrees_field_of_view
+  of AskGlide.Rest: discard
+  of AskGlide.Rested:
+    if phase == 1: window.pushWheel(-1.0)
+    drive.degrees[2] = camera.degrees_field_of_view
 
 
 func quoted(node, key: string): string =
@@ -5573,6 +5609,8 @@ proc verdictDriven(
       notch = [1, 13, 25].mapIt(moves[AskGlide.Notch][it])
       part = [1, 25].mapIt(moves[AskGlide.Part][it])
       arrow = [2, 11, 20].mapIt(moves[AskGlide.Arrow][it])
+      crumbs = moves[AskGlide.Crumbs][^1]
+      way_crumbs = float(CRUMBS_GLIDE_DRIVEN) * TURN_CRUMB_DRIVEN * PIXELS_TURN_DRIVEN
     func isNear(moved, pixels: float): bool = abs(moved - pixels) <= 1.0
       ## Allow pixel, since drawer stands at whole ones.
     report(
@@ -5587,9 +5625,20 @@ proc verdictDriven(
       &"{part} px in the first frame and at the end",
     )
     report(
+      "and parts that are each less than a pixel move it by their sum",
+      crumbs.isNear(way_crumbs),
+      &"{crumbs} px of {way_crumbs:.2f}",
+    )
+    report(
       "an arrow glides it over 150 ms",
       arrow[0] == 0.0 and arrow[1].isNear(20.0) and arrow[2].isNear(40.0),
       &"{arrow} px in the first frame, half way and at the end",
+    )
+    let degrees = glide_drive.degrees
+    report(
+      "a number that comes under a wheel that turns on stays, and a later turn steps it",
+      glide_drive.is_lens_back and degrees[1] == degrees[0] and degrees[2] == degrees[0] - 1.0,
+      &"field back under the pointer {glide_drive.is_lens_back}, lens {degrees}",
     )
   if options.is_picks_driven:
     report(
@@ -5866,7 +5915,7 @@ proc runInteractive(
       drivePicks(picks_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_acts_driven:
       driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
-    if options.is_glide_driven: driveGlide(glide_drive, window, panel, count_drawn)
+    if options.is_glide_driven: driveGlide(glide_drive, window, panel, camera, count_drawn)
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under

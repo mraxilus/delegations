@@ -444,6 +444,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     That is only way headless run can say menu came up with its groups in it.
     curve*: CurveShown  ## Hold what curve of frame times draws, and slowest frame.
     box_log*: array[4, cfloat]  ## Locate switch of its scale, last frame, for scripted run.
+    box_lens*: array[4, cfloat]  ## Locate field of lens in `view`, likewise.
     folds*: array[Stage, Slide]  ## Tell which stages show rows under them, and how far they turned.
     fold_sides*: Slide  ## Tell whether rows of both sides show.
     boxes_name*: array[Stage, array[4, cfloat]]  ## Locate name of each in its row, last frame.
@@ -1572,6 +1573,7 @@ proc layoutView(
       edited = Control.Field.editNumber(
         "##lens", x_right, y, width, degrees, STEP_LENS, words(NameViewLens), words(TipViewLens)
       )
+    panel.box_lens = toBox(x_right, y, width, LUT_LOOK_BY_CONTROL[Control.Field].heightBox)
     if edited.is_dragged or edited.is_settled: commitFieldOfView(camera, degrees)
   top_fields + height_name +
     (if panel.selection.len > 0: height_field else: max(height_field, height_reading))

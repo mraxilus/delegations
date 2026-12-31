@@ -136,7 +136,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load", "picks",
-    "acts", "glide", "turn", "speech",
+    "acts", "turn", "speech",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
@@ -1205,6 +1205,8 @@ proc driveAll(host: Host) =
   for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
   add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  # Drawer takes twelve asks, and has to come to rest after each.
+  add("--drive-glide", ["--drive-glide", "--frames:620"])
   for tab in tabsHelp(host): add("--drive-help:" & tab, ["--drive-help:" & tab])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
