@@ -158,6 +158,20 @@ suite "Internal: Builds":
       check "(\"" & package & "\", \"" & reason & "\")" in driver
 
 
+  test "each program that a step runs comes with a package":
+    # Commands stand on one side, since package of each one has name of its own.
+    for (host, package) in {
+      Host.Linux: "cmake", Host.Linux: "coreutils", Host.Linux: "curl", Host.Linux: "gcc",
+      Host.Linux: "libc6-dev", Host.Linux: "make", Host.Linux: "xvfb",
+      Host.Windows: "g++-mingw-w64-x86-64-posix", Host.Windows: "wine",
+    }:
+      var is_found = false
+      for (name, _) in PACKAGES[host]:
+        if name == package: is_found = true
+      checkpoint package
+      check is_found
+
+
   test "the driver of glazier spells its verbs as koch reads them":
     # Koch reads this one line, and passes any other form by in silence, so no runner would drive.
     const driver = staticRead("../../tools/build.nim").splitLines
