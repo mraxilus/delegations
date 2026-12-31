@@ -276,7 +276,9 @@ proc checkSignals() =
   write("(teacher 1 (key \"F2\" (next)) (key \"F3\" (take)) (key \"F4\" (leave)))")
   expectThat problems().len == 0, "page takes keys of signals; got `" & $problems() & "`"
   for at, shown in ["work-Julia", "turn 0.005", "Play", "log true", "census true", "language-jbo"]:
+    discard WINDOW.scrollTo(0, 1_000_000)  # From end of page, person sees no answer yet.
     for _ in 0..at: discard press("F2")
+    expectThat all(".line [role=status]")[0].standsInWindow, "person sees where walk stands"
     expectThat shown notin state(), "walk over names changes nothing; got `" & state() & "`"
     discard press("F3")
     discard press("F2")

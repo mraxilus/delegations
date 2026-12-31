@@ -121,10 +121,6 @@ proc textLeaves(element: JsObject): bool {.importjs:
 proc scrollToMiddle(element: JsObject) {.importjs: "#.scrollIntoView({block: 'center'})".}
   ## Scroll page until element stands in middle of window.
 
-proc standsInWindow(element: JsObject): bool {.importjs:
-    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
-  ## Tell whether window shows whole height of element, where page stands now.
-
 proc isUnder(element, other: JsObject): bool {.importjs:
     "((e, o) => { const [a, b] = [e.getBoundingClientRect(), o.getBoundingClientRect()]; " &
         "return a.top < b.bottom - 1 && a.bottom > b.top + 1 && a.left < b.right && " &
