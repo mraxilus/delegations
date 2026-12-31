@@ -4515,6 +4515,18 @@ ni'o **lo nu cipra cu sisti ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro pru
       `Directory not empty` Verified by `suites/test_drive.nim`.
   .i le cipra cu fliba va'o lo nu le cikre cu na zvati
 
+ni'o **`runPage` cu tcidu ro se ciska be `Chromium` gi'e vimcu ri** to `drain` toi
+    Verified by `suites/test_drive.nim`.
+  .i pa tubnu pe `Linux` cu vasru li 65536
+  .i `Chromium` cu ciska pa notci be ro nu lo papri cu merli lo se vasru be pa pagbu poi surla
+  .i pa tubnu poi mulno cu fanta lo nu `Chromium` cu cpedu pa cnino papri
+  .i se ki'u bo lo papri poi benji lo cnino papri cu denpa le rairtei va'o lo nu no da tcidu le
+      tubnu
+
+ni'o **le nu cipra cu sisti `Chromium` gi'e vimcu le vreji ca ji'a lo nu `runPage` cu renro lo
+    srera** Verified by `suites/test_drive.nim`.
+  .i `poll` cu renro ro srera poi pa nu spuda cu renro ke'a mu'u lo nu pa datnyvei na ka'e se tcidu
+
 ni'o le samtci pe `Nim` kurji ro pruce poi selkra le samtci ta'i `subreaper` to `prctl(2)` toi
   .i se ki'u bo ro pruce pe `Chromium` ge'u zi'e poi lo rirni be ke'a cu morsi cu klama le samtci
   .i se ki'u bo ro nu denpa cu denpa pa nu morsi
@@ -5313,14 +5325,17 @@ ni'o **`suites/test_driver.nim` tcidu le jitro samtci ta'i `koch`**
 
 ni'o **`suites/test_drive.nim` cipra lo du'u le samtci pe `Nim` sisti ro pruce poi `Chromium` rinka
     lo nu ke'a cfari**
-  .i le cipra cu pilno pa fukpi be `Chromium` be'o noi selci'a fi `shell`
-  .i le fukpi cu zbasu pa pruce poi ciska fi le vreji ca ro lo nu ke'a zasti ku'o .e pa pruce poi lo
-      rirni be lo rirni be ke'a cu du le fukpi gi'e no roi sisti
+  .i le cipra cu pilno ci fukpi be `Chromium` be'o noi selci'a fi `shell`
+  .i le pamoi fukpi cu zbasu pa pruce poi ciska fi le vreji ca ro lo nu ke'a zasti ku'o .e pa pruce
+      poi lo rirni be lo rirni be ke'a cu du le fukpi
+  .i ro pruce pe ro fukpi cu sisti ba `60 s` va'o lo nu no da cu sisti ri
+  .i se ki'u bo no srera be `runPage` cu rinka lo nu le cipra cu ze'e denpa
   .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
 
 ni'o le cipra cu cipra lo du'u no pruce pe le fukpi cu jmive ba lo nu `runPage` xruti kei kei .e lo
     du'u le vreji na zasti
-  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `sleep` gi'e nitcu no tcidu be lo papri
+  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `head` .e `sleep` .e `timeout` gi'e nitcu no
+      tcidu be lo papri
 
 ## ni'o ni'o ni'o lo prosa pe la lojban.
 
@@ -5666,7 +5681,8 @@ ni'o lo minde po'u `lists` .e `head` ge'u .e lo cipra pe lo datselci'a cu nitcu
   .i `koch fetch-assets` cu cpacu `Chromium` pe lo sorcu gi'e nitcu `curl` .e `sha256sum`
   .i `system` cusku ro le ci samtci
 
-ni'o `suites/test_drive.nim` nitcu `curl` .e `sleep` vu'o noi `system` cusku ji'a ke'a
+ni'o `suites/test_drive.nim` nitcu `curl` .e `head` .e `sleep` .e `timeout` vu'o noi `system` cusku
+    ji'a ke'a
   .i pa bakfu pe le skami cu ponse no stodi
   .i se ki'u bo lo favna'u pe le bakfu cu du lo favna'u poi le skami cu ralte ke'a
 
