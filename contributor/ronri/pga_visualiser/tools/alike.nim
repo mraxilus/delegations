@@ -995,6 +995,18 @@ press | left
 lift | left
 type | 1234.56
 key | Enter
+wheel | 1
+rest | 30
+state | cell-turned
+key | Shift+Home
+type | 1e18
+key | Enter
+wheel | 1
+rest | 30
+state | cell-still
+key | Shift+Home
+type | 1234.56
+key | Enter
 key | Escape
 click | PGA Visualiser | 0
 rest | 60
@@ -1100,6 +1112,12 @@ press | left
 lift | left
 rest | 60
 state | tip-field-hushed
+wheel | 2
+rest | 60
+state | field-turned
+wheel | -3
+rest | 60
+state | field-turned-back
 key | Escape
 rest | 60
 state | tip-field-escaped
