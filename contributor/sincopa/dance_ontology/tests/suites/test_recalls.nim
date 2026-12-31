@@ -71,7 +71,7 @@ suite "Internal: Recalls":
         check heard.tally.lost == 0
         check heard.count >= 120_000 div MS_PACKET - 2
         check loss > 0 or heard.asks == 0
-        check heard.copies <= 8 * breaks.len + int(heard.count.float * loss)
+        check heard.copies <= 8 * breaks.len + int(float(heard.count) * loss)
 
 
   test "packets that band forgot are asked few times, and later gaps are still closed":
