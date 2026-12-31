@@ -41,6 +41,13 @@ suite "Folder for a Person":
       check words in readFile(getAppDir() / "licences" / part & ".txt")
 
 
+  test "the program names no folder of the machine that built it":
+    # `check` names each file of suite whole, so file of compiler speaks for others.
+    #   Its path is joined here, since program would else hold it as text of this test.
+    let is_named = ["/lib/system", "orc.nim"].join("/") in readFile(getAppFilename())
+    check not is_named
+
+
   test "Windows reads the font face that was unpacked for a window, and not one that is cut":
     let
       path = getAppDir() / "fonts" / "commit-mono-latin-400-normal.otf"
