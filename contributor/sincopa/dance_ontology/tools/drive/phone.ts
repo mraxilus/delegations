@@ -20,6 +20,8 @@ type Night = {
   lose: (share: number) => void;
   trouble: (notice: string, detail: string) => void;
   radio: (isOn: boolean) => void;
+  mute: (isOn: boolean) => void;
+  unplace: () => void;
   sizes: () => string[];
 };
 
@@ -167,13 +169,29 @@ export async function holdPhone(browser: Browser, _hosted: string): Promise<void
   { part: onCard(2, '.limb'), first }, { timeout: PATIENCE });
   check(await limb(1) === second, 'card shows limb that person chose', await limb(1));
 
-  // Record, and draw strip for new packets alone.
+  // Ask about place before first night, and show what person answers phone.
+  check(await book.isVisible('#place') && await book.isChecked('#place'),
+    'page says before first night that it keeps place', 'nothing');
+  await page.evaluate(() => { window.night.unplace(); });
+  await book.waitForFunction(() => !(document.querySelector('#place') as HTMLInputElement).checked,
+    undefined, { timeout: PATIENCE });
+
+  // Think better of recording that phone never let begin, then record.
+  await book.click('#go');
+  await stands(book, 'Starting');
+  await book.click('#go');
+  await stands(book, 'Idle');
+  await run(page, 1);
+  await stands(book, 'Idle');
   await book.click('#go');
   await stands(book, 'Starting');
   await run(page, 12);
   await stands(book, 'Recording');
   await says(book, '#elapsed', /^0:00:1[12]$/);
   await says(book, '#stand', /^Sound −\d+ dB, battery 80%, \d+ MB$/);
+  check(await book.isHidden('#muted'), 'page tells of no muted sound where none is', 'shown');
+
+  // Draw strip for new packets alone.
   await asked(book, 2);
   await book.evaluate(() => { window.fills = 0; });
   await asked(book, 2);
@@ -202,6 +220,12 @@ export async function holdPhone(browser: Browser, _hosted: string): Promise<void
   await run(page, 1);
   await says(book, '#film', /^End the film$/);
 
+  // Tell how long phone muted its microphone.
+  await page.evaluate(() => { window.night.mute(true); });
+  await run(page, 3);
+  await page.evaluate(() => { window.night.mute(false); });
+  await says(book, '#muted', /^The phone muted the microphone for [23] seconds\.$/);
+
   // Stop, wait for band that is away, and save once it told what it held.
   await book.click('#go');
   await stands(book, 'Waiting');
@@ -214,7 +238,7 @@ export async function holdPhone(browser: Browser, _hosted: string): Promise<void
   await stands(book, 'Idle');
   const kept = await book.innerText('#kept-line');
   const sizes = await page.evaluate(() => window.night.sizes());
-  check(/^Saved in Downloads, folder Dance: .*, 0:00:1\d, \d+ MB\.$/.test(kept),
+  check(/^Saved in Downloads, folder Dance: .*, 0:00:[12]\d, \d+ MB\.$/.test(kept),
     'page says what it saved', kept);
   check(await book.locator('#kept-bands li').count() === 4, 'page counts each band', 'fewer');
   check(sizes.length === 2 && sizes.every((size) => Number(size.split(' ').at(-1)) > 1000),

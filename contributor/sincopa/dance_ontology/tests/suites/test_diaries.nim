@@ -17,6 +17,17 @@ suite "Internal: Log of the app":
       check diary.text == expected & "band is here\n" and diary.fresh == diary.text
 
 
+  test "log that starts anew takes earlier lines from disk too, and none from its night":
+    var diary = Diary()
+    diary.add "line of day before\n"
+    diary.note 0, "band is here"
+    diary.forget
+    check diary.text == "" and diary.fresh == "" and diary.is_anew
+    diary.note 0, "band is gone"
+    check diary.text.count('\n') == 1 and diary.fresh == diary.text
+    check diary.night.count('\n') == 2 and "day before" notin diary.night
+
+
   test "text that grows long loses oldest lines alone, and whole ones":
     var diary = Diary()
     diary.add "line of day before\n"

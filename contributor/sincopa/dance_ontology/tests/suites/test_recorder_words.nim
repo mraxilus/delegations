@@ -35,6 +35,8 @@ suite "Internal: Words of the recorder":
     check language.filmShown(1, 0) == "film 1, 0 pictures"
     check language.filmShown(1, 1) == "film 1, 1 picture"
     check language.filmShown(2, 2) == "film 2, 2 pictures"
+    check language.mutedShown(1) == "The phone muted the microphone for 1 second."
+    check language.mutedShown(2) == "The phone muted the microphone for 2 seconds."
     check language.othersShown(0) == "0 other devices heard"
     check language.othersShown(1) == "1 other device heard"
     check language.othersShown(2) == "2 other devices heard"

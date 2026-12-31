@@ -59,6 +59,7 @@ type
     cuts*: int  ## Count links, from next one on, over which each packet comes cut.
     loss*: float  ## Hold which share of packets radio loses.
     ms_answer*: int  ## Answer after so long.
+    loud*: int  ## Hold how strongly phone hears band, in decibels to milliwatt.
     asked*: seq[Errand]  ## Hold each thing that phone was asked.
     clashes*: int  ## Count questions that came while other was open.
     next*: uint32  ## Hold number of next packet.
@@ -78,7 +79,7 @@ proc initWorld*(seed: int): World =
   ## Lay band beside phone, with nothing said yet.
   World(
     rng: initRand(seed), program: 6, offers: OFFERS_ALL, is_near: true, ms_answer: 40,
-    micros_first: 1_000_000)
+    loud: -60, micros_first: 1_000_000)
 
 
 proc wake*(world: var World, ms: int): Told =
@@ -139,7 +140,7 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
     var bytes: seq[byte]
     for thing in world.offers: bytes.add byte(ord(thing))
     result.add Told(event: Event.Found, bytes: bytes)
-  of Order.Weigh: result.add Told(event: Event.Weighed, number: -60)
+  of Order.Weigh: result.add Told(event: Event.Weighed, number: world.loud)
   of Order.Listen:
     world.store.rewind REWIND
     world.is_listened = true
@@ -209,6 +210,10 @@ proc take*(world: var World; ms: int; errand: Errand): seq[Told] =
     world.waits.add (ms + world.ms_answer, errand)
 
 
+proc drop*(world: var World) = world.waits.setLen 0
+  ## Forget what phone was asked, and say nothing, as Android does as its Bluetooth goes off.
+
+
 proc count*(world: World; order: Order; thing = Thing.None): int =
   ## Count how often phone was asked this.
   for errand in world.asked:
@@ -231,7 +236,9 @@ func constructSound(): seq[int16] {.compileTime.} =
   ## Build tenth of second of quiet hum, which microphone of stand-in hears all night.
   for i in 0 ..< RATE_SOUND div 10: result.add int16((i mod 100 - 50) * 20)
 
-const SOUND = constructSound()
+const
+  SOUND = constructSound()
+  SILENCE = newSeq[int16](RATE_SOUND div 10)
 
 
 type House* = object  #  Define phone with its app, its disk, and bands round it.
@@ -242,6 +249,8 @@ type House* = object  #  Define phone with its app, its disk, and bands round it
   disk*: Table[string, seq[byte]]
   is_serving*: bool  ## Say that phone runs recording on.
   is_full*: bool  ## Let disk refuse all but few bytes at time.
+  is_apart*: bool  ## Leave what waits for disk to suite, which has real one.
+  is_muted*: bool  ## Let microphone give nought alone, as Android does while other app has it.
   is_camera: bool
 
 
@@ -290,7 +299,7 @@ proc serve(house: var House, duty: Duty) =
 
 
 proc store(house: var House) =
-  ## Let disk take what waits for it, and say once it has all, as `bridge` does.
+  ## Let disk take what waits for it, and say once it has all, as `disks` does.
   if house.core.night.isNone: return
   var is_whole = true
   for i in 0..house.core.night.get.files.high:
@@ -320,7 +329,7 @@ proc run*(house: var House, seconds: float) =
       for told in house.worlds[i].step(house.ms):
         house.core.tell house.at, told.event, ADDRESSES[i], told.thing, told.number, told.bytes
     if house.is_serving and house.core.phase == Phase.Recording and house.ms mod 100 < STRIDE:
-      house.core.night.get.hear SOUND
+      house.core.night.get.hear(if house.is_muted: SILENCE else: SOUND)
     while true:
       let bytes = house.core.next(house.at)
       if bytes.len == 0: break
@@ -333,7 +342,7 @@ proc run*(house: var House, seconds: float) =
         i = ADDRESSES.find(address)
       for told in house.worlds[i].take(house.ms, errand):
         house.core.tell house.at, told.event, address, told.thing, told.number, told.bytes
-    if house.ms mod 1000 < STRIDE: house.store
+    if house.ms mod 1000 < STRIDE and not house.is_apart: house.store
 
 
 
@@ -348,13 +357,13 @@ when defined(js):
   proc expose(
     ask: proc(line: cstring): cstring; run: proc(seconds: float);
     near: proc(band: int; is_near: bool); press: proc(band: int); lose: proc(share: float);
-    trouble: proc(notice, detail: cstring); radio: proc(is_on: bool);
+    trouble: proc(notice, detail: cstring); radio, mute: proc(is_on: bool); unplace: proc();
     sizes: proc(): seq[cstring]
   ) {.importjs: """
-((ask, run, near, press, lose, trouble, radio, sizes) => {
+((ask, run, near, press, lose, trouble, radio, mute, unplace, sizes) => {
   window.phone = { ask };
-  window.night = { run, near, press, lose, trouble, radio, sizes };
-})(#, #, #, #, #, #, #, #)""".}
+  window.night = { run, near, press, lose, trouble, radio, mute, unplace, sizes };
+})(#, #, #, #, #, #, #, #, #, #)""".}
     ## Put stand-in where page looks for phone, and give test its handles.
 
 
@@ -375,6 +384,8 @@ when defined(js):
       proc(notice, detail: cstring) =
         HOUSE_PAGE.tell(Event.Trouble, ord(parseEnum[Notice]($notice)), $detail),
       proc(is_on: bool) = HOUSE_PAGE.tell(Event.Radio, ord(is_on)),
+      proc(is_on: bool) = HOUSE_PAGE.is_muted = is_on,
+      proc() = HOUSE_PAGE.tell(Event.Unplaced),
       proc(): seq[cstring] =
         for name, bytes in HOUSE_PAGE.disk: result.add(cstring(name & " " & $bytes.len)))
 

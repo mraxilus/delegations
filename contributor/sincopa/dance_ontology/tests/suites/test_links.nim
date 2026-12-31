@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[random, unittest]
+import std/[random, sequtils, unittest]
 
 import ../../capture/[bands, packets, pieces, tallies]
 import ../../phone/[cores, stand_ins]
@@ -144,6 +144,41 @@ suite "Internal: Links":
     world.is_near = true
     world.drive link, 3_600_005..3_640_000
     check link.isLinked and link.isCaughtUp(3_640_000)
+
+
+  test "try that Android dropped with its Bluetooth is made anew once Bluetooth is on again":
+    var
+      world = initWorld(SEED)
+      link = initLink(0)
+    world.drive link, 0..10_000
+    world.is_near = false
+    world.drive link, 10_005..120_000
+    check link.step == Step.Opening and world.count(Order.Await) == 1
+    world.drop
+    world.drive link, 120_005..130_000, wish = Wish()
+    check link.step == Step.Resting and world.count(Order.Close) == 1
+    world.is_near = true
+    world.drive link, 130_005..145_000
+    check link.isLinked and link.isCaughtUp(145_000) and world.clashes == 0
+
+
+  test "band hears its limb and its hours again where phone was busy, or where band took neither":
+    for is_busy in [true, false]:
+      var
+        world = initWorld(SEED)
+        link = initLink(0)
+        asked: seq[Thing]
+      for ms in countup(0, 30_000, STRIDE):
+        for told in world.step(ms): link.tell ms, told
+        let errand = link.next(WISH_USUAL, [], float(ms))
+        if errand.thing in {Thing.Limb, Thing.Rest} and asked.count(errand.thing) < 2:
+          asked.add errand.thing
+          if is_busy: link.refused float(ms)
+          else: link.answered errand.thing, false, [], float(ms)
+          continue
+        for told in world.take(ms, errand): link.tell ms, told
+      check asked.len == 4 and link.isLinked and link.breaks == 0
+      check world.limb == WISH_USUAL.limb and world.minutes == WISH_USUAL.minutes
 
 
   test "thing that is no band is given up, and phone with no Bluetooth is asked for nothing":

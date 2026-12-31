@@ -23,15 +23,20 @@ func between(text, opening, closing: string): string =
   text[start ..< text.find(closing, start)]
 
 
+func plain(name: string): string = name.replace("_", "").toLowerAscii
+  ## Write name as both languages do, whose cases differ (`isNew`, `is_new`).
+
+
 func readKotlin(text: string): Table[string, seq[string]] =
-  ## Get types of arguments of each routine that Kotlin names, and last what it returns.
+  ## Get each argument of each routine that Kotlin names, with its type, and last what it returns.
   for part in text.split("external fun ")[1..^1]:
     let
       name = part[0..<part.find('(')]
       after = part[part.find(')') + 1 .. ^1].splitLines[0].strip
     for argument in part.between("(", ")").split(','):
-      if ':' in argument:
-        result.mgetOrPut(name, @[]).add LUT_NIM_BY_KOTLIN[argument.split(':')[1].strip]
+      if ':' notin argument: continue
+      let (named, kind) = (argument.split(':')[0].strip, argument.split(':')[1].strip)
+      result.mgetOrPut(name, @[]).add named.plain & ": " & LUT_NIM_BY_KOTLIN[kind]
     let kind = if after.startsWith(":"): LUT_NIM_BY_KOTLIN[after[1..^1].strip] else: ""
     result.mgetOrPut(name, @[]).add kind
 
@@ -45,9 +50,9 @@ func readNim(text: string): Table[string, seq[string]] =
     var arguments: seq[string]
     for group in part.between("(", ")").split(';'):
       let kind = group.split(':')[1].strip
-      for _ in group.split(':')[0].split(','): arguments.add kind
+      for named in group.split(':')[0].split(','): arguments.add named.strip.plain & ": " & kind
     let after = part[part.find(')') + 1 ..< part.find("{.")].strip(chars = {':', ' ', '\n'})
-    doAssert arguments[0..1] == ["Env", "Handle"]
+    doAssert arguments[0..1] == ["env: Env", "class: Handle"]
     result[name] = arguments[2..^1] & after
 
 

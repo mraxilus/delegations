@@ -35,6 +35,8 @@ suite "Internal: Cores":
     for world in house.worlds.mitems: world.loss = 0.05
     house.run 5
     house.want Want.Start
+    house.run float(STRIDE) / 1000.0  # Phone lets it begin.
+    let oldest = house.worlds.mapIt(it.next)  # Packet that fills now is first one to come.
     house.run 10
     check house.want(Want.Look).phase == Phase.Recording and house.is_serving
     var longest: array[4, float]
@@ -70,12 +72,11 @@ suite "Internal: Cores":
       var came: HashSet[uint32]
       for arrival in recording.arrivals:
         if arrival.band == i: came.incl arrival.packet.unpack.get.sequence
-      let start = came.toSeq.min
       # Packets after stop come too, while other band is waited for, and may lack some.
-      for number in start..<newest[place]:
+      for number in oldest[place]..<newest[place]:
         checkpoint band.name & ", packet " & $number & " of " & $newest[place]
         check number in came
-      check newest[place] - start > 200
+      check newest[place] - oldest[place] > 200
     check recording.facts[^1].name == "log" and "recording starts" in recording.facts[^1].value
     check recording.tracks.len == 1 and house.disk[NAME_NIGHT & " sound 01.flac"].len > 1000
 
@@ -153,14 +154,92 @@ suite "Internal: Cores":
       check house.disk[NAME_NIGHT & ".bands"].readRecording.fault == Fault.None
 
 
-  test "leave that person refuses is told, and nothing is recorded":
+  test "leave that person refuses is told: nothing is recorded, or recording goes on without it":
     var house = initHouse(1)
     house.want Want.Start
     house.tell Event.Denied, text = "RECORD_AUDIO"
     house.run 0
-    let sight = house.want(Want.Look)
+    var sight = house.want(Want.Look)
     check sight.phase == Phase.Idle and sight.notice == Notice.Refused
     check sight.detail == "RECORD_AUDIO" and house.core.night.isNone
+
+    # Refuse camera, and place, while recording runs.
+    house = initHouse(1)
+    house.join
+    house.want Want.Start
+    house.run 3
+    check house.want(Want.Film, number = 1).is_placed
+    house.tell Event.Denied, text = "CAMERA"
+    house.tell Event.Unplaced
+    house.run 3
+    sight = house.want(Want.Look)
+    check sight.phase == Phase.Recording and sight.seconds == 5 and house.is_serving
+    check sight.notice == Notice.Refused and sight.detail == "CAMERA"
+    check not sight.is_placed
+    house = initHouse(1, house.core.settings.toForm.toThing(Settings).get)
+    check not house.want(Want.Look).is_placed
+
+
+  test "recording that phone never let begin can be stopped, and begins no more":
+    var house = initHouse(1)
+    house.join
+    check house.want(Want.Start).phase == Phase.Starting
+    check house.want(Want.Stop).phase == Phase.Idle
+    house.run 3  # Phone lets it begin now, though nobody wants it any more.
+    check house.want(Want.Look).phase == Phase.Idle and house.core.night.isNone
+    check not house.is_serving and house.disk.len == 0
+    house.want Want.Start
+    house.run 3
+    check house.want(Want.Look).phase == Phase.Recording and house.is_serving
+
+
+  test "page is shown whatever number phone gives":
+    var house = initHouse(1)
+    house.join
+    for number in [int(int32.low), -1, 0, 1, 20, 127, int(int32.high)]:
+      house.tell Event.Battery, number
+      house.worlds[0].loud = number
+      house.run 6  # App asks for it each five seconds.
+      house.core.tell house.at, Event.Seen, "D0:00:00:00:00:09", Thing.Packets, number, []
+      let sight = house.want(Want.Look)
+      checkpoint $number
+      check sight.toForm.toThing(Sight) == some(sight)
+
+
+  test "sound that broke is told until microphone is open again, and so is time it was muted":
+    var house = initHouse(1)
+    house.join
+    house.want Want.Start
+    house.run 3
+    house.core.night.get.hush
+    house.tell Event.Trouble, ord(Notice.SoundBroke), "microphone gave -6"
+    house.run 1
+    check house.want(Want.Look).notice == Notice.SoundBroke
+    house.core.listen
+    house.is_muted = true
+    house.run 3
+    house.is_muted = false
+    house.run 2
+    let sight = house.want(Want.Look)
+    check sight.notice == Notice.None and sight.muted in 2..3
+    house.want Want.Stop
+    house.run 5
+    check house.want(Want.Look).muted == sight.muted
+
+
+  test "recording holds log of its own night alone, also where person starts log anew":
+    var house = initHouse(1)
+    house.join
+    house.core.diary.note house.at, "line of night before"
+    house.want Want.Start
+    house.run 3
+    house.core.diary.note house.at, "line of this night"
+    house.want Want.Forget
+    check house.core.diary.text == "" and house.core.diary.is_anew
+    house.want Want.Stop
+    house.run 5
+    let log = house.disk[NAME_NIGHT & ".bands"].readRecording.recording.facts[^1].value
+    check "line of this night" in log and "line of night before" notin log
 
 
   test "page sees each packet once, and what app and page say comes back whole":
