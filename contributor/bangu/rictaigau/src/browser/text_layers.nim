@@ -51,6 +51,13 @@ func toScript[I: Category | Group](names: array[I, string]): array[I, cstring] =
   for i, name in names: result[i] = cstring(name)
 
 
+func constructHeights(): array[Category, float] {.compileTime.} =
+  ## zbasu le ni clani be pa linji ta'i le klesi be ri to `px` toi
+  ##   .i `.cell i` pe `ricysoho/style` cu jdice ri ta'i le klesi pe `CLASS_MARK`
+  for category, mark in style.CLASS_MARK:
+    result[category] = if mark in ["thin", "dot"]: 2.0 else: 3.0
+
+
 const  # lo stodi pe le papri
   NAME_WORKER = "rictaigau layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
@@ -78,12 +85,7 @@ const  # lo stodi pe le papri
   ROW = 7.0
     ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
     ##   .i ri vasru pa linji poi clani `3 px` ku'o .e pa kunti be li 2 bei le gapru .e le dizlo
-  HEIGHT_CATEGORY: array[Category, float] = [
-    Category.Bridi: 2.0, Category.Tail: 2.0, Category.Sumti: 3.0, Category.Selbri: 3.0,
-    Category.Tanru: 3.0, Category.Unit: 3.0, Category.Clause: 3.0, Category.Abstraction: 3.0,
-    Category.Linked: 3.0, Category.Tagged: 3.0, Category.Tag: 3.0, Category.Number: 3.0,
-    Category.Free: 3.0]
-    ## le ni clani be pa linji ta'i le klesi be ri to `px` .e `.cell i` pe `ricysoho/style` toi
+  HEIGHT_CATEGORY = constructHeights()  ## le ni clani be pa linji ta'i le klesi be ri to `px` toi
   ROW_OPEN = 14.0
     ## lo ni gapru be pa pagbu be lo linji ca lo nu pa cmene cu zvati ke'a
     ##   .i ri zmadu le ni clani be le linji be pa cmene be'o po'u `13 px`
