@@ -1,5 +1,5 @@
-## Build tag page and drive it: `nim r tools/page.nim <page|translations|drive|recount>`, from
-##     project directory.
+## Build tag page and drive it: `nim r tools/page.nim <page|translations|drive|recount|shot>`,
+##     from project directory.
 ##
 ##   |--------------|-------------------------------------------------------------------------|
 ##   | Command      | Effect                                                                  |
@@ -16,6 +16,8 @@
 ##   |              | on control page of `koch drive` in Chromium, and write                  |
 ##   |              | `build/font-faces/written.json` for `koch drive`                        |
 ##   | recount      | build page, and write what its acts cost to `tests/costs_page.nim`      |
+##   | shot         | build page, bring it to state of `tools/drive/shot.nim`, and write its  |
+##   |              | screenshot to `build/page/shot.png`, for card of page of domain         |
 ##   |--------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
@@ -73,13 +75,15 @@ type  #  Define what build compiles, and what it puts in menu.
     path*: string  ## Hold path over its name as HTML, with link to page above it.
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|translations|drive|recount>\n"
+  USAGE = "Usage: nim r tools/page.nim <page|translations|drive|recount|shot>\n"
     ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "tagger.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
+  PATH_ACTS_SHOT = "tools" / "drive" / "shot.nim"
+    ## Hold source of what person did before screenshot was taken.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
   PATH_GUARD = "tests" / "browser" / "guard_page.nim"  ## Hold suite that holds costs of page.
   PATH_PROBES = "tests" / "probes_page.nim"  ## Hold program that works page, act by act.
@@ -111,6 +115,11 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold page whose acts guard counts, as host wraps it.
   PLACE_COUNTED = Place(title: "rictadni", path: "<nav>rictadni</nav>")
     ## Hold place of that page, which stays where koch names other.
+  PATH_SHOT = DIRECTORY_PAGE / "shot.png"
+    ## Hold screenshot, which stands beside published page and never in repository.
+  SIZE_SHOT = "1280,800"  ## Hold width and height of screenshot, as `GUIDE.md` gives them.
+  MS_SHOT = 5_000
+    ## Hold time that Chromium lets page have by its own clock, which runs as fast as it can.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
@@ -490,6 +499,34 @@ proc recount(): int =
   writeFile(PATH_COSTS, readFile(PATH_COSTS).replace(flag, "\" &\n    \"" & flag))
 
 
+proc takeShot(): int =
+  ## Build page, and write screenshot of it once person tagged thing there; exit code.
+  if writePage() != 0: return 1
+  let acts = DIRECTORY_DRIVE / "shot.js"
+  if not compileJs([Job(source: PATH_ACTS_SHOT, output: acts)]): return 1
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+
+  # Add acts in function of their own, as suite of page is added, since both declare same names.
+  let
+    path = (DIRECTORY_DRIVE / "page_shot.html").absolutePath
+    profile = (DIRECTORY_DRIVE / "profile_shot").absolutePath
+  writeFile(path, SKELETON_HOSTED[0] & readFile(PATH_PAGE) & "<script>(function () {\n" &
+      readFile(acts) & "\n})();</script>" & SKELETON_HOSTED[1])
+  removeFile(PATH_SHOT)
+  let (output, code) = execCmdEx((@[chromium.absolutePath] & @FLAGS_CHROMIUM & @[
+    "--user-data-dir=" & profile, "--window-size=" & SIZE_SHOT, "--hide-scrollbars",
+    "--virtual-time-budget=" & $MS_SHOT, "--screenshot=" & PATH_SHOT.absolutePath,
+    "file://" & path,
+  ]).quoteShellCommand)
+  removeDir(profile)
+  if code != 0 or not PATH_SHOT.fileExists:
+    stderr.writeLine "Chromium should write screenshot; got exit `" & $code & "` and `" &
+        output.strip & "`."
+    return 1
+  echo PATH_SHOT
+
+
 proc runDrive(): int =
   ## Build page, run its suite and its guard, collect it and control page of `koch drive`, and
   ##   write `written.json`. Exit 1 where build, suite, guard, collector or control page fails.
@@ -554,6 +591,7 @@ proc main(): int =
   of "translations": fetchWorks()
   of "drive": runDrive()
   of "recount": recount()
+  of "shot": takeShot()
   else:
     stderr.write USAGE
     2

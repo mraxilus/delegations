@@ -19,6 +19,8 @@
 ##   |              | `build/font-faces/written.json`, which `koch drive` judges              |
 ##   | recount      | build tag page, and write what its acts cost to `tests/costs_page.nim`, |
 ##   |              | which `drive` holds page to                                             |
+##   | shot         | build tag page, and write screenshot of it at work to                   |
+##   |              | `build/page/shot.png`, for card of page of domain                       |
 ##   | system       | print packages subcommands, `suggester` and suites need, one per line:  |
 ##   |              | `openssl` and `protoc` commands among them, which `test_exchanges` runs |
 ##   |--------------|-------------------------------------------------------------------------|
@@ -36,8 +38,8 @@
 ##   List changes seldom, so committed copy serves every build and `head` watches upstream.
 ##   `head` holds no check of language model service.
 ##   CI gives project jobs no secret, and live call would cost money every day.
-##   `lists`, `head`, `examples`, `page`, `drive` and `recount` run as own programs, so build script
-##       imports no package:
+##   `lists`, `head`, `examples`, `page`, `drive`, `recount` and `shot` run as own programs, so
+##       build script imports no package:
 ##     `koch list-packages` compiles and runs build script before Atlas restores any.
 ##     CI installs what `system` prints (`suites/test_build.nim`).
 ##   Cost: build script runs from project directory, since every path here is relative to it.
@@ -52,7 +54,7 @@ import std/[os, osproc]
 
 const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|" &
-      "translations|drive|recount|system>\n"
+      "translations|drive|recount|shot|system>\n"
     ## Hold text printed on usage error.
   PATH_TAGGER = "binaries" / "tagger"
     ## Hold binary `tagger` compiles to; root `.gitignore` covers it.
@@ -108,6 +110,7 @@ proc main(): int =
   of "translations": execCmd("nim r --hints:off tools/page.nim translations")
   of "drive": execCmd("nim r --hints:off tools/page.nim drive")
   of "recount": execCmd("nim r --hints:off tools/page.nim recount")
+  of "shot": execCmd("nim r --hints:off tools/page.nim shot")
   of "system":
     for (name, _) in SYSTEM: echo name
     0

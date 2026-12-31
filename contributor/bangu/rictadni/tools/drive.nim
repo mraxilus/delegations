@@ -47,7 +47,7 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
   BYTES_BODY_MAX = 1 shl 26
     ## Bound size of body page may post, i.e. 64 MiB.
     ##   Collector posts largest, about 58 kB on 2026-12-28, so bound stops only post with no end.
-  FLAGS_CHROMIUM = [
+  FLAGS_CHROMIUM* = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
     "--font-render-hinting=none",
