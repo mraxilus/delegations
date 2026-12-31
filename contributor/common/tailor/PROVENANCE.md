@@ -162,15 +162,15 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   the file is whole.
 - **A key stands in the file as a node that holds an action**, as `(key "Alt+T" (theme flip))`. So a
   person binds any action of a program there, and no program lists its keys in code.
-- **A key can hold a command too**, as `(key "F2" (next))`. A command asks something of the dialogue
-  itself: `undo`, `redo`, `take`, `next`, `previous`, `finish` or `leave`. So a person binds the
-  ones that they need to keys that they reach. Asked by `curator/teacher`.
+- **A key can hold a signal too**, as `(key "F2" (next))`. These are the signals of the dialogue
+  that take nothing: `undo`, `redo`, `take`, `next`, `previous`, `finish` and `leave`. So a person
+  binds the ones that they need to keys that they reach. Asked by `curator/teacher`.
   - The same form works as a line, so a page says the line of a key and needs no second way.
-  - Cost: an action of a program hides the command of the same name.
-  - Limit: on the page of the editor, `next` steps the setting that is open, and walks no outline.
-    So these commands alone do not reach each setting there.
-  - Verified by `test_lines.nim` and `test_settings.nim`, over each command, and by the drive for
-    undo and the next step.
+  - A key knows its line in the file, so a page can say which key can never act.
+  - Cost: an action of a program hides the signal of the same name. "Finish" is a word of its own
+    now, so a note that holds this one word needs `write finish`.
+  - Verified by `test_lines.nim` and `test_settings.nim`, over each signal, and by the drive for
+    undo, the next step, take and leave.
 - **An action that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
 - **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
@@ -206,7 +206,7 @@ lamp.
   - "Down by minus 5" is one step down, and "up by minus 5" is refused.
   - A place takes no sign. So "write set fridge at minus 18" keeps each word of the note.
   - A word that names a setting leads no number, so "point 12" gives 12 to a setting called point.
-  - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and an order
+  - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and a signal
     in English.
   - Verified by `test_lines.nim`, with a line for each form above.
 - **A value can name its action**, as `glass` names the shade. It wins over a named action that
@@ -224,8 +224,8 @@ lamp.
   known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
   microphone mishears.
 - **A program can say that it heard a line with doubt**, as `contributor/bangu/tsicrepu` asked. The
-  action then waits for a yes, as after a near miss. An order in doubt, as "undo", runs nothing, and
-  the person says it again. Rejected: an order that waits for a yes too. It costs the person one
+  action then waits for a yes, as after a near miss. A signal in doubt, as "undo", runs nothing, and
+  the person says it again. Rejected: a signal that waits for a yes too. It costs the person one
   word as well, and the dialogue would hold a second thing that waits. Verified by `test_lines.nim`,
   over each parameter of each action on the desk.
 - **Trap: a local that takes the name of a routine of the program crashes Nim 2.4.4** as it
@@ -271,14 +271,18 @@ table, with one setting of each kind. `faults` checks a table as the program com
     to note each such pick itself.
   - Cost: an undo of the first choice writes the value that stood before, so the file holds that
     value from then on.
-- **A row with no value is a button**, as "clear each fault". Its name alone runs it by each
-  modality, and one undo takes it back. The program gives `pressed`, which says what the button does
-  to the settings, and `withFirst` gives several of them their first value. The file holds no
-  button, only the values that it changed. Asked by `curator/teacher`.
+- **A row with no value is a button**, as "clear each fault". Its name alone runs it, and one undo
+  takes it back. The program gives `pressed`, which says what the button does to the settings, and
+  `withFirst` gives several of them their first value. The file holds no button, only the values
+  that it changed. Asked by `curator/teacher`.
+  - The build fails where a table holds a button and no program answers it.
   - Rejected: a kind of parameter that means nothing. Each routine that reads a parameter would then
     have to refuse it.
-  - Cost: a program that forgets `pressed` compiles, and fails as somebody presses the button.
-  - Verified by `test_settings.nim`, with five modalities.
+  - Trap: `begin` runs a button at once, since its name is the whole action. A page that only points
+    passes `is_activating = false`, as that of the editor does.
+  - Limit: no page here draws a button yet, and the build of the editor refuses one.
+  - Verified by `test_settings.nim`, by touch, keys, text, voice, one button and eyes that activate.
+    Nobody tried swipes.
 - **One table serves a page and a terminal**, also where one of them lacks some settings. Both read
   one file by `readSettings`, and the terminal leaves out what it cannot show. Tried by
   `curator/teacher` with 23 settings, on 2026-12-31.
@@ -495,7 +499,13 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **One button also walks to undo, and to yes and no while the page asks.** Where another modality
   changes what it walks over, its frame starts anew.
 - **A key of the file works in each view**, and a change of the file binds it anew at once. A
-  command waits outside a field of words, since a browser gives that field an undo of its own.
+  signal waits outside a field of words, since a browser gives that field an undo of its own. A key
+  that stays down goes on for a step and an undo, and takes once.
+- **A key goes by its letter, and by its place where it has none.** Y and Z change places on a
+  German keyboard, and A and Q on a French one. Cost: Alt on a Mac writes a sign in place of a
+  letter, so the place stands in for it there. Verified by the drive, with a German Z.
+- **Limit: the page does not show which name `take` and `next` stand on**, so a person cannot see
+  that walk. The one button shows its own.
 - **The text of the person is written after each signal**, one value for each setting that changed.
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
