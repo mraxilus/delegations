@@ -55,12 +55,15 @@ func isWidthExempt(path: string): bool =
 func checkForm*(path, source: string; rule: RuleKind): seq[Finding] =
   ## Report form violations of source under kind rule.
   ##   Knoller's form of text comes first, width aside on path exempt from it.
-  ##   Banners of Nim syntax follow, exactly, then tables of its comments, off fenced lines.
+  ##   Banners of Nim syntax follow, exactly, then tables of its comments, both off fenced lines.
   let is_width_exempt = path.isWidthExempt
   result = checkForm(path, source).filterIt(
     not (is_width_exempt and it.rule == Rule.LineWidth),
   ).toFindings
-  if rule.syntax == Syntax.Nim:
-    result.add checkBanners(path, source).toFindings
-    if checkAlignment(path, source).len > 0:  # Fence reads tokens, so file with no finding skips.
-      result.add checkAlignment(path, source.masked(source.fence)).toFindings
+  if rule.syntax != Syntax.Nim: return
+
+  # Read banners and tables off fenced lines, as command line of knoller does.
+  #   Fence reads tokens, so file whose source gives no finding skips it.
+  for check in [checkBanners, checkAlignment]:
+    if check(path, source).len == 0: continue
+    result.add check(path, source.masked(source.fence)).toFindings
