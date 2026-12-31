@@ -1089,20 +1089,21 @@ Suite `Internal: Driver` of `test_rga4d.nim` holds the imports of the dispatcher
 also holds each verb that the dispatcher hands on to one that `tools/verbs.nim` answers.
 
 **A file that somebody keeps is whole, or its write raises.** `writeKept` in `files.nim` writes each
-file that git holds, and each page that goes up. It calls `fclose` of C and reads the answer, which
-`writeFile` drops (`STYLE.md` §7). A full disk could otherwise cut up to 4,095 bytes from the end of
-a file, and no error said so.
+file that a verb records in git, and each page of `build/hosted/`, which goes up. It calls `fclose`
+of C and reads the answer, which `writeFile` drops (`STYLE.md` §7). A full disk could otherwise cut
+up to 4,095 bytes from the end of a file, and no error said so.
 
 - Rejected: `flushFile` under `-d:nimPreviewCheckedFlush`. In `nim.cfg`, that flag renames symbols
   in the script of the Progress page, so the page goes up again for nothing. Elsewhere, each program
   that calls the routine needs a file of flags of its own.
 - Rejected: the saves of `glazier`, which also keep the old file where a write fails. Git holds that
   file here, and `drive` builds each page again. So a dependency buys nothing more.
-- A file that the next step of a verb reads takes plain `writeFile`. A cut document then fails to
-  parse there.
+- `inspect` writes its two documents of each algebra so too, since `baseline` copies them into git
+  and parses neither. Each other file of `build/` takes plain `writeFile`.
 
-Verified by suite `Internal: Driver`: `/dev/full` takes no byte, and `writeKept` raises there for
-texts of 1 byte to 100,000. On a system without that device, the suite skips that half.
+Verified by `test_rga4d.nim`, suite `Internal: Driver`. `/dev/full` takes no byte, and `writeKept`
+raises there for texts of 1 byte to 100,000, and leaves no file open. On a system without that
+device, the suite skips that half. The suite also names each plain write that the driver may hold.
 
 **Each suite runs in a proc of its own.** The template `suite` of `std/unittest` writes each test
 into the function that runs the module. Template `suiteInProc` in `tests/suites.nim` puts each
