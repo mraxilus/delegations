@@ -31,6 +31,7 @@ const
 var
   CARDS: OrderedTable[string, Card]  ## Hold cards by address of their band.
   HEARD: seq[Heard]  ## Hold bands that list shows now, so finger finds it still.
+  ENDED: seq[Ended]  ## Hold how bands did in recording that page tells of now.
   PHASE_NOW = Phase.Idle
   TIMER: TimeOut
 
@@ -92,17 +93,23 @@ proc makeCard(address: string): Card =
   limbs.setAttribute("aria-label", cstring(Message.WornOn.say))
   limbs.addEventListener("change", proc(event: Event) =
     want(Want.Wear, address, parseInt($event.target.value)))
-  row.add("span", "name")
-  card.add("canvas", "strip").setAttribute("role", "img")
-  card.add("span", "sound").show(false)
-  card.add("p", "state")
-  let
-    acts = card.add("div", "row")
-    renew = acts.add("button", "renew")
-  renew.addEventListener("click", proc(event: Event) = want(Want.Renew, address))
-  let remove = acts.add("button", "remove")
+  let remove = row.add("button", "remove")
   remove.textContent = cstring(Message.Remove.say)
   remove.addEventListener("click", proc(event: Event) = want(Want.Remove, address))
+  card.add("canvas", "strip").setAttribute("role", "img")
+  card.add("span", "sound").show(false)
+
+  # Write line of how band stands, and one that offers it newer program.
+  let line = card.add("div", "ends")
+  line.add("span", "state")
+  line.add("span", "name")
+  let
+    older = card.add("div", "ends older")
+    renew = older.add("span", "hint")
+    act = older.add("button", "renew")
+  renew.textContent = cstring(Message.OlderProgram.say)
+  act.textContent = cstring(Message.UpdateBand.say)
+  act.addEventListener("click", proc(event: Event) = want(Want.Renew, address))
 
 
 proc part(card: Card, class: string): Element = card.element.querySelector(cstring("." & class))
@@ -117,17 +124,12 @@ func standShown(worn: Worn): string =
   of Renewing.Whole: return Message.PutInPlace.say
   of Renewing.Failed: return Message.UpdateFailed.say
   of Renewing.None, Renewing.Older: discard
-  let behind =
-    if worn.is_live: Message.UpToDate.say
-    elif worn.behind > MS_IDLE div 2: LANGUAGE_PAGE.behindShown(float(worn.behind) / 1000.0)
-    else: Message.CatchingUp.say
-  result = case worn.standing
-    of Standing.None, Standing.Joining: Message.Joining.say
-    of Standing.Broken: Message.BrokenNight.say
-    of Standing.Linked:
-      if worn.came == 0: Message.WaitsForPackets.say
-      else: LANGUAGE_PAGE.lostShown(worn.lost) & ", " & behind
-  if worn.renewing == Renewing.Older: result = Message.OlderProgram.say & " " & result
+  case worn.standing
+  of Standing.None, Standing.Joining: Message.Joining.say
+  of Standing.Broken: Message.BrokenNight.say
+  of Standing.Linked:
+    if worn.came == 0: Message.WaitsForPackets.say
+    else: LANGUAGE_PAGE.linkShown(worn.lost, float(worn.behind) / 1000.0, worn.is_live)
 
 
 proc writeCard(card: var Card, worn: Worn) =
@@ -138,9 +140,8 @@ proc writeCard(card: var Card, worn: Worn) =
   if not limb.isHeld: limb.value = cstring($ord(worn.limb))
   card.part("name").write worn.name
   card.part("state").write worn.standShown
-  let renew = card.part("renew")
-  renew.write Message.UpdateBand.say
-  renew.show(worn.renewing in {Renewing.Older, Renewing.Failed} and PHASE_NOW == Phase.Idle)
+  card.part("older").show(
+    worn.renewing in {Renewing.Older, Renewing.Failed} and PHASE_NOW == Phase.Idle)
   card.part("remove").show(PHASE_NOW == Phase.Idle)
   let strip = card.part("strip")
   strip.setAttribute(
@@ -154,25 +155,29 @@ proc writeCard(card: var Card, worn: Worn) =
   strip.draw(card.part("sound"), card.strip)
 
 
+proc writeRow(list: Element, heard: Heard) =
+  ## Write line of band that search hears, with button that adds it.
+  ##   Routine of its own gives each button its own address: in loop, all would share last one.
+  let
+    row = list.add("div", "ends")
+    line = row.add("span", "")
+    add = row.add("button", "")
+  var words = heard.name
+  if heard.is_near: words.add ", " & Message.VeryNear.say
+  if heard.limb != Limb.None:
+    words.add ", " & LANGUAGE_PAGE.lastShown(LUT_MESSAGE_BY_LIMB[heard.limb].say)
+  line.textContent = cstring(words)
+  add.textContent = cstring(Message.Add.say)
+  add.addEventListener("click", proc(event: Event) = want(Want.Join, heard.address))
+
+
 proc writeHeard(sight: Sight) =
   ## List bands that search hears and nobody chose, which stand still while list is same.
   if sight.heard == HEARD: return
   HEARD = sight.heard
   let list = element("heard")
   list.textContent = ""
-  for heard in sight.heard:
-    let
-      row = list.add("div", "heard")
-      line = row.add("span", "")
-      add = row.add("button", "")
-      address = heard.address
-    var words = heard.name
-    if heard.is_near: words.add ", " & Message.VeryNear.say
-    if heard.limb != Limb.None:
-      words.add ", " & LANGUAGE_PAGE.lastShown(LUT_MESSAGE_BY_LIMB[heard.limb].say)
-    line.textContent = cstring(words)
-    add.textContent = cstring(Message.Add.say)
-    add.addEventListener("click", proc(event: Event) = want(Want.Join, address))
+  for heard in sight.heard: list.writeRow heard
 
 
 
@@ -187,8 +192,11 @@ func noticeShown(sight: Sight): string =
   of Notice.Refused: LANGUAGE_PAGE.refusedShown(sight.detail)
   of Notice.Full: Message.PhoneFull.say
   of Notice.NoCamera: Message.NoCamera.say
-  of Notice.Broke, Notice.FilmBroke, Notice.SoundBroke, Notice.FileBroke:
-    LANGUAGE_PAGE.brokeShown($sight.notice, sight.detail)
+  of Notice.Broke: LANGUAGE_PAGE.brokeShown(Message.AppBroke.say, sight.detail)
+  of Notice.FilmBroke: LANGUAGE_PAGE.brokeShown(Message.FilmBroke.say, sight.detail)
+  of Notice.SoundBroke: LANGUAGE_PAGE.brokeShown(Message.SoundBroke.say, sight.detail)
+  of Notice.FileBroke: LANGUAGE_PAGE.brokeShown(Message.FileBroke.say, sight.detail)
+  of Notice.FileCut: LANGUAGE_PAGE.brokeShown(Message.FileCut.say, sight.detail)
 
 
 proc writeKept(sight: Sight) =
@@ -198,21 +206,25 @@ proc writeKept(sight: Sight) =
   if not is_kept: return
   element("kept-line").write(
     LANGUAGE_PAGE.keptShown(sight.name, sight.seconds, sight.megabytes))
+  if sight.ended == ENDED: return
+  ENDED = sight.ended
   let list = element("kept-bands")
-  if list.childNodes.len == sight.worn.len: return
   list.textContent = ""
-  for worn in sight.worn:
+  for ended in sight.ended:
     list.add("li", "").textContent = cstring(
-      LUT_MESSAGE_BY_LIMB[worn.limb].say & ": " &
-      LANGUAGE_PAGE.wornShown(worn.came, worn.breaks, worn.longest))
+      LUT_MESSAGE_BY_LIMB[ended.limb].say & ": " &
+      LANGUAGE_PAGE.wornShown(ended.came, ended.breaks, ended.longest))
 
 
 proc show(sight: Sight) =
   ## Write whole page as things stand.
   PHASE_NOW = sight.phase
   document.documentElement.setAttribute("data-phase", cstring($sight.phase))
+  document.documentElement.setAttribute("data-finds", cstring($(sight.heard.len > 0)))
   let is_idle = sight.phase == Phase.Idle
-  element("lede").show(is_idle and sight.worn.len == 0)
+  element("title").show(is_idle)  # Time stands in its place while recording runs.
+  # Sentence stays while list holds bands, so no button moves as first one joins.
+  element("lede").show(is_idle and (sight.worn.len == 0 or sight.heard.len > 0))
   let trouble = sight.noticeShown
   element("notice").write trouble
   element("notice").show(trouble.len > 0)
@@ -268,7 +280,7 @@ proc show(sight: Sight) =
 
 proc look(ask = Ask()) =
   if not TIMER.isNil: clearTimeout(TIMER)
-  let sight = ($cross(cstring(ask.toForm.toLine))).toBytes.toThing(Sight)
+  let sight = cross(ask.toForm.toLine).toBytes.toThing(Sight)
   if sight.isSome: show sight.get
   let is_busy = sight.isSome and (sight.get.worn.len > 0 or sight.get.phase != Phase.Idle)
   TIMER = setTimeout(proc() = look(), if is_busy: MS_BUSY else: MS_IDLE)

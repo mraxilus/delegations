@@ -5,7 +5,7 @@
 ##   |---------|---------------------------------------------------------------------|
 ##   | Ask     | what person wants, or that page only looks                          |
 ##   | Sight   | all that page shows, which answers each ask                         |
-##   | toLine  | bytes as text of letters under 256, which crosses as string         |
+##   | toLine  | bytes as letters, which cross from page to app as string            |
 ##   | toBytes | those bytes again                                                   |
 ##   |---------|---------------------------------------------------------------------|
 ##
@@ -46,7 +46,8 @@ type
     None, Older, Sending, Refused, Whole, Failed
 
   Notice* {.pure.} = enum  ## Define what app tells person of once.
-    None, NoRadio, NoAnswer, Refused, Full, Broke, NoCamera, FilmBroke, SoundBroke, FileBroke
+    None, NoRadio, NoAnswer, Refused, Full, Broke, NoCamera, FilmBroke, SoundBroke, FileBroke,
+    FileCut
 
   Sent* = object  ## Define packet that page has not seen, for its picture.
     packet*: seq[byte]
@@ -61,13 +62,17 @@ type
     loud*: int  ## Hold how strongly phone hears it, in decibels under milliwatt.
     renewing*: Renewing
     share*: int  ## Hold hundredths of program that band has.
-    came*, breaks*, longest*: int  ## Count packets and breaks, and hold longest silence, in ms.
+    came*: int  ## Count packets.
     sent*: seq[Sent]
 
   Heard* = object  ## Define band that answers search, and nobody chose yet.
     address*, name*: string
     limb*: Limb  ## Hold where it was worn last.
     is_near*: bool
+
+  Ended* = object  ## Define how band did in recording that ended last.
+    limb*: Limb
+    came*, breaks*, longest*: int  ## Count packets and breaks, and hold longest silence, in ms.
 
   Sight* = object  ## Define all that page shows.
     phase*: Phase
@@ -84,15 +89,24 @@ type
     name*: string  ## Hold name of recording that runs, or that ended last.
     notice*: Notice
     detail*: string  ## Hold what broke, as system words it.
+    ended*: seq[Ended]
     worn*: seq[Worn]
     heard*: seq[Heard]
 
 
-func toLine*(bytes: openArray[byte]): string =
-  ## Turn bytes into text whose letters are their values; caller hands it on letter by letter.
+func toText*(bytes: openArray[byte]): string =
+  ## Turn bytes into text of same bytes.
   for value in bytes: result.add char(value)
 
 
-func toBytes*(line: string): seq[byte] =
-  ## Turn that text into bytes again.
-  for letter in line: result.add byte(letter)
+when defined(js):
+  # Letter of value nought can end string on its way through browser, so letters start at 256.
+  func toLine*(bytes: seq[byte]): cstring {.
+    importjs: "Array.from(#, (value) => String.fromCharCode(256 + value)).join('')"
+  .}
+    ## Turn bytes into letters, one for each, as `Screen.kt` does.
+
+  func toBytes*(line: cstring): seq[byte] {.
+    importjs: "Array.from(#, (letter) => letter.charCodeAt(0) & 255)"
+  .}
+    ## Turn those letters into bytes again.

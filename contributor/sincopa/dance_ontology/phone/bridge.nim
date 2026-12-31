@@ -1,12 +1,12 @@
 ## Let app of Android reach its core: this library, and disk that it writes.
 ##
-##   |---------|----------------------------------------------------------------------|
-##   | Code    | Meaning                                                              |
-##   |---------|----------------------------------------------------------------------|
-##   | Env     | what Java gives each call, to reach its arrays                        |
-##   | guarded | body that holds core alone, and that no fault gets out of             |
-##   | store   | put on disk what waits for it                                        |
-##   |---------|----------------------------------------------------------------------|
+##   |---------|-----------------------------------------------------------|
+##   | Code    | Meaning                                                   |
+##   |---------|-----------------------------------------------------------|
+##   | Env     | what Java gives each call, to reach its arrays            |
+##   | guarded | body that holds core alone, and that no fault gets out of |
+##   | store   | put on disk what waits for it                             |
+##   |---------|-----------------------------------------------------------|
 ##
 ##   Kotlin calls each routine that is exported here, by name that Java builds (`Core.kt`).
 ##     Numbers and arrays of numbers cross, and texts cross as bytes, so nothing else is needed.
@@ -86,11 +86,6 @@ proc give(env: Env, bytes: openArray[byte]): ByteArray =
     env[].set_bytes(env, result, 0, cint(bytes.len), cast[ptr int8](unsafeAddr bytes[0]))
 
 
-func toText(bytes: openArray[byte]): string =
-  ## Read bytes as text.
-  for value in bytes: result.add char(value)
-
-
 template guarded(at: uint64; body: untyped) =
   ## Hold core alone while body runs, and keep each fault of it in log.
   {.cast(gcsafe).}:  # Lock guards what threads share.
@@ -125,7 +120,9 @@ proc open(
       kept = FOLDER / FILE_SETTINGS
       lines = FOLDER / FILE_DIARY
     if fileExists(kept):
-      let found = kept.readFile.toBytes.toThing(Settings)
+      let
+        text = kept.readFile
+        found = text.toOpenArrayByte(0, text.high).toThing(Settings)
       if found.isSome: settings = found.get
     CORE = initCore(env.read(program), uint32(number), settings)
     CORE.diary.origin = millis + offset - at div 1_000_000
@@ -302,27 +299,33 @@ proc opened(env: Env; class: Handle; name: ByteArray; handle: cint)
   stored: HANDLES.add (env.read(name).toText, handle)
 
 
-proc write(handle: cint, bytes: openArray[byte]): bool =
-  ## Write bytes to file whole, and say whether disk took them.
-  var at = 0
-  while at < bytes.len:
-    let count = posix.write(handle, unsafeAddr bytes[at], bytes.len - at)
+proc write(handle: cint, bytes: openArray[byte]): int =
+  ## Write bytes to file, and say how many of them disk took.
+  while result < bytes.len:
+    let count = posix.write(handle, unsafeAddr bytes[result], bytes.len - result)
     if count < 0 and errno == EINTR: continue
-    if count <= 0: return false
-    at += count
-  true
+    if count <= 0: return
+    result += count
 
 
 type Load = object  #  Define what goes to one file.
   handle: cint
   name: string
   bytes: seq[byte]
+  taken: int  ## Count bytes that disk took.
   is_closed: bool
 
+type Unloaded = object  #  Define all that waited for disk.
+  loads: seq[Load]
+  lines: string
+  settings: Option[seq[byte]]
+  is_refused: bool  ## Say that recording ends now, whatever disk still refuses.
 
-proc unload(at: uint64): tuple[loads: seq[Load], lines: string, settings: Option[seq[byte]]] =
+
+proc unload(at: uint64): Unloaded =
   ## Take from core what waits for disk.
   guarded(at):
+    result.is_refused = CORE.isRefused(at)
     if CORE.night.isSome:
       for file in CORE.night.get.files.mitems:
         for held in HANDLES:
@@ -337,17 +340,16 @@ proc unload(at: uint64): tuple[loads: seq[Load], lines: string, settings: Option
 proc settle(at: uint64; loads: openArray[Load]; trouble: string) =
   ## Tell core what disk took, and whether it has all of recording now.
   guarded(at):
-    for load in loads: CORE.count load.bytes.len
-    if trouble.len > 0:
-      CORE.tell(
-        at, Event.Trouble, "", Thing.None, ord(Notice.FileBroke),
-        trouble.toOpenArrayByte(0, trouble.high))
+    for load in loads:
+      CORE.count load.taken
+      if load.taken < load.bytes.len:
+        CORE.giveBack load.name, load.bytes.toOpenArray(load.taken, load.bytes.high)
+    var is_whole = CORE.night.isNone or HANDLES.len == CORE.night.get.files.len
+    CORE.stored at, trouble, is_whole
     if CORE.phase != Phase.Saving: return
-    for file in CORE.night.get.files:
-      if file.bytes.len > 0: return
-    for held in HANDLES:
-      if held.handle >= 0: return
-    if HANDLES.len < CORE.night.get.files.len: return
+    for file in CORE.night.get.files: is_whole = is_whole and file.bytes.len == 0
+    for held in HANDLES: is_whole = is_whole and held.handle < 0
+    if not is_whole and not CORE.isRefused(at): return
     CORE.saved at
     HANDLES.setLen 0
 
@@ -355,26 +357,30 @@ proc settle(at: uint64; loads: openArray[Load]; trouble: string) =
 proc store(at: uint64): string =
   ## Put on disk what waits for it, and name each file that is whole now, line by line.
   ##   Core is let go while disk works, so nothing waits for slow card.
+  ##   File stays open until disk has all of it, and what disk refused goes back to core.
   stored:
-    let (loads, lines, settings) = unload(at)
-    var trouble = ""
-    for load in loads:
-      if not load.handle.write(load.bytes): trouble = $strerror(errno)
-      if not load.is_closed: continue
+    var
+      waiting = unload(at)
+      trouble = ""
+    for load in waiting.loads.mitems:
+      load.taken = load.handle.write(load.bytes)
+      let is_whole = load.taken == load.bytes.len
+      if not is_whole: trouble = $strerror(errno)
+      if not load.is_closed or not (is_whole or waiting.is_refused): continue
       if load.handle.close != 0: trouble = $strerror(errno)
       result.add load.name & "\n"
       for held in HANDLES.mitems:
         if held.name == load.name: held.handle = -1  # Name stays, so nobody opens it again.
     try:
-      if lines.len > 0:
+      if waiting.lines.len > 0:
         let file = open(FOLDER / FILE_DIARY, fmAppend)
         defer: file.close
-        file.write lines
-      if settings.isSome:
-        writeFile(FOLDER / (FILE_SETTINGS & ".new"), settings.get)
+        file.write waiting.lines
+      if waiting.settings.isSome:
+        writeFile(FOLDER / (FILE_SETTINGS & ".new"), waiting.settings.get)
         moveFile(FOLDER / (FILE_SETTINGS & ".new"), FOLDER / FILE_SETTINGS)
     except OSError, IOError: trouble = getCurrentExceptionMsg()
-    settle at, loads, trouble
+    settle at, waiting.loads, trouble
 
 
 proc store(env: Env; class: Handle; at: int64): ByteArray

@@ -40,7 +40,8 @@ type  #  Define words of page by message and language.
     # What person sets, and log for whoever mends app.
     More, BandsSleep, KeepPlace, CopyLog, StartLogAnew,
     # What went wrong.
-    NoSearch, PhoneFull, NoCamera
+    NoSearch, PhoneFull, NoCamera, AppBroke, FilmBroke, SoundBroke, FileBroke,
+    FileCut
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
@@ -135,6 +136,13 @@ const
         "off and on, then look again."],
     Message.PhoneFull: [Language.English: "The recording stopped, since the phone is nearly full."],
     Message.NoCamera: [Language.English: "This phone has no back camera."],
+    Message.AppBroke: [Language.English: "Something went wrong, and the app goes on."],
+    Message.FilmBroke: [Language.English: "The film stopped. The rest goes on."],
+    Message.SoundBroke: [Language.English: "The sound stopped. The rest goes on."],
+    Message.FileBroke: [Language.English: "The phone did not write the recording. The app holds " &
+        "it, and tries again each second."],
+    Message.FileCut: [Language.English: "The end of the recording is lost, since the phone " &
+        "refused it for a minute."],
   ]
     ## List words of each message that holds no value.
   LUT_MESSAGE_BY_LIMB*: array[Limb.LeadWristLeft..Limb.FollowAnkleRight, Message] = [
@@ -216,7 +224,19 @@ func nightShown*(language: Language, seconds: int): string =
 func standShown*(language: Language; quiet, battery, megabytes: int): string =
   ## Say how loud sound is under its limit, how full battery is, and how large recording is.
   case language
-  of Language.English: &"sound −{quiet} dB, battery {battery}%, {megabytes} MB"
+  of Language.English: &"Sound −{quiet} dB, battery {battery}%, {megabytes} MB"
+
+
+func linkShown*(language: Language; lost: int; behind: float; is_live: bool): string =
+  ## Say how link of band does: what it lost, and how many seconds it is behind.
+  case language
+  of Language.English:
+    let
+      first =
+        if lost == 0: "Nothing lost" elif lost == 1: "1 packet lost" else: &"{lost} packets lost"
+      second =
+        if is_live: "up to date" elif behind > 0.5: &"{behind:.1f} s behind" else: "catching up"
+    &"{first}, {second}"
 
 
 func filmShown*(language: Language; number, pictures: int): string =
@@ -268,10 +288,10 @@ func refusedShown*(language: Language, leave: string): string =
     &"The phone refused {leave}. Allow it in Settings, Apps, Dance recorder, Permissions."
 
 
-func brokeShown*(language: Language; part, detail: string): string =
-  ## Say what broke, in words of system.
+func brokeShown*(language: Language; words, detail: string): string =
+  ## Say what broke, with words that system has for it.
   case language
-  of Language.English: &"{part}: {detail}. The rest goes on."
+  of Language.English: &"{words} The phone says: {detail}"
 
 
 func keptShown*(language: Language; name: string; seconds, megabytes: int): string =
@@ -285,5 +305,7 @@ func wornShown*(language: Language; packets, breaks, silence: int): string =
   ## Say how band did in night that ended: longest silence comes in milliseconds.
   case language
   of Language.English:
-    let times = if breaks == 1: "1 break" else: &"{breaks} breaks"
-    &"{packets} packets, {times}, longest silence {float(silence) / 1000.0:.1f} s"
+    let
+      came = if packets == 1: "1 packet" else: &"{packets} packets"
+      times = if breaks == 1: "1 break" else: &"{breaks} breaks"
+    &"{came}, {times}, longest silence {float(silence) / 1000.0:.1f} s"

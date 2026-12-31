@@ -68,12 +68,13 @@ class Screen : Activity() {
     })
   }
 
-  /** Pass what page asks to core, letter by letter; browser calls this on thread of its own. */
+  /** Pass what page asks to core, one letter for each byte, as `talks` lays it; browser calls this
+   *  on thread of its own. */
   class Phone {
     @JavascriptInterface fun ask(line: String): String {
-      val answer = Core.ask(House.now(), line.toByteArray(Charsets.ISO_8859_1))
+      val answer = Core.ask(House.now(), ByteArray(line.length) { line[it].code.toByte() })
       House.turn()
-      return String(answer, Charsets.ISO_8859_1)
+      return String(CharArray(answer.size) { (256 + (answer[it].toInt() and 255)).toChar() })
     }
   }
 

@@ -1,114 +1,17 @@
 ## Hold app to whole night with its bands: what is recorded, what person sees, and how it ends.
-##   Phone and bands are stand-ins of `worlds`, and disk takes each file as it comes.
+##   Phone and bands are stand-ins, and disk takes each file as it comes.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, strutils, tables, unittest]
+import std/[options, random, sequtils, sets, strutils, tables, unittest]
 
-import ../worlds
 import ../../capture/[bands, forms, packets, recordings, transcripts]
-import ../../phone/cores
+import ../../phone/[cores, stand_ins]
 
 
 const
   SEED = 2112
-  MILLIS = 1_798_754_400_000'u64  ## Start at so many milliseconds since 1970.
-  NAME = "dance 2026-12-31 22.00.00"
-  ADDRESSES = ["D0:00:00:00:00:01", "D0:00:00:00:00:02", "D0:00:00:00:00:03", "D0:00:00:00:00:04"]
   LIMBS = [Limb.LeadWristLeft, Limb.LeadWristRight, Limb.FollowWristLeft, Limb.FollowWristRight]
-
-
-type House = object  #  Define phone with its app, its disk, and bands round it.
-  core: Core
-  worlds: seq[World]
-  ms: int
-  duties: seq[Duty]  ## Hold each thing that app asked of phone itself.
-  disk: Table[string, seq[byte]]
-  is_serving: bool  ## Say that phone runs recording on.
-  is_camera: bool
-
-
-func at(house: House): uint64 = uint64(house.ms) * 1_000_000
-  ## Get moment of phone.
-
-
-proc initHouse(count: int; settings = Settings(); program: seq[byte] = @[]): House =
-  ## Lay so many bands beside phone, and start app.
-  result = House(core: initCore(program, 7, settings), ms: 1000)
-  for i in 0..<count: result.worlds.add initWorld(SEED + i)
-  result.core.tell result.at, Event.Radio, "", Thing.None, 1, []
-
-
-proc want(house: var House; want: Want; address = ""; number = 0): Sight {.discardable.} =
-  ## Ask something of app, as person does by page.
-  house.core.ask(house.at, Ask(want: want, address: address, number: number))
-
-
-proc tell(house: var House; event: Event; number = 0; text = "") =
-  ## Tell app what happened to phone itself.
-  house.core.tell house.at, event, "", Thing.None, number, text.toOpenArrayByte(0, text.high)
-
-
-proc serve(house: var House, duty: Duty) =
-  ## Do what app asks of phone itself, as Kotlin does.
-  house.duties.add duty
-  case duty
-  of Duty.Serve:
-    house.is_serving = true
-    house.core.begin house.at, MILLIS + uint64(house.ms), NAME
-  of Duty.Release: house.is_serving = false
-  of Duty.Film:
-    house.is_camera = true
-    house.tell Event.Filming, 1
-    discard house.core.night.get.film(is_new = true, turn = 90, held = 0)
-  of Duty.Cut, Duty.Hush:
-    if house.is_camera: house.tell Event.Filming, 0
-    house.is_camera = false
-  of Duty.Measure:
-    house.tell Event.Battery, 80
-    house.tell Event.Room, 20_000
-  of Duty.None, Duty.Widen, Duty.Narrow, Duty.Search, Duty.Cease, Duty.Copy: discard
-
-
-proc store(house: var House) =
-  ## Let disk take what waits for it, and say once it has all.
-  if house.core.night.isNone: return
-  var is_whole = true
-  for file in house.core.night.get.files.mitems:
-    house.disk.mgetOrPut(file.name, @[]).add file.bytes
-    house.core.count file.bytes.len
-    file.bytes.setLen 0
-    is_whole = is_whole and file.is_closed
-  if is_whole: house.core.saved house.at
-
-
-proc run(house: var House, seconds: float) =
-  ## Let so much time go by for bands and for phone.
-  for _ in 0 ..< int(seconds * 1000.0) div STRIDE:
-    house.ms += STRIDE
-    for i in 0..house.worlds.high:
-      # Band calls out while nobody is linked to it, and search hears that.
-      if house.ms mod 500 < STRIDE and house.worlds[i].is_near:
-        let name = "Dance band 000" & $i
-        house.core.tell house.at, Event.Seen, ADDRESSES[i], Thing.Packets, -60,
-          name.toOpenArrayByte(0, name.high)
-      for told in house.worlds[i].step(house.ms):
-        house.core.tell house.at, told.event, ADDRESSES[i], told.thing, told.number, told.bytes
-    if house.is_serving and house.core.phase == Phase.Recording and house.ms mod 100 < STRIDE:
-      house.core.night.get.hear newSeqWith(4800, 100'i16)
-    while true:
-      let bytes = house.core.next(house.at)
-      if bytes.len == 0: break
-      if bytes[0] == 1:
-        house.serve Duty(bytes[1])
-        continue
-      let
-        address = bytes[3..19].mapIt(char(it)).join
-        errand = Errand(order: Order(bytes[1]), thing: Thing(bytes[2]), bytes: bytes[20..^1])
-        i = ADDRESSES.find(address)
-      for told in house.worlds[i].take(house.ms, errand):
-        house.core.tell house.at, told.event, address, told.thing, told.number, told.bytes
-    if house.ms mod 1000 < STRIDE: house.store
 
 
 proc join(house: var House) =
@@ -134,15 +37,17 @@ suite "Internal: Cores":
     house.want Want.Start
     house.run 10
     check house.want(Want.Look).phase == Phase.Recording and house.is_serving
+    var longest: array[4, float]
     for _ in 0..<12:
-      let gone = rng.rand(3)
+      let (gone, seconds) = (rng.rand(3), rng.rand(1.0..25.0))
+      longest[gone] = max(longest[gone], seconds)
       house.worlds[gone].is_near = false
-      house.run rng.rand(1.0..25.0)
+      house.run seconds
       house.worlds[gone].is_near = true
       house.run rng.rand(15.0..30.0)
     house.worlds[2].is_near = false
     house.run 5
-    let first = house.worlds.mapIt(it.next)
+    let newest = house.worlds.mapIt(it.next)
     house.want Want.Stop
     house.run 5
     check house.want(Want.Look).phase == Phase.Waiting  # Band 2 still holds some seconds.
@@ -150,22 +55,29 @@ suite "Internal: Cores":
     house.run 20
     let sight = house.want(Want.Look)
     check sight.phase == Phase.Idle and not house.is_serving and sight.worn.len == 4
+    for i, ended in sight.ended:
+      check float(ended.longest) in 1000.0 * longest[i] - 200.0 .. 1000.0 * longest[i] + 3000.0
     check house.duties.count(Duty.Hush) == 1 and house.duties.count(Duty.Release) == 1
 
-    # Each packet that band read while recording ran is in file, and none twice in transcript.
+    # Each packet that band filled while recording ran is in file, and each band woke once.
     let
-      (recording, fault, refused) = house.disk[NAME & ".bands"].readRecording
+      (recording, fault, refused) = house.disk[NAME_NIGHT & ".bands"].readRecording
       wearings = recording.wearings
     check fault == Fault.None and refused == 0 and recording.bands.len == 4 and wearings.len == 4
-    for wearing in wearings:
-      check wearing.lost == 0
-      var newest = 0'u32
-      let band = parseInt($recording.bands[wearing.band].name[^1])  # Order is that of arrival.
+    for i, band in recording.bands:
+      let place = parseInt($band.name[^1])  # Order is that in which bands were first heard.
+      check band.limb == LIMBS[place] and wearings[i].band == i
+      var came: HashSet[uint32]
       for arrival in recording.arrivals:
-        if arrival.band == wearing.band: newest = max(newest, arrival.packet.unpack.get.sequence)
-      check newest >= first[band] - 1 and recording.bands[wearing.band].limb == LIMBS[band]
+        if arrival.band == i: came.incl arrival.packet.unpack.get.sequence
+      let start = came.toSeq.min
+      # Packets after stop come too, while other band is waited for, and may lack some.
+      for number in start..<newest[place]:
+        checkpoint band.name & ", packet " & $number & " of " & $newest[place]
+        check number in came
+      check newest[place] - start > 200
     check recording.facts[^1].name == "log" and "recording starts" in recording.facts[^1].value
-    check recording.tracks.len == 1 and house.disk[NAME & " sound 01.flac"].len > 1000
+    check recording.tracks.len == 1 and house.disk[NAME_NIGHT & " sound 01.flac"].len > 1000
 
 
   test "band that was worn before joins by itself on its limb, and one that was taken off does not":
@@ -197,7 +109,7 @@ suite "Internal: Cores":
     house.run 5
     house.want Want.Stop
     house.run 5
-    let recording = house.disk[NAME & ".bands"].readRecording.recording
+    let recording = house.disk[NAME_NIGHT & ".bands"].readRecording.recording
     for i in 0..1:
       let limbs = recording.bands.filterIt(it.name == "Dance band 000" & $i).mapIt(it.limb)
       check limbs == @[LIMBS[i], LIMBS[1-i]]
@@ -218,8 +130,8 @@ suite "Internal: Cores":
     let sight = house.want(Want.Look)
     check sight.phase == Phase.Idle and sight.notice == Notice.Full and sight.megabytes >= 6
     check sight.films == 1 and not sight.is_filming
-    let recording = house.disk[NAME & ".bands"].readRecording.recording
-    check recording.pictures.len == 2 and recording.films[0].file == NAME & " film 01.mp4"
+    let recording = house.disk[NAME_NIGHT & ".bands"].readRecording.recording
+    check recording.pictures.len == 2 and recording.films[0].file == NAME_NIGHT & " film 01.mp4"
     check house.want(Want.Search, number = 1).notice == Notice.None  # Person has read it.
 
 
@@ -237,7 +149,8 @@ suite "Internal: Cores":
       if is_asked: house.want Want.Save
       house.run(if is_asked: 2 else: 40)
       check house.want(Want.Look).phase == Phase.Idle
-      check house.disk[NAME & ".bands"].readRecording.fault == Fault.None
+      check house.want(Want.Look).ended[1].longest > 12_000  # Its silence runs on to end.
+      check house.disk[NAME_NIGHT & ".bands"].readRecording.fault == Fault.None
 
 
   test "leave that person refuses is told, and nothing is recorded":
@@ -250,19 +163,17 @@ suite "Internal: Cores":
     check sight.detail == "RECORD_AUDIO" and house.core.night.isNone
 
 
-  test "page sees each packet once, and what app and page say crosses as text":
+  test "page sees each packet once, and what app and page say comes back whole":
     var house = initHouse(1)
     house.join
     house.want Want.Look
     house.run 1
-    let
-      sight = house.want(Want.Look)
-      line = sight.toForm.toLine
+    let sight = house.want(Want.Look)
     check sight.worn[0].sent.len in 12..16
-    check line.toBytes.toThing(Sight) == some(sight)
+    check sight.toForm.toThing(Sight) == some(sight)
     check house.want(Want.Look).worn[0].sent.len == 0
     let ask = Ask(want: Want.Wear, address: ADDRESSES[0], number: 3)
-    check ask.toForm.toLine.toBytes.toThing(Ask) == some(ask)
+    check ask.toForm.toThing(Ask) == some(ask)
 
 
   test "older band is given its new program, once person has pressed its button":
@@ -281,3 +192,26 @@ suite "Internal: Cores":
     let worn = house.want(Want.Look).worn[0]
     check worn.renewing == Renewing.None and worn.standing == Standing.Linked
     check house.worlds[0].program == 7 and house.worlds[0].kept == program & @[255'u8, 255, 255]
+
+
+  test "disk that refuses for while loses nothing, and one that refuses for good ends recording":
+    for is_mended in [true, false]:
+      var house = initHouse(1)
+      house.join
+      house.want Want.Start
+      house.run 5
+      house.is_full = true
+      house.run 10
+      check house.want(Want.Look).notice == Notice.FileBroke
+      house.want Want.Stop
+      house.run 10
+      check house.want(Want.Look).phase == Phase.Saving
+      if is_mended: house.is_full = false
+      house.run(if is_mended: 2 else: 60)
+      let
+        sight = house.want(Want.Look)
+        read = house.disk[NAME_NIGHT & ".bands"].readRecording
+      check sight.phase == Phase.Idle
+      check sight.notice == (if is_mended: Notice.None else: Notice.FileCut)
+      check (read.fault == Fault.None) == is_mended
+      if is_mended: check read.recording.arrivals.len == sight.ended[0].came

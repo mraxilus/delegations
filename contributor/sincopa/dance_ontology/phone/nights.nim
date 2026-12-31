@@ -1,14 +1,14 @@
 ## Record one night: what bands, microphone, motion, camera and place of phone told, as it came.
 ##
-##   |--------|--------------------------------------------------------------------------|
-##   | Code   | Meaning                                                                  |
-##   |--------|--------------------------------------------------------------------------|
-##   | File   | file that recording writes, and bytes that wait for disk                  |
-##   | Night  | recording that runs                                                      |
-##   | arrive | keep packet of band; other verbs beside it keep what else came            |
-##   | hear   | keep sound of microphone, in new file each ten minutes                    |
-##   | close  | end each file, once nothing more comes                                   |
-##   |--------|--------------------------------------------------------------------------|
+##   |--------|----------------------------------------------------------------|
+##   | Code   | Meaning                                                        |
+##   |--------|----------------------------------------------------------------|
+##   | File   | file that recording writes, and bytes that wait for disk       |
+##   | Night  | recording that runs                                            |
+##   | arrive | keep packet of band; other verbs beside it keep what else came |
+##   | hear   | keep sound of microphone, in new file each ten minutes         |
+##   | close  | end each file, once nothing more comes                         |
+##   |--------|----------------------------------------------------------------|
 ##
 ##   Moments come in nanoseconds on clock of phone, which counts while it sleeps and never jumps.
 ##     Its sensors, its camera and its microphone tell time on that clock too.

@@ -26,6 +26,27 @@ suite "Internal: Words of the recorder":
     check Language.English.elapsedShown(240) == "4:00"
 
 
+  test "message of app that counts reads right at none, one and more":
+    const language = Language.English
+    check language.linkShown(0, 0.0, is_live = true) == "Nothing lost, up to date"
+    check language.linkShown(1, 0.2, is_live = false) == "1 packet lost, catching up"
+    check language.linkShown(2, 1.25, is_live = false) in
+      ["2 packets lost, 1.2 s behind", "2 packets lost, 1.3 s behind"]
+    check language.filmShown(1, 0) == "film 1, 0 pictures"
+    check language.filmShown(1, 1) == "film 1, 1 picture"
+    check language.filmShown(2, 2) == "film 2, 2 pictures"
+    check language.othersShown(0) == "0 other devices heard"
+    check language.othersShown(1) == "1 other device heard"
+    check language.othersShown(2) == "2 other devices heard"
+    check language.wornShown(0, 0, 0) == "0 packets, 0 breaks, longest silence 0.0 s"
+    check language.wornShown(1, 1, 1000) == "1 packet, 1 break, longest silence 1.0 s"
+    check language.wornShown(2, 2, 1500) == "2 packets, 2 breaks, longest silence 1.5 s"
+    check language.nightShown(59) == "0:00:59" and language.nightShown(14_400) == "4:00:00"
+    for (minutes, expected) in [(1, "1 minute"), (2, "2 minutes"), (60, "1 hour"),
+        (90, "90 minutes"), (120, "2 hours")]:
+      check language.restShown(minutes) == expected
+
+
   test "each limb is named by its dancer, its side and its place, and has light of its own":
     var names, lights: seq[string]
     for limb in Limb.LeadWristLeft..Limb.FollowAnkleRight:

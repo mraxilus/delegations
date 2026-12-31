@@ -4,9 +4,8 @@
 
 import std/[random, unittest]
 
-import ../worlds
 import ../../capture/[bands, packets, pieces, tallies]
-import ../../phone/[cores, links]
+import ../../phone/[cores, stand_ins]
 from ../../capture/updates import BYTES_PIECE, Head
 
 

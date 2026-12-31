@@ -80,6 +80,7 @@ type
     heard: seq[Heard]
     others: HashSet[string]  ## Hold what search heard beside bands.
     duties: seq[Duty]
+    ended: seq[Ended]
     closings: seq[string]  ## Hold bands whose link should end.
     head: Head  ## Tell of program that app brings for bands.
     program: seq[byte]
@@ -87,7 +88,7 @@ type
     notice: Notice
     detail, name: string
     battery, pictures, seconds, films, muted: int
-    search_ends, began, stopped, measured: float
+    search_ends, began, stopped, closed, measured: float
 
 
 const
@@ -95,9 +96,10 @@ const
   MS_SEARCH = 60_000.0  ## Look for bands so long, since it takes much of battery.
   MS_MEASURE = 60_000.0  ## Ask so often what recording takes from phone.
   MS_CAMERA = 8_000.0  ## Wait so long for camera to close its file.
+  MS_DISK = 60_000.0  ## Give up disk that refuses end of recording for so long.
   ROOM_LEAST = 500  ## Stop recording where phone has fewer megabytes left.
   NEAR = -55  ## Take band as near that is heard so strongly, in decibels to milliwatt.
-  SENT_MOST = 64  ## Keep so many packets for page: it asks for them few times each second.
+  SENT_MOST = 140  ## Keep so many packets for page: ten seconds of them, as its strip shows.
   PROGRAM_LEAST = 6'u32  ## Give newer program only to bands that take one over radio.
   ADDRESS = 17  ## Count letters of address, as phone writes it.
 
@@ -140,7 +142,8 @@ func remember(core: var Core, member: Member) =
 
 
 func warn(core: var Core; at: uint64; notice: Notice; detail = "") =
-  ## Tell person of what went wrong, and keep it in log.
+  ## Tell person of what went wrong, and keep it in log once.
+  if core.notice == notice and core.detail == detail: return
   (core.notice, core.detail) = (notice, detail)
   core.diary.note at, &"{notice}: {detail}"
 
@@ -236,7 +239,7 @@ func begin*(core: var Core; at, millis: uint64; name: string) =
   core.night = some(initNight(name, at, millis))
   (core.phase, core.name, core.began) = (Phase.Recording, name, at.millis)
   (core.written, core.pictures, core.seconds, core.films, core.muted) = (0'i64, 0, 0, 0, 0)
-  core.measured = 0
+  core.measured = -MS_MEASURE  # Ask at once, also of phone that started just now.
   for member in core.members.mitems:
     (member.place, member.stop) = (none(int), Stop())
     (member.link.came, member.link.breaks, member.link.longest) = (0, 0, 0.0)
@@ -256,16 +259,20 @@ func finish(core: var Core, at: uint64) =
   ## Close recording, with log of app on its end.
   template night: untyped = core.night.get
     ## Alias recording.
+  core.ended.setLen 0
   for member in core.members:
+    let silence = member.link.silence(at.millis)  # Band can still be away.
     night.say at, member.name, &"{member.link.came} packets, {member.link.tally.lost} missing, " &
-        &"{member.link.breaks} breaks, longest silence {member.link.longest:.0f} ms, " &
+        &"{member.link.breaks} breaks, longest silence {silence:.0f} ms, " &
         &"program {member.link.program}"
+    core.ended.add Ended(
+      limb: member.limb, came: member.link.came, breaks: member.link.breaks, longest: int(silence))
   core.diary.note at, "recording ends"
   night.say at, "log", core.diary.text
   night.close
   core.films = night.films
   core.muted = int(night.silent div RATE_SOUND)
-  core.phase = Phase.Saving
+  (core.phase, core.closed) = (Phase.Saving, at.millis)
 
 
 func isHeld(core: var Core, at: uint64): bool =
@@ -278,9 +285,30 @@ func isHeld(core: var Core, at: uint64): bool =
     if is_held: result = true
 
 
+func isRefused*(core: Core, at: uint64): bool =
+  ## Say whether disk refused end of recording for so long that nothing waits for it.
+  core.phase == Phase.Saving and at.millis - core.closed > MS_DISK
+
+
+func giveBack*(core: var Core; name: string; bytes: openArray[byte]) =
+  ## Put back what disk did not take, so that next try writes it first.
+  ##   Memory holds it meanwhile: up to some 300 MB each hour, nearly all of it sound (expected).
+  if core.night.isNone: return
+  for file in core.night.get.files.mitems:
+    if file.name == name: file.bytes = @bytes & file.bytes
+
+
+func stored*(core: var Core; at: uint64; trouble: string; is_whole: bool) =
+  ## Take how disk did: what it says of last try, and whether it has all that waited.
+  ##   Warning goes by itself, once disk takes everything again.
+  if trouble.len > 0: core.warn at, Notice.FileBroke, trouble
+  elif is_whole and core.notice == Notice.FileBroke: (core.notice, core.detail) = (Notice.None, "")
+
+
 func saved*(core: var Core, at: uint64) =
-  ## Take that disk has all of recording.
+  ## Take that disk has all of recording, or all that it ever takes.
   if core.phase != Phase.Saving: return
+  if core.isRefused(at): core.warn at, Notice.FileCut, core.detail
   core.night = none(Night)
   core.phase = Phase.Idle
   core.duties.add Duty.Release
@@ -345,8 +373,7 @@ func tell*(core: var Core; at: uint64; event: Event; address: string; thing: Thi
            number: int; bytes: openArray[byte]) =
   ## Take what phone says happened.
   ##   Number is status of answer, where nought is good, or what event itself says.
-  var text = ""
-  for value in bytes: text.add char(value)
+  let text = bytes.toText
   case event
   of Event.None: discard
   of Event.Seen:
@@ -439,8 +466,8 @@ func toWorn(core: Core; member: Member; now: float): Worn =
   let link = member.link
   result = Worn(
     address: member.address, name: member.name, limb: member.limb, lost: link.tally.lost,
-    is_live: link.isCaughtUp(now), loud: -link.loud, came: link.came, breaks: link.breaks,
-    longest: int(link.longest), sent: member.sent)
+    is_live: link.isCaughtUp(now), loud: -link.loud, came: link.came,
+    sent: member.sent)
   result.standing =
     if link.isLinked: Standing.Linked
     elif link.isProven: Standing.Broken
@@ -467,7 +494,7 @@ func sight(core: var Core, at: uint64): Sight =
     is_wide: core.is_wide, is_widenable: core.is_widenable, is_searching: core.is_searching,
     is_placed: not core.settings.is_unplaced, films: core.films, pictures: core.pictures,
     minutes: core.settings.minutes, others: core.others.len, muted: core.muted, name: core.name,
-    notice: core.notice, detail: core.detail, heard: core.heard)
+    notice: core.notice, detail: core.detail, ended: core.ended, heard: core.heard)
   if core.night.isSome:
     result.quiet = -core.night.get.level
     result.films = core.night.get.films

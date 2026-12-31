@@ -4,6 +4,8 @@
 ##   Every word comes from table of recorder, and script writes those that change.
 ##   Page is made for phone that is held upright: one column, and each control wide as thumb.
 ##   Cards of bands are written by script, since nobody knows how many bands join.
+##   List of bands to add stands above cards while it holds any.
+##     So next one comes under finger that added last one, and no card pushes list away.
 
 {.experimental: "strictFuncs".}
 
@@ -34,28 +36,34 @@ button:disabled, select:disabled { opacity: 0.45; }
 .go { width: 100%; font-size: 1.15rem; font-weight: 600; min-height: 4rem;
   background: var(--ink); color: var(--paper); border-color: var(--ink); }
 [data-phase="Recording"] .go { background: #c02626; border-color: #c02626; color: #fff; }
+[data-phase="Waiting"] .go { background: var(--card); color: var(--ink); font-size: 0.95rem;
+  min-height: 3rem; }
+[data-phase="Waiting"] .stand { font: 600 1rem/1.4 var(--sans); color: var(--ink); }
 .elapsed { font: 600 2rem/1 var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
 .elapsed:empty { display: none; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.pair { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pair > * { flex: 1 1 8rem; }
 .notice { padding: 0.8rem 1rem; border-radius: 8px; background: var(--card);
   border: 1px solid var(--right); border-left-width: 4px; overflow-wrap: anywhere; }
 .kept { padding: 0.8rem 1rem; border-radius: 8px; background: var(--wash);
   overflow-wrap: anywhere; font-size: 0.9rem; }
 .kept ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
 .card { margin: 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--card);
-  padding: 0.8rem 0.9rem; display: grid; gap: 0.5rem; min-width: 0; }
-.row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  padding: 0.7rem 0.9rem; display: grid; gap: 0.5rem; min-width: 0; }
+.row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0; }
 .row > select { flex: 1 1 10rem; min-width: 0; }
 .light { width: 1.1rem; height: 1.1rem; border-radius: 50%; flex: none;
   background: var(--light); box-shadow: 0 0 0 1px var(--rule-strong); }
 [data-standing="Linked"] .light { box-shadow: 0 0 0 1px var(--rule-strong),
   0 0 0.8rem var(--light); }
-.name { font: 0.75rem/1.2 var(--mono); color: var(--dim); margin-left: auto; }
-.strip { display: block; width: 100%; height: 4.5rem; border-radius: 6px;
+.name { font: 0.75rem/1.2 var(--mono); color: var(--dim); flex: none; }
+.strip { display: block; width: 100%; height: 3.25rem; border-radius: 6px;
   background: var(--wash); color: var(--left); }
 .sound { color: var(--faint); }
-.heard { display: flex; align-items: center; gap: 0.8rem; justify-content: space-between; }
-.heard span { min-width: 0; overflow-wrap: anywhere; }
+.ends { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
+.ends > :first-child { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+[data-standing="Broken"] .state { color: var(--ink); font-weight: 600; }
+[data-finds="true"] #cards, [data-finds="true"] details { order: 1; }
 details { border-top: 1px solid var(--rule); padding-top: 0.6rem; }
 summary { min-height: 3rem; display: flex; align-items: center; color: var(--dim); }
 .sets { display: grid; gap: 0.8rem; }
@@ -85,7 +93,7 @@ func document(script: string): string =
 <body>
 {STYLE}{SHEET}
 <main>
-<h1>{Message.Recorder.say}</h1>
+<h1 id="title">{Message.Recorder.say}</h1>
 <p class="lede" id="lede">{Message.LedeNight.say}</p>
 <p class="notice" id="notice" role="alert" hidden></p>
 <div class="elapsed" id="elapsed"></div>

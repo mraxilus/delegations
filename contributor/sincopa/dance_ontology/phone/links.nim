@@ -73,6 +73,7 @@ type
     recall: Recall
     since, due: float  ## Hold when step began, and when next try or question may come.
     heard: float  ## Hold when last packet came, or when link began to send.
+    came_at: float  ## Hold when last packet came, over whichever link.
     looked: float  ## Hold when band was last asked how it does.
     asked: Thing  ## Hold open question, whose answer has not come.
     asked_at: float
@@ -198,6 +199,11 @@ func weighed*(link: var Link, loud: int) =
   link.asked = Thing.None
 
 
+func silence*(link: Link, now: float): float =
+  ## Get longest time without packet, up to now, in milliseconds; breaks count too.
+  if link.came > 0: max(link.longest, now - link.came_at) else: 0.0
+
+
 func heard*(
   link: var Link;
   now: float;
@@ -207,8 +213,8 @@ func heard*(
   ##   One that nobody can open passes for copy, and has no packet.
   ##   Hot path: 14 times each second for each band.
   result.coming = Coming.Copy
-  if link.came > 0: link.longest = max(link.longest, now - link.heard)
-  link.heard = now
+  link.longest = link.silence(now)
+  (link.heard, link.came_at) = (now, now)
   inc link.came
   result.packet = bytes.unpack
   if result.packet.isNone: return
