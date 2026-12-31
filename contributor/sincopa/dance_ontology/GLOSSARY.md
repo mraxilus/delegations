@@ -322,7 +322,8 @@ to change.
 _Avoid_: `mend`, repair, patch, redo
 
 **Snapshot**:
-The record of what a ruled card was drawn as, held as a hash in `design/snapshots_review.json`.
+The record of what a card showed as it was ruled on, confirmed or watched. A check compares the card
+with it later. The files `design/snapshots_*.json` hold them.
 _Avoid_: fixture, pin, golden file
 
 

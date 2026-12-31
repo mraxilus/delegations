@@ -2149,11 +2149,15 @@ off the built page, rather than written here. The A cards, A01 to A17, are confi
 of `4a0ff5fe2` (#1270). The B cards, B01 to B28, are confirmed, at the stills of `fc48a1b34`
 (#1400). Each other cell waits for the Architect to hold its still again (#440).
 
-**The two badges of a card share one row, which wraps where both do not fit.** On a card 156 px
-wide, *changes requested* covered the badge of the simulation on 17 of 107 cards. A card with
-changes requested moves its drawing down too, so no badge covers a hand. Verified by
-`tools/drive/badges.ts`, at 390 and 1,280 px, with the longest words put on each card. It failed on
-the page before this change. Cost: such a drawing stands 37 px lower than those beside it.
+**The two badges of a card stand in a row of their own above its drawing.** That row wraps, so no
+badge covers a hand, however long its word is. On the rig viewer a drawing is 130 px wide, and
+*modelled* and *approved* do not fit side by side there. Cost: each card is about 23 px taller, or
+41 px where its row wraps. Rejected: badges over the top corners of the drawing. They covered part
+of each of the 107 drawings.
+
+Verified by `tools/drive/badges.ts` on the Reference and on the viewer, at 390 and 1,280 px. It
+reads each page as it stands, and then with the longest words on each card. It fails on the page
+that has badges over its drawings.
 
 **Each confirmed cell is held to the still it was confirmed on.** `design/snapshots_confirmed.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
