@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | bfaabd2b3d9d9392 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 22a8d51ea4cdeba3b10255f084c1cca6f0ecd49d |
 
@@ -542,6 +542,41 @@ procedure.
   one that names none. Cost: one test of existence for each file listed. Cost: a file in a folder
   that the run cannot search reads as absent too, so no finding names it. Verified by
   `suites/test_command.nim`.
+
+## Written files
+
+**A run writes each file that changed, or none where the system refuses one (`writes.nim`).**
+`writeFile` of the standard library cuts a file before it writes, and drops the last answer of the
+system (STYLE.md §7). So a full disk took the end of a source away. A file of 4,092 bytes whose fix
+takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
+
+- The bytes past the end of each old text go first, over all files, since they alone need new room.
+  Where the system refuses them, each file is cut back to its old length. Then the texts go over
+  the old bytes, whose room stands already.
+- A refused run prints why on stderr, with the file, and exits 2. It prints no finding, since no fix
+  stands. A file that nobody may write refuses the run too, and so does one that is gone.
+- A second refusal can leave a file that holds a part of both texts. The system then refuses to cut
+  a file back, or to write over old bytes, as a disk that copies on write can. A second line names
+  each such file. Every other file holds its old text or its new one, whole.
+- Two paths can name one file, as two hard links do. Equal texts are written once. A run that gives
+  that file two texts is refused, since cutting it to one took the end of the other away.
+- A file is written in place, so a link stays a link. The rights of the file, its account and its
+  other names stay too.
+- Each write reads the answers of `fwrite`, `fflush`, `ftruncate` and `fclose` of C. Knoller cannot
+  choose the flags of a program that takes it as a library, so it does not lean on
+  `nimPreviewCheckedFlush`.
+- Rejected: a second file beside each one, which takes its name. It loses the link, the account and
+  the other names, unless it does as `saves.nim` of `contributor/common/glazier`, in over 700
+  lines. Its gain is that a kill leaves the old file or the new one whole.
+- Cost: a kill while a run writes leaves a file that holds a part of each text, as before.
+- Verified by `suites/test_writes.nim`. A limit on the size of a file stands in for a full disk. On
+  Linux, the suite also wraps each of the four calls at link. It refuses one turn of a call, then
+  that turn and each later one. Each file is then whole, or the refusal names it.
+- Verified by `suites/test_command.nim`, with the built program under the limit.
+- Verified by hand, 2026-12-31: thirteen faults planted in `writes.nim` each fail a test. The
+  release build of `29fb78c8` ran on a disk of 64 KB with no block free. It left both of its files
+  as they were, and exited 2. With room, it wrote both.
+- Cost: `koch fix` writes by itself, with `writeFile`, until it calls `writeFiles`.
 
 ## Git
 
@@ -2110,7 +2145,6 @@ of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
 | `ATTEMPTS_MAX` of `chain.nim` | 4 | A file takes 3 attempts at most |
 | `RUNES_EXCERPT` of `spacing.nim` | 12 | It shows 96 of 100 tokens whole |
 | `ITERATIONS_VM` of `proofs.nim` | 1,000,000,000 | One file needs up to 4,650,000 |
-| `BODY_FORWARD_MAX` of `declarations.nim` | 40 | 92 of 100 forwards are shorter |
 
 - **The passes over calls.** `fixCalls` read each file as given, and again with the lines of each
   call joined. That is 4,264 files of Nim and 1,011 of this repository, none past 400 kB. A rewrite
@@ -2127,9 +2161,6 @@ of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
   one call of a macro. The largest need is that of `text_layers.nim` of `rictaigau`, of 464 kB, to
   the nearest 50,000. The default of the compiler is 10,000,000. So a file of about twice that text
   would cross it, and no group in that file could be proven.
-- **The bodies of forwards.** This repository has 1,144 routines on one line whose body holds names,
-  fields, calls and literals alone. 1,054 of those bodies are shorter than 40 bytes. Cost: 339 of
-  474 bodies with an operator are shorter too, so the length tells the two apart badly (#2041).
 
 ## Definition blank lines
 
@@ -2307,6 +2338,9 @@ line reports once. The check and the fixer share one reading, `writesDoc` of `de
   name is a field of a tuple type, or a parameter of a routine type, over several lines. A doc
   among them breaks the parse, as one after the last field before `]` does. A routine declared
   there, as in `compiles(block: …)`, takes its doc as the first line of its body.
+- An operator takes its doc as a routine of a plain name does (#2055). A borrowed or a poisoned one
+  passes, as the examples of the charter write both (`PRAGMAS_EXEMPT`). A planned one takes its doc
+  (IV.1), and its message opens with `TODO:`. Cost: a borrow with no comment near it passes too.
 - A doc that holds another TODO, such as `## TODO: Make distinct.`, holds a design note and no
   text. The fixer moves the note above the declaration as a `#` comment (VIII.3), and the doc
   becomes the placeholder of its place. A doc of several lines that opens with a note stays for
@@ -2401,10 +2435,20 @@ trails a line which opens a bracket holds apart a call that the wraps would join
   fixer never writes a doc there, and doc position moves such a doc (below).
 - Cost: a routine with no body reads as a forward declaration where any overload of its name
   follows.
-- Cost: a routine on one line reads as a forward where its body after `= ` is shorter than
-  `BODY_FORWARD_MAX`, 40 bytes. A forward calls one routine with the arguments it takes, as
-  `entry(PICK)` does, and a longer body holds logic of its own (`## Chosen numbers`). So a short
-  helper under a group comment passes too.
+- A routine on one line reads as a forward where its body is one expression, with one operator at
+  most (`isForwarding`). `m ∧ n` hands on to an operator as `wedge(m, n)` hands on to a routine, and
+  III.2 makes one the alias of the other. A body with two operators, two statements, an `if` or a
+  closure derives something of its own, so it takes a doc. An iterator hands on by its walk, as
+  `items` of the PGA library does: `(for d in string(b): yield d)`.
+  - Verified by `suites/test_declarations.nim`, over the bodies that it lists on both sides.
+  - Rejected: a bound of 40 bytes on the body. It passed `dot` of `vector.nim` of `dance_ontology`,
+    which applies five operators in 33 bytes.
+  - Rejected: no operator at all. It refused four plain forwards to one operator, in `timing.nim` of
+    `pga_benchmark`.
+  - Cost: calls nest freely, as `f(g(a), h(b))`, since the tokens do not tell a conversion from a
+    call. A constructor, an assignment and an interpolated string pass for the same reason.
+  - Cost: each prefix and each range counts as an operator, so `f($a, $b)` takes a doc. No file of
+    this repository holds such a forward, 2026-12-28.
 
 **Each doc stands in the one position that STYLE.md §5 gives its shape (VI.9).** The Architect
 ruled so on rule 5 of #443. For most shapes that position is where `nim doc` reads the doc. Doc

@@ -18,7 +18,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, sets, strutils]
 
 import ./[parameters, texts, words]
 
@@ -89,7 +89,7 @@ func readAction*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] 
   if given.anyIt(it.is_list): refuse Message.NodeNested.words
 
   # Find action by its name.
-  var told = Told[A](line: text.line(spans[node].first))
+  var told = Told[A](line: spans[node].line)
   let actions = A.toSeq.filterIt($it == given[0].word)
   if actions.len == 0: refuse given[0].word.actionUnknown
   told.action = actions[0]
@@ -145,23 +145,18 @@ func isKey(spans: seq[Span], node: int): bool =
   given.len > 0 and not given[0].is_literal and given[0].word == NODE_KEY
 
 
-func nodes(spans: seq[Span], list: int, first = 0): seq[int] =
-  ## List nodes of list from one on, and those that broken node swallowed, in order of text.
-  let children = spans[list].children
-  for node in children[min(first, children.len) .. ^1]:
-    if not spans[node].is_list: continue
+func nodes(spans: seq[Span], list: int): seq[int] =
+  ## List each node of list, and those that broken node swallowed, in order of text.
+  ##   Action of key is no node of file, but what it or its key swallowed is.
+  ##   One loop goes over all, since routine that calls itself fails on some thousand open lists.
+  var action_key = -1  # Action of last key, which stands before each node past it.
+  for node in list + 1 .. spans.high:
+    if spans[node].first >= spans[list].stop: break
+    if not spans[node].is_list or node == action_key: continue
     result.add node
-    if spans.isFlat(node): continue
-    if not spans.isKey(node):
-      result.add spans.nodes(node)
-      continue
-
-    # Action of key is no node of file, but what it or its key swallowed is.
     let given = spans[node].children
-    if spans[given[1]].is_list: result.add spans.nodes(node, first = 1)
-    else:
-      if spans[given[2]].is_list: result.add spans.nodes(given[2])
-      result.add spans.nodes(node, first = 3)
+    if given.len > 2 and spans.isKey(node) and not spans[given[1]].is_list and
+        spans[given[2]].is_list: action_key = given[2]
 
 
 func roots(spans: seq[Span], root: string): seq[int] =
@@ -202,7 +197,7 @@ func readActions*[A](text, root: string): tuple[
     roots = spans.roots(root)
   template report(node: int, said: Words) =
     ## Name problem at line of its node.
-    result.problems.add Problem(line: text.line(spans[node].first), words: said)
+    result.problems.add Problem(line: spans[node].line, words: said)
   if roots.len == 0:
     result.problems.add Problem(line: 1, words: root.rootMissing)
     return
@@ -214,11 +209,12 @@ func readActions*[A](text, root: string): tuple[
         given[1].word.parseInt > EDITION: report(list, Message.EditionNewer.words)
 
   # Read each list there; first action of key counts.
+  var chords: HashSet[string]
   for node in spans.nodes(root):
     if spans.isKey(node):
       let read = readKey[A](text, spans, node)
       if read.value.isNone: report(node, read.problem)
-      elif result.keys.anyIt(it.chord == read.value.get.chord):
+      elif chords.containsOrIncl(read.value.get.chord):
         report(node, read.value.get.chord.keyTwice)
       else: result.keys.add read.value.get
       continue

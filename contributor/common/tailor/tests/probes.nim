@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
+import std/[options, strutils]
 
 import tallier/probes
 
@@ -35,7 +35,15 @@ template described(row: Row): Described = LUT_DESCRIBED_BY_ROW[row]
 
 var
   FOUND = 0  ## Count what probes found, so compiler drops none; mutable since they write it.
+  TEXT_BROKEN = "(desk 1\n" & "(a)\n".repeat(2000) & ")"
+    ## Hold file whose every node is broken; mutable for same reason as next one.
   TEXT_FILE = initEditor().toFile  ## Hold file of person; mutable so no answer is known at build.
+
+
+proc readBroken() {.apart.} =
+  ## Read file with some thousand broken nodes, each named at its line.
+  ##   Reader that counts lines from first byte for each one takes many times as much.
+  FOUND += TEXT_BROKEN.toDesk.problems.len
 
 
 proc sayDesk() {.apart.} =
@@ -92,7 +100,7 @@ proc placeSettings() {.apart.} =
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
-    sayDesk, stepDesk, sayEditor, sayTable, searchEditor, rewriteFile, placeSettings
+    readBroken, sayDesk, stepDesk, sayEditor, sayTable, searchEditor, rewriteFile, placeSettings
   ]:
     let before = FOUND
     probe()
