@@ -330,6 +330,13 @@ Cost: every term counts the same, so an entity that meets two wide terms comes b
 that meets one narrow term. Cost: the search tests every entity against every term, with no stop
 at the first term that it fails (Figures).
 
+**A tag folds into tanru units only where a term ranks.** One gismu ranks nothing, and nor does an
+English term. On the page, the fold cost more than twice as much as the rest of the search. The
+words of a thing stand in one list that serves each thing in turn. Rejected: no list, with each
+gismu sought in the tags. An English word of 107 meanings then takes 7.3 million instructions,
+against 5.4 million with the list, over 200 things. The search for one lujvo falls from 3.68 to 3.62
+million. Both were counted by `koch count-costs` on Nim 2.4.4, 2026-12-31.
+
 The report names each term that finds nothing in the index, because the output does not show it.
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
 output line of an entity does not say how many terms it meets, so its form stays the same for
@@ -771,14 +778,15 @@ out.
 Verified in Chromium by `browser/suite_page.nim`, which opens each sample from its chip, and two of
 them by a query. It puts a work of its own in the page, since the runner fetches none.
 
-**Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
-and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
-list things, and `read` explains a word. The page reads the data of each outcome: `index`, `printed`
-and `toExplanation`. It shows a report of a verb as given, with each span between backticks as
-code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
-then mean nothing.
+**Each act answers a verb of `tagger` through `answer`.** So the page and the command line answer
+alike, and the page holds no copy of a verb (II.9). `run` adds the text of the command line to that
+answer, which the page never reads. At 200 things, that text was a third of the work of the menu.
+`tag` and `untag` change the index, `find` and `show` list things, and `read` explains a word. The
+page reads the data of each outcome: `index`, `printed` and `toExplanation`. It shows a report of a
+verb as given, with each span between backticks as code. Where a word that the person gave holds a
+backtick, the report shows as it is, since the spans then mean nothing.
 
-The page has no standard input. So it gives `run` none for a word that a person types, and `-` is
+The page has no standard input. So it gives `answer` none for a word that a person types, and `-` is
 refused there as each other word that is no tag. Cost: up to 18 instructions more for a verb, of
 3.7 million or more, and 80 more for `tag <name> -`. Verified by `suites/test_commands.nim`, and in
 Chromium by `browser/suite_page.nim`.
@@ -970,6 +978,18 @@ and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 to
 file, on a Linux machine of four cores, 2026-12-25. Rejected: a build that leaves the face out,
 since the page would then differ from the editor in that line.
 
+**The page loads each font face once the browser has painted it.** The browser loads a face only
+once text is drawn with it, and Noto Serif 400 draws nothing before the first card. So the first tag
+after a load waited for that face. Its frame came 22 ms and 20 ms after the script, against 5 ms
+with the face there. Each is the middle of 10 loads in Chromium 158 on the same machine, 2026-12-31,
+with the two pages in turn.
+
+The first paint stays as it was: 124 ms on both pages, then 136 ms with the load and 140 ms without
+it. Each is the middle of 11 loads. Cost: the page also loads Commit Mono 700, which the card, the
+menu and the panel of times draw nothing with. Rejected: a list of the faces that acts need, since
+it would repeat what the style says. Verified in Chromium by `browser/suite_page.nim`, which looks
+before the first act.
+
 A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
 `browser/suite_page.nim`.
@@ -1039,26 +1059,46 @@ A row of its own for the middle time makes the table longer, and it parts the tw
 The rows of acts show the last act of each kind alone, since its parts say what took the time. Cost:
 a slow act goes from the panel once another one of its kind follows.
 
-These are the figures of the panel at `f60cc3f3`, in ms, over 15 loads. A cell gives the slowest of
+These are the figures of the panel at `961a7a52`, in ms, over 15 loads. A cell gives the slowest of
 all 45 runs, then the median of the middle ones. Measured by hand in Chromium 158 on a Linux machine
-of four cores, 2026-12-28:
+of four cores, 2026-12-31:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 4.1, 0.8 | 9.6, 3.7 | 58, 32 | 410, 322 |
-| tag a thing | 3.3, 1.9 | 4.5, 2.8 | 32, 17 | 248, 156 |
-| open the menu, which lists each thing | 2.4, 1.0 | 15, 5.6 | 100, 53 | 688, 572 |
-| find by one gismu | 5.1, 1.3 | 3.2, 2.1 | 20, 8.5 | 187, 103 |
+| read the index at load | 4.8, 1.1 | 8.4, 4.7 | 44, 37 | 505, 365 |
+| tag a thing | 4.5, 2.1 | 3.8, 2.9 | 18, 15 | 188, 145 |
+| open the menu, which lists each thing | 2.3, 1.1 | 5.9, 4.7 | 56, 37 | 518, 380 |
+| find by one gismu | 4.1, 1.2 | 1.8, 1.1 | 3.6, 1.5 | 31, 12 |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.4, 0.9 | 1.4, 0.6 | 2.7, 0.9 | 11, 4.0 |
-| read the answer and draw it | 3.4, 2.4 | 3.9, 2.2 | 5.7, 2.3 | 8.7, 3.8 |
+| write the prompt | 1.6, 1.0 | 6.8, 0.7 | 2.8, 1.0 | 9.6, 3.6 |
+| read the answer and draw it | 3.9, 2.8 | 4.0, 2.5 | 4.1, 2.6 | 5.3, 3.9 |
 
 So the index sets the cost of the page, and the text sets almost none. Up to 1,000 things, each run
-took 100 ms or less. At 10,000 things, the menu took up to 0.7 s and the load up to 0.4 s. The page
-lists each thing all the same, because a person who tests the tagger holds far fewer. Expected, and
-no count of real use shows it.
+took 56 ms or less. At 10,000 things, the menu and the load each took up to 0.5 s. The page lists
+each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
+count of real use shows it.
+
+**A verb gives back an index only where it changed one.** JavaScript copies the whole index at each
+binding. That copy took 55 of the 66 ms of a search for one thing among 10,000. So an outcome holds
+the index as an option, and no caller can write an index that no verb changed.
+
+The table compares this page with that of `d4de0b70`, which took turns with it. That page copies the
+index in each verb, folds each tag found, and writes the text of the command line. The words are
+those that `tools/guard.nim` of `tallier` counts at `5f677697`, in the middle one of 11 calls over
+200 things:
+
+| Work | 1,000 things before | after | 10,000 before | after | Words before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| tag a thing | 24, 19 | 18, 15 | 224, 175 | 188, 145 | 3,034,543 | 2,501,196 |
+| open the menu | 83, 60 | 56, 37 | 762, 632 | 518, 380 | 5,191,047 | 2,242,657 |
+| find by one gismu | 26, 12 | 3.6, 1.5 | 152, 123 | 31, 12 | 9,985,620 | 2,808,817 |
+
+In the words, each of the 200 things holds the gismu that the query seeks, so the page draws each
+one. In the times, one thing holds it. Rejected: an index that a verb changes in place, which would
+copy none. A verb would then be no function of its arguments, and a refused one could leave half a
+change.
 
 The speed of the load comes from the flat list that the parser reads NIF into. The page of
 `730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
@@ -1094,9 +1134,13 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 | 10,000 | reads each time | 565 | 474 |
 
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
-Measured by hand in Chromium 158 on the same machine, 2026-12-28. The first tag of a load is mostly
-the slowest. At 1,000 things, the browser then takes about 16 ms more for the first card, and the
-code of `tagger` about 5 ms more.
+Measured by hand in Chromium 158 on the same machine, 2026-12-28.
+
+**The first tag of a load still takes 11 to 14 ms more script than the later ones,** at 1,000
+things: 19 ms and 22 ms, against 8 ms. The engine compiles each function at its first call, and
+makes it faster only after some calls. The first tag runs no more of the script than a later one:
+2,257,280 words, against 2,501,196 for the middle one. So the page has nothing to repair there.
+Rejected: a tag that nobody asked for at each load, which would only move that time.
 
 `browser/suite_page.nim` counts what an act asks of the kept index. An act that changes the index
 reads the text there once and writes it once. The first one after another page wrote also parses
@@ -1573,6 +1617,17 @@ That input comes before the read of the index, because `suggester` can take as l
 does. So a change that another run makes in that wait is kept. Cost: a broken index is refused only
 after the input ends. Verified by `suites/test_tagger.nim`, which makes such a change.
 
+**The index is read only for a verb that answers from it.** `read` asks the word lists alone, and a
+usage error asks nothing. So a broken index stops neither, and a large one slows neither. Over 60
+runs in turn, `read` took 2.1 ms beside an index of 10,000 things, against 30.1 ms when it read that
+index. Beside 200 things, it took 2.2 ms against 2.8 ms. Each is the middle one, in release on Nim
+2.4.4, 2026-12-31.
+
+Each verb is a member of an enum, and `isReadingIndex` names each one. So the compiler refuses a new
+verb that does not say whether it reads the index. Verified by `suites/test_commands.nim`, and by
+`suites/test_tagger.nim` beside a broken file. Rejected: a read that the verb itself starts, since a
+verb is a pure function of its arguments and the index.
+
 **`suggester` is a second binary, and not a verb of `tagger`.** `-d:ssl` loads libssl when a
 program starts, so each verb of `tagger` would need it. The Architect chose the second binary in
 the conversation of this delivery, and the pull request records the ruling. Each gismu goes to
@@ -1663,9 +1718,9 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No verb keeps anything
   from its last call, so a first call costs what a later one does.
-- **The index holds 200 things.** The nine probes that read it run 3.7 to 6.5 million instructions,
-  2026-12-28, and the read alone takes about 3.7 million. The four others run 0.02 to 2.6 million.
-  Cost: a small rise in one verb is a small part of its count.
+- **The index holds 200 things.** The seven probes that read it run 3.4 to 5.2 million
+  instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
+  six others run 0.02 to 2.8 million. Cost: a small rise in one verb is a small part of its count.
 - Cost: the tag page runs the same verbs as JavaScript, and no probe counts that. It waits for a
   guard that reads a page (#1951).
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
@@ -1838,13 +1893,17 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   with one to eight random gismu, seed 0. The file holds 968,923 bytes as NIF, against 419,600 in
   the form before it, on 2026-12-24.
 - **Time of the index.** Each figure of the table is the least time of 21 runs of `tagger`, over
-  the sets of its day. It is in ms, in release on Nim 2.4.4. The pair of 2026-12-27 took three sets
-  in turn, over a second index of 10,000 entities, drawn the same way, of 929,678 bytes. The pair of
-  2026-12-24 took two sets over the first index. So no run compared the flat list with the form
+  the sets of its day. It is in ms, in release on Nim 2.4.4. The pair of 2026-12-31 took three sets
+  in turn, over a third index of 10,000 entities, each with one to eight of 400 gismu, of 933,758
+  bytes. The pair of 2026-12-27 took three sets in turn, over a second index of 10,000 entities,
+  drawn as the first one, of 929,678 bytes. The pair of 2026-12-24 took two sets over the first
+  index. So compare two rows only within one day, and no run compared the flat list with the form
   before NIF.
 
-| Reader | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
+| Program | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
 | --- | --- | ---: | ---: | ---: |
+| index in an outcome only where it changed, `961a7a52` | 2026-12-31 | 28.3 to 28.9 | 29.3 to 29.7 | 79.4 to 79.9 |
+| index in each outcome, `5f677697` | 2026-12-31 | 30.4 to 30.7 | 35.6 to 35.9 | 79.2 to 81.5 |
 | flat list of nodes, `1e7ca673` | 2026-12-27 | 35.0 to 37.9 | 39.2 to 41.6 | 92.1 to 101.1 |
 | tree of nodes, `730fcb63` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
 | tree of nodes, `5e1ba01` | 2026-12-24 | 53.4 to 53.6 | 57.5 to 59.7 | 132.3 to 133.7 |
