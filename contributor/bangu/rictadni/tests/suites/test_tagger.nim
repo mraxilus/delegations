@@ -66,7 +66,9 @@ proc runTaggerBounded(binary, path_index: string; arguments: openArray[string]):
   ##   Signal that system sends past bound is ignored, so write is refused as full disk refuses it.
   ##   Report stays below bound, since it goes to file too.
   let limited = "sh -c " & quoteShell("trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"")
-  binary.runTaggerUnder("env " & KEY_INDEX & "=" & quoteShell(path_index) & " " & limited, arguments)
+  binary.runTaggerUnder(
+    "env " & KEY_INDEX & "=" & quoteShell(path_index) & " " & limited, arguments
+  )
 
 
 func toIndex(rows: openArray[(string, seq[string])]): Index =

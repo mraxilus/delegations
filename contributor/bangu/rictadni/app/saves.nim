@@ -22,7 +22,8 @@ when defined(posix):
 
 
 const  #  Bound links that path leads through, and wait for other runs.
-  LINKS_MOST {.used.} = 40  ## Bound links, as Linux does.
+  LINKS_MOST {.used.} = 40  # Used by `pathFollowed` on POSIX.
+    ## Bound links, as Linux does.
   MS_TURN_MOST = 10_000  ## Bound wait for turn; run of index of 10,000 things takes 15 ms.
   MS_TURN_ASKED = 1  ## Set ms between questions for turn, too short for person to see.
 
@@ -37,7 +38,7 @@ proc fflush(file: File): cint
 proc fclose(file: File): cint
   ## Close file, with answer 0 where system had no complaint.
 
-proc rename(path, path_new: cstring): cint {.used.}
+proc rename(path, path_new: cstring): cint {.used.}  # Used by `saveFile` on POSIX.
   ## Give file other name in one step, whatever had that name, with answer 0 where system did.
   ##   Library of Windows refuses name that is taken, so `moveFile` serves there.
 {.pop.}
@@ -106,7 +107,7 @@ proc waitTurn*(path: string, ms_most: int = MS_TURN_MOST) {.raises: [OSError].} 
   ## Wait until no other run changes file at path, and hold turn until this program ends.
   ##   Turn is lock on folder, since each save puts new file at path, and folder stays.
   ##     Cost: runs over two files of one folder wait for each other too.
-  ##   File system that has no lock gives none, and system that is not POSIX, so last run wins there.
+  ##   File system without locks gives no turn, nor does Windows, so last run wins there.
   ##   Turn past bound raises, as where other run is stopped and not ended.
   when defined(posix):
     let handle = open(cstring(path.pathFollowed.folder), O_CLOEXEC or O_RDONLY)
