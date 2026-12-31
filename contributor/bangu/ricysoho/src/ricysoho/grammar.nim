@@ -1064,14 +1064,17 @@ const  # lo stodi pe lo nenri selci'a .e lo namcu .e lo lerfu
     ##   .i le genvla pe lo lerfu valsi cu se facki fi le javni pe li 987
 
 
-func isJoiningAt(terminals: openArray[Terminal], at: int): bool =
-  ## jdice lo du'u xu kau le genvla pe `at` cu cmima `TERMINALS_JOINING`
-  ##   .i va'o lo nu `at` cu zvati le fanmo kei le jalge cu du `false`
-  at < terminals.len and terminals[at] in TERMINALS_JOINING
+type Hold {.pure.} = enum
+  ## lo klesi be lo jvasni poi na ka'e mulno pu pa genvla
+  None,  ## ro jvasni ka'e mulno
+  Number,  ## lo namcu .a lo lerfu porsi
+  Text  ## lo selci'a
 
 
-func isHeld(head: int, terminals: openArray[Terminal], at: int): bool =
-  ## jdice lo du'u xu kau le jvasni cu na ka'e mulno bu'u le stuzi pe `at`
+func constructHolds(): tuple[
+  by_head: array[COUNT_HEADS, Hold], by_terminal: array[int(TERMINAL_FRAGMENT) + 1, Hold]
+] {.compileTime.} =
+  ## zbasu le klesi be ro jvasni be'o .e le klesi poi na mulno pu ro genvla
   ##   .i lo namcu .e lo lerfu porsi cu na mulno pu lo valsi pe `PA` .a lo lerfu valsi to
   ##       `CLL 17.9` .e `CLL 18.6` toi
   ##   .i se ki'u bo ro porsi be lo valsi pe `PA` cu du pa namcu
@@ -1081,9 +1084,27 @@ func isHeld(head: int, terminals: openArray[Terminal], at: int): bool =
   ##   .i `Architect` jdice lo du'u lo namcu cu na mulno bu'u `#991` ta'i `D3 a`
   ##   .i ji'a `Architect` jdice lo du'u lo lerfu porsi cu na mulno bu'u `#992` ta'i `D1 a`
   ##   .i lo selci'a cu na mulno pu lo genvla poi basti lo jufra be ri to `toContext` toi
-  if head == HEAD_NUMBER or head == HEAD_LERFU_STRING: return terminals.isJoiningAt(at)
-  (head == HEAD_TEXT_1 or head == GRAMMAR_EBNF.start) and at < terminals.len and
-    terminals[at] in [TERMINAL_STATEMENT, TERMINAL_FRAGMENT]
+  for head in [HEAD_NUMBER, HEAD_LERFU_STRING]: result.by_head[head] = Hold.Number
+  for head in [HEAD_TEXT_1, GRAMMAR_EBNF.start]: result.by_head[head] = Hold.Text
+  for terminal in TERMINALS_JOINING: result.by_terminal[int(terminal)] = Hold.Number
+  for terminal in [TERMINAL_STATEMENT, TERMINAL_FRAGMENT]:
+    result.by_terminal[int(terminal)] = Hold.Text
+
+
+const (LUT_HOLD_BY_HEAD, LUT_HOLD_BY_TERMINAL) = constructHolds()
+
+
+func holdAt(terminals: openArray[Terminal], at: int): Hold =
+  ## dunda le klesi be lo jvasni poi na ka'e mulno pu le genvla pe `at`
+  ##   .i va'o lo nu `at` cu zvati le fanmo kei ro jvasni ka'e mulno
+  if at < terminals.len: LUT_HOLD_BY_TERMINAL[int(terminals[at])] else: Hold.None
+
+
+func isHeld(head: int, hold: Hold): bool {.inline.} =
+  ## jdice lo du'u xu kau le jvasni cu na ka'e mulno
+  ##   .i `hold` cu selzba `holdAt` pa roi pa selcmi
+  ##   .i ki'u bo ro cmima be le selcmi cu cpedu
+  hold != Hold.None and LUT_HOLD_BY_HEAD[head] == hold
 
 
 const WIDTH_BODY = GRAMMAR_EBNF.productions.mapIt(it.body.len).max + 1
@@ -1500,6 +1521,7 @@ func fillSet(chart: var Chart, seen: var KeysSeen, i: int, is_open: bool) =
   # tcidu ro cmima pa roi
   #   .i `seen` .e le liste be lo cmima cu zenba ta'i lo cmima po'o
   #   .i lo temci pe ro nu mulno cu zensmi lo klani be le porsi poi le nu mulno cu tcidu ke'a
+  let hold = chart.terminals.holdAt(i)
   var k = 0
   while k < chart.sets[i].len:
     # le ci namcu pe le cmima cu se tcidu ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
@@ -1517,7 +1539,7 @@ func fillSet(chart: var Chart, seen: var KeysSeen, i: int, is_open: bool) =
     #   .i ki'u bo ro cmima poi denpa cu pagre le jvasni ca lo nu kanpe
     if dot == body.len:
       let head = GRAMMAR_EBNF.productions[production].head
-      if origin == i or head.isHeld(chart.terminals, i): continue
+      if origin == i or head.isHeld(hold): continue
       var at = chart.firsts[origin * COUNT_HEADS + head]
       while at != 0:
         template waiter: untyped = chart.sets[origin][at - 1]
@@ -1529,7 +1551,7 @@ func fillSet(chart: var Chart, seen: var KeysSeen, i: int, is_open: bool) =
     # kanpe lo jvasni
     if body[dot].is_terminal: continue
     predict(body[dot].code)
-    if GRAMMAR_EBNF.nullable[body[dot].code] and not body[dot].code.isHeld(chart.terminals, i):
+    if GRAMMAR_EBNF.nullable[body[dot].code] and not body[dot].code.isHeld(hold):
       advance(production, dot + 1, origin)
 
 
@@ -1705,6 +1727,8 @@ func fillCompletions(chart: var Chart) =
     lasts = newSeq[int](COUNT_HEADS)  # le romoi cmima pe ro jvasni
     sorted: seq[int]
   for i in chart.columns.len ..< chart.sets.len:
+    let hold = chart.terminals.holdAt(i)
+
     # fendi ro cmima poi mulno ja'i le jvasni
     codes.setLen(0)
     previous.setLen(0)
@@ -1713,7 +1737,7 @@ func fillCompletions(chart: var Chart) =
         ## sinxa le cmima ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
       template production: untyped = GRAMMAR_EBNF.productions[item.production]
         ## sinxa le basyjva pe le cmima
-      if item.dot != production.body.len or production.head.isHeld(chart.terminals, i): continue
+      if item.dot != production.body.len or production.head.isHeld(hold): continue
       codes.add item.origin * RANKS + LUT_RANK_BY_PRODUCTION[item.production]
       previous.add lasts[production.head]
       lasts[production.head] = codes.len
