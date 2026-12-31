@@ -32,8 +32,11 @@ type  #  Define what project says of its code, and code on its way to roles.
   Dialect* {.pure.} = enum  ## Define languages of code that are read.
     Nim, Script
 
-  Role* {.pure.} = enum  ## Define what code does with literal.
-    Loose, Shown, Named, Author
+  Role* {.pure.} = enum
+    ## Define what code does with literal: nothing that is known, or show it.
+    ##   Or it names thing by it, where whole sentence is no name and still counts.
+    ##   Or it is exempt: text is for person who works on code, or code compares it or keeps it.
+    Loose, Shown, Named, Exempt
 
   Literal* = object  ## Define one literal of code.
     first*, last*: int  ## Hold index of each of its quotes.
@@ -47,9 +50,9 @@ type  #  Define what project says of its code, and code on its way to roles.
   Frame = object  ## Define what stands open around place in code: bracket, call or write.
     bracket: char  ## Hold its bracket, or blank for what ends with its statement.
     name: string  ## Hold path that stands before it, or none where it is no call.
-    opening: string  ## Hold text of literal that opens it.
+    opening: string  ## Hold text of literal that is its first argument, as it stands or converted.
     argument, indent: int  ## Count commas so far, and blanks before line that it opens on.
-    is_branching: bool  ## Tell whether `if` or `case` stands in it, so its colons end nothing.
+    is_branching: bool  ## Tell whether `if` or its like stands in it, so its colons end nothing.
     is_statement: bool  ## Tell whether it is command that opens statement, so its commas end none.
 
   Walk = object  ## Define walk through code: what stands open at its place, and what it read last.
@@ -73,24 +76,31 @@ const  #  Name where code hands text to reader, and where it does something else
     (".fillText", 0..0), (".insertAdjacentHTML", 1..1), (".insertAdjacentText", 1..1),
     (".prepend", ARGUMENTS_ALL), (".replaceChildren", ARGUMENTS_ALL),
     (".replaceWith", ARGUMENTS_ALL), (".setCustomValidity", 0..0), (".setHTMLUnsafe", 0..0),
-    (".showNotification", 0..1), (".strokeText", 0..0),
+    (".showNotification", 0..1), (".strokeText", 0..0), ("document.write", ARGUMENTS_ALL),
+    ("document.writeln", ARGUMENTS_ALL),
   ]
     ## List calls through which code hands text to page, each with arguments that reader meets.
 
   WRITES_SHOWN = [
     "alt", "ariaBrailleLabel", "ariaBrailleRoleDescription", "ariaColIndexText",
     "ariaDescription", "ariaLabel", "ariaPlaceholder", "ariaRoleDescription", "ariaRowIndexText",
-    "ariaValueText", "download", "innerHTML", "innerText", "label", "outerHTML", "placeholder",
-    "text", "textContent", "title",
+    "ariaValueText", "download", "innerHTML", "innerText", "label", "nodeValue", "outerHTML",
+    "placeholder", "text", "textContent", "title",
   ]
     ## List properties through which code hands text to page.
 
   CALLS_NAMING = [
     "closest", "compileOption", "createElement", "createElementNS", "getAttribute",
     "getElementById", "getElementsByClassName", "getElementsByTagName", "getEnv", "getItem",
-    "getPropertyValue", "in", "matches", "notin", "of", "querySelector", "querySelectorAll",
+    "getPropertyValue", "matches", "querySelector", "querySelectorAll",
   ]
-    ## List calls, and operators that compare, whose literal reader never meets.
+    ## List calls whose literal names thing that they look up or make.
+
+  CALLS_CONVERTING = ["", "String", "cstring"]
+    ## List calls that give text on as other type; bracket alone is one.
+
+  WORDS_COMPARING = ["in", "notin", "of"]
+    ## List words that compare literals behind them, so reader never meets one.
     ##   Brackets of keys take part of `of`, as `names["build"]`, and `node{"title"}` of Nim.
 
   CALLS_AUTHOR: array[Dialect, seq[string]] = [
@@ -177,12 +187,18 @@ func endComment(source: string, at: int, dialect: Dialect): int =
   if is_line: source.findOrEnd("\n", at) - 1 else: at - 1
 
 
+func isGlued(code: string, at: int): bool =
+  ## Tell whether bracket at index stands right behind operand, so that it calls or finds member.
+  at > 0 and code[at-1] in LETTERS_NAME[Dialect.Script] + BRACKETS_CLOSING
+
+
 func endPattern(code, source: string; at: int): int =
   ## Find last character of pattern that `/` opens in script, or `at - 1` where it divides.
   ##   Operand stands before `/` that divides: name, figure, text or closing bracket.
   ##   Cost: pattern right behind closing bracket, as `if (is_open) /a/.test(b)`, reads as two
   ##       divisions, so quote in it opens text.
-  let last = code.before(at)
+  var last = code.before(at)
+  if last > 0 and code[last] == '!' and code.isGlued(last): dec last  # `count!` is operand too.
   if last >= 0:
     if code[last] in BRACKETS_CLOSING + {'"'}: return at - 1
     if last > 0 and code[last-1..last] in ["++", "--"]: return at - 1
@@ -386,24 +402,23 @@ func role(frame: Frame, dialect: Dialect, conventions: Conventions): Role =
   for call in conventions.calls_showing:
     if name.isNamed([call.name]):
       return if frame.argument in call.arguments: Role.Shown else: Role.Named
+  if name in WORDS_COMPARING: return Role.Exempt
   let is_error = dialect == Dialect.Script and name.endsWith("Error") and
       name[name.rfind('.')+1] in {'A'..'Z'}
   if name.isNamed(conventions.calls_naming): Role.Named
   elif is_error or name in CALLS_AUTHOR[dialect] or name.startsWith(REPORTS_BROWSER) or
-      name.isNamed(conventions.calls_author): Role.Author
+      name.isNamed(conventions.calls_author): Role.Exempt
   elif name.isNamed(CALLS_NAMING): Role.Named
   elif name.isNamed(["setAttribute"]):
-    if frame.argument > 0 and frame.opening in ATTRIBUTES_SHOWN: Role.Shown else: Role.Named
+    if frame.argument == 0: Role.Named
+    elif frame.opening.len == 0: Role.Loose  # Variable names attribute, so nothing is known.
+    elif frame.opening.toLowerAscii in ATTRIBUTES_SHOWN: Role.Shown
+    else: Role.Named
   else:
     for call in CALLS_SHOWING:
       if name.isNamed([call.name]):
         return if frame.argument in call.arguments: Role.Shown else: Role.Named
     Role.Loose
-
-
-func isGlued(code: string, at: int): bool =
-  ## Tell whether bracket at index stands right behind operand, so that it calls or finds member.
-  at > 0 and code[at-1] in LETTERS_NAME[Dialect.Script] + BRACKETS_CLOSING
 
 
 func isCompared(code: string; first, last: int): bool =
@@ -446,38 +461,59 @@ func popStatement(frames: var seq[Frame]) =
   while frames.len > 0 and frames[^1].bracket == ' ': frames.setLen frames.high
 
 
-func popMembership(frames: var seq[Frame]) =
-  ## Drop `in` or `notin` that stands open last, since its second operand ends here.
-  while frames.len > 0 and frames[^1].name in ["in", "notin"]: frames.setLen frames.high
+func popComparison(frames: var seq[Frame]) =
+  ## Drop word that compares and stands open last, since its second operand ends here.
+  ##   `of` that opens branch goes on, since commas part its values.
+  while frames.len > 0 and frames[^1].bracket == ' ' and not frames[^1].is_statement and
+      frames[^1].name in WORDS_COMPARING: frames.setLen frames.high
+
+
+func pathBehind(code: string, last: int): string =
+  ## Read path of Nim that takes literal ending at index as its first argument, as `"it".toast`.
+  if last + 1 >= code.len or code[last+1] != '.': return ""
+  var i = last + 2
+  while i < code.len and code[i] in LETTERS_NAME[Dialect.Nim] + {'.'}: inc i
+  code[last+2..<i]
 
 
 func takeLiteral(
   walk: var Walk, code: string, literal: Literal, dialect: Dialect, conventions: Conventions
 ): Role =
   ## Tell what code does with literal at place of walk: innermost frame that says so decides.
+  ##   Conversion that shows its text lets frame around it go first, since that one takes it.
   let is_glued = walk.end_path == literal.first
-  result =
-    if literal.text in conventions.literals_kept or
-        code.isCompared(if is_glued: walk.first_path else: literal.first, literal.last): Role.Named
-    elif is_glued: Frame(name: walk.path).role(dialect, conventions)
-    else: Role.Loose
+  var is_converted = false
+
+  template decide(frame: Frame) =
+    ## Take role of frame, where none further in has one.
+    if result == Role.Loose:
+      let role = frame.role(dialect, conventions)
+      if role == Role.Shown and frame.name in CALLS_CONVERTING: is_converted = true
+      else: result = role
+
+  if literal.text in conventions.literals_kept or
+      code.isCompared(if is_glued: walk.first_path else: literal.first, literal.last):
+    result = Role.Exempt
+  if is_glued: decide Frame(name: walk.path)
+  if dialect == Dialect.Nim: decide Frame(name: code.pathBehind(literal.last))
+  for at in countdown(walk.frames.high, 0): decide walk.frames[at]
+  if result == Role.Loose and is_converted: result = Role.Shown
   for at in countdown(walk.frames.high, 0):
-    if result != Role.Loose: break
-    result = walk.frames[at].role(dialect, conventions)
-  if walk.frames.len > 0 and walk.frames[^1].argument == 0 and walk.frames[^1].opening.len == 0:
-    walk.frames[^1].opening = literal.text
+    if walk.frames[at].argument == 0 and walk.frames[at].opening.len == 0:
+      walk.frames[at].opening = literal.text
+    if walk.frames[at].name notin CALLS_CONVERTING: break
 
 
 func takeCommand(walk: var Walk, code: string, dialect: Dialect, conventions: Conventions) =
   ## Open command of Nim, where path read last is one that rules know and takes argument.
   ##   Word that joins or branches changes what stands open instead.
   case walk.path
-  of "case", "if", "when":
+  of "block", "case", "if", "try", "when":
     if walk.frames.len > 0 and walk.frames[^1].bracket == ' ':
       walk.frames[^1].is_branching = true
     return
   of "for": walk.is_loop = true
-  of "and", "or": walk.frames.popMembership
+  of "and", "or": walk.frames.popComparison
   else: discard
   let is_walking = walk.path == "in" and walk.is_loop
   if walk.path == "in": walk.is_loop = false
@@ -494,6 +530,23 @@ func takeCommand(walk: var Walk, code: string, dialect: Dialect, conventions: Co
     is_statement: last < 0 or code[last] in {':', ';', '='} or
         '\n' in code[last..<walk.first_path]
   )
+
+
+func endCallee(code: string, at: int): int =
+  ## Find bracket of call of script behind path that ends at index, or index where none is apart.
+  ##   Marks of TypeScript stand between, as `toast?.(`, `toast!(` and `toast<string>(`.
+  result = at
+  if code.continuesWith("?.", result): inc result, 2
+  elif code.continuesWith("!", result): inc result
+  if result < code.len and code[result] == '<':
+    var depth = 0
+    while result < code.len and code[result] in LETTERS_NAME[Dialect.Script] +
+        {' ', ',', '.', '<', '>', '[', ']', '|'}:
+      if code[result] == '<': inc depth
+      elif code[result] == '>': dec depth
+      inc result
+      if depth == 0: break
+  if result >= code.len or code[result] != '(': return at
 
 
 func takePath(
@@ -522,6 +575,11 @@ func takePath(
       walk.frames.add Frame(bracket: ' ', name: "=", indent: walk.indent)
       return sign + 1
   if dialect == Dialect.Nim: walk.takeCommand(code, dialect, conventions)
+  else:
+    let bracket = code.endCallee(result)
+    if bracket > result:
+      walk.end_path = bracket
+      return bracket
 
 
 func takeBracket(walk: var Walk, code: string, at: int, dialect: Dialect) =
@@ -553,7 +611,7 @@ func takeSign(walk: var Walk, code: string, at: int, dialect: Dialect) =
   of ';': frames.popStatement
   of ',':
     # Command inside bracket takes one argument, unless it is statement of routine there.
-    frames.popMembership
+    frames.popComparison
     if dialect == Dialect.Script or
         (frames.anyIt(it.bracket != ' ') and not frames[^1].is_statement): frames.popStatement
     if frames.len > 0: inc frames[^1].argument
@@ -561,10 +619,12 @@ func takeSign(walk: var Walk, code: string, at: int, dialect: Dialect) =
     while dialect == Dialect.Nim and frames.len > 0 and frames[^1].bracket == ' ' and
         not frames[^1].is_branching: frames.setLen frames.high
   of '\n':
+    var next = at + 1
+    while next < code.len and code[next] == ' ': inc next
+    if next < code.len and code[next] == '\n': return  # Next break of line tells for both.
     while frames.len > 0 and frames[^1].bracket == ' ' and
         code.isEnded(at, frames[^1], dialect): frames.setLen frames.high
-    walk.indent = 0
-    while at + 1 + walk.indent < code.len and code[at+1+walk.indent] == ' ': inc walk.indent
+    walk.indent = next - at - 1
   else: discard
 
 

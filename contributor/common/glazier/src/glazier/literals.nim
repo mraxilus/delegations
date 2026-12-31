@@ -86,17 +86,16 @@ func wordsCode(
     var
       text = ""
       pieces: seq[tuple[at, slot: int]]
-      is_shown, is_loose = false
+      is_shown = false
       slot = one
     while true:
       let literal = scan.literals[slot]
       is_read[slot] = true
       pieces.add (text.len, slot)
-      case literal.role
-      of Role.Named, Role.Author: text.add VALUE
-      of Role.Loose, Role.Shown:
-        is_shown = is_shown or literal.role == Role.Shown
-        is_loose = true
+      if literal.role == Role.Exempt: text.add VALUE
+      else:
+        is_shown = is_shown or literal.role == Role.Shown or
+            (literal.role == Role.Loose and is_whole)
         var shown = literal.text
         if dialect == Dialect.Nim:  # Dear ImGui shows no text from `##` on.
           let mark = shown.find("##")
@@ -108,8 +107,7 @@ func wordsCode(
       text.add VALUE
       while scan.literals[slot].first < joined: inc slot
     let is_inside = text.isInsideTag
-    if not (is_loose and (is_shown or is_whole or is_inside or text.isSentence or
-        text.isMarkup(is_closing = true))): continue
+    if not (is_shown or is_inside or text.isSentence or text.isMarkup(is_closing = true)): continue
 
     # Find line of each word, since text and its literal break into lines at same places.
     var found: seq[Found]
@@ -121,12 +119,17 @@ func wordsCode(
       for (at, script) in page.scripts:
         found.add script.wordsCode(at - opening.len, Dialect.Script, conventions, is_whole = false)
     elif text.isShown: found = @[(text.opening, text.told)]
-    for (at, words) in found:
-      var piece = 0
-      while piece < pieces.high and pieces[piece+1].at <= at: inc piece
-      var place = scan.literals[pieces[piece].slot].first
-      for i in pieces[piece].at..<at:
-        if text[i] == '\n': place = source.findOrEnd("\n", place) + 1
+    var
+      place = scan.literals[one].first
+      piece, i = 0
+    for (at, words) in found.sorted:
+      while i < at or (piece < pieces.high and pieces[piece+1].at == i):
+        if piece < pieces.high and pieces[piece+1].at == i:
+          inc piece
+          place = scan.literals[pieces[piece].slot].first
+        if i < at:
+          if text[i] == '\n': place = source.findOrEnd("\n", place) + 1
+          inc i
       result.add (start + place, words)
 
 

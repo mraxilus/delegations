@@ -19,6 +19,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[sequtils, strutils]
+from std/unicode import isUpper, runeAt
 
 import ./words
 
@@ -126,8 +127,10 @@ func opening*(text: string): int =
 
 func isSentence*(text: string): bool =
   ## Tell whether text reads as sentence: words from capital letter to mark that ends one.
+  ##   Value can open one, since code can put name there.
   let sentence = text.strip
-  sentence.isShown and ' ' in sentence and sentence[0] in {'A'..'Z'} and
+  sentence.isShown and ' ' in sentence and
+      (sentence[0] == VALUE or sentence.runeAt(0).isUpper) and
       (sentence[^1] in {'.', '!', '?'} or sentence.endsWith("…"))
 
 
