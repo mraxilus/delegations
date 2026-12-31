@@ -40,7 +40,8 @@ const  #  Fix window and ground under its pictures.
     ## Bound how far smoothed light stands from that of page, of 255.
     ##   Page and Mesa cut place between two pixels to 256ths, and round each by its own way.
 
-let SCALE = getEnv("GLAZIER_SCALE", "1").parseFloat  ## Hold scale of screen, as driver set it.
+let SCALE = getEnv("GLAZIER_SCALE", "1").parseFloat
+  ## Hold scale of screen, as `tools/window.nim` set it.
 
 
 when not defined(windows):

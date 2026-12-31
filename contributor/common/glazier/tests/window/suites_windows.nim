@@ -11,4 +11,4 @@ when compileOption("profiler"):
 
 {.warning[UnusedImport]: off.}  # Each import below is run of its suite.
 
-import ./[suite_dialogs, suite_window]
+import ./[suite_dialogs, suite_textures, suite_window]
