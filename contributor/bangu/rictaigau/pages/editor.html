@@ -62,6 +62,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i `text_layers.nim` cu ciska `margin-right` ta'i lo nu merli gi'e ciska `top` ta'i le ni gapru
    .i se ki'u bo pa linji poi cliva cu muvdu no drata
    .i `z-index` cu rinka lo nu le pevycpu cu pencu le linji bu'u ro valsi poi cnita ke'a
+   .i se ki'u bo pa valsi cu bilga lo nu ri na ponse lo sepli porsi be lo nu cpana
+   .i da'i `isolation: isolate` cu jgari `z-index` ne'i pa valsi
    .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
 .flow .ann { bottom: 0; }
 .flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
@@ -186,9 +188,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   color: var(--muted); pointer-events: none; }
 .editor:not(.empty) ~ .blank { display: none; }
 .editor .w { cursor: text; }
-/* ro valsi cu pa girzu be lo nu pixra
-   .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
-.editor .tk { isolation: isolate; }
 /* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
    .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
    .i `.early` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
