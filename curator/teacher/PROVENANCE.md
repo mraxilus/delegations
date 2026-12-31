@@ -356,9 +356,18 @@ frame. The suites run the same code with them on. The cost is that a wrong index
 `undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
 
 **One table holds each shown word** (Article XIII): `app/shown.nim`, in English and in Lojban. The
-drive also builds the page in a false language, which puts each message in brackets and makes it
-longer. A word with no brackets, or one that leaves its box, fails the drive. Answers to a line and
+drive also builds the page in a false language, which puts each message between two marks and makes
+it longer. A word with no marks, or one that leaves its box, fails the drive. Answers to a line and
 problems of the settings text come from the table of tailor, and `app/shown.nim` dresses them.
+
+- **`contributor/common/glazier` makes the longer words**, and finds each word that a source writes
+  itself. `test_shown.nim` runs that second check over each source of the page. The page that ships
+  holds neither one.
+- **A long word breaks in its box**, wherever it stands (`overflow-wrap`). A label then comes at
+  three times its length with no blank in it, as German compounds do. Before, such a word pushed the
+  page wide on a phone. Verified by the drive at 360 and 1180 pixels, 2026-12-31.
+- **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
+  time. So a lone word in `make` passes the check of the sources, and the false language finds it.
 
 **The path of the page stands above its heading,** and links the page of the repository (#2008).
 
@@ -880,9 +889,10 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 
 **Each dependency is a project of this repository.** `contributor/common/tallier` measures, and
 `curator/crier` prints the findings (Options). For the poster (Poster), `curator/knoller` gives a
-pool of threads, and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads
-the settings and the lines (Settings), and `curator/bouncer` checks each identifier (Views). One
-suite runs the parser of `contributor/bangu/ricysoho` (Languages).
+pool of threads, and `contributor/common/glazier` writes the file. Glazier also checks the shown
+words (Page). `contributor/common/tailor` reads the settings and the lines (Settings), and
+`curator/bouncer` checks each identifier (Views). One suite runs the parser of
+`contributor/bangu/ricysoho` (Languages).
 
 Atlas restores one clone from `atlas.lock`, and that clone holds all seven. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.

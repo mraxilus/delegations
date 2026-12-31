@@ -148,7 +148,7 @@ for each part, by steps 1 and 2 of this list.
   on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`, `glazier`.
+- **Words:** `poster`, `knoller`, `glazier/pictures`.
 
 ### Contrast
 
