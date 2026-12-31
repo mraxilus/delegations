@@ -65,7 +65,7 @@ proc main() =
 ```
 
 ```nim
-import glazier/builds  # In program of build, since driver imports no package.
+import glazier/builds  # In program of its own, since build script imports no package.
 
 prepareSdl3(Host.Linux)
 run("nim", @["c", "-o:binaries/works"] & flagsWindow(Host.Linux) & "app/works.nim")
@@ -173,7 +173,7 @@ proc saveScene(path: string, scene: Scene) =
 - **One window for each program**, since the events of all windows come on one queue.
 - **On a page, both fail the build**, because its browser has the window and the dialog.
 - **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
-  names into `system` of your driver, which imports no package.
+  names into `system` of your build script, which imports no package.
 
 ### Letters and shapes
 
