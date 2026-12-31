@@ -156,7 +156,8 @@ when not defined(js):
 
   func write*(area: Area, pixels: var openArray[uint8]) =
     ## Write coverage of each pixel, in rows from top.
-    for i in 0..pixels.high: pixels[i] = area.sheet.pixels[i]
+    ##   Both hold as many, as `begin` has checked, so they go over at once.
+    copyMem(addr pixels[0], addr area.sheet.pixels[0], pixels.len)
 
 
   func write*(area: Area, inked: array[256, uint8], pixels: var openArray[uint8]) =

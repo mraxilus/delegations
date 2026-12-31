@@ -27,7 +27,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[bitops, math, options]
+import std/[algorithm, bitops, math, options]
 
 import ./outlines
 
@@ -630,9 +630,9 @@ func begin*(sheet: var Sheet; left, top, width, height: int) =
   ## Clear sheet, and give it its pixels.
   (sheet.left, sheet.top, sheet.width, sheet.height) = (left, top, width, height)
   sheet.pixels.setLen(width * height)
-  for pixel in sheet.pixels.mitems: pixel = 0
+  sheet.pixels.fill(0)
   sheet.kept.setLen(width)
-  for share in sheet.kept.mitems: share = 0
+  sheet.kept.fill(0)
   sheet.has_kept = false
 
 
@@ -661,6 +661,14 @@ func set(sheet: var Sheet; column, row: int; alpha: int) {.inline.} =
   let (x, y) = (column - sheet.left, row - sheet.top)
   if x in 0..<sheet.width and y in 0..<sheet.height:
     sheet.pixels[y*sheet.width+x] = uint8(alpha)
+
+
+func setFull(sheet: var Sheet; first, last, row: int) =
+  ## Give pixels of row their full coverage, from first to last, where sheet shows them.
+  let (least, most) = (max(first, sheet.left), min(last, sheet.left + sheet.width - 1))
+  if least > most or not sheet.isShown(row): return
+  let start = (row - sheet.top) * sheet.width - sheet.left
+  sheet.pixels.toOpenArray(start + least, start + most).fill(255)
 
 
 func flush(sheet: var Sheet) =
@@ -723,9 +731,12 @@ func putTwo(sheet: var Sheet; column, row, first, second, full: int; is_apart: b
 
 func putFull(sheet: var Sheet; column, row, count, full: int; is_apart: bool) =
   ## Draw run of pixels that strip covers from side to side.
+  ##   Full ink fills pixel whatever it holds, so run of whole row goes straight to its pixels.
+  if full == 255 and is_apart and sheet.way != Way.Masked:
+    sheet.setFull(column, column + count - 1, row)
+    return
   for x in max(column, sheet.left)..<min(column + count, sheet.left + sheet.width):
-    if full == 255 and is_apart and sheet.way != Way.Masked: sheet.lay(x, row, 255)
-    else: sheet.keep(x, row, full)
+    sheet.keep(x, row, full)
 
 
 func shareAbove(rank, count: int; first, last, rise: Fixed; full: int): int =
@@ -944,8 +955,7 @@ func inkUpright(sheet: var Sheet; left, right, top, foot: Fixed) =
   for row in max(row_first, sheet.top)..<min(row_last, sheet.top + sheet.height):
     if last >= first:
       if share_left > 0: sheet.set(first - 1, row, share_left.toAlpha)
-      for column in max(first, sheet.left)..<min(last, sheet.left + sheet.width):
-        sheet.set(column, row, 255)
+      sheet.setFull(first, last - 1, row)
       if share_right > 0: sheet.set(last, row, share_right.toAlpha)
     elif right > left: sheet.set(first - 1, row, toAlpha(right - left))
   if share_foot > 0: inkPart(row_last, share_foot)
