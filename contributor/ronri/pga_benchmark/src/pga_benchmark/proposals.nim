@@ -27,7 +27,8 @@
 ##   Proposal may name `compiler`, `nim` or `nimony`; Nim builds it where it names none.
 ##     Evaluation builds with Nim alone, so proposal for Nimony is tested apart too. It is
 ##     proposed as any other is, so `drive` holds its change to pin.
-##     Proposal and its bases name one compiler, since neither compiler reads source of other.
+##     Proposal for Nim builds on none for Nimony, since Nim reads no source of Nimony. Other
+##     way stands, since port takes in text that its bases write for Nim.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
@@ -434,7 +435,7 @@ func visit(
   ## Add proposal `name` to `order` after every proposal it builds on, depth first.
   ##   `walk` holds names on path from root, so name met twice on it is cycle.
   ##   Implemented proposal stops walk: library holds its edits.
-  ##   `compiler` builds proposal walk starts from, so base for other one is finding.
+  ##   `compiler` builds proposal walk starts from, so base that Nim cannot read is finding.
   if name in walk:
     findings.add Finding(
       path: directory,
@@ -457,11 +458,10 @@ func visit(
           found[0].citation & "`.",
     )
     return
-  if found[0].compiler != compiler:
+  if compiler == Compiler.Nim and found[0].compiler == Compiler.Nimony:
     findings.add Finding(
       path: directory,
-      message: "Proposal for " & WORDS_COMPILER[ord(compiler)] & " builds on proposal for " &
-          WORDS_COMPILER[ord(found[0].compiler)] & "; got `" & found[0].citation & "`.",
+      message: "Proposal for Nim builds on one for Nimony; got `" & found[0].citation & "`.",
     )
     return
   walk.add name
@@ -476,8 +476,8 @@ func dependencies*(
 ): (seq[Proposal], seq[Finding]) =
   ## List proposals adopting `proposal` needs first, each after those it builds on.
   ##   Order is order changes apply in; implemented ones are absent, since library holds them.
-  ##   Unknown names, withdrawn ones, ones for other compiler and cycles add findings at
-  ##     `proposal`'s directory.
+  ##   Unknown names, withdrawn ones, cycles, and ones for Nimony below one for Nim add findings
+  ##     at `proposal`'s directory.
   var
     walk = @[proposal.name]
     order: seq[Proposal]

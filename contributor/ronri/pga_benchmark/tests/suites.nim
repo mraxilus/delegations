@@ -2979,20 +2979,21 @@ suiteInProc "Internal: Proposals":
       # deferred base is frozen too
 
 
-  test "proposal and each base it reaches name one compiler, else finding":
-    for (compiler, other) in [("nim", "nimony"), ("nimony", "nim")]:
+  test "proposal for Nim builds on none for Nimony, and port builds on any":
+    for (base, own, is_sound) in [("nim", "nim", true), ("nim", "nimony", true),
+        ("nimony", "nimony", true), ("nimony", "nim", false)]:
       let
-        mixed = [numbered(1, compiler = other), numbered(2, bases = @[1], compiler = compiler)]
-        alike = [numbered(1, compiler = compiler), numbered(2, bases = @[1], compiler = compiler)]
-        landed = [numbered(1, "implemented", compiler = other),
-          numbered(2, bases = @[1], compiler = compiler)]
-        (needed, why_mixed) = dependencies(mixed, mixed[1])
-      checkpoint compiler
-      check needed.len == 0 and why_mixed.len == 1  # base of other compiler applies nowhere
-      check why_mixed[0].message == "Proposal for " & compiler & " builds on proposal for " &
-          other & "; got `P01`."
-      check dependencies(alike, alike[1])[1].len == 0
+        pair = [numbered(1, compiler = base), numbered(2, bases = @[1], compiler = own)]
+        landed =
+          [numbered(1, "implemented", compiler = base), numbered(2, bases = @[1], compiler = own)]
+        (needed, why) = dependencies(pair, pair[1])
+      checkpoint base & " below " & own
+      check needed.len == ord(is_sound) and why.len == ord(not is_sound)
+      if not is_sound: check "for Nimony; got `P01`" in why[0].message  # Nim reads no such base
       check dependencies(landed, landed[1])[1].len == 0  # library holds base, so it needs none
+    let chain = [numbered(1, compiler = "nimony"), numbered(2, bases = @[1], compiler = "nimony"),
+      numbered(3, bases = @[2])]
+    check dependencies(chain, chain[2])[1].len == 1  # found at first base, and once
 
 
 
