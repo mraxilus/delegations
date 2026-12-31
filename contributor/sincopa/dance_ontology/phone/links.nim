@@ -58,6 +58,7 @@ type
     limb*: Limb
     minutes*: int  ## Let band sleep so long after it lost phone.
     is_on*: bool  ## Say whether Bluetooth of phone is on.
+    is_recording*: bool  ## Say that band's readings are kept now, so new program waits.
 
   Link* = object  ## Define one band that person chose, and how its link stands.
     step*: Step
@@ -269,7 +270,8 @@ func tell(link: var Link; wish: Wish; now: float): Errand =
 
 func question(link: var Link; wish: Wish; bundle: Bundle; now: float): Errand =
   ## Pick question for band that sends: its new program, then gaps, then all that is small.
-  if link.renewal.isBusy and Thing.Update in link.offers:
+  ##   New program waits for end of recording, since band that starts it loses what it still holds.
+  if link.renewal.isBusy and not wish.is_recording and Thing.Update in link.offers:
     let message = link.renewal.next(bundle)
     return if message.len > 0: link.ask(now, Order.Write, Thing.Update, message)
       else: link.ask(now, Order.Read, Thing.Updated)

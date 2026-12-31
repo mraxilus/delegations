@@ -459,7 +459,9 @@ func next*(core: var Core, at: uint64): seq[byte] =
     template member: untyped = core.members[i]
       ## Alias band.
     let
-      wish = Wish(limb: member.limb, minutes: core.settings.minutes, is_on: core.is_on)
+      wish = Wish(
+        limb: member.limb, minutes: core.settings.minutes, is_on: core.is_on,
+        is_recording: core.phase != Phase.Idle)
       errand = member.link.next(wish, core.bundle, now)
     if errand.order != Order.None: return errand.toErrand(member.address)
     if member.link.step == Step.Lost:
