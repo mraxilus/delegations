@@ -30,7 +30,7 @@ proc readKept(key: cstring): cstring {.importjs:
 
 proc keep(key, value: cstring) {.importjs:
     "((key, value) => { try { localStorage.setItem(key, value); } catch {} })(#, #)".}
-  ## Have browser keep value, where it allows that.
+  ## Keep value in browser, where it allows that.
 
 proc languagesAsked(): seq[cstring] {.importjs: "Array.from(navigator.languages || [])".}
   ## List tags of languages that browser asks for, best one first.
@@ -45,22 +45,23 @@ proc languageOpening(): Language =
   LANGUAGE_FIRST
 
 
-proc prepareLanguages*(sayValues: proc ()) =
+proc prepareLanguages*(say_values: proc ()) =
   ## Show page in language that serves person, and add control with one choice for each language.
   ##   Page gives routine that says anew each sentence that holds value.
   let control = make("fieldset", "languages")
   control.append(make("legend", Message.HeadLanguages, "heard"))
   for language in Language:
     closureScope:
-      let language_row = language
-      let name = make("span", text = language_row.nameShown)
+      let
+        language_row = language
+        name = make("span", text = language_row.nameShown)
       name.lang = cstring($language_row)  # Name stands in its own language, whatever page shows.
       control.append(makeChoice(
         "radio", "language", $language_row, name,
         proc () =
           keep(KEY, cstring($language_row))
           speak(language_row)
-          sayValues()
+          say_values()
       ))
   all("header")[0].prepend(control)
   if languageOpening() != language(): speak(languageOpening())

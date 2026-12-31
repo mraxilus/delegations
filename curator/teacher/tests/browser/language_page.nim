@@ -40,17 +40,17 @@ const
 
 proc askLanguages(tags: seq[cstring]) {.importjs:
     "Object.defineProperty(navigator, 'languages', {value: #, configurable: true})".}
-  ## Have browser ask for languages of these tags.
+  ## Set languages that browser asks for, by their tags.
 
 proc refuseStorage() {.importjs:
     "Object.defineProperty(window, 'localStorage', {get() { throw new Error('refused'); }})".}
-  ## Have browser refuse storage at each use.
+  ## Make browser refuse storage at each use.
 
 proc readStorage(key: cstring): JsObject {.importjs: "localStorage.getItem(#)".}
   ## Read value that browser keeps, null where it keeps none.
 
 proc writeStorage(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
-  ## Have browser keep value.
+  ## Keep value in browser.
 
 
 proc visitNow(): int =
