@@ -197,6 +197,18 @@ when not defined(js):
       check glide.step(0.02 * whole) == second + way
 
 
+    test "a run of the wheel stays with the part that it began over":
+      var run = TurnRun()
+      check run.isOfPanel(1.0, 50.0, 50.0, 0, is_field = false)
+      check run.isOfPanel(1.4, 50.0, 50.0, 0, is_field = true)  # Field came under pointer.
+      check run.isOfPanel(1.89, 59.0, 50.0, 0, is_field = true)  # Each turn holds run on.
+      check not run.isOfPanel(1.9, 60.0, 50.0, 0, is_field = true)  # Pointer moved ten pixels.
+      check run.isOfPanel(1.95, 60.0, 50.0, 0, is_field = false)  # Run over field asks each time.
+      check not run.isOfPanel(2.0, 60.0, 50.0, 1, is_field = true)  # Another key is held.
+      check run.isOfPanel(2.1, 60.0, 50.0, 1, is_field = false)
+      check not run.isOfPanel(2.61, 60.0, 50.0, 1, is_field = true)  # Wheel had rested.
+
+
     test "a glide that is shifted keeps its speed, and lands as far on":
       var (glide, other) = (Glide(), Glide())
       for one in [addr glide, addr other]: one[].ask(240.0, Mover.Wheel)

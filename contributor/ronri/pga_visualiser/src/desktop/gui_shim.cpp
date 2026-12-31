@@ -1395,10 +1395,11 @@ extern "C" void glideRest(float top);
 extern "C" void glideShift(float by);
 extern "C" float glideStep(float seconds);
 extern "C" float pixelsTurn(float height);
+extern "C" int isTurnOfPanel(double now, float x, float y, int modifiers, int is_field);
 
 static ImGuiID id_glided = 0;  // Part that glides, by id, since list that scrolls can close.
 // Wheel since last frame, down where below 0: whole notches, parts of one, and events less those
-//   of other way.
+//   of other way. Cost: number off its step ends one step apart where frame hears both ways.
 static struct { float notches, part; int events; } turned = {};
 // Number field that is typed into, as last frame laid it out, and events of wheel that wait for it.
 static struct { ImGuiID window; ImRect box; int frame, events; } number_open = {};
@@ -1416,17 +1417,49 @@ static bool keepTurn(const SDL_Event* event) {
   return true;
 }
 
+static ImGuiID scrolled = 0;  // Window finger drags, by id: list it opened from can close.
+
 // Let part stand where it is, as where something else scrolls it.
 static void stopGlide(const ImGuiWindow* window) {
   if (window->ID == id_glided) id_glided = 0;
 }
 
+// End run of part after finger, as wheel or key takes it over.
+static void stopRun(const ImGuiWindow* window) {
+  if (window->ID == scrolled) scrolled = 0;
+}
+
+// Read where part will stand once it is laid out: what moved it last frame waits for that.
+static float topOf(const ImGuiWindow* window) {
+  return window->ScrollTarget.y < FLT_MAX ? window->ScrollTarget.y : window->Scroll.y;
+}
+
+// Move part down by so many pixels at once, and tell whether it had way to go.
+//   Keep what is less than pixel for next move, since Dear ImGui scrolls by whole ones: slow finger
+//     and slow touchpad send less in each frame.
+static bool moveBy(ImGuiWindow* window, float down) {
+  static ImGuiID id_moved = 0;
+  static float left = 0.0f;
+  const float from = topOf(window);
+  const bool is_at_end = down < 0.0f ? from <= 0.0f : from >= window->ScrollMax.y;
+  if (window->ID != id_moved || is_at_end) left = 0.0f;
+  id_moved = window->ID;
+  if (is_at_end) return false;
+  left += down;
+  const float whole = ImFloor(left + 0.5f);
+  left -= whole;
+  if (whole != 0.0f)
+    ImGui::SetScrollY(window, ImClamp(from + whole, 0.0f, window->ScrollMax.y));
+  return true;
+}
+
 // Send part on by so many pixels from where it goes already.
 static void glideBy(ImGuiWindow* window, float moved, bool is_key) {
+  stopRun(window);
   if (window->ID != id_glided) {
     ImGuiWindow* left = id_glided == 0 ? nullptr : ImGui::FindWindowByID(id_glided);
     if (left != nullptr) ImGui::SetScrollY(left, glideGoal());
-    glideRest(window->Scroll.y);
+    glideRest(topOf(window));
     id_glided = window->ID;
   }
   glideAsk(ImClamp(glideGoal() + moved, 0.0f, window->ScrollMax.y), is_key);
@@ -1443,18 +1476,23 @@ static void takeTurn(double now) {
   ImGuiWindow* window = g.HoveredWindow;
 
   // Give wheel over number field that is typed into to its number, one step for each event.
-  //   Browser does so however far wheel turned, and then scrolls nothing.
-  if (window != nullptr && window->ID == number_open.window &&
-      number_open.frame == g.FrameCount - 1 && number_open.box.Contains(g.IO.MousePos)) {
-    number_open.events += turned.events;
-    turned = {};
+  //   Browser does so however far wheel turned, and then scrolls nothing. Run of wheel that began
+  //     over panel stays with panel, though field comes under pointer as panel moves.
+  if (window != nullptr && turned.events != 0) {
+    const ImVec2 place = g.IO.MousePos;
+    const bool is_field = window->ID == number_open.window &&
+      number_open.frame == g.FrameCount - 1 && number_open.box.Contains(place);
+    if (!isTurnOfPanel(now, place.x, place.y, g.IO.KeyMods, is_field)) {
+      number_open.events = turned.events;
+      turned = {};
+    }
   }
   while (window != nullptr && window->ScrollMax.y <= 0.0f)
     window = (window->Flags & ImGuiWindowFlags_ChildWindow) != 0 ? window->ParentWindow : nullptr;
   if (window != nullptr && turned.part != 0.0f) {
+    stopRun(window);
     stopGlide(window);
-    ImGui::SetScrollY(window, ImClamp(window->Scroll.y - turned.part * pixelsTurn(window->Size.y),
-                                      0.0f, window->ScrollMax.y));
+    moveBy(window, -turned.part * pixelsTurn(window->Size.y));
   }
   if (window != nullptr && turned.notches != 0.0f)
     glideBy(window, -turned.notches * pixelsTurn(window->Size.y), false);
@@ -1692,7 +1730,6 @@ void guiTap(float x, float y) {
 }
 
 // Take part that scrolls under point, nearest first, for finger to drag from here on.
-static ImGuiID scrolled = 0;  // Window finger drags, by id: list it opened from can close.
 bool guiScrollGrab(float x, float y) {
   scrolled = 0;
   for (ImGuiWindow* window = windowAt(x, y); window != nullptr; window = window->ParentWindow)
@@ -1707,11 +1744,7 @@ bool guiScrollGrab(float x, float y) {
 // Move what that part holds by `moved` pixels down, and tell whether it moved at all.
 bool guiScrollBy(float moved) {
   ImGuiWindow* window = scrolled == 0 ? nullptr : ImGui::FindWindowByID(scrolled);
-  if (window == nullptr) return false;
-  const float top = ImClamp(window->Scroll.y - moved, 0.0f, window->ScrollMax.y);
-  if (top == window->Scroll.y) return false;
-  ImGui::SetScrollY(window, top);
-  return true;
+  return window != nullptr && moveBy(window, -moved);
 }
 
 // Take keyboard from whatever held it, as mouse's press on 3D view does.
@@ -2362,16 +2395,16 @@ static int answerNumber(ImGuiInputTextCallbackData* data) {
   char text[64];
   double from = 0.0;
   if (!readNumber(data->Buf, &from)) from = 0.0;  // Browser steps from there where text says none.
-  const bool is_key = data->EventFlag == ImGuiInputTextFlags_CallbackHistory;
-  const bool is_up = is_key ? data->EventKey == ImGuiKey_UpArrow : number_open.events > 0;
-  int count = is_key ? 1 : ImAbs(number_open.events);
-  if (!is_key) number_open.events = 0;
   bool is_moved = false;
-  for (; count > 0 && writeStepped(text, sizeof(text), from, *(const double*)data->UserData, is_up);
-       count--) {
+  const auto step = [&](bool is_up) {
+    if (!writeStepped(text, sizeof(text), from, *(const double*)data->UserData, is_up)) return;
     from = std::strtod(text, nullptr);
     is_moved = true;
-  }
+  };
+  for (int count = ImAbs(number_open.events); count > 0; count--) step(number_open.events > 0);
+  number_open.events = 0;
+  if (data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
+    step(data->EventKey == ImGuiKey_UpArrow);
   if (!is_moved) return 0;
   data->DeleteChars(0, data->BufTextLen);
   data->InsertChars(0, text);  // Leaves caret at end with nothing marked, as browser does.

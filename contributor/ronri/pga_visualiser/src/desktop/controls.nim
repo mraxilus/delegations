@@ -664,6 +664,16 @@ proc pixelsTurn(height: cfloat): cfloat {.cdecl, exportc: "pixelsTurn".} =
   ## Give shim way of one turn of wheel, over part of this height.
   cfloat(linesTurn().pixelsTurn(float(height)))
 
+var RUN_TURN = TurnRun()
+  ## Hold run of wheel, for its next turn; mutable, since each turn adds to it.
+  ##   Global, as glide is: shim hears wheel, whichever part it stands over.
+
+proc isTurnOfPanel(
+  now: cdouble; x, y: cfloat; modifiers, is_field: cint
+): cint {.cdecl, exportc: "isTurnOfPanel".} =
+  ## Tell shim whether turn of wheel moves panel, and not number of field under pointer.
+  cint(RUN_TURN.isOfPanel(float(now), float(x), float(y), int(modifiers), is_field != 0))
+
 proc notchesTurn*(): float =
   ## Say how many notches of zoom one turn of wheel counts.
   ##   Page counts pixels that browser gives it, and whole page as one notch.

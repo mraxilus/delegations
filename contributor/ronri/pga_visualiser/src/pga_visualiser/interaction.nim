@@ -123,7 +123,7 @@ const  #  Fix timings, slops, wheel notch and reach of menu, for pointer and tou
     ##   So both zoom by one step for turn on Windows, and by 1.2 on Linux.
   LINES_NOTCH* = 3.0
     ## Count this many lines of page's wheel travel as one notch, for browser counting lines.
-    ##   Expected, not measured, as `PIXELS_NOTCH` is: three lines is usual scroll of one notch.
+    ##   Expected, not measured: three lines is usual scroll of one notch.
 
   PIXELS_MENU_REACH* = 76.0
     ## Set reach from menu's centre to centre of each of its four wedges.

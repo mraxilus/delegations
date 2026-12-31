@@ -22,7 +22,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
+import std/[math, options]
 
 
 
@@ -60,6 +60,10 @@ const  #  Fix curve that every glide follows, and how long it takes.
   SPEED_LEAST = 0.01  ## Take slower part as one that stands, in pixels in second.
   PIXELS_LEAST = 0.01  ## Take part that is nearer than this as there.
 
+const  #  Fix how long one run of wheel stays with panel, from `mouse_wheel_phase_handler.h`.
+  SECONDS_RUN = 0.5  ## End run once wheel has rested so long.
+  PIXELS_RUN = 10.0  ## End it once pointer stands so far from where run began.
+
 type
   Mover* {.pure.} = enum  ## Define what sends part on, which sets how long it glides.
     Wheel, Key,
@@ -73,6 +77,12 @@ type
     mover: Mover
     is_asked: bool
 
+  TurnRun* = object  ## Define one run of wheel: turns that follow each other, at one place.
+    now: float  ## Hold moment of its last turn.
+    x, y: float  ## Hold where pointer stood as it began.
+    modifiers: int
+    is_panel: bool  ## Tell whether panel took it, and not field of number.
+
 
 
 #[ Turn of Wheel ]#
@@ -82,6 +92,20 @@ func pixelsTurn*(lines: Option[int]; height: float): float =
   if lines.isNone: PIXELS_TURN
   elif lines.get == LINES_PAGE: SHARE_PAGE * height
   else: float(lines.get) * PIXELS_LINE
+
+
+
+proc isOfPanel*(run: var TurnRun; now, x, y: float; modifiers: int; is_field: bool): bool =
+  ## Tell whether this turn moves panel, or steps number of field that pointer stands over.
+  ##   Run that began over panel stays with it, so field that comes under pointer keeps its number.
+  ##   Run that began over field asks again at each turn, since page answers each itself.
+  if not (
+    run.is_panel and now - run.now < SECONDS_RUN and
+    hypot(x - run.x, y - run.y) < PIXELS_RUN and modifiers == run.modifiers
+  ):
+    run = TurnRun(x: x, y: y, modifiers: modifiers, is_panel: not is_field)
+  run.now = now
+  run.is_panel
 
 
 
@@ -181,6 +205,8 @@ proc step*(glide: var Glide, seconds: float): float =
   # Keep speed, and take less time where glide would swing past its end otherwise.
   let (way, speed) = (glide.aim - result, glide.speed)
   glide.is_asked = false
+  # Go on as before where aim is what it was, as each notch at end of panel asks.
+  if glide.seconds_whole > 0.0 and abs(glide.aim - glide.top_to) < PIXELS_LEAST: return
   if abs(way) < PIXELS_LEAST:
     glide.rest(glide.aim)
     return
