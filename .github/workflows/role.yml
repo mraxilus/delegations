@@ -1,6 +1,6 @@
 # Label each pull request with role its branch names, then hold its role line, label, title and
 #   body to that role, to commit grammar and to form of template, before it can merge.
-#   Rule is first of CONTRIBUTOR.md's carried list. `ledger.yml` reads role line and label, but
+#   Rule is first of CONTRIBUTOR.md's checklist. `ledger.yml` reads role line and label, but
 #   daily and over open items only, so it reports after merge; this gates before it.
 #
 #   Two jobs, as Architect ruled on #845. `label` holds grant to write labels and checks out no

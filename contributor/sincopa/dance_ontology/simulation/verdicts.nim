@@ -60,10 +60,10 @@ func half(half_turns: int): string =
           else: (if magnitude > 1: $(magnitude div 2) & " 1/2" else: "1/2"))
 
 
-func strainWord(strain: float): string =
-  ## Render strain with its nearness to edge.
-  let text = formatFloat(strain, ffDecimal, 2)
-  if strain >= 1.0: text & " (at edge)" elif strain >= 0.7: text & " (near it)" else: text
+func discomfortWord(discomfort: float): string =
+  ## Render discomfort with its nearness to edge.
+  let text = formatFloat(discomfort, ffDecimal, 2)
+  if discomfort >= 1.0: text & " (at edge)" elif discomfort >= 0.7: text & " (near it)" else: text
 
 
 func whyText(way: WayRead): string =
@@ -178,8 +178,8 @@ proc singleHolds(): string =
   result.add "## One hand held, the follow turned\n\n"
   result.add prose(
     &"Counted from {restName(is_away = false)}, in turns.  A turn anticlockwise, seen from " &
-    "above, is positive.  Each row is the pose that the arms carry to that turn.  *Strain* is " &
-    "how far the worst joint is into the last stretch before its edge, where 1 is the edge.",
+    "above, is positive.  Each row is the pose that the arms carry to that turn.  *Discomfort* " &
+    "is how far the worst joint is into the last stretch before its edge, where 1 is the edge.",
   )
   for (lead_arm, follow_arm, name) in [(Arm.Left, Arm.Left, "L-l"), (Arm.Right, Arm.Right, "R-r"),
                        (Arm.Left, Arm.Right, "L-r"), (Arm.Right, Arm.Left, "R-l")]:
@@ -191,7 +191,7 @@ proc singleHolds(): string =
         result.add "No pose holds at the rest.\n\n"
         continue
       result.add blocks(sweep)
-      result.add "| turn | follow's arm | lead's arm | strain | hands at |\n" &
+      result.add "| turn | follow's arm | lead's arm | discomfort | hands at |\n" &
           "|---|---|---|---|---|\n"
       for i, half_turns in HALVES:
         let glance = sweep.glances[i]
@@ -199,7 +199,7 @@ proc singleHolds(): string =
           result.add &"| {half(half_turns)} | blocked | | | |\n"
           continue
         result.add &"| {half(half_turns)} | {said(glance.lies[0][Body.Two], band)} | " &
-            &"{said(glance.lies[0][Body.One], band)} | {strainWord(glance.strain)} | " &
+            &"{said(glance.lies[0][Body.One], band)} | {discomfortWord(glance.strain)} | " &
             &"{decimals(float(glance.hand_height))} m |\n"
       result.add "\n"
 
@@ -249,7 +249,7 @@ proc pairHolds(): string =
         continue
       result.add blocks(sweep)
       result.add "| turn | follow's first arm | follow's second arm | over at each crossing | " &
-          "strain |\n" &
+          "discomfort |\n" &
           "|---|---|---|---|---|\n"
       for i, half_turns in HALVES:
         let glance = sweep.glances[i]
@@ -262,7 +262,8 @@ proc pairHolds(): string =
               (if glance.over[crossing] == 0: "1" else: "2")
         if cross.len == 0: cross = "none"
         result.add &"| {half(half_turns)} | {said(glance.lies[0][Body.Two], band)} | " &
-            &"{said(glance.lies[1][Body.Two], band)} | {cross} | {strainWord(glance.strain)} |\n"
+            &"{said(glance.lies[1][Body.Two], band)} | {cross} | " &
+            &"{discomfortWord(glance.strain)} |\n"
       result.add "\n"
 
 
@@ -277,7 +278,7 @@ proc chain(): string =
     "with the hands lifted, and then left to stand.  Each rung is asked from every distance " &
     "that the couple may stand at, and shown from the first that holds.",
   )
-  result.add "| level | rung | facing | holds | strain | crossings | standing |\n" &
+  result.add "| level | rung | facing | holds | discomfort | crossings | standing |\n" &
       "|---|---|---|---|---|---|---|\n"
   for band, word in LUT_WORD_BY_BAND:
     for (turn, rung) in RUNGS:
@@ -287,7 +288,7 @@ proc chain(): string =
         rung_read = rungReading(band, turn)
       if rung_read.found_pose:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | yes | " &
-            &"{strainWord(rung_read.strain)} | {rung_read.crossed} | " &
+            &"{discomfortWord(rung_read.strain)} | {rung_read.crossed} | " &
             &"{decimals(float(rung_read.apart))} m |\n"
       else:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | no | | | " &

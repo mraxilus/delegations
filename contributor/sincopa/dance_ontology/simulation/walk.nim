@@ -103,9 +103,10 @@ type  #  Define moment, walk, sweep, carry and still, as walk answers each.
     apart*: Metres  ## Hold distance chosen, axis to axis.
     turns*: TurnsSimulation  ## Hold way couple were wound there, signed: their own where still
                    ##     fixes neither.
-    strain*: Strain
+    discomfort*: Discomfort
       ## Tell how near pose there is to any end: `Inf` where no distance holds, bound of empty set.
-    tried*: seq[Option[float]]  ## List strain of each distance and way tried, in order: none gave.
+    tried*: seq[Option[float]]
+      ## List discomfort of each distance and way tried, in order: none gave.
 
 func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
   ## Decide whether walk's moments are planned turn engine stood, and not carried walk.
@@ -715,7 +716,7 @@ proc standsAt(
   let (is_holding, couple) = stood(rig, band, links, turns, is_away, head, apart, who)
   result = Stood(is_holding: is_holding and (over.isNone or couple.laysOver(over.get)) and
                      (straight.isNone or couple.isSwanDrawn(straight.get)),
-                 apart: apart, turns: turns, strain: couple.strainWorst)
+                 apart: apart, turns: turns, discomfort: couple.discomfortWorst)
   couple.free()
 
 
@@ -761,7 +762,7 @@ proc standingSearched(
   ##       and couple take whichever way there sits easier.
   ##   Distances and ways are stood on every core at once, batch by batch, and taken in
   ##       their order (`onEveryCore`).
-  result = Stood(is_holding: false, strain: Strain(most: Inf))
+  result = Stood(is_holding: false, discomfort: Discomfort(most: Inf))
   var
     tried: seq[Option[float]]
     asks: seq[StandAsk]
@@ -772,11 +773,11 @@ proc standingSearched(
   while first < asks.len:
     let batch = asks.batchFrom(first)
     for got in onEveryCore(batch, stoodFor):
-      tried.add (if got.is_holding: some(got.strain.most) else: none(float))
-      if got.is_holding and (not result.is_holding or got.strain.most < result.strain.most):
+      tried.add (if got.is_holding: some(got.discomfort.most) else: none(float))
+      if got.is_holding and (not result.is_holding or got.discomfort.most < result.discomfort.most):
         result = got
       result.tried = tried
-      if result.is_holding and result.strain.most <= 0.0: return
+      if result.is_holding and result.discomfort.most <= 0.0: return
     first += batch.len
 
 
@@ -1077,7 +1078,7 @@ proc swept*(
 const  #  Set how engine stands planned moments, and styles planner tries.
   STEER* = 30.0  ## Set hertz every joint is sprung toward plan at: what dancer's muscles hold.
     ##   Measured on D07, 2026-10-01: at fifteen engine gave by twist at 1.47 of turn.  At
-    ##       twenty five, thirty and forty it stood, strain 0.33 to 0.34.
+    ##       twenty five, thirty and forty it stood, discomfort 0.33 to 0.34.
   STEPS_STAND = 2  ## Count engine steps each planned moment is stood for before it is judged:
                   ##     enough for engine to find every contact pose has (`replay`).
 
@@ -1275,8 +1276,9 @@ type PlannedStill* = object
   turns*: TurnsSimulation
   apart*: Metres
   couple*: Couple
-  strain*: float  ## Measure worst joint of pose that stands, nought at ease and one at end.
-  tried*: seq[Option[float]]  ## List strain of each plan tried, in order: none where none stood.
+  discomfort*: float  ## Measure worst joint of pose that stands, nought at ease and one at end.
+  tried*: seq[Option[float]]
+    ## List discomfort of each plan tried, in order: none where none stood.
 
 
 proc plannedStill*(
@@ -1300,7 +1302,7 @@ proc plannedStill*(
   ##       past whole turn (`plan.Problem.straight`).
   ##   First that holds answers whether any does (`isPlannedHolding`).  Where `should_seek_ease`,
   ##       every plan is tried, and one nearest to ease is kept, as `standing` keeps distance.
-  ##     First that held stood C06 with follow's waist at its end, strain 1.00.  Other path of
+  ##     First that held stood C06 with follow's waist at its end, discomfort 1.00.  Other path of
   ##         same style held at 0.19.  Both measured 2026-10-03.
   ##   Plan at ease ends search, since nothing betters it; earlier of two equal plans is
   ##       kept.
@@ -1318,9 +1320,9 @@ proc plannedStill*(
           result.tried.add none(float)
           couple.free()
           continue
-        let strain = couple.strainWorst.most
-        result.tried.add some(strain)
-        if result.is_holding and strain >= result.strain:
+        let discomfort = couple.discomfortWorst.most
+        result.tried.add some(discomfort)
+        if result.is_holding and discomfort >= result.discomfort:
           couple.free()
           continue
         if result.is_holding: result.couple.free()
@@ -1328,8 +1330,8 @@ proc plannedStill*(
         result.turns = way
         result.apart = Metres(couple.poseVector[INDEX_APART])
         result.couple = couple
-        result.strain = strain
-        if not should_seek_ease or strain <= 0.0: return
+        result.discomfort = discomfort
+        if not should_seek_ease or discomfort <= 0.0: return
 
 
 proc isPlannedHolding*(

@@ -209,9 +209,9 @@ suite "Internal: Two hands":
       check counts.hasKey(exact)
 
 
-  test "tightest joint is one nearest its edge, and strain is one there":
+  test "tightest joint is one nearest its edge, and discomfort is one there":
     #  Read off same poses: no joint of any held arm has less margin than joint `tightest` names.
-    #    Joint at its edge reads strain of one.
+    #    Joint at its edge reads discomfort of one.
     #    Poses are couples crossing law settles, and one single hold settled at rest.
     #    Every joint's margin is worked out here against rig's own range, as `joints` gives it.
     #      Left arm is read in mirror there, so one range serves both arms.
@@ -254,20 +254,20 @@ suite "Internal: Two hands":
         (least, named) = marginsHeld(stance, pose_links, arms, tight)
       check tight.room < Inf
       check tight.at.isSome
-      check tight.strain >= 0.0 and tight.strain <= 1.0
+      check tight.discomfort >= 0.0 and tight.discomfort <= 1.0
       check named.get =~ tight.room
       check least =~ tight.room
-    check strain(Tight(room: 0.0)) =~ 1.0
-    check strain(Tight(room: 1.0)) =~ 0.0
+    check discomfort(Tight(room: 0.0)) =~ 1.0
+    check discomfort(Tight(room: 1.0)) =~ 0.0
 
 
   test "couple holding nothing reads no tightest joint, and room without bound":
     #  Hold that no held arm has joint, so reading names none.
-    #    Its room is bound of empty set (`read.Tight`), so strain there is nought.
+    #    Its room is bound of empty set (`read.Tight`), so discomfort there is nought.
     let tight = tightest(HUMAN, restStance(APART), @[], @[])
     check tight.at.isNone
     check tight.room == Inf
-    check tight.strain =~ 0.0
+    check tight.discomfort =~ 0.0
 
 
   test "pose and its mirror read same tightest joint, on mirrored arm":

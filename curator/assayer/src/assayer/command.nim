@@ -24,7 +24,7 @@
 ##   Line of run prints once every run before it is done, so order never varies.
 ##   Log of each failed run lands on disk once every run is done (`runs.nim`).
 ##     So no file opens while thread starts or closes process.
-##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`).
+##   Color goes where stdout is terminal other than `dumb` (`isColored` of crier).
 ##     `NO_COLOR` holding text turns it off (no-color.org).
 ##   Usage error prints its reason, synopsis and pointer to `--help` on stderr, as `clap` prints
 ##       them.
@@ -40,6 +40,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, monotimes, options, os, osproc, parseopt, sequtils, strutils, terminal]
+import crier
 import knoller/[compilers, pins]
 import ./[headers, plans, reports, runs]
 
@@ -100,13 +101,6 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
     result.failure = "name at least one test file"
 
 
-func isColoredBy*(no_color, term: string; is_terminal: bool): bool =
-  ## Decide whether report takes color.
-  ##   Not where `NO_COLOR` holds text, else where stdout is terminal other than `dumb`.
-  ##   Copies `isColored` of crier, since commit that `atlas.lock` pins reads no `TERM` there.
-  is_terminal and no_color.len == 0 and term != "dumb"
-
-
 proc serveCompiler*(
   path, nim: string; toolchains: var Toolchains
 ): tuple[compiler, refusal: string] =
@@ -133,7 +127,7 @@ proc serveCompiler*(
     if nimbles.len == 1:
       let pin = readFile(directory / nimbles[0]).pinNim
       if pin.isSome:
-        let bin = toolchains.binFor(pin.get)
+        let bin = toolchains.fetchBin(pin.get)
         if bin.isNone:
           return ("", "no compiler serves pin `" & pin.get & "` of `" & nimbles[0] & "`")
         if bin.get.len > 0: return ((bin.get / NIM).addFileExt(ExeExt), "")
@@ -218,7 +212,7 @@ proc main*(): int =
   if problem.len > 0:
     stderr.write "error: " & problem & "\n\n" & SYNOPSIS & "\n\nFor more, try `--help`.\n"
     return 2
-  let is_colored = isColoredBy(getEnv("NO_COLOR"), getEnv("TERM"), stdout.isatty)
+  let is_colored = stdout.isatty.isColored(getEnv("NO_COLOR"), getEnv("TERM"))
   options.assay(
     proc(line: string) =
       stdout.writeLine line

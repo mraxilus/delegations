@@ -33,7 +33,7 @@ from ../report import isModuleLibrary, median
 
 
 type  # Define rows of docket with their figures, and parts of page that shows them.
-  Figures = object  ## Define one implementation's counts and movement for one measurand.
+  Figures = object  ## Define one implementation's counts and bytes moved for one measurand.
     multiplies, divides, bytes, read, written, zeroed, intermediates, copied: int
     fills, count_intermediates, copies, checks: int
     is_inline: bool
@@ -127,21 +127,21 @@ func rowsDocket(sheet: Sheet, ids: JsonNode): seq[Row] =
   ## Read one row per catalogued measurand, docket order; `ids` is docket file whole.
 
   func figures(function: JsonNode): Option[Figures] =
-    ## Read counts and movement of one function; none where function is absent.
+    ## Read counts and bytes moved of one function; none where function is absent.
     if function.isNil or function.kind != JObject: return none(Figures)
     let
       totals = function{"total"}
-      movement = function{"movement"}
+      moved = function{"movement"}
     some(
       Figures(
         multiplies: totals{"multiplies"}.getInt,
         divides: totals{"divides"}.getInt,
-        bytes: movement{"bytes_moved"}.getInt,
-        read: movement{"bytes_read"}.getInt,
-        written: movement{"bytes_written"}.getInt,
-        zeroed: movement{"bytes_zeroed"}.getInt,
-        intermediates: movement{"bytes_intermediates"}.getInt,
-        copied: movement{"bytes_copied"}.getInt,
+        bytes: moved{"bytes_moved"}.getInt,
+        read: moved{"bytes_read"}.getInt,
+        written: moved{"bytes_written"}.getInt,
+        zeroed: moved{"bytes_zeroed"}.getInt,
+        intermediates: moved{"bytes_intermediates"}.getInt,
+        copied: moved{"bytes_copied"}.getInt,
         fills: totals{"fills_zero"}.getInt,
         count_intermediates: totals{"intermediates"}.getInt,
         copies: totals{"copies"}.getInt,

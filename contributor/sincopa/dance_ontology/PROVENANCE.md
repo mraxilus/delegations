@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -34,7 +34,7 @@ of the glossary and never its words, so this holds by the reading of the Archite
 
 **The simulation is isolated in code, and not in concepts.** It reuses agreed words wherever one
 fits, and coins its own only where none does. Its own words have entries too, such as rig, pose,
-strain, block, band, sweep, walk, path, style and verdict. What keeps it a witness is that it
+discomfort, block, band, sweep, walk, path, style and verdict. What keeps it a witness is that it
 imports nothing from `src/` and is told no answer. It is not that it speaks another language.
 
 Care is needed only where the simulation *measures* what the ontology *asserts*. There the
@@ -380,7 +380,7 @@ move the hug, which leaves the rule measuring half of itself.
 
 Cost: three relaxations of the string for each settled reach, where one sometimes did, which
 takes the mark suite from 20.9 to 23.3 seconds. The bow beats the hug on those two by a hundredth
-of a unit of line, so the preference is real but thin. It is the fixtures of the Reference that
+of a unit of line, so the preference is real but thin. It is the snapshots of the Reference that
 keep a flip from passing unseen.
 
 **The chain is walked, and not jumped, so what lies between two frame states is seen.** Past a
@@ -393,8 +393,8 @@ connection to a stub for most of the walk, so the swan does not open out of the 
 The hand-over is slow at the start and quick at the end. The connection then keeps its bend nearly
 all the way, and gives it up at the last. The hand-over is nothing at a whole turn and everything at
 a turn and a half. That is exactly where the frame states of the chain sit, so no still depends on
-it. Verified by the fixtures of the Reference, which hold every ruled card to what it was drawn
-as (`design/reference_page.nim`). `suites/test_marks.nim` builds that page, so the fixtures run with
+it. Verified by the snapshots of the Reference, which hold every ruled card to what it was drawn as
+(`design/reference_page.nim`). `suites/test_marks.nim` builds that page, so the snapshots run with
 the suite.
 
 The ease of the hand-over is 7.0 (`EASE_SWAN`). A softer ease lets one arm lie flat over the other
@@ -485,8 +485,8 @@ again reaches the same wrong place.
 
 **The map and the spokes are the same picture at two distances.** `map.nim` draws the whole ontology
 with every line laid down before any word. Names are cut into the line with round caps, and never
-painted over. A hole in a line means that a connection passes underneath. The order of the tower
-and the centre of each frame are laid out once, at compile time (`ORDER_TOWER`,
+painted over. A hole in a line means that a connection passes underneath. The order of the Hasse
+diagram and the centre of each frame are laid out once, at compile time (`ORDER_HASSE`,
 `LUT_CENTRE_BY_FRAME`). So the matrix and the map read the same way, and no call lays the map out
 again.
 
@@ -577,9 +577,9 @@ a page that somebody serves from their own machine keeps its plain name, and sta
 ## Costs of the Explorer
 
 **A part at the foot of the Explorer shows what each act costs, and measures only while open.**
-`curator/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes them as two
-tables. The first table has a row for each act of the reader. The second has one for each stage
-inside an act. A last line gives the frames of the moves that played.
+`contributor/common/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes
+them as two tables. The first table has a row for each act of the reader. The second has one for
+each stage inside an act. A last line gives the frames of the moves that played.
 
 - **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
   `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a
@@ -747,7 +747,7 @@ round closes on itself and needs no return. The chain does need one, because it 
 The switching is a radio button and a sibling rule, so the page stays markup that a browser draws
 with nothing running. Rejected: script, which these pages have never needed.
 
-The fixture covers every drawing in a cell, because a ruling on a cell is a ruling on all of it.
+The snapshot covers every drawing in a cell, because a ruling on a cell is a ruling on all of it.
 
 Cost: fewer cells, and a larger page. A walk shown whole is drawn as well as its pieces, and not
 instead of them. Of the 10.2 MB of the Reference, the walks shown whole take 4.3 MB. Measured on
@@ -760,7 +760,7 @@ Verified by `suites/test_marks.nim`, which drives the build and so the gates. Th
 counted, and each one is asserted to close where it set off. The whole-walk figures are held to the
 same hatch laws as the edges.
 
-**A ruling is given on a picture, so the picture is held as a fixture.** `reference_page.nim` lays
+**A ruling is given on a picture, so the picture is held as a snapshot.** `reference_page.nim` lays
 out every frame state that the project draws as a card. Those are the standard diagrams and the one
 anticlockwise counterpart. They are also the distinct single-hand turn frame states, both chains,
 and every animated edge of the last two. Each card carries the identifier to quote back, and
@@ -779,16 +779,16 @@ A rename of the cards changes no answer of the simulation. After it, each record
 before to the last bit, apart from its names and its stamp, compared on 2026-10-04. The store of
 answers keys each answer by what it asks, and not by the name of its card (`walk.Store`).
 
-The identifiers that the Architect has kept or dropped are named in the module. What each one was
-drawn as when it was ruled on is its fixture, held as a hash in `design/review-fixtures.json`. The
-build refuses to write the page when the drawing of a ruled card has moved.
+The identifiers that the Architect has approved or rejected are named in the module. What each one
+was drawn as when it was ruled on is its snapshot, held as a hash in `design/snapshots_review.json`.
+The build refuses to write the page when the drawing of a ruled card has moved.
 
-Rejected: a ruling taken as given on the identifier, because a mend that reaches too far then
+Rejected: a ruling taken as given on the identifier, because a change that reaches too far then
 carries an approval that nobody gave. The guard was proved by a widened clearance on a break. It
-then named the twelve kept cards that carry a crossing.
+then named the twelve approved cards that carry a crossing.
 
-Fixtures are rewritten only by `tools/build.nim fixtures`, which is a deliberate second step. A
-ruling and its fixture are added together or not at all. To run it to quiet a complaint would hand
+Snapshots are rewritten only by `tools/build.nim snapshots`, which is a deliberate second step. A
+ruling and its snapshot are added together or not at all. To run it to quiet a complaint would hand
 the approval to the new picture. Cost: the rulings live in the module, so every ruling is a commit.
 
 Verified by `suites/test_marks.nim`, which builds the page under testament. Verified by the tally
@@ -909,7 +909,7 @@ the record is held by reading alone.
 `design/README.md` says every rule the drawing was given. `design/checks.nim` checks each standing
 rule on every build and prints one line for it. A check verifies that a drawing follows a rule as it
 is written. It never verifies that a couple can dance what the drawing shows. The Architect trusts
-only a cell of the Reference that is kept, modelled and confirmed, and `CONFIRMED` in
+only a cell of the Reference that is approved, modelled and confirmed, and `CONFIRMED` in
 `design/reference_page.nim` names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
@@ -1863,8 +1863,8 @@ under the `Crown` band, and not three. Measured, it stands neither diamond.
 
 The same-name chain come round to face to face stands one way about at ease. The other way about,
 the carried walk holds it at no distance, so the corpus asks it either way about. A planned turn
-stands it the other way at a strain of 0.01 (A11 and D03 in `design/rig.json`). Its cards fix their
-way about, because each names the connection over (A09 and A11).
+stands it the other way at a discomfort of 0.01 (A11 and D03 in `design/rig.json`). Its cards fix
+their way about, because each names the connection over (A09 and A11).
 
 One law says that the connections of a diamond cross twice, where the connections of an open hold
 run clear. It winds the couple there whether or not the pose holds, because what it claims is the
@@ -1966,7 +1966,7 @@ The law allows for the rounding of the rig, 0.3 mm in `design/rig.json`. Every s
 planned, and keeps no moment that gave (Planned sweep). The law reads the hands of each moment, and
 not how far a sweep turns. The law of the planned sweep holds how far (Planned sweep).
 
-## Stance and strain
+## Stance and discomfort
 
 **Where the couple stand is chosen for the turn, and every distance is tried.** The ruling of the
 Architect: stand for the turn, hand height for the turn, everything for the turn. Nothing is fixed
@@ -2014,26 +2014,26 @@ ease is kept. A distance at ease outright ends the search, and of two equal ones
 Rejected: the first distance that holds. It is chest to chest, so a couple asked for `Face-to-back`
 crush the free arm of the follow between two torsos.
 
-Strain is read as the worst over every joint of every arm, both waists, and the two swings of every
-collarbone (`strainWorst`, `Strain`). It is nought outside every ease, one at some end, and more
-past it. A stop with no ease costs nothing to lean on, and counts only past half a degree (`SLACK`).
-The engine solves its limits rather than clamps them.
+Discomfort is read as the worst over every joint of every arm, both waists, and the two swings of
+every collarbone (`discomfortWorst`, `Discomfort`). It is nought outside every ease, one at some
+end, and more past it. A stop with no ease costs nothing to lean on, and counts only past half a
+degree (`SLACK`). The engine solves its limits rather than clamps them.
 
-Strain does not read the edge of the shoulder. So a still can stand with an arm on that wall and
+Discomfort does not read the edge of the shoulder. So a still can stand with an arm on that wall and
 read at ease. The search for where to stand does not weigh the edge either (Open questions).
 
-The report reads strain off a pose alone, from the joints of the held arms. `read.tightest` names
-the joint nearest its edge, and that joint gives the strain.
-It reads each arm by `limb.margins`, against the ranges that the rig states. `limb.joints` reads a
-left arm in mirror, so the twist of a left arm is already in the terms of a right arm. So the
-reader keeps the ends of the twist as the rig states them, for both arms.
+The report reads discomfort off a pose alone, from the joints of the held arms. `read.tightest`
+names the joint nearest its edge, and that joint gives the discomfort. It reads each arm by
+`limb.margins`, against the ranges that the rig states. `limb.joints` reads a left arm in mirror, so
+the twist of a left arm is already in the terms of a right arm. So the reader keeps the ends of the
+twist as the rig states them, for both arms.
 
 Only the reading of the engine, which is not mirrored, mirrors that range for a left arm
 (`rigid.twistRange`). The ends swap and turn sign, and each ease goes with its end (`rig.mirrored`).
-So a rig whose two eases differ strains the left arm at the end that it strains the right arm.
-`test_plan.nim` holds the planner's cost and the worst strain to that mirror, and
-`test_rigid.nim` holds the judge's room. Each law reads a rig of eases of 10 and 30 degrees.
-The laws of the room and the worst strain are red where a left arm keeps each ease where the rig
+So a rig whose two eases differ reads the same discomfort at the same end of either arm.
+`test_plan.nim` holds the planner's cost and the worst discomfort to that mirror, and
+`test_rigid.nim` holds the judge's room. Each law reads a rig of eases of 10 and 30 degrees. The
+laws of the room and the worst discomfort are red where a left arm keeps each ease where the rig
 names it.
 
 Verified by `test_read.nim`, over the couples that it settles, one single hold at rest, and arms
@@ -2049,7 +2049,7 @@ sits easier (`is_either_way`). Those are the frames of the standard diagram turn
 which draw the same picture turned either way and name no connection over. The card claims a frame
 state and not a turn. For the single hold at half a turn, `simulation/answers.json` keeps where the
 couple stand the way asked, and where they stand with either way free. The law below prints each
-distance and its strain.
+distance and its discomfort.
 
 Verified by `test_rigid.nim`: the free way is never worse than the way asked, and is at ease. Red
 first.
@@ -2120,11 +2120,11 @@ So A16 and A17 name what C05 and C03 name, and each pair is one question. A fram
 own connection over winds whichever way puts it over, so its wind names that same arm.
 
 Measured 2026-10-04, under the smaller face. Nearest to ease, C03 and C05 stand 0.44 m apart at a
-strain of 0.036, and cross nothing. Crossed as their cards draw them, they stand 0.36 m apart at a
-strain of 0.064. Rejected: the easiest pose, whatever it crosses, which showed C03 and C05 with no
-crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above fails on C03 and
-C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so does
-the law that one picture is one question.
+discomfort of 0.036, and cross nothing. Crossed as their cards draw them, they stand 0.36 m apart at
+a discomfort of 0.064. Rejected: the easiest pose, whatever it crosses, which showed C03 and C05
+with no crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above fails on
+C03 and C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so
+does the law that one picture is one question.
 
 The page counts turns clockwise seen from above, and the simulation anticlockwise.
 `toTurnsSimulation` flips every twist in one place, before the simulation answers, for every card
@@ -2141,44 +2141,54 @@ run.
 Every cell of the Reference carries the badge of the simulation beside that of the Architect. It
 reads *not modelled* where the simulation reaches no pose. It reads *unconfirmed* where the
 simulation reaches one that the Architect has not yet held against their own body on the viewer.
-It reads *modelled* only once they have, by name in `CONFIRMED` beside `KEPT`.
+It reads *modelled* only once they have, by name in `CONFIRMED` beside `APPROVED`.
 
 A confirmation is of one still, so a confirmed cell whose still moves comes out of the list. The
-badge sits outside every drawing and moves no fixture. What the simulation reaches today is
-counted off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at
-the stills of `4a0ff5fe2` (#1270). The B cards, B01 to B28, are confirmed, at the stills of
-`fc48a1b34` (#1400). Each other cell waits for the Architect to hold its still again (#440).
+badge sits outside every drawing and moves no snapshot. What the simulation reaches today is counted
+off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at the stills
+of `4a0ff5fe2` (#1270). The B cards, B01 to B28, are confirmed, at the stills of `fc48a1b34`
+(#1400). Each other cell waits for the Architect to hold its still again (#440).
 
-**Each confirmed cell is held to the still it was confirmed on.** `design/confirmed-fixtures.json`
+**The two badges of a card stand in a row of their own above its drawing.** That row wraps, so no
+badge covers a hand, however long its word is. On the rig viewer a drawing is 130 px wide, and
+*modelled* and *approved* do not fit side by side there. Cost: each card is about 23 px taller, or
+41 px where its row wraps. Rejected: badges over the top corners of the drawing. They covered part
+of each of the 107 drawings.
+
+Verified by `tools/drive/badges.ts` on the Reference and on the viewer, at 390 and 1,280 px. It
+reads each page as it stands, and then with the longest words on each card. It fails on the page
+that has badges over its drawings.
+
+**Each confirmed cell is held to the still it was confirmed on.** `design/snapshots_confirmed.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
-Reference stops when a confirmed cell shows another still, or carries no fixture. A reflected twin
+Reference stops when a confirmed cell shows another still, or carries no snapshot. A reflected twin
 answers to the still of the twin it mirrors. A twin that no other cell answers keeps its own still.
 
-So two cells can share a fixture. A03 and A13, A05 and A07, and A16 and A17 are mirror twins.
-In A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points. B01
-and B22 each show the still of A05 four times, so they share a fixture. B08 and B15 each show the
-still of A03 four times, and share one too. Each other B card pairs with one card, whose stills it
-holds in reverse order, as B02 with B25.
+So two cells can share a snapshot. A03 and A13, A05 and A07, and A16 and A17 are mirror twins. In
+A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points. B01 and B22
+each show the still of A05 four times, so they share a snapshot. B08 and B15 each show the still of
+A03 four times, and share one too. Each other B card pairs with one card, whose stills it holds in
+reverse order, as B02 with B25.
 
-`tools/build.nim confirmed` writes the fixtures from the built page, as `fixtures` does for the
+`tools/build.nim confirmed` writes the snapshots from the built page, as `snapshots` does for the
 drawings. To run it again would hand the confirmation to the new still, so it runs only when a cell
 is confirmed. Cost: a change that moves a confirmed still fails the build until the Architect sees
 that still again.
 
 Verified by `suites/test_marks.nim`, which builds the Reference. Red first, by
 `nim r tools/build.nim pages` on 2026-12-12: another hash for A05 or for B05 stops the build, and so
-does no fixture for B01. The check runs on each confirmed card.
+does no snapshot for B01. The check runs on each confirmed card.
 
 **The stills that the C cards show stand as they are, and a watch reports each move (#611).** The
-Architect kept C01 to C07 at a first look, and they are not confirmed. Every law holds their moments
-as it holds any other. `design/watched-fixtures.json` holds each capsule end of the still that each
-of these cards shows, as the rig viewer shows it. So a twin card holds the still that it names,
-mirrored, and a card that comes to show another still moves too.
+Architect approved C01 to C07 at a first look, and they are not confirmed. Every law holds their
+moments as it holds any other. `design/snapshots_watched.json` holds each capsule end of the still
+that each of these cards shows, as the rig viewer shows it. So a twin card holds the still that it
+names, mirrored, and a card that comes to show another still moves too.
 
 A move past 1 mm fails, and names the card, the capsule, the end, the move and the verb. A card
 whose still comes to hold no pose, or to hold one, is named the same way. `tools/build.nim watched`
-writes the fixture again, by hand, in the pull request that moves the stills. So its diff shows each
-end before and after, and it never runs to quiet the watch. Verified by `suites/test_asks.nim`.
+writes the snapshot again, by hand, in the pull request that moves the stills. So its diff shows
+each end before and after, and it never runs to quiet the watch. Verified by `suites/test_asks.nim`.
 
 Cost: a still where no pose holds stops the build of the driver itself, because
 `design/reference_page.nim` reads the points of every still at compile time. So the verb cannot
@@ -2372,11 +2382,11 @@ plan.
 four swans, which the walk does not (Planned turn). What follows is why the
 walk gives short. It is the reason that the planned turn exists.
 
-The corpus law in `test_rigid.nim` holds every still it walks to a strain of 0.1 (`AT_EASE`). That
-is two degrees of a twenty degree ease. It walks both chains from cross to cross, and the same-name
-chain either way about at half. It walks the free frame Face-to-back too, and the single hold at
-quarter and half. It stops at the cross. Every other still that the walk holds stands at ease, or
-within a fifth of an ease at its worst joint, measured 2026-09-18.
+The corpus law in `test_rigid.nim` holds every still it walks to a discomfort of 0.1 (`AT_EASE`).
+That is two degrees of a twenty degree ease. It walks both chains from cross to cross, and the
+same-name chain either way about at half. It walks the free frame Face-to-back too, and the single
+hold at quarter and half. It stops at the cross. Every other still that the walk holds stands at
+ease, or within a fifth of an ease at its worst joint, measured 2026-09-18.
 
 Turned as `walk.stood` turns a still to its facing, the swans give short. The cross-name gives at
 0.22 to 1.00 of a turn, from each of the 50 distances that `walk.stands` offers. At 35 of them the
@@ -2498,9 +2508,9 @@ fixes no way about tries both ways.
 
 The engine stands every plan, and the rig viewer shows the one that holds nearest to ease
 (`walk.plannedStill`, `seen.still`). The search ends early only at a plan at ease, which no other
-plan betters. `design/rig.json` keeps the strain of each plan that it tried, and null for a plan
-that gave (`tried`). The viewer shows the still alone, and not its strain. `design/modelled` asks
-only whether a plan holds, so it stops at the first (`isPlannedHolding`).
+plan betters. `design/rig.json` keeps the discomfort of each plan that it tried, and null for a plan
+that gave (`tried`). The viewer shows the still alone, and not its discomfort. `design/modelled`
+asks only whether a plan holds, so it stops at the first (`isPlannedHolding`).
 
 Cost: a still short of ease stands every candidate. In the full recording of `f39968a8` on four
 cores, with four jobs at once, D01 took 383 s, C01 358 s and C02 225 s. With the plain cost on
@@ -2508,9 +2518,9 @@ cores, with four jobs at once, D01 took 383 s, C01 358 s and C02 225 s. With the
 reflected (Mirror twins). D07 rests face to back, and took 29 s, because it plans the 32 paths of
 D01, which the run keeps (Kept answers). Measured 2026-10-04.
 
-Rejected: the first plan that holds. It stood C06 with the waist of the follow at its end, strain
-1.00, where another path of the same style held at 0.19. Measured 2026-10-03. Verified by
-`suites/test_asks.nim`: each still stands at the least strain of all that it tried, and a still
+Rejected: the first plan that holds. It stood C06 with the waist of the follow at its end,
+discomfort 1.00, where another path of the same style held at 0.19. Measured 2026-10-03. Verified by
+`suites/test_asks.nim`: each still stands at the least discomfort of all that it tried, and a still
 short of ease tried every candidate.
 
 **The gap to a point is read from the nearest point of each segment.** The planner holds each face
@@ -2558,21 +2568,22 @@ The plan of D07 that `design/rig.json` keeps puts the couple 0.52 m apart. It ho
 0.17 m from each other, at 1.26 m and 1.30 m, in the upper third of the `Torso` band. Measured on
 2026-11-03.
 
-**No planned still stands at an end, and none is at ease.** Strain is nought at ease and one at an
-end. In the easiest plan that holds, D03, A11, C02 and C06 read 0.01. D06 reads 0.50, D01 and D07
+**No planned still stands at an end, and none is at ease.** Discomfort is nought at ease and one at
+an end. In the easiest plan that holds, D03, A11, C02 and C06 read 0.01. D06 reads 0.50, D01 and D07
 0.68, and C01 and C07 0.70. Measured on 2026-11-03 from `design/rig.json`.
 
-The strain of D06 is a waist: the follow turns the chest 32.5 degrees against the hips. Read off the
-facings in `design/rig.json` on 2026-10-11, by a probe outside the tree. The strain of each swan is
-a wrist of the follow. It is the left in C01 and the right in D01, and mirrored in C07 and D07. Read
-on 2026-11-03 by a probe outside the tree that plans each swan as the recording does (Planned swan).
+The discomfort of D06 is a waist: the follow turns the chest 32.5 degrees against the hips. Read off
+the facings in `design/rig.json` on 2026-10-11, by a probe outside the tree. The discomfort of each
+swan is a wrist of the follow. It is the left in C01 and the right in D01, and mirrored in C07 and
+D07. Read on 2026-11-03 by a probe outside the tree that plans each swan as the recording does
+(Planned swan).
 
 Rejected: to let the arms settle toward ease at the end of the turn, a leap at a time. With the
 engine sprung after the plan, that took C01 from 0.56 to 0.53 and left D07 as it was.
 
 The spring is 30 hertz because of what was measured on D07 on 2026-10-01. At 15 hertz the engine
-gave by twist at 1.47 of a turn. At 25, 30 and 40 hertz it stood, with a strain of 0.33 to 0.34 at
-the extension of the left shoulder of the follow.
+gave by twist at 1.47 of a turn. At 25, 30 and 40 hertz it stood, with a discomfort of 0.33 to 0.34
+at the extension of the left shoulder of the follow.
 
 Rejected, each measured on the cards that the walk does not reach, on 2026-10-01:
 
@@ -2638,7 +2649,7 @@ It weighs how far the straight pair winds past the hoop, less 0.3 of a turn, squ
 The mirror path draws the hoop round its own straight pair, which is the other arm. The law of the
 planner's cost holds this term to the plain cost, to the last bit (Planner's cost).
 
-| Swan | Strain | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
+| Swan | Discomfort | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
 | --- | --- | --- | --- | --- |
 | C01, before | 1.00 | 2 | +0.01, 1.60 | -0.45, 3.36 |
 | C01 | 0.70 | 3 | +0.03, 1.92 | -0.33, 3.42 |
@@ -3325,8 +3336,8 @@ where its score tells them".
 
 - Rejected: let comfort pull there too. One elbow in ten then stands 28 mm off in the first dance,
   and 19 in the second.
-- Rejected: keep the arm more firmly. Before any repair, 60 moments then strain a joint at twice the
-  weight, and 19 at this one. The ends of the joints are weights too.
+- Rejected: keep the arm more firmly. Before any repair, 60 moments then take a joint past its limit
+  at twice the weight, and 19 at this one. The ends of the joints are weights too.
 - Rejected: weigh speed less. From half of the weight down to a tenth, the count of sure marks that
   the dance misses moves by 2 at most.
 
@@ -3362,8 +3373,8 @@ The law "place where joined hands meet yields to what arms reach, within slack o
 holds the one. The law "hand on shoulder or arm of partner slides to what arm reaches, within slack"
 holds the other.
 
-**A mended stretch counts only once the score alone gives it again** (`dance.isSure`). The repair
-can start from where the arms are, and a whole play never does. So a score that was mended from
+**A repaired stretch counts only once the score alone gives it again** (`dance.isSure`). The repair
+can start from where the arms are, and a whole play never does. So a score that was repaired from
 there alone broke again as the dance was next played. The stretch also keeps a tenth of each limit
 in hand, since a whole play settles it a little otherwise. Cost: one more play of 1.4 s of dance for
 each spot.
@@ -3375,7 +3386,7 @@ it came clean in 1 to 4 rounds of repair. One pass alone took 3 to 11, and two o
 clean after 12.
 
 **A repair can be bound to some moments** (`dance.bettered`, `within`). It moves nothing more than
-0.7 s from a fault. So a tool mends spots far apart side by side, and lays them into one score.
+0.7 s from a fault. So a tool repairs spots far apart side by side, and lays them into one score.
 
 **Each repair is written into the score.** Rejected: keep the score where held ends alone bring a
 stretch out clean. The next whole play then breaks there again. One play of a repaired score is
@@ -3460,7 +3471,7 @@ The time of a repair is that of a processor, beside other work on the four cores
 repair is faster on small faults alone.** Eighteen social dances that noise moved took a sixth to a
 ninth of what the random repair took. The captured dances took 1,921 s under the random repair, and
 no less now. Why is not measured. One guess is that a hold read too late or too early has no push
-that mends it.
+that repairs it.
 
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
 and `-O3`. The rows of the videos have link-time optimisation too, and the other two ran three at
@@ -3942,9 +3953,9 @@ out". It tries 40 other ways.
 
 **The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
 itself folds both to within 10 degrees of their ends, wherever it stands. The Architect judged two
-pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold is no
-strain wherever it stands is inferred from those two. Verified by the law "high lock has hand on its
-own shoulder, with elbow ahead, and state stands as it was".
+pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold hurts
+nobody, wherever it stands, is inferred from those two. Verified by the law "high lock has hand on
+its own shoulder, with elbow ahead, and state stands as it was".
 
 Rejected: a verdict on every joint. It calls each high lock near an end, so it says nothing of where
 one can be danced.
@@ -4016,8 +4027,8 @@ Back-to-back.
 
 The search runs as an instrument, and each run goes on from where the last one stopped.
 `couple/rises.json` keeps the start of each route, or the few poses that it runs through. Verified
-by the law "each route that file keeps is walked again, and nothing meets or strains on way". No
-point moves 10 cm or more between two of the 49 moments of a route.
+by the law "each route that file keeps is walked again, and nothing meets or overruns limit on way".
+No point moves 10 cm or more between two of the 49 moments of a route.
 
 - Rejected: search in each check. A run of the search takes some 30 min on four cores.
 - Rejected: join a pose of each state by a straight line that is then relaxed. Tried 300 times for
@@ -4166,7 +4177,7 @@ the law "pull leaves arms alone that do not come along".
 | Chest, facing, place | the own arms; joined hands stay | the waist, and what the arms let |
 
 - **A joint stops at its end, and joined hands stay joined.** Where a pull breaks a limit that no
-  round of easing mends, the couple stay as they stood in the picture before. Verified by the law
+  round of easing repairs, the couple stay as they stood in the picture before. Verified by the law
   "pull parts no hands, passes no end and no body, and leads back to where it began".
 - **A pull is measured from the couple as they were grabbed.** So out and back leads home, however
   long it takes. Half of such pulls end within 0.7 to 2 cm of the start, and 95 in 100 within 5 cm.
@@ -4355,9 +4366,9 @@ until each gate reads nought. Do not start a step before the gate above it reads
    off, no arm is thrown harder than people throw it, and the two joined pairs have one winding
    number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
-   play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it, and
-   no hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and
-   no seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
+   play is clean, so nothing is blocked, overrun or hasty. No touch has 7 mm of air under it, and no
+   hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and no
+   seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
    Under each arm that stands in the open, the film has the colour of that arm.
 8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference. No gate
    above reads worse than for the version that the page shows, unless the film gives the reason.
@@ -4723,7 +4734,7 @@ judgement of how hard that is, and nobody has measured it.
   the laws from what the readers settled. One driver reads the gates, fits the windows that they
   name, and keeps what got better.
 - **A second driver takes a new fit into the score.** It takes each stretch that plays clean, and
-  keeps the last clean score elsewhere. Then it lays in each stretch that is left, and mends the
+  keeps the last clean score elsewhere. Then it lays in each stretch that is left, and repairs the
   whole dance round it. It keeps such a stretch only where three moved dances heal too. One stretch
   took one and a half to four minutes on 2026-12-24.
 - **Each law of place stands in the fit too, with 3 cm to spare.** Without that, three hands missed
@@ -5112,12 +5123,48 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
   log of a phone shows which side of a link failed. The cable takes some letters at a time, so a
   computer that never reads it stops nothing.
-- **The radio gets one packet at a time** (`handing`). Program 5 gave it up to three, and lost every
-  second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
-  of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
-  real Nano.
-  - Unresolved: why the radio loses them. Program 6 has met no real radio yet.
-  - Cost: one packet for each time that the radio meets the phone.
+- **The radio sends each packet in one piece where the phone agrees, and the band asks for that**
+  (`askWhole`). The library never asks. The radio then keeps to pieces of 27 bytes, and cuts each
+  packet into ten. That default stands in its compiled code (`LmgrConnInit`), read on 2026-12-31.
+  The wish goes up to 251 bytes, which is the most that Bluetooth allows.
+  - Without it, program 8 fell behind on 6 of 8 links that lasted 5 s or more. Each of the 6 brought
+    1 to 8 packets per second of 16, and the phone cut most of them. Two of them said how strong
+    they were, -68 to -70 decibels. The other 2 links caught up at 46 and 86 per second, with the
+    same band and phone. Measured on the first real Nano and phone, 2026-12-31.
+  - So the phone most likely grants one piece for each meeting on some links, and many on others
+    (inferred, 85%). Small questions went as quickly on both kinds, which speaks against a weak
+    radio.
+  - In the emulator, a link that carries 38 pieces per second gave the figures of that log. Program
+    7 sent 2 to 6 packets per second there, and its store was full after 30 s. Program 9 kept up on
+    the same link. Its store held 41 packets at most, and 0 to 2 once it sent two at a time.
+    Measured 2026-12-31.
+  - The code of the real radio takes the wish. In the emulator, its memory held 251 bytes and 2,120
+    microseconds after the start of program 9. Measured 2026-12-31.
+  - Unmeasured: a real link of a band that asks. Open: the length that both sides agree on, since
+    the library drops the report of it. A phone that keeps to 27 bytes gets two packets of ten
+    pieces at a time.
+- **The radio gets two packets at a time, and one for 10 s after it lost one** (`heldMost`). A phone
+  that grants one piece for each meeting then gets a packet at each. With one at a time, every
+  second meeting carries none.
+  - Program 5 gave its radio up to three, and lost every second packet of what the band had kept.
+    That was 51 of 103 after a walk out of range, and 56 of 116 after the first link. Measured
+    2026-12-28, on the first real Nano. Unresolved: why. It cut each packet into ten pieces, so a
+    radio that sends them whole may lose none.
+  - Program 8 gave one at a time, and lost none of a recording of 30 s: 466 packets, at -83 to -87
+    decibels. Measured 2026-12-31.
+  - In the emulator, a radio that lost half of what waited behind another packet lost 25 of 734.
+    Each one came again, and none was missing at the end. Measured 2026-12-31.
+- **A band whose link stands on with nobody there gets out by itself** (`way`). A library that
+  misses the report of an end takes the link as standing for ever, and calls nobody. So the band
+  breaks off a link that brings nothing through for 5 s, and one over which nobody asked for packets
+  for 60 s. Where that link stands on for 5 s more, the band starts anew. A band that is alone also
+  calls out anew each 10 s. Three laws drive that decision over time, and one reads in the source
+  what the band then does.
+  - In the emulator, program 7 called nobody for the 40 s after such an end. Program 10 was linked
+    again 8 s after it, and 63 s after it where nobody had asked for packets. Measured 2026-12-31.
+  - The first real phone once found its band no more for 2 minutes, until somebody pressed the
+    button. This may be why, and nothing in that log can tell.
+  - Cost: a start anew loses what the band kept, half a minute at most.
 - **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
   band holds half a minute of packets, sent or not, and sends those again before any new one. One
   ask names up to 64 numbers, and the next one goes on where it stopped. Two laws verify this:
@@ -5204,15 +5251,69 @@ Program 6 is that of commit `474e4827a`, and all of this section ran on 2026-12-
 
 **The Nano takes a new program over the radio, so its cable is for the first one alone**
 (`capture/updates.nim`, `boards/programs.nim`). A person who has to open a housing and find a
-computer puts each update off. The band keeps the new program in the upper half of its memory while
-the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
-one, and starts anew.
+computer puts each update off.
 
-- In the emulator, program 6 took a program 7 of 372,816 bytes over two links that broke, and came
-  back as program 7. That is the size of the real one. Each link went on where the last one had
-  ended.
-- It refused a program of its own number. A program with a wrong checksum left program 6 running,
-  and so did a file with the bootloader before it.
+**Its memory holds two whole programs, and one write of four bytes says which one starts**
+(`capture/slots.nim`). A new program goes into the slot that is free, while the old one runs. The
+band checks it there, and then adds one line to a record. A small starter reads that record at each
+start (`boards/starter.nim`). So nothing is ever copied over a program that runs, and the power can
+go at any moment.
+
+| From | Bytes | What |
+| --- | ---: | --- |
+| `0x00000` | 65,536 | the bootloader of Arduino, which starts whatever stands next |
+| `0x10000` | 4,096 | the starter, 1,920 bytes of it used |
+| `0x11000` | 8,192 | the record, in two pages that take turns |
+| `0x13000` | 483,328 | the first slot |
+| `0x89000` | 483,328 | the second slot |
+
+- **The line counts only once its checksum fits the two words before it.** So it needs all three,
+  in whatever order they came. Verified by the law "power that goes at any moment leaves band that
+  starts old program or new one, whole". It cuts each of 2,000 updates after each write and amid it,
+  and lets the band live on with what is left.
+- **A mark that was torn counts as made.** So no word is ever written twice. Verified by the law
+  "mark that was torn counts as made, so three starts stay three and proof stays proof".
+- **A new program starts three times at most before it proves itself, and then the old one comes
+  back.** It proves itself once a phone has listened for 10 s, or once somebody offers it a next
+  program. Verified by the law "program that never proves itself is started three times, and then
+  old one comes back".
+  - The app then says that the update did not go through. Verified by the law "band that goes back
+    to its old program is told of, and can be given new one again". It says so only where the new
+    program sent no packet. One that breaks after its first packets reads as an older program.
+  - Cost: a program that stands still at its start does not start anew by itself. Its button has to
+    be pressed, three times at most.
+  - Cost: a program that sends well and takes no update proves itself too, and only a cable brings
+    the next one. So each program updates to another one in the emulator before a person gets it. No
+    check holds that.
+- **The band writes over its old program only once it starts the new one from then on** (`isKept`).
+  Memory can refuse the mark that keeps the new one, so the band reads the record again and refuses
+  the update otherwise. Verified by the law "old program is written over only once new one starts
+  from then on, whatever comes". No memory has refused a mark in a run.
+- **The app takes an update as done once the band runs the new program, whatever it heard before.**
+  The band starts that by itself, 2 s after the last byte, so a link that breaks there tells the app
+  nothing. Verified by the law "update that went well is told so in end, wherever link broke round
+  its last byte".
+- **An update waits while something is recorded.** The band starts anew at its end, and then loses
+  what it still holds. Verified by the law "update waits while something is recorded, and goes on
+  after it". Cost: where the last byte came just before the recording, the band still starts anew,
+  and the recording lacks its first seconds.
+- The real program did the same in the emulator, on 2026-12-31. The power went at eight moments: at
+  three pieces of the new program, at each word of the line, and at both marks. The old program
+  came back from the first five, and the new one from the other three. A program that broke at its
+  start gave way to the old one by itself.
+- There, a band went from program 7 to 8 to 9, from slot to slot, each over a link that broke. Each
+  link went on where the last one had ended. It refused a program of a lower number.
+- Cost: each program is linked twice, since it runs only where the linker laid it. The app carries
+  both, 750 kB, in one file that `capture/bundles.proto` lays out. The file says the number of its
+  program, and the verb `app` stops where that is not the number of this tree.
+- Cost: a program may take 483,328 bytes, half of what is left. It takes 373,000 now, and nearly all
+  of that is the system and the radio of Arduino.
+- Rejected: to copy the new program over the old one, as one build before this did. That copy took
+  12 s, and a band that lost its power in them had no program at all.
+- Rejected: a copy that a starter takes up again after such a loss. It needs one build alone, but
+  keeps the 12 s, and no old program is left to go back to.
+- A sketch that the Arduino IDE loads has no starter before it, and lies where the record would. So
+  it takes no program, and writes no record (`isPlaced`).
 - **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
   that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
   Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
@@ -5221,30 +5322,192 @@ one, and starts anew.
     update over the radio.
 - **It takes no bytes that cannot start the board** (`isBootable`). A checksum proves only that the
   bytes are those that were sent. The first two words of a program say where its stack and its code
-  begin, and both have to lie where this board has them.
+  begin, and both have to lie where this slot has them.
 - Laws hold what the band takes, above all these four:
   - "program comes whole, each byte once and in order, though answers go missing";
   - "head that is refused ends no update that is under way, or one that is whole";
   - "only bytes that can start board are taken for program";
   - "each page is erased once, before its first byte is written".
-- Cost: `band.nim` and `programs.nim` need a board, so suites read there only the order of steps.
-  The emulator alone drives them, and no check runs it.
-- Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
-  program, and only its cable brings one back. A press of its button in them does the same. So the
-  light stands white, and whoever updates a band waits until it takes its colour again.
-- Cost: an older program comes back by the cable alone.
+- Cost: `band.nim`, `programs.nim` and `starter.nim` need a board, so suites read there only the
+  order of steps. The emulator alone drives them, and no check runs it.
+- Cost: an older program comes back by the cable alone, once a newer one proved itself.
 - Unresolved: whether the real radio stays linked while the board erases its memory. The processor
   stands still at each page then, for 85 ms by
   [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
-- Unresolved: no recorder sends a program yet.
+- Unresolved: a word that is half written can read as another value at each start, as some makers of
+  memory warn. No model here does that.
 - The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
-  tried to write that sum from here.
+  tried to write that sum from here. Its two slots would hold some 397,000 bytes each, and its
+  program takes 340,000.
 
 **Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
 old recording knows what it reads. A board keeps its program for as long as nobody loads another
 one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
 axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
 packet says which board and which program made it".
+
+## The app of a phone
+
+**One app records a whole night: the bands, the music, how the phone moves, and a film** (`phone/`).
+A person wears the bands, starts it as the night begins, and puts the phone in a pocket. It goes on
+while the screen is off. A page in a browser cannot do that, since a phone stops the page.
+
+**All that the app decides stands in one core of Nim, and Android gives it hands and ears alone.**
+The Architect ruled so on #2112: Kotlin where Android calls classes of its own, and Nim for the
+rest.
+
+| Part | What it does | Language |
+| --- | --- | --- |
+| `cores.nim` and the modules that it imports | decides everything | Nim |
+| `bridge.nim` | lets Android reach the core | Nim |
+| `disks.nim` | writes the disk, into files that the phone opened | Nim |
+| `view.nim`, `page.nim`, `talks.nim` | the page that a person sees | Nim, in the page |
+| `android/` | radio, microphone, camera, motion, place and service | Kotlin |
+
+- **The phone tells what happened, and does what the core asks** (`Event`, `Duty`, `Errand`). So a
+  suite runs a whole night with neither a phone nor a band, on a clock that it moves.
+- **The core asks one question of one band at a time, and waits for its answer.** Android drops a
+  second question that comes while the first one is open.
+- **A band that was worn before joins by itself on its limb,** once the search hears it. The phone
+  then waits for it through each break, and nobody presses anything. Android drops that wait as its
+  Bluetooth goes off, and says nothing. So the core gives it up itself, and starts a new one.
+  Verified by the law "try that Android dropped with its Bluetooth is made anew once Bluetooth is on
+  again".
+- **The search for bands is over before any link opens** (`cores.search`). It takes the whole radio
+  of the phone. Beside links, it runs only where a person asks for it, and for a tenth of the time.
+  Two laws verify this:
+  - "search with whole radio is over before any link opens, and each band is up to date soon";
+  - "bands come back by themselves once Bluetooth is on again, and no search runs beside them".
+- Cost: a band that is heard first waits for the others, up to 4 s. One that is switched on later
+  joins only once a person looks for it.
+- Reason: a search with the whole radio leaves little of it for a link (expected). It is not why
+  links of the first real phone starved. App 10 ended its search before each link, and they starved
+  all the same. Most likely, the radio of the band cut its packets into pieces (The radio sends each
+  packet in one piece where the phone agrees).
+- **A link that the phone cut itself is tried again after 3 s** (`MS_GONE`). Android says at once
+  that such a link ended, but its radio takes longer. A try after 0.3 to 0.5 s got the old link
+  back, with nobody on it, 8 times of 8. It died 0.4 to 2.5 s after the cut, and once 7.4 s after
+  it. The core then waited for the band in the slow way of Android, for 11 s once. Measured in the
+  logs of the first real phone, 2026-12-28 and 2026-12-31.
+- **The app gives a band up in three cases alone.** A try for it gets no answer, it is no band, or 5
+  links in a row broke before it sent. A band that sent once is never given up. After 5 such links
+  in a row, the app tries that one each 10 s. Five laws verify how a link comes back:
+  - "link that phone cut is gone before it tries again, so that no try gets dead one";
+  - "link that breaks before band sends is tried anew at once, since band is near";
+  - "band that is taken off and chosen again soon comes back, over dead link of phone";
+  - "band that leaves often through night is back at once each time";
+  - "band whose every link breaks before it sends is tried seldom, and given up if it is new".
+- **The log says what a link does**, so the next fault tells its cause. It says when a search ran,
+  how often the band and the phone talk, and how many packets of a late band come. Verified by the
+  law "log says when search ran, how often band and phone talk, and how slowly late band sends".
+- **Only *Stop*, or a phone that is nearly full, ends a recording.** A person can refuse the camera
+  or the place while it runs, and it goes on without that. Verified by the law "leave that person
+  refuses is told: nothing is recorded, or recording goes on without it".
+- **The page says before the first night that the app keeps the place,** and one box turns that off.
+  Android before 12 gives an app the place together with Bluetooth, and so never asks for it alone.
+  A person who refuses the place to Android sees the box without its tick.
+- **The page asks the core how all stands, and holds nothing of its own.** Android throws a page
+  away as it likes, and a new one shows the same thing at once. Cost: four asks each second.
+- Each byte crosses from the page to the core as a letter above 255. A letter of value nought ends a
+  string in some code, and no phone was here to show whether it does so on that way.
+
+**The core keeps the raw data as it came.** What an app that dies costs is the last second of its
+bands and its sound, and the last file of its film.
+
+- A packet goes into the recording as it came, with the moment at which it came.
+- The sound is FLAC, which gives back each sample (`capture/flacs.nim`). A second program,
+  `ffmpeg` 6.1, read the same samples out of it on 2026-12-31. A file of sound ends after ten
+  minutes, so an app that dies costs less.
+- **What the disk refuses goes back to the core, and each second brings a new try.** A recording
+  that ended gives up after a minute, and says so. Cost: memory holds the rest meanwhile, up to some
+  300 MB each hour, expected.
+- A phone with less than 500 MB left stops the recording by itself, and saves it.
+- After *Stop*, the app waits until each band has told what it held (`capture/stops.nim`). A band
+  that is out of reach gets 45 s, and a person can save without it.
+
+Three laws hold what the core and the disk do of it, and none holds what Android does:
+
+- "night with four bands is recorded whole, over breaks in which bands leave";
+- "disk that takes part of file gets rest of it later, in order";
+- "disk that refuses everything is told of, and recording ends once it did so for minute".
+
+`tools/drive/phone.ts` drives the built page against the core with four bands, and opens
+the page anew while the recording goes on.
+
+**A night of four hours went through the library as a phone calls it, and came back whole.** A
+program in Java stood for the phone. It gave the library four bands, sound of 48,000 samples a
+second and two motion chips from five threads at once, on 2026-12-31:
+
+| Figure | Value |
+| --- | ---: |
+| Packets that came, and packets in the file | 768,000 of 768,000 |
+| Time to record it | 185 s |
+| Memory at most, that of Java included | 195 MB |
+| Size of all files | 787 MB |
+
+- That program is outside the repository, and no check runs it. The sound was a hum with little
+  noise, so a real night takes more room.
+
+**The app ran on Android 13, and recorded the real program of the band over Bluetooth.** Google's
+emulator 37.3 ran Android here, without the help of a fast processor. Its virtual radio joined the
+emulator of the band (The program of a band). A test inside the app pressed what the page presses.
+All of it ran on 2026-12-31:
+
+| What was tried | What came of it |
+| --- | --- |
+| 30 s of a band, sound, motion and place | 644 of 644 packets, and each source at its own pace |
+| 74 s, of them 20 s out of reach | 1,573 of 1,573 packets, and one break of 22 s |
+| 53 s, of them 20 s with the screen off | a whole file, and the app went on |
+| 80 s of film, in files of 20 s | three files, with each of the 104 pictures that were counted |
+| an app that was killed as it recorded | a file that reads whole up to then |
+| a person who refuses place and camera for good | a recording that goes on without them |
+| a camera that the system took away after 30 s | a whole film up to then, and a second film |
+| Bluetooth off for a minute as the recording ran | a new link 3 s after it was on again |
+
+- **The core of the app updated the real program of the band without that Android.** The software
+  radio between them lost one packet in twenty, and the link broke at 91%. The band went on there,
+  and came back as program 8. The core also told of a program that broke at its start.
+  - Unresolved: the same over a radio of Android. That of the emulated phone did not start on the
+    day of this trial.
+- A minute without Bluetooth lost 629 packets of the band, some 47 s of them, since the band keeps
+  no more than half a minute.
+- Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
+  slept, so nothing shows yet that the time slept is added right. A recording keeps both stamps and
+  that time, so a reader can tell, and correct it.
+- The questions of that Android about leave stayed empty windows. So the refusals were set by hand,
+  and no person has pressed them.
+- Cost: the virtual radio takes 27 bytes at once, by its own word. A bridge of ours told the band
+  251, as the radio of the board does. So these runs do not show how much a real link carries.
+- The browser of that Android died at each page, also at one of a single line. So the page is held
+  by its drive in Chromium alone.
+- **A film takes the largest size that the camera gives, up to full HD.** The camera of that Android
+  has no full HD, and refused it. Encoding took 5 to 12 s for each picture there, so the app now
+  gives an encoder 30 s for its last ones. Cost: nobody has seen a film of full HD yet.
+- The first of these runs led to one rule: **a link that cuts each packet is made anew after 8
+  s.** A phone that did not settle on large messages cuts so, and a night of such packets would hold
+  nothing. Verified by the law "link that cuts each packet is made anew, until packets come whole".
+- **A film that breaks goes from the screen,** and *Film* starts the next one. The recording goes
+  on.
+- **The library leaves the signals of the processor alone** (`phone/bridge.nim.cfg`). Nim takes
+  them for itself by default, and Java needs one of them for its own checks. The first run died of
+  that within a second.
+
+**The tools of the app come from the shared store, or from the person who makes it**
+(`tools/android.nim`). The compiler of Kotlin and the library of Android come from the store by
+their digests, and `drive` compiles the Kotlin at each check. So a call that Android does not have
+turns the check red. A whole app needs four things more: the build tools of Google, its native kit,
+the program of the band and the key.
+
+- Rejected: Gradle, the usual way. It fetches tools by itself, and this app has six classes.
+- Rejected: to write the numbers that cross twice. `phone/codes.nim` writes them for Kotlin, and the
+  law "library exports each routine that Kotlin calls, with same arguments, and no other" reads both
+  sides.
+- `phone/manifest.nim` writes what Android reads of the app, with the reason for each leave.
+- A phone takes a new app over an old one only where one key signed both. So the key is never lost,
+  and never comes here.
+- Cost: no check starts the app, since that Android takes nine minutes to start.
+- Unresolved: a real phone. Its microphone, its camera and its habits with an app that nobody looks
+  at are its own.
 
 ## A recording
 
@@ -5257,7 +5520,10 @@ that form for both (`capture/pieces.nim`).
   sound, its films with each picture, its place, and what it says in words. Sound and film are files
   of their own, and the recording says when they were taken.
 - **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
-  motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
+  motion and its samples of sound on one such clock. Android stamps the pictures of a film on
+  another one, which stops while the phone sleeps, so the app adds the time slept
+  (`phone/android/Film.kt`). This is expected and not measured, since no film of a real phone is
+  here yet. So three claps still show whether its pictures and its sound agree.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
 - A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
@@ -5273,7 +5539,6 @@ that form for both (`capture/pieces.nim`).
   That is 34 MB and 86 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
   band and phone. A dance all night fills more bytes, and nobody has measured that.
 - Cost: the place where people danced is private. So a recording is as private as its film.
-- Unresolved: no recorder writes the sources of the phone in this form yet.
 
 **One page records up to four bands** (`recorder/`). A person connects each band on the card of its
 limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
@@ -5623,7 +5888,7 @@ build on the machine of a delegate.
   gains nothing where the first one placed the whole couple wrong.
 - Cost: the place of this camera is no measure of where the phone was.
 - Cost: dancers whose names change in the midst of a film lead the path off by metres. Those moments
-  fit little, and nothing mends them.
+  fit little, and nothing corrects them.
 - Cost: a mirrored picture fits by 0.72 at the median, and nothing tells it from a true one. A phone
   that films its owner may write such a picture.
 - Cost: each place of the first phone counts alike, however little that phone trusts it.
@@ -5995,16 +6260,17 @@ holds the title of the Explorer to title case.
 Chromium through Playwright. Rejected: an absolute path for either in `design/shot.nim`, which pins
 a version in the least durable place there is (issue 62).
 
-`tools/build.nim` declares `git`, `binutils`, `nodejs`, `libbrotli1` and `chromium` as data, each
-with what it is for and whether an installer takes it (`SYSTEM`, of `Package`). Each field of a
+`tools/build.nim` declares each package of the system that the build needs, as data (`SYSTEM`, of
+`Package`). Each one says what it is for, and whether an installer takes it. Each field of a
 `Package` and of a source clone (`Clone`) is named and required, so an entry cannot leave one out. A
-`system` verb prints those that an installer takes, one to a line: `git`, `binutils`, `nodejs` and
-`libbrotli1`. The `shot` verb prints `chromium` as what the helper needs, since a person runs the
-helper by hand.
+`system` verb prints those that an installer takes, one to a line,
+which are all but `chromium`. The `shot` verb prints `chromium` as what the helper needs, since a
+person runs the helper by hand. The verb `kotlin` needs the Java runtime and `unzip` (The app of a
+phone).
 
 `libbrotli1` serves `koch drive`, which reads the `cmap` of each font face that a page ships
 (Drive). The two font faces of Commit Mono ship as `woff2`, which keeps its tables in one Brotli
-stream. Verified by a run of `nim r tools/build.nim system` on 2026-10-23, which prints the four
+stream. Verified by a run of `nim r tools/build.nim system` on 2026-12-31, which prints the six
 names.
 
 `shot.nim` takes Playwright from `DANCE_PLAYWRIGHT`, or from the bare module name that node
@@ -6058,9 +6324,9 @@ each one except `engine` and `system`.
 The verbs are the pages and their assets, the type check of the harness (`types`), and the verb that
 renders every page for `koch drive` (`drive`). They are also the recordings that rewrite committed
 data nothing else may edit (`modelled`, `rig`, `verdicts`, `answers`), and `record`, which runs them
-all. The rest are the fixtures (`fixtures`, `confirmed`, `watched`), the floors of the planned sweep
-(`floors`), the engine, the screenshot helper, the system declaration, and `clean`. Koch drives the
-tests, and holds no verb for pages.
+all. The rest are the snapshots (`snapshots`, `confirmed`, `watched`), the floors of the planned
+sweep (`floors`), the engine, the screenshot helper, the system declaration, and `clean`. Koch
+drives the tests, and holds no verb for pages.
 
 Rejected: a nimble task, which would put build logic in the virtual machine of the compiler.
 Rejected: to ask koch for a verb specific to a project. Cost: the driver runs from the project
@@ -6390,7 +6656,7 @@ by the simulation and kept in the recording, which kept 41 stills that a mirror 
 
 Verified on 2026-10-04 by a probe outside the tree, against the recording of `6cfc7bc1`. Each of the
 41 twin cards shows the still that the simulation reflected there, field for field. Only the order
-of the capsules, of the joined hands and of the strains tried differs. Verified by
+of the capsules, of the joined hands and of the discomforts tried differs. Verified by
 `suites/test_asks.nim`: each twin card names the card that keeps its answer, and the mirror undoes
 itself. Each girdle stands on the side that its arm names, in every still that the page shows. Each
 of those laws failed on a break made on purpose: arms not recoloured, points not flipped, and a twin
@@ -6408,19 +6674,19 @@ those of `6cfc7bc1`, which reflect each twin, compared 2026-10-04:
   plus 1.34.
 - Held high, at plus one turn, R-r shows the arm of the follow in a lock in `9bbf656`, and in a wrap
   in `6cfc7bc1`.
-- Held above, at plus one turn, R-l and R-r strain 0.63 and 0.70 in `9bbf656`, and to the end of a
-  joint in `6cfc7bc1`.
+- Held above, at plus one turn, R-l and R-r have a discomfort of 0.63 and 0.70 in `9bbf656`. In
+  `6cfc7bc1`, each stands at the end of a joint.
 - In the rig, the still `st_fo_3_1` stands 0.60 m apart in `9bbf656`, and 0.36 m apart in
   `6cfc7bc1`.
 
 Other differences are smaller. In the sweeps of `9bbf656`, shake held low reaches 1.36 turns one
 way, and left to right reaches 1.34 turns the other way. In `design/rig.json` there, C05 stands at
-ease, where C03 has a strain of 0.0019.
+ease, where C03 has a discomfort of 0.0019.
 
 In every recording, a reflected twin takes its poses, distances and stops from its mirror twin,
 reflected, unless a law asks it raw. But `simulation/verdicts.json` and `simulation/verdicts.md`
-hold its strain as read again from its own pose (`tightest`). That reader holds both arms to the
-same ranges (Stance and strain), so a twin reads the strain of its mirror twin. In
+hold its discomfort as read again from its own pose (`tightest`). That reader holds both arms to the
+same ranges (Stance and discomfort), so a twin reads the discomfort of its mirror twin. In
 `simulation/verdicts.md`, the one exception is the rest of L-l and R-r high, at 0.09 and 0.12. Its
 couples stand 398 and 358 mm apart, so it is no mirror image. Measured 2026-10-10 on the recording
 of `8556fcc0`, and read 2026-10-20 in the report.
@@ -6450,8 +6716,8 @@ stood raw does not hold (below), so a law that stood it raw would fail.
 
 Cross-name at minus half a turn, stood raw at its kept 0.40 m, holds at ease, and so does its twin.
 Right to left at half, either way, stood raw at its kept 0.38 m and wound minus half a turn, does
-not hold. It strains 1.54. Stood as its twin there, it holds at ease. Measured 2026-10-11 by a
-probe outside the tree.
+not hold. Its discomfort is 1.54. Stood as its twin there, it holds at ease. Measured 2026-10-11 by
+a probe outside the tree.
 
 In the recordings of `9bbf656`, its own search stood right to left at half, either way, 0.40 m
 apart.
@@ -6710,7 +6976,7 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference, the
 simulation and each test compare through it. A value held to a bound takes `isAtLeast`, and a value
 held to nought takes `isNought` at the scale of what it measures. Where that scale is one, as for a
-sine, a strain or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
+sine, a discomfort or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
 at the scale of the round.
 
 `isAtLeast` takes `float` and `TurnsSimulation`, the types whose bounds the library reads. A test
@@ -7261,10 +7527,10 @@ stance search chooses (`chosen`) and the free arm that stops a couple (`stoppedF
 are the weight that the planner may take from its style, and the moment that couple last faced.
 
 The hand that a stop gave at is an `Option` (`Walk.whose`), and so is whose arms cross
-(`crossing`). The joint that a reading names (`Tight`) and the joint of the worst strain (`Strain`)
-are too. Each is none where its search found nothing. That is a walk that nothing stopped, a
-reading where no arm is held, or a pose where each joint sits in its ease. A waist names no arm. The
-rig recording writes `null` for the hand of a sweep or a still that nothing stopped.
+(`crossing`). The joint that a reading names (`Tight`) and the joint of the worst discomfort
+(`Discomfort`) are too. Each is none where its search found nothing. That is a walk that nothing
+stopped, a reading where no arm is held, or a pose where each joint sits in its ease. A waist names
+no arm. The rig recording writes `null` for the hand of a sweep or a still that nothing stopped.
 
 Verified by `suites/test_asks.nim`. Each stop of the rig recording and of the readings names a hand,
 and each way or still that nothing stopped names none. No entry of the rig names a hand, since its
@@ -7283,7 +7549,7 @@ An empty value stays where the rule allows one, as for the identifier of a rig e
 shows. A bound outside the range stays where a fold reads it as the bound of an empty set, and its
 doc says so. So `Inf` stays for the least gap of a link that meets no part. So does `-Inf` for the
 turns of a walk that holds no rest. So does `Inf` for the room of a reading where no arm is held,
-and for the strain of a still that no distance holds. IV.5 lets a module decide that policy.
+and for the discomfort of a still that no distance holds. IV.5 lets a module decide that policy.
 
 The crest of a drawn reach is an `Option` too (`crestReach`). It is none where the chord has no
 length, or where no point stands off the chord at the scale of a body. Verified by builds of the
@@ -7437,7 +7703,7 @@ which holds each refusal. It also holds each compare at half and at twice the to
 bound.
 
 Each operation that the simulation uses is granted, with its reason in its doc. An angle adds to an
-angle, and a plain number scales it. A ratio of two angles is a plain number, as the strain of a
+angle, and a plain number scales it. A ratio of two angles is a plain number, as the discomfort of a
 joint is. `mod` and `floorMod` fold an angle into one round, and `sin` and `cos` take an angle
 alone.
 
@@ -7597,9 +7863,9 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   fails it.
 - **Hand of a shape.** `plan.hand` gives the body and the arm of a shape of a limb, and none for a
   shape of a trunk or a face.
-- **Joint of the worst strain.** `Strain.at` holds a `Joint`, a variant of `KindJoint`: a freedom
-  of an arm (`Dof`), a swing of a girdle (`Collar`), or the waist. Each kind of an arm holds its
-  arm, so the waist holds none, and no joint of an arm lacks one. Rejected: one flat enum of the
+- **Joint of the worst discomfort.** `Discomfort.at` holds a `Joint`, a variant of `KindJoint`: a
+  freedom of an arm (`Dof`), a swing of a girdle (`Collar`), or the waist. Each kind of an arm holds
+  its arm, so the waist holds none, and no joint of an arm lacks one. Rejected: one flat enum of the
   eight joints, which would name each `Dof` and each `Collar` again (Article II.1).
 - **Kind of a body of the engine.** `engine.KindBody` binds `b3BodyType` with the size of a `cint`.
   The binding emits C `_Static_assert` lines (`CHECKS_KIND_BODY`). They hold the size, the count
@@ -7744,6 +8010,13 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   in a glance, the connection on top reads 0, beside `crossed` (`Glance.over`). The readings of the
   report keep those zeros in `simulation/verdicts.json`, and the report reads up to the count.
   Typing them changes the shape of the kept files (Types and tolerance).
+- **Two recordings still hold discomfort under the key `strain`**, `design/rig.json` and
+  `simulation/verdicts.json`. The glossary calls it Discomfort (#2108). A new key changes the shape
+  of a format in JSON, and such a format then moves to Protocol Buffers (`CONTRIBUTOR.md`, Data).
+  - Gain of that move: one word everywhere, and a schema that the check reads. Cost: a new reader in
+    each page, law and verb that reads the two files.
+  - So the key changes in the pull request that moves the format. Until then, the field `strain` of
+    `readings.Glance` and of `readings.RungRead` keeps the older word.
 - **The radius of the girdle, 60 mm, is an estimate and not tape.**
 - **The breadth of the hand is not held to the bound of a leap (#605).** In L-r low, the edge of a
   held hand moves 150 mm at most in one moment, at 0.38 of a turn. The join moves 137 there.
@@ -7757,8 +8030,8 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   comfortable range, as a published share of that range. The readings of the shoulder in the rig do
   not give those two stops, and #601 holds the measurement.
 - **The cross-name chain, asked still, holds at no distance at its low and high cross.** Before the
-  edge of the shoulder, both held at a strain of 1.00 (`simulation/verdicts.md`, The chain, asked
-  still).
+  edge of the shoulder, both held at a discomfort of 1.00 (`simulation/verdicts.md`, The chain,
+  asked still).
 - **The way that reaches is chaotic near the edge.** The negative way of the turn of the lead under
   the same-name chain held above reaches 1.5 turns, and the positive way does not. Its rest is
   wound half a turn, so the two ways are two questions and not mirror images. The answer moves with
@@ -7780,15 +8053,16 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   2026-10-25 in `simulation/verdicts.md`, and 2026-11-19 in `design/rig.json`. The Architect rules
   whether the report reads the planned turn too.
 
-  If it does, its reading of strain takes the twist off four points of the arm (`read.tightest`). On
-  planned poses that twist lies -101 to +76 degrees from the twist of the engine. So the reading
-  gives 1.00 where the engine is well inside the ends. Measured 2026-10-12 by a probe outside the
-  tree. Right arms differ too, so the swapped ends of the left arm (#610) are not all of it. The
-  reading could take the joint frame of the engine, and a ruling picks whether it does.
-- **Strain, the rig viewer and the report do not read the edge.** `strainWorst`, `read.tightest`,
-  the joint bars of the viewer and `simulation/verdicts.md` read extension, adduction and twist. A
-  still can lean on the wall of the edge and read at ease. The reading needs a unit for the edge,
-  which has no ease to count in.
+  If it does, its reading of discomfort takes the twist off four points of the arm
+  (`read.tightest`). On planned poses that twist lies -101 to +76 degrees from the twist of the
+  engine. So the reading gives 1.00 where the engine is well inside the ends. Measured 2026-10-12 by
+  a probe outside the tree. Right arms differ too, so the swapped ends of the left arm (#610) are
+  not all of it. The reading could take the joint frame of the engine, and a ruling picks whether it
+  does.
+- **Discomfort, the rig viewer and the report do not read the edge.** `discomfortWorst`,
+  `read.tightest`, the joint bars of the viewer and `simulation/verdicts.md` read extension,
+  adduction and twist. A still can lean on the wall of the edge and read at ease. The reading needs
+  a unit for the edge, which has no ease to count in.
 - **One stop names a swing past its range and an arm past the edge.** `Stop.Swing` covers both,
   and says that the upper arm swings no further. In L-l low, from the stances that the report tells,
   all three stops by swing are at the edge (Rigid body engine). A stop of its own for the edge would

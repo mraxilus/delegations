@@ -566,6 +566,7 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 | papri | tcini | le se jarco |
 | --- | --- | --- |
 | [ricyso'o][tricu] ![][tricu.svg] | home | genturfa'i la lojban. gi'e pixra le tricu be ro jufra |
+| `en` | home | `reads Lojban, and draws the tree of each sentence` |
 
 [tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
 [tricu.svg]: pages/pictures/ricysoho.svg

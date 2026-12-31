@@ -1,0 +1,11 @@
+<!-- Three circles that share one centre, as projects of each domain share these modules. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#322d27"/>
+<g fill="#998d7e" fill-opacity=".45">
+<circle cx="160" cy="70" r="52"/>
+<circle cx="189.4" cy="121" r="52"/>
+<circle cx="130.6" cy="121" r="52"/>
+</g>
+<path d="M137.6 116.9A52 52 0 0 1 160 78.1A52 52 0 0 1 182.4 116.9A52 52 0 0 1 137.6 116.9Z"
+fill="#f7b953"/>
+</svg>

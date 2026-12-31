@@ -12,7 +12,7 @@ const  #  Name projects of fixtures, and hold help that each finding gives.
     ## Name folder of tagger as found at `0d6eaaeb`, which imported parser by path until #934.
   PARSER = CONTRIBUTOR & "/bangu/lojban_parser"  ## Name folder of parser as found there.
   TEACHER = CURATOR & "/teacher"  ## Name curator project outside checker.
-  SOURCE_CHECKER = DIRECTORY_DRIVER & "/src"  ## Name folder of check sources, inside checker.
+  SOURCE_CHECKER = DIRECTORY_OVERSEER & "/src"  ## Name folder of check sources, inside checker.
   HELP = "; help: require it as package that `atlas.lock` pins"
     ## Hold help that finding of import of other project gives beside its sentence.
   HELP_CHECKER = "; help: reach only what `LUT_REACHES_BY_PROJECT` of `imports.nim` gives this " &
@@ -25,8 +25,8 @@ func found(tree: Tree): seq[(string, int)] =
 
 
 func reached(tree: Tree): seq[(string, int, string)] =
-  ## Read path, line and message of each finding of check of driver.
-  tree.checkImportsDriver.mapIt((it.path, it.line, it.brief))
+  ## Read path, line and message of each finding of check of build script.
+  tree.checkImportsScript.mapIt((it.path, it.line, it.brief))
 
 
 
@@ -135,7 +135,7 @@ suite "Imports by path":
     #   Text below names each reach that stands, written by hand and not read from table.
     let
       projects = [
-        DIRECTORY_DRIVER, DIRECTORY_BOUNCER, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_KNOWER,
+        DIRECTORY_OVERSEER, DIRECTORY_BOUNCER, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_KNOWER,
         DIRECTORY_TALLIER
       ]
       whole = ["overseer knoller", "overseer knower", "knower overseer"]
@@ -162,7 +162,7 @@ suite "Imports by path":
     #   Umbrella of tallier would bring report of times.
     for importer in projects:
       if importer == DIRECTORY_TALLIER: continue
-      let is_checker = importer == DIRECTORY_DRIVER
+      let is_checker = importer == DIRECTORY_OVERSEER
       for (source, is_probes) in [("/tests/probes.nim", true), ("/tests/y.nim", false),
           ("/src/y.nim", false), ("/src/probes.nim", false)]:
         for (name, is_free) in [("guards", is_checker), ("probes", is_probes), ("tallies", false)]:
@@ -229,7 +229,7 @@ suite "Imports by path":
     #   Overseer reaches knoller by import, yet no search path stands.
     for option in ["--path:", "--path=", "--path: ", "--path :", "path:", "path=", "-p:", "--p:",
         "--Path:", "  --path:", "--path:r"]:
-      for file in ["curator/assayer/nim.cfg", DIRECTORY_DRIVER & "/nim.cfg",
+      for file in ["curator/assayer/nim.cfg", DIRECTORY_OVERSEER & "/nim.cfg",
           "curator/assayer/tests.nim.cfg", TAGGER & "/nim.cfg"]:
         for (path, is_found) in [("../knoller/src", true), ("..", true),
             ("src/../../knoller/src", true), ("dependencies/../../x", true), ("./src", false),
@@ -248,15 +248,15 @@ suite "Imports by path":
 
 
 
-suite "Driver":
-  test "driver reaching package, itself or through module of its project, is finding (#934)":
-    # Case as found (#934): driver of lojban_tagger imported `./lists`.
+suite "Script":
+  test "build script reaching package, itself or through module of its project, is finding (#934)":
+    # Case as found (#934): build script of lojban_tagger imported `./lists`.
     #   `tools/lists.nim` imported `tools/lists` of parser from its clone under `dependencies/`.
-    #   So driver did not compile before restore, and `koch list-packages` printed nothing.
-    #   Finding stands at line of driver that leads there, and names package and module that
+    #   So build script did not compile before restore, and `koch list-packages` printed nothing.
+    #   Finding stands at line of build script that leads there, and names package and module that
     #       imports it.
     let tree = @[
-      entry(TAGGER & "/" & FILE_DRIVER, "import std/[os, osproc]\n\nimport ./lists\n"),
+      entry(TAGGER & "/" & FILE_SCRIPT, "import std/[os, osproc]\n\nimport ./lists\n"),
       entry(TAGGER & "/tools/lists.nim",
         "import std/strutils\n" &
         "from ../dependencies/lojban_parser/contributor/bangu/lojban_parser/tools/lists import\n" &
@@ -264,28 +264,28 @@ suite "Driver":
         "import ../src/lojban_tagger/entries\n"),
       entry(TAGGER & "/src/lojban_tagger/entries.nim", "import std/strutils\n"),
     ]
-    check tree.reached.mapIt((it[0], it[1])) == @[(TAGGER & "/" & FILE_DRIVER, 3)]
+    check tree.reached.mapIt((it[0], it[1])) == @[(TAGGER & "/" & FILE_SCRIPT, 3)]
     check tree.reached[0][2].endsWith(
       "got `../dependencies/lojban_parser/contributor/bangu/lojban_parser/tools/lists` in " &
         "`tools/lists.nim`"
     )  # module of clone, which tree lacks, and module of project that names it
     check "(CONTRIBUTOR.md, Dependencies)" in tree.reached[0][2]
-    let fixed = tree.replaced(TAGGER & "/" & FILE_DRIVER, "import std/[os, osproc]\n")
-    check fixed.reached.len == 0  # driver runs `tools/lists.nim` as program of its own instead
+    let fixed = tree.replaced(TAGGER & "/" & FILE_SCRIPT, "import std/[os, osproc]\n")
+    check fixed.reached.len == 0  # it runs `tools/lists.nim` as program of its own instead
 
 
-  test "driver reaches standard library and modules its project holds, and each other is package":
+  test "build script reaches standard library and modules of its project, and rest is package":
     # Domain:
     #   `std/` module.
     #   Own module by path, by bare name and by `include`, and through two of them, cycle included.
     #   Name of package, bare and as `pkg/`.
     #   Module tree lacks.
     #   Module of other project, which check of paths reports.
-    #   Project with no driver.
+    #   Project with no build script.
     const project = CONTRIBUTOR & "/ronri/alpha"
     let
       own = @[
-        entry(project & "/" & FILE_DRIVER,
+        entry(project & "/" & FILE_SCRIPT,
           "import std/os\nimport ./[verbs, title]\nimport lists\ninclude \"steps.nim\"\n" &
           "import ../design/page\n"),
         entry(project & "/tools/verbs.nim", "import ./title\n"),
@@ -302,7 +302,7 @@ suite "Driver":
         ),
       )
     check own.reached.len == 0  # standard library and modules of project alone, cycle ends
-    check other.replaced(project & "/" & FILE_DRIVER, "import ./other\n").reached.len ==
+    check other.replaced(project & "/" & FILE_SCRIPT, "import ./other\n").reached.len ==
       0  # module of other project is read no further
     for (source, got) in [
       ("import knoller\n", "`knoller` in `tools/build.nim`"),  # name of package
@@ -312,26 +312,26 @@ suite "Driver":
       ("import ./title\n", "`../build/generated` in `tools/verbs.nim`"),  # through two modules
     ]:
       let tree = own.replaced(project & "/tools/verbs.nim", "import ../build/generated\n")
-        .replaced(project & "/" & FILE_DRIVER, "import std/os\n" & source)
-      check tree.reached.mapIt((it[0], it[1])) == @[(project & "/" & FILE_DRIVER, 2)]
+        .replaced(project & "/" & FILE_SCRIPT, "import std/os\n" & source)
+      check tree.reached.mapIt((it[0], it[1])) == @[(project & "/" & FILE_SCRIPT, 2)]
       check tree.reached[0][2].endsWith("got " & got)
-      check tree.checkImportsDriver[0].rule == "koch.driver-import"
-    check own.without(project & "/" & FILE_DRIVER).reached.len == 0  # project with no driver
+      check tree.checkImportsScript[0].rule == "koch.script-import"
+    check own.without(project & "/" & FILE_SCRIPT).reached.len == 0  # project with no build script
 
 
-  test "driver reaching two packages names first, depth first in order source names them":
+  test "build script reaching two packages names first, depth first in order source names them":
     # Domain: one module naming two packages, and module naming own module, then other package.
     #   That own module reaches one package.
     #   Finding names first package source reaches.
     const project = CONTRIBUTOR & "/ronri/alpha"
     let tree = @[
-      entry(project & "/" & FILE_DRIVER, "import std/os\nimport ./lists\n"),
+      entry(project & "/" & FILE_SCRIPT, "import std/os\nimport ./lists\n"),
       entry(project & "/tools/lists.nim", "import knoller\nimport npeg\n"),
       entry(project & "/tools/verbs.nim", "import ./lists\nimport npeg\n"),
     ]
-    check tree.reached.mapIt((it[0], it[1])) == @[(project & "/" & FILE_DRIVER, 2)]
+    check tree.reached.mapIt((it[0], it[1])) == @[(project & "/" & FILE_SCRIPT, 2)]
     check tree.reached[0][2].endsWith("got `knoller` in `tools/lists.nim`")  # first it names
-    let deep = tree.replaced(project & "/" & FILE_DRIVER, "import std/os\nimport ./verbs\n")
+    let deep = tree.replaced(project & "/" & FILE_SCRIPT, "import std/os\nimport ./verbs\n")
     check deep.reached[0][2].endsWith(
       "got `knoller` in `tools/lists.nim`"
     )  # module it names first is read before package it names second

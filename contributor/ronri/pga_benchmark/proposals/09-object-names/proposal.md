@@ -61,7 +61,7 @@ dimensions and the metric.
 | `Motor` and `Flector` at the rigid algebras alone | The book names the conformal ones too (D23) |
 | `Motor` as a grade type, as `MultivectorOdd` at rga3d | Its type changes with the parity of n |
 | `MultivectorAntieven`, in the word order of the domain | V.2 puts the head first |
-| The antigrade pair alone, with no grade pair | P04, P14 and P99 name the grade pair |
+| The antigrade pair alone, with no grade pair | P04, P14 and P21 name the grade pair |
 | A name for each operator of chapter 5, as `Dilation` | Rigid ones name no subset either (D23) |
 
 ## Costs
@@ -129,7 +129,7 @@ that `Motor` names one type at every algebra, and kept the grade pair.
 - **Quotes.** The one quote of this change is the call `defineMultivectors()` of
   `pga/multivectors.nim`, with the banner `#[ Multivector Accessors ]#` after it. No other
   proposal or change quotes those lines. So this proposal lands after P04 in any order with the
-  rest, but P99, which replaces the file whole. P10 applies on top of it in either order.
+  rest, but P21, which replaces the file whole. P10 applies on top of it in either order.
 
 ## Evidence
 

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-26 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect` to
@@ -722,6 +722,24 @@ ni'o **le mlana cu se pixra pu lo nu ro linji cu se katna bu'u ri to `placedLate
   .i le se jdima cu du lo nu le mlana cu cpana le se ciska ze'a pa pixra
   .i ji'a ro cmene cu klama ba pa pixra
   .i pa cnino selci'a cu denpa no nu katna to `flowed` toi Verified by `browser/suite_editor.nim`.
+  .i pa valsi poi zmadu le stuzi pe le se ciska lo ka ganra cu ka'e muvdu fi le se viska
+      Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo le mlana cu katna le tanxe be le se ciska
+
+ni'o **ro pagbu poi se viska cu se katna ca pa gunka to `reshaped` .e `#1489` toi**
+  .i vo drata tarmi cu se troci gi'e na se cuxna
+  .i le pamoi drata cu katna ro pagbu ta'i lo porsi ca so'o pixra
+  .i le skami da'i cu pixra le mulno se viska ca ro ri
+  .i se ki'u bo ro gunka cu temci `145–150 ms` va'o ri gi'e temci `110–124 ms` secau la'e di'u
+  .i le remoi drata cu fendi le gunka be ro pagbu poi na se viska re pixra
+  .i ro gunka be pa nu kalri .a pa nu ganlo cu temci lo ni zmadu `1–55 %` va'o la'e di'u
+  .i le cimoi drata cu fendi le gunka be ro barda pagbu po'o
+  .i le traji clani gunka cu temci `10.4–15.5 ms` va'o ri gi'e temci `9.5–16.9 ms` secau la'e di'u
+  .i le vomoi drata cu punji `contain: paint` .e `overflow-clip-margin` fi ro pagbu
+  .i `HitTest` cu temci `2.3 ms` va'o ri gi'e temci `7.5–7.8 ms` secau la'e di'u
+  .i ku'i ro gunka cu temci `130–146 ms` va'o ri gi'e temci `138–143 ms` secau la'e di'u
+  .i se ki'u bo no drata cu zmadu le frica be lo nu cipra le mintu papri
+  .i ro namcu cu midju lo nu ganlo ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
 
 ni'o **pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra to
     `chosenHeld` toi** Verified by `browser/suite_editor.nim`.
@@ -936,6 +954,11 @@ ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be le se sisku ta'i le pors
     .a le smuni to `#1245` toi** Verified by `suites/test_search.nim`.
   .i lo cmene be lo se zukte cu lidne lo glico valsi Verified by `browser/suite_editor.nim`.
   .i lo smuni cu mapti va'o lo nu le se sisku cu krasi pa valsi po'o to `search.nim` toi
+  .i pa namcu cu sinxa pa nu mapti ca lo nu sisku to `Rank` toi
+  .i se ki'u bo pa selci'a cu clani fi li su'e 65535 Verified by `suites/test_search.nim`.
+  .i ki'u bo pa `Match` ne'i `Option` cu se fukpi ca ro nu cipra pa selci'a
+  .i `soughtNow` cu temci li 9.9 `ms` pu lo nu galfi gi'e temci li 5.0 `ms` ba ri
+  .i ri cu cnano re nu merli be 54 lerfu be'o ne'i `Chromium` de'i `2026-12-31`
   .i pa se sisku poi du pa valsi cu jarco ro se zukte to le vomoi pixra .e `D2 b` pe `#1254` toi
   .i pa lerfu be le se sisku cu se pixra pu lo nu le papri cu sisku to `sought` toi
       Verified by `browser/suite_writing.nim`.
@@ -1966,14 +1989,17 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
   .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
   .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-31`
   .i re nu kancu cu dunda le mintu namcu
+  .i ku'i pa cnino stodi selci'a cu galfi `BytesReadLibrary` pe `deleteLetterLong` gi'e galfi no nu
+      gunka
+  .i le namcu cu zvati le jbini be li 222401 bei li 236817 de'i `2026-12-31`
 
 | Se cipra | Le se denpa | Nu gunka |
 | --- | --- | ---: |
 | `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 328 074 |
 | `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 448 457 |
-| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 157 |
 | `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 582 100 |
 | `openTree` | le tricu be pa ju'agri | 1 331 126 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 317 803 |
 | `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
 | `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
 | `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
