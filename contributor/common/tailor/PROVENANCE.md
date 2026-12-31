@@ -34,8 +34,9 @@ swipes, and one button for a person who can press nothing else.
 ## The words of the field
 
 **The words below are those of research and of common toolkits**, as the Architect ruled
-(#1935D18). `GLOSSARY.md` holds their meanings. Each source below was opened on 2026-12-28. Issue
-1935 links the free sample of ISO and the copy of the paper that were read.
+(#1935D18, and #1935D13 for topic). `GLOSSARY.md` holds their meanings. The source of topic was
+opened on 2026-12-31, and each other one on 2026-12-28. Issue 1935 links the free sample of ISO and
+the copy of the paper that were read.
 
 | Word | Where the field says it |
 | --- | --- |
@@ -44,6 +45,7 @@ swipes, and one button for a person who can press nothing else.
 | medium, modality | [EMMA 1.0][emma], 4.2.11, and [Coutaz and others, 1995][care] for modality |
 | input focus | [UAAG 2.0][uaag], "The location where input will occur if a viewport is active" |
 | activation | ISO 9241-400:2007, "on-press activation" in 3.3.1, and "activate" in UAAG and GTK |
+| topic | [oclif][oclif], "it can be useful to nest commands within topics" |
 
 [gtk]: https://docs.gtk.org/gio/iface.Action.html
 [unity]: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Concepts.html
@@ -51,6 +53,8 @@ swipes, and one button for a person who can press nothing else.
 [emma]: https://www.w3.org/TR/emma/
 [care]: https://doi.org/10.1007/978-1-5041-2896-4_19
 [uaag]: https://www.w3.org/TR/UAAG20/
+[oclif]: https://oclif.io/docs/topics
+[polyhierarchy]: https://www.nngroup.com/articles/polyhierarchy/
 
 - **A medium is broader than a modality.** Touch, keys, text, swipes and one button are tactile,
   voice is acoustic, and eyes are visual. EMMA places touch, a keyboard and a voice itself. The
@@ -65,6 +69,9 @@ swipes, and one button for a person who can press nothing else.
 - **One input focus for all modalities is a rule of this module.** UAAG keeps one for the keys, and
   one or more for pointers. Cost: a page has to tell this focus from the focus that a browser gives
   to one element. The code of a page says "focus of keyboard" for the second one.
+- **A topic is what writers on menus call a category** (#1935D24). [One of them][polyhierarchy] says
+  so for an item that stands in several. Topic stays, since a setting is about several things at
+  once. Cost: more readers know the other word.
 - **A slot is what an action needs, and a parameter is what it gets.** GTK calls the second one a
   parameter too, and the first one its type.
 
