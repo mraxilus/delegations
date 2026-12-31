@@ -1505,10 +1505,15 @@ citation still leads to what was proposed and measured.
 
 **Numbers run in two blocks,** as the Architect ruled on 2026-11-15. The running block counts up
 from P01, and the top block counts down from P99 through P90. The top block holds each proposal
-that waits on a release outside this project when it opens, as P99 waited on Nimony. So such a
-proposal takes no number of the running block, which another delegate may be about to take.
-`drive` holds each block unique and without a gap. The cost is a bound: the running block holds 89
-proposals before it meets the top block.
+that waits on a release outside this project when it opens. So such a proposal takes no number of
+the running block, which another delegate may be about to take. `drive` holds each block unique and
+without a gap. The cost is a bound: the running block holds 89 proposals before it meets the top
+block.
+
+**P21 is the one proposal that changed its number,** as the Architect ruled on
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). It waited on Nimony
+as P99, and Nimony has a stable release now. So an issue, a commit or a comment before 2027 that
+cites P99 means P21. The top block is empty until the next proposal waits on a release.
 
 **A deferred proposal waits on a release outside this project,** as the Architect ruled on
 2026-11-15. It is tested and reported when it opens, and its own `proposal.md` holds its evidence,
@@ -1518,8 +1523,19 @@ it. So `evaluate all`, `evaluate stale` and the work of the `head` workflow leav
 Architect asks for each update, and the delegate then runs its evidence again. Its page and the
 list name it deferred, and show no failing chip where it has no evaluation.
 
-A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds six, each as Markdown. Three are the faults of Nimony that it met, the
+**A proposal can name Nimony as its compiler,** by `"compiler": "nimony"` in its `claims.json`. An
+evaluation builds with Nim 2 alone, so it leaves such a proposal out. The page and the list then say
+that it is tested apart, and its own `proposal.md` holds its evidence. It is proposed as any other
+proposal is, so `drive` holds its change to the pin, and the graph draws it.
+
+An evaluation that builds with Nimony is work of
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). Its counts and its
+times come from the bench and from the reader of emitted C, so both must move to Nimony first. Until
+then, an evaluation of claims alone would show verdicts and no figure, and P21 gives more in its own
+evidence.
+
+Such a proposal may hold files beside those of every proposal, where its compiler needs them.
+P21, `nimony-port`, holds six, each as Markdown. Three are the faults of Nimony that it met, the
 figures of its runs and the record of its deviations. The others are its regression program, its
 trial on a page, and the typed values that the trial alone adds. That program is no module, since
 Nimony refuses the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module. The
@@ -1537,7 +1553,7 @@ project then checks each proposal that is not frozen against that head, and upda
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
-status that freezes a proposal. They cover the page and the list row of a deferred proposal too.
+status that freezes a proposal. They cover the page and the list row of a proposal tested apart too.
 
 ## Layers of proposals
 
@@ -3200,10 +3216,11 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- Which route a page takes to a faster library (#2171D1). `trial.md` of P99 measured each on one
+- Which route a page takes to a faster library (#2171D1). `trial.md` of P21 measured each on one
   page. The port gains 3.1 times on the whole frame, and P04 in JavaScript 2.3 times. Nim 2 through
-  C to WebAssembly gains 4.0 times. The port stays a report here until that ruling. Then it can
-  become a branch of the library, or follow Nim 2 later.
+  C to WebAssembly gains 4.0 times. That ruling waits on the next question.
+- How the other proposals move onto P21 (#2205D1). It can land first, stand on a branch of the
+  library beside Nim 2, or be made again once the others landed.
 
   No fault of Nimony is reported upstream yet. Each one stands on
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
