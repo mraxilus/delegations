@@ -103,11 +103,20 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   RGBA* = 0x1908'u32
   RGBA8* = 0x8058'i32
   CULL_FACE* = 0x0B44'u32
+  COLOR_LOGIC_OP* = 0x0BF2'u32
+  FRAMEBUFFER_SRGB* = 0x8DB9'u32
+  RASTERIZER_DISCARD* = 0x8C89'u32
+  SAMPLE_COVERAGE* = 0x80A0'u32
+  SAMPLE_MASK* = 0x8E51'u32
   STENCIL_TEST* = 0x0B90'u32
   PIXEL_UNPACK_BUFFER* = 0x88EC'u32
+  UNPACK_ALIGNMENT* = 0x0CF5'u32
   UNPACK_ROW_LENGTH* = 0x0CF2'u32
   UNPACK_SKIP_ROWS* = 0x0CF3'u32
   UNPACK_SKIP_PIXELS* = 0x0CF4'u32
+  FRONT_AND_BACK* = 0x0408'u32
+  FILL* = 0x1B02'u32
+  POLYGON_MODE* = 0x0B40'u32
   VIEWPORT* = 0x0BA2'u32
   MAX_TEXTURE_SIZE* = 0x0D33'u32
   ACTIVE_TEXTURE* = 0x84E0'u32
@@ -144,6 +153,18 @@ proc enable*(capability: Enum) {.entry, importc: "glEnable".}
 
 proc disable*(capability: Enum) {.entry, importc: "glDisable".}
   ## Turn capability off.
+
+proc enablei*(capability: Enum, buffer: Uint) {.entry, importc: "glEnablei".}
+  ## Turn capability on for one buffer that program draws in.
+
+proc disablei*(capability: Enum, buffer: Uint) {.entry, importc: "glDisablei".}
+  ## Turn capability off for one buffer.
+
+proc isEnabledi*(capability: Enum, buffer: Uint): Boolean {.entry, importc: "glIsEnabledi".}
+  ## Read whether capability is on for one buffer.
+
+proc polygonMode*(face, mode: Enum) {.entry, importc: "glPolygonMode".}
+  ## Say how triangles are drawn: as `FILL`, or as their edges or corners alone.
 
 proc isEnabled*(capability: Enum): Boolean {.entry, importc: "glIsEnabled".}
   ## Read whether capability is on.

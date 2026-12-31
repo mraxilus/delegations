@@ -25,17 +25,28 @@ export extents.FrameLaid
 
 
 when not defined(js):
+  import std/importutils
+
   import ./[opengl, windows {.all.}]
+
+  privateAccess(Window)  # Texture asks window for its number, which no user needs.
 
 
   const  #  Bound box, and say what card has to do and to leave.
     PLACE_MOST = 32767.0
       ## Bound place and size of box in pixels of screen, as `letters.nim` bounds place of letter.
       ##   Shader multiplies it by size of picture, and product of both stays under 2^31 so.
-    CAPABILITIES = [BLEND, CULL_FACE, DEPTH_TEST, STENCIL_TEST]
-      ## List what would keep picture from its box, so each is off while it is drawn.
-    UNPACKING = [UNPACK_ROW_LENGTH, UNPACK_SKIP_PIXELS, UNPACK_SKIP_ROWS]
-      ## List what would make card read other rows, so each is 0 while pixels go there.
+    CAPABILITIES = [
+      COLOR_LOGIC_OP, CULL_FACE, DEPTH_TEST, FRAMEBUFFER_SRGB, RASTERIZER_DISCARD, SAMPLE_COVERAGE,
+      SAMPLE_MASK, STENCIL_TEST,
+    ]
+      ## List what would hide picture or turn its light, so each is off while it is drawn.
+      ##   Blending is off too, for first buffer alone, since program sets it for each buffer.
+    UNPACKING = {
+      UNPACK_ALIGNMENT: 4'i32, UNPACK_ROW_LENGTH: 0'i32, UNPACK_SKIP_PIXELS: 0'i32,
+      UNPACK_SKIP_ROWS: 0'i32,
+    }
+      ## List how card finds rows, each with what it has to be while pixels go there.
 
     VERTEX = """
 #version 330 core
@@ -109,10 +120,20 @@ void main() {
     deleteShader(shader)
 
 
-  proc check(texture: Texture) =
-    ## Stop program that uses texture past its window.
-    doAssert texture.number != 0 and texture.number == NUMBER_STANDING,
-      "Texture must belong to window that stands open; got none, or one of closed window."
+  proc checkLink(program: Uint) =
+    ## Stop with words of driver where both stages do not fit; no test can make them so.
+    var is_linked: Int
+    getProgramiv(program, LINK_STATUS, addr is_linked)
+    if is_linked == 0:
+      var log: array[1024, Char]
+      getProgramInfoLog(program, Sizei(log.len), nil, addr log[0])
+      raiseAssert "Shader of texture must link; got `" & $cast[cstring](addr log[0]) & "`."
+
+
+  proc check(texture: Texture, number = NUMBER_STANDING) =
+    ## Stop program that uses texture past its window, or in other one.
+    doAssert number != 0 and number == NUMBER_STANDING and texture.number == number,
+      "Texture must belong to window that OpenGL draws in; got none, or one of other window."
 
 
   proc initTexture*(is_smooth = true): Texture =
@@ -135,6 +156,7 @@ void main() {
     result.program.compile(VERTEX_SHADER, VERTEX)
     result.program.compile(FRAGMENT_SHADER, FRAGMENT)
     linkProgram(result.program)
+    result.program.checkLink
     (result.at_box, result.at_drawn) =
       (getUniformLocation(result.program, "box"), getUniformLocation(result.program, "drawn"))
     let program_before = read(CURRENT_PROGRAM)
@@ -160,9 +182,9 @@ void main() {
       texture_before = read(TEXTURE_BINDING_2D)
       buffer_before = read(PIXEL_UNPACK_BUFFER_BINDING)
     var unpacking_before: array[UNPACKING.len, Uint]
-    for i, name in UNPACKING:
+    for i, (name, value) in UNPACKING:
       unpacking_before[i] = read(name)
-      pixelStorei(name, 0)
+      pixelStorei(name, value)
     bindBuffer(PIXEL_UNPACK_BUFFER, 0)
     bindTexture(TEXTURE_2D, texture.texture)
     if texture.extent == (width, height):
@@ -179,15 +201,16 @@ void main() {
     # Put each setting back.
     bindTexture(TEXTURE_2D, texture_before)
     bindBuffer(PIXEL_UNPACK_BUFFER, buffer_before)
-    for i, name in UNPACKING: pixelStorei(name, Int(unpacking_before[i]))
+    for i, (name, _) in UNPACKING: pixelStorei(name, Int(unpacking_before[i]))
 
 
   proc draw*(window: Window, texture: Texture, frame: FrameLaid) =
     ## Draw picture into box of window, over what stands there; box is in pixels of layout.
     ##   Each setting of OpenGL is put back, so it stands between any two calls of program.
     ##   Scissor, mask of colours and frame buffer stay as program set them, so it can cut picture.
-    ##   Runs for each frame: about 25 calls of OpenGL, and nothing on heap.
-    texture.check
+    ##     Canvas of program must be as large as window, since box is counted in that.
+    ##   Runs for each frame: 33 calls of OpenGL, two more for each capability that is on, and no heap.
+    texture.check(window.number)
     for edge in [frame.x, frame.y, frame.width, frame.height]:
       doAssert abs(edge * window.scale) <= PLACE_MOST, "Box of picture must stand within `" &
           $PLACE_MOST & "` pixels of screen; got `" & $(edge * window.scale) & "`."
@@ -199,17 +222,22 @@ void main() {
     # Keep what program set, and set what picture needs.
     var
       viewport_before: array[4, Int]
+      modes_before: array[2, Int]  # Core of OpenGL holds one for front and back, and gives two.
       is_on: array[CAPABILITIES.len, bool]
     getIntegerv(VIEWPORT, addr viewport_before[0])
+    getIntegerv(POLYGON_MODE, addr modes_before[0])
     let
       program_before = read(CURRENT_PROGRAM)
       vertices_before = read(VERTEX_ARRAY_BINDING)
       unit_before = read(ACTIVE_TEXTURE)
+      is_blending = isEnabledi(BLEND, 0) != FALSE
     activeTexture(TEXTURE0)
     let (texture_before, sampler_before) = (read(TEXTURE_BINDING_2D), read(SAMPLER_BINDING))
     for i, capability in CAPABILITIES:
       is_on[i] = isEnabled(capability) != FALSE
       if is_on[i]: disable(capability)
+    if is_blending: disablei(BLEND, 0)
+    polygonMode(FRONT_AND_BACK, FILL)
 
     # Draw picture.
     viewport(0, 0, Sizei(drawn.width), Sizei(drawn.height))
@@ -230,6 +258,8 @@ void main() {
     viewport(viewport_before[0], viewport_before[1], viewport_before[2], viewport_before[3])
     for i, capability in CAPABILITIES:
       if is_on[i]: enable(capability)
+    if is_blending: enablei(BLEND, 0)
+    polygonMode(FRONT_AND_BACK, Enum(modes_before[0]))
 else:
   const REFUSAL = "Page shows pixels on its canvas; call `putImageData`, and size canvas in `px`."
     ## Say what page calls in place of this module.

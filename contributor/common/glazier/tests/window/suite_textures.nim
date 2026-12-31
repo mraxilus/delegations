@@ -23,24 +23,18 @@ const  #  Fix window and ground under its pictures.
   GROUND = 0xFF_604020'u32  ## Hold colour of ground, with red in its lowest byte.
   NEVER = 0x0200'u32  ## Name test of depth or stencil that nothing passes, i.e. `GL_NEVER`.
   SCISSOR_TEST = 0x0C11'u32
-  UNPACK_ALIGNMENT = 0x0CF5'u32
   SETTINGS = {
     CURRENT_PROGRAM: 1, PIXEL_UNPACK_BUFFER_BINDING: 1, SAMPLER_BINDING: 1, TEXTURE_BINDING_2D: 1,
     UNPACK_ALIGNMENT: 1, UNPACK_ROW_LENGTH: 1, UNPACK_SKIP_PIXELS: 1, UNPACK_SKIP_ROWS: 1,
-    VERTEX_ARRAY_BINDING: 1, VIEWPORT: 4,
-    0x0B40'u32: 2,  # `GL_POLYGON_MODE`, of front and back.
+    VERTEX_ARRAY_BINDING: 1, POLYGON_MODE: 2, VIEWPORT: 4,
     0x0C10'u32: 4,  # `GL_SCISSOR_BOX`.
     0x0C23'u32: 4,  # `GL_COLOR_WRITEMASK`.
     0x8CA6'u32: 1,  # `GL_DRAW_FRAMEBUFFER_BINDING`.
     0x8CAA'u32: 1,  # `GL_READ_FRAMEBUFFER_BINDING`.
   }  ## List settings that hold numbers, each with count of them.
   CAPABILITIES = [
-    BLEND, CULL_FACE, DEPTH_TEST, STENCIL_TEST,
-    0x0BF2'u32,  # `GL_COLOR_LOGIC_OP`.
-    0x80A0'u32,  # `GL_SAMPLE_COVERAGE`.
-    0x8C89'u32,  # `GL_RASTERIZER_DISCARD`.
-    0x8DB9'u32,  # `GL_FRAMEBUFFER_SRGB`.
-    0x8E51'u32,  # `GL_SAMPLE_MASK`.
+    BLEND, COLOR_LOGIC_OP, CULL_FACE, DEPTH_TEST, FRAMEBUFFER_SRGB, RASTERIZER_DISCARD,
+    SAMPLE_COVERAGE, SAMPLE_MASK, STENCIL_TEST,
   ]  ## List what program can turn on, and what would then hide picture or turn its light.
   LIGHT_APART_MOST = 1
     ## Bound how far smoothed light stands from that of page, of 255.
