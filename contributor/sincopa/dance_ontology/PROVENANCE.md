@@ -5112,15 +5112,43 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
   log of a phone shows which side of a link failed. The cable takes some letters at a time, so a
   computer that never reads it stops nothing.
-- **The radio gets one packet at a time** (`handing`). Program 5 gave it up to three, and lost every
-  second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
-  of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
-  real Nano.
-  - Program 8 lost none on the same Nano. All 466 packets of a recording of 30 s came, at -83 to -87
-    decibels. After a start of the band, what it had kept came at 46 packets per second, with no
-    gap. Measured 2026-12-31.
-  - Unresolved: why the radio of program 5 lost them.
-  - Cost: one packet for each time that the radio meets the phone.
+- **The radio sends each packet in one piece, and the band has to ask for that** (`askWhole`). The
+  library never asks. The radio then keeps to pieces of 27 bytes, and cuts each packet into ten.
+  That default stands in its compiled code (`LmgrConnInit`), read on 2026-12-31. The wish goes up to
+  251 bytes, which is the most that Bluetooth allows.
+  - Without it, program 8 fell behind on 6 of 8 links that lasted 5 s or more. Each of the 6 brought
+    1 to 8 packets per second of 16, and the phone cut most of them. Two of them said how strong
+    they were, -68 to -70 decibels. The other 2 links caught up at 46 and 86 per second, with the
+    same band and phone. Measured on the first real Nano and phone, 2026-12-31.
+  - So the phone most likely grants one piece for each meeting on some links, and many on others
+    (inferred, 85%). Small questions went as quickly on both kinds, which speaks against a weak
+    radio.
+  - In the emulator, a link that carries 38 pieces per second gave the figures of that log. Program
+    7 sent 2 to 6 packets per second there, and its store was full after 30 s. Program 9 kept up on
+    the same link. Its store held 41 packets at most, and 0 to 2 once it sent two at a time.
+  - The code of the real radio takes the wish. In the emulator, its memory holds 251 bytes and 2,120
+    microseconds after the start of the band.
+  - Unmeasured: a real link of program 9.
+- **The radio gets two packets at a time, and one for 10 s after it lost one** (`heldMost`). A phone
+  that grants one piece for each meeting then gets a packet at each. With one at a time, every
+  second meeting carries none.
+  - Program 5 gave its radio up to three, and lost every second packet of what the band had kept.
+    That was 51 of 103 after a walk out of range, and 56 of 116 after the first link. Measured
+    2026-12-28, on the first real Nano. Unresolved: why. It cut each packet into ten pieces, so a
+    radio that sends them whole may lose none.
+  - Program 8 gave one at a time, and lost none of a recording of 30 s: 466 packets, at -83 to -87
+    decibels. Measured 2026-12-31.
+  - In the emulator, a radio that lost half of what waited behind another packet lost 25 of 734.
+    Each one came again, and none was missing at the end.
+- **A band whose link stands on with nobody there gets out by itself.** A library that misses the
+  report of an end takes the link as standing for ever, and calls nobody. So the band breaks off a
+  link that brings nothing through for 5 s. Where that link stands on for 5 s more, the band starts
+  anew (`startStuck`). A band that is alone also calls out anew each 10 s.
+  - In the emulator, program 7 called nobody for the 40 s after such an end. Program 9 was linked
+    again after 10 s and after 15 s.
+  - The first real phone once found its band no more for 2 minutes, until somebody pressed the
+    button. This may be why, and nothing in that log can tell.
+  - Cost: a start anew loses what the band kept, half a minute at most.
 - **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
   band holds half a minute of packets, sent or not, and sends those again before any new one. One
   ask names up to 64 numbers, and the next one goes on where it stopped. Two laws verify this:
@@ -5336,15 +5364,18 @@ rest.
   - "bands come back by themselves once Bluetooth is on again, and no search runs beside them".
 - Cost: a band that is heard first waits for the others, up to 4 s. One that is switched on later
   joins only once a person looks for it.
-- Reason: two links of the first real phone opened beside such a search, and starved. The band sent
-  3 packets per second there of 16, at -69 decibels, and each link broke after some 10 s. The phone
-  then found the band no more for 2 minutes, until somebody pressed its button. Measured 2026-12-31.
-- Unresolved: whether the search alone does that (55%). Both times, the band had waited alone for 2
-  minutes or more too. A third link had no such trouble, and its band was fresh. The search most
-  likely ran beside that one too.
-- The store of the band is not the cause. In the emulator, a band whose store was full caught up in
-  28 s, with no packet missing. Its radio took 20 ms for each packet there. With 330 ms for each
-  one, the band says of itself what that log says.
+- Reason: a search with the whole radio leaves little of it for a link (expected). It is not why
+  links of the first real phone starved. App 10 ended its search before each link, and they starved
+  all the same. The band cut its packets into pieces, and that is why (The radio sends each packet
+  in one piece).
+- **A link that the phone cut itself is tried again after 3 s** (`MS_GONE`). Android says at once
+  that such a link ended, but its radio takes longer. A try after 0.3 to 0.5 s got the old link
+  back, with nobody on it, 8 times of 8. It died 0.4 to 7.4 s after the cut. The core then waited
+  for the band in the slow way of Android, for 11 s once. Three laws verify the cure:
+  - "link that phone cut is gone before it tries again, so that no try gets dead one";
+  - "link that breaks before band sends is tried anew at once, since band is near";
+  - "band that is taken off and chosen again soon comes back, over dead link of phone".
+- The logs of the first real phone gave those times, 2026-12-28 and 2026-12-31.
 - **The log says what a link does**, so the next fault tells its cause. It says when a search ran,
   how often the band and the phone talk, and how many packets of a late band come. Verified by the
   law "log says when search ran, how often band and phone talk, and how slowly late band sends".
