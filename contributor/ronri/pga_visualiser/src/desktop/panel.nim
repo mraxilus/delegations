@@ -1466,7 +1466,9 @@ proc layoutApply(
   Control.Track.drawBox(x, y, width, heightTrack())
   for (arity, key) in [(Arity.One, NameApplyUnary), (Arity.Two, NameApplyBinary)]:
     let x_switch = x + inset + float(ord(arity) - ord(Arity.low)) * (width_switch + GAP_CHIP)
-    if switch(key, x_switch, y + inset, panel.arity == arity, width_switch):
+    # Switch that is on already keeps operation that person chose.
+    if switch(key, x_switch, y + inset, panel.arity == arity, width_switch) and
+        panel.arity != arity:
       panel.openArity(arity)
   tip(x, y, width, heightTrack(), words(TipApplyArity))
   Spoken.Group.say(x, y, width, heightTrack(), words(NameApplyArity), words(TipApplyArity))

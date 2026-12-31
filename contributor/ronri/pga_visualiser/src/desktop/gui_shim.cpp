@@ -2013,6 +2013,9 @@ bool guiIsFocusWithin(float top, float bottom) {
 static int frame_sought = -1;  // Frame that asked so.
 void guiFocusNext() {
   ImGui::SetKeyboardFocusHere(0);
+  // Dear ImGui brings it to middle of window that shows first; browser moves nothing that shows.
+  ImGui::GetCurrentContext()->NavMoveScrollFlags =
+    ImGuiScrollFlags_KeepVisibleEdgeX | ImGuiScrollFlags_KeepVisibleEdgeY;
   frame_sought = ImGui::GetFrameCount();
 }
 
