@@ -7,7 +7,7 @@
 ##   |---------|-----------------------------------------------------|--------------------------|
 ##   | Signal  | Says                                                | Runs action              |
 ##   |---------|-----------------------------------------------------|--------------------------|
-##   | `begin` | which action, for held thing where there is one     | where thing is last      |
+##   | `begin` | which action, for value given before, if any        | where value is last      |
 ##   | `give`  | one parameter, whole                                | where parameter was last |
 ##   | `aim`   | where input focus stands                            | never                    |
 ##   | `step`  | next thing, action, amount, letter or cell          | as direction alone       |
@@ -97,6 +97,8 @@ type  #  Define modalities, signals and dialogue.
     is_refused*: bool
       ## Tell whether last line was read whole and named action, and yet action refused it.
     between*: seq[A]  ## Hold actions that last line fits alike.
+    meant*: seq[tuple[action: A, given: seq[Given]]]
+      ## Hold what that line gives to each of those actions, until one of them is named.
     last*: Option[Ran[A]]
     undone*, redone*: seq[S]
 
@@ -209,6 +211,7 @@ func restarted[S, A](dialogue: var Dialogue[S, A]) =
 func dropped[S, A](dialogue: var Dialogue[S, A]) =
   ## Forget action and its parameters.
   dialogue.between = @[]
+  dialogue.meant = @[]
   dialogue.action = none(A)
   dialogue.given = @[]
   dialogue.is_choosing = false
@@ -274,7 +277,10 @@ func give*[S, A](
   dialogue.told = none(Words)
 
   # Newest held thing counts, until action is there and can want two.
-  if dialogue.action.isNone: dialogue.given.keepItIf(it.parameter.kind != parameter.kind)
+  if dialogue.action.isNone:
+    dialogue.given.keepItIf(it.parameter.kind != parameter.kind)
+    dialogue.between = @[]
+    dialogue.meant = @[]
   dialogue.given.add Given(parameter: parameter, by: modality)
   if parameter.kind == Kind.Thing: dialogue.aimAt(parameter.thing, some(modality))
   dialogue.restarted
@@ -285,15 +291,22 @@ func begin*[S, A](
   dialogue: var Dialogue[S, A], action: A, modality: Modality, is_activating = true
 ) =
   ## Name action; thing that person holds goes into it, and older action is dropped.
+  ##   Where last line fits several actions, one that is named now takes what line gives it.
   mixin needs
-  let held =
-    if dialogue.action.isSome: @[]
-    else: dialogue.given.filterIt(it.parameter.kind == Kind.Thing)
+  let
+    held =
+      if dialogue.action.isSome: @[]
+      else: dialogue.given.filterIt(it.parameter.kind == Kind.Thing)
+    meant = dialogue.meant.filterIt(it.action == action)
   dialogue.dropped
   dialogue.told = none(Words)
   dialogue.action = some(action)
   dialogue.by_action = modality
   dialogue.by_focus = none(Modality)
+  if meant.len > 0:
+    for each in meant[0].given: dialogue.give(each.parameter, each.by, is_activating = false)
+    if is_activating: dialogue.activate(modality)
+    return
   let is_taking = action.needs.slots.anyIt(it.kind == Kind.Thing)
   if held.len > 0 and is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
   else: dialogue.restarted

@@ -94,6 +94,10 @@ proc checkTexts() =
       checkInk(element, $style.color.to(cstring), &"text `{words}`", least)
     if ($before.content.to(cstring)).strip(chars = {'"', ' '}) notin ["", "none", "normal"]:
       checkInk(element, $before.color.to(cstring), "text before element", least)
+  for field in all("[data-example]"):
+    let example = field.styleExample
+    checkInk(field, $example.color.to(cstring), "example in field", ratioLeast(Criterion.Enhanced))
+    expectThat $example.opacity.to(cstring) == "1", "example in field is whole"
   expectThat count >= TEXTS_LEAST, &"page shows texts; got `{count}`"
 
 

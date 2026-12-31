@@ -17,7 +17,7 @@
 ##   |--------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
-##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
+##   Runs as own program, so build script imports no package (header of `tools/build.nim` says why).
 ##   Style is `ricysoho/style`, one for each page of lojban projects, as #1605D4 ruled.
 ##   Work is sample of menu that git may hold no copy of, i.e. Alice, as #819D3 ruled.
 ##     Its text comes from `tools/translations` of `ricysoho`, by path into its clone, as

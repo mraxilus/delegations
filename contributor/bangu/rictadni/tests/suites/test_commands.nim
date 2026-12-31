@@ -1,16 +1,16 @@
-## Hold each verb of `commands.nim` to what its header promises.
+## Hold each subcommand of `commands.nim` to what its header promises.
 ##   I.e. what `run` prints, reports, exits with, and does to index.
 ##   Each is held for `tag`, `untag`, `find`, `show`, `read` and every usage error.
-##   So are suggestions `tag <name> -` reads, and flag `--nif`, over each verb.
-##   CLL covers no verb, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Verbs are driven through `run`, with index built in memory, and `answer` is held against it.
+##   So are suggestions `tag <name> -` reads, and flag `--nif`, over each subcommand.
+##   CLL covers no subcommand, so suite is `Internal:`, tests named by behaviour (Article IX.10).
+##   Subcommands run through `run`, with index built in memory, and `answer` is held against it.
 ##   `test_tagger.nim` drives built binary for wiring to file and streams (Article IX.5).
-##   Random argument lists draw verb, name and word from small vocabularies.
+##   Random argument lists draw subcommand, name and word from small vocabularies.
 ##   Vocabularies hold refused, misspelt and usage-breaking choices.
 ##   So every exit code is reached (Article IX.3).
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
-##   Corpus holds no argument list of more than four arguments after verb.
+##   Corpus holds no argument list of more than four arguments after subcommand.
 
 {.experimental: "strictFuncs".}
 
@@ -24,13 +24,14 @@ import ricysoho
 import ../../src/rictadni/[commands, english, index, nif, search, suggestions, tags]
 
 
-const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
+const  #  Fix seed, sample counts, floors and fixtures of laws of subcommands.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 800  ## Count random argument lists, and random queries, each law is checked over.
   FLOOR_TAGGING = 160
     ## Bound from below argument lists done tagging; 215 of `SAMPLES` read at `SEED`.
-  VERBS = ["tag", "untag", "find", "show", "read", "frob", "TAG"]  ## Hold verbs random lists draw.
-  VERBS_TAGGING = ["tag", "untag"]  ## Hold verbs that change index, drawn half time.
+  SUBCOMMANDS = ["tag", "untag", "find", "show", "read", "frob", "TAG"]
+    ## Hold subcommands random lists draw.
+  SUBCOMMANDS_TAGGING = ["tag", "untag"]  ## Hold subcommands that change index, drawn half time.
   NAMES = ["cats", "notes", "photo", "missing"]  ## Hold names random lists draw.
   NAMES_REFUSED = ["a\tb", ""]  ## Hold names usage refuses, drawn one time in eight.
   WORDS = ["datni", "vreji", "datnyvei", "datnyvreji", "mlatu"]
@@ -69,15 +70,15 @@ func definition(text: string): string =
 
 
 func indexSample(): Index =
-  ## Build index of three entities: lujvo alone, gismu alone, two gismu tags.
+  ## Build index of three resources: lujvo alone, gismu alone, two gismu tags.
   toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"]), ("cats", @["mlatu", "datni"])])
 
 
 proc argumentsRandom(): seq[string] =
-  ## Draw verb, then zero to four arguments: name first, then words.
-  ##   Tagging verb is drawn half time, and refused name or word one time in eight.
-  ##   So verb done tagging is common.
-  result.add (if rand(1) == 0: VERBS_TAGGING.sample else: VERBS.sample)
+  ## Draw subcommand, then zero to four arguments: name first, then words.
+  ##   Tagging subcommand is drawn half time, and refused name or word one time in eight.
+  ##   So subcommand done tagging is common.
+  result.add (if rand(1) == 0: SUBCOMMANDS_TAGGING.sample else: SUBCOMMANDS.sample)
   for i in 1..rand(0..4):
     let is_refused = rand(7) == 0
     if i == 1: result.add (if is_refused: NAMES_REFUSED.sample else: NAMES.sample)
@@ -105,14 +106,14 @@ iterator served[T](pool: seq[T]): lent T =
 
 
 suite "Internal: Commands":
-  test "tag adds each tag, and prints entity line of name and tags":
+  test "tag adds each tag, and prints resource line of name and tags":
     let first = run(["tag", "notes", "datni", "vreji"], Index())
     check first.code == 0 and first.report == ""  # done, nothing to report
     check first.output == "notes\tdatni vreji\n"  # name, tab, tags in order added
     check first.index == some(toIndex([("notes", @["datni", "vreji"])]))  # index caller writes
     let second = run(["tag", "notes", "datnyvreji"], first.index.get)
     check second.output == "notes\tdatni vreji datnyvei\n"  # tag prints in preferred form
-    check second.index.get.entity("notes").get.tags.len == 3  # lujvo is one tag, apart from gismu
+    check second.index.get.resource("notes").get.tags.len == 3  # lujvo is one tag, apart from gismu
     let again = run(["tag", "notes", "Datni", "datnyvei"], second.index.get)
     check again.code == 0 and again.index.isNone  # tags held already change nothing
     check again.output == second.output  # same line printed
@@ -129,14 +130,14 @@ suite "Internal: Commands":
     check arguments.isReadingInput and isReadingInput(["--nif", "tag", "alice", "-"])  # asks input
     check first.code == 0 and first.index.isSome and first.report == ""  # done, nothing to report
     check first.output == "alice\tcukta ractu\n"  # line of thing, as words typed print it
-    check first.index.get.entity("alice").get.kept == @[
+    check first.index.get.resource("alice").get.kept == @[
       TagKept(tag: "cukta".readTag.tag, confidence: some(85)),
       TagKept(tag: "ractu".readTag.tag),
     ]  # each gismu, with confidence where suggestion has one
     let typed = run(["tag", "alice", "cukta"], Index())
-    check typed.index.get.entity("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]  # person
+    check typed.index.get.resource("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]
     let again = run(arguments, typed.index.get, some(suggestions.toNif))
-    check again.index.get.entity("alice").get.kept[0].confidence.isNone  # tag typed stays as typed
+    check again.index.get.resource("alice").get.kept[0].confidence.isNone  # tag stays as typed
     for (input, reason) in [
       ("", "Text should read as NIF; reader says `"),  # `suggester` that kept nothing
       ("cukta\n", "Text should read as NIF; reader says `"),  # its plain output
@@ -157,7 +158,7 @@ suite "Internal: Commands":
     check page.code == 1 and page.report == readTag("-").explain & "\n" and page.index.isNone
 
 
-  test "each verb that answers from index asks for it, and `read` and usage errors do not":
+  test "each subcommand that answers from index asks for it, and `tag` and `untag` alone change it":
     let index = indexSample()
     for words in [
       @["tag", "alice", "cukta"], @["tag", "alice", "-"], @["untag", "photo", "pixra"],
@@ -169,6 +170,9 @@ suite "Internal: Commands":
       checkpoint $words
       let is_asking = run(words, index).code != 2 and words[0] != "read"
       check words.isReadingIndex == is_asking and isReadingIndex(@["--nif"] & words) == is_asking
+      let is_changing = is_asking and words[0] in ["tag", "untag"]
+      check words.isChangingIndex == is_changing
+      check isChangingIndex(@["--nif"] & words) == is_changing
       if not is_asking:
         let (held, empty) = (run(words, index), run(words, Index()))
         check (held.code, held.output, held.report, held.printed) ==
@@ -176,7 +180,7 @@ suite "Internal: Commands":
         check held.index.isNone and empty.index.isNone  # so caller writes none over file
 
 
-  test "flag `--nif` prints entities of verb as NIF, which reads back whole, and changes no more":
+  test "flag `--nif` prints resources as NIF, which reads back whole, and changes no more":
     var index = indexSample()
     index.addTagsKept("alice", [TagKept(tag: "cukta".readTag.tag, confidence: some(85))])
     for arguments in [
@@ -187,19 +191,19 @@ suite "Internal: Commands":
       let (plain, nif) = (run(arguments, index), run(@["--nif"] & arguments, index))
       check (nif.code, nif.report, nif.index) == (plain.code, plain.report, plain.index)
       check nif.printed == plain.printed  # same act, other form
-      if nif.code != 0: check nif.output == ""  # nothing printed where verb refused or found none
+      if nif.code != 0: check nif.output == ""  # none printed where refused or not found
       else:
         let read = nif.output.readIndex
         check read.is_loaded and
-            read.index.entities.mapIt(it.name).sorted == plain.printed.mapIt(it.name).sorted
-        check nif.output == plain.printed.toNif  # each entity whole, confidence too
+            read.index.resources.mapIt(it.name).sorted == plain.printed.mapIt(it.name).sorted
+        check nif.output == plain.printed.toNif  # each resource whole, confidence too
     check run(["--nif", "show", "alice"], index).output ==
         "(.nif27)\n(.lang \"rictadni-1\")\n(dacti \"alice\" (tcita \"cukta\" 85))\n"  # by hand
     for arguments in [@["--nif", "read", "datni"], @["--nif", "--nif", "show"], @["--nif"]]:
       let usage = run(arguments, index)
-      check (usage.code, usage.output, usage.report) == (2, "", USAGE)  # `read` prints no entity
+      check (usage.code, usage.output, usage.report) == (2, "", USAGE)  # `read` prints no resource
     let named = run(["show", "--nif"], index)
-    check named.report == "Entity should be in index; got `--nif`.\n"  # flag goes before verb
+    check named.report == "Resource should be in index; got `--nif`.\n"  # flag goes first
 
 
   test "flag `--nif` keeps order of rank `find` gives, which index file refuses":
@@ -229,11 +233,11 @@ suite "Internal: Commands":
       if reading.is_tag: continue
       covered.incl refusal
       check reading.explain.endsWith("`" & reading.text & "`.")  # explain ends in text read
-      check run(["tag", "notes", text], before).report == reading.explain & "\n"  # verb says it
+      check run(["tag", "notes", text], before).report == reading.explain & "\n"  # `tag` says it
     check covered == {RefusalTag.low..RefusalTag.high}  # every refusal, exhaustive
 
 
-  test "untag removes each tag, and entity left with no tag leaves":
+  test "untag removes each tag, and resource left with no tag leaves":
     let
       before = toIndex([("notes", @["datni", "vreji", "datnyvei"])])
       first = run(["untag", "notes", "datni", "datnyvreji"], before)
@@ -241,15 +245,15 @@ suite "Internal: Commands":
     check first.output == "notes\tvreji\n"  # tag left printed
     let last = run(["untag", "notes", "vreji"], first.index.get)
     check last.code == 0 and last.index.isSome  # last tag removed
-    check last.output == "" and last.index.get.entity("notes").isNone  # entity leaves index
+    check last.output == "" and last.index.get.resource("notes").isNone  # resource leaves index
     let missing = run(["untag", "missing", "datni"], before)
-    check missing.code == 0 and missing.index.isNone  # missing entity: nothing to remove
+    check missing.code == 0 and missing.index.isNone  # missing resource: nothing to remove
     check missing.output == ""  # nothing printed
     let refused = run(["untag", "notes", "datni", "bi"], before)
     check refused.code == 1 and refused.index.isNone  # one refused word stops all
 
 
-  test "find prints each entity satisfying any term, most terms first, and reports each term":
+  test "find prints each resource satisfying any term, most terms first, and reports each term":
     let
       index = indexSample()
       vreji = run(["find", "vreji"], index)
@@ -285,9 +289,9 @@ suite "Internal: Commands":
     for terms in served(pool):
       let found = run(@["find"] & terms, index)
       var lines = ""
-      for entity in index.find(terms.mapIt(it.readTerm)):
-        lines.add run(["show", entity.name], index).output
-      check found.output == lines  # each entity `find` gives, in its order, as `show` prints it
+      for resource in index.find(terms.mapIt(it.readTerm)):
+        lines.add run(["show", resource.name], index).output
+      check found.output == lines  # each resource `find` gives, in its order, as `show` prints it
       check found.code == (if found.output.len > 0: 0 else: 1)  # exit follows output
 
 
@@ -328,18 +332,18 @@ suite "Internal: Commands":
         "`cat` reads as English: mlatu (cat).\n"  # report names `cheshire`, and why
 
 
-  test "show prints every entity, or one, or refuses name index lacks":
+  test "show prints every resource, or one, or refuses name index lacks":
     let
       index = indexSample()
       every = run(["show"], index)
     check every.code == 0 and every.index.isNone  # done, index untouched
     check every.output == "cats\tmlatu datni\nnotes\tdatnyvei\nphoto\tpixra\n"  # index order
     var lines = ""
-    for entity in index.entities: lines.add run(["show", entity.name], index).output
-    check every.output == lines  # every entity is each entity shown alone
+    for resource in index.resources: lines.add run(["show", resource.name], index).output
+    check every.output == lines  # every resource is each resource shown alone
     let missing = run(["show", "missing"], index)
     check missing.code == 1 and missing.output == ""  # name index lacks
-    check missing.report == "Entity should be in index; got `missing`.\n"  # names it
+    check missing.report == "Resource should be in index; got `missing`.\n"  # names it
     check run(["show"], Index()).output == "" and run(["show"], Index()).code == 0  # empty
 
 
@@ -389,19 +393,19 @@ suite "Internal: Commands":
       else: check "reads as English" notin output  # word of no English says nothing of it
 
 
-  test "verb holds each entity it prints, in its order, and verb that prints none holds none":
+  test "subcommand holds each resource it prints, in its order, and none where it prints none":
     let index = indexSample()
     for terms in [@["datni"], @["datni", "vreji"], @["file"], @["gerku"], @["qwzx"]]:
       let found = run(@["find"] & terms, index)
-      check found.printed == index.find(terms.mapIt(it.readTerm))  # entities of search, in order
+      check found.printed == index.find(terms.mapIt(it.readTerm))  # resources of search, in order
       check found.output == found.printed.mapIt(run(["show", it.name], index).output).join("")
-    check run(["show"], index).printed == index.entities  # every entity, in order of index
-    check run(["show", "cats"], index).printed == @[index.entity("cats").get]
+    check run(["show"], index).printed == index.resources  # every resource, in order of index
+    check run(["show", "cats"], index).printed == @[index.resource("cats").get]
     let tagged = run(["tag", "cats", "pixra"], index)
-    check tagged.printed == @[tagged.index.get.entity("cats").get]  # entity as it is after verb
-    check run(["untag", "photo", "pixra"], index).printed.len == 0  # entity left index
+    check tagged.printed == @[tagged.index.get.resource("cats").get]  # as it is after `tag`
+    check run(["untag", "photo", "pixra"], index).printed.len == 0  # resource left index
     check run(["tag", "cats", "bi"], index).printed.len == 0  # refused
-    check run(["read", "datni"], index).printed.len == 0  # explains word, prints no entity
+    check run(["read", "datni"], index).printed.len == 0  # explains word, prints no resource
 
 
   test "usage error exits 2, prints usage, and changes nothing":
@@ -425,7 +429,7 @@ suite "Internal: Commands":
       check outcome.output == "" and outcome.index.isNone  # nothing printed or written
 
 
-  test "verb changes index only where it says so, and only `tag` and `untag` do":
+  test "subcommand changes index only where it says so, and only `tag` and `untag` do":
     randomize(SEED)
     let pool = poolArguments()
     var passed = 0
@@ -442,18 +446,18 @@ suite "Internal: Commands":
         if "read" notin given[0..<min(2, given.len)]: check data.output == ""  # and pays for none
       if outcome.code == 2: check outcome.report == USAGE  # usage error prints usage
       if outcome.code != 0 or arguments[0] notin ["tag", "untag"]:
-        check outcome.index.isNone  # only verb done tagging changes index
+        check outcome.index.isNone  # only subcommand done tagging changes index
         continue
       inc passed
 
-      # Hold index against verb done by hand, so one that changed is given, and no other.
+      # Hold index against subcommand done by hand, so one that changed is given, and no other.
       var expected = before
       let tags = arguments[2..^1].mapIt(it.readTag.tag)
       if arguments[0] == "tag": expected.addTags(arguments[1], tags)
       else: expected.removeTags(arguments[1], tags)
       check outcome.index == (if expected == before: none(Index) else: some(expected))
       let after = outcome.index.get(before)
-      check after.toNif.readIndex.is_loaded  # index after verb stays writable
+      check after.toNif.readIndex.is_loaded  # index after subcommand stays writable
       let again = run(arguments, after)
-      check again.index.isNone and again.output == outcome.output  # idempotent verb
+      check again.index.isNone and again.output == outcome.output  # idempotent subcommand
     check passed >= FLOOR_TAGGING  # guard leaves enough tagging done

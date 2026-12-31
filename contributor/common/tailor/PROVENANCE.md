@@ -242,6 +242,15 @@ table, with one setting of each kind. `faults` checks a table as the program com
   `faults` takes that set, and an empty cell gives no word to a line. Rejected: an enum of languages
   that each program gives, since each routine would carry one type more. Verified by
   `test_settings.nim`, with a lamp in English alone.
+- **The table is a constant, so the compiler makes the list of its words once.** Each line made it
+  anew before, as `curator/teacher` measured. A program names a row by a template, since Nim copies
+  a whole row out of a routine in the browser. Rejected: a list that the state holds, since each
+  undo would copy it.
+  - Cost: a table that a program builds as it runs does not compile. The compiler then says that it
+    cannot evaluate it, and does not name this rule.
+  - Cost: the list adds about 2 kB to the script of a page for each switch.
+- **A row needs no help where its name says all.** `faults` names a row that has it in one shown
+  language and lacks it in another. Cost: a help that somebody forgot in each language passes.
 - **A change rewrites one value where it stands, and each other byte stays**, comments of the person
   among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes, of which
   one in ten at least lost its list. In each, the change reads back, and a write of the same values
@@ -258,6 +267,9 @@ table, with one setting of each kind. `faults` checks a table as the program com
     to note each such pick itself.
   - Cost: an undo of the first choice writes the value that stood before, so the file holds that
     value from then on.
+- **One table serves a page and a terminal**, also where one of them lacks some settings. Both read
+  one file by `readSettings`, and the terminal leaves out what it cannot show. Tried by
+  `curator/teacher` with 23 settings, on 2026-12-31.
 - **The page holds the text, and the state holds the values.** So an undo gives back values alone,
   and leaves a comment that the person wrote since then.
 - **`flip` gives the next value of a list**, so that one key turns a setting on and off.
@@ -287,8 +299,19 @@ table, with one setting of each kind. `faults` checks a table as the program com
   - Cost: past 1e14 steps, a smooth amount goes to the double nearest to the sum. By 0.1, that
     leaves a tail, and from about 1e15 on a step can move nothing. The page then says between
     which amounts it goes, and not that a double ends there.
-- **A word that several settings take waits**, as `off`. The page asks which one, and the name of
-  one setting then runs it.
+- **A line that several settings take waits**, as `off`. The page asks which one, and the name of
+  one setting then runs the whole line there. So "harder by 5" keeps its number, and a word can mean
+  `off` to one setting and `none` to another.
+  - A word for a value belongs to the settings whose rows hold it, and to no other one. One that
+    lacks it refuses it, and says which values it takes. `curator/teacher` found the fault: a word
+    of its planted faults turned motion on too.
+  - One list holds what the line gives each setting. Each new line, touch, undo and leave empties
+    it, so no older value comes back. A line with a value of its own goes first.
+  - A line that no one setting takes whole is refused, as "dark bigger". Rejected: to run the first
+    part, since the person then hears nothing of the rest.
+  - Verified by `test_lines.nim`. On 2026-12-31, 21,008 lines of three programs went to the reader
+    of before and of now. No line runs another setting, or another value of it, except where a word
+    now steps by the row of its own setting.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
 
 **What other editors do with that file.** I read extracts of a search on 2026-12-28, and opened no
@@ -505,27 +528,35 @@ reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
 ## Cost
 
-**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages, save
-one. The first letter of a search stands at the edge of a frame. Taken on 2026-12-28 in Chromium
-159.0.8154.112 of a cloud container, with handlers and layout together. One script sends the events,
-in five takes of each row:
+**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages. The
+first letter of a search comes nearest. Taken on 2026-12-31 in Chromium 159.0.8154.112 of a cloud
+container, with handlers and layout together. One script sends the events, in five takes of each
+row:
 
 | What the person does | Runs in a take | Slowest | Median, by take |
 | --- | --- | --- | --- |
-| types a letter in the search of the editor | 96 | 12.3 ms | 2.4 to 3.2 ms |
-| steps the size of the letters | 13 | 10.7 ms | 3.3 to 3.8 ms |
-| opens a topic | 20 | 4.5 ms | 1.4 to 1.6 ms |
-| presses a key on the desk | 40 | 5.2 ms | 2.2 to 2.3 ms |
-| types a letter in the line of the desk | 48 | 1.0 ms | 0.1 ms |
+| types a letter in the search of the editor | 96 | 12.3 ms | 1.8 to 2.1 ms |
+| steps the size of the letters | 13 | 6.1 ms | 2.6 to 2.8 ms |
+| opens a topic | 20 | 3.8 ms | 1.5 to 1.7 ms |
+| presses a key on the desk | 40 | 4.2 ms | 1.6 to 1.7 ms |
+| types a letter in the line of the desk | 48 | 0.8 ms | 0.0 to 0.1 ms |
 
-- **The first letter of a search is the slowest.** It took 11.7 to 12.3 ms in those takes. In
-  eleven takes of the builds just before, it took 10.6 to 16.5 ms. So the spread is that of the
-  machine, and the edge of a frame stays in it.
+- **The first letter of a search is the slowest.** It took 7.4 to 12.3 ms in those takes, and 9.2 to
+  14.6 ms in five takes of a build just before. So the spread is that of the machine, and the first
+  letter can still pass a frame on a slower one. Each later letter took 5.7 ms at most.
+- **A line on a table of 23 settings took 6.5 ms, and takes 0.8 ms.** It took 1.6 ms once each value
+  named its setting, and the constant list gave the rest. A template for each row brings it to
+  0.65 ms. Taken on 2026-12-31 in Node 22.24.0, as the median of 200 lines, twice. The bench of a
+  reviewer gave 8.8, 1.3 and 1.1 ms, and 1.0 ms with the template.
+- **The module adds 0.5 MB to the script of a page**, or 70 kB packed by gzip. That is a program of
+  two settings and one line, in a release build, less an empty program. A larger table adds its rows
+  and its list of words. `curator/teacher` saw its own script grow by 0.6 MB, with the new parts of
+  its page in it.
 - **The page searches once by itself as it opens**, since the browser compiles code at its first
   run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
-  them at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
+  them at each change. The dearest one is a word that leads by its tag alone, at 1.9 million
   instructions. Each such line builds the index of settings anew.
 - **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
   costs.
@@ -543,8 +574,6 @@ in five takes of each row:
   units. Nobody tried either on such a view.
 - **Does one action give several settings their first value?** `curator/teacher` would clear each
   planted fault at once. `replace` takes a whole state, so that project can write the action itself.
-- **How does one table serve a page and a terminal that hold different settings?** The teacher tries
-  it first.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
