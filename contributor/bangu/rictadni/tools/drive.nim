@@ -27,7 +27,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, errno, kill, Pid, SIGKILL, waitpid
+from std/posix import EINTR, errno, F_SETFL, fcntl, kill, O_NONBLOCK, Pid, read, SIGKILL, waitpid
 
 
 type  #  Define what page posted during one run.
@@ -114,6 +114,14 @@ proc serve(
 
 #[ Chromium ]#
 
+proc drain(handle: FileHandle) =
+  ## Read all that waits in pipe of Chromium, and drop it.
+  ##   Pipe that is full stops Chromium at its next write, and page then draws nothing more.
+  ##   It never waits, since `runPage` sets `O_NONBLOCK` on pipe.
+  var bytes: array[4096, char]
+  while read(handle, addr bytes, bytes.len) > 0: discard
+
+
 proc endGroup(process: Process) =
   ## Kill each process of group of Chromium, and wait for each to exit.
   let group = Pid(-process.processID)
@@ -152,10 +160,13 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},  # `poDaemon` gives process group of its own.
     )
     start = now()
+  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
 
   # Answer page until it ends, Chromium exits, or time runs out; then end group, then profile.
   asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running: poll(20)
+  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+    poll(20)
+    process.outputHandle.drain
   process.endGroup()
   server.close()
   removeDir(profile)
