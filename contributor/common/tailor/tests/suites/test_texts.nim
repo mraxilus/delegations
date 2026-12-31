@@ -48,6 +48,37 @@ suite "Internal: Texts":
       check spans.len == count
 
 
+  test "each problem names its line, also where list that stayed open stands before others":
+    for (text, lines) in [("(a\n)\n)\n(b\n\"c", @[3, 5, 4]), (")\n\n)\n(\n(\n)\n)\n)", @[1, 3, 8]),
+        ("(\n(\n(\n\"", @[4, 1, 2, 3]), ("\n\n#", @[3])]:
+      var problems: seq[Problem]
+      discard text.readSpans(problems)
+      checkpoint text
+      check problems.mapIt(it.line) == lines
+
+
+  test "node knows its line, past comment, literal and blank ones":
+    const text = "#a\nb# (c\n\n \"d\"\r\n(e 1)\n) f"
+    var problems: seq[Problem]
+    let spans = text.readSpans(problems)
+    check spans.mapIt(it.line) == @[2, 2, 4, 5, 5, 5, 6]
+    check spans.allIt(it.line == text.line(it.first))
+
+
+  test "each byte that parts words is passed, and text of random bytes comes to its end":
+    # Byte that no branch of reader takes would hold it at one place for ever.
+    for blank in Whitespace:
+      var problems: seq[Problem]
+      let spans = (blank & "(a" & blank & "b)" & blank).readSpans(problems)
+      check problems.len == 0 and spans.mapIt(it.word) == @["", "a", "b"]
+    var generator = initRand(0)
+    for _ in 1..SAMPLES:
+      let text = "(" & newSeqWith(generator.rand(300), char(generator.rand(255))).join
+      var problems: seq[Problem]
+      let spans = text.readSpans(problems)
+      check spans.len <= text.len and spans.allIt(it.first < it.stop and it.stop <= text.len)
+
+
 suite "Internal: Parts":
   test "each part reads back from its text":
     let parts = [
