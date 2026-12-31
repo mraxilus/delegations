@@ -25,8 +25,8 @@ would otherwise find again sits beside the decision that carries it.
 
 **One compiled program, `koch.nim` at the root, as the repository of Nim itself builds.** It
 holds dispatch only. Every check is a library module here, and is tested here. A project that
-needs more verbs carries its own driver, `tools/build.nim`, which `koch check-types`, `koch drive`
-and `koch list-packages` reach through.
+needs more subcommands carries its own build script, `tools/build.nim`, which `koch check-types`,
+`koch drive` and `koch list-packages` reach through.
 
 - Rejected: make, which is a second toolchain with recipe tabs and untested glue.
 - Rejected: NimScript `config.nims` tasks. They run in the VM of the compiler on a subset of
@@ -41,13 +41,13 @@ and `koch list-packages` reach through.
   builds while `nim r koch` builds in the same checkout can still meet it.
 - **`koch.nims` optimises koch for a delegate, and leaves the runner the plain build** (#1953). A
   delegate runs one build many times. The runner builds koch cold in each job, and runs a few short
-  verbs of it there. The figures are in Figures. Verified by `suites/test_merge.nim`, which reads
-  what Nim defines for each.
+  subcommands of it there. The figures are in Figures. Verified by `suites/test_merge.nim`, which
+  reads what Nim defines for each.
   - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass. It takes
     4 s more of a build after a change of the hooks, and 8 s more of a cold one.
-  - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <verb>` runs the plain
-    build, which names each one. Both builds share one cache, so that run compiles koch anew, and
-    the next build does so too.
+  - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <subcommand>` runs the
+    plain build, which names each one. Both builds share one cache, so that run compiles koch anew,
+    and the next build does so too.
   - Cost: the plain build stops a recursion at 2,000 calls and says so. The optimised koch has no
     such bound, so a file with 10,000 nested parentheses ends it by a segmentation fault. It passes
     6,000 (by hand, 2026-12-27).
@@ -55,27 +55,27 @@ and `koch list-packages` reach through.
     `CI` set in a checkout that holds an optimised build runs that build. The runner has fresh
     checkouts, so no job meets this.
 
-**Each verb names its action and its object.** `check` runs every check that a pull request
-runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
-`fix`, `fetch-deps`, `fetch-assets`, `stamp`) or print (`list-packages`, `list-projects`). A CI job
-carries the name of the verb that it runs, so a red job names the command to run locally.
-`./koch` alone prints every verb and option with its effect.
+**Each subcommand names its action and its object.** `check` runs every check that a pull request
+runs, and each `check-<object>` runs one of them. The other subcommands act (`test`, `drive`,
+`head`, `fix`, `fetch-deps`, `fetch-assets`, `stamp`) or print (`list-packages`, `list-projects`). A
+CI job carries the name of the subcommand that it runs, so a red job names the command to run
+locally. `./koch` alone prints every subcommand and option with its effect.
 
-- Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
+- Every subcommand that takes projects reads the one named, else `--recent`, else `--all`, else the
   projects whose code changed. One rule serves all of them. `check-costs` alone refuses `--recent`,
   since it compares each project with its base, and a window of a week has no base.
 - The base is the one given, else the environment variable `BASE`, else `origin/main` (`baseNamed`).
   An empty `BASE` counts as none, since the weekly run has no push before it (#2125).
-- A verb refuses an option or an argument that it does not read, with usage and exit 2. So a
+- A subcommand refuses an option or an argument that it does not read, with usage and exit 2. So a
   typo never passes as an input that nothing reads. A line above the usage names what is refused
   and why (`command.nim`). Verified by `suites/test_command.nim`, which sets each option beside
   each other one.
 - Rejected: the parser of options inside `koch.nim`, where no suite reaches it.
-- Rejected: a verb and its object as two words, such as `koch check files`. That puts a second
+- Rejected: a subcommand and its object as two words, such as `koch check files`. That puts a second
   dispatch inside the first, and makes the project the third argument.
 - Rejected: `lint` for `check-files`, because the glossary avoids that word for Audit.
-- Cost: the required checks carry the names of verbs. So a rename of a checking verb is also
-  a change that the Architect makes to branch protection.
+- Cost: the required checks carry the names of subcommands. So a rename of a checking subcommand is
+  also a change that the Architect makes to branch protection.
 - Verified by hand, 2026-09-24: `koch check-scope contributor/x`, `koch stamp --drive` and
   `koch check-commits --all` each print usage and exit 2.
 
@@ -124,7 +124,7 @@ is prose rather than comment, so articles pass while the form rules still apply.
 Html and Svg carry hand-written pages, which the layout check confines to `pages/` or
 `mockups/`. Generated markup is one long line, and fails width on its own.
 
-- Rejected: a Makefile kind. The registry admits no second build verb, so no recipe tab is
+- Rejected: a Makefile kind. The registry admits no second build subcommand, so no recipe tab is
   exempt, and any tab is a finding.
 - Rejected: content sniffing, which lets an unknown kind in silently.
 - Cost: matching is by basename or extension only, so `nimble.paths` or `.mk` is unread.
@@ -594,8 +594,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
-are written together, whole or not at all, as `koch fix` writes its files (Fixes).
+printed. So duty 1 takes one subcommand for the rows, and no hand edit (CURATOR.md, duty 1). The
+records are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -722,7 +722,7 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
 this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
 40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
-fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
+fences pass, which keeps the checklist example legal. Verified by `suites/test_prompts.nim`.
 
 - `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
   `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
@@ -871,7 +871,7 @@ viewer may lack.
   it may serve another stack, or the desktop atlas alone. The render of `drive` holds that case
   (`CONTRIBUTOR.md`, Pages and assets), as the Architect ruled on 2026-10-04.
 - **The check reads every file of the project outside `tests/`, other than its records.** The
-  drivers of the three page projects build pages from Nim, TypeScript, Markdown and JSON, as
+  build scripts of the three page projects build pages from Nim, TypeScript, Markdown and JSON, as
   well as from `pages/` and `mockups/`, read 2026-10-04. The static pass cannot trace which file
   a build reads. A test fixture holds a character to prove its absence, so the tests stay out.
 - Cost: a character in a file that no page reads is reported too, as a message that a tool prints.
@@ -908,11 +908,11 @@ holds an uncovered character, in a comment or not, has its comments scanned.
 ## Font stacks
 
 **`koch drive` judges the font faces of each page that a project builds.** Before it runs the
-`drive` verb of a project, it writes a control page into `build/font-faces/` of that project. The
-project's collector reads each page and the control page, and writes what the browser computed into
-`written.json`. Once the verb passes, `koch drive` resolves each character down the font stack of
-its element, against the font faces that the page ships. It writes `found.json` beside that file,
-and gives the verdict. The Architect ruled this shape on repository issue 671.
+`drive` subcommand of a project, it writes a control page into `build/font-faces/` of that project.
+The project's collector reads each page and the control page, and writes what the browser computed
+into `written.json`. Once the subcommand passes, `koch drive` resolves each character down the font
+stack of its element, against the font faces that the page ships. It writes `found.json` beside that
+file, and gives the verdict. The Architect ruled this shape on repository issue 671.
 
 - **The verdict is the curator's.** A collector that misses a kind of text passes a page, and so
   does a judge that lets a finding through. Nothing outside the project would see either.
@@ -937,10 +937,12 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   pass pages that nobody read.
 - **A project builds pages where one of its page sources is an HTML file, or opens an HTML
   document.** The marks are `<!doctype html` and `<html`, in either case. A page source is each file
-  outside `tests/` that is no record, as in Coverage. Each other project gets its verb alone, with
-  no control page and no verdict. `tsicrepu` needs that, as its verb is to hear recordings.
+  outside `tests/` that is no record, as in Coverage. Each other project gets its subcommand alone,
+  with no control page and no verdict. `tsicrepu` needs that, as its subcommand is to hear
+  recordings.
 - Rejected: an empty `written.json` from a project with no page, which would say that a page was
-  read. Rejected: a declaration in the driver, which a project with pages could forget in silence.
+  read. Rejected: a declaration in the build script, which a project with pages could forget in
+  silence.
 - `runDriven` stands in `plan.nim` and reads the tree itself, so its suite holds which project is
   judged. Rejected: a list of such projects as an argument, since an empty list there passed each
   suite and judged nobody.
@@ -948,8 +950,8 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   `koch drive` prints one line for each project that it takes to build no page. No suite reads that
   line.
 - Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
-  verb each count as building pages, and `tsicrepu` does not. `curator/overseer` counts too, as it
-  writes the control page, but it has no `drive` verb.
+  subcommand each count as building pages, and `tsicrepu` does not. `curator/overseer` counts too,
+  as it writes the control page, but it has no `drive` subcommand.
 - **A finding names the page, and what failed there.** For a character that a font face of the
   system draws, it names the element and the character. For a font face that does not load, it
   names that font face. For a bold that the browser synthesises, it names the element and the
@@ -1000,7 +1002,7 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   writes their bytes out first, and the check still reads the bytes that a viewer receives.
 - Cost: a machine that runs `koch drive` needs `libbrotli1` for `woff2`. The job of the runner
   installs only what a project declares. So each project whose pages ship `woff2` declares that
-  package in its `system` verb.
+  package in its `system` subcommand.
 - Verified by `suites/test_font_stacks.nim`, each rule above, and by `suites/test_font_files.nim`,
   each format that the reader reads. On 2026-10-22, code with the rule on an unshipped family
   broken on purpose failed one test. Code with the window from 400 to 500 broken failed
@@ -1010,8 +1012,9 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   run apart from its numeral is a finding too. On 2026-11-12, code with each part of the check
   of the digits broken on purpose failed at least one test.
 - Verified by `suites/test_projects.nim`, which drives a project of its own through `runDriven`.
-  The control page stands before the verb runs, no verdict follows a verb that failed, and a
-  verb that writes no file is a finding. A verb that drops one digit gets one finding.
+  The control page stands before the subcommand runs, no verdict follows a subcommand that failed,
+  and a subcommand that writes no file is a finding. A subcommand that drops one digit gets one
+  finding.
 - Verified by `koch drive` of each project with a collector, in Chromium 153.0.8010.12, on
   2026-11-12 over the code of `6c894c01`. These are lojban_parser, dance_ontology,
   pga_benchmark and pga_visualiser. Each collector wrote each string of the control page in one
@@ -1357,10 +1360,10 @@ merge passes, as `judgeMerged` decides.
 - Verified by `suites/test_merge.nim` for `judgeCheckout`, which chooses between the second tree
   and the path in place. It holds `recordMark`, the mark of a run in place, too. `koch.nim` calls
   the first, and its path in place calls the second.
-- Cost: no suite runs verb `check` of koch, so parts of `koch.nim` hold by hand alone. They are the
-  checks of `checkInPlace`, their order, and its call of `recordMark` after a green run. They are
-  also the `check` arm: its fetch of `origin/main`, and the proc that gives `checkInPlace` its
-  branch and base.
+- Cost: no suite runs subcommand `check` of koch, so parts of `koch.nim` hold by hand alone. They
+  are the checks of `checkInPlace`, their order, and its call of `recordMark` after a green run.
+  They are also the `check` arm: its fetch of `origin/main`, and the proc that gives `checkInPlace`
+  its branch and base.
 - Verified by hand on 2026-11-15, by a read of those parts and two runs of `nim r koch check`
   on `curator/second-tree`, the branch of #893. Before a merge of `origin/main`, it merged in the
   second tree and recorded the tree of the branch. After that merge, it ran in place and
@@ -1395,9 +1398,9 @@ it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
   at `39b3d735`, by a script over each first parent of `main`, with git 2.43.0.
 - **Each merge is a commit in a store of its own, which the run removes.** Git then finds the
   ancestors of the next merge itself. The clone keeps none of these commits, so the coordinator can
-  run the verb. A fetch moves `origin/main` alone, and brings the heads named, which no ref holds.
-  Rejected: the merged tree in memory over `git merge-file`, as the script of the coordinator had
-  it. That one reads a rename as a delete and an add.
+  run the subcommand. A fetch moves `origin/main` alone, and brings the heads named, which no ref
+  holds. Rejected: the merged tree in memory over `git merge-file`, as the script of the coordinator
+  had it. That one reads a rename as a delete and an add.
 - A pull request that conflicts is left out, and the next ones merge without it. So one run also
   gives the order that merges.
 - **The run names each pull request whose commits another one of the run holds**, and each holder.
@@ -1421,8 +1424,8 @@ it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
   of the case, the other order, one ancestor of two, a driver, a rename, and settings of the clone.
   It holds a shallow clone, a linked worktree, and a path with a colon. It also holds that the clone
   and the environment stay as they were, after a failure too.
-- A subagent compared the verb with `git merge` by hand on 2026-12-25, over 20 kinds of change. No
-  verdict was wrong. A head with three common ancestors is untested.
+- A subagent compared the subcommand with `git merge` by hand on 2026-12-25, over 20 kinds of
+  change. No verdict was wrong. A head with three common ancestors is untested.
 - Verified by hand on 2026-12-25 with the built koch. On `096a2d3e`, the chain `1d4f8d54`,
   `939e8668`, `46a5dad7` stops at the third head, in the two files that row 61 names.
 - **`stop` refuses a message that gives two merges or more where no run tested them in their order,
@@ -1493,8 +1496,8 @@ gives, since the merge commit takes the title as its subject.
   takes `curator`, since its tree holds that name no more.
 - Cost: the scope of another project that stands still passes on a root branch.
 - Verified by `suites/test_commits.nim`, `suites/test_tree.nim`, `suites/test_hooks.nim` and
-  `suites/test_role.nim`. No suite runs the verbs of koch, so none holds that koch passes the names
-  on.
+  `suites/test_role.nim`. No suite runs the subcommands of koch, so none holds that koch passes the
+  names on.
 
 **A subject is at most `SUBJECT_MAX` runes, which is `LINE_MAX`, the limit of a line of source
 (XI.1).** Branch commits carry no ` (#N)` from a squash merge, so the check counts the subject as
@@ -1658,12 +1661,12 @@ may open with a whole paragraph, and the finding is read in a log.
 - A missing role label takes one finding, which names the job `label` as what adds it. The finding
   stays red, because a green run on an empty list would let a pull request merge with no label.
 - Cost: an issue carries no branch, so which label it needs stays a judgement, and stays the
-  ledger's. A comment is unreachable, and that is what remains of the first carried rule.
+  ledger's. A comment is unreachable, and that is what remains of the first checklist rule.
 - Cost: the labels are searched for the expected string rather than compared whole. A role
   label joins when work hands across, and role labels are never removed. The `architect` label
   marks a state and comes off, and the search passes over it.
-- Cost: `check` cannot run this verb, because it has no pull request to read. It is the one check
-  that a delegate meets on the runner rather than before a push.
+- Cost: `check` cannot run this subcommand, because it has no pull request to read. It is the one
+  check that a delegate meets on the runner rather than before a push.
 - Verified by `suites/test_role.nim` on the line reader, the cut, and each arm of the grammar.
 - Verified by hand with `nim r koch check-role`, recorded 2026-09-14. Pull requests replayed as they
   stood before they were fixed, with neither line nor label, report both findings each. Pull
@@ -1869,7 +1872,7 @@ a copy from two different font faces.
   reads `assets.nim` as text, which is a second parser for a format that only this module owns.
 - Two columns rather than three: the address is the business of the fetcher, and the digest is
   what a consumer checks bytes against. Neither column can hold a space, so `split` reads a
-  row. **A row never reads as a path, and the suite holds it so.** The verb prints paths where
+  row. **A row never reads as a path, and the suite holds it so.** The subcommand prints paths where
   files are named, and rows where none are. Both contributor builds tell those apart by shape
   alone: one keeps the lines that `fileExists`, and the other the lines that start with `/`.
 - A row that looked like an absolute path would be copied as a font face by one build, and counted
@@ -2013,8 +2016,8 @@ holds no loader.
 Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
 each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
 the Internet Archive. Lukys speaks 15 of them (CC BY-SA 3.0), and Nat Krause speaks the poem and the
-prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The verb
-`pack` of `tsicrepu` builds the archive, and refuses any other bytes.
+prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are CC BY-SA 4.0. The
+subcommand `pack` of `tsicrepu` builds the archive, and refuses any other bytes.
 
 - Rejected: a row for each recording at the Internet Archive, whose copies are dated too. Those
   copies end in about 2016, so a later recording needs another source.
@@ -2034,8 +2037,8 @@ that the store holds already, as that release says.
 
 - Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 131,602,886
   bytes, whose digest is that of the row. It is also the one that GitHub gives for the file.
-- Cost: the table keeps both models, 263 MB together, since the verb `teach` of `tsicrepu` starts
-  from the published one.
+- Cost: the table keeps both models, 263 MB together, since the subcommand `teach` of `tsicrepu`
+  starts from the published one.
 
 **LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
 The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
@@ -2244,8 +2247,8 @@ the newer one of `grpcio-tools` 1.84.1. Both wrote the same bytes.
 - Rejected: JSON for a committed message. `buf convert` reads it leniently: it drops a misspelt
   key, and reads a bad enum value as zero. Measured 2026-10-25 with `buf` 1.75.0.
 
-**A verb writes a text format file through `protoc --decode`, and a suite reads it through a file
-that `protoc --encode` writes.** The Architect ruled this on 2026-11-03 (D2 a of #793). The Nim
+**A subcommand writes a text format file through `protoc --decode`, and a suite reads it through a
+file that `protoc --encode` writes.** The Architect ruled this on 2026-11-03 (D2 a of #793). The Nim
 library reads and writes binary alone, with no text format, so `protoc` turns binary to text and
 back. A build or a suite has `protoc` write the binary under `build/` at compile time, and reads
 that file with `staticRead`. `STYLE.md` §4 gives the idiom.
@@ -2261,8 +2264,9 @@ that file with `staticRead`. `STYLE.md` §4 gives the idiom.
   which `nim check` defines (`compiler/main.nim`, line 95). Measured 2026-11-05: unguarded, it
   read a stale file under `build/`, and failed where none stood. Guarded, it read nothing under
   `nim check`, and the fresh bytes under `nim c`.
-- Rejected: a verb of the project that `koch test` runs first, to encode each text format file into
-  `build/`. It changes `koch`, and a suite run by hand would read binary that no verb renewed.
+- Rejected: a subcommand of the project that `koch test` runs first, to encode each text format file
+  into `build/`. It changes `koch`, and a suite run by hand would read binary that no subcommand
+  renewed.
 - Cost: each machine that builds or tests a project with text format files needs `protoc`. The
   project declares `protobuf-compiler`, and the job `test` installs what a project declares.
 - Cost: `protoc` prints one value to a line. 1,000 doubles take 1,000 lines and 17,337 B as text,
@@ -2391,7 +2395,7 @@ rather than search, and the label as a hardcoded literal. Its schedule idiom is 
 `check.yml`. It runs daily rather than weekly, because a pull request ready and red for a week
 is the failure it exists to catch.
 
-- **Each carried rule that the ledger reads stays on the carried list, narrowed to its other
+- **Each checklist rule that the ledger reads stays on the checklist, narrowed to its other
   half.** Each one has a half that GitHub does not record. The ledger reads bodies but no
   comment, and cannot tell a copied label from a composed one spelled right.
 - It catches a `Closes #N` that misfired, but not an issue that a ruling in a comment left
@@ -2439,7 +2443,7 @@ is the failure it exists to catch.
 - Cost: about 30 runner-minutes a month, free while the repository is public. A private one pays.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
-convention is a check, and never a carried rule. The convention sits in each issue template,
+convention is a check, and never a checklist rule. The convention sits in each issue template,
 beside the section that each title comes from.
 
 - **Issues alone, and not pull requests.** A pull request title takes the commit form by rule,
@@ -2530,10 +2534,10 @@ tested before `isVersion`, because forty digits satisfy both, and the absurd ver
   retained only for a window, so an old pin stops installing and the pin stops being reproducible.
 - Cost: no action installs a compiler by commit, so it is built from source and cached by commit.
 - Cost: `curator/overseer` may not pin a commit, because every other job waits on the one that the
-  setup action installs. `checkDriver` reports it.
+  setup action installs. `checkVersionChecker` reports it.
 
 **The compiler of koch is derived, and never a second pin.** `NIM_VERSION` in `check.yml`
-builds koch and runs the whole-tree pass. `checkDriver` fails the audit unless it equals the
+builds koch and runs the whole-tree pass. `checkVersionChecker` fails the audit unless it equals the
 pin of `curator/overseer`, because koch compiles the modules of that project. It is the same
 derived-view rule that `layout.nim` applies to the domain table.
 
@@ -2574,15 +2578,15 @@ lags, and a project leaves the series only when the Architect asks.
 - `--newer` asks `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` in place of the patches of the pin,
   and walks the patches of each that exists. It exits 1 where one exists, with a finding for its
   latest release, so each later patch changes the finding. Each mode asks only what it reads, so an
-  unread answer for one never fails the other. It fails on a driver of no release pin, which the
+  unread answer for one never fails the other. It fails on a checker of no release pin, which the
   default run finds. Cost: a release past `X.(Y + 2)` changes no finding, so its rerun waits until
   the pin moves.
 - Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
   purpose into the search and the notice, 2026-11-26. It fails on each of 7 put into the modes,
   2026-12-12. A fake `curl` that redirects holds `askRelease`, and no suite asks the real host.
 - By hand, `koch releases` names 2.4.2 and exits 0 in 1.31 s, and 1.03 s with `--newer`, 2026-12-12.
-  It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
-  2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
+  It exits 1 on a copy whose checker pins 2.4.0, and 2 through a proxy that answers nothing,
+  2026-11-26. With `--newer`, it exits 1 on a checker at 2.2.14, and 2 on a commit pin.
 
 **The `nim` workflow runs both verdicts each Wednesday, as the Architect asked, and keeps an issue
 open for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone
@@ -2612,9 +2616,9 @@ So `nim r koch check` stays green as one command over a changed set that spans p
   compiler. CI installs the pin of each project in a job of its own.
 
 - What stays in overseer is the policy of this repository (CURATOR.md duty 8). That is
-  `checkPin`, `checkDriver`, `checkPinImported` and `versionWorkflow`, with the constants of the
-  driver and of the workflow. `missing` stays too, because it returns the `Finding` of overseer, and
-  knoller returns none.
+  `checkPin`, `checkVersionChecker`, `checkPinImported` and `versionWorkflow`, with the constants of
+  the checker and of the workflow. `missing` stays too, because it returns the `Finding` of
+  overseer, and knoller returns none.
 - Resolution lives in knoller, because the `knoller` command takes the compiler of a pin as well.
   Overseer imports knoller, and never the reverse (D3 of #548). Rejected: a copy in each project.
   The umbrella of knoller exports everything, so a name in both makes each call ambiguous.
@@ -2814,9 +2818,9 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   since both print `noticesLag`. Verified by hand, 2026-11-16: `nim r koch check` at `eace8f13c`
   merged the branch with `origin/main` at `81dcf9a33`. The koch of that merge printed the heading
   and the item of knoller, before the suites ran.
-- Cost: no suite runs verb `check` or event `start` of koch, so its two calls of `noticesLag` hold
-  by hand alone. The run above holds the call of `check`, and the run of the start hook below holds
-  the other.
+- Cost: no suite runs subcommand `check` or event `start` of koch, so its two calls of `noticesLag`
+  hold by hand alone. The run above holds the call of `check`, and the run of the start hook below
+  holds the other.
 - Rejected: the address of the remote `origin`, which a person may spell for SSH or a proxy. Cost:
   a fork or a rename of the repository names another address, and the notice falls silent.
 - Rejected: a count for an address with no folder. It names the whole repository, so each commit of
@@ -2920,8 +2924,8 @@ other branch and `main` list it. A lag that breaks nothing still fails nothing (
 - Cost: a fault behind the first error shows once that one is repaired.
 - Cost: the root curator owns each curator project. So a break in one of them blocks each root
   branch until it is repaired.
-- Cost: no suite runs this verb of koch, so its call and its split hold by hand, as those of `check`
-  do.
+- Cost: no suite runs this subcommand of koch, so its call and its split hold by hand, as those of
+  `check` do.
 - Verified by `suites/test_package.nim`, over a tree of its own whose projects break in each way,
   and by `suites/test_lags.nim` for the lock.
 - Verified by hand on 2026-12-27, with faults planted in a clone:
@@ -2986,7 +2990,7 @@ where nothing holds it (#1949).
 - `koch check` runs it after the suites, for each changed project that holds probes. On the runner,
   one job does so for a pull request, and none for `main`, which has no base.
 - `koch list-packages` names valgrind and binutils for it.
-- Koch compiles tallier by path, so tallier pins the version of the driver. The rule on dead
+- Koch compiles tallier by path, so tallier pins the version of the checker. The rule on dead
   exports leaves it out, since other projects import it as a package.
 - Cost: each side counts its own probes. So a change to the input of a probe moves its count, up or
   down. The probes of koch read `SIGNOFF` of `fixtures.nim`, which other suites read too.
@@ -3108,26 +3112,26 @@ nothing. A test of shown words still runs the parser of their language (Article 
 - Cost: a module of the project itself that has the name of such a package is a finding too.
 - Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
 
-**A driver imports no package, itself or through a module of its project.** `koch list-packages`
-runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
-imports a package does not compile there, and the runner installs none of what it declares (#934).
-The check follows each import of the driver through the modules of its project. The first package
-that it reaches is a finding at the line of the driver that leads there. The finding names the
-package and the module that imports it.
+**A build script imports no package, itself or through a module of its project.**
+`koch list-packages` runs the subcommand `system` of each build script before the runner restores
+`dependencies/`. So a build script that imports a package does not compile there, and the runner
+installs none of what it declares (#934). The check follows each import of the build script through
+the modules of its project. The first package that it reaches is a finding at the line of the build
+script that leads there. The finding names the package and the module that imports it.
 
 - The test for a package: a module that opens `std/` is the standard library, as STYLE.md §5 writes
   it. A module of the project is a Nim file that the tree holds there. It resolves from the folder
   of the module that names it. Any other module is a package. That is a name that the folder lacks,
   which a search path of `nim.cfg` finds, or a `pkg/` name. It is also a file that the tree lacks,
   as in the clone under `dependencies/`.
-- A module of another project that the driver reaches by path is read no further, since the check
-  of paths reports that import.
+- A module of another project that the build script reaches by path is read no further, since the
+  check of paths reports that import.
 - Cost: a module of the standard library written without `std/` reads as a package, as knoller
-  ranks it (`rankImport`). Each driver of the tree writes `std/`, read on 2026-11-15.
+  ranks it (`rankImport`). Each build script of the tree writes `std/`, read on 2026-11-15.
 - Verified by `suites/test_imports.nim`, for the case as found and its domain. The domain is the
   standard library, and modules of the project by path, by bare name and by `include`. It is also a
   cycle, a name of a package, a `pkg/` name, a file the tree lacks, and a module of another project.
-- Cost: inside one process, the check of drivers took 47 ms, 40 ms and 40 ms over the tree.
+- Cost: inside one process, the check of build scripts took 47 ms, 40 ms and 40 ms over the tree.
 
 ## Scoped checks
 
@@ -3179,18 +3183,18 @@ is selected from then on, with no list to keep.
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
   of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
   in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
-  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
-  13. Some reach it through the clone of another package, and the curator projects import it by
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this subcommand it
+  had 13. Some reach it through the clone of another package, and the curator projects import it by
   path. Verified by `suites/test_plan.nim`.
 - A search path counts by the name of the project, and not by its folder. The clone of an importer
   holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
   importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
-- Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
-  `@if` or inside a block comment counts, so a project can stand in the list falsely. A path of a
-  `config.nims`, or one that opens with `$` or `/`, counts for nothing. No file of the tree held one
-  of these forms on 2026-12-28.
+- Cost: the subcommand misreads the forms of a search path that section Imports misreads. A path
+  behind `@if` or inside a block comment counts, so a project can stand in the list falsely. A path
+  of a `config.nims`, or one that opens with `$` or `/`, counts for nothing. No file of the tree
+  held one of these forms on 2026-12-28.
 - Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.
@@ -3278,9 +3282,9 @@ to compile a project that nothing touched is runner time for no information.
 ## Project runner
 
 **`testament --nim:<absolute> pattern <file>` for each test file of each project, four files at
-once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
-absolute, because testament resolves `--nim` against its working directory. A failure is a finding
-at the file, and it echoes the exit code.
+once.** Koch holds the subcommand once, and no build file for each project exists. The compiler path
+is absolute, because testament resolves `--nim` against its working directory. A failure is a
+finding at the file, and it echoes the exit code.
 
 - Each file prints a line as it starts, and all of its output as it ends (`runCaptured`, Costs of
   probes). So the order of output varies from run to run. The findings keep the order of the
@@ -3339,18 +3343,18 @@ passing and a failing fixture, driven through real testament.
 ## System packages
 
 **System packages are installed from the declaration of each project, and never from names in
-a workflow.** `koch list-packages` runs the `system` verb of each selected project, and prints the
-union, sorted and deduplicated. The action below reads it and installs. Koch prints and never
-installs, because which package manager serves a name is the business of the machine, while
-the list is the project's.
+a workflow.** `koch list-packages` runs the `system` subcommand of each selected project, and prints
+the union, sorted and deduplicated. The action below reads it and installs. Koch prints and never
+installs, because which package manager serves a name is the business of the machine, while the list
+is the project's.
 
-- Rejected: `koch list-packages` for each verb. The install took 32% of the `drive` job on the
+- Rejected: `koch list-packages` for each subcommand. The install took 32% of the `drive` job on the
   runner, 2026-09-08, which bounds what it could save.
 - **`koch list-packages --costs` prints what `check-costs` needs:** the packages of koch, and of
   each project whose probes it counts. On 2026-12-28 those are 9 names for a branch that touches
   overseer, knower and teacher, and 15 for every project with probes. All projects declare 29.
-- Cost: it reads the `system` verb of the branch alone, and never that of the base. Where a branch
-  drops a package that the probes of the base need, the base gives no counts to compare.
+- Cost: it reads the `system` subcommand of the branch alone, and never that of the base. Where a
+  branch drops a package that the probes of the base need, the base gives no counts to compare.
 
 **One action installs packages in every workflow, and no stall of a mirror holds a job.** The mirror
 of the runner can stop in the middle of a download, and `apt` waits 30 s for each stop.
@@ -3371,47 +3375,50 @@ Only bare names survive the read. The contract is one name to a line. The one ot
 that reaches that stream is the compiler complaining, which always spells a position first. So
 a line that carries whitespace is dropped.
 
-**Each driver compiles into `nimcache/tools` of its own project.** Nim names its default folder
-after the file, so each `tools/build.nim` of each checkout shares `build_d` under the home
+**Each build script compiles into `nimcache/tools` of its own project.** Nim names its default
+folder after the file, so each `tools/build.nim` of each checkout shares `build_d` under the home
 directory. Two compiles at once mix their objects there, and one of them can fail to link.
 
 - Measured on 2026-12-24 with Nim 2.4.4, on the container with 4 processors. Two checkouts compiled
-  the driver of knower at once into an empty shared folder, and 5 of 72 compiles failed. With a
-  folder for each project, 0 of 48 failed.
+  the build script of knower at once into an empty shared folder, and 5 of 72 compiles failed. With
+  a folder for each project, 0 of 48 failed.
 - It turned the suite of knower red once, where two checkouts ran `koch check` at once. The runner
   gives each job its own machine, so this fault reaches a container with several worktrees alone.
-- Cost: a driver compiles once for each checkout, and not once for each machine.
+- Cost: a build script compiles once for each checkout, and not once for each machine.
 - Cost: a person who runs `nim r tools/build.nim` by hand still shares the default folder.
-- Cost: `simulation/engine.nim` of `dance_ontology` runs its driver at compile time with no folder
-  of its own, so it still shares that folder (#1619).
-- Verified by `suites/test_projects.nim`, for a verb that prints packages and for any other verb.
+- Cost: `simulation/engine.nim` of `dance_ontology` runs its build script at compile time with no
+  folder of its own, so it still shares that folder (#1619).
+- Verified by `suites/test_projects.nim`, for a subcommand that prints packages and for any other
+  subcommand.
 
-**A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
-fails gives no package. The finding carries the exit code and the last line of the stderr of the
-driver, where the compiler says why. It goes to stderr, since the action that installs
-reads stdout as the list.
+**A build script that fails is a finding that names it, and `koch list-packages` exits 1.** A build
+script that fails gives no package. The finding carries the exit code and the last line of the
+stderr of the build script, where the compiler says why. It goes to stderr, since the action that
+installs reads stdout as the list.
 
-- Rejected: a failed driver that gives no finding. The verb then prints nothing and exits 0, so the
-  runner installs nothing, and a suite stops at the tool it lacks (`protoc: not found`, #934).
+- Rejected: a failed build script that gives no finding. The subcommand then prints nothing and
+  exits 0, so the runner installs nothing, and a suite stops at the tool it lacks
+  (`protoc: not found`, #934).
 - The exit is 1, so the install step of the runner goes red. The action names `shell: bash`, so
   GitHub runs it under `-e -o pipefail`. There, the assignment of the packages fails the step where
   koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
   in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
   of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
-- Cost: no suite runs verb `list-packages` of koch, so its print of the finding and its exit hold
-  by hand.
-  Verified by hand in the same clone: koch named the driver on stderr and exited 1, with
-  lojban_tagger named and with no project named. With the driver as committed, it printed the
-  packages of lojban_tagger, wrote nothing to stderr, and exited 0.
-- `nim r` exits 1 for each failure of the verb, so the code in the finding is 1.
-- Each driver that compiles prints what it printed, and the verb exits 0 for it. Verified by hand,
-  2026-11-15, for each project with a `system` verb, on a checkout with no `dependencies/`, as the
-  runner holds one.
-- Verified by `suites/test_projects.nim`, for a driver that prints, one that the compiler refuses, a
-  verb that exits other than 0, and one that prints nothing. Verified by `suites/test_plan.nim`: the
-  form that reads the tree and `systemRepository`, which koch calls, each give the finding.
-- Cost: stderr is read once stdout ends. So a driver that writes a pipe's worth to stderr before it
-  closes stdout waits on that pipe.
+- Cost: no suite runs subcommand `list-packages` of koch, so its print of the finding and its exit
+  hold by hand. Verified by hand in the same clone: koch named the build script on stderr and exited
+  1, with lojban_tagger named and with no project named. With the build script as committed, it
+  printed the packages of lojban_tagger, wrote nothing to stderr, and exited 0.
+- `nim r` exits 1 for each failure of the subcommand, so the code in the finding is 1.
+- Each build script that compiles prints what it printed, and the subcommand exits 0 for it.
+  Verified by hand, 2026-11-15, for each project with a `system` subcommand, on a checkout with no
+  `dependencies/`, as the runner holds one.
+- Verified by `suites/test_projects.nim`, for a build script that prints, and one that
+  the compiler refuses. It also holds a subcommand that exits other than 0, and one that prints
+  nothing. Verified by
+  `suites/test_plan.nim`: the form that reads the tree and `systemRepository`, which koch calls,
+  each give the finding.
+- Cost: stderr is read once stdout ends. So a build script that writes a pipe's worth to stderr
+  before it closes stdout waits on that pipe.
 
 **Koch declares its own system packages, as the rule it enforces asks of every project.**
 `SYSTEM_KOCH` in `projects.nim` pairs each one with its reason. It holds git and curl, `tar` for the
@@ -3425,7 +3432,7 @@ command answers what a machine needs before any of this runs. To name a project 
 meaning for each job that the runner asks for.
 
 **The jobs `test` and `drive` each install what their project declares.** A suite can load a
-library or run a command that the `system` verb declares. The suites of rictadni load
+library or run a command that the `system` subcommand declares. The suites of rictadni load
 `libssl3` and run `openssl` (#780), so without the install they pass only on an image that holds
 both. A project that declares nothing installs nothing, so the jobs of
 `curator/overseer` and `curator/knoller` keep their time.
@@ -3455,7 +3462,7 @@ pga_benchmark gave 8 findings: `compiler_c` and `tracer` differ in each of four 
 Nim is deliberately absent. It is the toolchain that koch runs under, rather than a package
 that a machine installs, and `compilers.nim` of knoller resolves each pin itself. npm is absent
 because it belongs to the project that carries a node manifest, and `restoreNode` reports its
-absence by name. The root `README.md` points at the verb rather than names packages, so the
+absence by name. The root `README.md` points at the subcommand rather than names packages, so the
 declaration is the only statement and nothing can drift from it.
 
 - Rejected: an exemption stated in `CONTRIBUTOR.md`, which leaves the rule true and the
@@ -3505,10 +3512,10 @@ rebuilds a suite whose source module changed, with a warm `nimcache`. Verified b
 
 ## Type checking
 
-**The runner reaches the TypeScript of every project through the verb of that project.**
+**The runner reaches the TypeScript of every project through the subcommand of that project.**
 `koch check-types` restores node tools from the lock of the project, and runs
-`tools/build.nim types`. That verb derives whatever those scripts read, and type-checks every
-configuration, and it stops before anything that needs a browser. Koch names the verb and
+`tools/build.nim types`. That subcommand derives whatever those scripts read, and type-checks every
+configuration, and it stops before anything that needs a browser. Koch names the subcommand and
 nothing else, because what a check needs differs for each project, while the name need not.
 
 - **Enrolment is derived, and never listed.** `directoriesNode` selects the projects that hold
@@ -3518,9 +3525,9 @@ nothing else, because what a check needs differs for each project, while the nam
 - **No pin is resolved and no toolchain fetched**, because `tools/build.nim` compiles no
   project code. It derives declarations by a read of source as text. To build a commit-pinned
   compiler to run a build script would cost minutes for no checking. Cost, and the condition
-  it rests on: this holds only while a `types` verb compiles no project code. One that did
+  it rests on: this holds only while a `types` subcommand compiles no project code. One that did
   would need its pin, and would become a matrix job.
-- **Scoped as `test` is, though with no matrix.** The scope lives in the verb, which takes
+- **Scoped as `test` is, though with no matrix.** The scope lives in the subcommand, which takes
   the projects that one change asks for, by the `projectsTest` rule. `--recent` scopes it to the
   window of the weekly run.
 - **Absent npm is a finding that names it, and never a skip.** A check that quietly does
@@ -3528,7 +3535,7 @@ nothing else, because what a check needs differs for each project, while the nam
 - Verified by hand against the regression it exists for, 2026-09-07. A rename of
   `nimSceneHandles` to `nimSceneSlots`, with nothing else touched, reports one finding over
   `TS2304` at four sites in `construct_section.ts`. Reverted, it reports 0 findings.
-- Cost, unmeasured on the current pin: the whole verb, with `npm ci` included.
+- Cost, unmeasured on the current pin: the whole subcommand, with `npm ci` included.
 
 ## Node packages
 
@@ -3558,10 +3565,10 @@ a listed package. A page or SVG refuses each `<script>` from another host, or wi
 **`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Wednesday.** The
 answer moves with no commit here, so `check` never runs it. `npm audit --package-lock-only
 --include=dev --json` reads the lock alone, and each package that it names is a finding at the
-lock, so the verb exits 1. Without `--include=dev`, `NODE_ENV=production` or `omit=dev` reads a
-lock of tools as clean. `npm view` gives the latest release of each dev dependency, and one locked
-below it prints a line that fails nothing. An answer that cannot stand exits 2, and so does a
-named project with no lock, so the issue never closes for work not done.
+lock, so the subcommand exits 1. Without `--include=dev`, `NODE_ENV=production` or `omit=dev` reads
+a lock of tools as clean. `npm view` gives the latest release of each dev dependency, and one locked
+below it prints a line that fails nothing. An answer that cannot stand exits 2, and so does a named
+project with no lock, so the issue never closes for work not done.
 
 - Each project takes one issue, labelled with its role and `curator`, as `head` does. Exit 1 opens
   it only beside the identifier of a finding, since a crash of koch exits 1 too. The issue leaves
@@ -3572,34 +3579,36 @@ named project with no lock, so the issue never closes for work not done.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
   whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, the suite caught 131 of 132
   faults planted by the curator and six reviews, and the one missed changes no verdict. With npm
-  10.9.9, the verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits
-  1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and
-  on a named project with no lock. The issue step held in ten cases under a stub `gh`, bash 5.2.21.
+  10.9.9, the subcommand exits 0 over the tree, and `list-projects --all --node` names the three. It
+  exits 1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead
+  address, and on a named project with no lock. The issue step held in ten cases under a stub `gh`,
+  bash 5.2.21.
 
 ## Driven checks
 
-**The runner drives what the suites cannot reach, through the verb of that project.** `koch drive`
-restores the checkouts and node tools of a project, then runs `tools/build.nim drive`. The verb
-builds the page and drives it through held keys, wheels, right-button pans, two-finger pinches and
-long presses. Testament tests rules, such as what a slide does to the pivot, and nothing in it
-presses a key. So a rule wired to the wrong event is a defect that no suite here can see. A driven
-check that the runner never runs is evidence only that its writer ran it (Article IX.6).
+**The runner drives what the suites cannot reach, through the subcommand of that project.**
+`koch drive` restores the checkouts and node tools of a project, then runs `tools/build.nim drive`.
+The subcommand builds the page and drives it through held keys, wheels, right-button pans,
+two-finger pinches and long presses. Testament tests rules, such as what a slide does to the pivot,
+and nothing in it presses a key. So a rule wired to the wrong event is a defect that no suite here
+can see. A driven check that the runner never runs is evidence only that its writer ran it (Article
+IX.6).
 
-**Enrolment is the verb, read from the driver of the project itself.** `directoriesVerb` reads the
-dispatch of `tools/build.nim` and selects the projects that name `drive`, the derivation that
-`directoriesNode` uses one step earlier. `verbsDispatch` reads the dispatch of koch and of a project
-driver alike, with the opening line as an argument. Koch cases over parsed options, and a
-project driver over its first argument. Cost: a project that spells the verb otherwise is
-passed by in silence. So CONTRIBUTOR.md names `drive`, `head` and `system` outright, and `GUIDE.md`
-names `system-windows`.
+**Enrolment is the subcommand, read from the build script of the project itself.**
+`directoriesSubcommand` reads the dispatch of `tools/build.nim` and selects the projects that name
+`drive`, the derivation that `directoriesNode` uses one step earlier. `subcommandsDispatch` reads
+the dispatch of koch and of a project build script alike, with the opening line as an argument. Koch
+cases over parsed options, and a build script over its first argument. Cost: a project that spells
+the subcommand otherwise is passed by in silence. So CONTRIBUTOR.md names `drive`, `head` and
+`system` outright, and `GUIDE.md` names `system-windows`.
 
 **It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
 `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
 imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
-The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
-So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`
-already selected. It inherits the scoping, `--all` and `--recent` from there.
+The type check rests on a subcommand that compiles no project code, and `drive` breaks that
+condition. So `koch drive` is planned like `test`, and `list-projects --drive` filters what
+`list-projects` already selected. It inherits the scoping, `--all` and `--recent` from there.
 
 - Rejected: one plain job on the compiler of koch, as `check-types` runs.
 
@@ -3625,7 +3634,7 @@ On the runner the fetch was 6.6 s cold, and the copy into `build/fonts` millisec
   the model took 4.4 s in a cloud container.
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
   whole, 122,461,885 B, in about 2.6 s.
-- Rejected: a cache of `build/fonts` keyed on the driver of a project, which keeps the cheap
+- Rejected: a cache of `build/fonts` keyed on the build script of a project, which keeps the cheap
   half and misses the expensive one.
 - A looser `restore-keys` entry is safe here by construction rather than by check. The store
   names entries by digest, so an entry that no row declares is unreachable rather than wrong.
@@ -3647,21 +3656,22 @@ Verified by a break on purpose: on the compiler of koch the same command fails i
 **A check against an outside reference that moves runs daily, and never where a merge waits.**
 Such a reference is the head of a library repository, which changes with no commit here. A
 check that reads it gives two verdicts on one commit. CONTRIBUTOR.md, Tests are paramount,
-forbids that for a check of the code. So the project carries that read as its own verb, `head`,
-and `test` and `drive` hold the pin alone. `koch head` restores the project and runs
+forbids that for a check of the code. So the project carries that read as its own subcommand,
+`head`, and `test` and `drive` hold the pin alone. `koch head` restores the project and runs
 `tools/build.nim head` on its own pin, as `koch drive` does, and `check` never calls it.
 
-**Enrolment is the verb, as for `drive`.** `carryingOnly` keeps the projects that `list-projects`
-selected and whose driver dispatches the verb, and `drivenOnly` is that filter for `drive`.
-`head.yml` asks `list-projects --all --head`, because a reference moves whether or not code changed.
+**Enrolment is the subcommand, as for `drive`.** `carryingOnly` keeps the projects that
+`list-projects` selected and whose build script dispatches the subcommand, and `drivenOnly` is that
+filter for `drive`. `head.yml` asks `list-projects --all --head`, because a reference moves whether
+or not code changed.
 
-**One issue stands for each project while its verb fails.** `head.yml` edits the open issue that
-carries the marker of the project to the latest run. It comments only where the finding
-changed, so a subscriber hears of a new head once. A run where the verb passes closes the
-issue, and the next failure opens a new one. The finding is the output from the line
-`== <project>`, which koch prints before the verb, so restore output never reads as a change.
+**One issue stands for each project while its subcommand fails.** `head.yml` edits the open issue
+that carries the marker of the project to the latest run. It comments only where the finding
+changed, so a subscriber hears of a new head once. A run where the subcommand passes closes the
+issue, and the next failure opens a new one. The finding is the output from the line `== <project>`,
+which koch prints before the subcommand, so restore output never reads as a change.
 
-- A failing verb is a finding for the issue, and the job stays green. The job goes red only
+- A failing subcommand is a finding for the issue, and the job stays green. The job goes red only
   where it cannot set up or post, and `watch.yml` reads that.
 - Rejected: a lane on each push that may fail without blocking. It repeats one finding on each
   push, and a mark that never blocks is read by nobody.
@@ -3671,10 +3681,10 @@ issue, and the next failure opens a new one. The finding is the output from the 
 - Cost: the compiler arms, packages and Atlas cache of `head.yml` copy those of `drive` in
   `check.yml`. A workflow shares steps only through an action of its own.
 - Verified by `suites/test_plan.nim` and `suites/test_projects.nim`: the filter, and a real
-  driver whose `head` exits 1.
-- Verified by hand against a stub `gh`, GNU bash 5.2, 2026-10-02. A failing verb with no issue opens
-  one. The same finding the next day edits it and adds no comment. A new finding edits it and adds
-  one comment. A passing verb closes an open issue, and posts nothing where none is open.
+  build script whose `head` exits 1.
+- Verified by hand against a stub `gh`, GNU bash 5.2, 2026-10-02. A failing subcommand with no issue
+  opens one. The same finding the next day edits it and adds no comment. A new finding edits it and
+  adds one comment. A passing subcommand closes an open issue, and posts nothing where none is open.
 
 ## Names
 
@@ -3841,7 +3851,7 @@ each.** It holds tallier so too, save for the rule on dead exports (Costs of pro
 - A change to a suite selects its own project, and each project that imports a file of its folder.
   The suites of overseer and knower import the fixtures of each other, so a change to a suite of
   either selects both. Verified by `suites/test_plan.nim`.
-- Each pins the driver version, and `checkPinImported` reports a pin that differs, as
+- Each pins the checker version, and `checkPinImported` reports a pin that differs, as
   `koch.imported-pin`. Verified by `suites/test_toolchain.nim`.
 - The rule on dead exports reads the modules and suites of each too. Both rules read one list,
   `PROJECTS_IMPORTED`. Verified by `suites/test_checker.nim`.
@@ -3856,8 +3866,8 @@ notice, and `initNotice` cuts it into summary and actual (Renderer, in the recor
 
 - A finding with no id compiles, so `suites/test_checks.nim` reads the source of each module for
   one. `warnUnsettled` alone gives none, since its fault is that of the tool, and of no rule.
-- Each verb of koch that reports takes the terminal form at a terminal, and else the line form.
-  `--form` forces either one, and `koch check` passes it on to the koch of the merge.
+- Each subcommand of koch that reports takes the terminal form at a terminal, and else the line
+  form. `--form` forces either one, and `koch check` passes it on to the koch of the merge.
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
@@ -3899,15 +3909,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
-  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
-  a copy, then a dry run, exited 0.
+- No suite runs a dry run of the subcommand. Verified by hand, 2026-11-30, with koch at `d17c0d8b`
+  on the PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real
+  run in a copy, then a dry run, exited 0.
 
 **A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
 knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
 run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
 stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
-both verbs of a koch that it builds, under a limit on the size of a file.
+both subcommands of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -4048,20 +4058,20 @@ after. An empty file has no fixer either.
 gives the wideners, the order of the wraps, and the lines that its chain holds (`## Wraps`). Each
 fixer of overseer keeps the width guard, so a rename or a conversion that would widen a line stays.
 
-**The verb refuses every write outside the scope of the branch.** Each path that a fix would write
-goes through `checkScope` of `scope.nim`, for the branch that `--branch`, `BRANCH` or git names. One
-path outside refuses the whole run, so a run writes all that it planned or nothing. So a curator
-branch never writes contributor code, because `checkPropagation` refuses it. `main` passes scope as
-the merge target, so a fix there writes freely.
+**The subcommand refuses every write outside the scope of the branch.** Each path that a fix would
+write goes through `checkScope` of `scope.nim`, for the branch that `--branch`, `BRANCH` or git
+names. One path outside refuses the whole run, so a run writes all that it planned or nothing. So a
+curator branch never writes contributor code, because `checkPropagation` refuses it. `main` passes
+scope as the merge target, so a fix there writes freely.
 
 - A refused run prints `Nothing written` where its rows would stand, and exits 1. Its sentence
   counts each finding of scope as `manual`, so it stays the last line and counts each finding, as
   in knoller. Verified by `suites/test_fixes.nim`, and by the run by hand above with no `--branch`.
 
-**The verb reads what every verb that takes projects reads.** It reads named files or directories,
-else the projects that `--recent`, `--all` or the change selects. A name that matches no file is a
-finding, so a typo never passes as a fix of nothing. A root file such as `koch.nim` is in no
-project, so only a name reaches it.
+**The subcommand reads what every subcommand that takes projects reads.** It reads named files or
+directories, else the projects that `--recent`, `--all` or the change selects. A name that matches
+no file is a finding, so a typo never passes as a fix of nothing. A root file such as `koch.nim` is
+in no project, so only a name reaches it.
 
 - Rejected: nimpretty, which sets one space before a trailing comment, where X.9 asks two, and a
   `;` between parameters, where STYLE.md §5 asks a `,`.
@@ -4207,7 +4217,7 @@ hand, with the reason as help in the words of the report of knoller (`checkBlock
 **Two rules ask what a name means, so `koch` asks the semantic pass of knoller.** The lookup
 through `nimsuggest`, and the fixer of conversions, live in knoller, whose record holds them.
 Overseer gives the lookup what its tree holds (`symbols.nim`). The project of each file is its
-directory, whose nimble file names the pin, and a root file takes the pin of the driver. The
+directory, whose nimble file names the pin, and a root file takes the pin of the checker. The
 includer of a file is read among the Nim files of the tree.
 
 - A file under `tests/` of a project compiles with `-d:testing`, as each stub of this repository
@@ -4242,9 +4252,9 @@ by hand ran at a fixer that later commits changed, so the suites of knoller hold
 **`koch fix` reads the uses of private symbols, the pure routines and the library of each project
 through the readers of knoller's command line.** `readFacts` calls `resolveMarkers`, `resolvePures`
 and `modulesLibrary`, which knoller exports for it. So koch and the command line read each fact
-alike (Article II.1). The fix verb of `koch.nim` passes the facts to `initContext`, as it passes
-the answers of the semantic pass. The record of knoller gives each rule (`## Sibling markers`,
-`## Pure routines` and `## Names of a package`).
+alike (Article II.1). The fix subcommand of `koch.nim` passes the facts to `initContext`, as it
+passes the answers of the semantic pass. The record of knoller gives each rule
+(`## Sibling markers`, `## Pure routines` and `## Names of a package`).
 
 - Each reader reads the project of a file as git lists it, with the checkouts of its lock.
 - A file at the root lies in no project, so it asks for no fact. The readers of knoller read the
@@ -4356,7 +4366,7 @@ that runs `setTimeout` inside a page, as every correctness drive of `pga_visuali
 
 **Each hook of `.claude/settings.json` calls `koch hook <event>` and holds no rule of its own.**
 The rule stays in overseer, once, and the hook reads the fact of its event and names the check
-that holds it. The events, each one a verb argument:
+that holds it. The events, each one a subcommand argument:
 
 - `path` refuses a write inside the repository but outside the scope of the branch, before the
   write. It passes the name line of a moved lock, as `check-scope` does.
@@ -4397,7 +4407,7 @@ that holds it. The events, each one a verb argument:
   (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
-  works on, and the carried list. It prints at the start, at resume and after each compaction.
+  works on, and the checklist. It prints at the start, at resume and after each compaction.
 - `prompt` reads each message of the Architect, and names the skill of its moment (section Skills).
 
 **`start` prints the reading order from the file of the role, so the list lives once.** The section
@@ -4416,7 +4426,7 @@ opening prompt. Prompts says what holds each role file to its heading.
 **A harness without these hooks gets the start context by a command, and reading holds the
 rest.** `AGENTS.md` tells it to run `nim r koch hook start < /dev/null` at each start. That is
 because `koch hook` reads standard input to its end, and `start` uses none of it. The git hooks
-hold its commits and pushes, once a verb of koch sets the hooks path. Verified by hand on
+hold its commits and pushes, once a subcommand of koch sets the hooks path. Verified by hand on
 2026-11-15, in a fresh clone at `c89a916f8`. There that command printed the start context of a
 curator branch, with the reading order from `CURATOR.md`, and exited 0.
 
@@ -4629,8 +4639,9 @@ of the merge path, which `judgeMerged` writes.
 `commit-msg` refuses a commit where `bash` does, a merge among them (#1248). Then it runs the commit
 check over the new subject and the ladder. A merge passes that check, because git writes its subject
 and the check excludes merges. Both hooks are two-line shell wrappers that call `hooks.sh`, because
-git runs a hook as an executable and a binary is never committed. A clone reads them once a verb of
-koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
+git runs a hook as an executable and a binary is never committed. A clone reads them once a
+subcommand of koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI
+stays the gate.
 
 Both hooks refuse each commit and each push on the branch `coordinator`, and name `/refresh` (Hooks
 of the coordinator).
@@ -4650,19 +4661,19 @@ commit before the new one, and `check-commits` reads the true order in CI.
   `origin/main`. `commit-msg` refused a subject out of form, and passed one in form. `pre-push` took
   one ref on standard input, as git gives it, and refused a tree that `koch check` did not pass.
 
-**Each verb of koch points git at `.githooks`, so each harness that runs koch gets the git
-hooks.** `main` calls `setPathHooks` before it dispatches, whatever the verb, as the Architect
+**Each subcommand of koch points git at `.githooks`, so each harness that runs koch gets the git
+hooks.** `main` calls `setPathHooks` before it dispatches, whatever the subcommand, as the Architect
 ruled on #891. The setter reads `core.hooksPath` first, and writes it only where it differs.
 So hooks that run at the same time take no lock once it is set. It prints nothing, because CI
 reads the output of `list-projects`, and a hook answers on standard output. A failure of git
-fails no verb, and that covers a lock that another run holds.
+fails no subcommand, and that covers a lock that another run holds.
 
 - The path is relative, so git finds `.githooks` at the top of each worktree, and one write
   serves each one. A write of the config leaves the tree clean, so the mark of `koch check`
   stays safe. No workflow commits or pushes, so CI runs no git hook.
-- Rejected: a verb of its own, which reaches only a harness that follows an instruction.
+- Rejected: a subcommand of its own, which reaches only a harness that follows an instruction.
 - Cost: one read of git on each run of koch. A person who removes the value gets it back at the
-  next verb. A harness that sets a global hooks path of its own loses it in this checkout.
+  next subcommand. A harness that sets a global hooks path of its own loses it in this checkout.
 - Verified by `suites/test_tree.nim`, over real git in scratch repositories. It covers a path
   unset, another path, the same path, and a lock that another run holds. It also covers a
   directory in no repository, no git on `PATH`, and a worktree. Under that lock, in that
@@ -5038,7 +5049,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Rows number from 1 across the tables, and sort by state inside each table, in the order that
   `GUIDE.md`, The table, lists. A first cell with no state is named with each state. Each second
   cell holds text, and a ⛔ row opens it with a role string, `Architect` or `outside`, after any
-  carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
+  checklist tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
 - A ⏳, ⏸️ or ⬜ row whose second cell opens with `Architect` takes a finding. It waits on an act, as
   a merge is (row 28 of #1549). Cost: a row that names the Architect later in the cell passes. A
   next step that waits on a merge reads the same way, and is right.
@@ -5047,14 +5058,14 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
   states, and a row out of it takes a finding. Cost of the families: Noto Color Emoji draws ⏭️
   and ⏸️ orange, outside their blue family, as measured on 2026-12-12 (7657197720 of #1425).
-- The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`. Each of
-  the six rules stands beside an item, or by its tag in the ➖ row outside a pull request, never in
-  both. A rule may stand beside two items, since one rule can concern two pull requests.
+- The tag of a checklist rule stands in the second cell, as `checklist 5` or `checklist 3 and 4`.
+  Each of the six rules stands beside an item, or by its tag in the ➖ row outside a pull request,
+  never in both. A rule may stand beside two items, since one rule can concern two pull requests.
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would report a sign-off that no fold can bring under it.
 - A table with a header out of shape is named once. Then the check reads no row of any table and
-  no carried rule. So the table of five columns gives one finding, for its header alone.
+  no checklist rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
   quote block. The rule line after the context reads clearest.
 - Cost: the bold line is read for its link and state alone, and reading holds its run and claim.
@@ -5125,7 +5136,7 @@ because a sign-off can close a turn that posted nothing.
   another label, the coordinator, and the reason of a refusal. It also holds a read that failed,
   through a tool, through the shell and through a transcript, and the read that `start` prints.
 
-**A done row of carried rule 4 or 5 that names a picture follows a file sent in the turn of its
+**A done row of checklist rule 4 or 5 that names a picture follows a file sent in the turn of its
 sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196, and `D1 b` on #1199 for rule 5).
 The picture goes as a file in the message that says the work is ready (`CONTRIBUTOR.md`, Before you
 open a pull request). `stop` reads the second cell of each ✅ row with the tag of rule 4 or 5, since
@@ -5338,9 +5349,9 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
 - Cost: the close of a pull request is refused too, since GitHub reads a pull request as an issue. A
   post of `gh` with no body passes, since `gh` posts none outside a terminal.
 - Verified by `suites/test_hooks.nim`: each form that reads, each form that writes, and each tool
-  and form of `gh` for each act. It holds each verb of `gh` that posts, and each form and source of
-  a body. It holds the title and the labels of an issue, each method on auto-merge, and a POST on
-  one item.
+  and form of `gh` for each act. It holds each subcommand of `gh` that posts, and each form and
+  source of a body. It holds the title and the labels of an issue, each method on auto-merge, and a
+  POST on one item.
 
 **`send` holds what the coordinator sends to a thread, and the wake of each poll.** The file
 `.claude/settings.json` runs it before `send_message`, `create_session`, `send_later` and
@@ -5372,7 +5383,7 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
 
 **`start` and `prompt` give the coordinator what its role reads.** `start` prints the role from
 the branch, the section Read first of `COORDINATOR.md`, and the command that reads its queue. It
-prints no record and no carried list, since the coordinator holds neither. `prompt` prints the time
+prints no record and no checklist, since the coordinator holds neither. `prompt` prints the time
 of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
 in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 
@@ -5438,7 +5449,7 @@ coordinator alone.
 - Cost: a result that the harness saves to a file can reach the coordinator through Bash or Read,
   and no hook reads it there. A page of older events gives the faults of an older sign-off.
 - Cost: what counts over a whole sign-off is left out. That is the number of a row, the count of ➖
-  rows, the carried rules, two blocks for one pull request, and the English.
+  rows, the checklist rules, two blocks for one pull request, and the English.
 - Cost: a bold line with no run passes, as at `stop`. A bold line with no link hides that its
   sentence is missing, since `findingsLine` stops at the first of the two.
 - The form of an event is as `list_events` and `get_event` gave it on 2026-12-27. A transcript of
@@ -5937,7 +5948,7 @@ is a hint, and it refuses nothing.
 - For the coordinator, `prompt` names `/triage all` in place of `triage`, and `groups` for a word
   of a group (Hooks of the coordinator).
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
-- `start` names `sync` in its drift line, and `triage` under the carried list.
+- `start` names `sync` in its drift line, and `triage` under the checklist.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.
 - The drift finding names `sync`, and the finding of an acronym names `propose-term`.
 - koch names `enact` in the heading of the findings that it holds.
@@ -6173,12 +6184,12 @@ still ends before 02:00 UTC on Thursday.
 ## Continuous integration
 
 **`check.yml` runs a fixed set of jobs, and a gate stands for the ones whose names vary.** Each job
-carries the name of the koch verb that it runs, so a red job names the command to run locally.
+carries the name of the koch subcommand that it runs, so a red job names the command to run locally.
 
 `list-projects` emits the matrices, `check-files` runs the static pass, and `check-package` builds
 each project beside the rest. `test` is one matrix job for each listed project, on its own pin.
-`drive` is a second matrix over the subset that carries that verb, and `check-types` is one plain
-job on the compiler of koch. `check-scope`, `check-commits` and `check-drift` run only on pull
+`drive` is a second matrix over the subset that carries that subcommand, and `check-types` is one
+plain job on the compiler of koch. `check-scope`, `check-commits` and `check-drift` run only on pull
 requests, with full history. `summarize` is a gate that reads the rest.
 
 The gate exists because matrix job names vary with the change, and can never be required checks. The
@@ -6200,8 +6211,8 @@ It holds the lines of the gate as they are written, so a gate worded otherwise a
 the check. `suites/test_workflows.nim` holds each case.
 
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
-  same step. The names follow the verbs anyway, because a job named after its verb tells a
-  newcomer what to run. Rejected: a computation of the matrix in shell, which is untested glue
+  same step. The names follow the subcommands anyway, because a job named after its subcommand tells
+  a newcomer what to run. Rejected: a computation of the matrix in shell, which is untested glue
   where koch is tested.
 - Branch names and the event kind reach koch through the environment, and are never
   interpolated into the script. Nim installs under the temp directory of the runner, and never
@@ -6244,9 +6255,9 @@ pin of `curator/overseer`. The gate reads its verdict, and a run that names neit
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
 
 **`build-windows` builds the program of a project for Windows on Linux, and `drive-windows` runs it
-on `windows-latest`** (#1969). A project gains both by the verb `system-windows` of its driver, as
-it gains `drive` by that verb. `GUIDE.md`, How to run programs on Windows, says what a project
-writes.
+on `windows-latest`** (#1969). A project gains both by the subcommand `system-windows` of its build
+script, as it gains `drive` by that subcommand. `GUIDE.md`, How to run programs on Windows, says
+what a project writes.
 
 - **A person gets this very program,** so the run tests it. The action also refuses a program that
   asks for a library which neither its folder nor Windows holds. The folder of Mesa would else give
@@ -6259,8 +6270,8 @@ writes.
   Verified on the runner by runs 52262501227 and 52265212222, 2026-12-28.
 - **Mesa comes from MSYS2,** whose `pacman` stands on the runner and checks a signature. Cost: its
   version moves by itself, as that of a package of Ubuntu does.
-- The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
-  the project needs it.
+- The two subcommands of packages stand apart, since the cross compiler weighs 450 MB and no other
+  job of the project needs it.
 - Cost: two jobs more for a change of such a project, of about 4 min each. Its drive takes longer,
   so a delegate waits no longer.
 - Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
@@ -6271,21 +6282,21 @@ writes.
   `libstdc++-6.dll`. A run that never ends stopped at its limit of 40 s, and the two runs beside it
   passed.
 
-**`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
-projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one
-rule serves `test`, `drive`, `head`, `fix`, `check-types`, `fetch-deps` and `list-projects`.
-`check` stays scoped to what a change touches. Cost: to check everything locally is two
-commands, `check-files` and `test --all`, rather than one.
+**`nim r koch test --all` runs every project, each on its own compiler.** Every subcommand that
+takes projects reads the one named, else `--recent`, else `--all`, else what a change touches. So
+one rule serves `test`, `drive`, `head`, `fix`, `check-types`, `fetch-deps` and `list-projects`.
+`check` stays scoped to what a change touches. Cost: to check everything locally is two commands,
+`check-files` and `test --all`, rather than one.
 
-- Rejected: one verb for the static pass and every suite on the compiler that `PATH` holds. It
+- Rejected: one subcommand for the static pass and every suite on the compiler that `PATH` holds. It
   fails whenever the pins differ.
 
 **`nim r koch check` is the local form of the jobs.** It fetches `origin/main`, then runs every
-`check-` verb but `check-role`, then `test` and `drive`, in one process. The static checks come
-first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the run,
-except one that duty 3 holds apart. Then come the build of each project beside the rest, the type
-check, the restores and suites of the planned projects, and the driven checks. Every pull request
-passes it before somebody opens it, and the runner confirms it.
+`check-` subcommand but `check-role`, then `test` and `drive`, in one process. The static checks
+come first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the
+run, except one that duty 3 holds apart. Then come the build of each project beside the rest, the
+type check, the restores and suites of the planned projects, and the driven checks. Every pull
+request passes it before somebody opens it, and the runner confirms it.
 
 A clean branch that lacks `origin/main` is judged in the second tree, by the koch of its merge
 with the base. The runner judges the merge ref so too (Merge with base). Drift runs first, on
@@ -6336,22 +6347,24 @@ the runner rather than by a curator who reads.
   for routines. `linesQuoted` marks such lines from the tokens of knoller, for the collector and for
   the fixer of dead exports. Verified by `suites/test_checker.nim`, for each keyword.
 - **Missing suite**: a check module without `tests/suites/test_<module>.nim`.
-- **Verb mismatch**: one set named three times. The names are the verbs that koch dispatches, the
-  verbs that its usage lists, and the rows of the checks table in CURATOR.md. Usage lists one verb
-  to a line under `Verbs:`, verb first, so the read takes the first word of each indented line.
-- Verbs are read from the command dispatch alone, bounded between `case options.command` and
+- **Subcommand mismatch**: one set named three times. The names are the subcommands that koch
+  dispatches, the subcommands that its usage lists, and the rows of the checks table in CURATOR.md.
+  Usage lists one subcommand to a line under `Subcommands:`, subcommand first, so the read takes the
+  first word of each indented line.
+- Subcommands are read from the command dispatch alone, bounded between `case options.command` and
   its `else`. The option parser cases over labels a few lines above. Without that bound,
-  `root`, `all`, `branch` and `recent` would read as verbs. Cost: only the first label of a
-  branch counts, so a second label on the same line is a verb that no rule sees.
+  `root`, `all`, `branch` and `recent` would read as subcommands. Cost: only the first label of a
+  branch counts, so a second label on the same line is a subcommand that no rule sees.
 - **Option mismatch**: one set named twice. The names are the options that koch parses, and the
   `--` options that its usage text prints. Options are read from the one-line branches under
   `case key`, and the read stops at the first line that is not a branch. Usage is read from
   its mark to the close of the string, so header prose that names an option is not usage.
   Cost: a branch of the option parser that spans two lines hides the option under it.
-- **Stale mention**: `koch <verb>` written as a command, where koch dispatches no such verb. A
-  command is `nim r koch <verb>`, `./koch <verb>`, or a code span that opens with `koch <verb>`, so
-  prose that names koch itself passes. Contributor code is not read, because a curator cannot write
-  it, and its records are. A rename of a verb is complete when the static pass is clean.
+- **Stale mention**: `koch <subcommand>` written as a command, where koch dispatches no such
+  subcommand. A command is `nim r koch <subcommand>`, `./koch <subcommand>`, or a code span that
+  opens with `koch <subcommand>`, so prose that names koch itself passes. Contributor code is not
+  read, because a curator cannot write it, and its records are. A rename of a subcommand is complete
+  when the static pass is clean.
 - Rejected: a count of whitespace words, which reports a live routine as dead. Rejected: a
   flag on an export that only tests use, which is how every pure rule here is covered, and
   would need an exemption list.
@@ -6363,11 +6376,11 @@ the runner rather than by a curator who reads.
   table stay prose that no check reads.
 - Verified by `suites/test_checker.nim`, and driven. A routine that nothing calls, or that its own
   module alone calls, is one finding that names it. One that a suite alone names takes none.
-- Verified by `suites/test_checker.nim` for the three statements of the verb set. A row deleted
-  from the checks table is one finding that names the missing verb. A verb dropped from the
-  usage list is one finding that names what usage lists. An option parsed and not printed, or
-  printed and not parsed, is one finding on `koch.nim`. A mention of a verb that koch does not
-  dispatch is one finding at its line, in each of the three command forms.
+- Verified by `suites/test_checker.nim` for the three statements of the subcommand set. A row
+  deleted from the checks table is one finding that names the missing subcommand. A subcommand
+  dropped from the usage list is one finding that names what usage lists. An option parsed and not
+  printed, or printed and not parsed, is one finding on `koch.nim`. A mention of a subcommand that
+  koch does not dispatch is one finding at its line, in each of the three command forms.
 
 **No copy of the module graph is written.** The `import` line of each module is the graph, and
 a hand-written copy drifts from it. So `overseer.nim` names no module order.
@@ -6614,7 +6627,7 @@ runner, recorded 2026-09-07.
 SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of a 357 s
 `drive` job, the largest step that nothing else caches (runner, recorded 2026-09-10).
 
-- The install directory makes the verb return early, because `versionSdl3` reads
+- The install directory makes the subcommand return early, because `versionSdl3` reads
   `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, with no cache of the cmake tree.
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
@@ -6623,7 +6636,7 @@ SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of 
   with `restore-keys: sdl3-<os>-<project>-`. That file carries `COMMIT_SDL3` and `SYSTEM`, so
   a moved pin or a changed package list misses the exact key. The partial key then restores
   an older entry, and `versionSdl3` reads the restored `.pc` and returns early.
-- Rejected: the exact key alone. The file carries everything else that a project driver
+- Rejected: the exact key alone. The file carries everything else that a build script
   carries, so it changes often, and the exact key misses on each change. A key has to be
   specific enough to be correct and stable enough to hit.
 - Rejected: a key without the project directory. Its restore key then matched the prefix of another
@@ -6674,7 +6687,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   the allowance of the account. The repository's would keep the ledger off the budget that
   every delegate shares. Nothing here has measured it.
 - Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
-  verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
+  subcommand reads projects, so a run can rewrite a file that the branch did not touch (Precedence
+  2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
   each site. The uses of `WINDING` in `mesh.nim` at `c5c65db` hold the site that `def` answers
   with `items`. So a rename that an implicit call refuses could be planned, at one more command.
