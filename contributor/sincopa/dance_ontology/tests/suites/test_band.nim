@@ -112,7 +112,7 @@ suite "Internal: Band":
       for silence in [2_001'u32, 60_000]: check isDumb(last, last + silence)
 
 
-  test "band takes new program for two minutes after hand started it, and none after its own start":
+  test "band takes new program for two minutes after hand started it, and none after fault did":
     for awake in [0'u32, 119_999, 120_000]:
       check isOpen(awake, is_by_hand = true) and not isOpen(awake, is_by_hand = false)
     for awake in [120_001'u32, uint32.high]: check not isOpen(awake, is_by_hand = true)
