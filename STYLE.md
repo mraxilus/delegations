@@ -598,10 +598,12 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   that starts a program or reads a file first, as `let is_built = build()`.
 - **A file that a person keeps.** `close` and `writeFile` drop the last answer of the system. So a
   full disk can lose a file of up to 4,095 bytes, or the end of a larger one. No error says so
-  (#2027). Such a file is whole only once that answer came. Read it in one of two ways:
+  (#2027). Such a file is whole only once that answer came. Read it in one of three ways:
+  - Save through `glazier/saves` of `contributor/common/glazier`, which needs no flag. The old file
+    then stands until the new one is whole.
   - Build with `-d:nimPreviewCheckedFlush`, and call `flushFile` before `close`.
   - Call `fclose` of C and read what it returns, in a module that cannot choose the flags of the
-    program around it. `pictures.nim` of `contributor/common/glazier` does so.
+    program around it. `saves.nim` of glazier does so.
   - Never take `-d:nimPreviewCheckedClose` for it, since it asks the file after it is freed (#2039).
 - **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
   (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by
