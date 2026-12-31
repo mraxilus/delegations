@@ -5204,17 +5204,19 @@ computer puts each update off. The band keeps the new program in the upper half 
 the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
 one, and starts anew.
 
-- In the emulator, program 6 took program 7 whole, and came back as program 7. It did so again over
-  two links that broke, and went on where each one had ended. Ran on 2026-12-31.
+- In the emulator, program 6 took program 7 whole over two links that broke, and came back as
+  program 7. Each link went on where the last one had ended. It refused a program of its own number.
+  One with a wrong checksum left program 6 running. All ran on 2026-12-31.
 - **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
   that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
-  Cost: whoever stands by in those minutes, with a tool of their own, can load what they like.
+  Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
+  start after an update opens it for two minutes more.
   - Rejected: a signature. Somebody would keep its key for ever, and a key that is lost ends each
     update over the radio.
 - Three laws hold what the band takes:
   - "program comes whole, each byte once and in order, though answers go missing";
   - "band refuses program of other board, of no higher number, and of length that does not fit";
-  - "band takes new program for two minutes after hand started it, and none after its own start".
+  - "band takes new program for two minutes after hand started it, and none after fault did".
 - Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
   program, and only its cable brings one back.
 - Cost: an older program comes back by the cable alone.
