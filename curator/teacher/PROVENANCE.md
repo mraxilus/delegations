@@ -479,11 +479,19 @@ which no undo of picks brings back.
   compare two pictures. Verified by hand in two tabs of Chromium, 2026-12-31.
 
 **The keys stand in the same text, as `(key "P" (motion flip))`.** So a person moves a key, or takes
-it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A key counts by
-its place on the board, and a field takes its letters for itself.
+it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A field takes its
+letters for itself.
 
-- **The keys of undo and redo are fixed**, as each editor has them. The form of tailor binds a key
-  to a setting alone, and undo is none.
+- **A key goes by its letter, and else by its place on the board.** A German board has Z where an
+  English one has Y, and a person binds what the key shows. A board with other letters, as a Russian
+  one, goes by the place. Cost: a digit goes by its place, as `2` on a French board, which writes `é`
+  there. `contributor/common/tailor` names each key the same way, so one person writes both files.
+- **A key also presses the button of the table, or makes a signal.** `(key "C" (clear))` takes each
+  fault out, and `(key "U" (undo))` goes one step back. A signal goes to the dialogue of the lines,
+  so a key does what the same line in brackets does.
+- **Ctrl+Z undoes without any line in the file**, as each editor has it. A person who gives that key
+  to another act gets that act alone. Rejected: Ctrl+Z in the first file. A person who changed
+  something before keeps their own text, and would lose that key.
 - **A key that stays down steps on, but flips once.** All its steps are one act of undo, as those of
   the slider are. A key in the middle of a drag leaves the slider where it stands, as the key goes
   down and as it comes up.
@@ -506,24 +514,24 @@ thing than the person asked for.
   disagree. Cost: a project that leaves this part out forgets the language too (`README.md`).
 
 **What it costs a person who waits,** in milliseconds on the machine of Figures, 40 times each in
-five visits. Each cell gives the slowest one first, then the middle one:
+three visits, 2026-12-31. Each cell gives the slowest one first, then the middle one:
 
 | Act | Time |
 | --- | ---: |
-| Key that picks a picture | 6.2, 2.8 |
-| Key that changes the scale | 3.0, 1.6 |
-| One letter in the text | 5.4, 2.2 |
-| Typed line that changes a fault | 4.8, 3.3 |
-| First typed line of a visit | 13.1, 12.5 |
+| Key that picks a picture | 5.8, 2.7 |
+| Key that changes the scale | 1.9, 1.3 |
+| One letter in the text | 5.0, 2.0 |
+| Typed line that changes a fault | 5.0, 3.2 |
+| First typed line of a visit | 13.8, 12.8 |
 | Opening of the page, of about 260 | 25 more |
 
 - **The script grew from 0.6 to 1.3 MB,** and to 1.4 MB with the kept views. The time of the
-  opening goes mostly into reading it.
+  opening goes mostly into reading it. That time is from the first build with the settings.
 - **The build works out the first file**, and tailor its list of words. That list took 12 of the
   15 ms of a line, while each line made it anew.
 - **Cost:** a change on the page reads the whole text twice, once to write its value and once to
   take what the text then says. So a press on a language counts 9 times as many words of script as
-  without the text. That takes 1.1 of its 2.4 ms.
+  without the text. In the first build with the settings, that took 1.1 of its 2.4 ms.
 
 Verified by `test_settings.nim`, over 400 random picks, in C and as a script. The program is held by
 `test_settings_terminal.nim` and `test_refusals.nim`. The suite of the page holds the rest in its
@@ -566,12 +574,23 @@ keeps what they typed.
 - **Unverified:** a real microphone, and the real host. The suite stands in for both. Its host has
   the form that `contributor/common/tailor` uses on its own pages.
 
+**Three keys alone reach each setting, once the person gives them to signals.** `(key "F2" (next))`
+walks over the settings, and the answer asks for each one, as `Picture?`. `take` opens it, and `next`
+then steps its value at once. `leave` ends that. The words `next`, `take` and `leave` do the same.
+
+- **The first file holds no such keys**, since a person who has few keys has to choose which ones.
+- **Cost:** a walk starts at the first setting again. So the last of 24 takes 24 presses, or two
+  where a fourth key says `previous`.
+- **Cost:** the walk reaches the settings and the button that clears. Each other button goes by the
+  focus of the keyboard, by its words, or by a key of its own for undo and redo.
+
 **Eyes, swipes and one button have no code here.** Each control of the page is a native one. So a
 tool of the system that steps or rests on controls can press it. Nobody tried one. The pages of
 tailor show the three for programs with controls of their own.
 
 Verified by `test_searches.nim`: each setting takes each of its values by each word that the page
-shows, in both languages. The modes `lines`, `lines_host` and `lines_none` hold it on the page.
+shows, in both languages. A walk by signals alone reaches each of them too. The modes `lines`,
+`lines_host` and `lines_none` hold it on the page, and the mode `settings` holds the three keys.
 
 A hundred and twenty-nine errors were planted one at a time in both parts, and each one fails a
 suite. Verified by hand, 2026-12-31.
@@ -972,7 +991,7 @@ in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_p
 
 Twelve errors were planted one at a time in the page, and each one fails the guard. One makes a
 single frame in ten slow, one draws the panel in each frame, and one makes an act cheaper. One says
-each sentence of the opening twice, which adds 42,000 words of script to 649 million. Verified by
+each sentence of the opening twice, which adds 42,000 words of script to 609 million. Verified by
 hand, 2026-12-31.
 
 ## Font faces
@@ -1112,8 +1131,6 @@ here (Article XI.2).
 
 ## Open questions
 
-- **How does a key reach an act that is no setting,** as undo or clear? The file of tailor binds a
-  key to a setting with its value. A line reaches those acts by the words of their buttons.
 - **Which count would name `Called` in the panel and in the report?** Inspect and the guard of the
   page name it, each in a run of its own. No import counts the calls of a routine while a person
   watches.

@@ -98,8 +98,8 @@ for each part, by steps 1 and 2 of this list.
 - **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
   `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
   `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
-  `choicesShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`, `NAMES_ASKED`,
-  `typeLine`, `askWhich`.
+  `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`,
+  `NAMES_ASKED`, `typeLine`, `askWhich`.
 - **What goes too:** the page forgets the language that a person chose. So a page with two languages
   keeps this part.
 
@@ -111,8 +111,9 @@ for each part, by steps 1 and 2 of this list.
   `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
 - **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
   `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
-  `idleShown`, `choicesShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`,
-  `NAMES_ASKED`, `typeLine`, `askWhich`.
+  `idleShown`, `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`,
+  `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`, `signal`.
+- **What goes too:** a key of the file then makes no signal, so none calls undo there.
 
 ### Views
 
@@ -140,7 +141,7 @@ for each part, by steps 1 and 2 of this list.
   shows picks, whoever made them, and figures are keyed on a revision.
 - **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
   `tests/test_timeline.nim`.
-- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
+- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`, `Signal.Undo`, `Signal.Redo`.
 
 ### Poster
 
@@ -148,7 +149,7 @@ for each part, by steps 1 and 2 of this list.
   on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`, `glazier/pictures`.
+- **Words:** `poster`, `knoller`.
 
 ### Contrast
 
