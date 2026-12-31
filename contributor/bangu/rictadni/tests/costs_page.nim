@@ -29,17 +29,17 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       WordsMost: 1_749, Copies: 0, Nodes: 0, Styles: 0, Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Styles, Layouts, ElementsStyled}),
     CostPage(name: "findEnglish of probes_page", counts: [
-      Calls: 4, CallsInside: 1_869_644, Words: 44_896_948, WordsFirst: 11_224_237,
-      WordsMiddle: 11_224_237, WordsMost: 11_224_237, Copies: 37_688, Nodes: 44, Styles: 4,
+      Calls: 4, CallsInside: 1_869_644, Words: 44_896_940, WordsFirst: 11_224_235,
+      WordsMiddle: 11_224_235, WordsMost: 11_224_235, Copies: 37_688, Nodes: 44, Styles: 4,
       Layouts: 4, ElementsStyled: 52,
     ]),
     CostPage(name: "findRead of probes_page", counts: [
-      Calls: 4, CallsInside: 123_004, Words: 2_801_508, WordsFirst: 700_377, WordsMiddle: 700_377,
-      WordsMost: 700_377, Copies: 7_196, Nodes: 56, Styles: 12, Layouts: 4, ElementsStyled: 372,
+      Calls: 4, CallsInside: 123_004, Words: 2_801_500, WordsFirst: 700_375, WordsMiddle: 700_375,
+      WordsMost: 700_375, Copies: 7_196, Nodes: 56, Styles: 12, Layouts: 4, ElementsStyled: 372,
     ]),
     CostPage(name: "findTag of probes_page", counts: [
-      Calls: 4, CallsInside: 131_748, Words: 2_988_672, WordsFirst: 747_168, WordsMiddle: 747_168,
-      WordsMost: 747_168, Copies: 8_876, Nodes: 56, Styles: 4, Layouts: 4, ElementsStyled: 56,
+      Calls: 4, CallsInside: 131_748, Words: 2_988_664, WordsFirst: 747_166, WordsMiddle: 747_166,
+      WordsMost: 747_166, Copies: 8_876, Nodes: 56, Styles: 4, Layouts: 4, ElementsStyled: 56,
     ]),
     CostPage(name: "keepAll of probes_page", counts: [
       Calls: 4, CallsInside: 669_724, Words: 19_823_684, WordsFirst: 4_955_921,
@@ -57,8 +57,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 8, ElementsStyled: 140,
     ]),
     CostPage(name: "openMenu of probes_page", counts: [
-      Calls: 4, CallsInside: 481_404, Words: 15_129_908, WordsFirst: 3_782_477,
-      WordsMiddle: 3_782_477, WordsMost: 3_782_477, Copies: 186_992, Nodes: 4_028, Styles: 12,
+      Calls: 4, CallsInside: 481_404, Words: 15_129_900, WordsFirst: 3_782_475,
+      WordsMiddle: 3_782_475, WordsMost: 3_782_475, Copies: 186_992, Nodes: 4_028, Styles: 12,
       Layouts: 4, ElementsStyled: 2_745,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
@@ -88,8 +88,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 8, ElementsStyled: 460,
     ]),
     CostPage(name: "stepMenu of probes_page", counts: [
-      Calls: 4, CallsInside: 1_268, Words: 35_424, WordsFirst: 8_856, WordsMiddle: 8_856,
-      WordsMost: 8_856, Copies: 112, Nodes: 0, Styles: 4, Layouts: 0, ElementsStyled: 8,
+      Calls: 4, CallsInside: 1_816, Words: 47_404, WordsFirst: 11_851, WordsMiddle: 11_851,
+      WordsMost: 11_851, Copies: 136, Nodes: 0, Styles: 4, Layouts: 0, ElementsStyled: 8,
     ]),
     CostPage(name: "tagThing of probes_page", counts: [
       Calls: 4, CallsInside: 459_354, Words: 14_565_562, WordsFirst: 3_640_687,
