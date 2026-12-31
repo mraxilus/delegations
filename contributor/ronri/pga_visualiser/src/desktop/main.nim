@@ -5066,10 +5066,11 @@ proc verdictDriven(
       &"{wheel_drive.is_over_menu}; distance {before:.3f} -> {after:.3f}, " &
       &"pivot off the point by {off:.2e}",
     )
-    # Check three notches scale distance to pivot by core's rule, as page's `wheel.ts` does.
-    let ratio_rule = factorWheel(float(NOTCHES_WHEEL_DRIVEN))
+    # Check three turns scale distance to pivot by core's rule, as page's `wheel.ts` does.
+    #   Browser gives page as many pixels for each as it scrolls panel by.
+    let ratio_rule = factorWheel(float(NOTCHES_WHEEL_DRIVEN) * PIXELS_TURN_DRIVEN / PIXELS_NOTCH)
     report(
-      "and three notches zoom the desktop by the rule the page reads",
+      "and three turns zoom the desktop as far as the page on the same system",
       before > 0.0 and abs(after / before / ratio_rule - 1.0) < 1.0e-6,
       &"distance to pivot scaled by {after / before:.9f}, rule {ratio_rule:.9f}",
     )
