@@ -744,7 +744,7 @@ suite "Advisories":
   test "fix that npm gives as flag reads as no fix, or as fix by npm audit fix":
     # Case: review of #1069; npm 10.9.9 gives `true` for `follow-redirects` `1.15.0` under `axios`
     #     `1.6.0`.
-    #   `npm audit fix` corrects it, and verb printed no fix.
+    #   `npm audit fix` corrects it, and subcommand printed no fix.
     #   Domain: `false` and `true`.
     for (flag, said) in [("false", "no fix"), ("true", "fix by `npm audit fix`")]:
       let answer = AUDIT_LODASH.replace(

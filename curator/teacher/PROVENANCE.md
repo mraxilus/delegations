@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It is domain-neutral, so that
@@ -368,7 +368,7 @@ problems of the settings text come from the table of tailor, and `app/shown.nim`
 - Cost: the drive compares the path with the title of the page alone. A test of `curator/overseer`
   holds that title against the rule of paths, and it reads no copy of this project.
 
-**Build and drive.** `tools/build.nim` names each verb and each system package. `drive` takes
+**Build and drive.** `tools/build.nim` names each subcommand and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
@@ -893,7 +893,7 @@ project that copies the ring or the works needs no package.
 **The terminal program has two builds**, since the one that ships hides its blocks from tallier. The
 suite runs in both, and each program says under its report which count it lacks.
 
-| Verb | Program | Memory comes from | Shows | Lacks |
+| Subcommand | Program | Memory comes from | Shows | Lacks |
 | --- | --- | --- | --- | --- |
 | `terminal` | `binaries/works`, which ships | Nim | bytes held | blocks |
 | `blocks` | `binaries/works_blocks` | the C library, by `-d:useMalloc` | blocks | bytes held |

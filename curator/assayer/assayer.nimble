@@ -4,11 +4,11 @@
 #     Requirement reads no folder, so `atlas.config` names repository and folder it lives in
 #         (`PROVENANCE.md`, Package).
 
-version = "0.3.0"
+version = "0.3.1"
 author = "Emmanuel M. Smith"
 description = "Runner of each test file under each configuration of its header, in parallel."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "knoller#343f41d49f2beb12c74aee9f6b5036d096fe050c"
+requires "knoller#2f2e6a8b7a982cf23756e04399c4e9b9aaaa1bc1"

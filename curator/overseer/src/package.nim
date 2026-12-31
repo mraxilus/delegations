@@ -22,7 +22,7 @@
 ##   Cost: module for JavaScript stops read, so it and each module after it go unread.
 ##     Umbrella comes first, so it is always read.
 ##   Cost: fault of project left out goes unread here.
-##   Cost: compiler is driver's, as for `check-types`, whatever project pins.
+##   Cost: compiler is checker's, as for `check-types`, whatever project pins.
 ##   Cost: every project compiles on each run, on each core of machine at once.
 ##     `PROVENANCE.md`, Package of repository, gives time.
 
@@ -91,7 +91,7 @@ func reports*(output, root: string): seq[Report] =
 
 
 proc runNim*(root: string, arguments: openArray[string]): tuple[output: string, code: int] =
-  ## Run driver's compiler at root, and read what it prints.
+  ## Run checker's compiler at root, and read what it prints.
   let (output, code) =
     execCmdEx(quoteShellCommand(@["".pathNim] & @arguments), workingDir = root)
   (output, code)

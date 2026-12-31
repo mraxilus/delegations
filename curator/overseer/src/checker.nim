@@ -14,13 +14,15 @@
 ##     Knoller, crier, bouncer and knower are held to it as check module is.
 ##       Koch compiles each by path, and its suites call (`PROJECTS_IMPORTED`).
 ##   Missing suite: check module without `tests/suites/t<module>.nim`.
-##   Verb mismatch: verbs koch dispatches, verbs its usage text lists, and verbs CURATOR.md tables.
+##   Subcommand mismatch: subcommands koch dispatches, subcommands its usage text lists, and
+##       subcommands CURATOR.md tables.
 ##     These are one set named three times.
 ##   Option mismatch: options koch parses and options its usage text prints are one set named
 ##     twice.
-##   Stale mention: `koch <verb>` written where verb is not one koch dispatches.
+##   Stale mention: `koch <subcommand>` written where subcommand is not one koch dispatches.
 ##     Mention is read in forms that run command, so prose naming koch itself passes.
-##       Forms are `nim r koch <verb>`, `./koch <verb>` and code span opening `koch <verb>`.
+##       Forms are `nim r koch <subcommand>`, `./koch <subcommand>` and code span opening
+##           `koch <subcommand>`.
 ##     Contributor code is not read, since curator cannot write it; its records are, since
 ##         curator can.
 ##
@@ -37,8 +39,8 @@
 ##   Cost: routine named in prose is not dead, so comment mentioning retired routine hides it.
 ##     Cost is paid to keep rule free of false findings.
 ##   Cost: exported operator is skipped, since it is spelled at call sites rather than named.
-##   Cost: table rows say what each verb reads and enforces, and that prose is checked by
-##     nobody. Only verb set is derived.
+##   Cost: table rows say what each subcommand reads and enforces, and that prose is checked by
+##     nobody. Only subcommand set is derived.
 
 {.experimental: "strictFuncs".}
 
@@ -47,9 +49,9 @@ import ../../knoller/src/knoller
 import ./[findings, markdown, toolchain]
 
 
-const  #  Name driver, folders and marks that rules on checker read.
-  PATH_KOCH* = "koch.nim"  ## Name driver whose dispatch names every verb.
-  PATH_CURATOR* = "CURATOR.md"  ## Name document tabling verbs for curator sessions.
+const  #  Name checker, folders and marks that rules on checker read.
+  PATH_KOCH* = "koch.nim"  ## Name checker whose dispatch names every subcommand.
+  PATH_CURATOR* = "CURATOR.md"  ## Name document tabling subcommands for curator sessions.
   DIRECTORY_CHECK = "curator/overseer/src/"  ## Locate modules these rules cover.
   DIRECTORY_SUITE = "curator/overseer/tests/suites/"
     ## Locate each module's suite; `tests/test_suites.nim` runs them as one program.
@@ -60,31 +62,33 @@ const  #  Name driver, folders and marks that rules on checker read.
   EXT_NIM* = ".nim"  ## Name extension of module and suite alike.
   ROUTINES = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine definition; exported one ends its name with asterisk.
-  MARK_USAGE = "Usage: koch"  ## Mark opening of driver's usage text.
-  MARK_VERBS = "Verbs:"
-    ## Mark line opening usage text's verb list: one indented line per verb, verb first.
-  MARK_DISPATCH = "of \""  ## Mark opening of dispatch branch naming one verb.
+  MARK_USAGE = "Usage: koch"  ## Mark opening of checker's usage text.
+  MARK_SUBCOMMANDS = "Subcommands:"
+    ## Mark line opening usage text's subcommand list: one indented line per subcommand, subcommand
+    ##     first.
+  MARK_DISPATCH = "of \""  ## Mark opening of dispatch branch naming one subcommand.
   CASE_COMMAND = "case options.command"
-    ## Mark line opening driver's command dispatch.
+    ## Mark line opening checker's command dispatch.
     ##   Option parser cases over labels too, so scan starts here and ends at `else` of that
     ##       dispatch.
     ##     That is as `KEY_VERSION` names one line of workflow rather than reading whole file.
-  CASE_DRIVER* = "case paramStr(1)"
-    ## Mark line opening project driver's own dispatch.
+  CASE_SCRIPT* = "case paramStr(1)"
+    ## Mark line opening build script's own dispatch.
     ##   Same shape one level down.
-    ##     Koch reads it to learn which verbs that project carries (`plan.nim`, `directoriesVerb`).
+    ##     Koch reads it to learn which subcommands that project carries (`plan.nim`,
+    ##         `directoriesSubcommand`).
   CASE_END = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
   CASE_OPTION = "case key"
-    ## Mark line opening driver's option parser, whose branches name one option each, one to line.
+    ## Mark line opening checker's option parser, whose branches name one option each, one to line.
   USAGE_END = "\"\"\""
-    ## Mark line closing driver's usage text, after which `--` names prose rather than usage.
+    ## Mark line closing checker's usage text, after which `--` names prose rather than usage.
   MARK_OPTION = "--"  ## Mark opening of option usage text prints.
-  MARK_KOCH* = "koch "  ## Mark command name as mention writes it, followed by verb.
+  MARK_KOCH* = "koch "  ## Mark command name as mention writes it, followed by subcommand.
   MARK_RUN = "nim r "
     ## Mark compile-and-run form mention may open with, options between it and `koch`.
-  CHARS_VERB = {'a' .. 'z', '-'}  ## List characters verb is spelled with.
+  CHARS_SUBCOMMAND = {'a' .. 'z', '-'}  ## List characters subcommand is spelled with.
   HEADING_TABLE = "## Checks reference"
-    ## Name heading above table naming verbs; other tables in same document name other things.
+    ## Name heading above table naming subcommands; other tables in same document name other things.
   CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
     ## List characters Nim identifier is built from.
   CHARS_OPTION = CHARS_IDENT + {'-'}
@@ -240,13 +244,13 @@ func between(line, opening, closing: string): string =
   if stop < 0: "" else: rest[0 ..< stop]
 
 
-func verbsUsage*(koch: string): seq[string] =
-  ## Read verbs driver's usage text lists.
-  ##   Verb is first word of each indented line under verb mark, up to first line that is not
-  ##       indented.
+func subcommandsUsage*(koch: string): seq[string] =
+  ## Read subcommands checker's usage text lists.
+  ##   Subcommand is first word of each indented line under subcommand mark, up to first line that
+  ##       is not indented.
   var is_inside = false
   for line in koch.splitLines:
-    if line.strip == MARK_VERBS:
+    if line.strip == MARK_SUBCOMMANDS:
       is_inside = true
       continue
     if not is_inside: continue
@@ -255,13 +259,13 @@ func verbsUsage*(koch: string): seq[string] =
   result.sort
 
 
-func verbsDispatch*(source: string, opening = CASE_COMMAND): seq[string] =
-  ## Read verbs driver dispatches, i.e. quoted labels of its command branches.
+func subcommandsDispatch*(source: string, opening = CASE_COMMAND): seq[string] =
+  ## Read subcommands checker dispatches, i.e. quoted labels of its command branches.
   ##   Line opening dispatch is given rather than fixed.
-  ##     Koch and project driver hold same shape under different case.
-  ##     Koch cases over parsed options, project driver over its first argument.
-  ##     One parser reads both, so koch learns what verbs project carries by reading it
-  ##         (`plan.nim`, `directoriesVerb`).
+  ##     Koch and build script hold same shape under different case.
+  ##     Koch cases over parsed options, build script over its first argument.
+  ##     One parser reads both, so koch learns what subcommands project carries by reading it
+  ##         (`plan.nim`, `directoriesSubcommand`).
   var is_inside = false
   for line in source.splitLines:
     let s = line.strip
@@ -271,15 +275,15 @@ func verbsDispatch*(source: string, opening = CASE_COMMAND): seq[string] =
     if not is_inside: continue
     if s == CASE_END: break
     if not s.startsWith(MARK_DISPATCH): continue
-    let verb = s.between("\"", "\"")
-    if verb.len > 0 and verb notin result: result.add verb
+    let subcommand = s.between("\"", "\"")
+    if subcommand.len > 0 and subcommand notin result: result.add subcommand
   result.sort
 
 
 func labelsOption*(koch: string): seq[string] =
-  ## Read options driver parses, i.e. quoted labels of option parser's one-line branches.
+  ## Read options checker parses, i.e. quoted labels of option parser's one-line branches.
   ##   Read stops at first line not opening branch, since parser's `else` returns early.
-  ##     Command dispatch below it names verbs rather than options.
+  ##     Command dispatch below it names subcommands rather than options.
   var is_inside = false
   for line in koch.splitLines:
     let s = line.strip
@@ -294,7 +298,7 @@ func labelsOption*(koch: string): seq[string] =
 
 
 func optionsUsage*(koch: string): seq[string] =
-  ## Read options driver's usage text prints, i.e. `--name` from usage mark to its close.
+  ## Read options checker's usage text prints, i.e. `--name` from usage mark to its close.
   var is_inside = false
   for line in koch.splitLines:
     if MARK_USAGE in line: is_inside = true
@@ -311,7 +315,7 @@ func optionsUsage*(koch: string): seq[string] =
 
 
 func checkOptions*(koch: string): seq[Finding] =
-  ## Report driver's option parser and its usage text disagreeing.
+  ## Report checker's option parser and its usage text disagreeing.
   let parsed = koch.labelsOption
   if parsed.len == 0: return
   let printed = koch.optionsUsage
@@ -334,34 +338,36 @@ func section*(markdown, heading: string): string =
   ""
 
 
-func verbsTable*(curator: string): seq[string] =
-  ## Read verbs checks-reference table rows, i.e. its first cell in backticks.
+func subcommandsTable*(curator: string): seq[string] =
+  ## Read subcommands checks-reference table rows, i.e. its first cell in backticks.
   for row in curator.section(HEADING_TABLE).rowsTable:
     if row.len < 2: continue
-    let verb = row[0].strip(chars = {'`'})
-    if row[0].startsWith("`") and verb.len > 0 and verb notin result: result.add verb
+    let subcommand = row[0].strip(chars = {'`'})
+    if row[0].startsWith("`") and subcommand.len > 0 and subcommand notin result:
+      result.add subcommand
   result.sort
 
 
-func checkVerbs*(koch, curator: string): seq[Finding] =
-  ## Report driver's verbs, its usage text and CURATOR.md's table disagreeing.
+func checkSubcommands*(koch, curator: string): seq[Finding] =
+  ## Report checker's subcommands, its usage text and CURATOR.md's table disagreeing.
   ##   Three statements of one set, so any two differing means one drifted.
-  let dispatched = koch.verbsDispatch
+  let dispatched = koch.subcommandsDispatch
   if dispatched.len == 0: return
-  if koch.verbsUsage != dispatched:
+  if koch.subcommandsUsage != dispatched:
     result.add finding(
       PATH_KOCH,
       0,
-      Check.VerbsUsage,
-      "Usage text must print every verb dispatch names; got `" & koch.verbsUsage.join(", ") & "`.",
+      Check.SubcommandsUsage,
+      "Usage text must print every subcommand dispatch names; got `" &
+        koch.subcommandsUsage.join(", ") & "`.",
     )
-  if curator.verbsTable != dispatched:
+  if curator.subcommandsTable != dispatched:
     result.add finding(
       PATH_CURATOR,
       0,
-      Check.TableVerbs,
-      "Checks table must row every verb koch dispatches, and no other; got `" &
-        curator.verbsTable.join(", ") & "`.",
+      Check.TableSubcommands,
+      "Checks table must row every subcommand koch dispatches, and no other; got `" &
+        curator.subcommandsTable.join(", ") & "`.",
       expected = some(dispatched.join(", ")),
     )
 
@@ -376,29 +382,29 @@ func isCommandAt(text: string, at: int): bool =
   text[run + MARK_RUN.len ..< at].splitWhitespace.allIt(it.startsWith(MARK_OPTION))
 
 
-func verbsMentioned*(source: string): seq[(int, string)] =
-  ## Collect line and verb of every `koch <verb>` source writes as command, in order.
+func subcommandsMentioned*(source: string): seq[(int, string)] =
+  ## Collect line and subcommand of every `koch <subcommand>` source writes as command, in order.
   var number = 0
   for line in source.splitLines:
     inc number
     var at = line.find(MARK_KOCH)
     while at >= 0:
       var j = at + MARK_KOCH.len
-      while j < line.len and line[j] in CHARS_VERB: inc j
-      let verb = line[at + MARK_KOCH.len ..< j]
-      if verb.len > 0 and verb[0] in {'a' .. 'z'} and line.isCommandAt(at):
-        result.add (number, verb)
+      while j < line.len and line[j] in CHARS_SUBCOMMAND: inc j
+      let subcommand = line[at + MARK_KOCH.len ..< j]
+      if subcommand.len > 0 and subcommand[0] in {'a' .. 'z'} and line.isCommandAt(at):
+        result.add (number, subcommand)
       at = line.find(MARK_KOCH, j)
 
 
-func checkMentions*(path, source: string; verbs: openArray[string]): seq[Finding] =
-  ## Report `koch <verb>` whose verb koch does not dispatch.
-  for (line, verb) in source.verbsMentioned:
-    if verb in verbs: continue
+func checkMentions*(path, source: string; subcommands: openArray[string]): seq[Finding] =
+  ## Report `koch <subcommand>` whose subcommand koch does not dispatch.
+  for (line, subcommand) in source.subcommandsMentioned:
+    if subcommand in subcommands: continue
     result.add finding(
       path,
       line,
-      Check.MentionVerb,
-      "Mention names verb koch does not dispatch; got `" & verb & "`.",
+      Check.MentionSubcommand,
+      "Mention names subcommand koch does not dispatch; got `" & subcommand & "`.",
       help = "write one `./koch` lists",
     )
