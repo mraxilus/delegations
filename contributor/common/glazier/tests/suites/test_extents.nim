@@ -7,6 +7,7 @@
 import std/unittest
 
 import ../../src/glazier/extents
+import ./canvases_page
 
 
 const  #  Fix screens and scales that window is stood on.
@@ -65,6 +66,20 @@ suite "Internal: Extents":
       for size in SIZES:
         check size.sizeCut(room) == (min(size.width, room.width), min(size.height, room.height))
     for size in SIZES: check size.sizeCut((0, 0, 0, 0)) == size
+
+
+  test "a box ends on the pixels of the screen where a browser ends that of a page":
+    for (scale, laid, drawn) in BOXES_PAGE: check laid.frameDrawn(scale) == drawn
+
+
+  test "boxes that share an edge leave no gap and cover nothing twice, where the scale is whole":
+    # At other scale, browser cuts place and width to 64ths by themselves, so both can part.
+    for scale in [1.0, 2.0, 3.0]:
+      for k in 0..<200:
+        let
+          x = -40.0 + float(k) / 8.0
+          left = (x, 0.0, 12.5, 9.0).frameDrawn(scale)
+        check left.x + left.width == (x + 12.5, 0.0, 30.25, 9.0).frameDrawn(scale).x
 
 
   test "half a pixel goes up, as a browser takes it":
