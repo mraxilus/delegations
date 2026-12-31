@@ -18,7 +18,7 @@
 ##     shared between result coefficients. Geometric-algebra products share almost none, so bound
 ##     is tight for products. Where factoring would help, true minimum sits below it.
 ##   Cost: bound is derived, never measured, and record says so (Article VIII.1). What it
-##     bounds is arithmetic and movement, never time.
+##     bounds is arithmetic and bytes moved, never time.
 
 {.experimental: "strictFuncs".}
 
@@ -246,8 +246,8 @@ func termsProductDual*(m: Metric; as_weight, as_expand: bool): int =
 
 func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
   ## Derive multivector lower bound of one operation from its shape and algebra.
-  ##   Dense operation needs no fill, no copy and no intermediate to be correct. So movement
-  ##   is operands read once and result written once.
+  ##   Dense operation needs no fill, no copy and no intermediate to be correct. So bytes
+  ##   moved are operands read once and result written once.
   let size = m.sizeOfMultivector
   result.bytes_read = size * arity
   result.bytes_written = size
@@ -255,7 +255,7 @@ func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
 
   case shape
   of Shape.Unknown:
-    # No rule, so movement is absent too rather than stated without ground.
+    # No rule, so bytes moved are absent too rather than stated without ground.
     result.bytes_read = 0
     result.bytes_written = 0
   of Shape.Wedge:
@@ -320,8 +320,8 @@ func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
 func boundLowerOfChain*(parts: openArray[Shape], m: Metric, arity: range[1..2]): BoundLower =
   ## Add what each step of operation's own definition demands, where library composes it.
   ##   Arithmetic is sum over steps, and step carrying no rule adds nothing. Chain needs no
-  ##   intermediate in memory to be correct. So movement stays operands read once and final
-  ##   result written once.
+  ##   intermediate in memory to be correct. So bytes moved stay operands read once and
+  ##   final result written once.
   ##
   ##   Cost: sum is estimate of chain, and never proved minimum. Specialised routine may
   ##     share subexpression between steps, or reach same answer by shorter route. So true

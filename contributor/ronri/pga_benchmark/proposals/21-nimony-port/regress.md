@@ -1,8 +1,8 @@
 # Regression program
 
 This program prints each Cayley table and each operator of `pga` on fixed inputs, with each
-coefficient as its raw bits. So the library under Nim 2.4.0 and the port under Nimony compare
-byte for byte. The same source builds under both compilers.
+coefficient as its raw bits. So the library under Nim 2.4.4 and the port under Nimony compare byte
+for byte. The same source builds under both compilers, apart from one type that an importer defines.
 
 It stands here as Markdown, and not as a module of the repository. Nimony refuses
 `{.experimental: "strictFuncs".}`, which `STYLE.md` §2 asks of every module. To run it, save the
@@ -307,8 +307,9 @@ for (name, m) in INPUTS:
   checkSubset("Scalars" & name, scalars, default(Multivector), m)
 
 for g in 0..DIMENSIONS:
-  let bases = LUT_BASES_BY_GRADE[Grade(g)]
-  echo "LUT_BASES_BY_GRADE ", g, " ", ord(bases.a), " ", ord(bases.b)
+  var line = "LUT_BASES_BY_GRADE " & $g
+  for b in LUT_BASES_BY_GRADE[Grade(g)]: line.add " " & $ord(b)
+  echo line
 
 
 
@@ -491,7 +492,11 @@ showNonzero("lit ufcs", "0.375".e2)
 showNonzero("lit raw", e12"-0.125")
 
 # Subset of each grade above 2, and subset that importer defines.
-type Custom = MultivectorOf[{Basis.S, Basis.E1, Basis.E12}]  ## Subset of mixed grades.
+when defined(nimony):
+  type Custom = MultivectorOf[static(toBases(Basis.S, Basis.E1, Basis.E12))]
+    ## Define subset of mixed grades.
+else:
+  type Custom = MultivectorOf[{Basis.S, Basis.E1, Basis.E12}]  ## Define subset of mixed grades.
 
 for (name, m) in INPUTS:
   if name[0] != 'r': continue

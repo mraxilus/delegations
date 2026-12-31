@@ -27,6 +27,7 @@
 ##       So Architect skims whole of what merges.
 ##     `body` hook holds same rules before post lands by calling `checkBodyPull`.
 ##       Hook holds no rule of its own (`hooks.nim`).
+##       It holds form of title by calling `checkTitleForm`, and leaves scope to `check-role`.
 ##   Every open body is read by same rules at its next event, as Architect ruled on #845.
 ##     No cutoff by date or number.
 ##   `ledger.yml` reads same two facts daily over open items, which samples rather than gates:
@@ -190,16 +191,10 @@ func checkRole*(branch, body: string; labels: openArray[string]): seq[Finding] =
     )
 
 
-func checkTitle*(branch, title: string; projects: openArray[string]): seq[Finding] =
-  ## Report pull request title outside commit grammar, or with scope its branch does not carry.
-  ##   Scope that names no project of tree reports too, since merge commit takes title as subject.
-  ##     Runner checks out pull request as merged, so projects are those `main` holds after it.
-  ##   Closing keyword before issue reports too (`closing.nim`, #1740).
-  if branch.parseBranch.isNone: return
-  let
-    parsed = title.parseSubject
-    scope = branch.scopeRequired
-  if parsed.isNone:
+func checkTitleForm*(title: string): seq[Finding] =
+  ## Report pull request title outside commit grammar, over width, or with closing keyword.
+  ##   Title alone decides each, so `body` hook calls it before post, where no branch is read.
+  if title.parseSubject.isNone:
     result.add finding(
       "",
       0,
@@ -207,14 +202,6 @@ func checkTitle*(branch, title: string; projects: openArray[string]): seq[Findin
       "Pull request title must match `type(scope): lowercase summary` without final period, " &
         "since merge commit takes it as subject; got `" & title.shortened & "`.",
     )
-  elif scope.isSome and parsed.get.scope != scope.get:
-    result.add finding(
-      "",
-      0,
-      Check.ScopeTitle,
-      "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
-    )
-  result.add checkScopeStanding(branch, title, projects)
   for (phrase, issue, _) in title.keywordsClosing:
     result.add finding(
       "",
@@ -232,6 +219,26 @@ func checkTitle*(branch, title: string; projects: openArray[string]): seq[Findin
       "Pull request title exceeds " & $SUBJECT_MAX & " characters; got `" & $title.runeLen & "`.",
       expected = some("at most " & $SUBJECT_MAX),
     )
+
+
+func checkTitle*(branch, title: string; projects: openArray[string]): seq[Finding] =
+  ## Report pull request title out of form, or with scope its branch does not carry.
+  ##   Scope that names no project of tree reports too, since merge commit takes title as subject.
+  ##     Runner checks out pull request as merged, so projects are those `main` holds after it.
+  ##   Closing keyword before issue reports too (`closing.nim`, #1740).
+  if branch.parseBranch.isNone: return
+  let
+    parsed = title.parseSubject
+    scope = branch.scopeRequired
+  result.add title.checkTitleForm
+  if parsed.isSome and scope.isSome and parsed.get.scope != scope.get:
+    result.add finding(
+      "",
+      0,
+      Check.ScopeTitle,
+      "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
+    )
+  result.add checkScopeStanding(branch, title, projects)
 
 
 func codeBlanked(text: string): string =

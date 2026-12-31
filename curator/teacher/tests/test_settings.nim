@@ -108,14 +108,18 @@ suite "Settings":
     check keys.mapIt(it.chord).toHashSet.len == keys.len
 
 
-  test "each key of first file changes its setting":
+  test "each key of first file changes its setting, clears faults, or makes signal":
     for key in TEXT_FIRST.read.keys:
       var kept = initSettings[Setting]()
       kept.values[Setting.Turn] = "0.5"
-      if key.parameters[0].kind == Kind.Thing and key.parameters[0].thing != FLIP:
-        kept.values[key.action] = key.action.described.names.filterIt(
+      if key.action.isNone:
+        check key.signal.isSome
+        continue
+      if key.parameters.len == 0: kept.values[Setting.Blurred] = "on"
+      elif key.parameters[0].kind == Kind.Thing and key.parameters[0].thing != FLIP:
+        kept.values[key.action.get] = key.action.get.described.names.filterIt(
           it != key.parameters[0].thing)[0]
-      let outcome = kept.ran(key.action, key.parameters)
+      let outcome = kept.ran(key.action.get, key.parameters)
       checkpoint "Key `" & key.chord & "`."
       check outcome.problem.isNone
       check outcome.state.values != kept.values
@@ -133,22 +137,58 @@ suite "Settings":
   test "page names key that board lacks, and value that setting of key lacks":
     for code in CODES:
       for held in 0..<8:
-        let chord = toChord(
-          code, is_control = held.testBit(0), is_alt = held.testBit(1), is_shift = held.testBit(2))
+        let chord = toChord(code, "", is_control = held.testBit(0), is_alt = held.testBit(1),
+          is_shift = held.testBit(2))
         checkpoint "Key `" & chord & "`."
-        check Key[Setting](
-          chord: chord, action: Setting.Motion, parameters: @[initThing(FLIP)]).idle.isNone
+        check initKey(chord, Setting.Motion, [initThing(FLIP)]).idle.isNone
+        for signal in Signal: check initKey[Setting](chord, signal).idle.isNone
     for chord in ["", "p", ",", "Shift+Ctrl+K", "ctrl+K", "KeyP", "F0", "F13", "Fx", "Numpad"]:
       checkpoint "Key `" & chord & "`."
-      check Key[Setting](
-        chord: chord, action: Setting.Motion, parameters: @[initThing(FLIP)]).idle.isSome
+      check initKey(chord, Setting.Motion, [initThing(FLIP)]).idle.isSome
+      check initKey[Setting](chord, Signal.Undo).idle.isSome
     for (node, is_idle) in {
       "(motion fli)": true, "(motion off)": false, "(picture lase)": true, "(turn 0.3)": false,
-      "(turn +=0.05)": false, "(turn -=0.05)": false,
+      "(turn +=0.05)": false, "(turn -=0.05)": false, "(clear)": false, "(undo)": false,
     }:
       let keys = ("(teacher 1 (key \"K\" " & node & "))").read.keys
       checkpoint "Node `" & node & "`."
       check keys.mapIt(it.idle.isSome) == @[is_idle]
+
+
+  test "key goes by letter that board writes, else by its place":
+    for (code, key, chord) in [
+      ("KeyP", "p", "P"), ("KeyP", "P", "P"),
+      ("KeyY", "z", "Z"), ("KeyQ", "a", "A"),  # German board, then French one.
+      ("KeyP", "п", "P"), ("KeyC", "ç", "C"),  # Cyrillic board, then Alt on Mac.
+      ("Digit1", "1", "1"), ("Digit2", "é", "2"), ("Digit7", "/", "7"),
+      ("Comma", ",", "Comma"), ("ArrowUp", "ArrowUp", "Up"), ("Space", " ", "Space"),
+    ]:
+      checkpoint "Key `" & code & "`, which writes `" & key & "`."
+      check toChord(code, key, false, false, false) == chord
+    check toChord("KeyZ", "Z", true, true, true) == "Ctrl+Alt+Shift+Z"
+
+
+  test "key that stays down steps amount, walk and undo, and does each other act once":
+    for (node, is_step) in {
+      "(turn +=0.05)": true, "(turn 0.3)": false, "(motion flip)": false, "(clear)": false,
+      "(next)": true, "(previous)": true, "(redo)": true, "(undo)": true,
+      "(finish)": false, "(leave)": false, "(take)": false,
+    }:
+      let keys = ("(teacher 1 (key \"K\" " & node & "))").read.keys
+      checkpoint "Node `" & node & "`."
+      check keys.mapIt(it.isStep) == @[is_step]
+
+
+  test "button clears each fault, and changes nothing else":
+    for _ in 0..<SAMPLES:
+      var kept = initSettings[Setting]()
+      kept.put(picksRandom())
+      let outcome = kept.ran(Setting.Clear, [])
+      check outcome.problem.isNone
+      var lean = kept.toPicks(Picks(), Extent.Whole)
+      lean.faults = {}
+      check outcome.state.toPicks(Picks(), Extent.Whole) == lean
+    check "(teacher 1 (clear))".read.problems.len == 1  # File holds values, and no act.
 
 
   test "reader ends at any bytes, and picture of text with odd spaces counts":
