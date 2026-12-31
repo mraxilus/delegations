@@ -69,6 +69,7 @@ type
     model*: Model
     loud*: int  ## Hold how strongly phone hears band, in decibels under milliwatt.
     breaks*, came*: int  ## Count links that broke, and packets that came.
+    vain: int  ## Count links in row that stood, and broke before band sent.
     longest*: float  ## Hold longest time between two packets, in milliseconds.
     offers: set[Thing]
     recall: Recall
@@ -85,6 +86,12 @@ type
 
 const
   MS_AGAIN = 300.0  ## Try again so long after link broke.
+  MS_GONE = 3000.0
+    ## Try again so long after phone cut link itself, which Android says is done at once.
+    ##   Its radio takes up to two and half seconds, seven times of eight.
+    ##     Sooner try gets old link back, which is dead.
+  MS_VAIN = 10_000.0  ## Try again so long after link broke, where many broke in row.
+  VAIN_MOST = 5  ## Take so many links in row that broke before band sent as many.
   MS_OFF = 3000.0  ## Look so often whether Bluetooth is on again.
   MS_SIZE = 2000.0  ## Wait so long for phone to say how large messages may be; some never do.
   MS_STEP = 40_000.0  ## Give up try that phone never answers; it gives up by itself after 30 s.
@@ -136,6 +143,7 @@ func stood*(link: var Link, now: float) =
   ## Take that link stands, over which nothing was asked yet.
   if link.step notin {Step.Resting, Step.Opening}: return
   link.enter Step.Sizing, now
+  inc link.vain
   (link.is_hurried, link.is_sized, link.is_weighed) = (false, false, false)
   link.offers = {}
   link.asked = Thing.None
@@ -157,15 +165,20 @@ func found*(link: var Link; offers: set[Thing]; now: float) =
 func broke*(link: var Link, now: float) =
   ## Take that link is gone, whoever ended it, or that try for one failed.
   if link.step in {Step.Resting, Step.Lost}: return
-  let was_linked = link.isLinked or link.step == Step.Cutting
+  let
+    was = link.step
+    is_vain = link.vain >= VAIN_MOST
   if link.isLinked: inc link.breaks
   link.renewal.broke
   link.asked = Thing.None
-  if not link.is_proven:
+  # Give up what never answered, what is no band, and what nobody can link after many tries.
+  #   Link that stood, offered what band offers and broke shows that band is near.
+  let is_strange = was == Step.Cutting and Thing.Packets notin link.offers
+  if not link.is_proven and (was == Step.Opening or is_strange or is_vain):
     link.enter Step.Lost, now
     return
-  link.is_patient = not was_linked  # Quick try first, and then one that waits.
-  link.due = now + MS_AGAIN
+  link.is_patient = was == Step.Opening  # Quick try first, and one that waits once that fails.
+  link.due = now + (if was == Step.Cutting: MS_GONE elif is_vain: MS_VAIN else: MS_AGAIN)
   link.enter Step.Resting, now
 
 
@@ -195,6 +208,7 @@ func answered*(link: var Link; thing: Thing; is_good: bool; bytes: openArray[uin
   of Thing.Packets:
     link.enter Step.Linked, now
     link.is_proven = true
+    link.vain = 0
     (link.heard, link.looked) = (now, now)
   of Thing.Update: link.renewal.written
   of Thing.Updated: link.renewal.told bytes
@@ -301,6 +315,7 @@ func next*(link: var Link; wish: Wish; bundle: Bundle; now: float): Errand =
       link.due = now + MS_OFF
       return
     link.enter Step.Opening, now
+    link.offers = {}
     return Errand(order: if link.is_patient: Order.Await else: Order.Open)
   of Step.Opening:
     # Android drops patient try as its Bluetooth goes off, and tells nobody.

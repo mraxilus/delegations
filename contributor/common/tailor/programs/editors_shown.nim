@@ -183,9 +183,11 @@ func fittingShown*(names: openArray[Words]): Words =
       "ko cuxna " & names.listing(Language.Lojban, joint = ".a")]
 
 
-func takesShown*(helps: Words, about: Described): Words =
-  ## Say what setting changes, and which values it takes.
-  let unit = if about.unit.len > 0: " " & about.unit else: ""
+func takesShown*(about: Described): Words =
+  ## Say what setting changes, and which values it takes; row with no help says its name.
+  let
+    unit = if about.unit.len > 0: " " & about.unit else: ""
+    helps = if about.helps.allIt(it.len == 0): about.shown else: about.helps
   case about.kind
   of Kind.Amount:
     let (low, high) = (about.low.toText, about.high.toText)

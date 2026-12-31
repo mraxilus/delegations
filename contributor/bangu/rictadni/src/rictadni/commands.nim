@@ -1,41 +1,41 @@
-## Answer each verb of `tagger` as pure function of its arguments and index read before it.
+## Answer each subcommand of `tagger` as pure function of its arguments and index read before it.
 ##
 ##   |---------------------------|-------------------------------------------------------------|
-##   | Verb                      | Effect                                                      |
+##   | Subcommand                | Effect                                                      |
 ##   |---------------------------|-------------------------------------------------------------|
-##   | tag <name> <word>...      | tag entity with each word; refuse all where one is no tag   |
-##   | tag <name> -              | tag entity with each suggestion of input, as NIF            |
+##   | tag <name> <word>...      | tag resource with each word; refuse all where one is no tag |
+##   | tag <name> -              | tag resource with each suggestion of input, as NIF          |
 ##   |                           | `suggester --nif` prints, and keep confidence of each       |
-##   | untag <name> <word>...    | remove each tag; entity with none left leaves index         |
-##   | find <term>...            | print each entity satisfying any term, most terms first;    |
+##   | untag <name> <word>...    | remove each tag; resource with none left leaves index       |
+##   | find <term>...            | print each resource satisfying any term, most terms first;  |
 ##   |                           | report each term, and each finding nothing in index         |
-##   | show [<name>]             | print every entity, or one, with its tags                   |
+##   | show [<name>]             | print every resource, or one, with its tags                 |
 ##   | read <word>...            | explain each word: rafsi, gismu, preferred form, English    |
 ##   |---------------------------|-------------------------------------------------------------|
 ##   Exit: 0 done, 1 refused or found nothing, 2 usage error; `grep` does same.
 ##
-##   Verbs compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
+##   Subcommands compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
 ##       and prints.
-##   So suites drive every verb without file.
-##   Tag page answers same verbs in browser (`app/tagging.nim`), through `answer`.
-##     It reads entities verb printed from `printed`, and word `read` explains from `toExplanation`.
-##     So page never reads text of verb back, and `run` alone renders lines of entities.
+##   So suites drive every subcommand without file.
+##   Tag page answers same subcommands in browser (`app/tagging.nim`), through `answer`.
+##     It reads resources printed from `printed`, and word `read` explains from `toExplanation`.
+##     So page never reads text of subcommand back, and `run` alone renders lines of resources.
 ##   One suite drives built binary too, for wiring (Article IX.5).
-##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
+##   Resource prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
-##     Cost: line says nothing of how many terms of `find` its entity satisfies.
+##     Cost: line says nothing of how many terms of `find` its resource satisfies.
 ##     Cost: line leaves confidence of each tag out.
-##   Flag `--nif` before verb prints entities as NIF in place of lines, confidence too (`nif.nim`).
+##   Flag `--nif` before subcommand prints resources as NIF (`nif.nim`), not lines, confidence too.
 ##     Program then reads them as it reads index file, which `show` prints whole.
 ##     `find` prints by rank, so its text is no index file, whose names are in order.
-##     Verb exiting 0 prints whole text, header alone where it prints no entity.
-##     `read` prints no entity, so flag before it is usage error.
+##     Subcommand exiting 0 prints whole text, header alone where it prints no resource.
+##     `read` prints no resource, so flag before it is usage error.
 ##   Report goes to standard error: how each term read, and why each refusal.
 ##     `find` names each term finding nothing in index.
 ##     Such term empties no result (`search.nim`), so output alone cannot show it.
-##     Test reads entities found alone, since they hold every entity any term satisfies.
+##     Test reads resources found alone, since they hold every resource any term satisfies.
 ##     Term reading as neither tag nor English says so on its own line already.
-##     Term of query of several ranks only among entities satisfying same count of terms.
+##     Term of query of several ranks only among resources satisfying same count of terms.
 ##     So its report says so.
 
 {.experimental: "strictFuncs".}
@@ -47,19 +47,19 @@ import ricysoho
 import ./[english, index, nif, search, tags]
 
 
-type  #  Define each verb, its outcome, and all reader knows of one word.
-  Verb {.pure.} = enum  ## Define verb by word that names it.
+type  #  Define each subcommand, its outcome, and all reader knows of one word.
+  Subcommand {.pure.} = enum  ## Define subcommand by word that names it.
     Tag = "tag", Untag = "untag", Find = "find", Show = "show", Read = "read"
 
-  Outcome* = object  ## Define what verb answers: exit code, output, report, and index after it.
+  Outcome* = object  ## Define what subcommand answers: exit code, output, report, changed index.
     code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Hold text for standard output.
     report*: string  ## Hold text for standard error.
     index*: Option[Index]
-      ## Hold index after verb that changed it, which caller then writes; `none` after each other.
-      ##   So verb that changes nothing copies no index, and no caller can write one by mistake.
-    printed*: seq[Entity]
-      ## Hold each entity verb printed, in its order; empty where verb prints none.
+      ## Hold index as subcommand left it, where it changed, for caller to write; else `none`.
+      ##   So subcommand changing nothing copies no index, and no caller can write one by mistake.
+    printed*: seq[Resource]
+      ## Hold each resource subcommand printed, in its order; empty where subcommand prints none.
 
   Gloss* = object  ## Define English of one word of tag, as gismu list gives it.
     word*: string  ## Hold word, as gismu list spells it.
@@ -79,12 +79,12 @@ type  #  Define each verb, its outcome, and all reader knows of one word.
     meanings*: seq[Meaning]  ## Hold each meaning word leads to as English.
     english*: string  ## Hold how word reads as English, as `find` reports it; empty where none.
 
-const  #  Fix usage, words that change what verb reads or prints, and count of meanings shown.
+const  #  Fix usage, words that change what subcommand reads or prints, and count of meanings shown.
   USAGE* = "Usage: tagger [--index:<path>] [--nif] <tag <name> <word>...|tag <name> -|" &
       "untag <name> <word>...|find <term>...|show [<name>]>, or\n" &
       "       tagger [--index:<path>] read <word>...\n"
     ## Hold text printed on usage error.
-  FLAG_NIF = "--nif"  ## Hold flag before verb that prints entities as NIF.
+  FLAG_NIF = "--nif"  ## Hold flag before subcommand that prints resources as NIF.
   WORD_INPUT = "-"  ## Hold word that stands for suggestions of input.
   COUNT_MEANINGS_SHOWN = 8
     ## Count meanings report names per English term before it counts rest.
@@ -94,14 +94,14 @@ const  #  Fix usage, words that change what verb reads or prints, and count of m
 
 #[ Rendering ]#
 
-func toLine(entity: Entity): string =
-  ## Render entity as name, tab, then each tag in preferred form.
-  entity.name & "\t" & entity.tags.mapIt($it).join(" ") & "\n"
+func toLine(resource: Resource): string =
+  ## Render resource as name, tab, then each tag in preferred form.
+  resource.name & "\t" & resource.tags.mapIt($it).join(" ") & "\n"
 
 
 func describe(term: Term, is_alone = true): string =
   ## Render how term read: as tag with its gismu, as English with its meanings, or as nothing.
-  ##   Term not alone in query ranks only among entities satisfying same count of terms.
+  ##   Term not alone in query ranks only among resources satisfying same count of terms.
   let text = "`" & term.reading.text & "`"
   if term.reading.is_tag:
     let
@@ -126,7 +126,7 @@ func describe(term: Term, is_alone = true): string =
 
 
 
-#[ Verbs ]#
+#[ Subcommands ]#
 
 func readWords(words: openArray[string]): tuple[kept: seq[TagKept], report: string] =
   ## Read each word as tag that person typed, i.e. with no confidence; report names every refusal.
@@ -179,61 +179,71 @@ func readInput(input: string): tuple[kept: seq[TagKept], report: string] =
         confidence: suggestion.confidence)
 
 
-func placeVerb(arguments: openArray[string]): int =
-  ## Find place of verb: after flag `--nif` where arguments open with it, else first.
-  ##   Place can be past last argument, where none names verb.
+func placeSubcommand(arguments: openArray[string]): int =
+  ## Find place of subcommand: after flag `--nif` where arguments open with it, else first.
+  ##   Place can be past last argument, where none names subcommand.
   if arguments.len > 0 and arguments[0] == FLAG_NIF: 1 else: 0
 
 
-func verb(arguments: openArray[string]): Option[Verb] =
-  ## Read verb that arguments name, and whose words they hold; none where they are usage error.
+func subcommand(arguments: openArray[string]): Option[Subcommand] =
+  ## Read subcommand arguments name, and whose words they hold; none where they are usage error.
   ##   So usage is told in one place, before anybody reads input or index.
-  let place = arguments.placeVerb
-  if place > arguments.high: return none(Verb)
+  let place = arguments.placeSubcommand
+  if place > arguments.high: return none(Subcommand)
   let count = arguments.high - place
-  for verb in Verb:
-    if arguments[place] != $verb: continue
+  for subcommand in Subcommand:
+    if arguments[place] != $subcommand: continue
     let is_fitting =
-      case verb
-      of Verb.Tag, Verb.Untag: count >= 2 and arguments[place + 1].isNameValid
-      of Verb.Find: count >= 1
-      of Verb.Show: count <= 1
-      of Verb.Read: count >= 1 and place == 0  # explains words, so flag has no entity to print
-    if is_fitting: return some(verb)
+      case subcommand
+      of Subcommand.Tag, Subcommand.Untag: count >= 2 and arguments[place + 1].isNameValid
+      of Subcommand.Find: count >= 1
+      of Subcommand.Show: count <= 1
+      of Subcommand.Read: count >= 1 and place == 0  # explains words, so flag has none to print
+    if is_fitting: return some(subcommand)
 
 
 func isReadingInput*(arguments: openArray[string]): bool =
   ## Test arguments ask for input, i.e. `tag <name> -`, so caller reads it before `run`.
   ##   Name that `tag` refuses asks for none, so usage error waits for nothing.
-  let place = arguments.placeVerb
+  let place = arguments.placeSubcommand
   arguments.len == place + 3 and arguments[place + 2] == WORD_INPUT and
-      arguments.verb == some(Verb.Tag)
+      arguments.subcommand == some(Subcommand.Tag)
 
 
 func isReadingIndex*(arguments: openArray[string]): bool =
-  ## Test verb answers from index, so caller reads it before `run`, and else gives empty one.
+  ## Test subcommand answers from index, so caller reads it before `run`, and else gives empty one.
   ##   `read` asks word lists alone, and usage error asks nothing.
   ##     So neither waits for index, and broken one stops neither.
-  ##   `case` names each verb, so compiler refuses new one until it says whether it asks.
-  ##     Verb that forgot to ask would answer from empty index, and could write it over file.
-  let verb = arguments.verb
-  if verb.isNone: return false
-  case verb.get
-  of Verb.Tag, Verb.Untag, Verb.Find, Verb.Show: true
-  of Verb.Read: false
+  ##   `case` names each subcommand, so compiler refuses new one until it says whether it asks.
+  ##     Subcommand that forgot to ask would answer from empty index, and could write it over file.
+  let subcommand = arguments.subcommand
+  if subcommand.isNone: return false
+  case subcommand.get
+  of Subcommand.Tag, Subcommand.Untag, Subcommand.Find, Subcommand.Show: true
+  of Subcommand.Read: false
+
+
+func isChangingIndex*(arguments: openArray[string]): bool =
+  ## Test subcommand can change index, so caller lets no other run change it from read to save.
+  ##   Usage error changes nothing, as `isReadingIndex` has it.
+  let subcommand = arguments.subcommand
+  if subcommand.isNone: return false
+  case subcommand.get
+  of Subcommand.Tag, Subcommand.Untag: true
+  of Subcommand.Find, Subcommand.Read, Subcommand.Show: false
 
 
 func answer*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
-  ## Answer verb that arguments name, its entities in `printed` alone, with no line for them.
-  ##   `read` alone gives text in `output`, since it explains words and prints no entity.
+  ## Answer subcommand that arguments name, its resources in `printed` alone, with no line for them.
+  ##   `read` alone gives text in `output`, since it explains words and prints no resource.
   ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
   ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
-  ##   `index` answers verb that asks for it (`isReadingIndex`), and each other ignores it.
-  let verb = arguments.verb
-  if verb.isNone: return Outcome(code: 2, report: USAGE)
-  let rest = arguments[arguments.placeVerb + 1 .. ^1]
-  case verb.get
-  of Verb.Tag, Verb.Untag:
+  ##   `index` answers subcommand that asks for it (`isReadingIndex`), and each other ignores it.
+  let subcommand = arguments.subcommand
+  if subcommand.isNone: return Outcome(code: 2, report: USAGE)
+  let rest = arguments[arguments.placeSubcommand + 1 .. ^1]
+  case subcommand.get
+  of Subcommand.Tag, Subcommand.Untag:
     let (kept, report) =
       if input.isSome and arguments.isReadingInput: input.get.readInput
       else: rest[1 .. ^1].readWords
@@ -243,15 +253,15 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     #   JavaScript copies whole index at each binding, and twice at `some(index)` (read there).
     result.index = some(Index())
     result.index.get = index
-    if verb.get == Verb.Tag: result.index.get.addTagsKept(rest[0], kept)
+    if subcommand.get == Subcommand.Tag: result.index.get.addTagsKept(rest[0], kept)
     else: result.index.get.removeTags(rest[0], kept.mapIt(it.tag))
 
-    # Print thing as it now is, and drop index that holds as many of its tags as before.
-    #   `tag` only adds and `untag` only removes, and neither reaches other thing.
-    let entity = result.index.get.entity(rest[0])
-    if entity.isSome: result.printed = @[entity.get]
+    # Print resource as it now is, and drop index that holds as many of its tags as before.
+    #   `tag` only adds and `untag` only removes, and neither reaches other resource.
+    let resource = result.index.get.resource(rest[0])
+    if resource.isSome: result.printed = @[resource.get]
     if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
-  of Verb.Find:
+  of Subcommand.Find:
     let terms = rest.mapIt(it.readTerm)
     result.printed = index.find(terms)
     for term in terms:
@@ -259,22 +269,22 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
       if term.alternatives.len > 0 and not result.printed.anyIt(it.isSatisfying(term)):
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
     result.code = (if result.printed.len > 0: 0 else: 1)
-  of Verb.Show:
+  of Subcommand.Show:
     if rest.len == 0:
-      result.printed = index.entities
+      result.printed = index.resources
       return
-    let entity = index.entity(rest[0])
-    if entity.isNone:
-      return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n")
-    result.printed = @[entity.get]
-  of Verb.Read:
+    let resource = index.resource(rest[0])
+    if resource.isNone:
+      return Outcome(code: 1, report: "Resource should be in index; got `" & rest[0] & "`.\n")
+    result.printed = @[resource.get]
+  of Subcommand.Read:
     for text in rest: result.output.add explainWord(text)
     result.code = (if rest.allIt(it.readTag.is_tag): 0 else: 1)
 
 
 func run*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
-  ## Answer verb that arguments name after flag, as `answer` does, and render its entities as text.
-  let as_nif = arguments.placeVerb == 1
+  ## Answer subcommand arguments name after flag, as `answer` does, and render resources as text.
+  let as_nif = arguments.placeSubcommand == 1
   result = arguments.answer(index, input)
   if as_nif and result.code == 0: result.output = result.printed.toNif
   elif not as_nif: result.output.add result.printed.map(toLine).join

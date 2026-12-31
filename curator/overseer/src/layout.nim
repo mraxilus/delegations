@@ -56,7 +56,8 @@ type  #  Define file and tree as git reports them.
   Entry* = object  ## Define one file git reports: path, kind when registered, content when read.
     path*: string  ## Hold path, repository-relative, `/` separated.
     kind*: Option[Kind]  ## Name registered kind; `none` leaves content unread.
-    content*: string  ## Hold file text; empty for unregistered kinds.
+    content*: string  ## Hold file text; empty for unregistered kind and for binary one.
+    size*: int  ## Count bytes of binary file, whose content stays unread; `0` for each other one.
 
   Tree* = seq[Entry]  ## Define whole repository as git sees it.
 

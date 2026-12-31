@@ -126,6 +126,107 @@ suite "Internal: Links":
     check link.isCaughtUp(40_000) and link.tally.lost == 0
 
 
+  test "link that phone cut is gone before it tries again, so that no try gets dead one":
+    # Android says at once that link ended, and real phone then got old one back, eight times of
+    #   eight. It looked for band by its slow way after that, and once found none for two minutes.
+    var
+      world = initWorld(SEED)
+      link = initLink(0)
+    world.drive link, 0..10_000
+    world.is_mute = true
+    world.drive link, 10_005..19_000
+    check world.count(Order.Cut) == 1
+    world.is_mute = false
+    world.drive link, 19_005..40_000
+    check world.dead == 0 and world.count(Order.Await) == 0 and link.breaks == 1
+    check link.isLinked and link.isCaughtUp(40_000) and link.tally.lost == 0
+
+
+  test "link that breaks before band sends is tried anew at once, since band is near":
+    for is_first in [true, false]:  # Band that person just chose is not given up for it either.
+      var
+        world = initWorld(SEED)
+        link = initLink(0)
+        ms = 0
+      if not is_first:
+        world.drive link, 0..10_000
+        link.tell 10_005, world.wake(10_005)
+        ms = 10_010
+      let opens = world.count(Order.Open)
+      while link.step notin {Step.Sizing, Step.Finding}:
+        world.drive link, ms..ms
+        ms += STRIDE
+      link.tell ms, world.wake(ms)
+      world.drive link, ms + STRIDE..ms + 1500
+      check world.count(Order.Await) == 0 and world.count(Order.Open) == opens + 2
+      check link.isLinked
+
+
+  test "band that leaves often through night is back at once each time":
+    var
+      world = initWorld(SEED)
+      link = initLink(0)
+      ms = 0
+    for _ in 0..<20:  # Links that sent count for nothing against next one.
+      world.drive link, ms..ms + 5_000
+      check link.isLinked and link.isCaughtUp(float(ms + 5_000))
+      link.tell ms + 5_000, world.wake(ms + 5_000)
+      ms += 5_005
+
+
+  test "new band that answered once is given up where next try for it gets no answer":
+    var link = initLink(0)
+    check link.next(WISH_USUAL, Bundle(), 0.0).order == Order.Open
+    link.stood 100.0
+    link.sized
+    check link.next(WISH_USUAL, Bundle(), 200.0).order == Order.Hurry
+    check link.next(WISH_USUAL, Bundle(), 300.0).order == Order.Find
+    link.found OFFERS_ALL, 400.0
+    link.broke 500.0
+    check link.step == Step.Resting and link.next(WISH_USUAL, Bundle(), 900.0).order == Order.Open
+    check link.next(WISH_USUAL, Bundle(), 42_000.0).order == Order.Cut
+    check link.next(WISH_USUAL, Bundle(), 45_000.0).order == Order.Close
+    check link.step == Step.Lost
+
+
+  test "band that is taken off and chosen again soon comes back, over dead link of phone":
+    # Dead link of real phone stood for 7.4 seconds once, and Android may answer some of it alone.
+    for ms_dying in [1_500, 7_400]:
+      var
+        world = initWorld(SEED)
+        link = initLink(0)
+      world.ms_dying = ms_dying
+      world.drive link, 0..10_000
+      discard world.take(10_005, Errand(order: Order.Close))
+      link = initLink(10_500)
+      world.drive link, 10_500..30_000
+      checkpoint $ms_dying
+      check world.dead > 0 and link.isLinked and link.isCaughtUp(30_000)
+
+
+  test "band whose every link breaks before it sends is tried seldom, and given up if it is new":
+    for is_first in [true, false]:
+      var
+        world = initWorld(SEED)
+        link = initLink(0)
+        ms = 0
+      if not is_first:
+        world.drive link, 0..10_000
+        ms = 10_005
+      let opens = world.count(Order.Open)
+      while ms < 3_600_000:
+        if link.step notin {Step.Resting, Step.Opening, Step.Lost}: link.tell ms, world.wake(ms)
+        world.drive link, ms..ms
+        ms += STRIDE
+      let tries = world.count(Order.Open) + world.count(Order.Await) - opens
+      checkpoint $is_first & ", " & $tries
+      if is_first: check link.step == Step.Lost and tries == 5
+      else:
+        check tries in 300..400
+        world.drive link, ms..ms + 20_000  # It comes back once its links stand.
+        check link.isLinked and link.isCaughtUp(float(ms + 20_000))
+
+
   test "band that never came is given up, and one that came once is looked for all night":
     var
       world = initWorld(SEED)
@@ -187,7 +288,7 @@ suite "Internal: Links":
       link = initLink(0)
     world.offers = {}
     world.drive link, 0..60_000
-    check link.step == Step.Lost
+    check link.step == Step.Lost and world.count(Order.Open) == 1
     world = initWorld(SEED)
     link = initLink(0)
     world.drive link, 0..60_000, wish = Wish()

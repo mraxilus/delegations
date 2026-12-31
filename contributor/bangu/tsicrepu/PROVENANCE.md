@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f3b1a9e0a4577cc9 |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -242,6 +242,10 @@ ONNX is a format of Protocol Buffers, whose readers join two messages where thei
 `tools/parts.nim` puts the bytes of the part behind those of the model, in one file under `build/`.
 ONNX Runtime then gives both, and the sounds stayed the same in each count of Figures.
 
+- **A file of both that a full disk cut never serves.** Its name holds the digests of both and never
+  changes, so a cut one would serve each later run. The driver makes it anew where its size is not
+  the sum of both. `suites/test_stresses.nim` holds that under a limit of Linux on the size of a
+  file. `protoc` says nothing of a full disk, so `cat` writes what it gives.
 - A better part so takes no new release of a model of 131 MB. The cost is that much disk again for
   each model that hears, and `protoc` on each machine.
 - A window took no longer with a part of that size, on 2026-12-26: 0.13 s and 0.14 s.
@@ -441,6 +445,18 @@ did. The file gave each weight back.
 - That check also holds what guards the model. A slope that is no number moves nothing, and the
   course counts such a step. Each model is written beside its place first, so a stopped course keeps
   its last one.
+- **A model, prepared speech and the best reading of `judge` are each saved whole, or the program
+  says that they are not.** `writeFile` drops the last answer of the system, so a full disk could
+  cut the end of a file in silence. `app/saves.nim` saves them through `glazier/saves`, which asks
+  for that answer. `/dev/full` of Linux is always full, so `suites/test_corpora.nim` holds it there
+  for prepared speech, and the verb `drive` for a model. No test holds it for `judge`.
+- The cost is room for the old file and the new one. A program that is killed as it saves also
+  leaves its file, as `glazier_1.part`, and a person removes that by hand. For a model, it can hold
+  131 MB. For `judge`, it holds private speech.
+- **The driver writes through `tools/writes.nim`, since it imports no package.** That routine asks
+  `fclose` of C for the same answer. It serves the page, the text of the part that tells stress, and
+  the model with that part (Stress). Other files under `build/` keep `writeFile`, because the next
+  run makes them again.
 
 **With readings of one speaker, the course serves that voice at the cost of others.** The Architect
 ruled so (#919). That voice is the main user, so its recordings weigh the most, and an older one
@@ -633,15 +649,16 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `e2761d8ec1f1eabacbf1814035fcce9e9da5dd38`, version
-  0.6.0, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `curator/tallier`, version 0.2.2, under the same licence. So one pin moves
-  both.
+  `contributor/bangu/ricysoho`. The commit is `852e04b0560a9d8056ba0b9e2012a92519859603`, version
+  0.9.5, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `contributor/common/tallier`, version 0.5.0, and
+  `contributor/common/glazier`, version 0.4.0, under the same licence. So one pin moves all three.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
-- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-27, a trial outside
-  the repository ran both parsers over the same texts. Each read as many words, in the three ways of
-  `drive` and in the reading of the Architect. Nobody ran the counts by loudness again.
+- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-31, a trial outside
+  the repository ran that parser and this one over the texts of the recordings. Each read as many
+  words, in the three ways of `drive`. The reading of the Architect ran so on version 0.6.0 alone,
+  on 2026-12-27. Nobody ran the counts by loudness again.
 - `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
@@ -654,7 +671,7 @@ tree stands there, since other projects own them.
 
 - Its style is `ricysoho/style`, which each Lojban page shares (#1605D4). The page adds the place of
   its own parts. The words are in one table, `app/page/words.nim`, in English alone.
-- `curator/tallier` measures the times that the panel shows, and only while the panel is open.
+- `tallier` measures the times that the panel shows, and only while the panel is open.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
 
@@ -826,11 +843,10 @@ No page fills it today: in each of the 15 starts of one drive, Chromium wrote 1,
 A pipe of Linux holds 65,536 (counted by hand, 2026-12-31). The cost is that the drive names no
 message of Chromium where a page never reports its end.
 
-**The drive ends Chromium and removes its profile on each way out.** An answer to a request can
-raise, and Chromium would go on after the drive. `suites/test_drive.nim` holds this and the pipe
-with a false Chromium, which is a program of the shell. One writes 1,000,000 bytes, one leaves
-processes behind, and one asks for a file that the drive cannot read. Each process of a false
-Chromium ends itself after 60 s. So a drive that waits for one fails its test, and never hangs it.
+**The drive ends Chromium and removes its profile, also where an answer to a request raises.** The
+drive and `suites/test_drive.nim` are copies of those of `rictadni`. Its record gives the reason and
+the three false programs that hold this (`contributor/bangu/rictadni/PROVENANCE.md`, Drive of the
+tag page).
 
 ## Pace of the page
 

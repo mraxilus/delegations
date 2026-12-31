@@ -101,6 +101,64 @@ suite "Internal: Cores":
     check not house.want(Want.Look).is_searching and house.duties == @[Duty.Search, Duty.Cease]
 
 
+  test "search with whole radio is over before any link opens, and each band is up to date soon":
+    # Search with whole radio leaves little of it for link, so stand-in starves link beside it.
+    #   Bands wait alone for minute first, so each holds all that it can keep.
+    var house = initHouse(2)
+    house.join
+    let settings = house.core.settings.toForm.toThing(Settings).get
+    for count_near in 1..2:
+      house = initHouse(2, settings)
+      for world in house.worlds.mitems:
+        for ms in countup(-60_000, 995, STRIDE): discard world.step(ms)
+      house.worlds[1].is_near = count_near == 2
+      house.run 30
+      let sight = house.want(Want.Look)
+      check sight.worn.len == count_near and sight.worn.allIt(it.is_live)
+      check house.worlds.allIt(it.starved == 0) and house.worlds[0].count(Order.Open) == 1
+      check house.duties == @[Duty.Search, Duty.Cease]
+
+    # Second band comes later, and person looks for it beside link that stands.
+    house.want Want.Remove, ADDRESSES[1]
+    house.want Want.Search, number = 1
+    house.run 1
+    house.want Want.Join, ADDRESSES[1]
+    house.run 20
+    check house.want(Want.Look).worn.countIt(it.is_live) == 2
+    check house.worlds.allIt(it.starved == 0)
+    check house.duties[2..^1] == @[Duty.SearchBeside, Duty.Cease]
+
+
+  test "bands come back by themselves once Bluetooth is on again, and no search runs beside them":
+    var house = initHouse(2)
+    house.join
+    house.duties.setLen 0
+    for world in house.worlds.mitems: world.is_near = false
+    house.tell Event.Radio, 0
+    house.run 5
+    for world in house.worlds.mitems: world.is_near = true
+    house.tell Event.Radio, 1
+    house.run 15
+    check house.want(Want.Look).worn.allIt(it.standing == Standing.Linked) and house.duties.len == 0
+
+
+  test "log says when search ran, how often band and phone talk, and how slowly late band sends":
+    var house = initHouse(1)
+    house.join
+    const words = ", may miss 0"
+    house.core.tell(
+      house.at, Event.Paced, ADDRESSES[0], Thing.None, 12, words.toOpenArrayByte(0, words.high))
+    house.worlds[0].is_near = false
+    house.run 40
+    house.worlds[0].is_near = true
+    house.run 8
+    let log = house.core.diary.text
+    for line in ["looks for bands\n", "looks no more\n", "talks each 15 ms, may miss 0\n",
+                 "runs late, "]:
+      checkpoint line & log
+      check line in log
+
+
   test "bands swap limbs while recording runs, and file says who was where":
     var house = initHouse(2)
     house.join

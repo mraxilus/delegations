@@ -34,6 +34,11 @@ const
   STRIDE* = 1000 div RATE  ## Move clock by so many milliseconds: one reading of band.
   PACKETS_KEPT = 400  ## Let band keep so many packets: 28 seconds.
   MS_AIR = 20  ## Let radio take so long for packet.
+  MS_STARVED = 330
+    ## Let it take so long beside full search: real one brought three packets each second at worst.
+  MS_GOING = 2500
+    ## Let phone take so long to end link that it cut, though it says at once that it did.
+    ##   Real one took 0.4 to 2.5 seconds, seven times of eight.
   OFFERS_ALL* = {Thing.Packets, Thing.Limb, Thing.Rest, Thing.Health, Thing.Missing, Thing.Update,
                  Thing.Updated}
     ## List what newest program of band offers.
@@ -60,12 +65,18 @@ type
     cuts*: int  ## Count links, from next one on, over which each packet comes cut.
     loss*: float  ## Hold which share of packets radio loses.
     ms_answer*: int  ## Answer after so long.
+    is_starved*: bool  ## Let phone look for bands with its whole radio meanwhile.
+    starved*: int  ## Count strides in which it did so beside link, or beside try for one.
     loud*: int  ## Hold how strongly phone hears band, in decibels to milliwatt.
     asked*: seq[Errand]  ## Hold each thing that phone was asked.
     clashes*: int  ## Count questions that came while other was open.
     next*: uint32  ## Hold number of next packet.
     store: Store[PACKETS_KEPT]
     ms_woke, ms_free: int
+    ms_cut: int  ## Hold when phone last cut link itself.
+    ms_dying*: int  ## Let link that is made too soon after that stand so long, with nobody on it.
+    ms_dead: int  ## Hold when link ends that nobody is on, or nought.
+    dead*: int  ## Count such links.
     number: int  ## Count readings since band woke.
     micros_first: int  ## Hold tick of first reading; no board takes same time twice to start.
     gathering: Gathering
@@ -81,7 +92,7 @@ proc initWorld*(seed: int): World =
   ## Lay band beside phone, with nothing said yet.
   World(
     rng: initRand(seed), program: PROGRAM_BAND, offers: OFFERS_ALL, is_near: true, ms_answer: 40,
-    loud: -60, micros_first: 1_000_000)
+    ms_dying: 1500, loud: -60, micros_first: 1_000_000)
 
 
 proc wake*(world: var World, ms: int): Told =
@@ -131,7 +142,11 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
   case errand.order
   of Order.None, Order.Cut, Order.Close: discard
   of Order.Open, Order.Await:
-    if world.is_near and not world.is_linked:
+    if world.is_near and world.ms_cut > 0 and ms - world.ms_cut < MS_GOING:
+      world.ms_dead = ms + world.ms_dying
+      inc world.dead
+      result.add Told(event: Event.Stood)
+    elif world.is_near and not world.is_linked:
       world.is_linked = true
       if world.cuts > 0: dec world.cuts
       world.is_whole = world.cuts == 0
@@ -177,6 +192,12 @@ proc step*(world: var World, ms: int): seq[Told] =
     world.waits.setLen 0
     result.add Told(event: Event.Broke)
 
+  # End link that nobody is on.
+  if world.ms_dead > 0 and ms >= world.ms_dead:
+    world.ms_dead = 0
+    world.waits.setLen 0
+    result.add Told(event: Event.Broke)
+
   # Start band anew from other slot, whether anybody read that its program is right or not.
   if world.progress.standing == updates.Standing.Whole and ms - world.ms_whole > int(MS_LAST):
     if not world.is_flawed:
@@ -192,13 +213,15 @@ proc step*(world: var World, ms: int): seq[Told] =
     var packed = world.store.close(world.gaps)
     if packed.len == 0: packed = world.store.take
     if packed.len > 0:
-      world.ms_free = ms + MS_AIR
+      world.ms_free = ms + (if world.is_starved: MS_STARVED else: MS_AIR)
       if world.rng.rand(1.0) >= world.loss:
         let len = if world.is_whole: packed.len else: 20
         result.add Told(event: Event.Came, bytes: @(packed.data.toOpenArray(0, len - 1)))
 
   # Let phone answer, unless band has gone silent.
+  #   Android itself answers what it can over dead link: size of messages, and what band offers.
   if world.waits.len > 0 and ms >= world.waits[0].ms and
+      (world.ms_dead == 0 or world.waits[0].errand.order in {Order.Hurry, Order.Find}) and
       (not world.is_mute or world.waits[0].errand.order in {Order.Open, Order.Await}):
     let errand = world.waits[0].errand
     world.waits.delete 0
@@ -213,7 +236,10 @@ proc take*(world: var World; ms: int; errand: Errand): seq[Told] =
     world.waits.setLen 0
     let was_linked = world.is_linked
     (world.is_linked, world.is_listened) = (false, false)
-    if errand.order == Order.Cut and was_linked and not world.is_mute:
+    let was_dead = world.ms_dead > 0
+    if was_linked or was_dead: world.ms_cut = ms
+    world.ms_dead = 0
+    if errand.order == Order.Cut and (was_dead or was_linked and not world.is_mute):
       result.add Told(event: Event.Broke)
   else:
     if world.waits.len > 0: inc world.clashes
@@ -222,6 +248,13 @@ proc take*(world: var World; ms: int; errand: Errand): seq[Told] =
 
 proc drop*(world: var World) = world.waits.setLen 0
   ## Forget what phone was asked, and say nothing, as Android does as its Bluetooth goes off.
+
+
+func isTried*(world: World): bool =
+  ## Say whether link stands, or phone tries for one.
+  if world.is_linked: return true
+  for wait in world.waits:
+    if wait.errand.order in {Order.Open, Order.Await}: return true
 
 
 proc count*(world: World; order: Order; thing = Thing.None): int =
@@ -262,6 +295,7 @@ type House* = object  #  Define phone with its app, its disk, and bands round it
   is_apart*: bool  ## Leave what waits for disk to suite, which has real one.
   is_muted*: bool  ## Let microphone give nought alone, as Android does while other app has it.
   is_camera: bool
+  is_searching: bool  ## Say that phone looks for bands with its whole radio.
 
 
 func at*(house: House): uint64 = uint64(house.ms) * 1_000_000
@@ -313,7 +347,9 @@ proc serve(house: var House, duty: Duty) =
   of Duty.Measure:
     house.tell Event.Battery, 80
     house.tell Event.Room, 20_000
-  of Duty.None, Duty.Widen, Duty.Narrow, Duty.Search, Duty.Cease, Duty.Copy: discard
+  of Duty.Search: house.is_searching = true
+  of Duty.Cease: house.is_searching = false
+  of Duty.None, Duty.Widen, Duty.Narrow, Duty.SearchBeside, Duty.Copy: discard
 
 
 proc store(house: var House) =
@@ -344,6 +380,8 @@ proc run*(house: var House, seconds: float) =
         let name = "Dance band 000" & $i
         house.core.tell house.at, Event.Seen, ADDRESSES[i], Thing.Packets, -60,
           name.toOpenArrayByte(0, name.high)
+      house.worlds[i].is_starved = house.is_searching
+      if house.is_searching and house.worlds[i].isTried: inc house.worlds[i].starved
       for told in house.worlds[i].step(house.ms):
         house.core.tell house.at, told.event, ADDRESSES[i], told.thing, told.number, told.bytes
     if house.is_serving and house.core.phase == Phase.Recording and house.ms mod 100 < STRIDE:

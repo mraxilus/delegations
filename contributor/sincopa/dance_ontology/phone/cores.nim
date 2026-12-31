@@ -15,6 +15,9 @@
 ##   Nothing here touches disk, radio or screen, and `bridge` alone knows of Kotlin.
 ##   Band that was worn before joins by itself once search hears it.
 ##     Phone forgets addresses of bands as it starts anew, so app looks for them, and dials none.
+##   Search takes whole radio of phone, so it ends before first link opens.
+##     Search beside link listens for tenth of time alone, and only where person asks for it.
+##     Cost: band that is heard first waits up to four seconds for others.
 ##   Recording ends once nothing more comes: camera has closed its file, and bands hold nothing.
 
 {.experimental: "strictFuncs".}
@@ -33,6 +36,7 @@ type
     None,
     # Of one band, which address names.
     Stood, Sized, Found, Broke, Busy, Answered, Weighed, Came,
+    Paced,  ## Say how often band and phone talk, in steps of 1.25 ms.
     # Of search, and of radio as whole: on is one, and off nought.
     Seen, Radio,
     # Of recording: leave that person refused, for all of it or for place alone.
@@ -49,7 +53,10 @@ type
     Serve,  ## Run recording on, also with screen off.
     Release,  ## Let that end.
     Hush,  ## Stop microphone, motion, place and camera.
-    Film, Cut, Widen, Narrow, Search, Cease,
+    Film, Cut, Widen, Narrow,
+    Search,  ## Look for bands with whole radio.
+    SearchBeside,  ## Look for them for tenth of time, beside links.
+    Cease,
     Measure,  ## Say how much battery and room is left.
     Copy  ## Put log where person can paste it from.
 
@@ -69,6 +76,8 @@ type
     place: Option[int]  ## Hold place among bands of recording; none until it is told of.
     stop: Stop
     sent: seq[Sent]  ## Hold packets that page has not seen.
+    counted: int  ## Hold how many packets had come as log last told of them.
+    counted_at: float
 
   Core* = object  ## Define all that app knows.
     diary*: Diary
@@ -85,6 +94,7 @@ type
     closings: seq[string]  ## Hold bands whose link should end.
     bundle: Bundle  ## Hold program that app brings for bands.
     is_on, is_filming, is_wide, is_widenable, is_searching: bool
+    is_beside: bool  ## Say that search runs beside links, for tenth of time.
     notice: Notice
     detail, name: string
     battery, pictures, seconds, films, muted: int
@@ -94,6 +104,8 @@ type
 const
   MINUTES_USUAL = MINUTES_AWAKE  ## Let bands sleep after so many, where person chose none.
   MS_SEARCH = 60_000.0  ## Look for bands so long, since it takes much of battery.
+  MS_GATHER = 4000.0  ## Look on for so long once band was found, for others that are near.
+  MS_COUNT = 5000.0  ## Tell log so often how many packets come of band that runs late.
   MS_MEASURE = 60_000.0  ## Ask so often what recording takes from phone.
   MS_CAMERA = 32_000.0
     ## Wait so long for camera to close its file, just past what `Film.kt` gives its encoder.
@@ -150,20 +162,30 @@ func warn(core: var Core; at: uint64; notice: Notice; detail = "") =
 #[ Bands ]#
 
 func search(core: var Core, at: uint64) =
-  ## Look for bands from now on.
+  ## Look for bands from now on: with whole radio, or for tenth of time where some band is worn.
   core.search_ends = at.millis + MS_SEARCH
   if core.is_searching or not core.is_on: return
-  core.is_searching = true
+  (core.is_searching, core.is_beside) = (true, core.members.len > 0)
   core.heard.setLen 0
   core.others.clear
-  core.duties.add Duty.Search
+  core.duties.add(if core.is_beside: Duty.SearchBeside else: Duty.Search)
+  core.diary.note at, "looks for bands" & (if core.is_beside: ", beside links" else: "")
 
 
-func cease(core: var Core) =
+func cease(core: var Core, at: uint64) =
   ## Look for bands no more.
-  if core.is_searching: core.duties.add Duty.Cease
+  if not core.is_searching: return
+  core.duties.add Duty.Cease
   core.is_searching = false
-  core.heard.setLen 0
+  core.diary.note at, "looks no more"
+
+
+func isGathered(core: Core): bool =
+  ## Say whether each band that was worn before is worn again, and search found no other.
+  if core.heard.len > 0: return false
+  for known in core.settings.known:
+    if core.find(known.address) < 0: return false
+  true
 
 
 func join(core: var Core; at: uint64; address, name: string; limb: Limb) =
@@ -183,6 +205,9 @@ func join(core: var Core; at: uint64; address, name: string; limb: Limb) =
   core.diary.note at, &"{name}: look for it, worn as {worn}"
   for i in countdown(core.heard.high, 0):
     if core.heard[i].address == address: core.heard.delete i
+  # Links wait for end of search, so let it end soon.
+  let ends = if core.isGathered: at.millis else: at.millis + MS_GATHER
+  core.search_ends = min(core.search_ends, ends)
 
 
 func remove(core: var Core; at: uint64; i: int) =
@@ -217,7 +242,7 @@ func arrive(core: var Core; at: uint64; i: int; bytes: openArray[byte]) =
   if coming == Coming.Early: return
   if member.link.tally.lost > lost + 1:  # One alone is asked for again, and is no news.
     core.diary.note at, &"{member.name}: {member.link.tally.lost - lost} packets missing, " &
-        &"{member.link.wait.behind(at.millis):.0f} ms behind"
+        &"{int(member.link.wait.behind(at.millis))} ms behind"
   member.link.renewal.ran member.link.program
   if core.night.isSome and core.phase in {Phase.Recording, Phase.Waiting}:
     if member.place.isNone: member.place = some(core.night.get.add(member.name, member.limb))
@@ -265,7 +290,7 @@ func finish(core: var Core, at: uint64) =
   for member in core.members:
     let silence = member.link.silence(at.millis)  # Band can still be away.
     night.say at, member.name, &"{member.link.came} packets, {member.link.tally.lost} missing, " &
-        &"{member.link.breaks} breaks, longest silence {silence:.0f} ms, " &
+        &"{member.link.breaks} breaks, longest silence {int(silence)} ms, " &
         &"program {member.link.program}"
     core.ended.add Ended(
       limb: member.limb, came: member.link.came, breaks: member.link.breaks, longest: int(silence))
@@ -339,6 +364,8 @@ func tellBand(core: var Core; at: uint64; event: Event; address: string; thing: 
     core.diary.note at, &"{name}: link stands"
     link.stood now
   of Event.Sized: link.sized
+  of Event.Paced:
+    core.diary.note at, &"{name}: talks each {number * 5 div 4} ms{bytes.toText}"
   of Event.Found:
     var offers: set[Thing]
     for value in bytes:
@@ -392,8 +419,9 @@ func tell*(core: var Core; at: uint64; event: Event; address: string; thing: Thi
     if is_on == core.is_on: return
     core.is_on = is_on
     core.diary.note at, "Bluetooth is " & (if is_on: "on" else: "off")
-    if is_on: core.search at
-    else: core.is_searching = false  # Phone ended search by itself.
+    # Bands that are worn come back by themselves, and search would take their radio.
+    if not is_on: core.is_searching = false  # Phone ended search by itself.
+    elif core.members.len == 0: core.search at
   of Event.Denied:
     # Leave for camera is asked for while recording runs, and its refusal ends nothing.
     if core.phase == Phase.Starting: core.phase = Phase.Idle
@@ -433,7 +461,9 @@ func next*(core: var Core, at: uint64): seq[byte] =
       core.measured = now
       core.duties.add Duty.Measure
   if core.phase == Phase.Waiting and not core.isHeld(at): core.finish at
-  if core.is_searching and now > core.search_ends: core.cease
+  if core.is_searching and now >= core.search_ends:
+    core.cease at
+    if core.members.len == 0: core.heard.setLen 0  # Bands of minute ago may be gone.
   if core.duties.len > 0:
     let duty = core.duties[0]
     core.duties.delete 0
@@ -451,6 +481,7 @@ func next*(core: var Core, at: uint64): seq[byte] =
     result = Errand(order: Order.Close).toErrand(core.closings[0])
     core.closings.delete 0
     return
+  if core.is_searching and not core.is_beside: return  # No link opens beside whole search.
   for i in countdown(core.members.high, 0):
     template member: untyped = core.members[i]
       ## Alias band.
@@ -459,6 +490,12 @@ func next*(core: var Core, at: uint64): seq[byte] =
         limb: member.limb, minutes: core.settings.minutes, is_on: core.is_on,
         is_recording: core.phase != Phase.Idle)
       errand = member.link.next(wish, core.bundle, now)
+    if member.link.isLinked and now - member.counted_at >= MS_COUNT:
+      let (came, ms) = (member.link.came - member.counted, now - member.counted_at)
+      (member.counted, member.counted_at) = (member.link.came, now)
+      if not member.link.isCaughtUp(now) and ms < 2.0 * MS_COUNT:
+        let rate = 1000.0 * float(came) / ms
+        core.diary.note at, &"{member.name}: runs late, {rate:.1f} packets a second"
     if errand.order != Order.None: return errand.toErrand(member.address)
     if member.link.step == Step.Lost:
       core.warn at, Notice.NoAnswer, member.name
@@ -541,7 +578,10 @@ func ask*(core: var Core; at: uint64; ask: Ask): Sight =
     core.is_wide = ask.number != 0
     core.duties.add(if core.is_wide: Duty.Widen else: Duty.Narrow)
   of Want.Search:
-    if ask.number != 0: core.search at else: core.cease
+    if ask.number != 0: core.search at
+    else:
+      core.cease at
+      core.heard.setLen 0
   of Want.Join:
     for heard in core.heard:
       if heard.address != ask.address: continue

@@ -70,7 +70,7 @@ const
   NAME_UPDATED* = "7a1c0008-5d2e-4b0f-9a57-0d64616e6365"
     ## Name what tells how far band is: `updates.Standing`, then bytes that came, lowest first.
     ##   Last byte says which slot is free (`slots`).
-  PROGRAM_BAND* = 8
+  PROGRAM_BAND* = 10
     ## Tell program of band from others; raise it with each change to what band tells, or how.
     ##   App gives it to each band whose number is lower.
     ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.

@@ -22,6 +22,9 @@
 ##     Chip that stops for good is started anew too, with nothing lost but its silence.
 ##   Radio loses packets that it took, so recorder names those that never came (`NAME_MISSING`).
 ##     Band sends them again before any new one, from what it still holds.
+##   Radio sends each packet in one piece where phone agrees, and band asks for that (`askWhole`).
+##     It cuts each one into ten else, and first real band then fell behind on six links of eight.
+##       Phone most likely grants one piece for each meeting on links of that kind (inferred).
 ##   Nano takes new program over radio too, for two minutes after hand started it (`programs`).
 ##     Old one stays beside it, and comes back where new one never proves itself.
 ##   Band says each five seconds how it does, to phone that asks and to computer on its cable.
@@ -147,9 +150,11 @@ proc offer(service: var Service) {.importcpp: "BLE.setAdvertisedService(#)".}
 proc hold(service: var Service) {.importcpp: "BLE.addService(#)".}
 proc hurry(least, most: uint16) {.importcpp: "BLE.setConnectionInterval(@)".}
 proc callOut() {.importcpp: "BLE.advertise()".}
+proc stopCalling() {.importcpp: "BLE.stopAdvertise()".}
 proc isLinked(): bool {.importcpp: "BLE.connected()".}
 proc unlink() {.importcpp: "BLE.disconnect()".}
 proc poll() {.importcpp: "BLE.poll()".}
+proc command(code: uint16; count: uint8; bytes: pointer): cint {.importcpp: "HCI.sendCommand(@)".}
 type Listener {.importcpp: "BLEDevice".} = object
 proc onWritten(
   characteristic: var Characteristic,
@@ -161,7 +166,8 @@ proc onLost(run: proc(listener: Listener) {.cdecl.}) {.
 .}
 {.pop.}
 
-# Reach count of packets that radio holds, which library keeps to itself and never sets back.
+# Reach commands of radio, and count of packets that it holds, which library keeps to itself.
+#   Library never sets that count back.
 #   Packet that is handed over as link breaks is never counted off, so count grows by one each time.
 #     At four, library waits for ever, and band links but tells nothing (`HCI.cpp`, `sendAclPkt`).
 #   Library is one that person installs, so it cannot be mended here.
@@ -185,7 +191,6 @@ extern "C" void mbed_error_hook(const mbed_error_ctx*) {
 """.}
 var
   PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
-  PACKETS_MOST {.importcpp: "HCI._maxPkt", nodecl.}: uint8
   ENDED_BAND {.importcpp: "ENDED_BAND", nodecl.}: uint32
 
 
@@ -211,6 +216,12 @@ const
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   FROZE = 0xB007_0001'u32  ## Mark that band started anew since its loop stood still.
   BROKE = 0xB007_0002'u32  ## Mark that it did since board broke; C++ above writes it too.
+  STUCK = 0xB007_0003'u32  ## Mark that it did since its link stood on with nobody there.
+  DEFAULT_PIECE = 0x2024'u16
+    ## Name command of Bluetooth, `LE Write Suggested Default Data Length`.
+    ##   It says how long pieces of each later link may be.
+  BYTES_WHOLE = 251'u16  ## Let piece hold so many bytes, which is most that Bluetooth allows.
+  MICROS_WHOLE = 2120'u16  ## Let it take as long as that many take at megabit each second.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
     ##   Driver gives buffer before last one: it hands over one that microphone fills just then.
@@ -235,7 +246,9 @@ var
   THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
   MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
   IS_BEHIND: bool  ## Say that loop was put behind radio.
-  MS_FREE: uint32  ## Hold when radio last held no packet, or when nobody listened.
+  WATCH: Watch  ## Hold what band knows of its link, over all passes of loop.
+  IS_WHOLE: bool  ## Say that radio took wish to send packets whole; phone can agree on less.
+  MS_AGAIN: uint32  ## Hold when band last had to send packet again.
   ENDED: uint32  ## Hold how band ended before it started anew, or nought.
   HEALTH: tuple[readings, sent, again, passes, pause: uint32]
     ## Count readings, packets, those sent again, and passes since band last said how it does.
@@ -345,21 +358,29 @@ proc noteLost(listener: Listener) {.cdecl.} =
   PACKETS_HELD = 0
 
 
+proc askWhole(): bool =
+  ## Ask radio to send each packet of later links in one piece, and say whether it will.
+  ##   Library never asks, and radio then keeps to pieces of 27 bytes (`LmgrConnInit` of Cordio).
+  var wish = [BYTES_WHOLE, MICROS_WHOLE]
+  command(DEFAULT_PIECE, uint8(sizeof(wish)), addr wish[0]) == 0
+
+
+proc startStuck() =
+  ## Start anew, since link stands on with nobody there.
+  ##   Library that missed end of link takes it as standing for ever, and calls nobody.
+  ##   Cost: band loses what it kept, half minute at most, which it would write over anyway.
+  ENDED_BAND = STUCK
+  startAnew()
+
+
 proc give(packet: var Bytes) =
   ## Give packet to radio, and leave it empty once radio took it.
-  ##   Radio holds one packet at time, or it loses some (`handing`).
-  ##   Link that brings none through for long is broken off, and phone links anew.
-  ##     Count of packets that radio holds is then wrong, or phone is out of reach.
-  if packet.len == 0: return
-  case handing(PACKETS_HELD, millis() - MS_FREE)
-  of Handing.Hold: discard
-  of Handing.Give:
-    if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
-    packet.len = 0
-    inc HEALTH.sent
-  of Handing.Break:
-    MS_FREE = millis()
-    unlink()
+  ##   Radio holds few packets at time, or it loses some (`heldMost`).
+  ##     Library also waits where radio is full, which holds four, and so never is here.
+  if packet.len == 0 or PACKETS_HELD >= heldMost(IS_WHOLE, millis() - MS_AGAIN): return
+  if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
+  packet.len = 0
+  inc HEALTH.sent
 
 
 proc sayHealth(is_heard: bool) =
@@ -380,7 +401,7 @@ proc sayHealth(is_heard: bool) =
   reset HEALTH
   let
     how = if ENDED == FROZE: cstring("froze") elif ENDED == BROKE: cstring("broke")
-      else: cstring("plain")
+      elif ENDED == STUCK: cstring("stuck") else: cstring("plain")
     text = cast[cstring](addr line[0])
     letters = text.format(
       csize_t(sizeof(line)),
@@ -390,7 +411,7 @@ proc sayHealth(is_heard: bool) =
       culong(PROGRAM), culong(millis() div 1000), culong(health.readings * 1000 div ms),
       culong((health.sent * 1000 + ms div 2) div ms), culong(health.again), culong(STORE_BAND.len),
       culong(health.passes * 1000 div ms), culong(health.pause), cint(isLinked()),
-      cint(is_heard), cint(PACKETS_HELD), cint(PACKETS_MOST), how)
+      cint(is_heard), cint(PACKETS_HELD), cint(heldMost(IS_WHOLE, millis() - MS_AGAIN)), how)
   (told, long) = (0'u32, uint32(min(letters, LETTERS_HEALTH - 1)))
   discard HEALTH_BAND.write(cast[ptr uint8](text), cint(long) - 2)  # Phone needs no end of line.
 
@@ -451,7 +472,7 @@ proc NimMain() {.importc.}
 proc setup() {.exportc.} =
   ## Start chip, microphone and radio, as board wakes.
   NimMain()
-  if ENDED_BAND in [FROZE, BROKE]: ENDED = ENDED_BAND  # After power came, memory is noise.
+  if ENDED_BAND in [FROZE, BROKE, STUCK]: ENDED = ENDED_BAND  # After power came, memory is noise.
   ENDED_BAND = 0
   for pin in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]: pin.pinOut
   shine(Limb.None, is_on = true)
@@ -471,6 +492,7 @@ proc setup() {.exportc.} =
         if millis() > MINUTES_NEW * MS_MINUTE and not isPlugged():
           stopHearing()
           sleep()
+  IS_WHOLE = askWhole()
   nameBand()
   SERVICE_BAND.add PACKETS_BAND
   SERVICE_BAND.add LIMB_BAND
@@ -540,6 +562,15 @@ proc serve() =
       stopHearing()
       FLAGS_CHIP.set SLEEPY
   if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
+  case WATCH.way(isLinked(), is_heard, PACKETS_HELD, millis())
+  of Way.Stay: discard
+  of Way.Call:
+    callOut()
+    if isLinked(): stopCalling()  # Phone that came meanwhile stays only one.
+  of Way.Break:
+    unlink()
+    return
+  of Way.StartAnew: startStuck()
   if is_heard and not is_heard_before:
     waiting.len = 0
     gaps.mask = 0
@@ -548,15 +579,17 @@ proc serve() =
     letOthers()
   is_heard_before = is_heard
   sayHealth is_heard
-  # Answer to phone that just asked to listen is in radio already, and is not stuck there.
-  if PACKETS_HELD == 0 or not is_heard: MS_FREE = millis()
   if not is_heard: return
   if waiting.len == 0:
     stopOthers()
     waiting = STORE_BAND.close(gaps)
-    if waiting.len > 0: inc HEALTH.again else: waiting = STORE_BAND.take
+    if waiting.len > 0:
+      inc HEALTH.again
+      MS_AGAIN = millis()
+    else: waiting = STORE_BAND.take
     letOthers()
   give waiting
+  WATCH.held = PACKETS_HELD
 
 
 proc loop() {.exportc.} =

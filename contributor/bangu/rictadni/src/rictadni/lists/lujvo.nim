@@ -1,7 +1,7 @@
 ## Hold lujvo list of Logical Language Group as typed entries, one per well-formed line.
 ##   Written by `nim r tools/build.nim lists` from `lujvo.txt` of Debian package `lojban-common`.
 ##   File has SHA-256 `23c182f3534f4e33efbb4a3d92cd9434`
-##   `27d5a6fdf3b061b07cd6bbc3d0e6b0cc`; never edit by hand, run verb again.
+##   `27d5a6fdf3b061b07cd6bbc3d0e6b0cc`; never edit by hand, run subcommand again.
 ##   Line is kept where word is letters, tanru has two parts or more, and gloss is present.
 ##     44 lines of other shapes left out, i.e. phrase for word, no gloss.
 ##   Derived from material Logical Language Group placed in public domain.
