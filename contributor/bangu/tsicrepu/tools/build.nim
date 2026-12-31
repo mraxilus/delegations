@@ -9,7 +9,7 @@
 ##   | live          | print syllables of microphone so, each as it settles, until          |
 ##   |               | interrupt from keyboard (`app/live.nim`)                             |
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
-##   | page          | build page that shows how speech becomes text into `build/page/`,     |
+##   | page          | build page that shows how speech becomes text into `build/page/`,    |
 ##   |               | which hears in browser (`tools/page.nim`)                            |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
@@ -18,12 +18,12 @@
 ##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
 ##   |               | page, run its suite and collect what it draws in Chromium            |
 ##   |               | (`tools/page.nim`)                                                   |
-##   | passage       | print passage to read aloud, with place and meaning of each sentence  |
+##   | passage       | print passage to read aloud, with place and meaning of each sentence |
 ##   |               | (`app/print_passage.nim`)                                            |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
-##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
+##   | judge <file>  | name each sentence to read again in reading of passage, or of one    |
 ##   | [<best>       | sentence of it, with what was heard (`app/judge.nim`); keep best of  |
 ##   | [<words>…]]   | each word that was said again, and write reading so to file `best`;  |
 ##   |               | each later file holds few words that were read again alone, which    |
