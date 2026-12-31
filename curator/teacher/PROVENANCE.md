@@ -369,13 +369,24 @@ problems of the settings text come from the table of tailor, and `app/shown.nim`
 - **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
   time. So a lone word in `make` passes the check of the sources, and the false language finds it.
 
-**The path of the page stands above its heading,** and links the page of the repository (#2008).
+**The path of the page stands above its heading,** and links the page of the repository and that of
+the curator projects (#2008).
 
 - It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
   here names the works, so it does not give that name.
+- **The build asks `koch name-pages` for each address**, and gives it to the link whose words are
+  that name. So the shell holds no address, and no link opens the page of another name.
+- **The build stops at a title that koch gives otherwise**, and at a page above that no link names.
+  The drive then holds that the path reads as that title.
 - Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
-- Cost: the drive compares the path with the title of the page alone. A test of `curator/overseer`
-  holds that title against the rule of paths, and it reads no copy of this project.
+
+**The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
+claude.ai and in no commit (#2008).
+
+- Rejected: a subcommand that takes it by Chromium alone. `--screenshot` takes the first frame,
+  before any time stands in the panel. With `--virtual-time-budget`, no time stands there either.
+  Verified by hand on Chromium 153, 2026-12-31.
+- Cost: a delegate takes it by hand, and nothing says that it lags the page.
 
 **Build and drive.** `tools/build.nim` names each subcommand and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
@@ -752,7 +763,8 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
 
 - **The curve** gives the share of frames that end under each time. It has a mark at 240, 120, 60
   and 30 frames in a second, and a logarithmic scale of three decades. The time of one frame in 100
-  stands under it.
+  stands under it. A mark hides until the first figures give it a place, since each one would stand
+  at the same one.
 - **Two bars** split the mean frame and the slowest one by stage.
 - **The list** has one row for each stage, with its mean time and its longest.
 
@@ -1009,8 +1021,8 @@ The store of the repository holds each font face, with its address and its diges
 - **Noto Sans Math** 2.539, from the same source. It draws `⊕` and the mathematical letters.
 - **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
 
-Each one is under the SIL Open Font License 1.1. Each Noto file names that licence in its name
-table, and the package of Commit Mono names it in the npm registry. Verified by hand, 2026-12-24.
+Each one is under the SIL Open Font License 1.1, as its own name table says. Verified by hand,
+2026-12-31.
 
 ## Toolchain
 
