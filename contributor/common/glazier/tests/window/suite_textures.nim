@@ -9,7 +9,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, math, options, os, strutils, unittest]
+import std/[importutils, options, os, strutils, unittest]
 
 import ../../src/glazier
 import ../../src/glazier/[extents, opengl, sdl3]
@@ -227,7 +227,7 @@ proc hold() =
         getIntegerv(VIEWPORT, addr port[0])
         result.add port
 
-      # TODO: Describe stage's purpose.
+      # Give window two textures, so one draws while other is what program had.
       let window = open()
       var (picture, other) = (initTexture(), initTexture())
       other.fill(3, 3, noise(9))
@@ -276,7 +276,7 @@ proc hold() =
       depthFunc(NEVER)
       blendFunc(0, 0)  # That is `GL_ZERO` twice, so all that is drawn turns black.
 
-      # TODO: Describe stage's purpose.
+      # Read settings around each call that could move them.
       let
         (before, pixels, frame) = (readAll(), noise(61 * 41), (70, 80, 122, 82))
         third = initTexture()
@@ -300,7 +300,8 @@ proc hold() =
 
     test "a texture gives its room back, and never that of a later window":
       let window = open()
-      type Asking = proc (name: Uint): Boolean {.stdcall.}  #  TODO: Document.
+      type Asking = proc (name: Uint): Boolean {.stdcall.}
+        ## Define call that tells whether card knows name.
       var names: array[3, Uint]
       proc held(names: array[3, Uint]): array[3, bool] =
         ## Tell which of three names card still knows.
