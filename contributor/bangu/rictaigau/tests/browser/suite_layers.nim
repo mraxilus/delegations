@@ -147,6 +147,12 @@ proc fired(editor: JsObject, kind: cstring) {.importjs:
 proc pressed(editor: JsObject, key: cstring) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke
+proc isLayerHidden(class_name: cstring): bool {.importjs: "(function(name) { " &
+  "var units = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
+  "var shown = units.find(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }) || units[0]; " &
+  "return shown.classList.contains(name); })(#)".}
+  ## jdice lo du'u le pamoi pagbu poi se viska cu mipri le se jarco pe `class_name`
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc unfocused(node: JsObject) {.importjs: "#.blur()".}
@@ -1081,10 +1087,9 @@ proc runSuite() {.async.} =
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))
     if toggle.checked.to(bool): discard toggle.click()
-    expectThat editor.classList.contains(cstring(class_name)).to(bool), "switch off hides: " & id
+    expectThat cstring(class_name).isLayerHidden, "switch off hides: " & id
     discard toggle.click()
-    expectThat not editor.classList.contains(cstring(class_name)).to(bool),
-        "switch on shows: " & id
+    expectThat not cstring(class_name).isLayerHidden, "switch on shows: " & id
   ended "Each switch hides its layer when off, and shows it when on"
   reportEnd(if countFailures() > 0: 1 else: 0)
 

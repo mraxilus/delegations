@@ -23,7 +23,7 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
-  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, noticed, TREES_MOST, WORKER
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST, WORKER
 import ./[report, samples, structure]
 
 
@@ -217,6 +217,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ki'u la'e di'u le samtci cu pixra le romoi pagbu gi'e ka'e curmi lo nu ri surla
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
+  COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
+  FRAMES_LOOKED = 60
+    ## le traji klani be lo pixra poi ro pagbu poi se viska cu cenba pu le fanmo be ke'a
+    ##   .i pa pagbu cu cenba ca pa pixra
+    ##   .i ji'a pa pagbu ka'e denpa pa drata pixra
   TEXT_LINE = "mi klama " & "le zarci .e ".repeat(6) & "le zdani"
     ## pa jufra poi klama le cnita be le mlana gi'e na se katna ne'i `WIDTH_HALF`
   TEXT_NAMED = "mi cusku lo se du'u do citka .i mi cuxna lo cukta gi'e cusku do"
@@ -1411,6 +1416,12 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
+proc isLayerHidden(class_name: cstring): bool {.importjs: "(function(name) { " &
+  "var units = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
+  "var shown = units.find(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }) || units[0]; " &
+  "return shown.classList.contains(name); })(#)".}
+  ## jdice lo du'u le pamoi pagbu poi se viska cu mipri le se jarco pe `class_name`
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc unfocused(node: JsObject) {.importjs: "#.blur()".}
@@ -1719,19 +1730,46 @@ proc wordBesideFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "return Array.from(d.querySelectorAll('.editor .w')).filter(function(n) { " &
     "return right(n) < x; }).sort(function(a, b) { return right(b) - right(a); })[0]; })(#)".}
   ## le valsi poi traji lo ka jibni le mlana gi'e se viska
+proc partsMarkedFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "f.contentWindow.partsMarked = new Set(f.contentDocument.querySelectorAll(" &
+    "'.editor .unit:not(.off)')); })(#)".}
+  ## ralte ro dacti be lo pagbu poi se pixra pu lo nu cuxna to `partsAmissFramed` toi
 proc partsAmissFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var h = f.contentWindow.innerHeight, out = [0, 0, 0]; " &
+    "var was = f.contentWindow.partsMarked; " &
     "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(n) { " &
     "var r = n.getBoundingClientRect(), off = n.classList.contains('off'); " &
     "if (off && r.bottom > 0 && r.top < h) out[0]++; " &
-    "if (!off && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); " &
+    "if (!off && !was.has(n) && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); " &
     "f.contentDocument.querySelectorAll('.editor .chunk.far').forEach(function(n) { " &
     "var r = n.getBoundingClientRect(); if (r.bottom > -h && r.top < 2 * h) out[2]++; }); " &
     "return out; })(#)".}
   ## le klani be ro pagbu poi se viska gi'e na se pixra ku'o .e le klani be ro pagbu poi darno gi'e
   ##     se pixra ku'o .e le klani be ro girzu poi jibni gi'e se mipri
+  ##   .i pa dacti poi `partsMarkedFramed` pu ralte ke'a na se kancu fi le darno
+  ##   .i ki'u bo pa nu cuxna na pixra ri gi'e curmi lo nu ri stali
   ##   .i le ni darno cu zmadu `SCREENS_FIRST` gi'e cmalu `SCREENS_LOADED`
   ##   .i ki'u bo pa pagbu ka'e banro ca le cnino pixra
+proc looksFramed(frame: JsObject, class_name: cstring): seq[int] {.importjs:
+    "(function(f, name) { " &
+    "var w = f.contentWindow, h = w.innerHeight, out = [0, 0, 0, 0]; " &
+    "var n = w.getSelection().focusNode, held = n && n.parentElement.closest('.unit'); " &
+    "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(n) { " &
+    "var r = n.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= h) return; " &
+    "if (/\\b(off|rest)\\b/.test(n.className)) out[2]++; " &
+    "if (!w.partsMarked.has(n)) return; " &
+    "var has = n.classList.contains(name); out[has ? 0 : 1]++; " &
+    "if (n === held) out[3] = has ? 0 : 1; }); return out; })(#, #)".}
+  ## le klani be ro pagbu poi se viska gi'e mipri le se jarco pe `class_name` ku'o .e le klani be ro
+  ##     ri poi jarco ku'o .e le klani be ro ri poi kunti ku'o .e lo du'u xu kau le pagbu poi vasru
+  ##     le korbi cu jarco
+proc clockSteppedFramed(frame: JsObject, milliseconds: float) {.importjs: "(function(f, step) { " &
+    "var clock = f.contentWindow.performance, at = clock.now(); " &
+    "clock.now = function() { return at += step; }; })(#, #)".}
+  ## ro nu tcidu le junla pe le korbi cu muvdu ri `milliseconds` to `IX.12` toi
+  ##   .i se ki'u bo pa skami poi masno cu cpacu le mintu jalge
+proc clockFreedFramed(frame: JsObject) {.importjs: "(delete #.contentWindow.performance.now)".}
+  ## le junla pe le korbi cu xruti le samtci
 proc restSeen(frame: JsObject, name: cstring): seq[int] {.importjs: "(function(f, name) { " &
     "var d = f.contentDocument, units = d.querySelectorAll('.editor .unit'); " &
     "var last = units[units.length - 1], rests = last.classList.contains('rest'); " &
@@ -3272,9 +3310,9 @@ proc runSuite() {.async.} =
       attributed("[data-reading=\"role\"]", "aria-pressed") == "false",
       "bars give meaning at first"
   expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
-      editor.classList.contains(cstring("no-gloss")).to(bool), "word classes are off at first"
+      cstring("no-gloss").isLayerHidden, "word classes are off at first"
   expectThat not DOCUMENT.getElementById("show-english").checked.to(bool) and
-      editor.classList.contains(cstring("no-english")).to(bool), "glosses are off at first"
+      cstring("no-english").isLayerHidden, "glosses are off at first"
   for action in Action:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
@@ -3422,7 +3460,7 @@ proc runSuite() {.async.} =
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) != was, "key flips switch: " & id
     if class_name.len > 0:
-      expectThat editor.classList.contains(cstring(class_name)).to(bool) == was,
+      expectThat cstring(class_name).isLayerHidden == was,
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
@@ -3525,7 +3563,7 @@ proc runSuite() {.async.} =
   discard DOCUMENT.getElementById("show-english").click()
   let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
       cstring(".col"))
-  expectThat not editor.classList.contains(cstring("no-english")).to(bool) and
+  expectThat not cstring("no-english").isLayerHidden and
       $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == "market",
       "switch of glosses shows English gloss under word"
   discard DOCUMENT.getElementById("show-english").click()
@@ -7770,6 +7808,7 @@ proc runSuite() {.async.} =
         let
           high = if is_careted: frame.wordHighFramed else: high_first
           top_was = if is_caret: top_caret elif is_careted: frame.wordHighTop(high) else: top_first
+        frame.partsMarkedFramed
         page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
         let parts = frame.partsAmissFramed
         expectThat action == Action.Structure or parts == @[0, 0, 0], $action & " draws each " &
@@ -7797,6 +7836,7 @@ proc runSuite() {.async.} =
       await frame.settledFramed
       frame.caretLastFramed
       frame.scrolledFramed(page.scrollingElement.scrollHeight.to(int))
+      frame.partsMarkedFramed
       page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
       let parts = frame.partsAmissFramed
       expectThat parts[0] == 0 and parts[1] <= PARTS_FAR_MOST and parts[2] == 0, $action &
@@ -7857,6 +7897,46 @@ proc runSuite() {.async.} =
   expectThat frame.piecesDrawn == pieces_kept, "option that is set back leaves each bar as it " &
       "was; got `" & $frame.piecesDrawn & "` for `" & $pieces_kept & "`"
   ended "Option keeps element of each word, and each line of bar is one element"
+
+  # pa nu cuxna cu galfi le pagbu poi vasru le linji poi se jgari ca le gunka be vo'a
+  #   .i ro drata pagbu poi se viska cu jarco le pu se jarco ze'a lo nu ri denpa to `relooked` toi
+  #   .i pa pagbu po'o cu cenba ca pa gunka ki'u lo nu le junla be le cipra cu muvdu
+  frame.drawnFramed(cstring((TEXT_RELATIVE & "\n\n").repeat(COUNT_ABOVE)))
+  for _ in 0..<3:
+    await frame.stilled
+    await frame.settledFramed
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+  await frame.stilled
+  await frame.settledFramed
+  frame.wordShownFramed.caretedFramed
+  for (action, class_name) in [(Action.Bars, "no-bars"), (Action.Glosses, "no-english"),
+      (Action.Classes, "no-gloss")]:
+    for is_first in [true, false]:
+      frame.partsMarkedFramed
+      let was = frame.looksFramed(cstring(class_name))
+      expectThat was[was[3]] >= COUNT_LOOKED_LEAST and was[1 - was[3]] == 0, "each part in view " &
+          "has one look before " & $action & "; got `" & $was & "`"
+      frame.clockSteppedFramed(MS_LOOKED_FRAME)
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      var
+        seen = frame.looksFramed(cstring(class_name))
+        frames = 0
+      let now = 1 - was[3]
+      expectThat seen[3] == now and seen[now] == 1 and seen[was[3]] > 0 and seen[2] == 0,
+          $action & " changes part of caret alone in task of press, and empties no part; got `" &
+          $seen & "`"
+      while seen[was[3]] > 0 and frames < FRAMES_LOOKED:
+        await nextFrame()
+        seen = frame.looksFramed(cstring(class_name))
+        inc frames
+        expectThat seen[2] == 0, "part that waits for look of " & $action & " shows old one; " &
+            "got `" & $seen & "` in frame `" & $frames & "`"
+      expectThat seen[was[3]] == 0, "each part in view takes look of " & $action & " within `" &
+          $FRAMES_LOOKED & "` frames; got `" & $seen & "`"
+      frame.clockFreedFramed
+      await frame.stilled
+      await frame.settledFramed
+  ended "Option changes part of held line in task of its key, and each other part in view after it"
 
   # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
   #   .i le papri cu fukpi gi'a katna le se cuxna po'o
