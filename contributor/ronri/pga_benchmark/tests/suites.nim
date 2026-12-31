@@ -3729,12 +3729,12 @@ suiteInProc "Internal: Edits":
 suiteInProc "Internal: Search":
   test "row shows while its words hold every word typed, case folded in ASCII":
     const words = "wedge_point_point g007 ∧ wedge point"
-    check isFound(words, "")  # nothing typed shows every row
-    check isFound(words, "  ")  # blanks alone are no word
-    check isFound(words, "WEDGE")  # case folds, as row words do
-    check isFound(words, "g00 ∧")  # each word may be part of one
-    check not isFound(words, "wedge dot")  # one word missing hides row
-    check not isFound(words, "Ⅹ")  # symbol absent hides row
+    check isFound(words, toWords(""))  # nothing typed shows every row
+    check isFound(words, toWords("  "))  # blanks alone are no word
+    check isFound(words, toWords("WEDGE"))  # case folds, as row words do
+    check isFound(words, toWords("g00 ∧"))  # each word may be part of one
+    check not isFound(words, toWords("wedge dot"))  # one word missing hides row
+    check not isFound(words, toWords("Ⅹ"))  # symbol absent hides row
 
 
 

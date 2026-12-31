@@ -297,7 +297,8 @@ proc listGaps() {.apart.} =
 proc pressKey() {.apart.} =
   ## Decide which rows of docket show after one key press in its search box.
   ##   Press is one that ends word, so each row holds first word and is read whole for second.
-  FOUND = ROWS.countIt(it.isFound("weight 581"))
+  let words = toWords("weight 581")
+  FOUND = ROWS.countIt(it.isFound(words))
 
 
 proc tapMap() {.apart.} =
