@@ -562,7 +562,9 @@ its pages. Take such code as a copy that names its original (Article II.9).
 
 - Each project may import a project of `contributor/common/`, and a curator project may too, since
   that domain holds what the others import (#2000D1 a).
-- A curator project imports no contributor project outside that domain.
+- A curator project imports no contributor project outside that domain, save in a suite. Article
+  XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
+  `koch check` refuses the import in each other file of the project (#2153D1 a).
 
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
