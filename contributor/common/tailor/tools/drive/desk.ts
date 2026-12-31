@@ -530,6 +530,17 @@ async function driveDeskWords(browser: Browser): Promise<void> {
         }
       }
     }
+
+    // Board of letters is narrowest place for words, and stands open here alone.
+    await other.page.click('#tab-desk');
+    for (const line of ['write', '55']) await other.line(line);
+    await other.page.click('#abc');
+    for (const width of WIDTHS) {
+      await other.page.setViewportSize({ width, height: 844 });
+      const loose = await findWordsLoose(other.page, is_dressed);
+      report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}${width} wide`,
+        loose.length === 0 && await other.page.isVisible('#letters'), loose.join('; '));
+    }
   }
 }
 

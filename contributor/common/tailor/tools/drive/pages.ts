@@ -201,8 +201,9 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
       const range = document.createRange();
       range.selectNodeContents(node);
       const [words, box] = [range.getBoundingClientRect(), parent.getBoundingClientRect()];
-      if (parent.closest('.unseen') === null &&
-          (words.right > box.right + 1.5 || words.right > innerWidth + 1))
+      // Words in middle of box leave it by half on each side, so their width counts too.
+      const is_wide = words.width > box.width + 1 || words.right > box.right + 1.5;
+      if (parent.closest('.unseen') === null && (is_wide || words.right > innerWidth + 1))
         loose.push(`leaves its box: “${text.slice(0, 40)}”`);
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
