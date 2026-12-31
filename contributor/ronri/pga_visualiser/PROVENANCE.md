@@ -664,7 +664,7 @@ These rules go with it:
 - parts that are each less than a pixel add up, since Dear ImGui scrolls by whole pixels alone. A
   finger that drags slowly needs the same;
 - a finger, the bar and Tab put the panel where they want it, and end its glide;
-- where rows above the view grow, the whole glide moves with them.
+- where rows above the view grow, the whole glide moves with them, but a goal at the top stays.
 
 These differences stay:
 
