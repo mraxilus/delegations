@@ -257,7 +257,7 @@ suite "Internal: Tagger":
           " tag first pixra >" & quoteShell(pipe),
       options = {poEvalCommand},
     )
-    while child.running and not path.fileExists: sleep 1  # first change is saved
+    while child.running and not path.fileExists: discard  # First change is saved in few ms.
     check runTagger(binary, path, ["tag", "second", "pixra"]) ==
         Answer(output: "second\tpixra\n")  # other one waits for no reader
     check child.running  # first run waits still
