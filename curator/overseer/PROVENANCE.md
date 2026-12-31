@@ -3689,7 +3689,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
