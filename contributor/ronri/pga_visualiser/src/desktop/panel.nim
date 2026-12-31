@@ -3079,7 +3079,7 @@ proc layoutPath(panel: var Panel) =
   let
     state = press("##path", MARGIN, y, width_link, height, offset = 0.0)
     is_lit = state.is_over or state.is_focused
-  if state.is_pressed: panel.is_repository_asked = true
+  if state.is_pressed and not state.is_spaced: panel.is_repository_asked = true
   proc write(x: float; text: cstring; tone: Tone) =
     ## Write one part over shadow, since it stands over scene as words of scale bar do.
     Control.Path.writeShadowed(
