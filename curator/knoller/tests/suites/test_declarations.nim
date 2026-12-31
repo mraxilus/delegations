@@ -563,7 +563,7 @@ suite "Declarations":
   test "doc of routine named in backticks stays its own, above value opening `block`":
     # Case held: `∪` of `pga/operators.nim` of PGA library at `3d9696e`, line 401.
     #   Doc position read its doc as doc of `const 𝐞̄ₙ` right below it, and wrote it as `#`.
-    #   Domain: operator of each routine kind, under `when`, and doc after blank line.
+    #   Domain: operator of each routine kind, and under `when`.
     for kept in [
       "when IS_RIGID:\n  func `∪`*(m: Multivector): Multivector =\n" &
         "    ## Get right antisupport of multivector, i.e. 𝐦∪ = 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).\n" &
@@ -574,7 +574,6 @@ suite "Declarations":
         "      1\n    m + e\n",
       "proc `+`*(a, b: int): int =\n  ## Add.\n  let s = block:\n    a + b\n  s\n",
       "template `-`*(a: int): int =\n  ## Negate.\n  let s = block:\n    -a\n  s\n",
-      "func `*`*(a, b: int): int =\n\n  ## Scale.\n  let s = block:\n    a * b\n  s\n",
       "macro `@`*(a: untyped): untyped =\n  ## Quote.\n  let s = block:\n    a\n  s\n",
       "iterator `..<`*(a, b: int): int =\n  ## Walk.\n  let s = block:\n    a\n  yield s\n",
       "method `$`*(a: Base): string =\n  ## Show.\n  let s = block:\n    \"a\"\n  s\n",
@@ -583,6 +582,11 @@ suite "Declarations":
       checkpoint kept
       check checkDocs("a.nim", kept).len == 0
       check kept.fixed == kept
+    # Doc after blank line moves to line below signature, as doc of routine of plain name does.
+    let apart = "func `*`*(a, b: int): int =\n\n  ## Scale.\n  let s = block:\n    a * b\n  s\n"
+    check checkDocs("a.nim", apart).mapIt(it.line) == @[1]
+    check apart.fixed == apart.replace("=\n\n", "=\n")
+    check apart.fixed.isSettled
 
 
   test "doc of foreign routine stays its own, above local section and value opening `block`":
@@ -1839,6 +1843,40 @@ suite "Declarations":
       checkpoint body
       let source = "# Borrow.\niterator items(b: O): char = " & body & "\n"
       check checkDocsMissing("a.nim", source).mapIt(it.line) == @[2]
+
+
+  test "operator takes doc where routine of plain name does, borrow and poison aside":
+    # Case held: arithmetic of `simulation/vector.nim` of `dance_ontology`, lines 59, 60 and 64.
+    #   Check read names alone, and operator in backticks is no name there (#2055).
+    #   Domain: operator of each routine kind, alone, nested, in stack and declared forward.
+    let found = "# Arithmetic of vectors, one operation to line.\n" &
+      "func `+`*(a, b: Vector): Vector = (a.x + b.x, a.y + b.y, a.z + b.z)\n" &
+      "func `*`*(a: Vector, length: Metres): Vector = a * float(length)\n"
+    check checkDocsMissing("a.nim", found).mapIt(it.line) == @[2, 3]
+    check found.documented.isDocumented
+    for keyword in ["converter", "func", "iterator", "macro", "method", "proc", "template"]:
+      for (shape, due) in [
+        ("K N*(a, b: V): V =\n  let c = a\n  c.added(b)\n", @[1]),
+        ("K N*(\n  a, b: V\n): V {.inline.} =\n  a.added(b)\n", @[1]),
+        ("when true:\n  K N*(a, b: V): V =\n    a.added(b)\n", @[2]),
+        ("proc f() =\n  ## Do.\n  K N*(a, b: V): V = a.added(b)\n", @[3]),
+        ("# Forward.\nK N*(a, b: V): V = a.added(b)\nK N*(a, b: W): W = (-a.x, -b.x)\n", @[3]),
+        ("K N*(a, b: V): V\nK N*(a, b: V): V =\n  a.added(b)\n", @[1, 2]),
+        ("K N*(a, error: V): V {.raises: [].} =\n  a.added(error)\n", @[1]),  # No pragma `error`.
+      ]:
+        for name in ["add", "`+`"]:
+          let source = shape.replace("K ", keyword & " ").replace("N*", name & "*")
+          checkpoint source
+          check checkDocsMissing("a.nim", source).mapIt(it.line) == due
+      for kept in [
+        "K `==`*(a, b: Moment): bool {.borrow.}\n",  # `leaves.nim` of `tsicrepu`
+        "K `==`*(p, q: Position): bool {.error:\n  \"Use `=~`.\"\n.}\n\n\n" &
+          "K `==`*(d, e: Direction): bool {.error:\n  \"Use `=~`.\"\n.}\n",
+          # `euclid.nim` of `pga_visualiser`: two poisons, and neither declares other forward
+        "K `=copy`*(a: var Held, b: Held) {.error.}\n",  # as `runtimes.nim` of `tsicrepu`
+      ]:
+        checkpoint kept
+        check kept.replace("K ", keyword & " ").isDocumented
 
 
   test "default of parameter is no body, and body running past its line forwards nothing":
