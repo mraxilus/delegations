@@ -672,6 +672,8 @@ type  # lo klesi pe le se tcidu pe le papri
     key_marked: Option[Key]  ## le romoi se carmi to `marked` toi
     nodes_marked: seq[JsObject]
       ## ro dacti poi le ca cuxna cu galfi le klesi be ke'a to `markedIn` toi
+    resting: seq[JsObject]
+      ## ro dacti be lo pagbu poi surla gi'e mipri le se vasru be vo'a to `restsFreed` toi
     raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
     place_drawn: Option[(float, float, float)]
       ## `placeSeen` ca le romoi nu no pagbu poi jibni le se viska cu denpa lo nu pixra
@@ -4741,7 +4743,6 @@ proc rested(view: View, u: int) =
   let element = view.elements[u]
   element.restingSet(true)
   element.styled("height", cstring($view.heights[u] & "px"))
-  element.toggled("off", true)
   element.toggled("rest", true)
 
 
@@ -4751,21 +4752,26 @@ proc woken(element: JsObject) =
   if not element.isResting: return
   element.restingSet(false)
   element.unstyled("height")
-  element.toggled("off", false)
   element.toggled("rest", false)
+  element.toggled("free", false)
 
 
 proc restingNow(flow: Flow, slots: seq[Slot]) =
   ## fanta lo nu le skami cu ganra gi'a pixra ro pagbu pe `slots` to `rested` toi
-  ##   .i `waking` cu mipri le se vasru be ri ze'a lo nu lo jibni pagbu cu denpa to `restsFreed` toi
-  if slots.len > 0: flow.box.toggled("waking", true)
-  for (view, u) in slots: view.rested(u)
+  ##   .i ro se vasru be ri cu se mipri ze'a lo nu lo jibni pagbu cu denpa to `restsFreed` toi
+  for (view, u) in slots:
+    view.rested(u)
+    flow.resting.add view.elements[u]
 
 
 proc restsFreed(flow: Flow) =
   ## fanmo le nu ro pagbu poi surla cu mipri le selci'a be vo'a to `reshaped` toi
   ##   .i ba bo le samtci cu jdice lo du'u ma kau se ganra
-  flow.box.toggled("waking", false)
+  ##   .i ro pagbu cu ponse pa klesi be vo'a to `#1489` toi
+  ##   .i ki'u bo pa klesi be le mamta be ri da'i cu rinka lo nu le skami cu sisku ro dacti be ri
+  for element in flow.resting:
+    if element.isResting: element.toggled("free", true)
+  flow.resting.setLen 0
 
 
 proc isPatchable(view: View, u: int): bool =
@@ -5006,8 +5012,8 @@ proc heightSummed(chunk: JsObject) =
   if not chunk.hasClass("far"): return
   var height = 0.0
   for element in chunk.childrenOf:
-    height += (if element.hasClass("off"): element.viewOf.heights[element.unitOf]
-      else: element.rect.height.to(float))
+    height += (if element.hasClass("off") or element.isResting:
+        element.viewOf.heights[element.unitOf] else: element.rect.height.to(float))
   chunk.styled("height", cstring($height & "px"))
 
 
@@ -5545,7 +5551,7 @@ proc unitsShown(flow: Flow, k, size: int): seq[UnitShown] =
     ending = if k < flow.views.high: flow.views[k + 1].s else: size
     is_spanned = view.unitsSpanned
   for u, element in view.elements:
-    let is_drawn = not element.hasClass("off") or element.isResting
+    let is_drawn = not element.hasClass("off")
     result.add UnitShown(view: view, u: u, s: view.s + element.start.to(int),
         e: if u < view.elements.high: view.s + view.elements[u + 1].start.to(int) else: ending,
         is_drawn: is_drawn, is_spanned: is_spanned[u],
@@ -7219,7 +7225,7 @@ proc reshaped(flow: Flow, growth: float, change: proc()) =
   # ro pagbu poi na ba se viska cu surla to `rested` toi
   #   .i se ki'u bo le skami cu ganra le se viska po'o ca le ca gunka
   #   .i pa ri cu surla ze'a lo nu ri darno le se viska to `SCREENS_LOADED` toi
-  #   .i `waking` cu fanta ze'a lo nu lo jibni be ri cu denpa kei lo nu le samtci cu ganra ri
+  #   .i `rested` cu fanta ze'a lo nu lo jibni be ri cu denpa kei lo nu le samtci cu ganra ri
   #   .i da'i le samtci cu ganra ro pagbu poi jibni ke'a ca le bavla'i pixra
   #   .i le papri cu ganra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
   #   .i pa nu danre .a pa nu muvdu le papri cu fanmo la'e di'u ji'a to `restsFreed` toi

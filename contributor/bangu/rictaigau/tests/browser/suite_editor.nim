@@ -1596,13 +1596,14 @@ proc isSidewaysFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
 proc linesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, out = [0, 0], " &
     "right = d.querySelector('.editor .flow').getBoundingClientRect().right; " &
-    "d.querySelectorAll('.editor .unit:not(.off)').forEach(function(u) { var was = null; " &
+    "d.querySelectorAll('.editor .unit:not(.off, .rest)').forEach(function(u) { var was = null; " &
     "u.querySelectorAll('.tk').forEach(function(n) { var r = n.getBoundingClientRect(); " &
     "if (was && r.top > was.bottom - 1) { out[0]++; " &
     "if (was.right + r.width < right - 1) out[1]++; } " &
     "was = r; }); }); return out; })(#)".}
   ## le klani be lo linji poi se katna ne'i le korbi
   ##   .i le remoi namcu cu kancu ro linji poi le bavla'i valsi cu ka'e se vasru ke'a
+  ##   .i pa pagbu poi surla na se kancu ki'u lo nu le samtci cu ganra no se vasru be ri
 proc leftsFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
     "var h = f.contentWindow.innerHeight; " &
     "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).map(function(n) { " &
