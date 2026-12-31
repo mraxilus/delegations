@@ -631,7 +631,8 @@ proc drive() =
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
   ##     Harness judges laws of its own, on costs, focus and choices of Explorer (`costs.ts`,
-  ##         `focus.ts`, `choices.ts`), and on drags of simulation (`drags.ts`).
+  ##         `focus.ts`, `choices.ts`).
+  ##       It judges drags of simulation, and badges of Reference (`drags.ts`, `badges.ts`).
   ##       It also holds recorder and page of app to bands (`recorder.ts`, `phone.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
