@@ -26,9 +26,12 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   SuiteCheck = "check suite"  ## Ask that module of check has its suite.
   OptionsUsage = "usage options"
     ## Ask that usage text prints each option parser takes, and no other.
-  VerbsUsage = "usage verbs"  ## Ask that usage text prints each verb dispatch names.
-  TableVerbs = "verbs table"  ## Ask that table of checks rows each dispatched verb, and no other.
-  MentionVerb = "verb mention"  ## Ask that mention of verb names one koch dispatches.
+  SubcommandsUsage = "usage subcommands"
+    ## Ask that usage text prints each subcommand dispatch names.
+  TableSubcommands = "subcommands table"
+    ## Ask that table of checks rows each dispatched subcommand, and no other.
+  MentionSubcommand = "subcommand mention"
+    ## Ask that mention of subcommand names one koch dispatches.
   RuleCited = "cited rule"
     ## Ask that each rule cited, as `VI.5`, stands in articles of constitution.
   SectionCited = "cited section"  ## Ask that section cited stands in file cited.
@@ -82,7 +85,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   PathMachine = "machine path"  ## Ask that source names no path of one machine.
   ImportProject = "project import"
     ## Ask that import of other project goes through package lock pins.
-  ImportDriver = "driver import"  ## Ask that driver imports no package.
+  ImportScript = "script import"  ## Ask that build script imports no package.
   ImportCurator = "curator import"
     ## Ask that curator project imports contributor project outside `common` in suites alone.
   TablePages = "pages table"
@@ -107,6 +110,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
   ProbesProject = "project probes"
     ## Ask that project holds file of probes (Article VII.14); `check-costs` counts them.
+  TableWords = "words table"
+    ## Ask that project with page names its languages, as index of its table of shown words.
   LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
   ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
   FileEntry = "entry file"  ## Ask that entry file stands, and `CLAUDE.md` imports it.
@@ -121,8 +126,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
   CostRise = "cost rise"
     ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
-  VerbProject = "project verb"  ## Ask that verb of project runs green.
-  PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
+  SubcommandProject = "project subcommand"  ## Ask that subcommand of project runs green.
+  PackagesSystem = "system packages"  ## Ask that build script names system packages of project.
   PackageListed = "listed package"
     ## Ask that script and dev dependency name package of `PACKAGES_ALLOWED` alone.
   PackageShipped = "shipped package"  ## Ask that node manifest ships no package.
@@ -151,8 +156,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that section of record holds at most `LINES_SECTION` lines.
   CountProse = "count in prose"  ## Ask that record names command that counts, never number.
   SeriesNewer = "newer series"
-    ## Ask that curator runs open faults of Nim again on each series newer than driver's.
-  ReleaseDriver = "driver release"  ## Ask that driver pins latest release of its series.
+    ## Ask that curator runs open faults of Nim again on each series newer than checker's.
+  ReleaseChecker = "checker release"  ## Ask that checker pins latest release of its series.
   LineRole = "role line"  ## Ask that pull request opens with role its branch names.
   LabelRole = "role label"  ## Ask that pull request carries label of its role.
   TitlePull = "pull request title"
@@ -177,9 +182,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   SectionsKept = "kept sections"
     ## Ask that merge keeps each `##` section of record that one parent added since merge base.
   PinCompiler = "compiler pin"  ## Ask that nimble file pins compiler exactly.
-  PinDriver = "driver pin"  ## Ask that driver project pins version, never commit.
-  VersionDriver = "driver version"  ## Ask that workflow states driver version pin holds.
-  PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
+  PinChecker = "checker pin"  ## Ask that checker project pins version, never commit.
+  VersionChecker = "checker version"  ## Ask that workflow states checker version pin holds.
+  PinImported = "imported pin"  ## Ask that project checker imports by path pins checker version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
   GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
   LimitJob = "job limit"  ## Ask that each job of workflow names its limit of time.
@@ -198,7 +203,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   BodyPost = "post body"  ## Ask that body of `gh api` post is file hook reads before command runs.
   Decision = "decision"  ## Ask that decision of sign-off holds its parts, in form.
   RowsSignoff = "sign-off rows"  ## Ask that rows of sign-off hold their cells, states and order.
-  RulesCarried = "carried rules"  ## Ask that sign-off names each carried rule once.
+  RulesChecklist = "checklist rules"  ## Ask that sign-off names each checklist rule once.
   GroupsSignoff = "sign-off groups"
     ## Ask that groups of sign-off open with bold line, one per request.
   Signoff = "sign-off"  ## Ask that sign-off holds its parts, in order and form.
@@ -215,7 +220,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that working line gives expected time of each wait, from prediction where call took one.
   ReadIssues = "issue read"  ## Ask that sign-off follows read of open issues of role.
   PictureSent = "picture sent"
-    ## Ask that done row of carried rule 4 naming picture follows file sent.
+    ## Ask that done row of checklist rule 4 naming picture follows file sent.
   ReadWhole = "whole read"
     ## Ask that turn of skill `refresh` reads each file of charter whole (GUIDE.md, Output
     ##   contract).

@@ -5,7 +5,7 @@
 ##     Size, against `BYTES_PROMPT`.
 ##     Diary references, i.e. date, `#N`, `issue N`, `pull request N` or `run N` in prose.
 ##       Incident belongs in record of overseer or log, and rule alone belongs here (duty 10).
-##   Code spans and fences pass, so carried-list example naming `#140` stays legal.
+##   Code spans and fences pass, so checklist example naming `#140` stays legal.
 ##   File of each role holds reading order of its role under `HEADING_READ`.
 ##     `start` prints that section from there, so list lives once.
 ##   File lacking heading is finding, since `start` would print empty list and nothing else would

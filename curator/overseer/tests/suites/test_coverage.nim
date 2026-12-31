@@ -123,7 +123,7 @@ suite "Coverage":
     for opening in ["<!doctype html>", "<!DOCTYPE HTML>", "<html lang=en>", "<HTML>"]:
       let tree = treeGood().with(entry(generator, "const HEAD = \"" & opening & "\"\n"))
       check tree.isBuildingPages(DIRECTORY_ALPHA)  # page generated, in either case
-      check not tree.isBuildingPages(DIRECTORY_DRIVER)  # page of other project
+      check not tree.isBuildingPages(DIRECTORY_OVERSEER)  # page of other project
     for path in ["/tests/page.html", "/PROVENANCE.md"]:
       let tree = treeGood().without(DIRECTORY_ALPHA & path).with(
         entry(DIRECTORY_ALPHA & path, "Page opens with <!doctype html>.\n"),

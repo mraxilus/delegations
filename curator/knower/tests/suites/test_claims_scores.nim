@@ -739,7 +739,7 @@ suite "lines of figures":
     check rows.table == kept.expected
     check rows.reversed.table == kept.expected  # order of rows in log changes none
     check rows.table[3].contains("| 150 of 150 |")
-    check rows.table != rows.linesBase  # verb keeps each claim
+    check rows.table != rows.linesBase  # subcommand keeps each claim
 
     # Kind of no more judgements than window keeps each row, number before first included.
     var few_builder = @[number_before, builder.dated("2026-12-10")]
@@ -1077,7 +1077,7 @@ suite "spread of each kind":
 
 
 suite "figures of tree":
-  test "verb and start read each log of tree, and name fault of tree, row or field":
+  test "subcommand and start read each log of tree, and name fault of tree, row or field":
     # `koch figures` prints `linesTree`, and `start` prints `tablesTree`, so suite runs both over
     #     tree of its own.
     #   Each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.

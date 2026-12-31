@@ -424,6 +424,7 @@ suite "Internal: Shapes":
       var one = draw([KindShape.Box, KindShape.Border, KindShape.Inside, KindShape.Shadow][i and 3])
       # Places in 1/64 of pixel stay exact wherever they stand.
       template grain(x: float): float = round(x * 64) / 64
+        ## Round place to 1/64 of pixel.
       one.amount = grain(one.amount)
       one.box = Box(
         left: grain(one.box.left),

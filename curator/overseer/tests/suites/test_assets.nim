@@ -273,7 +273,7 @@ suite "Assets":
 
 
   test "no declared row can be read as a path, which both project builds rely on":
-    # Verb prints paths when files are named and rows when none are.
+    # Subcommand prints paths when files are named and rows when none are.
     #   Both contributor builds tell them apart by shape.
     #     One keeps lines that `fileExists`, other keeps lines starting `/`.
     #   So one would copy row that looked like absolute path as font face.

@@ -65,7 +65,7 @@
 ##     Prior of kind counts only where it and rows hold no more judgements than window.
 ##       So one row of kind never reads past window, and kind of no more reads same after roll.
 ##       Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
-##     Verb `figures` reads each claim and prior still.
+##     Subcommand `figures` reads each claim and prior still.
 ##   Group holds claims whose named fields agree, sorted by key; each figure names its count.
 ##   Mass of Beta comes from continued fraction of incomplete Beta
 ##       (Numerical Recipes, 3rd edition, 6.4).
@@ -204,7 +204,7 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     ##   Columns are claims held, their mean baseline score, numbers, and their mean score.
   DELEGATE_PRIOR* = "prior"  ## Name delegate of each tally of prior, which keeps no session.
   LINE_NO_ROW = "No log of claims in tree holds row."
-    ## Print line of verb `figures` where no log holds row, or tally of prior.
+    ## Print line of subcommand `figures` where no log holds row, or tally of prior.
   LINE_NO_RATE = "Logs of claims give no base rate; "  ## Open line of fault of rates.
   FRACTIONS_SPREAD = (low: 0.05, median: 0.5, high: 0.95)
     ## Pick 5th, 50th and 95th percentiles of spread by fraction, as estimates name them (#1179).
@@ -239,7 +239,7 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     ##   So it writes no `1000k`.
   DIGITS_WHOLE = 10.0  ## Bound amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
-    ## Name each field, as verb `figures` reads it.
+    ## Name each field, as subcommand `figures` reads it.
   UNITS: array[UnitNumber.Tokens..UnitNumber.Count, Unit] = [
     Unit(name: "tokens", low: 1e4, high: 1e9, is_open_low: true, is_open_high: true),
     Unit(name: "cost", low: 0.01, high: 1000, is_open_low: true, is_open_high: true),
@@ -787,7 +787,7 @@ func lineFigures(name: string, figures: Figures): string =
 
 
 func linesFigures*(groups: openArray[Group]): seq[string] =
-  ## Format lines of figures of each group, as verb `figures` prints them.
+  ## Format lines of figures of each group, as subcommand `figures` prints them.
   ##   Line of group comes first, then each band of confidence with its hits and credible band.
   for group in groups:
     let figures = group.figures
@@ -1002,7 +1002,7 @@ func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
 
 
 func linesSpread*(claims: openArray[Claim]): seq[string] =
-  ## Format lines of table of spread, as start hook and verb `figures` print it (GUIDE.md).
+  ## Format lines of table of spread, as start hook and subcommand `figures` print it (GUIDE.md).
   ##   Lines are legend, heads, then one row for each kind whose calls give tokens, cost, time
   ##       or findings (#1179, #1720).
   ##     Rows are sorted.
@@ -1101,7 +1101,7 @@ func linesForms(judgements: openArray[JudgementScored]): seq[string] =
 
 
 proc linesTree*(root, names: string; has_tables = false): seq[string] =
-  ## Format lines of verb `figures` over each log of tree at root, prior of each included.
+  ## Format lines of subcommand `figures` over each log of tree at root, prior of each included.
   ##   Marks of delegate and of resolver stand apart.
   ##   Then come groups of fields that names give, as `kind,effort`, with marks apart too.
   ##   `has_tables` adds gap of each form and spread of each kind, as `start` prints both.

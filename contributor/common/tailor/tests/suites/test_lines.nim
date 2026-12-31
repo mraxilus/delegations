@@ -203,7 +203,7 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST.said(line).state
 
 
-  test "order heard with doubt runs nothing, and asks for it again":
+  test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
     for line in ["yes", "no", "undo", "xruti"]:
@@ -459,6 +459,34 @@ suite "Internal: Lines of settings":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("timer on", Modality.Voice)
     check dialogue.state.values[Setting.Timer] == "on"
+
+
+  test "signal in brackets does what its word does, and action of same name goes first":
+    for signal in Signal:
+      var (word, exact) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
+        initDialogue[Lamp, Setting](initSettings[Setting]()))
+      for line in ["glow off", "light 35", "timer"]:
+        word.say(line, Modality.Text)
+        exact.say(line, Modality.Text)
+      word.say($signal, Modality.Text)
+      exact.say("(" & $signal & ")", Modality.Text)
+      checkpoint $signal
+      check word == exact
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("glow off", Modality.Voice)
+    dialogue.say("(undo)", Modality.Voice, is_unsure = true)
+    check dialogue.state.values[Setting.Glow] == "off"
+    check dialogue.told == some(Message.SayAgain.words)
+    for line in ["(undo 5)", "(\"undo\")", "(undone)"]:
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.state.values[Setting.Glow] == "off" and dialogue.told.isSome
+    var turn = initDialogue[Settings[Turn], Turn](initSettings[Turn]())
+    turn.say("(take on)", Modality.Text)
+    check turn.state.values[Turn.Take] == "on"
+    turn.say("(take)", Modality.Text)
+    check turn.told == some(parametersUnfit(1, 0))
+    check Key[Setting](chord: "F2").toLine == ""
 
 
   test "question that line left open ends with next line that names none of its settings":

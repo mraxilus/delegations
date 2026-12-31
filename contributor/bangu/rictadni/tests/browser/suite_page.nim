@@ -865,6 +865,8 @@ proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
   ##   Path over name of page holds one link, and that alone stands outside list.
   expectThat texts(".bar a") == @["Delegations"], "path links page of repository alone"
+  let whole = texts(".bar .place")[0] & " › " & texts(".bar .brand > :first-child")[0]
+  expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
     if not element.checkVisibility().to(bool): continue
