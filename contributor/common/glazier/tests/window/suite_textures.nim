@@ -15,11 +15,33 @@ import ../../src/glazier
 import ../../src/glazier/[extents, opengl, sdl3]
 import ../suites/canvases_page
 
+privateAccess(Texture)  # Tests set what OpenGL draws with, and ask card for names.
+
 
 const  #  Fix window and ground under its pictures.
   TITLE = "Glazier under test"
   GROUND = 0xFF_604020'u32  ## Hold colour of ground, with red in its lowest byte.
   NEVER = 0x0200'u32  ## Name test of depth or stencil that nothing passes, i.e. `GL_NEVER`.
+  SCISSOR_TEST = 0x0C11'u32
+  UNPACK_ALIGNMENT = 0x0CF5'u32
+  SETTINGS = {
+    CURRENT_PROGRAM: 1, PIXEL_UNPACK_BUFFER_BINDING: 1, SAMPLER_BINDING: 1, TEXTURE_BINDING_2D: 1,
+    UNPACK_ALIGNMENT: 1, UNPACK_ROW_LENGTH: 1, UNPACK_SKIP_PIXELS: 1, UNPACK_SKIP_ROWS: 1,
+    VERTEX_ARRAY_BINDING: 1, VIEWPORT: 4,
+    0x0B40'u32: 2,  # `GL_POLYGON_MODE`, of front and back.
+    0x0C10'u32: 4,  # `GL_SCISSOR_BOX`.
+    0x0C23'u32: 4,  # `GL_COLOR_WRITEMASK`.
+    0x8CA6'u32: 1,  # `GL_DRAW_FRAMEBUFFER_BINDING`.
+    0x8CAA'u32: 1,  # `GL_READ_FRAMEBUFFER_BINDING`.
+  }  ## List settings that hold numbers, each with count of them.
+  CAPABILITIES = [
+    BLEND, CULL_FACE, DEPTH_TEST, STENCIL_TEST,
+    0x0BF2'u32,  # `GL_COLOR_LOGIC_OP`.
+    0x80A0'u32,  # `GL_SAMPLE_COVERAGE`.
+    0x8C89'u32,  # `GL_RASTERIZER_DISCARD`.
+    0x8DB9'u32,  # `GL_FRAMEBUFFER_SRGB`.
+    0x8E51'u32,  # `GL_SAMPLE_MASK`.
+  ]  ## List what program can turn on, and what would then hide picture or turn its light.
   LIGHT_APART_MOST = 1
     ## Bound how far smoothed light stands from that of page, of 255.
     ##   Page and Mesa cut place between two pixels to 256ths, and round each by its own way.
@@ -109,6 +131,74 @@ proc addressed[P: proc](name: cstring, kind: typedesc[P]): P = cast[P](glGetProc
   ## Give call of OpenGL that glazier does not bind, by its name.
 
 
+proc openCanvas(window: Window, samples: Sizei): Uint =
+  ## Make canvas of program over ground, as large as window, with depth and stencil.
+  ##   Window has neither samples nor stencil, so no setting of them could spoil picture there.
+  let drawn = window.sizeDrawn
+  var rooms: array[2, Uint]
+  genFramebuffers(1, addr result)
+  genRenderbuffers(2, addr rooms[0])
+  bindFramebuffer(FRAMEBUFFER, result)
+  for i, (form, attachment) in [(0x8C43'u32, COLOR_ATTACHMENT0), (0x88F0'u32, 0x821A'u32)]:
+    # First is `GL_SRGB8_ALPHA8`, and second `GL_DEPTH24_STENCIL8` at `GL_DEPTH_STENCIL_ATTACHMENT`.
+    bindRenderbuffer(RENDERBUFFER, rooms[i])
+    renderbufferStorageMultisample(
+      RENDERBUFFER, samples, form, Sizei(drawn.width), Sizei(drawn.height)
+    )
+    framebufferRenderbuffer(FRAMEBUFFER, attachment, RENDERBUFFER, rooms[i])
+  doAssert checkFramebufferStatus(FRAMEBUFFER) == FRAMEBUFFER_COMPLETE, "Canvas must be whole."
+  clear(COLOR_BUFFER_BIT or DEPTH_BUFFER_BIT)
+
+
+proc settings(): seq[Int] =
+  ## Read each setting that texture could move, at first unit of textures and at current one.
+  var values: array[4, Int]
+  getIntegerv(ACTIVE_TEXTURE, addr values[0])
+  let unit = Enum(values[0])
+  for at in [unit, TEXTURE0]:
+    activeTexture(at)
+    for (name, count) in SETTINGS:
+      getIntegerv(name, addr values[0])
+      for i in 0..<count: result.add values[i]
+  activeTexture(unit)
+  result.add Int(unit)
+  for capability in CAPABILITIES: result.add Int(isEnabled(capability))
+  for buffer in 0'u32..1'u32:
+    result.add Int(addressed(
+      "glIsEnabledi", proc (capability: Enum, buffer: Uint): Boolean {.stdcall.}
+    )(BLEND, buffer))
+
+
+proc spoil(other: Texture) =
+  ## Set all that would shear next picture, hide it, or colour it, and let `other` be current.
+  var buffer, sampler: Uint
+  genBuffers(1, addr buffer)
+  bindBuffer(PIXEL_UNPACK_BUFFER, buffer)
+  bufferData(PIXEL_UNPACK_BUFFER, 64, nil, STATIC_DRAW)
+  for (name, value) in {
+    UNPACK_ALIGNMENT: 8'i32, UNPACK_ROW_LENGTH: 70'i32, UNPACK_SKIP_PIXELS: 2'i32,
+    UNPACK_SKIP_ROWS: 1'i32,
+  }: pixelStorei(name, value)
+  addressed("glGenSamplers", proc (count: Sizei, samplers: ptr Uint) {.stdcall.})(1, addr sampler)
+  for unit in [TEXTURE0, TEXTURE0 + 3]:  # Unit that stays current is not first one.
+    activeTexture(unit)
+    bindTexture(TEXTURE_2D, other.texture)
+    bindSampler(unit - TEXTURE0, sampler)
+  useProgram(other.program)
+  bindVertexArray(other.vertices)
+  viewport(3, 4, 50, 60)
+
+  # Turn everything on, with answer that hides picture or turns its light.
+  for capability in CAPABILITIES: enable(capability)
+  depthFunc(NEVER)
+  blendFunc(0, 0)  # That is `GL_ZERO` twice, so all that is drawn turns black.
+  addressed("glStencilFunc", proc (function: Enum, value: Int, mask: Uint) {.stdcall.})(NEVER, 0, 1)
+  addressed("glLogicOp", proc (operation: Enum) {.stdcall.})(0x150A)  # That is `GL_INVERT`.
+  addressed("glPolygonMode", proc (face, mode: Enum) {.stdcall.})(0x0408, 0x1B01)  # Lines alone.
+  addressed("glSampleCoverage", proc (value: Float, is_turned: Boolean) {.stdcall.})(0, FALSE)
+  addressed("glSampleMaski", proc (word: Uint, mask: Bitfield) {.stdcall.})(0, 0)
+
+
 template refusal(body: untyped): string =
   ## Give words by which body is refused, and none where it is not.
   var said = ""
@@ -119,10 +209,6 @@ template refusal(body: untyped): string =
 
 proc hold() =
   ## Run suite inside routine, so each window closes at end of its test.
-  privateAccess(Texture)  # Tests set what OpenGL draws with, and ask card for names.
-
-
-
   suite "Internal: Textures":
     test "each pixel stands as it was given, where one of the screen shows one of the picture":
       for is_smooth in [true, false]:
@@ -205,115 +291,125 @@ proc hold() =
 
 
     test "each setting of OpenGL that a program made stays, and keeps no picture from its box":
-      const names = [
-        ACTIVE_TEXTURE, CURRENT_PROGRAM, PIXEL_UNPACK_BUFFER_BINDING, SAMPLER_BINDING,
-        TEXTURE_BINDING_2D, UNPACK_ROW_LENGTH, UNPACK_SKIP_PIXELS, UNPACK_SKIP_ROWS,
-        VERTEX_ARRAY_BINDING,
-      ]
-      const capabilities = [BLEND, CULL_FACE, DEPTH_TEST, STENCIL_TEST]
-      proc readAll(): seq[int32] =
-        ## Read each setting, at first unit of textures and at current one.
-        var unit: Int
-        getIntegerv(ACTIVE_TEXTURE, addr unit)
-        for at in [Enum(unit), TEXTURE0]:
-          activeTexture(at)
-          for name in names:
-            var value: Int
-            getIntegerv(name, addr value)
-            if name != ACTIVE_TEXTURE or at == Enum(unit): result.add value
-        activeTexture(Enum(unit))
-        for capability in capabilities: result.add Int(isEnabled(capability))
-        var port: array[4, Int]
-        getIntegerv(VIEWPORT, addr port[0])
-        result.add port
+      # Program has nothing on first, but for blending of first buffer alone, and then all.
+      for is_spoiled in [false, true]:
+        let window = open()
+        var
+          (picture, other) = (initTexture(), initTexture())
+          (canvas, resolved) = (window.openCanvas(samples = 4), window.openCanvas(samples = 0))
+        other.fill(3, 3, noise(9))
+        bindFramebuffer(FRAMEBUFFER, canvas)
+        if is_spoiled: other.spoil
+        else: addressed("glEnablei", proc (capability: Enum, buffer: Uint) {.stdcall.})(BLEND, 0)
 
-      # Give window two textures, so one draws while other is what program had.
+        # Read settings around each call that could move them.
+        let
+          (before, pixels, frame) = (settings(), noise(61 * 41), (70, 80, 122, 82))
+          third = initTexture()
+        check settings() == before
+        picture.fill(61, 41, pixels)
+        check settings() == before
+        picture.fill(61, 41, pixels)  # Same size goes other way.
+        check settings() == before
+        window.draw(picture, frame.toLaid)
+        check settings() == before
+
+        # Take samples of canvas together, and hold picture against that of plain window.
+        for capability in CAPABILITIES: disable(capability)
+        bindFramebuffer(READ_FRAMEBUFFER, canvas)
+        bindFramebuffer(DRAW_FRAMEBUFFER, resolved)
+        let (width, height) = (Int(window.sizeDrawn.width), Int(window.sizeDrawn.height))
+        blitFramebuffer(0, 0, width, height, 0, 0, width, height, COLOR_BUFFER_BIT, NEAREST)
+        bindFramebuffer(READ_FRAMEBUFFER, resolved)
+        let got = window.readBack
+        check got.countApart(int(width), frame).outside == 0
+        let plain = open()
+        var again = initTexture()
+        again.fill(61, 41, pixels)
+        plain.draw(again, frame.toLaid)
+        let is_same = plain.readBack == got  # Named, since failed check prints both sides.
+        check is_same
+
+
+    test "a scissor of the program cuts the picture":
       let window = open()
-      var (picture, other) = (initTexture(), initTexture())
-      other.fill(3, 3, noise(9))
-
-      # Draw into canvas of program, since window has no stencil that could hide picture.
-      let drawn = window.sizeDrawn
-      var
-        canvas: Uint
-        rooms: array[2, Uint]
-      genFramebuffers(1, addr canvas)
-      genRenderbuffers(2, addr rooms[0])
-      bindFramebuffer(FRAMEBUFFER, canvas)
-      for i, (form, attachment) in [(RGB8, COLOR_ATTACHMENT0), (0x88F0'u32, 0x821A'u32)]:
-        # Second one is `GL_DEPTH24_STENCIL8`, at `GL_DEPTH_STENCIL_ATTACHMENT`.
-        bindRenderbuffer(RENDERBUFFER, rooms[i])
-        renderbufferStorageMultisample(
-          RENDERBUFFER, 0, form, Sizei(drawn.width), Sizei(drawn.height)
-        )
-        framebufferRenderbuffer(FRAMEBUFFER, attachment, RENDERBUFFER, rooms[i])
-      check checkFramebufferStatus(FRAMEBUFFER) == FRAMEBUFFER_COMPLETE
-      clear(COLOR_BUFFER_BIT or DEPTH_BUFFER_BIT)
-
-      # Set what would shear picture, hide it, or colour it.
-      var buffer, sampler: Uint
-      genBuffers(1, addr buffer)
-      addressed("glGenSamplers", proc (count: Sizei, samplers: ptr Uint) {.stdcall.})(
-        1, addr sampler
+      var picture = initTexture()
+      let pixels = noise(80 * 60)
+      picture.fill(80, 60, pixels)
+      enable(SCISSOR_TEST)
+      let height = Int(window.sizeDrawn.height)
+      addressed("glScissor", proc (x, y: Int; width, height: Sizei) {.stdcall.})(
+        20, height - 50, 40, 30
       )
-      addressed("glStencilFunc", proc (function: Enum, value: Int, mask: Uint) {.stdcall.})(
-        NEVER, 0, 1
-      )
-      bindBuffer(PIXEL_UNPACK_BUFFER, buffer)
-      bufferData(PIXEL_UNPACK_BUFFER, 64, nil, STATIC_DRAW)
-      pixelStorei(UNPACK_ROW_LENGTH, 70)
-      pixelStorei(UNPACK_SKIP_PIXELS, 2)
-      pixelStorei(UNPACK_SKIP_ROWS, 1)
-      for unit in [TEXTURE0 + 3, TEXTURE0]:  # First unit stays current at end of neither way.
-        activeTexture(unit)
-        bindTexture(TEXTURE_2D, other.texture)
-        bindSampler(unit - TEXTURE0, sampler)
-      activeTexture(TEXTURE0 + 3)
-      useProgram(other.program)
-      bindVertexArray(other.vertices)
-      viewport(3, 4, 50, 60)
-      for capability in capabilities: enable(capability)
-      depthFunc(NEVER)
-      blendFunc(0, 0)  # That is `GL_ZERO` twice, so all that is drawn turns black.
+      window.draw(picture, (10, 10, 80, 60).toLaid)
+      disable(SCISSOR_TEST)
+      var seen: seq[uint32]
+      for y in 10..<40:
+        for x in 10..<50: seen.add pixels[80*y+x]
+      check window.readBack.countApart(window.sizeDrawn.width, (20, 20, 40, 30), seen) == (0, 0)
 
-      # Read settings around each call that could move them.
-      let
-        (before, pixels, frame) = (readAll(), noise(61 * 41), (70, 80, 122, 82))
-        third = initTexture()
-      check readAll() == before
-      picture.fill(61, 41, pixels)
-      check readAll() == before
-      picture.fill(61, 41, pixels)  # Same size goes other way.
-      check readAll() == before
-      window.draw(picture, frame.toLaid)
-      check readAll() == before
-      let got = window.readBack
-      check got.countApart(window.sizeDrawn.width, frame).outside == 0
 
-      # Same picture in program that set nothing shows same light.
-      let plain = open()
-      var again = initTexture()
-      again.fill(61, 41, pixels)
-      plain.draw(again, frame.toLaid)
-      check plain.readBack == got
+    test "a picture stands right once its window has another size":
+      let window = open()
+      var picture = initTexture()
+      let pixels = noise(80 * 60)
+      picture.fill(80, 60, pixels)
+      for size in [(500, 300), (610, 390)]:
+        window.resize(size)
+        let drawn = window.sizeDrawn
+        viewport(0, 0, Sizei(drawn.width), Sizei(drawn.height))
+        clear(COLOR_BUFFER_BIT)
+        window.draw(picture, (10, 10, 80, 60).toLaid)
+        check window.readBack.countApart(drawn.width, (10, 10, 80, 60), pixels) == (0, 0)
+
+
+    test "a picture is smoothed unless the program says otherwise":
+      var seen: array[3, seq[uint32]]
+      for i in 0..2:
+        let window = open()
+        var picture = (if i == 0: initTexture() else: initTexture(is_smooth = i == 1))
+        picture.fill(5, 3, noise(15))
+        window.draw(picture, (10, 10, 80, 60).toLaid)
+        seen[i] = window.readBack
+      let is_smoothed = seen[0] == seen[1] and seen[0] != seen[2]
+      check is_smoothed
 
 
     test "a texture gives its room back, and never that of a later window":
       let window = open()
-      type Asking = proc (name: Uint): Boolean {.stdcall.}
-        #  Define call that tells whether card knows name.
-      var names: array[3, Uint]
-      proc held(names: array[3, Uint]): array[3, bool] =
-        ## Tell which of three names card still knows.
-        for i, asking in ["glIsTexture", "glIsVertexArray", "glIsProgram"]:
-          result[i] = addressed(cstring(asking), Asking)(names[i]) != FALSE
+      var
+        names: array[3, Uint]
+        shaders: array[2, Uint]
+      proc held(asking: cstring, name: Uint): bool =
+        ## Tell whether card still knows name, by call that asks for its kind.
+        addressed(asking, proc (name: Uint): Boolean {.stdcall.})(name) != FALSE
       block:
         var picture = initTexture()
         picture.fill(2, 2, noise(4))
         window.draw(picture, (0.0, 0.0, 9.0, 9.0))  # Card knows some names from first use on.
         names = [picture.texture, picture.vertices, picture.program]
-        check names.held == [true, true, true]
-      check names.held == [false, false, false]
+        addressed(
+          "glGetAttachedShaders",
+          proc (program: Uint, most: Sizei, count: ptr Sizei, shaders: ptr Uint) {.stdcall.}
+        )(picture.program, 2, nil, addr shaders[0])
+        check held("glIsTexture", names[0]) and held("glIsVertexArray", names[1])
+        check held("glIsProgram", names[2])
+        for shader in shaders: check held("glIsShader", shader)
+      check not held("glIsTexture", names[0]) and not held("glIsVertexArray", names[1])
+      check not held("glIsProgram", names[2])
+      for shader in shaders: check not held("glIsShader", shader)
+
+
+    test "a texture is refused by a window that it does not belong to":
+      let first = open()
+      var picture = initTexture()
+      picture.fill(2, 2, noise(4))
+      let second = open()
+      check "Texture must belong" in refusal(second.draw(picture, (0.0, 0.0, 9.0, 9.0)))
+      check "Texture must belong" in refusal(first.draw(picture, (0.0, 0.0, 9.0, 9.0)))
+      var other = initTexture()
+      other.fill(2, 2, noise(4))
+      check "Texture must belong" in refusal(first.draw(other, (0.0, 0.0, 9.0, 9.0)))
 
 
     test "a texture that outlives its window is refused, and takes nothing of the next one":
