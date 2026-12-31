@@ -5368,13 +5368,15 @@ All of it ran on 2026-12-31:
 | 53 s, of them 20 s with the screen off | a whole file, and the app went on |
 | 80 s of film, in files of 20 s | three files, with each of the 104 pictures that were counted |
 | an app that was killed as it recorded | a file that reads whole up to then |
-| program 7 for a band that ran program 6 | the band came back as program 7 |
 | a person who refuses place and camera for good | a recording that goes on without them |
 | a camera that the system took away after 30 s | a whole film up to then, and a second film |
 | Bluetooth off for a minute as the recording ran | a new link 3 s after it was on again |
 
-- The update took some 200 s at 9 pieces a second, and readings came in all the while. The app was
-  killed at 88%, and the next start of it went on from there.
+- **The core of the app updated the real program of the band without that Android.** The software
+  radio between them lost one packet in twenty, and the link broke at 91%. The band went on there,
+  and came back as program 8. The core also told of a program that broke at its start.
+  - Unresolved: the same over a radio of Android. That of the emulated phone did not start on the
+    day of this trial.
 - A minute without Bluetooth lost 629 packets of the band, some 47 s of them, since the band keeps
   no more than half a minute.
 - Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
