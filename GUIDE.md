@@ -561,7 +561,7 @@ Use Atlas, once for each project, inside your project directory.
 its pages. Take such code as a copy that names its original (Article II.9).
 
 - Each project may import a project of `contributor/common/`, and a curator project may too, since
-  that domain holds what the others import (#2000D1 a). `curator/tallier` counts as one of them.
+  that domain holds what the others import (#2000D1 a).
 - A curator project imports no contributor project outside that domain.
 
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
@@ -659,8 +659,7 @@ Every later delegate:
 of #1525). The group is that project, each project that imports it or plans to, and
 `curator/teacher`, which shows each shared feature. `nim r koch list-importers <project>` names
 those that import it. The group has the name of the project until the Architect gives another, and
-one shared issue (`COORDINATOR.md`, Work that projects share). `curator/tallier` counts as such a
-project.
+one shared issue (`COORDINATOR.md`, Work that projects share).
 
 The importers have a say in each change that they can see, as the Architect ruled (#2000D3 a):
 
@@ -788,10 +787,10 @@ picture that the project lacks. Nothing finds a page that no record links.
 
 ### How to profile code
 
-Article VII says which figures count. The steps below find the cause of a cost. `curator/tallier`
-takes the figures in a page, a window, a program in the terminal or a library, and its `README.md`
-gives each call. A package that other projects require asks for tallier in a feature of its nimble
-file, as `curator/knoller` does.
+Article VII says which figures count. The steps below find the cause of a cost. The profiler
+`contributor/common/tallier` takes the figures in a page, a window, a program in the terminal or a
+library, and its `README.md` gives each call. A package that other projects require asks for tallier
+in a feature of its nimble file, as `curator/knoller` does.
 
 **Try a step on a fault that you know, before you trust it on your own code.** `curator/teacher`
 plants any set of faults, and its picture stays the same (`curator/teacher/PROVENANCE.md`, Planted
@@ -910,7 +909,7 @@ The faults of a real program stand together, so stack some once you can read eac
 
     `curator/teacher` then plants each kind of fault that it lacks, so that others learn to see it.
     Else it says there why that kind has no place. A fault of a compiler, a bench or a build has
-    none, and nor has one that changes the picture. `curator/tallier` gives the count that names the
+    none, and nor has one that changes the picture. The profiler gives the count that names the
     fault. Where no count can, a skipped test of the teacher shows that gap. No check holds this
     step, so reading holds it.
     - In `ricysoho`, one read of a long text took 12 to 15 s. The profiler showed nothing, since the
@@ -943,8 +942,9 @@ machine never moves a count (Article VII.10).
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
 The check reads compiled programs alone, and no page. So a drive of the project compares what a page
-costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
-one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
+costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
+wait that such a file leaves out, so the delegate looks for each one.
+`curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
