@@ -166,11 +166,11 @@ nothing checks that a row is true.
   pull request already says merge me. A tool that sets labels replaces the whole set, so pass
   your role label with it.
 - **The language is Nim.** Use TypeScript only where JavaScript is unavoidable, in a browser
-  or a Node host. Use C++ or C only where no Nim import expresses the library. Never plain
-  JavaScript, never Python, never make, and never Shell, which is the glue of the curator's hooks
-  alone. Each such file argues for itself in its opening
-  comment, on the phrase `not Nim because <reason>`. The audit checks that the phrase is
-  there, and a curator weighs the reason when it reads your pull request.
+  or a Node host. Use C++ or C only where no Nim import expresses the library. Use Kotlin in an
+  Android app and Swift in an iPhone app, each only for the part that its system calls. Never plain
+  JavaScript, Python or make, and never Shell, which is the glue of the curator's hooks alone.
+  The audit asks for `not Nim because <reason>` in the opening comment of each such file, and a
+  curator weighs the reason in your pull request.
 - **File kinds.** Only the kinds registered in `curator/overseer/src/kinds.nim` may exist, and
   the audit rejects any other. Where you need a new kind, record it as an open question, and
   leave the file out until the curator registers it.
