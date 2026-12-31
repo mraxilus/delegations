@@ -1304,6 +1304,7 @@ type  # lo klesi pe le mulcmi
     nested: Chart  ## le mulcmi pe `readKept`
     ending: Chart  ## le mulcmi pe `readKept` noi facki lo fanmo be lo nenri selci'a
     parts: PartsKept  ## le jalge pe `readKept`
+    is_bare: bool  ## no srejge cu se zbasu ki'u lo nu no da tcidu ri to `readTree` toi
 
 
 func `==`(a, b: KeyChart): bool {.borrow.}
@@ -3787,7 +3788,7 @@ func buildPart(
   let place = charts.readJoined(before, outer.terminals)
   template kept: untyped = charts.parts.parts[place]
     ## datcme le jalge pe le genvla
-  if not charts.isRead(place) and kept.islands.len == 0:
+  if not charts.is_bare and not charts.isRead(place) and kept.islands.len == 0:
     var islands: seq[Node]
     islands.addRemains(
       charts.everywhere, kept.reading, outer.terminals, 0 .. outer.terminals.high
@@ -3974,7 +3975,7 @@ func markPart(
       return
     refusal.at += part.a
     refusal.opened += part.a
-    nodes.addRemains(charts.everywhere, refusal, terminals, part)
+    if not charts.is_bare: nodes.addRemains(charts.everywhere, refusal, terminals, part)
   else:
     let settled = charts.settle(terminals, before, part, least)
     marks.deep = settled.deep
@@ -4241,8 +4242,9 @@ func readTree(
   ##   .i tcidu ro pagbu be le selci'a pa roi
   ##   .i se ki'u bo lo temci cu zensmi lo ni le selci'a cu clani to `#849` toi
   ##   .i le nu to'e curmi cu ckini le pagbu poi vasru le stuzi po'o
+  ##   .i se ki'u bo no pagbu be lo srejge cu se sisku
   var
-    charts: ChartsKept
+    charts = ChartsKept(is_bare: true)
     marked = charts.mark(terminals, is_strict = true, is_joining = true)
     at = 0
   if marked.refused.isSome or marked.clash.isSome:
