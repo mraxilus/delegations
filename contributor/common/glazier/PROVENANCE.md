@@ -22,7 +22,8 @@ Each figure below comes from one container, with 4 cores, on 2026-12-28. The bui
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and only the parts that write files are here.
+Nobody can then tell the two apart. Intended, and two groups of parts are here: those that write
+files, and those that test shown words.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -47,7 +48,12 @@ imports `glazier/pictures`, and links zlib and nothing else.
   it.
 
 **`chunks.nim` is for `pictures.nim` and `films.nim` alone.** It binds zlib, writes one chunk of a
-file and packs rows. The umbrella leaves it out, so its names can change with any version.
+file and packs rows. The umbrella leaves it out, so its names can change with any version. The same
+holds for `markup.nim` and `roles.nim`, which serve `literals.nim`.
+
+**The umbrella also leaves out `words.nim` and `literals.nim`.** A test or a build takes them, and
+no window that runs does. Cost: their names stand in no umbrella, so the header of
+`src/glazier.nim` says where they are.
 
 ## Saves
 
@@ -416,12 +422,106 @@ and Chromium 159.0.8154.112 the half-size one, with no light apart from the sour
 of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal. The run
 under Wine is that of Pictures. **Unverified:** a true Windows machine, and macOS.
 
+## Shown words
+
+**Two modules hold a program to its table of shown words** (Article XIII). `literals.nim` finds each
+word that a source writes itself, and `words.nim` makes each word of the table longer for a test.
+Neither one finds all, so a project takes both.
+
+- **`literals.nim` reads the source**, so it finds a word beside the table whatever a test opens. It
+  misses a label that goes through a variable, and it sees no box.
+- **`words.nim` serves a test of the page or the window**, which sees each word that is drawn and
+  each box that cuts one. It misses each state that the test never opens.
+
+They come from `contributor/ronri/pga_visualiser`, whose names of its own helpers stood in the check
+itself. Here each project gives its names as `Conventions`.
+
+**The source is read as text, and no compiler runs.** So a build asks before it compiles, whichever
+compiler it has, and one read of 155 KB takes 3 ms. Measured with `-d:release` on 2026-12-31, on
+`src/browser/bridge.nim` of that project.
+
+- Rejected: the parser of Nim and that of TypeScript. They read code exactly, and each build would
+  then need both. They serve as judges below instead.
+- Cost: code that builds text in a way that no rule knows passes in silence.
+
+### Which words count
+
+- **An attribute counts where the standard calls it translatable** (HTML 3.2.6.2 and ARIA 6.4).
+  It counts on each element, because an element that a script defines can show it too.
+  `value` of a submit button counts as well, though HTML names two other buttons alone, since the
+  browser draws it. `style` does not, as `content` of an element itself draws nothing.
+- **`translate="no"` marks data**, with the attributes of its element, as HTML has it. No mark of
+  this project's own was made, since a browser that translates a page reads this one.
+- **A call counts at the arguments that a person reads.** Most projects have a helper such as
+  `make("span", "row", words)`, whose first two arguments are names. So each entry of
+  `calls_showing` gives its arguments, and a list of bare names was rejected.
+- **A whole sentence counts anywhere, and so does text between two tags.** Such a text is found
+  before it reaches a call. A label in a variable is not, because a class name reads alike.
+- **Texts that code joins are read as one.** So a sentence that goes over two lines counts. An
+  attribute that opens in one text and ends in the next is read as an attribute.
+- **A word is two letters in a row, in any script.** Letters of formulas are none, such as `𝐦𝐧`.
+  Cost: a unit of two letters counts, as `ms`, and stands in the table beside its figure. A word of
+  one letter passes, as `a` or one Chinese character.
+
+### How a longer word is made
+
+**A text is repeated, at the lengths that `GUIDE.md`, How to show words, gives.** So it breaks into
+lines where the text itself does. A label of one word stays one word, as a compound of German does.
+Rejected: a filler such as `more more`, which breaks a label of one word into lines, so a box that
+cuts a long word passes.
+
+- **The marks `«` and `»` stand round each text.** A word with no mark came past the table. Each
+  font face for text draws both. Brackets were rejected, because data opens with one more often.
+- Cost: a project whose own words hold these marks cannot tell its words from others.
+- Eight projects of this repository hold a copy of such a routine today, read on 2026-12-31.
+
+### What holds the rules
+
+*Checked.* Verified by `suites/test_literals.nim` and `suites/test_words.nim`, in C and as a script.
+They hold each name of each list, and the examples of the suite of `pga_visualiser`.
+
+**Four other programs read the same sources, and each difference is explained.** By hand on
+2026-12-31, with scripts that `nim r koch check` does not run:
+
+| Judge | Read | Where they part |
+| --- | --- | --- |
+| Lexer of Nim 2.4.4 | 412,762 texts of 6,843 files | nowhere |
+| Parser of TypeScript 5.9 | 352,050 texts of 3,959 files | nowhere |
+| Chromium 159.0.8154.112 | 10,000 made pages and three real ones | two texts, both real |
+| Syntax tree of TypeScript | the same texts as its parser | 89 texts, none of them shown |
+| Syntax tree of Nim | 412,457 texts of 6,814 files | 1,404 texts, named below |
+
+- **The first two tell where each text stands, and whether it holds a word.** Chromium tells which
+  words of a page a person reads, and which are data. The two trees tell what a call or a write does
+  with each text.
+- **One file is left out of the first row.** It belongs to the tests of Nim, and is broken on
+  purpose.
+- **The tree of TypeScript finds 837 texts that code hands over**, and the rules here find the same
+  837.
+- **1,400 of the 1,404 stand in a comparison or beside `in`.** The two draw the line at another
+  place there, as in `check name == "a" & rest`. In 1,218 of them the rules here let the text pass
+  and the tree does not, and in 182 it is the other way round. Of all these, 28 drawn at random were
+  read by hand, and none was a shown word.
+- **The other four stand in code that a macro quotes**, which the tree takes as an argument.
+- **Both texts of the real pages are words.** One is Arabic and one comes from a style sheet, and
+  the script that asks Chromium looks for neither.
+- 60,000 pieces of real sources, cut and broken at random, stopped no routine.
+
+**On real pages, the check finds what stands beside a table.** On `pga_visualiser` it finds no word,
+as the check of that project does. On its mock-up of a panel it finds three words more and two
+false ones fewer. On the page of `contributor/sincopa/dance_ontology`, whose table is not whole, it
+finds 40 words with one convention.
+
 ## Probes
 
 **`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
-form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
+form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file,
+read three sources for shown words, and make labels longer.
 
+- **A build waits for the check of shown words, so each of its kinds of source has a probe.** Each
+  one reads one short part 60 times over, as long as a real file. The parts hold comments, quotes
+  in patterns, joined texts and data, which the rules read most.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
   by a copy.
