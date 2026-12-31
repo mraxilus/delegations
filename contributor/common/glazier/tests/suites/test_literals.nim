@@ -380,6 +380,7 @@ suite "Internal: Literals of Script":
       checkpoint word
       check script(word & " /'/.test(a); toast('of which');") == @["of which"]
     check script("toast(() => { return['of which']; });") == @["of which"]
+    check script("a = row[b<c]>(d); const told = 'It is saved.';") == @["It is saved."]
     for hidden in ["/* ) */", "/* ( */", "')'", "'('", "/)/", "`)`", "// )\n", "/* ' */"]:
       checkpoint hidden
       check script("toast(" & hidden & "+ 'of which'); f('close it');").allIt("of which" in it)
