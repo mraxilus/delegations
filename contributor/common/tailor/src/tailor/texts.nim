@@ -89,9 +89,13 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   var
     at = 0
     waiting: seq[int]  # Lists that still wait for their end.
-  template report(at: int, message: Message) =
-    ## Name problem at its line.
-    problems.add Problem(line: text.line(at), words: message.words)
+    (at_counted, line) = (0, 1)  # Byte up to which lines are counted, and line there.
+  template report(first: int, message: Message) =
+    ## Name problem at its line, counted on from last one, so that broken file costs one walk.
+    if first < at_counted: (at_counted, line) = (0, 1)
+    for i in at_counted ..< first: line += ord(text[i] == '\n')
+    at_counted = first
+    problems.add Problem(line: line, words: message.words)
   template add(span: Span) =
     ## Add node, and name it in list that holds it.
     result.add span
@@ -100,7 +104,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   # Read node after node.
   while at < text.len:
     case text[at]
-    of ' ', '\n', '\t', '\r': inc at
+    of Whitespace: inc at
     of '#':
       let stop = text.find('#', at + 1)
       if stop < 0:
