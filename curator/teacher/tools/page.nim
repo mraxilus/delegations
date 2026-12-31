@@ -33,7 +33,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strutils, tables, xmltree]
+import std/[base64, json, os, osproc, strformat, strutils, tables, xmltree]
 
 import ../app/shown
 import ./drive
@@ -68,10 +68,9 @@ const  #  Fix paths, tokens and names of page build and drive.
       "chrome-headless-shell"
     ## Hold binary of Chromium of store, once unpacked.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
-  TOKEN_WORD = "@WORD:"  ## Hold token of words in shell: `@WORD:<Message>@`.
+  TOKEN_WORD = "@WORD:"  ## Hold token of words that no element shows: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
-  LANGUAGE_FIRST = LANGUAGE_PAGE  ## Alias language that page opens in.
   OPTIONS_SCRIPT = [
     "-d:release", "--boundChecks:off", "--overflowChecks:off", "--rangeChecks:off",
     "-d:teacher.modulus=5",
@@ -81,6 +80,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   RUNS_SUITE = [
     (mode: "laws", is_false: false, width: 1280, height: 900),
     (mode: "still", is_false: false, width: 1280, height: 900),
+    (mode: "languages", is_false: false, width: 1280, height: 900),
     (mode: "poster", is_false: false, width: 1280, height: 900),
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),
@@ -177,9 +177,16 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   result = shell[0..<opens] & shell[closes+4..^1]
 
   # Fill words and tag of language, then font faces.
-  for name in result.tokensAsked(TOKEN_WORD):
-    let words = parseEnum[Message](name).words(LANGUAGE_FIRST, is_false)
-    result = result.replace(TOKEN_WORD & name & "@", xmltree.escape(words))
+  #   Mark of element stays beside its words, since script reads it (`app/wording.nim`).
+  for message in Message:
+    let
+      words = xmltree.escape(message.words(LANGUAGE_FIRST, is_false))
+      (mark_word, mark_label) = (&"data-word=\"{message}\"", &"data-label=\"{message}\"")
+    result = result.multiReplace(
+      (&"{TOKEN_WORD}{message}@", words),
+      (&"{mark_word}>", &"{mark_word}>{words}"),
+      (mark_label, &"{mark_label} aria-label=\"{words}\""),
+    )
   result = result.replace(TOKEN_LANGUAGE, $LANGUAGE_FIRST)
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
@@ -191,6 +198,7 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   if result.count(TOKEN_SCRIPT) != 1:
     raise newException(ValueError, "Shell should hold token `" & TOKEN_SCRIPT & "` once.")
   result = result.replace(TOKEN_SCRIPT, script)
+
 
 func path(is_false: bool): string = (if is_false: PATH_PAGE_FALSE else: PATH_PAGE)
   ## Give path of built page, in language of table or in false one.

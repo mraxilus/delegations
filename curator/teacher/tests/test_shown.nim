@@ -4,7 +4,8 @@ targets: "c js"
 cmd: "nim $target --hints:off -d:testing $options $file"
 matrix: "-d:teacher.modulus=5"
 """
-## Hold each sentence of page that counts, at none, one, two and more than thousand (XIII.4).
+## Hold each sentence of page that counts, at none, one, two and more than thousand (XIII.4), and
+##     each one that holds times.
 ##   Suite of page compares what it shows with same routines, so wrong word there passes it.
 ##     So words stand here once more, as person should read them.
 
@@ -24,56 +25,111 @@ type Sentence = tuple  ## Define routine that counts, and what person reads at e
 
 const
   COUNTS = [0, 1, 2, 1_234]  ## Hold counts that each sentence is read at.
-  SENTENCES: array[9, Sentence] = [
-    (
-      proc (count: int): string = Language.English.plantedShown(count),
-      [
-        "None. The frame does each piece of its work once.",
-        "1 fault in each frame.",
-        "2 faults in each frame. Together they can cost more than their sum.",
-        "1,234 faults in each frame. Together they can cost more than their sum.",
-      ],
-    ),
-    (
-      proc (count: int): string = Language.English.runsShown(count),
-      ["0 runs", "1 run", "2 runs", "1,234 runs"],
-    ),
-    (
-      proc (count: int): string = Language.English.copiesShown(count, 8 * count),
-      ["0 copies, 0 B", "1 copy, 8 B", "2 copies, 16 B", "1,234 copies, 9.9 kB"],
-    ),
-    (
-      proc (count: int): string = Language.English.arraysShown(count, 8_000 * count),
-      ["0 new arrays, 0 B", "1 new array, 8.0 kB", "2 new arrays, 16.0 kB",
-        "1,234 new arrays, 9.9 MB"],
-    ),
-    (
-      proc (count: int): string = Language.English.elementsShown(count),
-      ["0 new elements", "1 new element", "2 new elements", "1,234 new elements"],
-    ),
-    (
-      proc (count: int): string = Language.English.sizesShown(count),
-      ["0 sizes read", "1 size read", "2 sizes read", "1,234 sizes read"],
-    ),
-    (
-      proc (count: int): string = Language.English.fewShown(count),
-      ["0 frames so far", "1 frame so far", "2 frames so far", "1,234 frames so far"],
-    ),
-    (
-      proc (count: int): string = Language.English.spanShown(count),
-      ["last 0 frames", "last frame", "last 2 frames", "last 1,234 frames"],
-    ),
-    (
-      proc (count: int): string = Language.English.slowShown(1.5, count),
-      ["1 in 100 takes 1.5 ms, of 0 frames", "1 in 100 takes 1.5 ms, of 1 frame",
-        "1 in 100 takes 1.5 ms, of 2 frames", "1 in 100 takes 1.5 ms, of 1,234 frames"],
-    ),
+  SENTENCES: seq[Sentence] = @[
+    (proc (count: int): string = Language.English.plantedShown(count), [
+      "None. The frame does each piece of its work once.",
+      "1 fault in each frame.",
+      "2 faults in each frame. Together they can cost more than their sum.",
+      "1,234 faults in each frame. Together they can cost more than their sum.",
+    ]),
+    (proc (count: int): string = Language.English.runsShown(count), [
+      "0 runs", "1 run", "2 runs", "1,234 runs",
+    ]),
+    (proc (count: int): string = Language.English.copiesShown(count, 8 * count), [
+      "0 copies, 0 B", "1 copy, 8 B", "2 copies, 16 B", "1,234 copies, 9.9 kB",
+    ]),
+    (proc (count: int): string = Language.English.arraysShown(count, 8_000 * count), [
+      "0 new arrays, 0 B", "1 new array, 8.0 kB", "2 new arrays, 16.0 kB",
+      "1,234 new arrays, 9.9 MB",
+    ]),
+    (proc (count: int): string = Language.English.elementsShown(count), [
+      "0 new elements", "1 new element", "2 new elements", "1,234 new elements",
+    ]),
+    (proc (count: int): string = Language.English.sizesShown(count), [
+      "0 sizes read", "1 size read", "2 sizes read", "1,234 sizes read",
+    ]),
+    (proc (count: int): string = Language.English.fewShown(count), [
+      "0 frames so far", "1 frame so far", "2 frames so far", "1,234 frames so far",
+    ]),
+    (proc (count: int): string = Language.English.spanShown(count), [
+      "last 0 frames", "last frame", "last 2 frames", "last 1,234 frames",
+    ]),
+    (proc (count: int): string = Language.English.slowShown(1.5, count), [
+      "1 in 100 takes 1.5 ms, of 0 frames", "1 in 100 takes 1.5 ms, of 1 frame",
+      "1 in 100 takes 1.5 ms, of 2 frames", "1 in 100 takes 1.5 ms, of 1,234 frames",
+    ]),
+    (proc (count: int): string = Language.Lojban.plantedShown(count), [
+      "no cfila .i le samselpla cu pa roi zukte ro pagbu be le se gunka",
+      "cfila ca ro nu pixra: 1",
+      "cfila ca ro nu pixra: 2 .i le mulno temci ka'e zmadu le sumji be lo temci be ro cfila",
+      "cfila ca ro nu pixra: 1,234 .i le mulno temci ka'e zmadu le sumji be lo temci be ro cfila",
+    ]),
+    (proc (count: int): string = Language.Lojban.runsShown(count), [
+      "nu gunka: 0", "nu gunka: 1", "nu gunka: 2", "nu gunka: 1,234",
+    ]),
+    (proc (count: int): string = Language.Lojban.copiesShown(count, 8 * count), [
+      "fukpi: 0 (0 B)", "fukpi: 1 (8 B)", "fukpi: 2 (16 B)", "fukpi: 1,234 (9.9 kB)",
+    ]),
+    (proc (count: int): string = Language.Lojban.arraysShown(count, 8_000 * count), [
+      "cnino datnyvau: 0 (0 B)", "cnino datnyvau: 1 (8.0 kB)", "cnino datnyvau: 2 (16.0 kB)",
+      "cnino datnyvau: 1,234 (9.9 MB)",
+    ]),
+    (proc (count: int): string = Language.Lojban.elementsShown(count), [
+      "cnino papri dacti: 0", "cnino papri dacti: 1", "cnino papri dacti: 2",
+      "cnino papri dacti: 1,234",
+    ]),
+    (proc (count: int): string = Language.Lojban.sizesShown(count), [
+      "se tcidu nilbra: 0", "se tcidu nilbra: 1", "se tcidu nilbra: 2", "se tcidu nilbra: 1,234",
+    ]),
+    (proc (count: int): string = Language.Lojban.fewShown(count), [
+      "nu pixra: 0", "nu pixra: 1", "nu pixra: 2", "nu pixra: 1,234",
+    ]),
+    (proc (count: int): string = Language.Lojban.spanShown(count), [
+      "romoi nu pixra: 0", "romoi nu pixra: 1", "romoi nu pixra: 2", "romoi nu pixra: 1,234",
+    ]),
+    (proc (count: int): string = Language.Lojban.slowShown(1.5, count), [
+      "pa fi'u panono: 1.5 ms · nu pixra: 0",
+      "pa fi'u panono: 1.5 ms · nu pixra: 1",
+      "pa fi'u panono: 1.5 ms · nu pixra: 2",
+      "pa fi'u panono: 1.5 ms · nu pixra: 1,234",
+    ]),
   ]
+  PARTS = [(name: "a", milliseconds: 0.5), (name: "b", milliseconds: 1_234.0)]
+    ## Hold parts of frame that bar names.
+
+func plain(text: string): string = text.replace("\u00a0", " ")
+  ## Write space before unit, which never breaks, as space that reader sees.
 
 
 
 suite "Shown":
   test "each sentence that counts takes right form of its noun, and groups its digits":
     for (shown, words) in SENTENCES:
-      for i, count in COUNTS:
-        check shown(count).replace("\u00a0", " ") == words[i]  # Space before unit never breaks.
+      for i, count in COUNTS: check shown(count).plain == words[i]
+
+
+  test "each sentence that holds times names what each one is":
+    check Language.English.splitShown([], 0).plain == "0.0 ms"
+    check Language.English.splitShown(PARTS[0..0], 2).plain == "2.0 ms: a 0.5"
+    check Language.English.splitShown(PARTS, 2_000).plain == "2000.0 ms: a 0.5, b 1234.0"
+    check Language.English.figuresShown(9.0, 2.5, 7.2).plain ==
+      "Slowest frame takes 9.0 ms. Code takes 2.5 of 7.2 ms in one frame."
+    check Language.English.budgetShown(8.3).plain == "Code, 8.3 ms at most"
+    check Language.English.axisShown(48).plain == "% of frames under each time, to 48 ms"
+    check Language.Lojban.splitShown([], 0).plain == "0.0 ms"
+    check Language.Lojban.splitShown(PARTS[0..0], 2).plain == "2.0 ms · a: 0.5"
+    check Language.Lojban.splitShown(PARTS, 2_000).plain == "2000.0 ms · a: 0.5 · b: 1234.0"
+    check Language.Lojban.figuresShown(9.0, 2.5, 7.2).plain ==
+        "snorai nu pixra: 9.0 ms · samselpla: 2.5 ms · pa nu pixra: 7.2 ms"
+    check Language.Lojban.budgetShown(8.3).plain == "samselpla: su'e 8.3 ms"
+    check Language.Lojban.axisShown(48).plain == "% · nu mleca ro temci · jimte: 48 ms"
+
+
+  test "file takes name of its picture, and no name that person's system hides":
+    for language in Language:
+      for name in LUT_NAME_BY_WORK:
+        let file = language.fileShown(name)
+        check file == name.words(language) & ".png"
+        check file[0] in Letters
+    check Language.English.givenShown("a.png") == "Your browser has a.png."
+    check Language.Lojban.givenShown("a.png") == "se ralte datnyvei: a.png"
