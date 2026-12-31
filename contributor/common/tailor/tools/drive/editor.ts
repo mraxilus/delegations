@@ -32,7 +32,7 @@ const branch = (topic: string): string => `#topic-${topic}`;
 const choice = (setting: string, change: string): string =>
   `#control-${setting} [data-change="${change}"]`;
 const letter = (index: number): string => `[data-letter="${index}"]`;
-const [BACK, FINISH] = [LETTERS.length, LETTERS.length + 1];
+const [BACK, FINISH, TURN] = [LETTERS.length, LETTERS.length + 1, LETTERS.length + 2];
 
 /** Page of settings, with what person sees of its menu. */
 class Desk extends Seat {
@@ -83,7 +83,10 @@ class Desk extends Seat {
       if (SWITCHES.includes(setting)) await take(row(setting));
       else if (setting === 'heading') {
         if (!(await this.page.isVisible('#letters'))) await take('#abc');
-        for (const index of [BACK, LETTERS.indexOf('x'), FINISH]) await take(letter(index));
+        for (const index of [BACK, TURN, LETTERS.indexOf('x'), FINISH])
+          await take(letter(index));
+        const heading = await this.value('heading');
+        report('board turns to capitals', heading.endsWith('X'), heading);
       } else await take(choice(setting, changes[setting as keyof typeof changes]));
     }
   }
@@ -125,7 +128,7 @@ async function driveEditorTouch(browser: Browser): Promise<void> {
   await seat.changeAll(press);
   await seat.checkEach('Touch');
   report('press writes file', await seat.value('theme') === 'dark' &&
-    await seat.value('size') === '27' && await seat.value('heading') === 'three sentencex',
+    await seat.value('size') === '27' && await seat.value('heading') === 'three sentenceX',
   await seat.file());
   report('answer names action and who gave it', await seat.told() === '(theme dark)Touch',
     await seat.told());
@@ -312,8 +315,13 @@ async function driveEditorSteps(browser: Browser): Promise<void> {
       const letters = await page.$$eval('#letters button', (all) => all.length);
       await seat.keys('F3');
       for (let i = 2; i < letters; i += 1) await seat.keys('F2');  // Way out stands last.
-      report('steps show letter and end of words', first === 'a' && await stood() === 'Done',
-        `${first} ${await stood()}`);
+      const turn = await stood();
+      await seat.keys('F3');
+      const capital = await page.textContent('#letters button');
+      for (let i = 1; i < letters; i += 1) await seat.keys('F2');
+      report('steps show letter, turn of board and end of words',
+        [first, turn, capital, await stood()].join() === 'a,ABC,A,Done',
+        [first, turn, capital, await stood()].join());
       await seat.keys('F3');
     } else await seat.keys('F2');
     report(`page says what ${walked[at]} changes`, said.length > 0, said);

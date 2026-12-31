@@ -191,10 +191,12 @@ proc drawLetters(setting: Setting) =
         if choice.letter == ' ': ("wide", $shown(Framed.Space.words)) else: ("", $choice.letter)
       of Choosing.Back: ("wide", $shown(Message.Back.words))
       of Choosing.Finish: ("wide", $shown(Message.Finish.words))
-      else: ("wide", $shown(Message.Leave.words))
+      of Choosing.Turn: ("past", TALK.board.next.sample)
+      else: ("past", $shown(Message.Leave.words))
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
+    if choice.kind == Choosing.Turn: button.attribute("title", shown(TALK.board.next.shown))
     button.marked("stepped",
       (IS_STEPPED or BY_LAST == Modality.Swipes) and TALK.cursor == i)
     letters.add button

@@ -114,8 +114,9 @@ proc bySwipes(dialogue: var Seat, action: Action, parameters: seq[Parameter]): S
         proc (dialogue: Seat): bool = dialogue.amount == parameter.amount, direction)
       result += dialogue.tap
     of Kind.Text:
-      for letter in parameter.text: result += dialogue.choose(LETTERS.find(letter), COLUMNS)
-      result += dialogue.choose(LETTERS.len + 1, COLUMNS)
+      let letters = LUT_LETTERS_BY_BOARD[Board.Small]
+      for letter in parameter.text: result += dialogue.choose(letters.find(letter), COLUMNS)
+      result += dialogue.choose(letters.len + 1, COLUMNS)
     of Kind.Stroke:
       dialogue.focus = dialogue.focus.toCell
       for point in parameter.stroke: result += dialogue.reach(point)
@@ -330,12 +331,53 @@ suite "Internal: Dialogue":
     var dialogue = initDialogue[Desk, Action](DESK_FIRST)
     dialogue.say("write", Modality.Text)
     dialogue.say("55", Modality.Text)
-    dialogue.step(Direction.Right, Modality.Swipes)
+    for _ in 1..2: dialogue.step(Direction.Right, Modality.Swipes)
     let last = dialogue.choices.high
-    check last div COLUMNS == 4 and last mod COLUMNS == 0  # Last row holds one choice alone.
-    for at in [9, 17, 25, last, last]:
+    check last div COLUMNS == 4 and last mod COLUMNS == 1  # Last row holds two choices alone.
+    for at in [10, 18, 26, last, last]:
       dialogue.step(Direction.Down, Modality.Swipes)
       check dialogue.cursor == at
+
+
+  test "boards give each letter by steps and by one button, and hold no letter twice":
+    for letters in LUT_LETTERS_BY_BOARD: check letters.deduplicate.len == letters.len
+    for modality in [Modality.Swipes, Modality.Button]:
+      for board in Board:
+        for letter in LUT_LETTERS_BY_BOARD[board]:
+          var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+          dialogue.say("write", Modality.Text)
+          dialogue.say("55", Modality.Text)
+          proc take(is_goal: proc (choice: Choice[Action]): bool) =
+            ## Go to choice by rows and then by letters, or press button on it, and take it.
+            let at = dialogue.choices.mapIt(is_goal(it)).find(true)
+            if modality == Modality.Button:
+              dialogue.pick(dialogue.choices[at], modality)
+              return
+            while dialogue.cursor div COLUMNS != at div COLUMNS:
+              dialogue.step((if dialogue.cursor < at: Direction.Down else: Direction.Up), modality)
+            while dialogue.cursor != at:
+              dialogue.step(
+                (if dialogue.cursor < at: Direction.Right else: Direction.Left), modality)
+            dialogue.take(modality)
+          for _ in 1..ord(board):
+            take(proc (choice: Choice[Action]): bool = choice.kind == Choosing.Turn)
+          checkpoint $letter
+          check dialogue.board == board
+          take(proc (choice: Choice[Action]): bool =
+            choice.kind == Choosing.Letter and choice.letter == letter)
+          check dialogue.typed == $letter and dialogue.board == board
+
+
+  test "turning goes over each board and back, and new words start on small letters":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    for _ in 1..2:
+      dialogue.say("write", Modality.Text)
+      dialogue.say("55", Modality.Text)
+      check dialogue.board == Board.Small
+      dialogue.pick(Choice[Action](kind: Choosing.Turn), Modality.Eyes)
+      check dialogue.board == Board.Capitals and dialogue.typed == ""
+      dialogue.leave
+    check Board.toSeq.mapIt(it.next) == @[Board.Capitals, Board.Signs, Board.Small]
 
 
   test "leaving drops action, its parameters and held thing":

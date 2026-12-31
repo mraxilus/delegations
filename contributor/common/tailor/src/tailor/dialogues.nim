@@ -68,7 +68,10 @@ type  #  Define modalities, signals and dialogue.
     by_action*, by_activation*: Modality
 
   Choosing* {.pure.} = enum  ## Define what choice stands for.
-    Action, Parameter, Letter, Back, Finish, Undo, Leave
+    Action, Parameter, Letter, Back, Finish, Turn, Undo, Leave
+
+  Board* {.pure.} = enum  ## Define boards of letters, which person turns from one to next.
+    Small, Capitals, Signs
 
   Choice*[A] = object  ## Define one thing on offer, for modality that chooses in steps.
     group*: int  ## Hold group that one button steps through first.
@@ -96,6 +99,7 @@ type  #  Define modalities, signals and dialogue.
     cursor*: int  ## Hold which action or letter steps stand on.
     amount*: float  ## Hold amount that steps stand on.
     typed*: string  ## Hold words so far.
+    board*: Board  ## Tell which board of letters lies open.
     traced*: seq[Point]  ## Hold places of stroke so far.
     digits*: string  ## Hold digits so far, where they give place.
     told*: Option[Words]  ## Hold what dialogue says of last signal.
@@ -109,15 +113,28 @@ type  #  Define modalities, signals and dialogue.
 
 
 const  #  Hold board of letters, and bounds.
-  LETTERS* = "abcdefghijklmnopqrstuvwxyz,. '"
-    ## List letters of board; `'` is letter of lojban, and fills its last row with two choices.
-  COLUMNS* = 8  ## Count letters in row of board, so that four rows hold all 32 choices.
+  LUT_LETTERS_BY_BOARD*: array[Board, string] = [
+    "abcdefghijklmnopqrstuvwxyz,. '",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ,. '",
+    "0123456789-/:;_?!()+=*&@#%,. '",
+  ]
+    ## List letters of each board, so that name of model or file needs no other modality.
+    ##   Its last four stand on each one, and `'` is letter of lojban.
+    ##   Rejected: one board of six rows, which left desk 60 pixels high on phone.
+    ##   Cost: each other letter, as `é` or `"`, needs keys, voice or file.
+  COLUMNS* = 8  ## Count letters in row of board, so that four rows hold it and two choices.
   LISTED_MOST* = 9  ## Bound amounts that stand as choices, each by its number.
   UNDO_MOST* = 200
     ## Bound actions that person can take back; each holds whole state, so bound keeps memory small.
     ##   Chosen by hand, and nobody measured how far back people go.
   LETTERS_MOST* = 60
     ## Bound words of one parameter, so that they fit card and row (chosen by hand).
+
+
+static:
+  for letters in LUT_LETTERS_BY_BOARD:
+    doAssert letters.len == 4 * COLUMNS - 2,
+      "Letters and two choices should fill four rows; got `" & letters & "`."
 
 
 func initDialogue*[S, A](state: S): Dialogue[S, A] =
@@ -203,6 +220,7 @@ func restarted[S, A](dialogue: var Dialogue[S, A]) =
   ## Forget what steps and letters stand on, and start them from what stands now.
   mixin current
   dialogue.typed = ""
+  dialogue.board = Board.low
   dialogue.traced = @[]
   dialogue.digits = ""
   dialogue.cursor = 0
@@ -380,6 +398,23 @@ func actionsOffered*[S, A](state: S, actions: typedesc[A]): seq[A] = A.toSeq
   ##   Program whose page orders them otherwise, or hides one, has routine of its own.
 
 
+func next*(board: Board): Board =
+  ## Name board that one turn leads to; last one leads to first.
+  if board == Board.high: Board.low else: board.succ
+
+
+func sample*(board: Board): string = LUT_LETTERS_BY_BOARD[board][0..2]
+  ## Give first letters of board, for button that turns to it, as "ABC".
+
+
+func shown*(board: Board): Words =
+  ## Name what board holds, for hint of that button.
+  case board
+  of Board.Small: Message.BoardSmall.words
+  of Board.Capitals: Message.BoardCapitals.words
+  of Board.Signs: Message.BoardSigns.words
+
+
 func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
   ## List all that person can choose now, for modality that takes one thing at time.
   mixin actionsOffered
@@ -421,12 +456,13 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
     for row in 1..SPLIT:
       for column in 1..SPLIT: offerParameter(initPlace(toPoint($row & $column).get), row)
   of Kind.Text:
-    for i, letter in LETTERS:
+    for i, letter in LUT_LETTERS_BY_BOARD[dialogue.board]:
       result.add Choice[A](kind: Choosing.Letter, letter: letter, group: i div COLUMNS)
-    offer(Choosing.Back, LETTERS.len div COLUMNS)
-    offer(Choosing.Finish, LETTERS.len div COLUMNS)
+    offer(Choosing.Back, result.len div COLUMNS)
+    offer(Choosing.Finish, result.len div COLUMNS)
+    offer(Choosing.Turn, result.len div COLUMNS)
   let last = if result.len > 0: result[^1].group else: -1  # Action can want thing with none left.
-  offer(Choosing.Leave, last + ord(slot.kind != Kind.Text))
+  offer(Choosing.Leave, last + 1)
 
 
 func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, modality: Modality) =
@@ -459,6 +495,7 @@ func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], modality: Moda
   of Choosing.Undo: dialogue.turnBack
   of Choosing.Leave: dialogue.leave
   of Choosing.Finish: dialogue.finish(modality)
+  of Choosing.Turn: dialogue.board = dialogue.board.next
   of Choosing.Letter:
     let
       slot = dialogue.wanted

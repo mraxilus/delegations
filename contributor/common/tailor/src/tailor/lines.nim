@@ -697,7 +697,7 @@ func gave[S, A](
   ##   Copy leaves out states for undo, since each one can hold whole desk or file.
   let before = (
     action: dialogue.action, by_action: dialogue.by_action, given: dialogue.given,
-    traced: dialogue.traced, typed: dialogue.typed, amount: dialogue.amount
+    traced: dialogue.traced, typed: dialogue.typed, amount: dialogue.amount, board: dialogue.board
   )
   if action.isSome:
     if given.anyIt(it.parameter.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
@@ -727,7 +727,7 @@ func gave[S, A](
   if is_activating: dialogue.activate(modality)
   if dialogue.told.isSome and dialogue.action.isNone and before.action.isSome:
     (dialogue.action, dialogue.by_action, dialogue.given, dialogue.traced, dialogue.typed,
-        dialogue.amount) = before
+        dialogue.amount, dialogue.board) = before
 
 
 func toPlace[S, A](

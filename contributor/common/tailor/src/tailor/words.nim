@@ -34,7 +34,9 @@ type  #  Define languages and messages.
     # What page asks next.
     WhichThing, Where, WhichWay, HowMuch, WhatWords, FromWhere, ThenWhere, Ready,
     # What buttons do.
-    Here, Leave, Finish, Back, Undo, Redo, Speak, StopSpeaking
+    Here, Leave, Finish, Back, Undo, Redo, Speak, StopSpeaking,
+    # What boards of letters hold.
+    BoardSmall, BoardCapitals, BoardSigns
 
 
 const  #  Hold words of each message, in order of `Message`.
@@ -91,6 +93,9 @@ const  #  Hold words of each message, in order of `Message`.
     Message.Redo: ["Redo", "krefu"],
     Message.Speak: ["Speak", "tavla"],
     Message.StopSpeaking: ["Stop listening", "tirna sisti"],
+    Message.BoardSmall: ["Small letters", "cmalu lerfu"],
+    Message.BoardCapitals: ["Capitals", "barda lerfu"],
+    Message.BoardSigns: ["Digits and signs", "namcu ja sinxa lerfu"],
   ]
   LUT_NAME_BY_DIRECTION*: array[Direction, Words] = [
     Direction.Left: ["left", "zunle"],

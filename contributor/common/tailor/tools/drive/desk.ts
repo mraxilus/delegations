@@ -10,8 +10,8 @@ const PAGE = 'build/page/desk.html';
 const PAGE_FALSE = 'build/page/desk_false.html';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. \'';
 
-/** Choices of board past its letters: end of words. */
-const FINISH = LETTERS.length + 1;
+/** Choices of board past its letters: end of words, and turn to next board. */
+const [FINISH, TURN] = [LETTERS.length + 1, LETTERS.length + 2];
 
 /** Actions of desk, in order of their names on page. */
 const ACTIONS = ['move', 'push', 'size', 'join', 'draw', 'write', 'remove'];
@@ -213,8 +213,10 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.restOn('#strip .choice');
   await seat.restOn(action('write'));
   await place('88');
+  await seat.restOn(`#strip ${choice(TURN)}`);
   for (const letter of 'tea') await seat.restOn(`#letters ${choice(LETTERS.indexOf(letter))}`);
   await seat.restOn(`#letters ${choice(FINISH)}`);
+  report('eyes turn board to capitals', (await seat.file()).includes('"TEA"'), await seat.file());
   await seat.restOn(action('remove'));
   await seat.restOn(card('picture'));
   await seat.checkAlone('Eyes', ACTIONS.length);
@@ -317,8 +319,9 @@ async function driveDeskButton(browser: Browser): Promise<void> {
   for (const target of [action('move'), card('clock'), '#cell-45', action('push'), card('clock'),
     choice(0), action('size'), card('cup'), choice(2), action('join'), card('cup'), card('note'),
     action('draw'), '#cell-11', '#cell-19', '#strip .choice', action('write'), '#cell-82',
-    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(FINISH), action('remove'),
-    card('picture')]) await take(target);
+    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(TURN), choice(TURN),
+    choice(7), choice(FINISH), action('remove'), card('picture')]) await take(target);
+  report('one button turns board to digits', (await seat.file()).includes('"hi7"'), await seat.file());
   await seat.checkAlone('Button', ACTIONS.length);
   await take('#undo');
   report('one button undoes', (await seat.file()).includes('picture'), await seat.file());

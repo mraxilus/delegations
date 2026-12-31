@@ -369,6 +369,11 @@ proc drawStrip() =
         parent = if is_text and is_open: letters else: strip
         words = if TALK.isReady: Framed.Yes.words else: Message.Finish.words
       parent.addChoice(i, "choice", $shown(words))
+    of Choosing.Turn:
+      if not is_open: continue
+      let turn = strip.addChoice(i, "", TALK.board.next.sample)
+      turn.attribute("title", shown(TALK.board.next.shown))
+      turn.attribute("data-is", "data")
     of Choosing.Leave:
       if is_text and not is_open:
         let more = makeButton("", "abc")
@@ -477,7 +482,7 @@ proc chosen(i: int, modality: Modality) =
   if i < 0 or i >= choices.len: return
   noted(modality)
   TALK.pick(choices[i], modality)
-  if choices[i].kind notin {Choosing.Letter, Choosing.Back}: focusDesk()
+  if choices[i].kind notin {Choosing.Letter, Choosing.Back, Choosing.Turn}: focusDesk()
   draw()
 
 
