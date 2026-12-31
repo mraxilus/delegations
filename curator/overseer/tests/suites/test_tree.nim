@@ -28,6 +28,16 @@ suite "Tree":
     check entries[2].kind.isNone and entries[2].content.len == 0  # unregistered kind unread
 
 
+  test "binary file gives its size and no content, so no check reads its bytes as text (#2123)":
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto("contributor/sincopa/alpha/a.3mf", "PK\x03\x04\0\xFF\t\n")
+    root.writeInto("contributor/sincopa/alpha/a.nim", "discard\n")
+    let entries = root.readTree
+    check entries.mapIt(it.size) == @[8, 0]  # text keeps `0`, since its content tells
+    check entries.mapIt(it.content) == @["", "discard\n"]
+
+
   test "changed paths and subjects since base":
     let root = repoTemp()
     defer: removeDir(root)
