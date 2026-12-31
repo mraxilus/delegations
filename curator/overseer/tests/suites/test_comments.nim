@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 import ../../../knower/src/knower
 import ../../src/[comments, kinds]
 
@@ -88,53 +88,101 @@ suite "Article VI":
       @["note", "spaced"]  # first non-blank only
 
 
-  test "VI.5 TypeScript slash forms":
-    check texts("let a = 1; // one\n/* two */ let b = \"//\"; // three\n", Syntax.Slash) ==
-      @["one", "two three"]  # line, block, string
-    check texts("let s = `//${x}`; // yes\n", Syntax.Slash) == @["yes"]  # template literal
-    check texts("/**\n * Doc line\n * more\n */\n", Syntax.Slash) == @["Doc line", "more"]  # stars
-    check texts("let c = 'it\\'s'; // yes\n", Syntax.Slash) == @["yes"]  # escaped quote
+  test "VI.5 slash forms, which C, C++, TypeScript, Kotlin and schemas share":
+    for syntax in [Syntax.Slash, Syntax.TypeScript, Syntax.Kotlin]:
+      checkpoint $syntax
+      check texts("let a = 1; // one\n/* two */ let b = \"//\"; // three\n", syntax) ==
+        @["one", "two three"]  # line, block, string
+      check texts("/**\n * Doc line\n * more\n */\n", syntax) == @["Doc line", "more"]  # stars
+      check texts("let c = '\\''; // yes\n", syntax) == @["yes"]  # escaped quote
+      check texts("let c = '\"'; // yes\nlet d = \"'\"; // too\n", syntax) == @["yes", "too"]
+      check texts("if (a) { b(); } // yes\n}\n// last\n", syntax) ==
+        @["yes", "last"]  # brace that closes none
+      for quote in ['"', '\'']:
+        check texts("let a = " & quote & "x\n// yes\n", syntax) == @["yes"]  # line ends string
+
+
+  test "VI.5 escaped line end inside literal continues it, and still counts its line":
+    for (syntax, quote) in {Syntax.Slash: '"', Syntax.TypeScript: '"', Syntax.TypeScript: '`'}:
+      check comments("let s = " & quote & "a\\\n// no" & quote & "; // yes\n", syntax) ==
+        @[Comment(line: 2, text: "yes")]
+
+
+  test "VI.5 C and C++ part digits of number by quote, and hold no regex literal":
+    for (source, expected) in {
+      "int a = 1'000; // yes\n": @["yes"],
+      "int a = 0xFF'FF + 1; // yes\n": @["yes"],
+      "auto a = u8'\"'; // yes\n": @["yes"],  # prefix of character, and no number
+      "double a = 1. / 3.; // yes\n": @["yes"],
+      "float t = in / 2, u = 1 / 3; // yes\n": @["yes"],  # `in` is name here
+      "#include <../foo.h> // yes\n": @["yes"],
+      "/* a /* b */ int c; // yes\n": @["a /* b yes"],  # blocks nest in Kotlin alone
+    }:
+      checkpoint source
+      check texts(source, Syntax.Slash) == expected
 
 
   test "VI.5 template of TypeScript literal holds code again, to its own closing brace":
     for (source, expected) in {
+      "let s = `//${x}`; // yes\n": @["yes"],
       "let s = `${f(`//`)}`; // yes\n": @["yes"],  # literal inside template of literal
       "let s = `${f(\"}`\")} // no`; // yes\n": @["yes"],  # brace inside string of template
-      "let s = `${{a: {b: 1}}.a.b} // no`; // yes\n": @["yes"],  # braces nest
+      "let s = `${{a: {b: 1}}.a[`//`]} // no`; // yes\n": @["yes"],  # braces nest
       "let s = `${a /* in */}`; // yes\n": @["in yes"],  # comment inside template
       "let s = `\\${` /* yes */;\n": @["yes"],  # escape opens no template
       "let s = `a\n${\n  b // in\n} // no\n`; // yes\n": @["in", "yes"],  # template spans lines
-      "if (a) { b(); } // yes\n}\n// last\n": @["yes", "last"],  # brace that closes none
+      "let s = '${'; // yes\n": @["yes"],  # no other string holds template
+      "let s = `${w! / 2}px`; // yes\n// next\n": @["yes", "next"],  # division in template
+      "let s = `${i++ / 2}`; // yes\n// next\n": @["yes", "next"],
+      "let s = `${/`/.test(a)}`; // yes\n// next\n": @["yes", "next"],  # regex in template
+      "let s = `${a}${/'/.test(b)}`; // yes\n// next\n": @["yes", "next"],  # and in later one
     }:
       checkpoint source
-      check texts(source, Syntax.Slash) == expected
+      check texts(source, Syntax.TypeScript) == expected
 
 
-  test "VI.5 escaped line end inside literal continues it, and still counts its line":
-    for quote in ['"', '`']:
-      check comments("let s = " & quote & "a\\\n// no" & quote & "; // yes\n", Syntax.Slash) ==
-        @[Comment(line: 2, text: "yes")]
+  test "VI.5 slash of TypeScript divides value before it, and opens regex literal elsewhere":
+    # Literal holds one quote, so scan that divides there loses comment behind it.
+    #   Words are those of ECMAScript 2025 that take expression after them.
+    const words = [
+      "await", "case", "delete", "do", "else", "in", "instanceof", "new", "of", "return", "throw",
+      "typeof", "void", "yield",
+    ]
+    let openers = words.mapIt(it & " ") & @[
+      "", "(", "[", "{", "}", ",", ";", ":", "?", "=", "==", "&&", "||", "=>", "!", "a = !", "a + ",
+      "a - ", "a * ", "a < ", "a > ", "a % ", "a & ", "a | ", "a ^ ", "~", "if (a) ", "while (a) ",
+      "for (;;) ", "with (a) ", "if (f(a)) ", "if /* 1 */ (a) ", "a /* 1 */ = /* 2 */ ", "return!",
+      "`${a}`, ", "b/* 1 */in ", "b\nin ", "a + + ", "a ! ",
+    ]
+    for opener in openers:
+      for pattern in ["/'/", "/[/']/", "/\\/'/"]:  # plain, inside class, and past escaped slash
+        let source = opener & pattern & ".test(a); // yes\n// next\n"
+        checkpoint source
+        check texts(source, Syntax.TypeScript).join(" ").endsWith("yes next")
+    let values = [
+      "a", "a1", "$", "θ", "1", "1.", "a.b", "a.in", "f()", "(a)", "a[0]", "'s'", "\"s\"", "`s`",
+      "`${a}`", "a!", "f()!", "a[0]!", "a++", "a--", "a ", "a /* 1 */ ", "a // 1\n  ", "f(if_a) ",
+      "= /`/g", "= /x/", "iff(a)",
+    ]
+    for value in values:
+      let source = value & " / b, `/`; // yes\n// next\n"
+      checkpoint source
+      check texts(source, Syntax.TypeScript).join(" ").endsWith("yes next")
 
 
-  test "VI.5 regex literal of TypeScript hides quotes and slashes, and division opens none":
+  test "VI.5 slash that closes no regex literal on its line divides, so misread ends there":
+    # Object that slash divides reads as block, whose brace literal can follow (header).
     for (source, expected) in {
-      "a.replace(/[\"'`/]/g, '') // yes\n": @["yes"],  # class holds quotes and slash
-      "let r = /\\/\\//; // yes\n": @["yes"],  # escaped slashes
-      "return /`/.test(a) // yes\n// next\n": @["yes", "next"],  # word before it
-      "let s = `${a.replace(/\"/g, '')}`; // yes\n// next\n": @["yes", "next"],  # in template
-      "let q = a / b / c; // yes\n": @["yes"],  # divides name
-      "let q = (a) / 2 / d[0] / 3; // yes\n": @["yes"],  # divides closed bracket
-      "let q = a++ / 2;\n// next\n": @["next"],  # misread ends with its line
+      "let a = {} / 2; // yes\n// next\n": @["next"],  # its line alone misreads
+      "let a = {} / 2;\nlet b = `//`; // yes\n": @["yes"],
     }:
       checkpoint source
-      check texts(source, Syntax.Slash) == expected
+      check texts(source, Syntax.TypeScript) == expected
 
 
   test "VI.5 Kotlin nests blocks, and holds code in template of each string":
     let syntax = classify("app/Main.kt").get.rule.syntax
     for (source, expected) in {
-      "val a = 1 // one\n/* two */ val b = \"//\" // three\n": @["one", "two three"],
-      "/** Open page.\n * It holds app.\n */\nclass A\n": @["Open page.", "It holds app."],
       "/* a /* b */ c */ val x = 1 // d\n": @["a b c d"],  # inner block ends no outer one
       "/* a /* b */\nval x = 1\n*/ // d\n": @["a b", "val x = 1", "d"],
       "val s = \"${f(\"// x\")}\" // yes\n": @["yes"],  # string inside template of string
@@ -142,13 +190,21 @@ suite "Article VI":
       "val s = \"${a /* in */}\" // yes\n": @["in yes"],  # comment inside template
       "val s = \"\\${\" // yes\n": @["yes"],  # escape opens no template
       "val s = \"$a // no\" // yes\n": @["yes"],  # template of name alone
+      "val s = \"$${a // in\n} // no\" // yes\n": @["in", "yes"],  # first `$` is text here
       "val s = \"\"\"\n// no\n\"q\" \\\"\"\" // yes\n": @["yes"],  # raw string escapes nothing
       "val s = \"\"\"a\"\"\"\" // yes\n": @["yes"],  # raw string that ends in quote
       "val s = \"\"\"\"\"\" + \"\" // yes\n": @["yes"],  # empty raw string, and empty one
       "val s = \"\"\"${f(\"\"\"// x\"\"\")}\"\"\" // yes\n": @["yes"],  # raw inside raw
-      "val c = '\"' // yes\nval d = '\\'' // too\n": @["yes", "too"],  # quotes as characters
+      "val s = $$\"${a // b}\" // yes\n": @["yes"],  # string asks for two `$`, so this is text
+      "val s = $$\"${ a\" // yes\n": @["yes"],
+      "val s = $$\"\"\"${ a $${f(\"// x\")}\"\"\" // yes\n": @["yes"],  # and here two stand
+      "val s = $$\"$${f(\"a\")}${ b\" // yes\n": @["yes"],  # inner string asks for one `$`
+      "val s = $$\"\"\"$${f(\"a\n)}${ b\"\"\" // yes\n": @["yes"],  # and line can end inner
       "fun `it's \"fine`() = a / b / c // yes\n": @["yes"],  # quoted name, and division
-      "val r = (/* x */ 1) /`a` // yes\n": @["x yes"],  # slash before quoted name divides
+      "val `a = 1\n// yes\n": @["yes"],  # line ends name
+      "fun `a \\`() = 1 // yes\n": @["yes"],  # quoted name escapes nothing
+      "fun `a ${`() = 1 // yes\n": @["yes"],  # and holds no template
+      "val r = b!! / 2 // yes\nval q = (1 /`a`) // too\n": @["yes", "too"],  # no regex literal
     }:
       checkpoint source
       check texts(source, syntax) == expected

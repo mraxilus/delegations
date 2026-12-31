@@ -29,7 +29,8 @@ suite "Article VI":
     check checkProse("nim.cfg", "hints:off  # the trap\n", Syntax.Hash).mapIt(it.brief) ==
       @["comment holds article (VI.5); got `the`; help: drop each article from the " &
         "comment"]  # other syntax, same words
-    check checkProse("a.ts", "// A row.\nlet a = 1\n", Syntax.Slash).mapIt((it.line, it.brief)) ==
+    let script = checkProse("a.ts", "// A row.\nlet a = 1\n", Syntax.TypeScript)
+    check script.mapIt((it.line, it.brief)) ==
       @[(1, "comment holds article (VI.5); got `a`; help: drop each article from the " &
         "comment")]  # TypeScript, same words
     check checkProse("README.md", "The row.\n", Syntax.None).len == 0  # prose keeps articles
@@ -42,7 +43,7 @@ suite "Article VI":
     for (file, source, syntax) in [
       ("src/a.nim", "# la .alis. a la .bob. cu klama\n", Syntax.Nim),
       ("nim.cfg", "hints:off  # la .alis. a la .bob. cu klama\n", Syntax.Hash),
-      ("src/a.ts", "// la .alis. a la .bob. cu klama\n", Syntax.Slash),
+      ("src/a.ts", "// la .alis. a la .bob. cu klama\n", Syntax.TypeScript),
     ]:
       check checkProse(DIRECTORY_PARSER & "/" & file, source, syntax).len == 0  # own language
       check checkProse(DIRECTORY_TAGGER & "/" & file, source, syntax).mapIt(it.brief) ==
@@ -72,7 +73,7 @@ suite "Article VI":
       "claim of comment opens with capital",
       "claim of comment closes with period",
     ]  # left out, beside form of its claim (VI.10)
-    check checkProse("a.ts", "/** Width of row. */\nlet a = 1\n", Syntax.Slash).len == 0
+    check checkProse("a.ts", "/** Width of row. */\nlet a = 1\n", Syntax.TypeScript).len == 0
 
 
   test "VI.10 claim of Nim comment closes with period, and VI.1 summary of doc ends its line":
