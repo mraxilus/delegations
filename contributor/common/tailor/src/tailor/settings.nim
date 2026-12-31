@@ -210,29 +210,20 @@ func beside*[A: enum](
 #[ Lines ]#
 
 func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
-  ## List words that name each setting and value, in both languages.
+  ## List words that name each setting and value, in both languages, and words that step it.
   ##   Value that one setting alone has names that setting too, so "dark" is whole action.
   mixin described
   func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
     ## List each word that gives setting or value, once; language that program lacks gives none.
     (@[name] & shown.toSeq & said).filterIt(it.len > 0).mapIt(it.toLowerAscii).deduplicate
-  func spoken(value: Value): seq[string] = value.name.spoken(value.shown, value.said)
-    ## List each word that gives value.
-  var counts: seq[tuple[text: string, action: A]]
-  for action in A:
-    for value in action.described.values:
-      for text in value.spoken: counts.add (text, action)
-
-  # Name setting, then its values, and then words that step it.
   for action in A:
     let about = action.described
     for text in spoken($action, about.shown, about.said):
       result.add Phrase[A](words: text.toWords, action: some(action))
     for value in about.values:
-      for text in value.spoken:
-        let owner = if counts.countIt(it.text == text) == 1: some(action) else: none(A)
-        result.add Phrase[A](words: text.toWords, action: owner,
-          parameters: @[initThing(value.name)])
+      let parameters = @[initThing(value.name)]
+      for text in value.name.spoken(value.shown, value.said):
+        result.add Phrase[A](words: text.toWords, action: some(action), parameters: parameters)
     for (word, by) in about.steps:
       let parameters = @[initAmount(by, is_step = true)]
       result.add Phrase[A](words: word.toWords, action: some(action), parameters: parameters)

@@ -97,6 +97,8 @@ type  #  Define modalities, signals and dialogue.
     is_refused*: bool
       ## Tell whether last line was read whole and named action, and yet action refused it.
     between*: seq[A]  ## Hold actions that last line fits alike.
+    meant*: seq[tuple[action: A, parameter: Parameter]]
+      ## Hold what value means to each action that it fits, until one of them takes it.
     last*: Option[Ran[A]]
     undone*, redone*: seq[S]
 
@@ -209,6 +211,7 @@ func restarted[S, A](dialogue: var Dialogue[S, A]) =
 func dropped[S, A](dialogue: var Dialogue[S, A]) =
   ## Forget action and its parameters.
   dialogue.between = @[]
+  dialogue.meant = @[]
   dialogue.action = none(A)
   dialogue.given = @[]
   dialogue.is_choosing = false
@@ -285,17 +288,20 @@ func begin*[S, A](
   dialogue: var Dialogue[S, A], action: A, modality: Modality, is_activating = true
 ) =
   ## Name action; thing that person holds goes into it, and older action is dropped.
+  ##   So does value that waits for one of several actions, as what it means to this one.
   mixin needs
-  let held =
+  var held =
     if dialogue.action.isSome: @[]
     else: dialogue.given.filterIt(it.parameter.kind == Kind.Thing)
+  for (owner, parameter) in dialogue.meant:
+    if owner == action: held = @[Given(parameter: parameter, by: dialogue.given[^1].by)]
   dialogue.dropped
   dialogue.told = none(Words)
   dialogue.action = some(action)
   dialogue.by_action = modality
   dialogue.by_focus = none(Modality)
-  let is_taking = action.needs.slots.anyIt(it.kind == Kind.Thing)
-  if held.len > 0 and is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
+  let is_taking = held.len > 0 and action.needs.slots.anyIt(it.kind == held[0].parameter.kind)
+  if is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
   else: dialogue.restarted
 
 
