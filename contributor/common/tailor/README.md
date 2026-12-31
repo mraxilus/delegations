@@ -19,10 +19,12 @@ what two test pages showed.
 
 **For settings, write one table, as a constant.** Each row names a setting in both languages, and
 says what it takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim`
-derives its actions, its words and its file. A program in one language leaves the cells of the other
-one empty, and names its own to `faults`. An amount can hold a fraction and stand below zero, as its
-bounds say. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives the rows of
-a menu.
+derives its actions, its words and its file. A row with no value is a button, and the program says
+in `pressed` what it does.
+
+A program in one language leaves the cells of the other one empty, and names its own to `faults`. An
+amount can hold a fraction and stand below zero, as its bounds say. `src/tailor/topics.nim` then
+sorts the rows, and `src/tailor/outlines.nim` gives the rows of a menu.
 
 The file of settings is a text, so a page can keep it in the storage of the browser. Where the
 browser gives a first value, as a language, put it in after each read:
@@ -63,7 +65,7 @@ echo dialogue.state.toFile                         # each action that leads to t
 
 | Signal | Says | Runs the action |
 | --- | --- | --- |
-| `begin` | which action, for a value given before | where that value was the last parameter |
+| `begin` | which action, for a value given before | where the action then lacks nothing |
 | `give` | one parameter, whole | where the parameter was the last one |
 | `aim` | where the input focus stands | never |
 | `step` | next thing, action, amount, letter or cell | as a direction alone |

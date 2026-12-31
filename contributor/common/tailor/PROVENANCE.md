@@ -158,6 +158,15 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   the file is whole.
 - **A key stands in the file as a node that holds an action**, as `(key "Alt+T" (theme flip))`. So a
   person binds any action of a program there, and no program lists its keys in code.
+- **A key can hold a command too**, as `(key "F2" (next))`. A command asks something of the dialogue
+  itself: `undo`, `redo`, `take`, `next`, `previous`, `finish` or `leave`. So a person binds the
+  ones that they need to keys that they reach. Asked by `curator/teacher`.
+  - The same form works as a line, so a page says the line of a key and needs no second way.
+  - Cost: an action of a program hides the command of the same name.
+  - Limit: on the page of the editor, `next` steps the setting that is open, and walks no outline.
+    So these commands alone do not reach each setting there.
+  - Verified by `test_lines.nim` and `test_settings.nim`, over each command, and by the drive for
+    undo and the next step.
 - **An action that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
 - **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
@@ -258,6 +267,14 @@ table, with one setting of each kind. `faults` checks a table as the program com
     to note each such pick itself.
   - Cost: an undo of the first choice writes the value that stood before, so the file holds that
     value from then on.
+- **A row with no value is a button**, as "clear each fault". Its name alone runs it by each
+  modality, and one undo takes it back. The program gives `pressed`, which says what the button does
+  to the settings, and `withFirst` gives several of them their first value. The file holds no
+  button, only the values that it changed. Asked by `curator/teacher`.
+  - Rejected: a kind of parameter that means nothing. Each routine that reads a parameter would then
+    have to refuse it.
+  - Cost: a program that forgets `pressed` compiles, and fails as somebody presses the button.
+  - Verified by `test_settings.nim`, with five modalities.
 - **One table serves a page and a terminal**, also where one of them lacks some settings. Both read
   one file by `readSettings`, and the terminal leaves out what it cannot show. Tried by
   `curator/teacher` with 23 settings, on 2026-12-31.
@@ -473,7 +490,8 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **A look ends nothing that waits**, as a question to the person, or the words of a heading.
 - **One button also walks to undo, and to yes and no while the page asks.** Where another modality
   changes what it walks over, its frame starts anew.
-- **A key of the file works in each view**, and a change of the file binds it anew at once.
+- **A key of the file works in each view**, and a change of the file binds it anew at once. A
+  command waits outside a field of words, since a browser gives that field an undo of its own.
 - **The text of the person is written after each signal**, one value for each setting that changed.
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
@@ -563,8 +581,6 @@ row:
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
-- **Does one action give several settings their first value?** `curator/teacher` would clear each
-  planted fault at once. `replace` takes a whole state, so that project can write the action itself.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
