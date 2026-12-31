@@ -131,17 +131,17 @@ suite "Refusals":
 
 
   test "name that lacks one letter leads to option that person meant":
-    for setting in [Setting.Works, Setting.Fault]:
-      for name in setting.names:
+    for flag in [Flag.Works, Flag.Fault]:
+      for name in flag.names:
         for at in 0..<name.len:
           let
-            argument = setting.spelled(name[0..<at] & name[at+1..^1])
+            argument = flag.spelled(name[0..<at] & name[at+1..^1])
             refused = readAsk([argument]).refused
           check refused.len == 1
-          check refused[0].toNotice([argument]).proposed == setting.spelled(name)
-    for setting in Setting:
-      let argument = setting.spelled("lace")[0..^6] & "s"  # Letter too many.
-      check readAsk([argument]).refused[0].toNotice([argument]).proposed == setting.spelled
+          check refused[0].toNotice([argument]).proposed == flag.spelled(name)
+    for flag in Flag:
+      let argument = flag.spelled("lace")[0..^6] & "s"  # Letter too many.
+      check readAsk([argument]).refused[0].toNotice([argument]).proposed == flag.spelled
 
 
   test "terminal program prints finding for each wrong argument, and runs nothing":

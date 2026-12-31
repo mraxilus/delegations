@@ -24,7 +24,7 @@ const  #  Fix rounds that person can ask for.
   WIDTH_USAGE = 78  ## Bound runes of line of usage, which narrow terminal shows whole.
 
 type  #  Define options, and what reading them gives.
-  Setting* {.pure.} = enum  ## Define what person sets by option, in order that usage lists.
+  Flag* {.pure.} = enum  ## Define what person sets by option, in order that usage lists.
     Works
     Fault
     Rounds
@@ -56,23 +56,23 @@ type  #  Define options, and what reading them gives.
     argument*: int  ## Count arguments before it.
     column*: int  ## Count runes of argument before wrong part.
     reason*: Reason
-    setting*: Option[Setting]  ## Name option whose value is wrong; none for other reasons.
+    flag*: Option[Flag]  ## Name option whose value is wrong; none for other reasons.
     actual*: string  ## Hold wrong part.
 
-const OPTIONS*: array[Setting, tuple[name, value, effect, absent: string]] = [
-  Setting.Works: ("work", "<name>", "run this work alone", "run every work"),
-  Setting.Fault: ("fault", "<name>", "plant this fault too", "plant none"),
-  Setting.Rounds: (
+const OPTIONS*: array[Flag, tuple[name, value, effect, absent: string]] = [
+  Flag.Works: ("work", "<name>", "run this work alone", "run every work"),
+  Flag.Fault: ("fault", "<name>", "plant this fault too", "plant none"),
+  Flag.Rounds: (
     "rounds", "<count>", "run this many rounds of each work", &"run {ROUNDS_DEFAULT} rounds"
   ),
-  Setting.Texts: ("texts", "<count>", "search this many texts", &"search {TEXTS_LIVE} texts"),
-  Setting.Picture: (
+  Flag.Texts: ("texts", "<count>", "search this many texts", &"search {TEXTS_LIVE} texts"),
+  Flag.Picture: (
     "picture", "", "print last frame of each picture, two cells to character", "print none"
   ),
-  Setting.Report: (
+  Flag.Report: (
     "form", "<name>", "print each refusal in this form", "let terminal or pipe choose it"
   ),
-  Setting.Help: ("help", "", "print each option, and run nothing", "run works"),
+  Flag.Help: ("help", "", "print each option, and run nothing", "run works"),
 ]
   ## Hold name of each option, its value, and what program does with it and without it.
 
@@ -80,31 +80,31 @@ const OPTIONS*: array[Setting, tuple[name, value, effect, absent: string]] = [
 
 #[ Values ]#
 
-func names*(setting: Setting): seq[string] =
+func names*(flag: Flag): seq[string] =
   ## Give each name that option takes as value, none where it takes count or nothing.
-  case setting
-  of Setting.Works:
+  case flag
+  of Flag.Works:
     for work in Work: result.add toLowerAscii($work)
-  of Setting.Fault:
+  of Flag.Fault:
     for fault in FAULTS_WORK: result.add toLowerAscii($fault)
     result.add [FAULT_ALL, FAULT_EACH]
-  of Setting.Report:
+  of Flag.Report:
     for layout in Layout: result.add toLowerAscii($layout)
-  of Setting.Rounds, Setting.Texts, Setting.Picture, Setting.Help: discard
+  of Flag.Rounds, Flag.Texts, Flag.Picture, Flag.Help: discard
 
 
-func counts*(setting: Setting): Option[Slice[int]] =
+func counts*(flag: Flag): Option[Slice[int]] =
   ## Give least and greatest count that option takes, none where it takes no count.
-  case setting
-  of Setting.Rounds: some(1..ROUNDS_MAX)
-  of Setting.Texts: some(int(CountTexts.low)..int(CountTexts.high))
-  of Setting.Works, Setting.Fault, Setting.Picture, Setting.Report, Setting.Help:
+  case flag
+  of Flag.Rounds: some(1..ROUNDS_MAX)
+  of Flag.Texts: some(int(CountTexts.low)..int(CountTexts.high))
+  of Flag.Works, Flag.Fault, Flag.Picture, Flag.Report, Flag.Help:
     none(Slice[int])
 
 
-func values*(setting: Setting): string =
+func values*(flag: Flag): string =
   ## Say which values option takes, as `line or terminal` or `1 to 9`; empty where it takes none.
-  let (names, counts) = (setting.names, setting.counts)
+  let (names, counts) = (flag.names, flag.counts)
   if counts.isSome: return &"{counts.get.a} to {counts.get.b}"
   if names.len == 0: return ""
   names[0..^2].join(", ") & " or " & names[^1]
@@ -124,15 +124,15 @@ func parsed(text: string, among: Slice[int]): Option[int] =
   except ValueError: discard
 
 
-func take(ask: var Ask, setting: Setting, value: string): bool =
+func take(ask: var Ask, flag: Flag, value: string): bool =
   ## Take value of option into what person asks for, and tell whether option has such value.
   ##   Wrong value changes nothing, so refusal of it says nothing of options before it.
-  case setting
-  of Setting.Works:
+  case flag
+  of Flag.Works:
     let work = parsed(value, {Work.low..Work.high})
     if work.isSome: ask.works = {work.get}
     work.isSome
-  of Setting.Fault:
+  of Flag.Fault:
     let
       fault = parsed(value, FAULTS_WORK)
       is_all = cmpIgnoreCase(value, FAULT_ALL) == 0
@@ -141,22 +141,22 @@ func take(ask: var Ask, setting: Setting, value: string): bool =
     if is_all: ask.faults = FAULTS_WORK
     if is_each: ask.is_each = true
     fault.isSome or is_all or is_each
-  of Setting.Rounds:
-    let rounds = parsed(value, setting.counts.get)
+  of Flag.Rounds:
+    let rounds = parsed(value, flag.counts.get)
     if rounds.isSome: ask.rounds = rounds.get
     rounds.isSome
-  of Setting.Texts:
-    let texts = parsed(value, setting.counts.get)
+  of Flag.Texts:
+    let texts = parsed(value, flag.counts.get)
     if texts.isSome: ask.texts = texts.get
     texts.isSome
-  of Setting.Report:
+  of Flag.Report:
     let layout = parsed(value, {Layout.low..Layout.high})
     if layout.isSome: ask.layout = layout
     layout.isSome
-  of Setting.Picture:
+  of Flag.Picture:
     if value.len == 0: ask.has_picture = true
     value.len == 0
-  of Setting.Help:
+  of Flag.Help:
     if value.len == 0: ask.has_help = true
     value.len == 0
 
@@ -182,10 +182,10 @@ func stacks*(ask: Ask): seq[Faults] =
   for fault in FAULTS_WORK - ask.faults: result.add ask.faults + {fault}
 
 
-func isTaken*(setting: Setting, value: string): bool =
+func isTaken*(flag: Flag, value: string): bool =
   ## Tell whether option has such value, for finding that proposes one.
   var ask = initAsk()
-  ask.take(setting, value)
+  ask.take(flag, value)
 
 
 
@@ -200,32 +200,32 @@ proc readAsk*(arguments: openArray[string]): tuple[ask: Ask, refused: seq[Refusa
     if parser.kind != cmdLongOption:
       result.refused.add Refusal(argument: at, reason: Reason.Argument, actual: argument)
       continue
-    let setting = Setting.toSeq.filterIt(OPTIONS[it].name == parser.key)
-    if setting.len == 0:
+    let flag = Flag.toSeq.filterIt(OPTIONS[it].name == parser.key)
+    if flag.len == 0:
       result.refused.add Refusal(argument: at, reason: Reason.Name, actual: "--" & parser.key)
       continue
-    if result.ask.take(setting[0], parser.val): continue
+    if result.ask.take(flag[0], parser.val): continue
     result.refused.add Refusal(
       argument: at,
       column: argument.runeLen - parser.val.runeLen,
       reason: Reason.Value,
-      setting: some(setting[0]),
+      flag: some(flag[0]),
       actual: parser.val,
     )
 
 
-func spelled*(setting: Setting, value = OPTIONS[setting].value): string =
+func spelled*(flag: Flag, value = OPTIONS[flag].value): string =
   ## Spell option as person writes it, as `--work:lace`.
-  "--" & OPTIONS[setting].name & (if value.len > 0: ":" & value else: "")
+  "--" & OPTIONS[flag].name & (if value.len > 0: ":" & value else: "")
 
 
 func usage*(): string =
   ## Give text that names each option, with what program does with it and without it, and values.
-  let width = max(Setting.mapIt(it.spelled.len)) + 4  # Two spaces on both sides.
+  let width = max(Flag.mapIt(it.spelled.len)) + 4  # Two spaces on both sides.
   result = "Usage: works [option …]\n"
-  for setting in Setting:
-    var head = "  " & setting.spelled  # First line alone names option.
-    for text in [&"{OPTIONS[setting].effect}; else {OPTIONS[setting].absent}", setting.values]:
+  for flag in Flag:
+    var head = "  " & flag.spelled  # First line alone names option.
+    for text in [&"{OPTIONS[flag].effect}; else {OPTIONS[flag].absent}", flag.values]:
       if text.len == 0: continue
       for line in text.wrapWords(WIDTH_USAGE - width).splitLines:
         result.add alignLeft(head, width) & line & "\n"

@@ -22,26 +22,26 @@ const WIDTH_TERMINAL = 80  ## Count runes that narrow terminal shows in one line
 
 suite "Options":
   test "each right value is taken, in any case":
-    for setting, argument in argumentsRight():
+    for flag, argument in argumentsRight():
       checkpoint "Argument `" & argument & "`."
       let (ask, refused) = readAsk([argument])
       check refused.len == 0
 
-      func isGiven(value: string): bool = cmpIgnoreCase(setting.spelled(value), argument) == 0
+      func isGiven(value: string): bool = cmpIgnoreCase(flag.spelled(value), argument) == 0
         ## Tell whether argument gives value.
 
-      case setting
-      of Setting.Works:
+      case flag
+      of Flag.Works:
         for work in Work: check (work in ask.works) == isGiven($work)
-      of Setting.Fault:
+      of Flag.Fault:
         for fault in FAULTS_WORK:
           check (fault in ask.faults) == (isGiven($fault) or isGiven("all"))
         check ask.is_each == isGiven("each")
-      of Setting.Report: check ask.layout.isSome and isGiven($ask.layout.get)
-      of Setting.Rounds: check isGiven($ask.rounds)
-      of Setting.Texts: check isGiven($ask.texts)
-      of Setting.Picture: check ask.has_picture
-      of Setting.Help: check ask.has_help
+      of Flag.Report: check ask.layout.isSome and isGiven($ask.layout.get)
+      of Flag.Rounds: check isGiven($ask.rounds)
+      of Flag.Texts: check isGiven($ask.texts)
+      of Flag.Picture: check ask.has_picture
+      of Flag.Help: check ask.has_help
 
 
   test "each count at either end is taken":
@@ -99,12 +99,12 @@ suite "Options":
       checkpoint "Argument `" & argument & "`."
       check refused.len == 1
       check argument.runeSubStr(refused[0].column, refused[0].actual.runeLen) == refused[0].actual
-      check refused[0].setting.isSome == (refused[0].reason == Reason.Value)
+      check refused[0].flag.isSome == (refused[0].reason == Reason.Value)
 
 
   test "usage names each option and each value, in lines that narrow terminal shows whole":
     let words = strutils.splitWhitespace(usage()).mapIt(it.strip(chars = {',', ';'}))
-    for setting in Setting:
-      check setting.spelled in words
-      for name in setting.names: check name in words
+    for flag in Flag:
+      check flag.spelled in words
+      for name in flag.names: check name in words
     for line in usage().splitLines: check line.runeLen <= WIDTH_TERMINAL
