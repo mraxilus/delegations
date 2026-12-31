@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, oserrors, tempfiles]
+import std/[options, os, oserrors, strutils, tempfiles]
 
 when defined(posix):
   import std/[monotimes, times]
@@ -113,9 +113,14 @@ proc pathFollowed(path: string): string =
 
 
 proc folder(path: string): string =
-  ## Name folder of path as system does, since it follows link before `..` behind it.
+  ## Name folder of path as text that library can join, i.e. with no `..` behind link.
+  ##   Library takes `..` away with name before it, and system follows that name first.
+  ##   System resolves path that holds `..` alone, since it refuses where writer may not pass each
+  ##       folder above.
   let head = path.splitPath.head
-  (if head.len > 0: head else: ".").expandFilename
+  if head.len == 0: "."
+  elif ParDir in head.split({AltSep, DirSep}): head.expandFilename
+  else: head
 
 
 proc waitTurn*(path: string, ms_most: int = MS_TURN_MOST): Turn {.raises: [OSError].} =
