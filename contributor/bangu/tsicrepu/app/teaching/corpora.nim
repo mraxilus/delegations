@@ -16,6 +16,7 @@ import protobuf_serialization
 import ../../src/tsicrepu
 import ../../src/tsicrepu/listening {.all.}
 import ../../src/tsicrepu/recognisers
+import ../saves
 import ./[clips, readings]
 from ./corpora_schema import nil
 
@@ -80,7 +81,7 @@ func toSpeech*(
 
 proc write*(speeches: seq[Speech], path: string) =
   ## Write speeches to file.
-  writeFile(path, Protobuf.encode(corpora_schema.Corpus(speeches: speeches)))
+  path.save Protobuf.encode(corpora_schema.Corpus(speeches: speeches))
 
 
 proc readSpeeches*(path: string): seq[Speech] =

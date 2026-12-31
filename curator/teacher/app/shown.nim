@@ -20,6 +20,7 @@ import ../src/works/[faults, stages]
 const  #  Fix false language, and space before unit.
   IS_FALSE {.define: "works.is_false_language".} = false
     ## Tell whether script of page speaks false language; drive alone builds it so.
+  NAMES_ASKED = 4  ## Bound names that question lists, so that it fits two lines of phone.
   SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
 
 type  #  Define words of page by message and language.
@@ -55,8 +56,21 @@ type  #  Define words of page by message and language.
     LineRebuilt, LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
+    NameMotion
     NameUndo, NameRedo
-    NamePoster, LinePosterDrawn, LinePosterAsked, LinePosterCrowded, LinePosterFailed
+    NamePoster, LinePosterDrawn, LinePosterFailed
+    LineFileAsked, LineFileCrowded, LineFileFailed
+    # Line that person types or speaks (`lines_page.nim`): its name, and example of what it takes.
+    NameLine, ExampleLine
+    NameVoice, NameVoiceStop, LineVoiceFailed
+    # Text of settings file, and acts on it.
+    HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
+    NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
+    # Views that person keeps: list, acts on it, and what is wrong with view of file.
+    HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
+    NameViewsSave, NameViewsOpen, NameViewsOut, NameViewsBroken
+    LineViewKept, LineViewHeld, LineViewsForeign, LineViewsJoined, LineViewsPassed
+    LineViewNode, LineViewIdentifier, LineViewPicture, LineViewTurn, LineViewFault, LineViewTwin
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -429,6 +443,10 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "Play",
       Language.Lojban: "muvgau",
     ],
+    Message.NameMotion: [
+      Language.English: "Motion",
+      Language.Lojban: "nu muvdu",
+    ],
     Message.NameUndo: [
       Language.English: "Undo",
       Language.Lojban: "xruti",
@@ -445,17 +463,156 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "The page draws the large picture now.",
       Language.Lojban: "le papri ca'o zbasu le barda pixra",
     ],
-    Message.LinePosterAsked: [
-      Language.English: "Confirm the file to save it.",
-      Language.Lojban: "ko zanru le datnyvei tezu'e lo nu ralte ri",
-    ],
-    Message.LinePosterCrowded: [
-      Language.English: "Too many files. Try again in a moment.",
-      Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
-    ],
     Message.LinePosterFailed: [
       Language.English: "This browser cannot save the large picture.",
       Language.Lojban: "le vi samtci cu na ka'e ralte le barda pixra",
+    ],
+    Message.LineFileAsked: [
+      Language.English: "Confirm the file to save it.",
+      Language.Lojban: "ko zanru le datnyvei tezu'e lo nu ralte ri",
+    ],
+    Message.LineFileCrowded: [
+      Language.English: "Too many files. Try again in a moment.",
+      Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
+    ],
+    Message.LineFileFailed: [
+      Language.English: "This browser cannot save the file.",
+      Language.Lojban: "le vi samtci cu na ka'e ralte le datnyvei",
+    ],
+    Message.NameLine: [
+      Language.English: "Type what to do",
+      Language.Lojban: "ko ciska lo te minde",
+    ],
+    Message.ExampleLine: [  # Whole of it is one line that page takes.
+      Language.English: "plant blur",
+      Language.Lojban: "punji tolkli",
+    ],
+    Message.NameVoice: [
+      Language.English: "Speak",
+      Language.Lojban: "tavla",
+    ],
+    Message.NameVoiceStop: [
+      Language.English: "Stop listening",
+      Language.Lojban: "ko co'u tirna",
+    ],
+    Message.LineVoiceFailed: [
+      Language.English: "This page cannot hear you. Type the same words.",
+      Language.Lojban: "le papri cu na ka'e tirna .i ko ciska lo mintu valsi",
+    ],
+    Message.HeadSettings: [
+      Language.English: "Settings file",
+      Language.Lojban: "datnyvei be lo se cuxna",
+    ],
+    Message.LineSettings: [
+      Language.English: "This text holds your settings and the keys of the page. Change it, and " &
+          "the page follows.",
+      Language.Lojban: "le vi lerpoi cu vasru lo do se cuxna .e lo batke be le papri .i ko galfi " &
+          "le lerpoi tezu'e lo nu le papri cu mapti le lerpoi",
+    ],
+    Message.NameSettingsSave: [
+      Language.English: "Save the file",
+      Language.Lojban: "ralte le datnyvei",
+    ],
+    Message.NameSettingsOpen: [
+      Language.English: "Open a file",
+      Language.Lojban: "tcidu lo datnyvei",
+    ],
+    Message.NameSettingsReset: [
+      Language.English: "Start over",
+      Language.Lojban: "krefu lo krasi",
+    ],
+    Message.NameSettingsBefore: [
+      Language.English: "Bring my text back",
+      Language.Lojban: "pilno le purci lerpoi",
+    ],
+    Message.LineSettingsForeign: [
+      Language.English: "That file holds no settings of this page.",
+      Language.Lojban: "le datnyvei cu vasru no se cuxna",
+    ],
+    Message.LineKeyUnknown: [
+      Language.English: "No key has this name. Write it as P, Comma or Ctrl+Shift+K.",
+      Language.Lojban: "no batke cu se cmene le valsi .i mu'a zoi gy. Ctrl+Shift+K .gy.",
+    ],
+    Message.HeadViews: [
+      Language.English: "Kept views",
+      Language.Lojban: "se ralte se catlu",
+    ],
+    Message.LineViews: [
+      Language.English: "Keep the picture with its colours and its faults, and come back to it.",
+      Language.Lojban: "ko ralte le pixra .e lo se skari be ri .e lo cfila be le pixra tezu'e lo " &
+          "nu do za'u re'u catlu",
+    ],
+    Message.NameViewKeep: [
+      Language.English: "Keep this view",
+      Language.Lojban: "ralte le vi se catlu",
+    ],
+    Message.NameViewRemove: [
+      Language.English: "Remove",
+      Language.Lojban: "vimcu",
+    ],
+    Message.NameViewBefore: [
+      Language.English: "Bring the views back",
+      Language.Lojban: "pilno le purci se catlu",
+    ],
+    Message.NameViewsSave: [
+      Language.English: "Save the views",
+      Language.Lojban: "ralte le datnyvei be lo se catlu",
+    ],
+    Message.NameViewsOpen: [
+      Language.English: "Open views",
+      Language.Lojban: "tcidu lo datnyvei be lo se catlu",
+    ],
+    Message.NameViewsOut: [
+      Language.English: "Take the views of the file out",
+      Language.Lojban: "vimcu le se catlu pe le datnyvei",
+    ],
+    Message.NameViewsBroken: [
+      Language.English: "Remove broken views",
+      Language.Lojban: "vimcu lo spofu se catlu",
+    ],
+    Message.LineViewKept: [
+      Language.English: "The page keeps this view now.",
+      Language.Lojban: "le papri ca ralte le vi se catlu",
+    ],
+    Message.LineViewHeld: [
+      Language.English: "The page keeps this view already.",
+      Language.Lojban: "le papri ca'o ralte le vi se catlu",
+    ],
+    Message.LineViewsForeign: [
+      Language.English: "That file holds no views of this page.",
+      Language.Lojban: "le datnyvei cu vasru no se catlu",
+    ],
+    Message.LineViewsJoined: [
+      Language.English: "The page keeps the views of that file now.",
+      Language.Lojban: "le papri ca ralte le se catlu pe le datnyvei",
+    ],
+    Message.LineViewsPassed: [
+      Language.English: "The page passes over these lines of the file:",
+      Language.Lojban: "le papri na tcidu le vi linji pe le datnyvei",
+    ],
+    Message.LineViewNode: [
+      Language.English: "This is no view, as (view view_… lace 0.25 copied).",
+      Language.Lojban: "ti na se catlu",
+    ],
+    Message.LineViewIdentifier: [
+      Language.English: "The identifier of this view is broken. It opens with view_.",
+      Language.Lojban: "le tcita be le vi se catlu cu spofu",
+    ],
+    Message.LineViewPicture: [
+      Language.English: "No picture of the page has this name.",
+      Language.Lojban: "no pixra cu se cmene le vi valsi",
+    ],
+    Message.LineViewTurn: [
+      Language.English: "The turn of the colours goes from 0 to 1.",
+      Language.Lojban: "le ni carna cu bilga lo nu nenri li no bi'i li pa",
+    ],
+    Message.LineViewFault: [
+      Language.English: "No fault has this name.",
+      Language.Lojban: "no cfila cu se cmene le vi valsi",
+    ],
+    Message.LineViewTwin: [
+      Language.English: "This view stands twice, and the first one counts.",
+      Language.Lojban: "le vi se catlu cu mintu lo purci",
     ],
     Message.HeadCensus: [
       Language.English: "Brightness of the picture",
@@ -617,12 +774,82 @@ func givenShown*(language: Language, file: string): string =
   of Language.Lojban: dressed(&"se ralte datnyvei: {file}", IS_FALSE)
 
 
+func problemShown*(language: Language, line: int, words: string): string =
+  ## Say what is wrong with line of text that person keeps; words come in same language.
+  case language
+  of Language.English: dressed(&"Line {line}: {words}", IS_FALSE)
+  of Language.Lojban: dressed(&"{line}moi linji: {words}", IS_FALSE)
+
+
+func keyShown*(language: Language, chord, words: string): string =
+  ## Say why key of settings file can never act; words come in same language.
+  case language
+  of Language.English: dressed(&"Key {chord}: {words}", IS_FALSE)
+  of Language.Lojban: dressed(&"batke zoi gy. {chord} .gy.: {words}", IS_FALSE)
+
+
+func idleShown*(language: Language, name: string): string =
+  ## Say that button, by words that it shows, has nothing to do now.
+  case language
+  of Language.English: dressed(&"“{name}” has nothing to do now.", IS_FALSE)
+  of Language.Lojban: dressed(&"na cumki: {name}", IS_FALSE)
+
+
+func viewShown*(
+  language: Language; place: int; work: Work.Attractor..Work.Lace; turn: float; faults: int
+): string =
+  ## Name view by its place in list, its picture, turn of its colours, and how many faults it holds.
+  let
+    picture = LUT_NAME_BY_WORK[work].words(language, is_false = false)
+    colours = language.percentShown(turn)
+  case language
+  of Language.English:
+    let counted =
+      case faults
+      of 0: ""
+      of 1: ", 1 fault"
+      else: &", {language.countShown(faults)} faults"
+    dressed(&"View {place}: {picture}, colours at {colours}%{counted}", IS_FALSE)
+  of Language.Lojban:
+    let counted = language.countShown(faults)
+    dressed(&"{place}moi se catlu: {picture} · skari: {colours}% · cfila: {counted}", IS_FALSE)
+
+
+func removalShown*(language: Language, place: int): string =
+  ## Name act that removes view, for person who hears page and sees no row beside it.
+  case language
+  of Language.English: dressed(&"Remove view {place}", IS_FALSE)
+  of Language.Lojban: dressed(&"vimcu le {place}moi se catlu", IS_FALSE)
+
+
+func choicesShown*(language: Language, name: string, choices: openArray[string]): string =
+  ## Name setting and what it takes, or question and what answers it.
+  let listed = choices.join(", ")
+  case language
+  of Language.English: dressed(&"{name}: {listed}", IS_FALSE)
+  of Language.Lojban: dressed(&"{name}: {listed}", IS_FALSE)
+
+
+func whichShown*(language: Language, names: openArray[string]): string =
+  ## Ask which of several settings person means, and name first few of them.
+  let
+    listed = names[0..<min(names.len, NAMES_ASKED)].join(", ")
+    rest = (if names.len > NAMES_ASKED: " …" else: "")
+  case language
+  of Language.English: dressed(&"Which one: {listed}{rest}?", IS_FALSE)
+  of Language.Lojban: dressed(&"lo mo: {listed}{rest}", IS_FALSE)
+
+
+func answerShown*(words: string): string = words.dressed(IS_FALSE)
+  ## Give answer of tailor, which holds its words in each language itself.
+
+
 func budgetShown*(language: Language, budget: float): string =
   ## Name time of code of page, and say how long it may take.
   let time = &"{language.numberShown(budget)}{SPACE_UNIT}ms"
   case language
   of Language.English: dressed(&"Code, {time} at most", IS_FALSE)
-  of Language.Lojban: dressed(&"samselpla: su'e {time}", IS_FALSE)
+  of Language.Lojban: dressed(&"samselpla · jimte: {time}", IS_FALSE)
 
 
 func axisShown*(language: Language, milliseconds: float): string =

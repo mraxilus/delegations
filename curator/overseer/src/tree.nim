@@ -181,11 +181,13 @@ proc listPaths*(root: string): seq[string] =
 
 proc readTree*(root: string): Tree =
   ## Read every listed file whose kind is registered; unregistered entries carry no content.
+  ##   Binary carries its size in place of content, since each check of tree reads content as text.
   for path in root.listPaths:
-    let
-      kind = path.classify
-      content = if kind.isSome: readFile(root / path) else: ""
-    result.add Entry(path: path, kind: kind, content: content)
+    var e = Entry(path: path, kind: path.classify)
+    if e.kind.isSome:
+      if e.kind.get.rule.syntax == Syntax.Binary: e.size = int(getFileSize(root / path))
+      else: e.content = readFile(root / path)
+    result.add e
 
 
 proc pathsChanged*(root, base: string; tip = "HEAD"): seq[string] =

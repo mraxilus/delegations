@@ -1,5 +1,5 @@
 ## Try each kind of work of tag page over index and text of growing size, for panel of profile.
-##   Each work is routine that act of person runs: same verb, same elements drawn.
+##   Each work is routine that act of person runs: same subcommand, same elements drawn.
 ##     It runs on index made here, with elements off screen, and writes nothing to storage.
 ##       So it takes no room there, where person may have little left.
 ##       Cost: trial leaves out write itself, about 2 ms at 10,000 things (`PROVENANCE.md`).
@@ -69,7 +69,7 @@ proc initIndexTrial(count: int): Index =
     for _ in 0 .. at mod TAGS_THING_MOST:
       kept.add TagKept(tag: tags[next], confidence: some(50))
       next = (next + STRIDE_TAGS) mod tags.len
-    result.entities.add Entity(name: name(at), kept: kept)
+    result.resources.add Resource(name: name(at), kept: kept)
 
 
 proc initField(): Field =
@@ -96,8 +96,8 @@ proc routine(work: Work; index_text: cstring; count: int; text, answer: string):
   case work
   of Work.Load: result = proc(round: int) =
     let loaded = ($index_text).readIndex
-    doAssert loaded.index.entities.len == count, "Trial should read each thing it made; got `" &
-        $loaded.index.entities.len & "` for `" & $count & "`."
+    doAssert loaded.index.resources.len == count, "Trial should read each thing it made; got `" &
+        $loaded.index.resources.len & "` for `" & $count & "`."
   of Work.Tag: result = proc(round: int) =
     if round mod 2 == 0: tagWith([TAG_TRIAL]) else: untagWith(TAG_TRIAL)
   of Work.Menu: result = proc(round: int) = findShown("", [])

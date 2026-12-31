@@ -21,6 +21,7 @@ import crier
 import ../app/[
   options as asked,
   refusals,
+  settings_terminal,
 ]
 import ./command_lines
 
@@ -36,7 +37,9 @@ const  #  Locate terminal program, and write what findings of few arguments say.
     (
       "--colour",
       "<command line>:1:1: works.option-name: actual=\"--colour\" " &
-      "expect=\"--work, --fault, --rounds, --texts, --picture, --form, --help\" " &
+      "expect=\"--work, --fault, --rounds, --texts, --picture, --form, " &
+      "--settings, " &
+      "--help\" " &
       "message=\"no option has this name\" help=\"leave it out\"",
     ),
     (
@@ -50,6 +53,9 @@ const  #  Locate terminal program, and write what findings of few arguments say.
       "<command line>:1:11: works.option-value: actual=\"yes\" " &
       "message=\"option takes no value\" help=\"write `--picture`\"",
     ),
+    ("--settings",
+      "<command line>:1:11: works.option-value: actual=\"\" expect=\"<file>\" " &
+      "message=\"option takes other values\" help=\"leave `--settings` out to read no file\""),
   ]
     ## Hold line of finding for each reason, whole, so that no part of it can go unseen.
   PROPOSALS = [
@@ -116,6 +122,17 @@ suite "Refusals":
       check refused[0].toNotice([argument]).render(crier.Form.Line) == expected
 
 
+  test "finding quotes line of settings that nobody can read, and names file that is not there":
+    let
+      unread = Unread(line: 4, words: "An amount is a number, as 2.5.", source: "  (turn x)")
+      notice = unread.toNotice("my.nif")
+    check notice.render(crier.Form.Line) == "my.nif:4: works.settings: " &
+      "message=\"an amount is a number, as 2.5\" help=\"mend it, or save file from page once more\""
+    check notice.source == some("  (turn x)")
+    check Unread(words: "No file stands there.").toNotice("my.nif").render(crier.Form.Line) ==
+      "my.nif: works.settings: message=\"no file stands there\" help=\"name file that page saved\""
+
+
   test "finding proposes what person most likely meant":
     for (argument, expected) in PROPOSALS:
       let refused = readAsk([argument]).refused
@@ -131,17 +148,17 @@ suite "Refusals":
 
 
   test "name that lacks one letter leads to option that person meant":
-    for setting in [Setting.Works, Setting.Fault]:
-      for name in setting.names:
+    for flag in [Flag.Works, Flag.Fault]:
+      for name in flag.names:
         for at in 0..<name.len:
           let
-            argument = setting.spelled(name[0..<at] & name[at+1..^1])
+            argument = flag.spelled(name[0..<at] & name[at+1..^1])
             refused = readAsk([argument]).refused
           check refused.len == 1
-          check refused[0].toNotice([argument]).proposed == setting.spelled(name)
-    for setting in Setting:
-      let argument = setting.spelled("lace")[0..^6] & "s"  # Letter too many.
-      check readAsk([argument]).refused[0].toNotice([argument]).proposed == setting.spelled
+          check refused[0].toNotice([argument]).proposed == flag.spelled(name)
+    for flag in Flag:
+      let argument = flag.spelled("lace")[0..^6] & "s"  # Letter too many.
+      check readAsk([argument]).refused[0].toNotice([argument]).proposed == flag.spelled
 
 
   test "terminal program prints finding for each wrong argument, and runs nothing":
@@ -163,6 +180,19 @@ suite "Refusals":
     for at, refusal in wrong.readAsk.refused:
       check lines[at] == refusal.toNotice(wrong).render(crier.Form.Line)
     check "help: write `--work:lace`" in program.ran(@wrong & "--form:terminal").errors
+
+    # Name file of settings that nobody can read, and then one that program runs.
+    let path_settings = folder / "teacher.nif.txt"
+    writeFile(path_settings, "(teacher 1\n  (turn 9)\n)\n")
+    let settings_broken = program.ran(["--settings:" & path_settings])
+    check settings_broken.code == 2 and settings_broken.output.len == 0
+    check settings_broken.errors.startsWith(path_settings & ":2: works.settings: ")
+    check settings_broken.errors.strip.endsWith("Refused: line 2 of `" & path_settings & "`.")
+    writeFile(path_settings, "(teacher 1 (picture lace) (copied on) (blurred on))")
+    let settings_right = program.ran(["--settings:" & path_settings, "--rounds:3", "--fault:grown"])
+    check settings_right.code == 0 and "Copied, Grown:\nLace " in settings_right.output
+    check "Lean" notin settings_right.output
+    check settings_right.errors == "Left out, since page alone has them: blurred.\n"
 
     # Run program with right arguments, so refusal is not all that it does.
     let right = program.ran(["--work:lace", "--rounds:3"])

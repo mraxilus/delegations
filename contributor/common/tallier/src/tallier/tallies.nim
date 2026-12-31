@@ -17,6 +17,8 @@
 ##   Counts slow what they count, and pages most: 100,000 small copies took 6.2 ms, and 20.8 ms
 ##       counted, in Chromium. So reader that wants times as they are asks for times alone.
 ##   All storage is made at start, for importer that never starts tally to pay none.
+##     Later start keeps each list whose length stays, and on page cost of stage too (`readCost`).
+##       Press of person can start tally, and on page that took 11 ms each time.
 ##   Program can open or close what stands here in destructor, while exception flies.
 ##     So each such routine holds `enforceNoRaises`, else Nim leaves destructor after it.
 ##       Nim works that out by itself for routine with no check, as `leaveFrameOut`.
@@ -45,8 +47,6 @@ const  #  Bound what tally holds.
     ##       here, and `LEVEL` cells of 8 bytes for its figures.
   PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
-  BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
-    ## Count blocks of memory that start makes: its three lists, and those of each ring.
   UNITS_NAMED* = {Unit.Act, Unit.Call}
     ## Name units that bear name of what they do, where frame and run take whatever comes.
   MEASURES = ord(Measure.high) + 1
@@ -60,6 +60,11 @@ const  #  Bound what tally holds.
     ##   Those rounds can end sooner where step is 1 ms, as in Firefox, and it errs by more there.
   MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
   MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
+
+when defined(js):
+  type Taking {.pure.} = enum Times, Counts, Traces
+    ## Define what start can take on page, since cost of one stage differs by it.
+
 
 type  #  Define tally, and unit that it has open.
   Key = distinct int  ## Define name of unit that can be open: unit alone, or act by its stage.
@@ -107,6 +112,7 @@ type  #  Define tally, and unit that it has open.
     storage: Storage  ## Hold what counters leave out for lists above.
     when defined(js):
       hearer: proc() {.raises: [].}  ## Hold routine that runs as frame opens, and as tally stops.
+      costs: array[Taking, Option[float]]  ## Hold cost of one stage by what start takes.
 
 
 
@@ -720,6 +726,23 @@ proc calibrate[S](tally: var Tally[S]): Option[float] =
   if ms > 0.0: some(ms / float(pairs)) else: none(float)
 
 
+proc readCost[S](tally: var Tally[S]) =
+  ## Read what one stage costs this start, none where clock stands still.
+  ##   Compiled, each start takes it again, since it grows with each thread that counted.
+  ##     That takes 0.3 ms with times alone, 0.7 ms with counts, 2.5 ms with time of processor.
+  ##   On page that takes 4 ms or more, and press of person can start tally. So first start that
+  ##       takes same things gives figure for each later one, since page has one thread alone.
+  if tally.instrument.ms_step.isNone:
+    tally.instrument.ms_stage = none(float)
+    return
+  when defined(js):
+    let taking =
+      if tally.is_traced: Taking.Traces elif tally.is_counting: Taking.Counts else: Taking.Times
+    if tally.costs[taking].isNone: tally.costs[taking] = tally.calibrate
+    tally.instrument.ms_stage = tally.costs[taking]
+  else: tally.instrument.ms_stage = tally.calibrate
+
+
 proc clear[S](tally: var Tally[S]) =
   ## Forget each stage, unit and sum, so next stage finds none open.
   tally.depth = 0
@@ -767,6 +790,7 @@ proc start*[S](
   ##   With `should_time_processor`, `Measure.TimeProcessor` is taken, with counts or without.
   ##     Stage then costs 0.35 us more, so ask for it where program waits or runs threads.
   ##   Other tally that measures already counts none of this work, and holds its time.
+  ##     Under `--mm:refc`, collector gives old lists back later, so it can hold less memory.
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.is_traced = is_counting and should_trace
@@ -775,7 +799,8 @@ proc start*[S](
     if is_counting: MEASURES
     elif tally.is_timing_processor: ord(Measure.TimeProcessor) + 1
     else: ord(Measure.Time) + 1
-  storing(tally.storage, BLOCKS_TALLY):
+  var blocks = 0  # Lists that stand from start before are none of this one.
+  storing(tally.storage, blocks):
     tally.instrument.unseen = unseen()
     if is_counting:
       let (coverage, gaps) = startCounters(tally.is_traced)
@@ -794,17 +819,17 @@ proc start*[S](
       if is_timed: {} elif HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target}
     if tally.instrument.ms_step.isNone: tally.instrument.ms_step = readStep()
     tally.now = default(Amounts)
-    tally.levels = newSeq[float](DEPTH_MAX * LEVEL)
-    tally.totals = newSeq[float]((ord(S.high) + 1) * COLUMNS)
-    tally.openings = newSeq[float](SPANS_MAX * stride(S))
+    blocks = tally.levels.remake(DEPTH_MAX * LEVEL) +
+      tally.totals.remake((ord(S.high) + 1) * COLUMNS) +
+      tally.openings.remake(SPANS_MAX * stride(S))
     for unit in Unit:
       let
         is_chosen = tally.rows[unit] > 0
         rows = if is_chosen: tally.rows[unit] else: LUT_ROWS_BY_UNIT[unit]
         times = if is_chosen: tally.times[unit] else: TIMES
-      tally.rings[unit] = initRing[S](rows, times, tally.instrument.coverage)
+      blocks += tally.rings[unit].prepare(rows, times, tally.instrument.coverage)
     tally.ms_limit = Inf
-    tally.instrument.ms_stage = tally.calibrate
+    tally.readCost
     tally.clear
   tally.ms_limit = ms_limit
   tally.has_tasks = false  # Nobody hears scripts for this start yet.

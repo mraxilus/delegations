@@ -93,6 +93,20 @@ suite "Internal: Pages":
     TALLY_SUITE.stop
 
 
+  test "start copies no list, however many readings importer keeps":
+    # Found by `curator/teacher` on 2026-12-31: press that started tally copied 542,879 values.
+    var
+      tally: Tally[Stage]
+      copies: seq[int]
+    for rows in [1, 500, 500, 2]:
+      tally.keep(Unit.Frame, rows = rows)
+      hookCopies()
+      tally.start(is_counting = false)
+      copies.add unhookCopies()
+      tally.stop
+    check copies.min == copies.max
+
+
   test "tally that takes times alone leaves routine that copies as it stands":
     let before = textCopy()
     TALLY_SUITE.start(is_counting = false)
