@@ -20,7 +20,9 @@
 ##   Table is constant, so compiler makes list of its words once, and no line pays for it.
 ##     Declare `described` as template that names row of constant, as `LUT[setting]`.
 ##       Routine works too, and copies whole row at each call in browser.
-##     Cost: table that program builds as it runs does not compile.
+##     Cost: table that program builds as it runs does not compile; compiler then says that it
+##         "requires too many iterations", or that it cannot evaluate at compile time.
+##     Cost: list adds about 2 kB to script of page for each switch.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 

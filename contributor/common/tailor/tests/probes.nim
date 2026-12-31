@@ -63,7 +63,7 @@ proc sayEditor() {.apart.} =
 
 
 proc sayTable() {.apart.} =
-  ## Turn one of 23 switches on; reader that made its list of words anew took nine times as much.
+  ## Turn one of 23 switches on; reader that made its list anew took 3.8 times as many instructions.
   var dialogue = initDialogue[Settings[Row], Row](initSettings[Row]())
   dialogue.say("row07 on", Modality.Text)
   FOUND += int(dialogue.last.isSome)

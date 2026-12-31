@@ -7,7 +7,7 @@
 ##   |---------|-----------------------------------------------------|--------------------------|
 ##   | Signal  | Says                                                | Runs action              |
 ##   |---------|-----------------------------------------------------|--------------------------|
-##   | `begin` | which action, for held thing where there is one     | where thing is last      |
+##   | `begin` | which action, for value given before, if any        | where value is last      |
 ##   | `give`  | one parameter, whole                                | where parameter was last |
 ##   | `aim`   | where input focus stands                            | never                    |
 ##   | `step`  | next thing, action, amount, letter or cell          | as direction alone       |

@@ -350,6 +350,14 @@ suite "Internal: Commands of page":
 
 
 suite "Internal: Words of counts":
+  test "row with no help says its name, and what it takes":
+    var about = Setting.Size.described
+    check about.takesShown[Language.English].startsWith(about.helps[Language.English] & ", from ")
+    about.helps = ["", ""]
+    for language in Language:
+      check about.takesShown[language].startsWith(about.shown[language])
+
+
   test "each count takes its plural, at none, one and two":
     func english(words: Words): string = words[Language.English]
       ## Read English alone.
