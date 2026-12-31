@@ -1827,6 +1827,27 @@ rest | 90
 state | panel-paged-gone
 click | undo | 0
 rest | 60
+click | objects | 0
+click | apply | 0
+click | view | 0
+rest | 60
+key | End
+rest | 90
+click | PGA Visualiser | 0
+rest | 60
+key | /
+rest | 60
+state | search-reopened
+key | Escape
+click | view | 0
+click | 𝐦⊖ | 0
+key | End
+key | Enter
+click | unary | 0
+rest | 60
+state | arity-same
+click | apply | 0
+rest | 60
 move | 376 222
 press | left
 lift | left
