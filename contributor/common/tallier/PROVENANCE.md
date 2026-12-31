@@ -9,11 +9,12 @@
 | Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
-Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
-no authority, so its suites are named by behaviour. The faults that it must show stand in the lists
-of three projects on repository issue 1698. There is no vendored source.
+Origin: the brief of the Architect on repository issue 1702. The project stands in the domain
+`common`, since other projects import it (#2000D1). It replicates no authority, so its suites are
+named by behaviour. The faults that it must show stand in the lists of three projects on repository
+issue 1698. There is no vendored source.
 
-The name is that of a person who keeps count, as each project under `curator/` takes one.
+The name is that of a person who keeps count. Each project of the domain takes the name of a trade.
 
 Each figure below comes from one container, with 4 cores of a Xeon at 2.30 GHz, on 2026-12-24. The
 builds are `-d:release` with Nim 2.4.4 and gcc 13.3.0, Node 22.24.0 and Chromium 159.0.8154.112.
