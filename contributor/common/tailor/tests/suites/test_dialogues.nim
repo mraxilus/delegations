@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ../../programs/desks, ../../src/tailor
 
@@ -15,6 +15,8 @@ type  #  Define what suite drives.
   Way = proc (dialogue: var Seat, action: Action, parameters: seq[Parameter]): Signals {.nimcall.}
     ## Define how one modality alone gives action.
 
+
+const SAMPLES = 300  #  Count random runs of actions, eight in each.
 
 let DESK_FIRST = TEXT_FIRST.toDesk.desk  #  Hold desk that each dialogue starts from.
 
@@ -368,6 +370,34 @@ suite "Internal: Program without places":
     check dialogue.undone.len == 3
     dialogue.leave
     check dialogue.action.isNone
+
+
+  test "action that changes nothing leaves no step, so undo takes back last change":
+    # Value that stands already is chosen once, and file takes it then; second time changes nothing.
+    var generator = initRand(0)
+    for _ in 1..SAMPLES:
+      var
+        dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+        states = @[dialogue.state]
+      for _ in 1..8:
+        let
+          setting = generator.sample([Setting.Shade, Setting.Timer, Setting.Glow])
+          value = initThing(generator.sample(setting.described.names))
+        dialogue.begin(setting, Modality.Keys)
+        dialogue.give(value, Modality.Keys)
+        check dialogue.last.get.action == setting and dialogue.told.isNone
+        if dialogue.state != states[^1]: states.add dialogue.state
+      for i in countdown(states.high - 1, 0):
+        dialogue.turnBack
+        check dialogue.state == states[i]
+      check dialogue.undone.len == 0
+
+      # What was taken back comes again, also after action that changes nothing.
+      let setting = generator.sample(states[1].chosen.toSeq)
+      dialogue.turnBack(is_redo = true)
+      dialogue.begin(setting, Modality.Keys)
+      dialogue.give(states[1].parameter(setting), Modality.Keys)
+      check dialogue.state == states[1] and dialogue.redone.len == states.high - 1
 
 
   test "amount that goes below zero or holds fraction steps by its own steps":
