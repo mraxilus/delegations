@@ -1,6 +1,5 @@
 ## Hold one declaration of every file fetched at build time, and fetch it into shared store.
-##   CONTRIBUTOR.md names class already:
-##     "binaries are never committed, and neither are fonts, images or any file audit cannot read".
+##   CONTRIBUTOR.md names class already: font face, image or any other binary, never committed.
 ##     Each is recorded with origin, version, licence and checksum.
 ##   Store is that class kept once rather than once per project.
 ##   Two shapes of row, each table of its own. Font face row is file, address prefix, digest,
@@ -20,6 +19,7 @@
 ##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
 ##       Such release serves model that tsicrepu taught too (#919).
 ##     LibTorch that teaches model of tsicrepu is fourth, as packages of conda-forge (#1704).
+##     Compiler of Kotlin and library of Android are fifth, for app of dance_ontology (#2112).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
@@ -111,6 +111,10 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     ## Locate Google's bucket of Chrome for Testing, each release under folder its version names.
   ONNX_RUNTIME = "https://github.com/microsoft/onnxruntime/releases/download/"
     ## Locate releases of ONNX Runtime, each under its tag.
+  KOTLIN = "https://github.com/JetBrains/kotlin/releases/download/"
+    ## Locate releases of Kotlin, each under its tag.
+  ANDROID = "https://dl.google.com/android/repository/"
+    ## Locate Google's packages of Android, each under name that holds its version and revision.
   CONDA_FORGE = "https://anaconda.org/conda-forge/"
     ## Locate packages of conda-forge, each release under folders of its name and its version.
   RELEASES = "https://github.com/mraxilus/delegations/releases/download/"
@@ -293,6 +297,14 @@ const  #  List archives, whose rows of packages come from routine above.
     ("tsicrepu-model-1.0.0.fp16.onnx",
       RELEASES & "model-1.0.0/tsicrepu-model-1.0.0.fp16.onnx",
       "de8caa0f2fb88f5805aedf6d7c7c71cd362ab13eaa161e314d9e4682ab9ddd42"),
+    # Compiler of Kotlin, and library of Android that it reads, for app of dance_ontology (#2112).
+    #   So check refuses call that Android does not hold.
+    ("kotlin-compiler-2.5.0.zip",
+      KOTLIN & "v2.5.0/kotlin-compiler-2.5.0.zip",
+      "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27"),
+    ("android-platform-35_r02.zip",
+      ANDROID & "platform-35_r02.zip",
+      "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0"),
     # Open build of LibTorch, then each library that it loads, for trainer of tsicrepu (#1704).
     #   Archive of PyTorch itself holds oneMKL of Intel, whose licence is not open.
     #   Builds `mkl` of LibTorch and of BLAS need it too, so new pin takes `generic` and `openblas`.

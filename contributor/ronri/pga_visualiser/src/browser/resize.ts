@@ -32,7 +32,8 @@ function wireExperiment(id: string, apply: (is_on: boolean) => void) {
   const toggle = elementIfPresent(id);
   if (toggle === null) return;
   toggle.addEventListener('click', () => {
-    const is_on = toggle.classList.toggle('on');
+    const is_on = !toggle.classList.contains('on');
+    turnSwitch(toggle, is_on);
     apply(is_on);
   });
 }

@@ -415,6 +415,25 @@ quit(readFile("exit.txt").strip.parseInt)
     check tree.importers(DIRECTORY_TEACHER).len == 0  # comment names it, and nothing else
 
 
+  test "importer whose clone holds project in its folder of before stays importer after move":
+    # Case held (#2000): 12 projects pin commit that holds tallier under `curator/`.
+    #   Move of tallier would have left 5 names of its 16 importers.
+    # Domain: folder of before in either root, name that only looks alike, and folder of no project.
+    let nimble = "version = \"0.1.0\"\n"
+    for (folder, is_importer) in [
+      ("curator/tallier", true), ("contributor/ronri/tallier", true), (DIRECTORY_TALLIER, true),
+      ("curator/tallier2", false), ("xcurator/tallier", false), ("curator/src/tallier", false),
+      ("contributor/tallier", false),
+    ]:
+      checkpoint folder
+      let tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
+        entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"dependencies/other/" & folder & "/src\"\n"),
+        entry(DIRECTORY_TALLIER & "/tallier.nimble", nimble),
+      ]
+      check tree.importers(DIRECTORY_TALLIER) == (if is_importer: @[DIRECTORY_ALPHA] else: @[])
+
+
   test "suite of overseer or knower selects both, since suites of each import fixtures of other":
     let
       directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
@@ -587,6 +606,22 @@ quit(readFile("exit.txt").strip.parseInt)
     check tree.jobsAll.mapIt(it.directory) == DIRECTORIES_GOOD  # `--all` names every project
     let unpinned = tree.replaced(DIRECTORY_ALPHA & "/alpha.nimble", "requires \"nim >= 2.2.4\"\n")
     check unpinned.jobs([DIRECTORY_ALPHA & "/src/alpha.nim"]).len == 0  # nothing to install
+
+
+  test "base is one given, else env `BASE`, else `origin/main`, and empty one counts as none":
+    # Case as found: weekly run gives `BASE` empty, since no push stands before it (#2125).
+    let (had, held) = (existsEnv("BASE"), getEnv("BASE"))
+    defer:
+      if had: putEnv("BASE", held) else: delEnv("BASE")
+    for (given, stated, base) in [
+      ("a1b2", "origin/x", "a1b2"), ("", "origin/x", "origin/x"), ("", "", "origin/main"),
+      ("a1b2", "", "a1b2"),
+    ]:
+      putEnv("BASE", stated)
+      checkpoint given & " " & stated
+      check given.baseNamed == base
+    delEnv("BASE")
+    check baseNamed() == "origin/main"
 
 
   test "recent window runs what merged in it, or nothing at all":

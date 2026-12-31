@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.2.8"
+version = "0.2.16"
 author = "Emmanuel M. Smith"
 description = "Benchmark and gap list of pga against Lengyel's hand-rolled reference."
 license = "Prosperity-3.0.0"
@@ -19,4 +19,4 @@ requires "https://gitlab.com/mraxilus/replications#681633c"
 
 # Tallier is profiler of this repository, which `batches` and driver import (Article II.8).
 #   `atlas.config` maps its name to its folder.
-requires "tallier#d94d0b72ee695fed4d1947f3c0f568ddc00a0552"
+requires "tallier#49140aefc6367d9301ac1fac6248d9cdd03a9828"

@@ -186,7 +186,7 @@ func referenceParts*(single, hand: Parts): Parts =
     result[key] = svg
 
 const TITLE = "Reference"
-  ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
+  ## Hold page's own name, which its heading shows, and its title after path (`toTitle`).
 
 
 func pageBody(parts: Parts): string =
@@ -708,7 +708,9 @@ func pageBody(parts: Parts): string =
 
   # Join head, lede, tally and sections into one page.
   let markup = head & """<div class="wrap">
-  <h1>""" & TITLE.toTitle & """</h1>
+  """ & LINKS_PATH & """
+
+  <h1>""" & TITLE & """</h1>
   <p class="lede">Every frame state this project draws, in one place, so that the Architect
   can keep or drop each one. Every card carries an identifier to quote back.</p>
   <p class="tally">{{tally}}</p>

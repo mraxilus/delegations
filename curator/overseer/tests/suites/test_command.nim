@@ -91,9 +91,9 @@ suite "Refusals":
       @["--base:x"]: @["--base"],
       @["--costs", "--all", "--base:x"]: @[],
       @["--costs", "--recent"]: @["--recent"],
-      @["curator/tallier"]: @[],
-      @["curator/tallier", "--costs"]: @["--costs"],
-      @["curator/tallier", "--windows"]: @[],
+      @["contributor/common/tallier"]: @[],
+      @["contributor/common/tallier", "--costs"]: @["--costs"],
+      @["contributor/common/tallier", "--windows"]: @[],
       @["--windows"]: @["--windows"],  # No one build for Windows serves whole machine.
     }:
       checkpoint arguments.join(" ")

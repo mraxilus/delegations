@@ -1,17 +1,18 @@
-## Build page of works, drive it and time it: `nim r tools/page.nim <page|drive|measure>`, from
-##     project directory.
+## Build page of works, drive it and time it: `nim r tools/page.nim <command>`, from project
+##     directory.
 ##
-##   |---------|----------------------------------------------------------------------------|
-##   | Command | Effect                                                                     |
-##   |---------|----------------------------------------------------------------------------|
-##   | page    | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`    |
-##   |         | and each font face of store into `pages/works.html`, and write             |
-##   |         | `build/page/works.html`                                                    |
-##   | drive   | build page, and second one in false language, run                          |
-##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that both     |
-##   |         | draw, and write `build/font-faces/written.json` for `koch drive`           |
-##   | measure | build page, and print median time of frame for each work and fault         |
-##   |---------|----------------------------------------------------------------------------|
+##   |----------|---------------------------------------------------------------------------|
+##   | Command  | Effect                                                                    |
+##   |----------|---------------------------------------------------------------------------|
+##   | page     | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`   |
+##   |          | and each font face of store into `pages/works.html`, and write            |
+##   |          | `build/page/works.html`                                                   |
+##   | drive    | build page, and second one in false language, run                         |
+##   |          | `tests/browser/suite_page.nim` in each mode, collect strings that both    |
+##   |          | draw, and write `build/font-faces/written.json` for `koch drive`          |
+##   | measure  | build page, and print median time of frame for each work and fault        |
+##   | recount  | build page, and write what its acts cost to `tests/costs_page.nim`        |
+##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
 ##   Sibling: `contributor/bangu/rictadni/tools/page.nim`, whose steps of build and collection this
@@ -33,20 +34,24 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strutils, tables, xmltree]
+import std/[base64, json, os, osproc, strformat, strutils, tables, xmltree]
 
 import ../app/shown
 import ./drive
 
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|drive|measure>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/page.nim <page|drive|" &
+      "recount|" &
+      "measure>\n"
+    ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "works.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
+  PATH_GUARD = "tests" / "browser" / "guard_page.nim"  ## Hold suite that holds costs of page.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_PAGE = DIRECTORY_PAGE / "works.html"  ## Hold page as built, which ships.
   PATH_PAGE_FALSE = DIRECTORY_PAGE / "works_false.html"
@@ -68,10 +73,9 @@ const  #  Fix paths, tokens and names of page build and drive.
       "chrome-headless-shell"
     ## Hold binary of Chromium of store, once unpacked.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
-  TOKEN_WORD = "@WORD:"  ## Hold token of words in shell: `@WORD:<Message>@`.
+  TOKEN_WORD = "@WORD:"  ## Hold token of words that no element shows: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
-  LANGUAGE_FIRST = LANGUAGE_PAGE  ## Alias language that page opens in.
   OPTIONS_SCRIPT = [
     "-d:release", "--boundChecks:off", "--overflowChecks:off", "--rangeChecks:off",
     "-d:teacher.modulus=5",
@@ -81,6 +85,11 @@ const  #  Fix paths, tokens and names of page build and drive.
   RUNS_SUITE = [
     (mode: "laws", is_false: false, width: 1280, height: 900),
     (mode: "still", is_false: false, width: 1280, height: 900),
+    (mode: "languages", is_false: false, width: 1280, height: 900),
+    (mode: "poster", is_false: false, width: 1280, height: 900),
+    (mode: "poster_host", is_false: false, width: 1280, height: 900),
+    (mode: "poster_none", is_false: false, width: 1280, height: 900),
+    (mode: "poster_refused", is_false: false, width: 1280, height: 900),
     (mode: "words", is_false: false, width: 360, height: 780),
     (mode: "words", is_false: false, width: 780, height: 360),
     (mode: "words", is_false: false, width: 1180, height: 820),
@@ -173,9 +182,20 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   result = shell[0..<opens] & shell[closes+4..^1]
 
   # Fill words and tag of language, then font faces.
-  for name in result.tokensAsked(TOKEN_WORD):
-    let words = parseEnum[Message](name).words(LANGUAGE_FIRST, is_false)
-    result = result.replace(TOKEN_WORD & name & "@", xmltree.escape(words))
+  #   Mark of element stays beside its words, since script reads it (`app/wording.nim`).
+  for message in Message:
+    let
+      words = xmltree.escape(message.words(LANGUAGE_FIRST, is_false))
+      (mark_word, mark_label) = (&"data-word=\"{message}\"", &"data-label=\"{message}\"")
+    result = result.multiReplace(
+      (&"{TOKEN_WORD}{message}@", words),
+      (&"{mark_word}>", &"{mark_word}>{words}"),
+      (mark_label, &"{mark_label} aria-label=\"{words}\""),
+    )
+    if result.count(mark_word) != result.count(&"{mark_word}>{words}"):
+      raise newException(ValueError, &"Mark `{mark_word}` should close its tag and take its words.")
+    if result.count(mark_label) != result.count(&"{mark_label} aria-label=\"{words}\""):
+      raise newException(ValueError, &"Mark `{mark_label}` should take name for who hears page.")
   result = result.replace(TOKEN_LANGUAGE, $LANGUAGE_FIRST)
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
@@ -187,6 +207,7 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   if result.count(TOKEN_SCRIPT) != 1:
     raise newException(ValueError, "Shell should hold token `" & TOKEN_SCRIPT & "` once.")
   result = result.replace(TOKEN_SCRIPT, script)
+
 
 func path(is_false: bool): string = (if is_false: PATH_PAGE_FALSE else: PATH_PAGE)
   ## Give path of built page, in language of table or in false one.
@@ -305,6 +326,24 @@ proc prepareDrive(): string =
   findChromium()
 
 
+proc runGuard(chromium: string): int =
+  ## Hold acts of built page to what they cost before; exit code of suite.
+  execCmd("nim r --hints:off " & [PATH_GUARD, chromium, PATH_PAGE].quoteShellCommand)
+
+
+proc recount(): int =
+  ## Build page, and write what its acts cost, by command of tallier.
+  ##   This tool imports no old counts, so it writes new ones also where those compile no more.
+  const command = "dependencies/tallier/curator/tallier/tools/guard.nim"
+  if writePage() != 0: return 1
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+  execCmd("nim r --hints:off " & [
+    command, "--chromium:" & chromium, "--page:" & PATH_PAGE, "tests/probes_page.nim",
+    "tests/costs_page.nim",
+  ].quoteShellCommand)
+
+
 proc collectPage(chromium: string): JsonNode =
   ## Collect page, and write each font face it inlines beside `written.json`; `nil` where it fails.
   let page = chromium.collected(readFile(PATH_PAGE))
@@ -333,6 +372,7 @@ proc runDrive(): int =
   for run in RUNS_SUITE:
     let page = readFile(run.is_false.path)
     if not chromium.runSuite(page, run.mode, run.width, run.height): result = 1
+  if chromium.runGuard != 0: result = 1
   if result != 0: return result
 
   # Collect page, then control page that `koch drive` writes, which must declare no font face.
@@ -374,6 +414,7 @@ proc main(): int =
   of "page": writePage()
   of "drive": runDrive()
   of "measure": runMeasure()
+  of "recount": recount()
   else:
     stderr.write USAGE
     2

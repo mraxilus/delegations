@@ -1,4 +1,4 @@
-## Run knoller from shell: `knoller [--check] [--nim:path] [--form:terminal|line] [--full]
+## Run knoller from shell: `knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full]
 ##     [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
 ##   Run takes fast rules alone by default (`rulesTaken`, ruling 7253963358 of #1017).
 ##     So release build takes under 1 s on PGA library as given.
@@ -20,7 +20,8 @@
 ##   Git runs as direct process, its stderr read apart from paths (`runGit`).
 ##     So warning never glues to first of them.
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
-##   Fix writes only file that changes; `--check` writes none, and reports each change due.
+##   Fix writes only file that changes; `--dry-run` writes none, and reports each change due.
+##     Where system refuses to write one, run writes none, and says so (`writes.nim`).
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
 ##     Finding left is `manual`, as every check of knoller reads fixed text (`checkSource`),
@@ -33,7 +34,7 @@
 ##     Rename refused folds into finding of its rule at its line, reason as its help.
 ##       So problem prints once and counts once.
 ##   Line form, sorted by path, line, then rule id, holds these in order:
-##     - `path:line: <rule-id> fixed`, or `to fix` with `--check`;
+##     - `path:line: <rule-id> fixed`, or `to fix` with `--dry-run`;
 ##     - `path: unsettled: <message>` for file fixers do not settle (`Fix.unsettled`).
 ##       That file stays as written, with no line and no rule, since fault is tool's.
 ##     - each finding of `manual`, then of `note`, through renderer (STYLE.md §3);
@@ -53,8 +54,10 @@
 ##     Finding left in fixed text is traced back through fix (`traced`), as each rewrite is.
 ##     Finding on line fix inserts has no line as given, so it prints at line `0`, path alone.
 ##       Its message echoes text of that line.
-##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--check`; 2 usage
-##       error. Note changes no exit code, since fence is escape charter grants (Article X.1).
+##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--dry-run`; 2 usage
+##       error, or file that system refuses.
+##     Note changes no exit code, since fence is escape charter grants (Article X.1).
+##   `--help` prints usage on stdout and exits 0; usage error prints it on stderr.
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`).
 ##   Compiler of file is one `--nim` names (`groupByCompiler`).
@@ -70,7 +73,7 @@
 ##     Note changes no exit code, and no other compiler stands in silently (`GUIDE.md`, Toolchain).
 ##   Run fixes every file, and asks prover of each batch what its files asked.
 ##     Run fixes again each file that asked, at most `ASKS_MAX` times.
-##   Pin resolves where first file of it asks, so pin no file asks about is never fetched.
+##   Compiler of pin is fetched where first file of it asks, so pin no file asks about costs none.
 ##   Fixers read each path whole, absolute and with `.` and `..` resolved (`toAbsolute`).
 ##     So test file, stub and umbrella read alike however command line names them.
 ##     Output prints path as named.
@@ -110,20 +113,20 @@ import ../../../crier/src/crier
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
   messages, names, packages, parentheses, pins, pools, proofs, purity, reports, rewrites, rules,
-  staging, symbols, views,
+  staging, symbols, views, writes,
 ]
 
 
 const  #  Hold usage text that command prints.
   USAGE = """
-Usage: knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
+Usage: knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
                [--skip:id,...] path...
 
 Fix each Nim file path names; directory stands for Nim files git lists under it.
 Run takes fast rules alone, unless options below name rules.
 
 Options:
-  --check        write nothing; report each change due, and exit 1 where any
+  --dry-run      write nothing; report each change due, and exit 1 where any
   --nim:path     compiler whose parser proves each parentheses removal; default:
                  compiler of pin of nearest nimble file above each file, else `nim`
   --form:terminal|line
@@ -134,32 +137,32 @@ Options:
                  experimental rule runs only where named so
   --skip:id,...  take no rule id names; id naming no rule, and rule both named and
                  skipped, are usage errors
+  -h, --help     print this text
 """
-    ## Hold text printed on usage error.
+    ## Hold text `--help` prints, and text usage error prints after its reason.
+  KEYS_HELP = ["h", "help"]  ## Spell options that ask for usage alone.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   MARK_BYTES = "\xEF\xBB\xBF"
     ## Spell byte order mark, which Nim skips as first bytes of file alone.
-  ASKS_MAX = 8
-    ## Bound rounds of asking parser; each answers sources chain asked.
-    ##   Tree settles in three (`PROVENANCE.md`, Content fixes).
   FILE_CONFIGURATION = "nim.cfg"
     ## Name configuration beside nimble file, whose search path names library package builds on.
 
 
 type  #  Define options of command, and what one run reads, asks and writes.
   Options* = object  ## Define parsed command line.
-    is_check*: bool  ## Tell whether run reports changes due and writes none.
+    is_dry_run*: bool  ## Tell whether run reports changes due and writes none.
     nim*: string
       ## Name compiler whose parser proves each removal of parentheses; empty: none named.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
     paths*: seq[string]  ## List paths named, files or directories, in order given.
     rules*: set[Rule]  ## Hold rules run takes, as `rulesTaken` reads options naming them.
+    is_help*: bool  ## Tell whether `--help` asks for usage alone.
 
   Outcome* = object  ## Define what one run writes and prints, and its exit code.
     written*: seq[(string, string)]  ## List path and new text of each file that changes.
     lines*: seq[string]  ## Hold lines printed, in order.
-    code*: int  ## Exit code: 0 clean; 1 finding left, file unsettled, change due on `--check`.
+    code*: int  ## Exit code: 0 clean; 1 finding left, file unsettled, change due on `--dry-run`.
     asked*: seq[string]  ## Hold source chain asked parser about and no answer holds yet.
 
   Batch* = object  ## Define files whose groups one compiler proves, and its prover.
@@ -259,7 +262,7 @@ type  #  Define options of command, and what one run reads, asks and writes.
     ##   Proofs of its batch and plans of run stay in caller, read in place.
     ##     They stay there as each copy would hold every source asked.
     path, source: string  ## Hold path as named, and text as given.
-    is_check: bool  ## Tell whether run reports changes due and writes none.
+    is_dry_run: bool  ## Tell whether run reports changes due and writes none.
     directory: string  ## Name directory path is named from.
     proofs: ptr Proofs  ## Refer to answers of parser of batch holding file.
     answer: Answer  ## Hold answer of semantic pass for file.
@@ -290,7 +293,8 @@ func refusal(kind: CmdLineKind; key, value: string): string =
     name = (if kind == cmdLongOption: "--" else: "-") & key
     given = "; got `" & value & "` for `" & name & "`."
   case key
-  of "check", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "dry-run", "full", KEYS_HELP: (if value.len == 0: "" else: "Option takes no value" & given)
+  of "check": "Run that writes nothing takes `--dry-run`; got `" & name & "`."
   of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
   of "form":
     if value in [FORM_TERMINAL, FORM_LINE]: ""
@@ -305,6 +309,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line.
   ##   `none` on unknown option, value where none belongs, `--nim` without one, or no path.
   ##   `none` too on id naming no rule, or rule both named and skipped.
+  ##   `--help` asks for usage alone, so nothing after it is read.
   ##   Rules run takes are those `rulesTaken` reads from `--rules`, `--skip` and `--full`, each
   ##       repeatable.
   var
@@ -318,7 +323,8 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
     of cmdLongOption, cmdShortOption:
       if refusal(kind, key, value).len > 0: return none(Options)
       case key
-      of "check": options.is_check = true
+      of "dry-run": options.is_dry_run = true
+      of KEYS_HELP: return some(Options(is_help: true))
       of "nim": options.nim = value
       of "form":
         options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
@@ -336,13 +342,15 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
 proc refusals*(arguments: openArray[string]): seq[string] =
   ## Explain each option no run takes, in order given, then command line that names no path.
   ##   So usage error says what to change.
+  ##   `--help` needs no path, so command line that asks it lacks none.
   var
     parser = initOptParser(@arguments)
-    has_path = false
+    is_lacking = true  # No path yet, and nothing that needs none.
   for kind, key, value in parser.getopt():
-    if kind == cmdArgument: has_path = true
-    elif refusal(kind, key, value).len > 0: result.add refusal(kind, key, value)
-  if not has_path: result.add "Run names no path of file or directory."
+    if kind == cmdArgument or key in KEYS_HELP: is_lacking = false
+    if kind != cmdArgument and refusal(kind, key, value).len > 0:
+      result.add refusal(kind, key, value)
+  if is_lacking: result.add "Run names no path of file or directory."
 
 
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
@@ -462,7 +470,7 @@ func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): se
 
 func part(
   path, source: string;
-  is_check: bool;
+  is_dry_run: bool;
   directory: string;
   proofs: Proofs;
   answer: Answer;
@@ -617,7 +625,7 @@ func part(
   result.held = result.held.filterIt(it.rule in rules)
   if fix.source == source: return
   result.fixed = rewritten & fix.fixed.shownAs(path)
-  if not is_check: result.written.add (path, fix.source)
+  if not is_dry_run: result.written.add (path, fix.source)
 
 
 func fixedPart(job: JobPart): Part =
@@ -625,7 +633,7 @@ func fixedPart(job: JobPart): Part =
   part(
     job.path,
     job.source,
-    job.is_check,
+    job.is_dry_run,
     job.directory,
     job.proofs[],
     job.answer,
@@ -643,7 +651,7 @@ func fixedPart(job: JobPart): Part =
 
 func joined(
   parts: openArray[Part],
-  is_check: bool,
+  is_dry_run: bool,
   failures: openArray[string],
   form = Form.Line,
   is_colored = false,
@@ -691,21 +699,21 @@ func joined(
   let autos = fixed.sorted.mapIt(it.toNotice(group = GroupNotice.Auto))
   case form
   of Form.Line:
-    let outcome = if is_check: " to fix" else: " fixed"
+    let outcome = if is_dry_run: " to fix" else: " fixed"
     for report in fixed.sorted: result.lines.add report.located & outcome
     for line in unsettled.sorted: result.lines.add line
     for notice in notices: result.lines.add notice.render(form)
-    result.lines.add (autos & notices).renderSentence(not is_check, unsettled = unsettled.len)
+    result.lines.add (autos & notices).renderSentence(not is_dry_run, unsettled = unsettled.len)
   of Form.Terminal:
     # Rows of `auto` first, then unsettled files, then block of each other finding, then table.
-    result.lines.add autos.renderRows(not is_check, is_colored)
+    result.lines.add autos.renderRows(not is_dry_run, is_colored)
     for line in unsettled.sorted: result.lines.add line
     for notice in notices:
       result.lines.add ""
       result.lines.add notice.render(form, is_colored)
     if result.lines.len > 0: result.lines.add ""
-    result.lines.add (autos & notices).renderTally(not is_check, is_colored, unsettled.len)
-  result.code = if left.len + unsettled.len > 0 or (is_check and fixed.len > 0): 1 else: 0
+    result.lines.add (autos & notices).renderTally(not is_dry_run, is_colored, unsettled.len)
+  result.code = if left.len + unsettled.len > 0 or (is_dry_run and fixed.len > 0): 1 else: 0
   result.asked = result.asked.deduplicate
 
 
@@ -763,7 +771,7 @@ func namesByPackage(
 func outcome*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory = "/",
   proofs = Proofs(),
   failure = "",
@@ -809,7 +817,7 @@ func outcome*(
     parts.add part(
       path,
       source,
-      is_check,
+      is_dry_run,
       directory,
       proofs,
       answers.getOrDefault(path),
@@ -823,13 +831,13 @@ func outcome*(
       names.getOrDefault(nimbles.getOrDefault(path)),
       rules,
     )
-  parts.joined(is_check, [failure], form, is_colored)
+  parts.joined(is_dry_run, [failure], form, is_colored)
 
 
 proc outcomeProven*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory: string,
   batches: openArray[Batch],
   answers = initTable[string, Answer](),
@@ -873,7 +881,7 @@ proc outcomeProven*(
     jobs.add JobPart(
       path: path,
       source: source,
-      is_check: is_check,
+      is_dry_run: is_dry_run,
       directory: directory,
       proofs: proofs[owner].addr,
       answer: answers.getOrDefault(path),
@@ -906,19 +914,19 @@ proc outcomeProven*(
     if not is_asked: break
     let again = toSeq(0..<parts.len).filterIt(parts[it].asked.len > 0)
     for k, part in again.mapIt(jobs[it]).mapParallel(fixedPart): parts[again[k]] = part
-  parts.joined(is_check, failures, form, is_colored)
+  parts.joined(is_dry_run, failures, form, is_colored)
 
 
 proc outcomeProven*(
   files: openArray[(string, string)],
   locked: openArray[string],
-  is_check: bool,
+  is_dry_run: bool,
   directory: string,
   prover: Prover,
 ): Outcome =
   ## Fix files as batch form does, every file proven by one prover, as `--nim` names it.
   let batch = Batch(paths: files.mapIt(it[0]), prover: prover)
-  outcomeProven(files, locked, is_check, directory, [batch])
+  outcomeProven(files, locked, is_dry_run, directory, [batch])
 
 
 proc pinning(directory: string, seen: var Table[string, Pinning]): Pinning =
@@ -1165,10 +1173,10 @@ proc project(directory: string): string =
     at = parent
 
 
-proc bin(
+proc fetchBin(
   absolute, nim: string; seen: var Table[string, Pinning]; toolchains: var Toolchains
 ): tuple[bin, reason: string] =
-  ## Read toolchain semantic pass of file at absolute path takes.
+  ## Fetch toolchain semantic pass of file at absolute path takes.
   ##   Toolchain is one `--nim` names.
   ##   Else it is that of pin of nearest nimble file, as parser's is (`groupByCompiler`).
   ##   Else it is `nim` on `PATH`, named by empty `bin`.
@@ -1178,7 +1186,7 @@ proc bin(
   if pinning.refusal.len > 0:
     return ("", "directory holds several nimble files, so no pin is trusted: " & pinning.refusal)
   if pinning.pin.isNone: return ("", "")
-  let served = toolchains.binFor(pinning.pin.get)
+  let served = toolchains.fetchBin(pinning.pin.get)
   if served.isNone: return ("", "no compiler serves pin " & pinning.pin.get)
   (served.get, "")
 
@@ -1201,8 +1209,8 @@ proc resolveConversions*(
   ## Resolve, through semantic pass, each file of Nim dialect holding type conversion candidate.
   ##   Candidates are those `queryConversion` reads, and each file is keyed by path as named.
   ##   File holding none is asked nothing.
-  ##   Pass runs in project of file, nearest directory holding nimble file, with toolchain `bin`
-  ##       gives.
+  ##   Pass runs in project of file, nearest directory holding nimble file, with toolchain
+  ##       `fetchBin` gives.
   ##   It reads includer among Nim files git lists there, as run lists them (`Listings`).
   ##   Toolchain none serves answers file unresolved, with reason.
   var
@@ -1217,7 +1225,7 @@ proc resolveConversions*(
       project = absolute.parentDir.project
       query = queryConversion(absolute.relativePath(project, '/'), source)
     if query.sites.len == 0: continue
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if reason.len > 0:
       result[path] = Answer(path: query.path, reason: reason)
       continue
@@ -1313,7 +1321,7 @@ proc resolveMarkers*(
   ##   Pass reads every Nim file git lists in project of file, as run lists them (`Listings`).
   ##     Project of file is nearest directory holding nimble file.
   ##   It asks each module some file there opens with `{.all.}`, in entry of that file.
-  ##     It asks with toolchain `bin` gives, as project alone compiles it.
+  ##     It asks with toolchain `fetchBin` gives, as project alone compiles it.
   ##     It does so since command line names no define (`symbols.nim`).
   ##   Each module opened checks with hints.
   ##     So symbol compiler hints none of is used by module, as Q2 reads it.
@@ -1355,7 +1363,7 @@ proc resolveMarkers*(
     let
       scope = project.scopeProject(files, directory, listings)
       opened = scope.modulesOpened
-      (bin, reason) = bin(absolute, nim, seen, toolchains)
+      (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if opened.len == 0 or reason.len > 0:
       var uses = initTable[string, Uses]()
       for (importer, module) in opened:
@@ -1442,7 +1450,8 @@ proc resolvePures*(
   ##   Candidates read across every Nim file git lists in project of file, as run lists them
   ##       (`Listings`).
   ##     Project of file is nearest directory holding nimble file.
-  ##   Each proves in its own directory, with toolchain `bin` gives, as project alone compiles it.
+  ##   Each proves in its own directory, with toolchain `fetchBin` gives.
+  ##     So it compiles as project alone compiles it.
   ##     It does so since command line names no define (`symbols.nim`).
   ##   Included file proves inside text of file including it.
   ##   `koch fix` proves through it too (`fixes.nim` of `curator/overseer`), so both prove alike.
@@ -1468,7 +1477,7 @@ proc resolvePures*(
       relative = absolute.relativePath(project, '/')
       sites = candidates.getOrDefault(relative)
     if sites.len == 0 and not source.isPointingAsked: continue
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if reason.len > 0:
       placed.add (path, Pures(reason: reason), -1)
       continue
@@ -1565,7 +1574,7 @@ proc planRenames*(
     if renames.len == 0: continue
 
     # Read scope, and what semantic pass is asked of every site of it, before any call.
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     var scope = if relative in project.filesListed(listings).mapIt(it[0]): @[]
                 else: @[(relative, source)]
     for (file, text) in project.filesListed(listings):
@@ -1727,6 +1736,9 @@ proc main*[W](watcher: var W): int =
       stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
+  if options.get.is_help:
+    stdout.write USAGE
+    return 0
   let (paths, refusal) = options.get.paths.filesNamed
   if refusal.len > 0:
     stderr.write refusal & "\n"
@@ -1774,7 +1786,7 @@ proc main*[W](watcher: var W): int =
       outcomeProven(
         files,
         paths.locked,
-        options.get.is_check,
+        options.get.is_dry_run,
         directory,
         batches,
         answers,
@@ -1787,10 +1799,16 @@ proc main*[W](watcher: var W): int =
         is_colored,
         rules,
       )
+  var refused = ""  # Why system refuses file, once files are written.
   watcher.stage(Stage.Write):
-    for (path, text) in outcome.written:
-      writeFile(path, text.restored(given[path], path in converted))
-    for line in outcome.lines: echo line
+    refused = writeFiles(
+      outcome.written.mapIt((it[0], it[1].restored(given[it[0]], it[0] in converted)))
+    )
+    if refused.len == 0:
+      for line in outcome.lines: echo line
+  if refused.len > 0:
+    stderr.write refused & "\n"
+    return 2
   outcome.code
 
 

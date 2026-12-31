@@ -1,18 +1,22 @@
 ## Drive built page of works in Chromium, in each mode that `data-mode` of `body` names.
 ##   `tools/page.nim drive` runs this script before script of page.
 ##
-##   |-----------|------------------------------------------------------------------------------|
-##   | Mode      | What it holds                                                                |
-##   |-----------|------------------------------------------------------------------------------|
-##   | `laws`    | canvas shows what library draws, for each work, fault and turn of colours,   |
-##   |           | and panel shows what frames took and what each fault did, on clock that      |
-##   |           | suite moves by hand                                                          |
-##   | `still`   | page of person who asked for less motion opens paused                        |
-##   | `words`   | words of table stay inside their boxes, page never scrolls sideways, and     |
-##   |           | cost of frame stays in view beside each fault                                |
-##   | `false`   | same, over page in false language: each shown word comes from table          |
-##   | `measure` | no law: time of frame for each work and fault, on real clock                 |
-##   |-----------|------------------------------------------------------------------------------|
+##   |-------------|----------------------------------------------------------------------------|
+##   | Mode        | What it holds                                                              |
+##   |-------------|----------------------------------------------------------------------------|
+##   | `laws`      | canvas shows what library draws, for each work, fault and turn of colours, |
+##   |             | and panel shows what frames took and what each fault did, on clock that    |
+##   |             | suite moves by hand                                                        |
+##   | `still`     | page of person who asked for less motion opens paused, with contrast alike |
+##   | `words`     | in each language, words of table stay inside their boxes, page never       |
+##   |             | scrolls sideways, and cost of frame stays in view beside each fault        |
+##   |             | contrast of text and of figures is what WCAG 2.2 asks                      |
+##   |             | path of page stands above its heading                                      |
+##   | `false`     | same, over page in false language: each shown word comes from table        |
+##   | `languages` | page opens in language that serves person, and one press changes it all    |
+##   | `poster…`   | poster of picture reaches person by link, by host of page, or by no button |
+##   | `measure`   | no law: time of frame for each work and fault, on real clock               |
+##   |-------------|----------------------------------------------------------------------------|
 ##
 ##   Suite draws reference with library of its own, so page and suite share no state.
 ##   Each act of suite is event that page listens for: click and `input` (IX.5).
@@ -26,49 +30,30 @@ import pkg/tallier
 
 import ../../app/shown
 import ../../src/works
-import ./report
+import ./[
+  acts,
+  contrast_page,
+  language_page,
+  poster_page,
+  report,
+  undo_page,
+]
 
 
 const  #  Fix steps of clock, and acts of suite.
-  STEP = 16.0  ## Move clock by this for each frame, in milliseconds.
   FRAMES_PICTURE = 6  ## Count frames that suite compares for each work.
   FRAMES_MEASURED = 48
     ## Count frames of each pick of mode `measure`; its figures are medians of last 30 or so.
-  FRAMES_COUNTED = 10
-    ## Count steps from pick to frame whose time tally keeps first; first eight are counted.
-  FRAMES_PANEL = FRAMES_COUNTED + 5  ## Count steps from pick to first figures of times.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
   HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
-  LANGUAGE = Language.English  ## Hold language of page.
+  ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Hold address of page of repository, which root `README.md` names.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation]):not(.heard)"
     ## Select elements whose text comes from table; notation of picture is no word.
 
-let  #  Name globals of browser suite reaches.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
-proc holdClock() {.importjs:
-    "(() => { window.HELD = {now: 0, asked: [], messages: [], put: 0, turn: 0}; " &
-        "performance.now = () => HELD.now; " &
-        "window.requestAnimationFrame = (f) => HELD.asked.push(f); " &
-        "window.MessageChannel = function () { " &
-        "const one = {close() { one.onmessage = null; }}; this.port1 = one; " &
-        "this.port2 = {postMessage(data) { " &
-        "HELD.messages.push(() => one.onmessage && one.onmessage({data})); }}; }; " &
-        "const plain = CanvasRenderingContext2D.prototype; const put = plain.putImageData; " &
-        "plain.putImageData = function (...given) { HELD.now += HELD.put; " &
-        "return put.apply(this, given); }; " &
-        "const cos = Math.cos; Math.cos = (x) => { HELD.now += HELD.turn; return cos(x); }; })()".}
-  ## Hold clock, frames and messages of page, so that suite alone moves them.
-  ##   Put of pixels and cosine move clock by what suite says, as code that takes time does.
 
-proc stepClock(milliseconds: float, paint = 0.0) {.importjs:
-    "((by, paint) => { HELD.now += by - paint; const asked = HELD.asked; HELD.asked = []; " &
-        "for (const f of asked) f(HELD.now); HELD.now += paint; " &
-        "const messages = HELD.messages; HELD.messages = []; " &
-        "for (const f of messages) f(); })(#, #)".}
-  ## Move clock, run each frame that page asked for, then paint for so long and hand messages on.
 
 proc takeTimeToPut(milliseconds: float) {.importjs: "(HELD.put = #)".}
   ## Move held clock by so much whenever page puts pixels.
@@ -110,15 +95,8 @@ proc countColours(canvas: JsObject): int {.importjs:
         ".getImageData(0, 0, c.width, c.height).data.buffer)).size)(#)".}
   ## Count colours that canvas shows.
 
-proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
-  ## Copy iterable of browser into array.
 
-proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
-  ## Read computed style of element.
 
-proc ownText(element: JsObject): cstring {.importjs:
-    "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
-  ## Read text that element itself holds, without text of its children.
 
 proc textLeaves(element: JsObject): bool {.importjs:
     "((e) => { const box = e.getBoundingClientRect(); " &
@@ -152,8 +130,6 @@ proc touches(a, b: JsObject): bool {.importjs:
         "m.top < n.bottom && n.top < m.bottom; })(#, #)".}
   ## Tell whether words of two elements stand over each other.
 
-proc initEvent(kind: cstring): JsObject {.importjs: "new Event(#, {bubbles: true})".}
-  ## Make event as browser makes it.
 
 proc onFrameReal(handler: proc ()) {.importjs: "requestAnimationFrame(#)".}
   ## Run handler at next frame of real clock.
@@ -162,52 +138,36 @@ proc nowReal(): float {.importjs: "performance.now()".}
   ## Read real clock, in milliseconds.
 
 
-var  #  Hold reference, and failures of tests reported so far.
+var  #  Hold reference, and language that page shows, since mode `words` takes each one in turn.
   STUDIO_SUITE: Studio
-  FAILURES = 0
-
-proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
-  ## Find element of page by id.
+  SPOKEN = Language.English
 
 
-proc all(selector: string): seq[JsObject] =
-  ## Find each element that selector names.
-  DOCUMENT.querySelectorAll(cstring(selector)).toArray.to(seq[JsObject])
-
-proc text(element: JsObject): string = $element.textContent.to(cstring)
-  ## Read text of element.
-
-proc isShown(element: JsObject): bool = element.getClientRects().length.to(int) > 0
-  ## Tell whether element takes place on page.
 
 
-proc ended(name: string) =
-  ## Report test as failed where any check failed since last test.
-  report (if countFailures() > FAILURES: "  [FAILED] " else: "  [OK] ") & name
-  FAILURES = countFailures()
 
 
-proc pick(group, value: string) =
-  ## Click radio of group, as person does.
-  discard all("input[name=" & group & "][value=" & value & "]")[0].click()
-
-
-proc turnTo(place: string) =
-  ## Move slider of colours to place, as person does.
-  byId("turn").value = cstring(place)
-  discard byId("turn").dispatchEvent(initEvent("input"))
 
 
 proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
   ## Move page and reference by one frame.
   stepClock(STEP)
-  STUDIO_SUITE.draw(work, STEP / 1000, turns, Form.Lean, false)
+  STUDIO_SUITE.draw(work, STEP / 1000, turns, {}, false)
+
 
 
 proc stepLace(milliseconds: float) =
   ## Move page and reference by one frame of that length, while page shows lace.
   stepClock(milliseconds)
-  STUDIO_SUITE.draw(Work.Lace, min(milliseconds / 1000, 0.1), [], Form.Lean, false)
+  STUDIO_SUITE.draw(Work.Lace, min(milliseconds / 1000, 0.1), [], {}, false)
+
+
+iterator plantings(): Faults =
+  ## Yield no fault, then each one alone, then all at once, and plant each set before.
+  for faults in @[Faults({})] & toSeq(Fault).mapIt({it}) & @[{Fault.low..Fault.high}]:
+    plant(faults.mapIt($it))
+    yield faults
+  plant()
 
 
 proc expectPicture(work: WorkDrawn, claim: string) =
@@ -229,42 +189,47 @@ proc checkPictures() =
     expectThat $DOCUMENT.documentElement.dataset.work.to(cstring) == $work, "page wears `" & $work &
         "`"
     let name = $byId("picture").getAttribute("aria-label").to(cstring)
-    expectThat name == LUT_NAME_BY_WORK[work].words(LANGUAGE), "picture has name of `" & $work & "`"
+    expectThat name == LUT_NAME_BY_WORK[work].words(SPOKEN), "picture has name of `" & $work & "`"
     ended "Picture `" & $work & "` equals what library draws"
 
 
 proc checkFaults() =
-  ## Hold that no fault changes picture, on page itself.
-  for form in Form:
-    pick("fault", $form)
+  ## Hold that no fault changes picture, on page itself, and that all at once do not either.
+  for faults in plantings():
     for work in Work.Attractor..Work.Lace:
       pick("work", $work)
       for _ in 1..FRAMES_FAULT: stepBoth(work)
-      expectPicture(work, "`" & $form & "` leaves `" & $work & "` as it is")
+      expectPicture(work, "`" & $faults & "` leaves `" & $work & "` as it is")
     let is_blurred = $byId("veil").styleOf.display.to(cstring) != "none"
-    expectThat is_blurred == (form == Form.Blurred), "veil stands under `Blurred` alone"
-    ended "Fault `" & $form & "` changes no picture"
-  pick("fault", $Form.Lean)
+    expectThat is_blurred == (Fault.Blurred in faults), "veil stands under `Blurred` alone"
+    expectThat byId("planted").text == SPOKEN.plantedShown(faults.card), "page counts faults"
+    ended "Faults `" & $faults & "` change no picture"
 
 
 proc checkReadings() =
   ## Hold that page reads sizes under one fault alone, and makes elements under one alone.
   countReadings()
-  for form in Form:
-    pick("fault", $form)
-    let (sizes, elements) = (sizesRead(), elementsMade())
+  for faults in plantings():
+    let
+      (sizes, elements) = (sizesRead(), elementsMade())
+      row = all("#faults label")[0]
+      margin = $row.style.marginRight.to(cstring)
     stepBoth(Work.Lace)
-    expectThat (sizesRead() > sizes) == (form == Form.LaidOut), "sizes read under `" & $form & "`"
-    expectThat (elementsMade() > elements) == (form == Form.Rebuilt), "elements made under `" &
-        $form & "`"
-  pick("fault", $Form.Lean)
+    expectThat (sizesRead() > sizes) == (Fault.LaidOut in faults), "sizes read under `" &
+        $faults & "`"
+    expectThat (elementsMade() > elements) == (Fault.Rebuilt in faults), "elements made under `" &
+        $faults & "`"
+
+    # Layout that nothing asks for costs nothing, so margin differs from frame to frame.
+    expectThat ($row.style.marginRight.to(cstring) != margin) == (Fault.LaidOut in faults),
+      "margin of row changes under `" & $faults & "`"
   ended "Page reads sizes and makes elements under fault of each alone"
 
 
 proc checkTurns() =
   ## Hold that slider turns colours, in next frame or at once.
-  for form in [Form.Lean, Form.Bursting]:
-    pick("fault", $form)
+  for faults in [Faults({}), {Fault.Bursting}, {Fault.low..Fault.high}]:
+    plant(faults.mapIt($it))
     for work in Work.Attractor..Work.Lace:
       pick("work", $work)
       stepBoth(work)
@@ -272,11 +237,11 @@ proc checkTurns() =
       for place in ["0.25", "1", "0.35"]: turnTo(place)  # end of slider among them
       expectPicture(work, "moves of slider wait for frame of `" & $work & "`")
       stepBoth(work, 0.35 - before)
-      expectPicture(work, "colours of `" & $work & "` turn under `" & $form & "`")
+      expectPicture(work, "colours of `" & $work & "` turn under `" & $faults & "`")
       turnTo("0")
       stepBoth(work, 0 - STUDIO_SUITE.sheet(work).turn)
-      expectPicture(work, "colours of `" & $work & "` turn back under `" & $form & "`")
-  pick("fault", $Form.Lean)
+      expectPicture(work, "colours of `" & $work & "` turn back under `" & $faults & "`")
+  plant()
   ended "Slider turns colours, and picture takes many moves of it in one frame"
 
 
@@ -290,7 +255,7 @@ proc rowsShown(): seq[tuple[name, steps, found: string]] =
 proc cellsShown(message: Message): seq[string] =
   ## Read cells of row by name of its stage: mean, longest and steps; none where it is hidden.
   for row in all("#stages tr:not(.found)"):
-    if row.firstElementChild.text != message.words(LANGUAGE) or not row.isShown: continue
+    if row.firstElementChild.text != message.words(SPOKEN) or not row.isShown: continue
     for cell in 1..3: result.add row.children[cell].text
 
 
@@ -303,10 +268,10 @@ proc checkOpening() =
 
   for _ in 1..FRAMES_PANEL:
     stepClock(STEP)
-    STUDIO_SUITE.drawStaged(Work.Attractor, STEP / 1000, [], Form.Lean, false, counted)
+    STUDIO_SUITE.drawStaged(Work.Attractor, STEP / 1000, [], {}, false, counted)
   for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
     let shown = cellsShown(LUT_NAME_BY_STAGE[stage])
-    expectThat shown.len == 3 and shown[2] == LANGUAGE.countShown(steps[stage]),
+    expectThat shown.len == 3 and shown[2] == SPOKEN.countShown(steps[stage]),
       "first figures give steps of `" & $stage & "`; got `" & $shown & "`"
   ended "Page counts steps from its first frame on"
 
@@ -336,17 +301,17 @@ proc checkPoints(id: string, values: openArray[float], ms_axis: float, is_logari
 
 proc checkCurve() =
   ## Hold that curve gives share of frames under each time, against count of frames themselves.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   for _ in 1..FRAMES_COUNTED: stepLace(STEP)
   var spans: seq[float]
   for i in 0..<40: spans.add [10.0, 12.0, 50.0, 90.0, 200.0][i * i mod 5]
   spans.add 600.0  # Panel waits half second between two drawings, so this frame ends in one.
   for span in spans: stepLace(span)
 
-  expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis doubles until it holds slowest"
+  expectThat byId("axis").text == SPOKEN.axisShown(768), "axis doubles until it holds slowest"
   checkPoints("curve-frame", spans, 768, is_logarithmic = false)
-  expectThat byId("slow").text == LANGUAGE.fewShown(spans.len), "few frames give no hundredth"
+  expectThat byId("slow").text == SPOKEN.fewShown(spans.len), "few frames give no hundredth"
 
   # Hold that each mark stands at its own time.
   for mark in all(".mark"):
@@ -368,9 +333,9 @@ proc checkCurve() =
   # Hold that slow frames count for as long as curve holds them, past frames that rows cover.
   for _ in 1..10: stepLace(200)
   for _ in 1..READINGS + 40: stepLace(STEP)
-  expectThat byId("slow").text.startsWith(LANGUAGE.slowShown(200, 1).split(',')[0]),
+  expectThat byId("slow").text.startsWith(SPOKEN.slowShown(200, 1).split(',')[0]),
     "slow frames stay in curve; got `" & byId("slow").text & "`"
-  expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis holds slowest frame of curve"
+  expectThat byId("axis").text == SPOKEN.axisShown(768), "axis holds slowest frame of curve"
   ended "Curve gives share of frames under each time, on both scales"
 
 
@@ -384,18 +349,18 @@ proc checkNames() =
     lut_words_by_sign: array[Copied..Again, seq[string]] = [
       @["copy", "copies"], @["array"], @["element"], @["size"], @["runs"]
     ]  # Words by which list says each sign.
-    lut_signs_by_form: array[Form, set[Sign]] = [
-      Form.Lean: {}, Form.Copied: {Copied}, Form.Built: {Built}, Form.Filled: {Further},
-      Form.Called: {}, Form.Overrun: {Further}, Form.Repeated: {Further},
-      Form.Searched: {Further}, Form.Unread: {Added}, Form.Bursting: {Again},
-      Form.Hoarded: {Copied, Added}, Form.LaidOut: {Read, Added}, Form.Rebuilt: {Made, Added},
-      Form.Blurred: {}, Form.ReadBack: {Again}
+    lut_signs_by_fault: array[Fault, set[Sign]] = [
+      Fault.Copied: {Copied}, Fault.Built: {Built}, Fault.Grown: {Copied, Further},
+      Fault.Filled: {Further}, Fault.Called: {}, Fault.Overrun: {Further},
+      Fault.Repeated: {Further}, Fault.Unchanged: {Further}, Fault.Searched: {Further},
+      Fault.Unread: {Added}, Fault.Clocked: {Again}, Fault.Bursting: {Again},
+      Fault.Hoarded: {Copied, Added}, Fault.LaidOut: {Read, Added},
+      Fault.Rebuilt: {Made, Added}, Fault.Blurred: {}, Fault.ReadBack: {Again}
     ]
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
     var names_lean: seq[string]
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
 
       # Run page and reference, and keep most steps that reference takes in one frame.
       #   Stage that took none in some frame gives none, as round of lace that comes seldom.
@@ -407,10 +372,10 @@ proc checkNames() =
         template counted(stage: Stage, steps_stage: untyped) = steps_frame[stage] += steps_stage
           ## Add steps of stage to those of frame.
 
-        if form == Form.Bursting:  # Two moves, of which second one takes colours back.
+        if Fault.Bursting in faults:  # Two moves, of which second one takes colours back.
           for place in ["0.5", "0"]: turnTo(place)
         stepClock(STEP)
-        STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], Form.Lean, false, counted)
+        STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], {}, false, counted)
         if frame <= FRAMES_COUNTED - 2:
           for stage in Stage:
             steps[stage] = max(steps[stage], steps_frame[stage])
@@ -426,17 +391,19 @@ proc checkNames() =
         for sign in Copied..Again:
           if lut_words_by_sign[sign].anyIt(it in found): signs.incl sign
         for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
-          if name != LUT_NAME_BY_STAGE[stage].words(LANGUAGE): continue
+          if name != LUT_NAME_BY_STAGE[stage].words(SPOKEN): continue
           let count = (if shown.len == 0: 0 else: shown.replace(",", "").parseInt)
-          expectThat count >= steps[stage], "`" & $form & "` counts steps of `" & $work & "`"
+          expectThat count >= steps[stage], "`" & $faults & "` count steps of `" & $work & "`"
           if count > steps[stage]: signs.incl Further
-      if form == Form.Lean: names_lean = rows.mapIt(it.name)
+      if faults == {}: names_lean = rows.mapIt(it.name)
       elif rows.anyIt(it.name notin names_lean): signs.incl Added
-      expectThat lut_signs_by_form[form] <= signs, "list names `" & $form & "` in `" & $work &
-          "`; got `" & $signs & "`"
-      if lut_signs_by_form[form] == {}:
-        expectThat signs == {}, "list names nothing under `" & $form & "`; got `" & $signs & "`"
-  pick("fault", $Form.Lean)
+      var expected: set[Sign]
+      for fault in faults: expected.incl lut_signs_by_fault[fault]
+      expectThat (Copied in signs) == (Copied in expected), "fault that copies nothing shows none"
+      expectThat expected <= signs, "list names `" & $faults & "` in `" & $work & "`; got `" &
+          $signs & "`"
+      if expected == {}:
+        expectThat signs == {}, "list names nothing under `" & $faults & "`; got `" & $signs & "`"
   ended "List names each fault that tallier can count"
   report "  [SKIPPED] list names `Called`: no engine tells page how often it calls routine"
   report "  [SKIPPED] list names `Blurred`: graphics process paints, and no page can count there"
@@ -446,27 +413,27 @@ proc checkSeldom() =
   ## Hold that stage which works in some frames alone gives no steps, whichever frames count.
   var rounds = 0
   for i in 1..12:  # Each pick starts at another place of round, which takes 1.6 s.
-    pick("fault", $(if i mod 2 == 1: Form.Overrun else: Form.Lean))
+    if i mod 2 == 1: plant($Fault.Overrun) else: plant()
     let round_before = STUDIO_SUITE.lace.round
     for _ in 1..4: stepLace(100)  # Tally counts for 0.4 s, where frames are so long.
     if STUDIO_SUITE.lace.round != round_before: inc rounds
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     expectThat cellsShown(Message.StageCompute)[2] == "", "round of lace gives no steps"
   expectThat rounds > 0, "round came while tally counted"
-  pick("fault", $Form.Lean)
+  plant()
   ended "Stage that rests in some frames gives no steps"
 
 
 proc checkMove() =
   ## Hold that one move of slider is counted, also once panel shows its figures.
-  for form in [Form.Lean, Form.Bursting]:
-    pick("fault", $form)
+  for faults in [Faults({}), {Fault.Bursting}]:
+    plant(faults.mapIt($it))
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     expectThat rowsShown().allIt("runs" notin it.found), "no stage ran again before any move"
     for place in ["0.5", "0"]: turnTo(place)
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
-    let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
-    expectThat found == (if form == Form.Lean: "" else: LANGUAGE.runsShown(3)),
+    let found = rowsShown().filterIt(it.name == Message.StageColour.words(SPOKEN))[0].found
+    expectThat found == (if faults == {}: "" else: SPOKEN.runsShown(3)),
       "two moves and one frame are three runs under `Bursting` alone; got `" & found & "`"
 
   # Hold same after each act that has tally begin again.
@@ -475,8 +442,8 @@ proc checkMove() =
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     for place in ["0.5", "0"]: turnTo(place)
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
-    let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
-    expectThat found == LANGUAGE.runsShown(3), "list counts moves after " & act
+    let found = rowsShown().filterIt(it.name == Message.StageColour.words(SPOKEN))[0].found
+    expectThat found == SPOKEN.runsShown(3), "list counts moves after " & act
 
   for _ in 1..2: discard byId("pause").click()
   checkAgain("pause")
@@ -489,14 +456,14 @@ proc checkMove() =
     byId("census").open = is_open
     discard byId("census").dispatchEvent(initEvent("toggle"))
     checkAgain("census")
-  pick("fault", $Form.Lean)
+  plant()
   ended "List counts each move of slider"
 
 
 proc checkPause() =
   ## Hold that paused page asks for no frame, and draws once for each act.
   discard byId("pause").click()
-  expectThat byId("pause").text == Message.NamePlay.words(LANGUAGE), "button offers to play"
+  expectThat byId("pause").text == Message.NamePlay.words(SPOKEN), "button offers to play"
   stepClock(STEP)
   expectThat framesAsked() == 0, "paused page asks for no frame"
   turnTo("0.1")
@@ -510,16 +477,15 @@ proc checkPause() =
   stepClock(STEP)
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
       stepClock(STEP)
-      expectPicture(work, "`" & $work & "` stands still while paused, under `" & $form & "`")
-      expectThat byId("script").text.len == 0, "no figure stays from fault before `" & $form & "`"
+      expectPicture(work, "`" & $work & "` stands still while paused, under `" & $faults & "`")
+      expectThat byId("script").text.len == 0, "no figure stays from fault before `" & $faults & "`"
       expectThat byId("waits").isShown, "page says when cost comes"
-  pick("fault", $Form.Lean)
+  plant()
   stepClock(STEP)
   discard byId("pause").click()
-  expectThat byId("pause").text == Message.NamePause.words(LANGUAGE), "button offers to pause"
+  expectThat byId("pause").text == Message.NamePause.words(SPOKEN), "button offers to pause"
   stepClock(STEP)
   expectThat framesAsked() == 2, "page moves again, and tally follows its frames"
   ended "Paused page draws once for each act, and rests"
@@ -539,13 +505,15 @@ proc checkCensus() =
   expectThat chart.countColours == 1, "closed census draws nothing"
   open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
+  expectThat chart.clientHeight.to(float) / chart.height.to(float) < 2,
+    "row of chart takes less than two pixels"
   expectThat byId("census-line").text.len > 0 and byId("census-line").offsetHeight.to(float) > 0,
     "open census says in words what its bars count"
   expectThat $chart.getAttribute("aria-labelledby").to(cstring) == "census-line",
     "person who hears page gets same words as name of chart"
 
   # Hold that list counts stage of census while it is open, and drops its row after.
-  let name = Message.StageCensus.words(LANGUAGE)
+  let name = Message.StageCensus.words(SPOKEN)
   for _ in 1..FRAMES_PANEL: stepLace(STEP)
   expectThat rowsShown().anyIt(it.name == name and it.steps.len > 0), "list counts open census"
   expectThat rowsShown().allIt("runs" notin it.found), "open census is no fault"
@@ -567,8 +535,8 @@ proc checkFigures() =
     put = 2.0  # Time that code takes in each frame, in milliseconds.
     put_slow = 20.0  # Time that it takes in one frame.
     paint = 3.0  # Time that browser takes after each frame.
-  pick("fault", $Form.Overrun)  # Each pick measures from its first frame.
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)  # Each pick measures from its first frame.
+  plant()
   takeTimeToPut(put)
   for frame in 1..200:
     takeTimeToPut(if frame == 60: put_slow else: put)
@@ -579,43 +547,54 @@ proc checkFigures() =
 
   # Hold words beside curve, and curve of code.
   expectThat frames > 100, "curve covers frames so far"
-  expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP + put),
+  expectThat byId("interval").text == SPOKEN.millisecondsShown(STEP + put),
     "interval goes from frame to frame"
-  expectThat byId("script").text == LANGUAGE.millisecondsShown(put), "script is time of code"
-  expectThat byId("slow").text == LANGUAGE.slowShown(STEP + put_slow, frames),
+  expectThat byId("script").text == SPOKEN.millisecondsShown(put), "script is time of code"
+  expectThat byId("slow").text == SPOKEN.slowShown(STEP + put_slow, frames),
     "one frame in hundred is slow one"
   expectThat not byId("waits").isShown, "figures stand in place of words that promise them"
   checkPoints("curve-code", repeat(put, frames - 1) & put_slow, 48, is_logarithmic = false)
 
   # Hold rows and bars.
-  expectThat cellsShown(Message.StageCanvas)[0..1] == @[LANGUAGE.numberShown(mean),
-      LANGUAGE.numberShown(put_slow)], "row of canvas holds mean and longest time of put"
-  expectThat cellsShown(Message.StageBrowser)[0..1] == @[LANGUAGE.numberShown(paint), ""],
+  expectThat cellsShown(Message.StageCanvas)[0..1] == @[SPOKEN.numberShown(mean),
+      SPOKEN.numberShown(put_slow)], "row of canvas holds mean and longest time of put"
+  expectThat cellsShown(Message.StageBrowser)[0..1] == @[SPOKEN.numberShown(paint), ""],
     "row of browser holds mean time of paint, and no longest one"
-  expectThat cellsShown(Message.StageWait)[0] == LANGUAGE.numberShown(STEP - paint),
+  expectThat cellsShown(Message.StageWait)[0] == SPOKEN.numberShown(STEP - paint),
     "row of wait holds rest of frame"
-  expectThat cellsShown(Message.StageColour)[0] == LANGUAGE.numberShown(0), "other row takes none"
+  expectThat cellsShown(Message.StageColour)[0] == SPOKEN.numberShown(0), "other row takes none"
   let whole = STEP + mean
   expectThat abs(shareShown(0, "Canvas") - mean / whole) < 0.001, "bar of mean frame gives share"
   expectThat abs(shareShown(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
   expectThat abs(shareShown(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
     "bar of slowest frame gives its share"
+
+  # Hold sentence that person hears once, where each of its three times differs.
+  plant($Fault.Overrun)
+  plant()
+  for frame in 1..FRAMES_PANEL:
+    takeTimeToPut(if frame mod 3 == 0: put_slow else: put)
+    stepClock(STEP, paint)
+  expectThat byId("status").text == SPOKEN.figuresShown(STEP + put_slow, put, STEP + put),
+    "page says slowest frame, code and whole frame; got `" & byId("status").text & "`"
+  takeTimeToPut(put)
+
   # Hold that row of wait stays empty where mean of browser passes rest of frame, and bar too.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   for _ in 1..FRAMES_PANEL: stepClock(STEP, STEP + paint)
-  expectThat cellsShown(Message.StageBrowser)[0] == LANGUAGE.numberShown(STEP + paint),
+  expectThat cellsShown(Message.StageBrowser)[0] == SPOKEN.numberShown(STEP + paint),
     "row of browser holds time past step"
   expectThat cellsShown(Message.StageWait)[0].len == 0, "row of wait holds no figure, and no 0"
-  expectThat Message.StageWait.words(LANGUAGE) notin
+  expectThat Message.StageWait.words(SPOKEN) notin
     $all(".split")[0].getAttribute("aria-label").to(cstring), "bar says no wait"
   takeTimeToPut(0)
-  pick("fault", $Form.Copied)
+  plant($Fault.Copied)
   for id in ["script", "interval"]:
     expectThat byId(id).text.len == 0, "`" & id & "` keeps no figure of fault before"
   for cell in all("#stages td, #bars dd"):
     expectThat cell.text.len == 0, "list keeps no figure of fault before"
-  pick("fault", $Form.Lean)
+  plant()
   ended "Figures come from clock of page, and go with each pick"
 
 
@@ -624,8 +603,8 @@ proc checkLong() =
   const
     frames = FRAMES_COUNTED + TIMES + 200  # So first frames leave curve, which keeps `TIMES`.
     (paint, paint_late) = (2.0, 6.0)  # Time of browser in first half of frames of rows, and after.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   var puts: seq[float]
   for frame in 1..frames:
     puts.add (if frame < 100: 300.0 elif frame < 400: 90.0 elif frame mod 8 == 0: 30.0 else: 2.0)
@@ -651,20 +630,20 @@ proc checkLong() =
 proc checkCode() =
   ## Hold that time of code takes in answers to events, which run between frames.
   pick("work", $Work.Julia)
-  pick("fault", $Form.Bursting)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  plant($Fault.Bursting)
+  stepPanel()
   takeTimeToTurn(1)
   for _ in 1..60:
     for place in ["0.3", "0.6", "0"]: turnTo(place)
     stepClock(STEP)
 
   # Each answer takes one cosine for its number and one for palette, and frame takes one.
-  expectThat cellsShown(Message.StageCompute)[0] == LANGUAGE.numberShown(4), "answers compute again"
-  expectThat cellsShown(Message.StageColour)[0] == LANGUAGE.numberShown(3), "answers colour again"
-  expectThat byId("script").text == LANGUAGE.millisecondsShown(7), "code holds answers; got `" &
+  expectThat cellsShown(Message.StageCompute)[0] == SPOKEN.numberShown(4), "answers compute again"
+  expectThat cellsShown(Message.StageColour)[0] == SPOKEN.numberShown(3), "answers colour again"
+  expectThat byId("script").text == SPOKEN.millisecondsShown(7), "code holds answers; got `" &
       byId("script").text & "`"
   takeTimeToTurn(0)
-  pick("fault", $Form.Lean)
+  plant()
   ended "Time of code holds answers to events"
 
 
@@ -684,9 +663,9 @@ proc checkBars() =
 
 proc checkStill() =
   ## Hold that page opens paused where person asked for less motion.
-  expectThat byId("pause").text == Message.NamePlay.words(LANGUAGE), "page opens paused"
+  expectThat byId("pause").text == Message.NamePlay.words(SPOKEN), "page opens paused"
   stepClock(STEP)
-  STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
+  STUDIO_SUITE.draw(Work.Attractor, 0, [], {}, false)
   expectPicture(Work.Attractor, "page shows picture that library opens with")
   expectThat byId("waits").isShown, "page says when cost comes"
   expectThat rowsShown().len == 0, "list has no row before its first figures"
@@ -700,7 +679,7 @@ proc checkStill() =
 proc checkCost() =
   ## Hold that curve of frame times stays in view, wherever person picks fault, and that whole
   ##     panel does where window is wide; low window shows picture and fault alone.
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  stepPanel()
   pick("work", $Work.Lace)
   for milliseconds in [STEP, 60.0, 100.0, 300.0, 700.0, 1500.0]:  # Slowest frame of each axis.
     stepClock(milliseconds)
@@ -732,7 +711,7 @@ proc checkCost() =
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
-  let controls = all("input, button, summary")
+  let controls = all("a, input, button, summary")
   for control in controls & controls.reversed:
     control.focus()
     expectThat control.standsInWindow, "window shows control that has focus"
@@ -749,15 +728,14 @@ proc checkHearing() =
   for bar in all(".split"):
     let
       name = $bar.getAttribute("aria-label").to(cstring)
-      expected = LANGUAGE.splitShown([(Message.StageCanvas.words(LANGUAGE), 2.0),
-          (Message.StageBrowser.words(LANGUAGE), 3.0),
-          (Message.StageWait.words(LANGUAGE), STEP - 3)], STEP + 2)
+      expected = SPOKEN.splitShown([(Message.StageCanvas.words(SPOKEN), 2.0),
+          (Message.StageBrowser.words(SPOKEN), 3.0),
+          (Message.StageWait.words(SPOKEN), STEP - 3)], STEP + 2)
     expectThat name == expected, "bar says time of each part; got `" & name & "`"
-    expectThat name.count(',') == 2, "comma stands between two parts alone; got `" & name & "`"
   takeTimeToPut(0)
   pick("work", $Work.Lace)
-  pick("fault", $Form.LaidOut)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  plant($Fault.LaidOut)
+  stepPanel()
   let found = all("#stages .found td").filterIt(it.text.len > 0)
   expectThat found.len > 0, "list says what stage read"
   for cell in found:
@@ -768,10 +746,12 @@ proc checkHearing() =
   expectThat $curve.getAttribute("aria-labelledby").to(cstring) == "axis slow",
     "curve takes its words as its name"
   expectThat byId("status").text.len > 0, "page says once that figures came"
+  expectThat $byId("planted").getAttribute("role").to(cstring) == "status",
+    "page says how many faults stand, also while it is paused"
   let status = byId("status").text
   for _ in 1..60: stepClock(STEP)
   expectThat byId("status").text == status, "page says it once alone"
-  pick("fault", $Form.Lean)
+  plant()
   expectThat byId("status").text.len == 0, "words go with figures"
   ended "Person who hears page hears bars, rows and curve"
 
@@ -779,15 +759,19 @@ proc checkHearing() =
 proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands in brackets, as table gives it.
+  ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
+  let widths = all(".path a, .path span, .keys dt").mapIt(
+    it.getBoundingClientRect().width.to(float))
+  expectThat widths.anyIt(abs(it - round(it)) > 0.01),
+    "browser keeps true width of each glyph; got `" & $widths & "`"
   byId("census").open = true
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
       if work == Work.Lace:  # Cheapest picture, so panel shows its figures for each fault there.
         for _ in 1..FRAMES_PANEL:
-          if form == Form.Bursting: turnTo("0.5")
+          if Fault.Bursting in faults: turnTo("0.5")
           stepClock(STEP)
       for element in all(SELECTOR_WORDS):
         let words = $element.ownText
@@ -803,7 +787,8 @@ proc checkBoxes(is_false: bool) =
       expectThat root.scrollWidth.to(int) <= root.clientWidth.to(int), "page never scrolls sideways"
   ended "Words stay in their boxes, and page never scrolls sideways"
 
-  # Read words that person hears and never sees.
+  # Read words that person hears and never sees; last of them come with figures after last pick.
+  stepPanel()
   for element in all(".heard"):
     let words = element.text
     expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
@@ -816,71 +801,94 @@ proc checkBoxes(is_false: bool) =
       expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
         "table holds name `" & words & "`"
   let title = $DOCUMENT.title.to(cstring)
-  expectThat title == Message.Title.words(LANGUAGE, is_false), "table holds title `" & title & "`"
+  expectThat title == Message.Title.words(SPOKEN, is_false), "table holds title `" & title & "`"
   ended "Table holds each name that person hears"
 
 
 proc checkLanguage() =
   ## Hold that page names its language on its root, and on element that holds its words.
-  expectThat $DOCUMENT.documentElement.lang.to(cstring) == $LANGUAGE, "root names language"
+  expectThat $DOCUMENT.documentElement.lang.to(cstring) == $SPOKEN, "root names language"
   for element in all("main"):
-    expectThat $element.lang.to(cstring) == $LANGUAGE, "page names language on `main`"
+    expectThat $element.lang.to(cstring) == $SPOKEN, "page names language on `main`"
   ended "Page names its language"
+
+
+proc checkPath() =
+  ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  ##   Mark between names comes from style sheet, so text of path holds none.
+  let (path, heading) = (all(".path")[0], all("h1")[0])
+  expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
+    "page shows its path"
+  for name in all(".path span"):
+    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
+  expectThat "underline" in $all(".path a")[0].styleOf.textDecorationLine.to(cstring),
+    "link of path looks as one"
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+    heading.getBoundingClientRect().top.to(float), "path stands above heading"
+  expectThat all(".path a").mapIt($it.getAttribute("href").to(cstring)) == @[ADDRESS_REPOSITORY],
+    "path links page of repository"
+  expectThat all(".path a, .path span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
+    "path reads as title"
+  ended "Path of page stands above its heading"
 
 
 
 #[ Measurement ]#
 
+proc placeMeasured(): int =
+  ## Give place of pick that this load of page measures, which hash of address holds.
+  let hash = $WINDOW.location.hash.to(cstring)
+  if hash.len > 1: hash[1..^1].parseInt else: 0
+
+
 proc measure() =
-  ## Report figures of page for each work and fault in turn, on real clock, then end run.
-  ##   Slider moves in each frame under `Form.Bursting`, and its handler is timed too.
+  ## Report figures of page for one work and planting on real clock, then load page for next pick.
+  ##   Page loads anew for each pick, so each one starts at opening of its picture.
+  ##     Compiler of browser has then seen no other fault, as where person opens page and picks one.
+  ##   Slider moves in each frame under `Fault.Bursting`, and its handler is timed too.
   ##   Counts of list stand beside them, since they say why.
   var
-    picks: seq[(WorkDrawn, Form)]
-    at = 0
+    picks: seq[(WorkDrawn, Faults)]
     frames = 0  # Frames since pick.
     answers: seq[float]
   for work in Work.Attractor..Work.Lace:
-    for form in Form: picks.add (WorkDrawn(work), form)
-
-  proc next()
+    for faults in plantings(): picks.add (WorkDrawn(work), faults)
+  let
+    at = placeMeasured()
+    (work, faults) = picks[at]
 
   proc watch() =
-    ## Wait until page writes its figures over enough frames of this pick, then report them.
+    ## Wait until page writes its figures over enough frames, report them, and go on.
     inc frames
-    if picks[at][1] == Form.Bursting:
+    if Fault.Bursting in faults:
       let start = nowReal()
       turnTo($(float(answers.len mod 90) / 100))
       answers.add nowReal() - start
     if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
+
     # Give slowest frame first, since person feels that one (Article VII.13).
-    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) &
+    var line = "    " & alignLeft($work, 10) & alignLeft(faults.named, 11) &
         "slowest " & alignLeft(all("#bars dd")[^1].text, 10) &
         "script " & alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
-    if picks[at][1] == Form.Bursting:
+    if Fault.Bursting in faults:
       let sorted = answers.sorted
       line.add "  handler " & formatFloat(sorted[^1], ffDecimal, 1) & " ms at most, " &
         formatFloat(sorted[sorted.len div 2], ffDecimal, 1) & " ms mostly"
-      answers.setLen(0)
     line.add "  " & all(".found span").mapIt(it.text).join(", ")
     report line
-    inc at
-    next()
 
-  proc next() =
-    ## Pick next work and fault, or end run.
-    if at == picks.len:
+    # Load page for next pick, or end run.
+    if at == picks.high:
       reportEnd(0)
       return
-    pick("work", $picks[at][0])
-    pick("fault", $picks[at][1])
-    frames = 0
-    answers.setLen(0)
-    onFrameReal(watch)
+    WINDOW.location.hash = cstring($(at + 1))
+    WINDOW.location.reload()
 
-  next()
+  pick("work", $work)
+  plant(faults.mapIt($it))
+  onFrameReal(watch)
 
 
 
@@ -888,7 +896,7 @@ proc measure() =
 
 proc runSuite(mode: string) =
   ## Check page in mode, then post end of run.
-  report "[Suite] Page of works, mode " & mode
+  if WINDOW.location.hash.to(cstring).len == 0: report "[Suite] Page of works, mode " & mode
   case mode
   of "laws":
     checkOpening()
@@ -907,15 +915,29 @@ proc runSuite(mode: string) =
     checkBars()
     checkCode()
     checkLanguage()
-  of "still": checkStill()
+    checkUndo()
+  of "still":
+    checkStill()
+    checkContrast()
+    ended "Contrast of paused page is what WCAG 2.2 asks"
   of "words":
-    checkCost()
-    checkHearing()
-    checkBoxes(is_false = false)
+    for language in Language:
+      report "  In `" & $language & "`:"
+      SPOKEN = language
+      chooseLanguage(language)
+      checkCost()
+      checkHearing()
+      checkPath()
+      checkBoxes(is_false = false)
+      checkContrast()
+      checkContrastBetween()
+      ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
+  of "languages": checkLanguages(); return
+  of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
-    return  # Run ends once its last figure came.
+    return  # Run ends once last load gave its figures.
   else: expectThat false, "mode `" & mode & "` is known"
   reportEnd(if countFailures() > 0: 1 else: 0)
 
@@ -927,6 +949,8 @@ proc main() =
   initReporter()
   if mode != "measure": holdClock()
   if mode == "still": askLessMotion()
+  if mode == "languages": holdLanguages()
+  if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 
 

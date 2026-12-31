@@ -1,8 +1,11 @@
 # glazier
 
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
-and a desktop window. Nobody can then tell the two apart. **Two parts are here today, which write a
-picture and a film.** The others stand in `contributor/ronri/pga_visualiser`.
+and a desktop window. Nobody can then tell the two apart.
+
+**Two groups of parts are here today.** The first draws letters, boxes and lines in the pixels of a
+browser. The second writes a picture and a film, and saves any file. The others stand in
+`contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -15,14 +18,51 @@ which the other parts arrive.
 
 | Import | Gives | Links |
 | --- | --- | --- |
+| `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
+| `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
+| `glazier/kerning` | how far a letter moves towards the one before it | nothing |
+| `glazier/alternates` | a letter in the form that suits its neighbours | nothing |
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
-| `glazier` | each part of a window that is here, so both of these today | the same |
+| `glazier/saves` | any file, and the old one until the new one is whole | nothing |
+| `glazier` | each part of a window that is here, so all of these today | the same |
 
 ## How to use it
 
 `GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
 this one.
+
+```nim
+import glazier/[letters, shapes]
+
+var ROOM: Area  # Room to draw in, which program keeps, since its lists grow once.
+
+# Patch names pixels that are drawn: first one, and count each way.
+let patch = Patch(left: -1, top: -12, width: 11, height: 16)
+var pixels = newSeq[uint8](patch.width * patch.height)
+
+# Outline is that of `stbtt_GetGlyphShape`; each pixel comes back as one byte of coverage.
+let placing = Placing(scale: 14 / units_per_em, quarter: 2)  # Letter stands at half a pixel.
+ROOM.inkLetter(patch, outline, placing, levelInk(0.9, 0.9, 0.9), pixels)
+
+# Border of panel, one pixel thick; patch shows part of panel, or all of it.
+let panel = Box(left: 12, top: 12, right: 412, foot: 300, radius: 8)
+ROOM.inkBorder(Patch(left: 12, top: 12, width: 11, height: 16), panel, 1, pixels)
+```
+
+```nim
+import std/unicode
+import glazier/[alternates, kerning]
+
+var
+  KERNING: Kerning
+  ALTERNATES: Alternates
+KERNING.read(file, glyphs)  # Bytes of font face, and glyph of each printed letter of ASCII.
+ALTERNATES.read(file, ["ss01", "ss02"])  # `calt` is always taken, as browser does.
+
+ALTERNATES.shape(line)  # Glyphs of one line; `is_joining = false` for text in field.
+x += size * KERNING.move(before, letter)  # Share of em square, below zero towards letter before.
+```
 
 ```nim
 import std/[options, oserrors]
@@ -50,7 +90,72 @@ proc record(steps: openArray[Step]) =
   if failure.isSome: echo "Film is not saved: ", osErrorMsg(failure.get)
 ```
 
+```nim
+import std/[options, oserrors]
+import glazier/saves
+
+proc saveScene(path: string, scene: Scene) =
+  ## Write scene piece by piece; old file stands at path until end.
+  var save = initSave(path)
+  save.add "scene 1\n"
+  for one in scene: save.add one.toBytes
+  let failure = save.finish
+  if failure.isSome: echo "Scene is not saved: ", osErrorMsg(failure.get)
+```
+
+### Letters and shapes
+
+- **A pixel is coverage from 0 to 255, and the program blends its own colour with it.** `levelInk`
+  gives the contrast that the browser gives that colour.
+- **Keep the pixels of a letter.** They are the same at the same size, quarter of a pixel and level.
+- **A patch has any size and any place.** It shows the part of the shape that stands there, so a
+  large panel can be drawn at once or in strips. That holds for a shadow too.
+- **A letter over 256 px parts from that of the browser.** A browser draws such a letter without
+  contrast, and glazier with it. Up to 1,390 of its pixels part, by up to 66 of 255.
+- **A place past 32,767 px stops the program**, and so does one that is no number. Where a line
+  passes behind the eye, cut it first.
+- **A box takes a radius as a style sheet does**, and at most half of its shorter side. A box with
+  no width or no height draws nothing.
+- **Keep one `Area` for all calls**, and one for each thread that draws. The examples name the
+  global `ROOM`, because `AREA` hides the type in `new Area` and in `Area()`.
+- **`Kerning` takes 36 KB and `Alternates` 86 KB.** Keep each as a global or on the heap, because
+  the stack of some threads is too small for them.
+- **These are the pixels of Chromium on Linux, where it opens no window.** `PROVENANCE.md`, Where
+  the page and the window still part, lists each difference. A desktop can have its browser fit
+  letters to the pixels, or give them coloured edges. A browser on Windows or macOS lets its system
+  draw letters.
+- **A pair with a letter past ASCII is not moved.** The header of `src/glazier/kerning.nim` names
+  three rare moves that are passed over too.
+- **A browser joins letters as `fi` unasked, and glazier does not.** Most faces for text state that
+  in the feature `liga`. Give the page `font-variant-ligatures: no-common-ligatures`, and both stand
+  alike.
+- **A font face can state a rule that `read` of the alternates does not know**, as Inter does. It
+  then stops the program as it is read.
+- **A line of more than 512 glyphs keeps each letter as it stands.**
+- **On a page, each of them fails the build**, and names the style that does it there.
+- **Pass on the notice of Skia** (`src/glazier/NOTICE.md`) with a program that draws letters or
+  shapes. Its code is a port of Skia.
+
+### Files
+
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
+- **The old file stands until the new one is whole.** So it outlives a full disk, and a film that
+  nobody finishes. The new bytes stand beside it until then, as `glazier_1.part`.
+- **A program that is killed leaves one whole file.** Most often that is the old one or the new one,
+  at the path. Some old files are written over instead, so the path can hold a mix of both. The new
+  one is then whole as `glazier_1.part`.
+  - A file with a second name is written over. So is one that has another owner or group than its
+    writer, or attributes, where the system is Linux.
+  - So is each file on macOS, one behind a link on Windows, and one whose folder takes no new file.
+    In that last case, `glazier_1.part` stands among the temporary files.
+- **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way. Nor
+  can a save remove it from a folder that takes no more changes by then.
+- **A save outlives the loss of `glazier_1.part`.** Where something removes it during the save, the
+  end writes it once more, if the disk has room for that.
+- **A refused save leaves the new file where nothing else is whole.** It then stands as
+  `glazier_1.part`, and an old file at the path means that the new one is gone.
+- **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
+  is refused.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
   `uint32` does, with red in its lowest byte and an alpha that nobody reads.
 - **The program stops where the pixels do not fill the picture.** So a buffer that is too short, or
@@ -61,30 +166,38 @@ proc record(steps: openArray[Step]) =
 - **A film ends once, and holds one frame or more.** The compiler refuses a frame after `finish` in
   the routine that owns the film. Where the film is a global, a `var` parameter or part of a
   closure, write `film.move.finish`. A frame after that stops the program.
-- **`none` says that the system took each byte.** A full disk is named, however small the picture
-  is. A loss of power right after the call can still lose the file.
+- **`none` says that the disk took each byte**, where the system tells it. A full disk is named,
+  however small the file is.
 - **Read back with a pack alignment of 1** (`GL_PACK_ALIGNMENT`), so that no gap stands between
   rows.
-- **On a page, both fail the build**, because the browser writes the file there:
-  `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film.
+- **On a page, all three writers fail the build**, because the browser writes the file there:
+  `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film. Any other file
+  goes to a person as a `Blob`.
 
 ## Authority replicated
 
-The [Portable Network Graphics Specification, Third
-Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
+- **Letters and shapes:** [Skia](https://skia.org) at its milestone 159, as Chromium draws with it
+  on Linux.
+- **Kerning and alternates:** the [OpenType Specification
+  1.9.1](https://learn.microsoft.com/en-us/typography/opentype/spec/), for the forms that the
+  headers of both modules name.
+- **Pictures and films:** the [Portable Network Graphics Specification, Third
+  Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
 
 ## Build and test
 
 ```sh
-nim r koch check                            # from repository root: every check a pull request runs
-nim r koch test contributor/common/glazier  # this project alone, in C and as a script
-nim r tools/build.nim system                # in this folder: the packages that it needs
+nim r koch check                                   # from repository root: every check
+nim r koch test contributor/common/glazier         # this project alone, in C and as a script
+nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
+nim r tools/build.nim system                       # in this folder: the packages that it needs
 ```
 
 This project publishes no page.
 
 ## Status
 
-Both writers pass their suites in both C builds on Linux, and as a Windows program under Wine 9.0.
-The page refuses them. **Unverified:** a true Windows machine, and macOS. No project imports it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0.
+Letters, shapes, kerning and alternates pass on ARM too, in an emulator. The page refuses them.
+**Unverified:** a true Windows machine, and macOS. No project imports it yet.
 Unreviewed by a human.

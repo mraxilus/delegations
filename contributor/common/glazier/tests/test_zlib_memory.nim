@@ -16,13 +16,14 @@ import std/[options, os, oserrors, tempfiles, times, unittest]
 import ../src/glazier
 import ./suites/fixtures
 
-
 const STATUS_MEMORY = cint(-4)  ## Spell answer of zlib that finds no memory, i.e. `Z_MEM_ERROR`.
 
+
 proc deflateInit(
-  stream: pointer; level: cint; version: cstring; size: cint
+  stream: pointer, level: cint, version: cstring, size: cint
 ): cint {.cdecl, exportc: "deflateInit_".} = STATUS_MEMORY
   ## Find no memory, whoever asks.
+
 
 
 suite "Internal: Memory of zlib":

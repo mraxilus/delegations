@@ -13,14 +13,18 @@ import { FRAMES_PHASES_LEAST, countFrames, readPhasesTimed, type Phase } from '.
 import { pickPlane } from './ground';
 import { report, reportWithin } from './report';
 
-/** Bound on moving frame's build, 1.5 times slowest delegate reading; see `pins`.
+/** Bounds on moving frame's build, 1.5 times slowest delegate reading; see `pins`.
  *
- *  Readings it is set from are in `PROVENANCE.md`.
+ *  Readings each is set from are in `PROVENANCE.md`.
  */
+const MILLISECONDS_MOVING_P90 = 7.5; // Budget.
 const MILLISECONDS_MOVING_MEDIAN = 3;
 
 /** Bound scenery holds itself to: two families of lattice lines, from `mesh.LINES_GRID_MAX`. */
 const RECORDS_GRID_MAX = 2 * (2 * 120 + 1);
+
+/** Count planes picked at once: over hundred, where grids once overflowed store of lines. */
+const PLANES_PICKED_RULED = 150;
 
 /** How many frames of sample may miss accounting, at unchanged per-frame tolerance.
  *
@@ -180,6 +184,45 @@ export async function driveSceneryBound(page: Page): Promise<void> {
   );
 }
 
+/** Pick more planes than one frame can rule, and assert page still builds it.
+ *
+ *  Fault: grids of about hundred picked planes overflowed store of lines, and stopped page
+ *  (repository issue 2042). Lattice has most lines just before its cell steps, near 316 units.
+ *  Leaves scene, picks and camera as it found them, and timeline of undo full of its own steps.
+ */
+export async function driveSceneryPicked(page: Page): Promise<void> {
+  const ruled = await page.evaluate((count) => {
+    const canvas = document.getElementById('gl') as HTMLCanvasElement;
+    const plane = nimSceneHandles().find((handle) => nimObjectKindWord(handle) === 'plane');
+    if (plane === undefined) return { picked: 0, segments: 0, alone: 0 };
+    // One moment for every build, since camera eases toward picks between two.
+    const at = performance.now() / 1000;
+    const segmentsNow = (): number => nimBuildFrame(
+      canvas.width / canvas.height, at, canvas.height, true, true,
+    ).count_grid_segments;
+    const model = nimObjectCoefficients(plane);
+    const added = Array.from({ length: count }, () =>
+      nimAddObject(model, 'ruled', nimDefaultInk(), nimDefaultRadius(), 0));
+    const distance_before = nimCameraDistance();
+    nimSetCameraDistance(315);
+    nimSelectClear(); // Add picks what it adds.
+    nimSelectAddAll(added);
+    const picked = nimSelectionCount(), segments = segmentsNow();
+    nimSelectOnly(added[0] ?? plane);
+    const alone = segmentsNow();
+    nimSetCameraDistance(distance_before);
+    for (const handle of added) nimRemoveObject(handle);
+    nimSelectClear();
+    return { picked, segments, alone };
+  }, PLANES_PICKED_RULED);
+  const count_grids = ruled.segments / ruled.alone;
+  report(
+    'more picked planes than one frame can rule still draw, and each grid drawn is whole',
+    ruled.picked === PLANES_PICKED_RULED && Number.isInteger(count_grids) && count_grids > 1,
+    `${ruled.picked} planes picked, ${count_grids} grids of ${ruled.alone} records`,
+  );
+}
+
 /** Drive real drag, and assert what frame costs while camera moves.
  *
  *  Every frame builds picked plane's lattice, and per-segment churn once put that build at
@@ -215,12 +258,18 @@ export async function driveMoving(page: Page, width: number): Promise<void> {
     'the camera was really moved for the moving-frame sample',
     moving !== null, `${moving === null ? 0 : moving.n} frames sampled mid-drag`,
   );
-  // Speed check: bound is 1.5 times slowest delegate reading; see `pins`. Failure just past it
+  // Speed checks: bound is 1.5 times slowest delegate reading; see `pins`. Failure just past it
   //   says to re-measure against previous commit before believing it; failure well past it is
   //   collapse this exists for.
+  // Nine in ten first, since hand that drags feels slow frame and not usual one.
+  //   Slowest one alone moves with each preemption, so bound of it would hold machine.
   reportWithin(
-    'a frame is still assembled inside its budget while the camera moves',
-    moving === null ? -1 : moving.median, 0, MILLISECONDS_MOVING_MEDIAN, 'ms',
+    'nine frames in ten of a moving camera are assembled inside their budget',
+    moving === null ? -1 : moving.p90, 0, MILLISECONDS_MOVING_P90, 'ms',
+  );
+  reportWithin(
+    'and its usual frame inside its own', moving === null ? -1 : moving.median, 0,
+    MILLISECONDS_MOVING_MEDIAN, 'ms',
   );
 }
 

@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils]
-import ../../tallier/src/tallier/probes
+import ../../../contributor/common/tallier/src/tallier/probes
 import ../src/knower
 import ./suites/fixtures_blocks
 

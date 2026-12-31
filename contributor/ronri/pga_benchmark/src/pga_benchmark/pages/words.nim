@@ -39,24 +39,21 @@ type
     English = "en"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part that shows it.
-    # Bar of views, and title of each tab.
-    ViewHome  # Home, first in bar and heading of its page.
+    # Bar of path and views, and title of each tab.
+    ViewHome  # Home, last in path and heading of its page.
     ViewProgress
     ViewPerformance
     ViewProposals
-    ViewsNamed  # Name of bar, for screen reader.
-    TabHome  # Title of browser tab, as next three.
-    TabProgress
-    TabPerformance
-    TabProposals
+    ViewRepository  # Page of repository, first in path.
+    Domain  # Domain of project, second in path.
+    PathNamed  # Name of path, for screen reader.
+    ViewsNamed  # Name of list of views, for screen reader.
     SearchHost  # Description that search of host reads and shows.
     # Home.
     HomeViews
+    HomeProposals  # Heading over cards of proposals.
     CardProgressMeasure  # Stands under figure, as `35/47`.
-    CardProgress
-    CardPerformance
     CardProposalsMeasure  # Stands under figure, as `2/20`.
-    CardProposals
     # Words that more than one page shows with one meaning.
     SideLibrary  # Whose figure bar, tip or row of table shows, as next three.
     SideBound
@@ -294,16 +291,15 @@ type
 
 
 const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-  # Bar of views, and title of each tab.
+  # Bar of path and views, and title of each tab.
   Message.ViewHome: [Language.English: "PGA Benchmark"],
   Message.ViewProgress: [Language.English: "Progress"],
   Message.ViewPerformance: [Language.English: "Performance"],
   Message.ViewProposals: [Language.English: "Proposals"],
+  Message.ViewRepository: [Language.English: "Delegations"],
+  Message.Domain: [Language.English: "Ronri"],
+  Message.PathNamed: [Language.English: "Path"],
   Message.ViewsNamed: [Language.English: "Views"],
-  Message.TabHome: [Language.English: "PGA Benchmark"],
-  Message.TabProgress: [Language.English: "PGA Progress"],
-  Message.TabPerformance: [Language.English: "PGA Performance"],
-  Message.TabProposals: [Language.English: "PGA Proposals"],
   Message.SearchHost: [
     Language.English:
       "Page of a benchmark of a Nim library for projective and conformal geometric algebra. It " &
@@ -313,20 +309,9 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   ],
   # Home.
   Message.HomeViews: [Language.English: "three views of the library at the pin"],
+  Message.HomeProposals: [Language.English: "Every proposal"],
   Message.CardProgressMeasure: [Language.English: "boxes built from a table of their own"],
-  Message.CardProgress: [
-    Language.English:
-      "How complete the library is: every Cayley table, derived from the metric and 𝟙."
-  ],
-  Message.CardPerformance: [
-    Language.English:
-      "How far each operation stands from what it could spend, at each algebra."
-  ],
   Message.CardProposalsMeasure: [Language.English: "proposals undecided"],
-  Message.CardProposals: [
-    Language.English:
-      "What to change next: proposals, changes tried at the pin, and notes."
-  ],
   # Words that more than one page shows with one meaning.
   Message.SideLibrary: [Language.English: "library"],
   Message.SideBound: [Language.English: "multivector lower bound"],

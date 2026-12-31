@@ -24,7 +24,7 @@ async function readShown(page: Page): Promise<Shown> {
       count_motor: fields.length,
       // Field under turn about world up's own coefficient; found by grade and name.
       turn: parseFloat(fields[7]?.value ?? 'NaN'),
-      azimuth: (document.getElementById('cam-azimuth') as HTMLOutputElement).value,
+      azimuth: document.getElementById('cam-azimuth')?.textContent ?? '',
       is_distance_shown: !(document.getElementById('cam-distance-field')?.hidden ?? true),
       is_speed_shown: !(document.getElementById('cam-speed-field')?.hidden ?? true),
     };

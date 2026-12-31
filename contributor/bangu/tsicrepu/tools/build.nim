@@ -9,7 +9,7 @@
 ##   | live          | print syllables of microphone so, each as it settles, until          |
 ##   |               | interrupt from keyboard (`app/live.nim`)                             |
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
-##   | page          | build page that shows how speech becomes text into `build/page/`,     |
+##   | page          | build page that shows how speech becomes text into `build/page/`,    |
 ##   |               | which hears in browser (`tools/page.nim`)                            |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
@@ -18,14 +18,16 @@
 ##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
 ##   |               | page, run its suite and collect what it draws in Chromium            |
 ##   |               | (`tools/page.nim`)                                                   |
-##   | passage       | print passage to read aloud, with place and meaning of each sentence  |
+##   | passage       | print passage to read aloud, with place and meaning of each sentence |
 ##   |               | (`app/print_passage.nim`)                                            |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
-##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
-##   | [<best>]      | sentence of it, with what was heard (`app/judge.nim`); keep best of  |
-##   |               | each word that was said again, and write reading so to file `best`   |
+##   | judge <file>  | name each sentence to read again in reading of passage, or of one    |
+##   | [<best>       | sentence of it, with what was heard (`app/judge.nim`); keep best of  |
+##   | [<words>…]]   | each word that was said again, and write reading so to file `best`;  |
+##   |               | each later file holds few words that were read again alone, which    |
+##   |               | take place of same words of reading where they are better            |
 ##   | stress        | teach part of model that tells stress from voices whose stress is    |
 ##   |               | known, and write it to `app/teaching/stress.txtpb`                   |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
@@ -64,8 +66,8 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|judge <file> [<best>]|" &
-      "stress|teach <steps> <file> [<reading>...]|system>\n"
+      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|" &
+      "judge <file> [<best> [<words>...]]|stress|teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -101,7 +103,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   SYSTEM = [
     ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
     ("coreutils", "`sha256sum` checks each recording that archive takes, and archive itself"),
-    ("curl", "fetches each recording that archive takes"),
+    ("curl", "fetches each recording that archive takes; posts for false Chromium of `test_drive`"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("g++", "builds each program that calls library that gives slopes"),
     ("gzip", "`tar` reads archive of library through it"),
@@ -202,22 +204,33 @@ proc findRecogniser*(model: Model = Model.Taught): seq[string] =
   result[1] = path.get
 
 
-proc hear(program, file: string; models: openArray[Model]; outputs: seq[string] = @[]): int =
+proc removeCopies*(directory: string) =
+  ## Remove copies of recordings that stopped runs left, since recording can be private.
+  ##   Each run has folder of its own; before version 0.1.1, each copy was file beside others.
+  for ending in ["", ".wav"]: removeLeft(directory, ending = ending)
+
+
+proc hear(
+  program, file: string; models: openArray[Model]; outputs: seq[string] = @[];
+  others: seq[string] = @[]
+): int =
   ## Run program that hears one recording through each model, and give exit code of what failed.
-  ##   Program writes each of `outputs`.
+  ##   Program writes each of `outputs`, and hears each of `others` too.
   ##   Where two hear, name of each stands before what it heard.
-  removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
+  removeCopies(DIRECTORY_COPIES)
   let recognisers = models.mapIt(it.findRecogniser)
   if recognisers.anyIt(it.len == 0): return 1
-  let
-    path_wave = DIRECTORY_COPIES / ($getCurrentProcessId() & ".wav")  # Two runs share no file.
-    wave = file.findWave(path_wave)
-  if wave.isNone: return 1
-  defer: removeFile(path_wave)
+  let copies = DIRECTORY_COPIES / $getCurrentProcessId()  # Two runs share no folder.
+  defer: removeDir(copies)
+  var waves: seq[string]
+  for i, recording in file & others:
+    let wave = recording.findWave(copies / ($i & ".wav"))
+    if wave.isNone: return 1
+    waves.add wave.get
   for i, recogniser in recognisers:
     if models.len > 1: echo MODELS[models[i]]
     result = execCmd("nim r --hints:off -d:release " & program & " " &
-      (recogniser & wave.get & outputs).quoteShellCommand)
+      (recogniser & waves[0] & outputs & waves[1..^1]).quoteShellCommand)
     if result != 0: return
 
 
@@ -400,8 +413,12 @@ proc main(): int =
     stderr.write USAGE
     2
   of "judge":
-    if paramCount() in 2..3:
-      return hear("app/judge.nim", paramStr(2), [Model.Taught], commandLineParams()[2..^1])
+    if paramCount() >= 2:
+      let rest = commandLineParams()[2..^1]
+      return hear(
+        "app/judge.nim", paramStr(2), [Model.Taught], rest[0..<min(1, rest.len)],
+        rest[min(1, rest.len)..^1]
+      )
     stderr.write USAGE
     2
   of "stress":

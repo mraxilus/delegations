@@ -1,6 +1,6 @@
 ## Tag thing in front, read word chosen, and find tagged things, in browser: tagging part of page.
 ##   Part holds index, name of thing in front, and gismu suggested for its text.
-##   Each act runs verb of `tagger` through `run` of `commands.nim`.
+##   Each act answers verb of `tagger` through `answer` of `commands.nim`.
 ##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
 ##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
@@ -53,10 +53,9 @@ import ./[browser, profile, shown, words]
 
 type  #  Define elements part draws into, and what part holds.
   Hosts* = object  ## Define elements part draws into and listens at, which host page gives.
-    name*: JsObject  ## Hold field naming thing in front.
+    name*: Field  ## Hold field naming thing in front.
     tags*: JsObject  ## Hold list of tags of thing in front.
-    entry*: JsObject  ## Hold field taking words to tag thing with.
-    problem*: JsObject  ## Hold line naming why words were refused.
+    entry*: Field  ## Hold field taking words to tag thing with.
     suggested*: JsObject  ## Hold list of gismu suggested for text.
     keep*: JsObject  ## Hold button keeping each gismu suggested as tag.
     card*: JsObject  ## Hold card of word chosen, or of text host page puts there.
@@ -263,27 +262,17 @@ proc marked(tag, class_name, text, words: string): JsObject =
     else: discard result.append(textNode(cstring(spans[k])))
 
 
-proc showProblem(text: string, words = "") =
-  ## Show why words were refused under field of tags, line by line; empty text hides line.
-  let hosts = TAGGING_PAGE.hosts
-  discard hosts.problem.replaceChildren()
-  for line in text.splitLines:
-    if line.len > 0: discard hosts.problem.append(marked("span", "", line & "\n", words))
-  hosts.problem.hidden = text.len == 0
-  discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring($(text.len > 0)))
-
-
-proc askName() =
-  ## Ask for name of thing under field of tags, since index can hold no thing of name it has.
-  let hosts = TAGGING_PAGE.hosts
-  hosts.problem.write(Message.ProblemName.words(LANGUAGE_PAGE))
-  hosts.problem.hidden = false
-  discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring("true"))
+proc refuseWords(report, words: string) =
+  ## Say under field of tags why each word was refused, one to line, as report of verb says it.
+  var lines: seq[JsObject]
+  for line in report.splitLines:
+    if line.len > 0: lines.add marked("span", "", line & "\n", words)
+  TAGGING_PAGE.hosts.entry.refuse(lines)
 
 
 proc showNotice*(message: Option[Message]) =
-  ## Name last act in line of notice, which then fades; none where words were refused, since line
-  ##   of problem says why.
+  ## Name last act in line of notice, which then fades; none where act was refused, since line
+  ##   under field says why.
   ##   Same message fades anew: class goes, browser lays page out, and class comes back.
   let notice = TAGGING_PAGE.hosts.notice
   notice.write(if message.isSome: message.get.words(LANGUAGE_PAGE) else: "")
@@ -303,22 +292,22 @@ proc commandFront*(): string =
 
 proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
-  if outcome.is_changed:
-    TAGGING_PAGE.index = outcome.index
+  if outcome.index.isSome:
+    TAGGING_PAGE.index = outcome.index.get
     if not TAGGING_PAGE.on_change.isNil:
       TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
   renderFront()
 
 
 proc tagged(outcome: Outcome, words: openArray[string]) =
-  ## Show what `tag` answered for words: tags of thing in front, or why words were refused.
+  ## Show what `tag` answered for words: tags of thing in front, or why it refused them or name.
   case outcome.code
-  of 0: showProblem("")
-  of 1: showProblem(outcome.report.strip, words.join(" "))
-  else: askName()
+  of 0: discard
+  of 1: refuseWords(outcome.report, words.join(" "))
+  else: TAGGING_PAGE.hosts.name.refuse(Message.ProblemName.words(LANGUAGE_PAGE))
   showNotice(
     if outcome.code != 0: none(Message)
-    elif outcome.is_changed: some(Message.NoticeKept)
+    elif outcome.index.isSome: some(Message.NoticeKept)
     else: some(Message.NoticeHeld)
   )
   outcome.changed
@@ -328,7 +317,7 @@ proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+    answer(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
   outcome.tagged(words)
 
 
@@ -336,15 +325,15 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, suggestions.toNif)
+    answer(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
 
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.is_changed: showNotice(some(Message.NoticeRemoved))
+    answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
+  if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
 
@@ -356,7 +345,7 @@ proc closeCard*() =
   card.hidden = true
   TAGGING_PAGE.hosts.blank.hidden = false
   if not is_focused: return
-  discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry).focus()
+  discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry.input).focus()
 
 
 proc openCard*(title: JsObject; kind: string; is_problem = false) =
@@ -466,8 +455,8 @@ proc openThing*(name: string) =
   let is_other = name != TAGGING_PAGE.name
   if is_other: suggest([])
   TAGGING_PAGE.name = name
-  TAGGING_PAGE.hosts.name.value = cstring(name)
-  showProblem("")
+  TAGGING_PAGE.hosts.name.input.value = cstring(name)
+  TAGGING_PAGE.hosts.name.accept
   renderFront()
   if not TAGGING_PAGE.on_open.isNil: TAGGING_PAGE.on_open(is_other)
 
@@ -495,8 +484,8 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
     outcome = TALLY_PAGE.stage(Work.Verb):
-      if terms.len == 0: run(["show"], TAGGING_PAGE.index)
-      else: run(@["find"] & terms, TAGGING_PAGE.index)
+      if terms.len == 0: answer(["show"], TAGGING_PAGE.index)
+      else: answer(@["find"] & terms, TAGGING_PAGE.index)
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
@@ -538,21 +527,24 @@ proc initTagging*(
   on_find: proc(query: string); on_open: proc(is_other: bool)
 ) =
   ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
+  ##   What is wrong with field is said of what it holds, so line goes once person changes that.
   TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_change: on_change,
       on_find: on_find, on_open: on_open)
-  hosts.name.value = cstring(name)
-  hosts.name.listen("input", proc(event: JsObject) =
-    TAGGING_PAGE.name = $hosts.name.value.to(cstring)
-    showProblem("")
+  hosts.name.input.value = cstring(name)
+  hosts.name.input.listen("input", proc(event: JsObject) =
+    TAGGING_PAGE.name = $hosts.name.input.value.to(cstring)
+    hosts.name.accept
     renderFront())
-  hosts.entry.listen("keydown", proc(event: JsObject) =
+  hosts.entry.input.listen("input", proc(event: JsObject) = hosts.entry.accept)
+  hosts.entry.input.listen("keydown", proc(event: JsObject) =
     if $event.key.to(cstring) != "Enter" or event.isControlled: return  # those ask for gismu
     discard event.preventDefault()
-    let words = ($hosts.entry.value.to(cstring)).splitWhitespace
+    let words = ($hosts.entry.input.value.to(cstring)).splitWhitespace
     if words.len == 0: return
     timed(Work.Tag, event, proc() =
       tagWith(words)
-      if hosts.problem.hidden.to(bool): hosts.entry.value = cstring("")
+      if hosts.entry.problem.hidden.to(bool) and hosts.name.problem.hidden.to(bool):
+        hosts.entry.input.value = cstring("")
       let refused = words.filterIt(not it.readTag.is_tag)
       read(if refused.len > 0: refused[0] else: words[^1])))
   hosts.keep.listen("click", proc(event: JsObject) =

@@ -9,10 +9,12 @@
 //   Writes `written.json` (`written.ts`); `koch drive` resolves font stack of each element against
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
+//   Holds that heading of each page is last step of its title (`headings.ts`).
 //   Holds three laws of its own on Explorer: part on costs measures only while open (`costs.ts`),
 //     keyboard focus stands on frame after each move (`focus.ts`), and choice made in middle of
 //     move is danced, and nothing else (`choices.ts`). One more stands on simulation: host finds no
-//     canvas under drag of its view, and drag turns it (`drags.ts`).
+//     canvas under drag of its view, and drag turns it (`drags.ts`). Recorder takes four bands that
+//     stand in for real ones, and saves what they sent (`recorder.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
@@ -25,6 +27,8 @@ import { holdChoices } from './choices';
 import { holdCosts } from './costs';
 import { holdDrags } from './drags';
 import { holdFocus } from './focus';
+import { holdHeading } from './headings';
+import { holdRecorder } from './recorder';
 import { readWritten, type Written } from './text';
 import { writeWritten } from './written';
 
@@ -40,6 +44,12 @@ const PAGE_EXPLORER = 'app-artifact';
 /** Name of simulation as `drive` writes it, whose view takes drag. */
 const PAGE_SIMULATION = 'design-rig';
 
+/** Name of recorder as `drive` writes it, which takes bands that stand in for real ones. */
+const PAGE_RECORDER = 'recorder-recorder';
+
+/** Name of page that `koch drive` writes for its own control, which is no page of project. */
+const PAGE_CONTROL = 'control';
+
 /** Exit code where harness failed before writing what it read, as driver's own. */
 const EXIT_FAILED = 1;
 
@@ -52,12 +62,14 @@ async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(path).href);
   const written = await readWritten(page);
+  const name = basename(path, '.html');
+  if (name !== PAGE_CONTROL) await holdHeading(page, name);
   await page.close();
 
   // Say what page holds, so run shows each page was read.
   const counted = new Set(written.runs.flatMap((run) => run.codepoints));
   console.log(
-    `Read ${basename(path, '.html')}: ${written.count_elements} elements, ` +
+    `Read ${name}: ${written.count_elements} elements, ` +
       `${written.runs.length} strings, ${counted.size} distinct characters, ` +
       `${written.declared.length} font faces.`,
   );
@@ -80,6 +92,7 @@ async function main(): Promise<number> {
       const name = basename(path, '.html');
       pages.set(name, await writtenPage(browser, path));
       if (name === PAGE_SIMULATION) await holdDrags(browser, path);
+      if (name === PAGE_RECORDER) await holdRecorder(browser, path);
       if (name !== PAGE_EXPLORER) continue;
       await holdCosts(browser, path);
       await holdFocus(browser, path);

@@ -12,7 +12,7 @@
            dunda ke'a
        .i lo minde po'u `page` pe `tools/build.nim` basti le sinxa
        .i le calku cu vasru no `doctype` .e no `html` .e no `head` .e no `body` -->
-<title data-caption="Title">Lojban editor</title>
+<title>Delegations › Bangu › rictaigau</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 @STYLE@
@@ -29,8 +29,23 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
    .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
    .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
-.bar { transition: opacity .2s; }
-.page.quiet .bar { opacity: 0; }
+.bar, .path-page { transition: opacity .2s; }
+.page.quiet :is(.bar, .path-page) { opacity: 0; }
+
+/* le pluta fi le papri pe le sorcu to `#2008` toi
+   .i ri zvati le gapru be le cmene be le papri gi'e muvdu fa'a le gapru ca lo nu le papri cu muvdu
+   .i se ki'u bo le linji poi stali cu cpacu no drata canlu
+   .i pa degji poi pencu le pluta ca lo nu ri se mipri cu jarco le pluta gi'e cliva no papri */
+.path-page { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0
+    max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; line-height: 1.4;
+  color: var(--muted); }
+.path-page a { color: inherit; }
+.page.quiet .path-page { pointer-events: none; }
+@media (min-width: 761px) { .path-page { padding-inline: 32px; } }
+/* le pluta cu fanmo bu'u `139.6 px` ne'i pa fonxa
+   .i va'o `335 px` le mlana cu cfari bu'u `139 px` gi'e gapru le fanmo be le pluta
+   .i se ki'u bo pa cmalu fonxa cu mipri le mulno pluta ze'a lo nu le mlana cu kalri */
+@media (max-width: 340px) { .page.sided .path-page { visibility: hidden; } }
 
 /* le se ciska cu ganra le mulno se viska to `#1431` toi
    .i pa linji cu se katna bu'u le korbi be le papri po'o */
@@ -39,37 +54,143 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .text { position: relative; font-size: 23px; }
 
+/* pa valsi cu ganra le selma'o .e le glico valsi poi se jarco ke'a to `#1489` toi
+   .i ro valsi cu ponse le re klani ta'i lo lerfu
+   .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
+   .i pa kunti stuzi poi bavla'i pa valsi cu ganra pa lerfu
+   .i pa stuzi poi vasru no valsi cu ganra le selci'a be vo'a po'o */
+.no-gloss { --on-class: 0; }
+.no-english { --on-english: 0; }
+.flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
+    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px)); }
+.flow .col + .col { --n-class: 1; --n-english: 1; }
+
+/* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi
+   .i ki'u bo pa namcu poi ro dacti cu cpacu ke'a cu rinka lo nu le skami cu jdice le ka se viska be
+       ro dacti
+   .i se ki'u bo `--bars` pe `ricysoho/style` cu na cenba */
+.editor.no-bars { --bars: initial; }
+.no-bars .col { padding-bottom: var(--gl, 17px); }
+
+/* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
+   .i le dacti cu zvati le pamoi valsi gi'e clani ro valsi poi le linji cu vasru ke'a
+   .i `text_layers.nim` cu ciska `margin-right` ta'i lo nu merli gi'e ciska `top` ta'i le ni gapru
+   .i se ki'u bo pa linji poi cliva cu muvdu no drata
+   .i `z-index` cu rinka lo nu le pevycpu cu pencu le linji bu'u ro valsi poi cnita ke'a
+   .i se ki'u bo pa valsi cu bilga lo nu ri na ponse lo sepli porsi be lo nu cpana
+   .i da'i `isolation: isolate` cu jgari `z-index` ne'i pa valsi
+   .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
+.flow .ann { bottom: 0; }
+.flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
+.flow .cell i.hl { z-index: 2; }
+.flow .cell i .more.e { right: 0; }
+
+/* le skami na ganra pa pagbu poi surla to `rested` pe `text_layers.nim` toi
+   .i `hidden` cu mipri le pagbu lo nu cuxna .e lo nu sisku ji'a
+   .i se ki'u bo ri cu zvati ze'a lo nu le jibni pagbu cu denpa lo nu ganra po'o
+   .i `auto` cu curmi lo nu le samtci cu ganra ro pagbu poi jibni le se viska ca pa pixra
+   .i pa samtci poi na jimpe le remoi javni cu ganra ri gi'e jarco ri ji'a */
+.unit.rest { overflow: hidden; content-visibility: auto; }
+.waking .unit.rest { content-visibility: hidden; }
+
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
    .i ji'a ri jarco pa karda poi le liste cu kalri ke'a
-   .i ri cpana le se viska gi'e se ki'u bo stali ca lo nu le papri cu muvdu
-   .i `--view-top` .e `--view-height` cu klama `viewFitted`
+   .i ri clani le mulno se viska gi'e pencu le pritu
+   .i se ki'u bo ri stali ca lo nu le papri cu muvdu
+   .i ri ponse pa sirji korbi po'o ki'u lo nu pa mlana poi simsa pa tanxe cu simsa pa preti
+   .i `--view-top` .e `--view-foot` cu klama `viewFitted`
    .i ki'u bo le jbobatke pe pa fonxa cu ka'e gapru le dizlo be le papri
-   .i le se ciska cu cpacu lo kunti stuzi le pritu to `.behind` pu cuxna lo nu na go'i toi
+   .i le re namcu cu galfi le se vasru po'o
+   .i ki'u bo pa nu srera smadi cu katna no mlana
+   .i le linji poi gapru le selci'a cu cpacu lo kunti stuzi le pritu
+   .i ji'a le se ciska cu go'i va'o lo nu `.cut` na se cuxna
    .i le re ni ganra cu cenba no roi
    .i ki'u bo ro nu cenba pa namcu poi le papri cu dunda ke'a cu rinka lo nu ro dacti be ri cu se
        jarco za'u re'u */
 .page { --side: clamp(196px, 42vw, 400px); --side-structure: clamp(196px, 46vw, 640px); }
-.side { position: fixed; right: 0; width: var(--side); display: none;
-  top: calc(var(--view-top, 0px) + var(--head)); flex-direction: column;
-  height: calc(var(--view-height, 100vh) - var(--head)); container-type: inline-size;
-  background: var(--surface); border: solid var(--edge); border-width: 1px 0 0 1px;
-  border-radius: 12px 0 0 0; box-shadow: -4px 0 20px rgba(26, 33, 48, .05); }
-.page { --head: 52px; }
-.page.sided .side { display: flex; }
+.side { position: fixed; inset: 0 0 0 auto; z-index: 20; width: var(--side); display: none;
+  flex-direction: column; padding: var(--view-top, 0px) 0 var(--view-foot, 0px);
+  container-type: inline-size; background: var(--surface); border-left: 1px solid var(--edge); }
+.page.sided .side { display: flex; animation: slid .18s ease-out; }
+@keyframes slid { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .page.sided .side { animation: none; } }
 .page.structured .side { width: var(--side-structure); }
-.page.sided:not(.behind) .work { padding-right: calc(var(--side) + 20px); }
-.page.structured:not(.behind) .work { padding-right: calc(var(--side-structure) + 20px); }
+.page.sided .bar { padding-right: calc(var(--side) + 16px); }
+.page.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
+/* pa cmalu linji cu se korbi `8 px` po'o ze'a lo nu le mlana cu kalri
+   .i `480 px` cu zmadu le ni ganra be ro fonxa poi le cipra cu pilno ke'a */
+@media (max-width: 480px) {
+  .page.sided .bar { padding-left: 8px; padding-right: calc(var(--side) + 8px); }
+  .page.structured .bar { padding-right: calc(var(--side-structure) + 8px); }
+}
+/* le linji cu merli le ni ganra be vo'a
+   .i se ki'u bo pa javni cu banzu re tcini be le mlana
+   .i le ni clani be le linji cu stali
+   .i ki'u bo da'i ri cenba gi'e muvdu le se ciska
+   .i ro valsi cu stali pa linji
+   .i ro namcu cu mulno
+   .i le notci cu cnita le linji gi'e se ki'u bo vimcu no canlu ne'i ri */
+.bar { container: bar / inline-size; }
+.tools { position: relative; margin-left: auto; }
+.count .number { display: none; }
+.notice { position: absolute; top: calc(100% + 8px); right: 0; width: max-content;
+  max-width: 100cqi; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--surface); color: var(--ink); pointer-events: none; }
+/* le skari be le notci cu to'e jarco lo du'u ri xamgu
+   .i ki'u bo pa notci cu cusku lo nu no da cu se fukpi gi'a se ralte */
+/* le notci cu se mipri ba pa temci ji'a va'o lo nu le prenu cu to'e djica lo nu muvdu
+   .i da'i ri stali gi'e gapru le se ciska */
+@media (prefers-reduced-motion: reduce) {
+  .notice.shown { animation: notice 2.4s step-end forwards; opacity: 0; }
+}
+/* `656 px` cu banzu le cmene .e ci klani poi vasru `9999` .e le batke to `655.4 px` cu se merli toi
+   .i va'o lo cmalu linji le namcu cu basti le valsi va'o lo nu re klani .a ci klani cu zvati
+   .i lo samtci poi tcidu le papri fi le voksa cu tcidu le valsi ji'a */
+@container bar (max-width: 655px) {
+  .tools, .problems { gap: 6px; }
+  .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number { display: inline; }
+  .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number + span { position: absolute;
+    width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* `348 px` cu banzu le cmene .e ci namcu poi du `9999` ku'o .e le batke .e le jbobatke be le srera
+       to `347 px` cu se merli toi
+   .i pa klani be lo ju'agri poi denpa cu ponse le valsi poi clani traji
+   .i se ki'u bo le namcu cu basti le valsi ti
+   .i lo degji cu pilno no jbobatke
+   .i se ki'u bo pa fonxa cu cirko no da */
+@container bar (max-width: 347px) {
+  .bar kbd { display: none; }
+  .count.waiting .number { display: inline; }
+  .count.waiting .number + span { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); }
+}
+/* `275 px` cu banzu le cmene .e ci namcu poi du `999` ku'o .e le batke
+       to `274.3 px` cu se merli toi
+   .i va'o `9999` le batke cu klama le kunti stuzi pe le korbi po'o
+   .i se ki'u bo pa fonxa poi ganra `320 px` cu jarco le cmene
+   .i lo linji poi mleca cu mipri le cmene .e ro valsi be lo klani
+   .i ri ji'a cu mipri le klani be lo ju'agri poi denpa va'o lo nu lo drata klani cu zvati
+   .i ki'u bo ri zvati ze'a lo cmalu temci
+   .i ji'a pa fonxa poi ganra `320 px` cu banzu re klani po'o */
+@container bar (max-width: 274px) {
+  .brand { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+  .count .number { display: inline; }
+  .count .number + span, .count:not([hidden]) ~ .count.waiting { position: absolute; width: 1px;
+    height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tools, .problems, .count { gap: 4px; }
+  .bar .find { padding-left: 4px; }
+}
+/* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` toi */
+.page.cut .work { padding-right: calc(var(--side) + 20px); }
+.page.cut.deep .work { padding-right: calc(var(--side-structure) + 20px); }
 #lesson { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 18px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
+  padding: 14px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
 .page:not(.carded) #lesson { display: none; }
 /* le karda cu clani le selci'a be vo'a gi'e na zmadu le xadba be le mlana
    .i le tricu cu cpacu ro drata canlu */
 .page.structured #lesson { flex: none; max-height: 50%; border-bottom: 1px solid var(--edge); }
-/* pa mlana poi cpana le se ciska cu clani le karda po'o
-   .i se ki'u bo ri mipri no linji poi cnita le karda */
-.page.behind:not(.structured) .side { height: auto; border-width: 1px 0 1px 1px;
-  max-height: calc(var(--view-height, 100vh) - var(--head)); border-radius: 12px 0 0 12px; }
 /* le liste be lo temci cu zvati le zunle be le mlana gi'e mipri no karda
    .i ku'i pa cmalu korbi na banzu le re mei */
 @media (min-width: 761px) {
@@ -86,9 +207,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   color: var(--muted); pointer-events: none; }
 .editor:not(.empty) ~ .blank { display: none; }
 .editor .w { cursor: text; }
-/* ro valsi cu pa girzu be lo nu pixra
-   .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
-.editor .tk { isolation: isolate; }
 /* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
    .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
    .i `.early` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
@@ -219,9 +337,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .side .card .title { font-size: 22px; }
   .side .card .title.long { font-size: 18px; }
   .side .card .key { font-size: 17px; }
-  .side .card table.places, .side .card .places tbody { display: block; }
-  .side .card .places caption { display: block; }
-  .side .card .places tr { display: grid; grid-template-columns: 26px minmax(0, 1fr);
+  /* le pamoi kamju cu ganra le traji cmene be lo stuzi mu'u `cus1` */
+  .side .card table.places { display: grid; column-gap: 6px;
+    grid-template-columns: minmax(20px, max-content) minmax(0, 1fr); }
+  .side .card .places tbody { display: contents; }
+  .side .card .places caption { display: block; grid-column: 1 / -1; }
+  .side .card .places tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
     border-top: 1px solid var(--line); padding: 4px 0; }
   .side .card .places th, .side .card .places td { border: 0; padding: 0; width: auto; }
   .side .card .places td.name { width: auto; }
@@ -229,10 +350,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .side .structure { padding: 10px 10px 12px; }
 }
 /* pa cmalu mlana cu se muvdu ta'i pa pagbu
-   .i ki'u bo le xadba be le mlana cu cmalu le tricu */
+   .i ki'u bo le xadba be le mlana cu cmalu le tricu
+   .i ji'a pa karda cu ka'e klama ro stuzi be le mlana va'o lo nu pa jbobatke cu kalri */
 @media (max-width: 760px) {
   .side { overflow-y: auto; overscroll-behavior: contain; }
-  .page.structured #lesson { max-height: none; overflow: visible; }
+  #lesson { flex: none; overflow: visible; }
+  .page.structured #lesson { max-height: none; }
   .side .structure { flex: none; height: 100%; }
   .side .structure .hint { display: none; }
   .side .card .close { min-width: 44px; height: 44px; }
@@ -291,6 +414,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .tree .span.err .t { fill: var(--fail); }
 .tree .span.inc .t { fill: var(--open); }
 
+/* pa clani cmene be pa se ciska cu fanmo `…` gi'e se jarco pa linji
+   .i pa batke cu du `flex` va'o le krasi javni
+   .i ku'i no `flex` cu jarco `…`
+   .i le ni clani be le batke cu stali */
+#texts .chip { display: block; }
+
 /* lo skami poi lo degji cu jitro ke'a cu ponse no batke
    .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
 @media (hover: none) and (pointer: coarse) {
@@ -298,9 +427,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 }
 </style>
 <div class="page opening" lang="en">
+  <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
+  <div class="path-page" lang="en"><nav><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    lang="en">Delegations</a><span aria-hidden="true"> › </span>Bangu</nav></div>
   <header class="bar">
-    <h1 class="brand"><span lang="jbo">ricyso'o</span> <span class="sub hidden-text"
-      data-caption="Title">Lojban editor</span></h1>
+    <h1 class="brand"><span lang="jbo" aria-hidden="true">rictaigau</span> <span
+      class="sub hidden-text" data-caption="Heading">rictaigau: Lojban editor</span></h1>
     <div class="tools">
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
         aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor"
@@ -313,14 +445,17 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
           r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2v.3"
           stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span
+          class="number" id="count-problems-number" aria-hidden="true"></span><span
           id="count-problems-text"></span> <kbd data-shortcut="Next"></kbd></button>
         <span class="count open" id="count-open"><svg width="14" height="14" viewBox="0 0 16 16"
           aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-dasharray="3 2"/></svg><span
+          class="number" id="count-open-number" aria-hidden="true"></span><span
           id="count-open-text"></span></span>
         <span class="count waiting" id="count-waiting" hidden><svg width="14" height="14"
           viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6" stroke-dasharray="1 2.5"/></svg><span
+          class="number" id="count-waiting-number" aria-hidden="true"></span><span
           id="count-waiting-text"></span></span>
       </span>
       <button type="button" class="find" id="palette-open" data-keys="Palette"
@@ -380,11 +515,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
       <span id="frames-span"></span></span><b id="frames-reading">&mdash;</b></div>
     <div class="frames-split">
-      <div class="frames-row" id="frames-every"><span data-caption="FramesEvery">every frame</span
+      <div class="frames-row" id="frames-slowest"><span data-caption="FramesSlowest">slowest</span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
       <div class="frames-row" id="frames-over"><span id="frames-over-name"></span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
-      <div class="frames-row" id="frames-slowest"><span data-caption="FramesSlowest">slowest</span
+      <div class="frames-row" id="frames-every"><span data-caption="FramesEvery">every frame</span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
     </div>
     <table class="frames-tasks" id="frames-tasks">
@@ -449,7 +584,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
             <button type="button" class="chip" data-language="en" data-keys="Labels"
               aria-pressed="true" lang="en">English</button>
             <button type="button" class="chip" data-language="jbo" data-keys="Labels"
-              aria-pressed="false" lang="jbo">la lojban.</button>
+              aria-pressed="false" lang="jbo">la .lojban.</button>
             <kbd data-shortcut="Labels"></kbd>
           </div>
           <span class="label" id="labels-samples" data-caption="Samples">Samples</span>
@@ -520,6 +655,10 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
             &middot; <a
             href="https://jbo.wikipedia.org/w/index.php?curid=1697&amp;action=history">history</a>
             &middot; <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+          <p class="credit" id="repository"><a
+            href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+            data-caption="Repository">Delegations, the page of the repository, which its owner alone
+            can open</a></p>
         </details>
       </div>
     </div>

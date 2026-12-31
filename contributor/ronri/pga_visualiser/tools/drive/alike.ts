@@ -5,7 +5,7 @@
 //   Each act finds its control by words that person reads, in log itself, so script holds no name
 //   of element and no place.
 
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, CDPSession, Page } from '@playwright/test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -35,6 +35,11 @@ const FRAMES_SETTLE_MOST = 100;
 const ATTRIBUTE_FRAME = 'frameAligned';
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
+/** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
+const PIXELS_TURN = 120;
+
+/** States of control that browser tells screen reader of, and that window tells of too. */
+const STATES_SAID: readonly string[] = ['checked', 'disabled', 'expanded', 'pressed', 'selected'];
 
 /** Reach of font face of each role above baseline and below it, as share of em square.
  *
@@ -43,9 +48,14 @@ const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
  */
 const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2]];
 
-/** Log each text, box, tick and mark that page draws now, one line each. */
+/** Name of place on page where `logPage` leaves controls that it met, for `sayControls`. */
+const HELD_CONTROLS = 'controlsLogged';
+
+/** Log each text, box, tick, mark and control that page draws now, one line each. */
 function logPage(reach_by_face: readonly (readonly number[])[]): string {
   const lines: string[] = [];
+  const controls: Element[] = [];
+  (window as unknown as Record<string, unknown>)['controlsLogged'] = controls;
   const put = (kind: string, box: readonly number[], ...cells: string[]): void => {
     // Leave out what stands beyond window, as text of field whose far end alone shows.
     const [left = 0, top = 0, width = 0, height = 0] = box;
@@ -275,6 +285,17 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     if (!(node instanceof HTMLElement) || tags_mute.includes(node.tagName)) continue;
     const own = node.getBoundingClientRect();
     if (!isShown(node) || own.width === 0 || own.height === 0 || isCut(node, own)) continue;
+    // Take live region without role of its own too, since browser tells each change of it.
+    if (node.matches(
+      'a[href], button, input, nav, select, output, canvas[tabindex], [role], [aria-live]')) {
+      // Browser rounds number of field for this log alone, and gives words of notice no name.
+      const own_words = node.role === 'status' ? node.textContent
+        : node instanceof HTMLInputElement && node.type === 'number' ? node.value : '';
+      put(
+        'said', [own.left, own.top, own.width, own.height], String(controls.push(node) - 1),
+        own_words,
+      );
+    }
     if (node instanceof HTMLInputElement && node.type === 'checkbox') {
       put('tick', [own.left, own.top, own.width, own.height], node.checked ? '1' : '0');
       continue;
@@ -298,6 +319,37 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     }
   }
   return lines.join('\n') + '\n';
+}
+
+/** Fill each line of control with what browser tells screen reader of it.
+ *
+ *  Asks browser itself, whose rules for name of control are many: label, words inside, title.
+ */
+async function sayControls(devtools: CDPSession, log: string): Promise<string> {
+  const { result } = await devtools.send('Runtime.evaluate', { expression: HELD_CONTROLS });
+  const held = await devtools.send(
+    'Runtime.getProperties', { objectId: result.objectId ?? '', ownProperties: true });
+  const lines: string[] = [];
+  for (const line of log.split('\n')) {
+    const cells = line.split('\t');
+    if (cells[0] !== 'said') {
+      lines.push(line);
+      continue;
+    }
+    const objectId = held.result.find((one) => one.name === cells[5])?.value?.objectId ?? '';
+    const { nodes: [node] } = await devtools.send(
+      'Accessibility.getPartialAXTree', { objectId, fetchRelatives: false });
+    const states = (node?.properties ?? [])
+      .filter((one) => STATES_SAID.includes(one.name))
+      .map((one) => `${one.name}=${one.value.value}`).sort();
+    const [name, value, told] = [node?.name, node?.value, node?.description]
+      .map((one) => String(one?.value ?? '').replace(/[\t\n]/g, ' '));
+    lines.push([
+      ...cells.slice(0, 5), node?.role?.value ?? 'none', name, cells[6] || value,
+      states.join(','), told,
+    ].join('\t'));
+  }
+  return lines.join('\n');
 }
 
 /** Name shape that pointer takes at place; `auto` is resolved by what stands there. */
@@ -437,7 +489,7 @@ export async function driveAlike(
   let milliseconds_paced: number | undefined;
   let count_states = 0;
   const stops: string[] = [];
-  let button: 'left' | 'right' = 'left';
+  const fields_corrected = new Set<string>();
   let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
     pointer = [x, y];
@@ -447,11 +499,17 @@ export async function driveAlike(
     const [act = '', text = '', index = '0'] = line.split('\t');
     if (act === 'state') {
       if (milliseconds_paced === undefined) await settleTransitions(page);
-      const log = await page.evaluate(logPage, REACH_BY_FACE) +
+      const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
         await page.evaluate(logPointer, pointer);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
       await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
       count_states += 1;
+      // Browser marks and completes words on machines of people, and never in this one.
+      for (const field of await page.evaluate(() =>
+        [...document.querySelectorAll('input')].filter((one) =>
+          ['search', 'text'].includes(one.type) &&
+          (one.spellcheck || one.autocomplete !== 'off' || one.autocapitalize !== 'none'),
+        ).map((one) => one.ariaLabel ?? one.id))) fields_corrected.add(field);
       continue;
     }
     if (act === 'pace') {
@@ -464,7 +522,13 @@ export async function driveAlike(
       if (milliseconds_paced !== undefined) await alignFrame(page, milliseconds_paced);
       continue;
     }
-    if (['click', 'over', 'tick'].includes(act)) {
+    if (act === 'clicks') {
+      // Press again before browser and window both forget press before, whose place it shares.
+      for (let count = 1; count <= Number(text); count += 1) {
+        await page.mouse.down({ clickCount: count });
+        await page.mouse.up({ clickCount: count });
+      }
+    } else if (['click', 'over', 'tick'].includes(act)) {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
         missed.push(line);
@@ -501,6 +565,8 @@ export async function driveAlike(
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
+    } else if (act === 'wheel') {
+      await page.mouse.wheel(0, -PIXELS_TURN * Number(text));
     } else if (act === 'size') {
       const [width = 0, height = 0] = text.split(' ').map(Number);
       await sizeView(width, height);
@@ -508,9 +574,17 @@ export async function driveAlike(
       // Let page take its new size first: browser tells of pointer that left smaller window.
       await advance(page, MILLISECONDS_ACT / 2);
       await reach(away.x, away.y);
+    } else if (act === 'copy') {
+      await page.context().grantPermissions(['clipboard-write']);
+      await page.evaluate(
+        (copied) => navigator.clipboard.writeText(copied), text.replaceAll('\\n', '\n'));
     } else if (act === 'press' || act === 'lift') {
-      if (act === 'press') button = text === 'right' ? 'right' : 'left';
+      // Hold shift around press alone, as `left shift` asks.
+      const [named, modifier] = text.split(' ');
+      const button = named === 'right' || named === 'middle' ? named : 'left';
+      if (modifier === 'shift') await page.keyboard.down('Shift');
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
+      if (modifier === 'shift') await page.keyboard.up('Shift');
     } else if (act === 'travel') {
       for (let stop = 0; stop < Math.abs(Number(text)); stop += 1) {
         // Press once more past end of page, where browser stops at controls of its own.
@@ -543,6 +617,10 @@ export async function driveAlike(
   report(
     'the script of states that the window walks too finds each control that it names',
     missed.length === 0 && count_states > 0, `${count_states} states, missed ${missed.join('; ')}`,
+  );
+  report(
+    'the browser marks, completes and capitalises no name that is typed, as the window does not',
+    fields_corrected.size === 0, [...fields_corrected].join('; '),
   );
   await page.close();
 }

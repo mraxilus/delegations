@@ -29,12 +29,18 @@ const
   SECONDS_STEP = 0.01  ## Fix how often gain changes around syllable.
 
 
+func countSamples(time: Moment; rate, added: int): int =
+  ## Count samples from start of speech to time, with so many thousandths of sample added.
+  ##   Whole seconds go apart, since product of time and rate leaves `int` of page after 45 s.
+  int(time) div 1_000 * rate + (int(time) mod 1_000 * rate + added) div 1_000
+
+
 func excerpt*(start, finish: Moment; rate, count: int): Excerpt =
   ## Bound syllable and audio around it, in speech of so many samples, which holds one at least.
   let
     around = int(SECONDS_AROUND * float(rate))
-    first = clamp(int(start) * rate div 1_000, 0, count - 1)
-    last = clamp((int(finish) * rate + 999) div 1_000 - 1, first, count - 1)
+    first = clamp(start.countSamples(rate, 0), 0, count - 1)
+    last = clamp(finish.countSamples(rate, 999) - 1, first, count - 1)
   Excerpt(own: first..last, around: max(0, first - around)..min(count - 1, last + around))
 
 

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -64,6 +64,8 @@ carries the name of the verb that it runs, so a red job names the command to run
 - Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
   projects whose code changed. One rule serves all of them. `check-costs` alone refuses `--recent`,
   since it compares each project with its base, and a window of a week has no base.
+- The base is the one given, else the environment variable `BASE`, else `origin/main` (`baseNamed`).
+  An empty `BASE` counts as none, since the weekly run has no push before it (#2125).
 - A verb refuses an option or an argument that it does not read, with usage and exit 2. So a
   typo never passes as an input that nothing reads. A line above the usage names what is refused
   and why (`command.nim`). Verified by `suites/test_command.nim`, which sets each option beside
@@ -132,6 +134,22 @@ Html and Svg carry hand-written pages, which the layout check confines to `pages
   `koch.nim.cfg`, and a set of unregistered names. `test_layout.nim` yields one finding on
   `data.csv`, which names `curator/overseer/src/kinds.nim`.
 
+**A print file is the one binary that the repository holds, and `prints.nim` holds it to its
+terms**, as the Architect ruled (#2123D1 a). A person prints a `.3mf` with no program of the
+repository at hand, and on trust. So a program of the project has the name of the file, a suite
+names it, and it takes 1 MB at most. `GUIDE.md`, How to keep a print file, gives the steps.
+
+- `readTree` gives a binary its size and no content, since each check of the tree reads content as
+  text. So no check of form, of characters or of citations meets its bytes.
+- Rejected: a file that a release serves, since a delegate cannot make a release. Rejected: a print
+  file with no program, since nothing then shows that it lags.
+- Cost: koch reads the name of the file in a suite, and never whether the suite compares bytes. A
+  curator reads that in the pull request.
+- Cost: each version of a plate of 0.35 MB stays in the history for good.
+- Verified by `suites/test_prints.nim`, for each term broken alone, and both sides of the limit.
+  Verified by `suites/test_tree.nim` for the size, and by `suites/test_overseer.nim`: the whole pass
+  reports the terms of a print file and nothing else.
+
 **A kind whose language has a style guide is the only kind that `koch fix` writes.** The `Guide`
 column of the table is `RuleKind.has_guide`. STYLE.md is the guide of Nim, so Nim, NimScript and
 nimble carry it, and they are the kinds that read as Nim syntax. No other language has a guide.
@@ -140,8 +158,8 @@ nimble carry it, and they are the kinds that read as Nim syntax. No other langua
   kinds of Nim syntax and no other kind.
 
 **A gated kind argues for itself in its header, and the gate is checked rather than trusted.**
-`Cpp` and `C` join TypeScript as languages admitted only where Nim cannot serve. `.hpp` reads
-as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
+`Cpp`, `C` and Kotlin join TypeScript as languages admitted only where Nim cannot serve. `.hpp`
+reads as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
 demands `not Nim because <reason>` in the opening comment run. A gap of one line is allowed,
 so an include guard above the block, and a blank line inside it, both keep the run whole.
 
@@ -163,6 +181,20 @@ the hook glue of the curator: the command that Claude Code runs, and the scripts
 as hooks. It never enters a project, by the ruling of the Architect (CONTRIBUTOR.md, The
 language is Nim). Verified by `suites/test_layout.nim`.
 
+**Kotlin and Swift are the languages of a phone app, each for the classes that the system itself
+calls**, as the Architect ruled on #2112. Android starts an app through a class that the app writes,
+and answers through others, as for a device that Bluetooth finds. The compiler of Nim writes no such
+class. `.kt` has its row, and it is gated as TypeScript is. Every other part of an app stays Nim, as
+the page that it shows and the manifest that its build writes.
+
+- `.swift` has no row until an iPhone app starts, since no file needs one before.
+- Rejected: a rule for each system that calls classes of its own language. The Architect named these
+  two alone.
+- Rejected: Java, which needs no compiler beside the one of a Java kit. The Architect ruled for
+  Kotlin.
+- Rejected: Nim that writes the class files itself, which nobody can read as source.
+- Unchecked: that a file of Kotlin holds only classes that Android calls. A curator reads that.
+
 **Protocol Buffers is admitted by rule, and not by gate.** Its schema is the form of data that
 one program writes and another reads, as the Architect ruled on #761. No Nim serves a schema
 that both Nim and a page read, so no header argues for it. A schema takes the `//` syntax. A
@@ -182,13 +214,21 @@ Verified by `suites/test_kinds.nim`, which holds both rows, and by `suites/test_
 - YAML and protobuf text format: `#` at line start, or after whitespace, outside quotes. Inside
   double quotes, a backslash escapes the next character, as both formats read it.
 - Ignore files: a leading `#` only.
-- TypeScript and protobuf schemas: `//`, `/* */`, the string forms, and doc stars stripped.
+- C, C++ and protobuf schemas: `//`, `/* */`, strings and characters, and doc stars stripped. A
+  quote inside a number of C++ parts its digits.
+- TypeScript: the same comments and strings. A template `${}` holds code again, and a regex literal
+  hides its quotes and slashes. A slash opens such a literal only where no value stands before it,
+  and only where the literal closes on its line.
+- Kotlin: the same comments, where blocks nest. `"""` opens a raw string, each string holds
+  templates, and backticks quote a name. It has no regex literal.
 - Markup: `<!-- -->`, which may span lines.
 
 Whitespace runs collapse, so texts compare stably.
 
 - Rejected: real parsers, which cost dependencies for a question that needs no syntax tree.
-- Cost, assumed: a TypeScript regex literal that holds `//` opens a false comment.
+- Cost: the slash after a `}` of TypeScript opens a regex literal, though it can divide an object.
+  That misread ends with its line, unless the literal hides the opener of a block comment.
+- Cost: a raw string of C++, `R"(…)"`, reads as a plain one, so a quote inside it ends it.
 - Cost: the markup scanner reads `<!-- -->` only, so comments inside `<script>` and `<style>`
   stay unread. Markup inside a Nim string has the same blind spot.
 - Cost: no escape counts inside single quotes, as in YAML, so `\'` ends a protobuf text string.
@@ -554,7 +594,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1).
+printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
+are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -1733,9 +1774,9 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 ## Assets
 
 **One declaration of every file fetched at build time, in `assets.nim`.** CONTRIBUTOR.md names
-the class: *"binaries are never committed, and neither are fonts, images or any file the audit
-cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
-that class kept once, rather than once for each project.
+the class: a font face, an image or any other binary, which is never committed. Each one is
+recorded with origin, version, licence and checksum. The store is that class kept once, rather
+than once for each project.
 
 Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
 font face is file, address, digest and the codepoints that the file maps. The first three are what
@@ -1919,6 +1960,19 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/overseer`. So
   each new row starts a new entry of each cache.
 
+**Two rows let a check compile the Kotlin of an Android app** (#2112). They give the compiler of
+Kotlin 2.5.0 (Apache 2.0), and the library of Android 35, revision 2, whose calls it checks. Android
+comes under the licence of its own kit. So the repository holds its address alone, and no copy. The
+project unpacks both under `build/`, and runs the compiler with a Java runtime of its machine.
+
+- Verified on 2026-12-31. `koch fetch-assets` filled an empty store with the 91,490,731 and
+  64,273,788 bytes in 1.5 s, and served them warm. The first digest is the one that JetBrains
+  publishes beside its archive. The list of Google gives the size and the SHA-1 of the second.
+- Verified by hand on the same day, with Java 21. The compiler took 3.9 to 6.2 s for two classes. It
+  refused one misspelled call of `WebSettings`, with its file, line and column.
+- The name of the package of Google holds its version and its revision, and its folder holds
+  neither. So the test of addresses takes that form for that host alone.
+
 **The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
 (#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
 Runtime 1.32.0 (MIT), then the small ZIPA model and the list of its symbols (CC BY 4.0). Both files
@@ -2011,27 +2065,100 @@ GCC. `rowConda` reads the address of each package from the name of its file.
 project** (`homes.nim`, #2008). The Architect asked for one place that leads to each published
 page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main` could lead there.
 
+- **The title of each page is its whole path,** as `Delegations › Ronri › PGA Benchmark › Progress`.
+  The Architect asked for it on 2026-12-28 (#2008), since a list of pages showed no project. The
+  separator and the capital letter of the domain are defaults of the coordinator.
+  - koch derives the path from the folder and the table (`titlePath`). `koch name-pages` prints it,
+    with the same path as links for the head of the page. The name of a project is the title of its
+    first row, up to a colon.
+  - The hook event `page` refuses a call that publishes a page under another title. It refuses a
+    page of the table that does not link each page above it. Those are the page of the repository,
+    the page of its domain where one stands, and its own home page. A page that no table names, as
+    one made from film, takes any path of the right form.
+  - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
+    though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
+  - Rejected: a title that koch writes into each built page. Each project builds its page with its
+    own code, and the server sets the title of the call in the page anyway.
+  - Cost: the hook reads the table of the checkout that Claude Code runs in. So a new title in a
+    worktree counts once that checkout holds it.
+  - Cost: the form of the tool `Artifact` of the harness is assumed, since no call of it was seen.
+  - Cost: the hook refuses a call without a title, also where the page keeps the right one. It
+    cannot read a page that is published.
+  - Cost: links count wherever they stand in the markup, so a page that hides them passes.
 - **A row is any row whose first cell links a published page.** So koch knows no heading and no word
   of the table, and a project writes it in Lojban where its records are.
-- **The first row is the home page.** Its title and its text open that page, and they stand on the
-  page of the repository too.
-- **The page of the repository takes no list of its own.** It walks `DOMAINS`, then the curator
-  projects, and shows each one that has a table. The root `README.md` holds its address, which each
-  home page links.
-- **The look is that of the home page of `contributor/ronri/pga_benchmark`,** which the Architect
-  named as the model. The colours and the card come from its `pages/shell.html`.
-- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
-  one of the three Noto faces lacks is refused, with its row. No page here has a script.
+- **The first row is the home page.** Its title and its text open that page, and its text stands on
+  the page of the repository too.
+- **The page of the repository takes no list of its own.** It walks the curator projects, then
+  `common`, then each other domain by name, as the Architect ordered them (#2008). The root
+  `README.md` holds its address, which each home page links.
+- **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
+  The page of the repository shows the name of the project, since each one is a delegate. A project
+  with no page stands on a line below the cards, with a link to its folder.
+- **Each domain has a page of its own, whose cards show screenshots,** as the Architect ruled on
+  2026-12-31 (#2008D7 a). It takes the same cards as the page of the repository, for the projects
+  of one domain. The `README.md` of the domain holds its address, which the path of each page links.
+  - A screenshot stands beside the page as `shots/<project>.png`, and nowhere in the repository.
+    Each project publishes its own beside its home page, and the server copies it from there.
+  - Rejected: a screenshot in the repository. Each change of a page would add a binary file that
+    no check can compare with the page. A picture made from film may not stand on GitHub either.
+  - Rejected: a screenshot that koch takes. It would build each project, and choose what to show.
+  - Cost: nothing says when a screenshot lags its page, so each project keeps that by hand.
+  - Cost: koch never sees the file. So a card whose screenshot is missing shows bare ground.
+- **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
+  and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
+  size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
+- **A picture is abstract, and comes from what its page shows,** as the Architect chose (#2008D4).
+  The three here draw the chart of knower, the figure of overseer and circles folded by the map of
+  the first work of teacher. Rejected: a drawing with each detail, which is hard to read so small.
+- **One rule gives every colour, so the cards match as one set** (`colours.nim`, #2008D5). The
+  Architect asked for slightly warmer colours that match, and named the hue of each domain on
+  2026-12-28. The teal of `common` is a default of the coordinator.
+  - A domain gives its ground and its accent. Deep is a shade of that ground. Middles share one
+    strength, and so do lights. One warm light then falls on all of them, and on the page itself.
+  - One gold is the accent of five domains, as the Architect chose. It ties the cards together. On
+    the ochre of `ronri` it has a contrast of 2.2 to 1, so that domain takes a brown, at 3.1.
+  - Rejected by the Architect: a ground of `ronri` that lets gold stand out. Those were burnt
+    orange, dark ochre and umber. Gold as the ground itself went too. Cost: the cards of `ronri`
+    share no accent with the others.
+  - The table in `GUIDE.md` is a copy for each delegate that draws, and a test compares it with the
+    rule. `koch build-home` refuses a drawing whose first rectangle has another colour.
+  - The change is small. The comparison takes each colour but the accents against the first colour
+    of the same hue. The mean move is 0.020 in Oklab, and one step that an eye sees is 0.02. The
+    largest is the middle tone of `bangu`, 0.041.
+  - By the model of warmth of Ou and Luo, 21 of those 24 colours are warmer than before. The middle
+    tones of `common`, `ronri` and `sincopa` fell by at most 0.041.
+  - The closest two grounds for a person without one kind of cone stood 0.015 apart, and now stand
+    0.045 apart. The green and the red of the first set looked alike without red cones.
+  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.18, from 0.21.
+    Two grounds score -0.58, from -0.59. So one light and one gold make the set, and no score proves
+    it.
+  - Rejected: colours that a search over that model gives. It turned red to orange, and purple to
+    grey. Rejected: each hue turned toward warm, whose score fell to 0.10.
+  - Rejected: codes of the Natural Colour System. The atlas belongs to a company, so the rule takes
+    its idea of one nuance across hues, and no colour of it.
+  - Chromium 158 gives each colour before the light within 1 of 255 for each channel, 2026-12-28.
+    Where a colour lies outside sRGB, koch cuts its strength, and Chromium clips its channels.
+- **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
+  script, and two pictures never share a name.
+- **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
+- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 1.9 MB. A character that
+  one of the two Noto faces lacks is refused, with its row. No page here has a script.
 - **`koch check-files` reports a page that a record links and no table names.** The branch that
   owns the project clears it (`CURATOR.md`, duty 3). A link to a page of another project passes,
   where the table of that project names it. A row for it here would be a second one.
 - **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
   the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
-- **The page of the repository and the home page of overseer stand side by side** in
-  `curator/overseer/build/`, under two names. So neither replaces the other.
+- **The pages above the projects and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, each under its own name. So none replaces another.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
-  It failed for each of 15 faults planted in `homes.nim`, one at a time, 2026-12-28.
+  It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
+  such a call through the hook file. The suite failed for each of 50 faults planted in `homes.nim`
+  and in `home.html`, one at a time, 2026-12-28.
+- Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
+  that the light warms each colour, that grounds look apart, and that text has the contrast that
+  WCAG asks. It failed for each of 32 faults planted in `colours.nim`, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
@@ -2435,7 +2562,9 @@ lags, and a project leaves the series only when the Architect asks.
   curators moved learns of the lag at `koch check`, which judges the merge with `main`.
 - `koch releases` sends a HEAD request for the `linux_x64` tarball that koch fetches, so a release
   counts once koch can serve it. 200 reads as published, 404 as missing, and else as unread. Cost:
-  three asks where nothing is newer, four with `--newer`, each 0.18 s to 0.55 s, 2026-11-26.
+  three asks where nothing is newer, four with `--newer`, each 0.14 s to 0.83 s, 2026-12-31.
+  - The ask follows a redirect. nim-lang.org answers 302 for each name, also for one that it lacks.
+    The release of `nim-lang/website` on GitHub then answers 200 or 404 (2026-12-31, #2124).
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
@@ -2450,7 +2579,7 @@ lags, and a project leaves the series only when the Architect asks.
   the pin moves.
 - Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
   purpose into the search and the notice, 2026-11-26. It fails on each of 7 put into the modes,
-  2026-12-12. `askRelease`, which no suite reaches, holds by reading.
+  2026-12-12. A fake `curl` that redirects holds `askRelease`, and no suite asks the real host.
 - By hand, `koch releases` names 2.4.2 and exits 0 in 1.31 s, and 1.03 s with `--newer`, 2026-12-12.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
@@ -2829,6 +2958,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2877,8 +3011,7 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
@@ -2960,6 +3093,21 @@ passes. The compiler tries each path from the folder of its source first, a bare
   eleven spellings of a search path. Verified by `suites/test_overseer.nim`: the finding reaches
   `auditTree`.
 
+**A curator project imports a contributor project outside `common` in its suites alone.**
+`checkImportsCurator` reads each Nim file of a curator project outside its `tests/`. An import that
+names such a project is a finding at its line. The import names it by its package, by `pkg/`, or by
+a path into the clone of it. A program of a curator then never waits on a project that curates
+nothing. A test of shown words still runs the parser of their language (Article XIII.10).
+
+- The Architect ruled so on #2153D1, option a.
+- Rejected: a move of the parser to `contributor/common/`. Four projects of `bangu` import it, and
+  each would change for the suite of one project.
+- Cost: a change of the parser can fail that suite, once its project moves its pin.
+- Cost: the check holds the folder, and never the reason. A suite that imports such a project for
+  another need passes, and a person who reads the diff finds it.
+- Cost: a module of the project itself that has the name of such a package is a finding too.
+- Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
+
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
 imports a package does not compile there, and the runner installs none of what it declares (#934).
@@ -3029,11 +3177,14 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
-  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
-  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
-  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
-  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
+  in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
+  13. Some reach it through the clone of another package, and the curator projects import it by
+  path. Verified by `suites/test_plan.nim`.
+- A search path counts by the name of the project, and not by its folder. The clone of an importer
+  holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
+  importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
 - Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
@@ -3075,7 +3226,7 @@ project.
   nothing.
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
-  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - The suites of `curator/knoller` and `contributor/common/tallier` read their own `README.md`.
   - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
@@ -3614,7 +3765,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
@@ -3748,12 +3899,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
-  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
-  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
-  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
-  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
+- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
+  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
+  a copy, then a dry run, exited 0.
+
+**A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
+knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
+run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
+stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
+both verbs of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -4237,6 +4391,8 @@ that holds it. The events, each one a verb argument:
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
   `coordinator` names the coordinator to each event (section Hooks of the coordinator).
+- `page` refuses a call that publishes a page whose title is not its path, or that does not link
+  that path (section Home pages).
 - `relay` names faults of form in the cards and blocks of a transcript that the coordinator reads
   (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
@@ -4850,6 +5006,18 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
   since it can name another option. The log of claims scores each chance of a pick (#1435).
+- A decision that proposes a term gives the words of its field, each with a source (#1525D36 a). The
+  check knows it by its question, as `Which word` or `as the term`. It also knows it by an option
+  that says `the glossary gains`. A source is a link to a page outside this repository and its
+  published pages.
+  - Measured on 2026-12-28, over the 109 cards of the last 2,670 comments: five proposed a term. The
+    phrases find those five, and no other. One of them stood in a second post in other words, which
+    they miss.
+  - Rejected: any option that names a glossary, since one such card dropped an entry.
+  - Cost: a proposal in other words passes, and one link passes for all the words. Only a reader
+    can say whether the words are those of the field, and whether our own word has a good reason.
+  - Cost: a question such as `Which word order does the parser take?` is reported, though it
+    proposes no term. So is an option that says `the glossary gains nothing`. No card did either.
 - The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
@@ -6290,10 +6458,10 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Steps of a profile
 
-**`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
-`curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
-find. Three points in the steps have no such case, and the second table gives their readings. The
-steps come from the lists and the reports on
+**`GUIDE.md`, How to profile code, gives thirteen steps, and each of the first twelve names a case
+that `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it
+must find. Three points in the steps have no such case, and the second table gives their readings.
+The steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
 
 - The steps stand inside How to build on a project, which is a section of process. So an edit of
@@ -6302,42 +6470,54 @@ steps come from the lists and the reports on
 - They repeat no rule of Article VII whole. Step 11 says how many runs one take of VII.9 needs, and
   leaves the verdict to that article.
 - Steps 10 and 11 name no planted fault. They name a wrong reading that the same program gives.
+- `--fault:each` starts each row at the opening of its picture, as the teacher holds with a test. So
+  the wrong reading of step 10 stands on the page alone.
 - Cost: no check ties the names in the steps to the teacher. A fault that takes a new name there
   leaves a stale step.
 
-**Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
-container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
-GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
-read by a subagent repeated most rows, with the same counts. The row of a script and that of step 12
-come from `d94d0b72` on the same day, and nobody repeated them.
+**Each of the first twelve steps was followed by hand on 2026-12-28, at `4ba94736`, and each one
+found its case.** The container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and
+Chromium on a software GPU. A time of the terminal program is the least median of ten runs, in turns
+with a run of no fault. A subagent repeated steps 1 to 10, with the same counts. The rows of steps
+11 and 12 answer its findings, and nobody repeated them.
 
-| Step | Case | Reading, beside the reading of `lean` |
+| Step | Case | Reading, beside the reading with no fault |
 | ---: | --- | --- |
-| 1 | `julia`, `copied` | 0 copies in the terminal, and 1,003,719 in a frame of the page |
+| before 1 | `lace`, `copied`, then `overrun` too | 196,608,000 bytes copied, then 268,435,456 |
+| 1 | `julia`, `copied` | 0 copies in the terminal, and 131,072 in a frame of the page |
 | 2 | `attractor`, `unread` | the stage `census` ran once, and never without the fault |
-| 2 | `attractor`, `bursting` | `colour` ran 7 times in a round, beside 1 |
-| 3 | `attractor`, `copied` | 2 copies of 960,000 bytes, beside 0; 1.221 ms, beside 1.120 |
+| 2 | `attractor`, `bursting` and `clocked` | `colour` ran 7 and 513 times in a round, beside 1 |
+| 2 | `lace`, `unchanged` | 140,625 steps in `compute`, which rests else |
+| 3 | `attractor`, `copied` | 1 copy of 320,000 bytes, beside 0; 0.865 ms, beside 0.806 |
+| 3 | `attractor`, `grown` | 15 copies of 556,832 bytes, beside 0; 0.887 ms |
 | 4 | `attractor`, `overrun` and `repeated` | 60,001 and 40,001 steps, beside 20,001 |
 | 4 | `attractor`, `filled` | 340,001 steps, beside 20,001 |
-| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001 |
-| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 4.418 ms, 15,466,496 bytes held |
-| 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
-| 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
-| 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
-| 7 | `julia`, `copied`, as a script | the line that takes `next` ran 1,226,177 times |
-| 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
-| 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
-| 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
-| 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
-| 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
-| 12 | `julia`, `called` | 38,517,317 instructions, beside a baseline of 23,678,533 |
+| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001; 1,005,051 with half the texts |
+| 4 | the same, and `clocked` | 0.954 and 1.716 ms at 10,000 texts, 6.028 and 5.569 at 33,333 |
+| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 7.6 ms, 15,466,496 bytes held |
+| 6 | `attractor`, `built` | `-` under blocks |
+| 7 | `lace`, `called` | 0.087 ms, beside 0.040; Inspect gives one call of `colourCalled` a cell |
+| 7 | `texts`, 20,000, `filled` | 1.280 ms, beside 0.507; `toLetters` writes 5,023,000 bytes |
+| 7 | `julia`, `copied`, as a script | the `nimCopy` of `initComplex` ran 131,072 times, beside 0 |
+| 8 | page, three check boxes | 17 sizes read; 17 elements made; 2 runs of the canvas, beside 1 |
+| 9 | page, blur | 10.5 to 11.3 ms of the graphics process for each frame, beside 1.6 to 2.2 |
+| 10 | `julia` on one page, `called` | 2.7 ms over 864,444 steps, beside 2.6 over 1,225,804 |
+| 10 | the same, on a page loaded anew | 3.0 ms over 1,225,094 steps, beside 2.6 over 1,225,804 |
+| 10 | `julia`, `called` | 3.520 ms, beside 2.770, over the same 1,223,182 steps |
+| 11 | `attractor`, 30 runs beside tests | 9 slowest rounds of 5.2 to 9.1 ms, 1 median of 1.543 |
+| 11 | `lace`, 60 runs beside tests | 3 medians of 0.067 to 0.071 ms, beside 0.041 |
+| 12 | `drawJulia` of the probes, `called` | 820,732 instructions, beside 446,173 |
 
-- Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
-  times the least. The least of five misleads only where all five ran under load.
+- Eight busy loops beside the runs move no median by more than 5%, and only the slowest round. So
+  step 11 asks for the tests of a project. Assumed: they move a median since they use the memory
+  too. On a quiet machine, ten medians of a work stay within 8%. The least of five misleads only
+  where all five ran under load.
 - Against step 11: load that lasts longer than all runs still misleads. So it ends at Article VII.9,
   which takes each pair twice.
 - Against step 4: the number that the work needs is a judgement. A round of the Julia set takes
-  about five steps for each cell with no fault.
+  about five steps for each cell with no fault. The need can also grow faster than a size, as the
+  cells of a sheet with twice the side. So the step compares a count with the need, and orders the
+  repairs by time.
 - Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
   tried it there.
 
@@ -6364,13 +6544,11 @@ that of five, and a count comes from one. The page has 20,000 rows.
 - Against step 8: `showModal` changes the page itself. It takes 86 ms alone, and 186 with the read
   before it, so the read does not show its layout.
 - The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
-  its button `Layout after each write` shows the first count of step 8 alone.
+  its check box `Layout after each write` shows the first count of step 8 alone.
 
-**Four cases that the lists and the reports ask for stay out, since the teacher shows none of
+**Three cases that the lists and the reports ask for stay out, since the teacher shows none of
 them:**
 
-- the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
-  take a size, but no fault there grows faster than its input.
 - the time from an act of a person to the frame that shows its result
 - the work of a `Worker` of a page, which has a thread of its own
 - one routine and one batch for each operation that a library times

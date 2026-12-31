@@ -1,11 +1,12 @@
-## Hold that page is told to ask its browser for file, since it can write none itself.
-##   Suite runs as script alone; `test_pictures.nim` and `test_films.nim` hold writers themselves.
+## Hold that page is told to ask its browser for what it does itself: files, letters and shapes.
+##   Suite runs as script alone; other suites hold parts themselves.
 
 {.experimental: "strictFuncs".}
 
-import std/[times, unittest]
+import std/[times, unicode, unittest]
 
 import ../../src/glazier
+
 
 
 suite "Internal: Page":
@@ -22,3 +23,52 @@ suite "Internal: Page":
     check not compiles((var film = Film(); film.add([0'u32], DurationZero)))
     check not compiles((var film = Film(); discard film.finish))
     check compiles((var film = Film(); film))  # So routines alone refuse.
+
+
+  test "a page cannot save a file, and the build says so":
+    check declared(initSave)  # `test_save_page_refusal.nim` holds words of refusal.
+    check not compiles(initSave("file"))
+    check not compiles((var save = Save(); save.add "new"))
+    check not compiles((var save = Save(); discard save.finish))
+    check compiles((var save = Save(); save))  # So routines alone refuse.
+
+
+  test "a page cannot ink a letter, and the build says so":
+    var
+      room: Area
+      pixels = [0'u8]
+    const patch = Patch(width: 1, height: 1)
+    check declared(inkLetter)  # `test_letter_page_refusal.nim` holds words of refusal.
+    check not compiles(levelInk(0, 0, 0))
+    check not compiles(room.inkLetter(patch, [StepOutline()], Placing(), 0, pixels))
+    check not compiles(room.inkHalo(patch, [StepOutline()], Placing(), 1, 0, pixels))
+    check not compiles(room.inkShadow(patch, [StepOutline()], Placing(), 1, pixels))
+    check compiles((var copy = room; discard copy))  # So routines alone refuse.
+
+
+  test "a page cannot ink a box or a line, and the build says so":
+    var
+      room: Area
+      pixels = [0'u8]
+    const patch = Patch(width: 1, height: 1)
+    check declared(inkBox)  # `test_box_page_refusal.nim` holds words of refusal.
+    check not compiles(room.inkBox(patch, Box(), pixels))
+    check not compiles(room.inkBorder(patch, Box(), 1, pixels))
+    check not compiles(room.inkShadow(patch, Box(), 1, pixels))
+    check declared(inkLine)  # `test_line_page_refusal.nim` holds words of refusal.
+    check not compiles(room.inkLine(patch, [Place()], 1, 4, false, pixels))
+    check not compiles(room.inkInside(patch, [Place()], pixels))
+
+
+  test "a page cannot read a font face, and the build says so":
+    var
+      kerning: Kerning
+      glyphs: Glyphs
+      alternates: Alternates
+      line = [0'u16]
+    check not compiles(kerning.read([0'u8], glyphs))
+      # `test_kerning_page_refusal.nim` holds words of refusal.
+    check kerning.move(Rune('A'), Rune('V')) == 0  # No pair is read, so none moves.
+    check not compiles(alternates.read([0'u8]))
+      # `test_alternates_page_refusal.nim` holds words of refusal.
+    check not compiles(alternates.shape(line))

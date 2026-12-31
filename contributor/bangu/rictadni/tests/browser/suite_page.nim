@@ -37,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, json, options, sequtils, strutils]
+import std/[asyncjs, jsffi, json, math, options, sequtils, strutils]
 
 from ricysoho import `$`
 import ricysoho/samples
@@ -95,6 +95,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
+  TAG_NEW = "jipci"  ## Hold tag that no other test keeps, so typing it changes index.
   TAGS_COPIED = ["selci'a", "cukta"]  ## Hold tags of command copied; shell reads first in quotes.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
   GISMU_TALL = ["purdi", "barda", "cukta", "ractu", "mensi", "kevna"]
@@ -102,13 +103,19 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_GLOSS_LONG = 200  ## Count letters of gloss that holds no space, as word of no language.
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
+  STEP_LAYOUT = 1.0 / 64.0
+    ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
+  ROUNDS_TRIAL = 3
+    ## Count runs behind each cell of trial; sibling of `ROUNDS_SIZES` of `app/trial.nim`.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
   CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
     ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
+  FIELDS_FRONT = ["name", "entry", "text"]
+    ## Hold id of each field of front, from top; line of its problem closes id with `-problem`.
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
@@ -185,6 +192,13 @@ proc nextFrame(): Future[void] {.importjs:
     "(new Promise((done) => requestAnimationFrame(() => done())))".}
   ## Wait for next frame.
 
+
+proc painted(): Future[void] {.importjs:
+    "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
+  ## Wait till browser painted, and till page did what it put off until then.
+  ##   It is wait of `nextFrame` in `app/browser.nim`, which page uses before it loads faces.
+  ##   Page asks before suite does, and browser keeps that order, so no clock decides verdict.
+
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
   ## Make event of field changed by typing, as browser makes it.
 
@@ -197,6 +211,16 @@ proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(
 proc addFrame(): JsObject {.importjs:
     "document.body.appendChild(document.createElement('iframe')).contentWindow".}
   ## Add empty frame to page, and give its window: other page of same storage.
+
+proc tallyCalls(host: JsObject, name: cstring): JsObject {.importjs:
+    "((host, name) => { const tally = {found: 0, calls: 0}; " &
+        "for (const key of Object.getOwnPropertyNames(host)) { " &
+        "if (key !== name && !key.startsWith(name + '_')) continue; " &
+        "const routine = host[key]; tally.found += 1; " &
+        "host[key] = function (...given) { tally.calls += 1; " &
+        "return routine.apply(this, given); }; } return tally; })(#, #)".}
+  ## Count calls of routine of host from now on, by its name.
+  ##   Compiler closes name of routine of page by `_` and more, so name opens it.
 
 proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
   ## Give function that throws, as storage does where browser refuses write.
@@ -222,8 +246,12 @@ var  #  Keep what page asked of stub, for checks after it answers.
   FRAMES_ALLOWED = 0  ## Count frames stub waits before it gives `sample`, as person allows ask.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
+type Costs = tuple[reads, parses, writes: int]
+  ## Define how often act reads text of index in storage, parses it as index, and writes it.
+
 var  #  Keep state one test leaves next, in mode `server`.
   INDEX_EXPECTED: Index  ## Hold index `run` gives after same acts as page ran.
+  TALLIES_INDEX: array[3, JsObject]  ## Hold tally of each field of `Costs`, once suite counts.
   COUNT_REPORTED = 0  ## Count failures of tests reported so far, so each test names its own.
 
 proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
@@ -275,7 +303,10 @@ proc ink(element: JsObject): string =
   let style = WINDOW.getComputedStyle(element)
   $style.color.to(cstring)
 
-proc isFailing(): bool = byId("status").ink == byId("problem").ink
+proc lengthRead(length: string): float = length.replace("px", "").parseFloat
+  ## Read length of style, as `2px`, as number.
+
+proc isFailing(): bool = byId("status").ink == byId("entry-problem").ink
   ## Test status is drawn in colour of failure, as line of refused words is.
 
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
@@ -318,6 +349,36 @@ proc checkNotice(message: Option[Message]) =
   discard animations[0].pause()
   animations[0].currentTime = 0
   expectThat notice.opacityDrawn == 1.0, "notice shows; got `" & $notice.opacityDrawn & "`"
+
+
+proc checkProblems(problems: openArray[(string, string)]) =
+  ## Check each field that problems name shows its text under itself, and each other one shows none.
+  ##   Form is one for all: line in colour of failure, field underlined in it, and mark on field.
+  for k, id in FIELDS_FRONT:
+    let
+      (field, line) = (byId(id), byId(id & "-problem"))
+      expected = problems.filterIt(it[0] == id).mapIt(it[1]).join
+      is_wrong = expected.len > 0
+    expectThat line.text == expected, "line under `" & id & "` says `" & expected & "`; got `" &
+        line.text & "`"
+    expectThat isShown(id & "-problem") == is_wrong, "line under `" & id & "` shows where it says"
+    expectThat (field.attribute("aria-invalid") == "true") == is_wrong,
+      "`" & id & "` marks itself wrong only where its line says why"
+    if not is_wrong: continue
+    let
+      (box, box_line) = (field.getBoundingClientRect(), line.getBoundingClientRect())
+      style = WINDOW.getComputedStyle(field.closest(cstring(".field")))
+    expectThat box.bottom.to(float) <= box_line.top.to(float), "line stands under `" & id & "`"
+    if k < FIELDS_FRONT.high:
+      let next = byId(FIELDS_FRONT[k + 1]).getBoundingClientRect()
+      expectThat box_line.bottom.to(float) <= next.top.to(float),
+        "line of `" & id & "` stands over field after it"
+    expectThat line.attribute("role") == "alert" and
+        field.attribute("aria-errormessage") == $line.id.to(cstring),
+      "screen reader speaks line of `" & id & "`, now and as person comes back to field"
+    expectThat line.ink == byId("entry-problem").ink and
+        $style.borderBottomColor.to(cstring) == line.ink,
+      "line of `" & id & "` and line that underlines it have colour of each problem"
 
 
 proc ghost(id: string): float =
@@ -465,20 +526,24 @@ proc addServed(printed, reported: string, code: int) =
 
 func indexStored(): Index =
   ## Build index storage holds before page loads, by `run` of `tagger`.
-  run(["tag", NAME_STORED, TAG_STORED], Index()).index
+  run(["tag", NAME_STORED, TAG_STORED], Index()).index.get
 
 
 
 #[ Suite ]#
 
 proc checkRefusals() {.async.} =
-  ## Submit empty text, then text to stub that refuses, and check what status says of each.
-  let tiles_example = tiles()
-  byId("text").value = cstring("  ")
+  ## Submit empty text, then text to stub that refuses, and check what page says of each.
+  let (tiles_example, status_ready) = (tiles(), byId("status").text)
+  typeInto("text", "  ")
   discard byId("form").requestSubmit()
-  expectThat byId("status").text == Message.StatusBlank.words(LANGUAGE_PAGE), "status asks for text"
+  checkProblems([("text", Message.ProblemText.words(LANGUAGE_PAGE))])
+  expectThat byId("status").text == status_ready and not isFailing(),
+    "status tells of asks alone, and page asked nothing"
   expectThat PROMPT_ASKED == "", "page asks Claude nothing"
-  byId("text").value = cstring(TEXT_ASKED)
+  look("with text asked for")
+  typeInto("text", TEXT_ASKED)
+  checkProblems([])
   for (code, status) in ERRORS_STUB:
     CODE_STUB = code
     let changed = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
@@ -491,7 +556,7 @@ proc checkRefusals() {.async.} =
     expectThat tiles() == tiles_example, "suggestions stay as they are"
     look("with status of `" & code & "`")
   CODE_STUB = ""
-  ended "Text left empty asks nothing, and status names why each ask failed"
+  ended "Text left empty asks nothing and says so under field, and status names why each ask failed"
 
   # Ask where runtime gives no `sample`, then where answer holds no gismu.
   let use = WINDOW.claude.use
@@ -783,12 +848,28 @@ proc checkExample() =
   ended "Page without runtime shows worked example by same reader, index kept, and models asked"
 
 
+proc checkFaces() {.async.} =
+  ## Check page asks for each of its font faces by itself, before person acts.
+  ##   Browser asks for face only once text is drawn with it, so first card would wait for one.
+  ##   Face that is asked for and fails is finding of `tools/drive/collector.nim`.
+  await painted()
+  let faces = DOCUMENT.fonts.toArray.to(seq[JsObject])
+  expectThat faces.len > 0, "page holds font faces of its own"
+  for face in faces:
+    expectThat $face.status.to(cstring) != "unloaded", "face is asked for before first act; got `" &
+        $face.family.to(cstring) & " " & $face.weight.to(cstring) & "`, which waits for its text"
+  ended "Page asks for each font face once it is painted, so no act waits for one"
+
+
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
+  ##   Path over name of page holds one link, and that alone stands outside list.
+  expectThat texts(".bar a") == @["Delegations"], "path links page of repository alone"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
     if not element.checkVisibility().to(bool): continue
-    if element.closest(cstring("#tags, #tiles")).isNull: controls.add $element.id.to(cstring)
+    if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
+      controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
   expectThat isShown("card-blank"), "line in place of card says what click does"
   discard all("#tags .chip")[0].click()
@@ -823,9 +904,9 @@ proc checkTagging() =
   typeInto("name", NAME_TAGGED)
   expectThat texts("#tags .chip").len == 0, "new thing holds no tag"
   tagTyped(WORDS_TAGGED.join(" "))
-  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
-  expectThat not isShown("problem"), "no problem"
+  checkProblems([])
   expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
   checkNotice(some(Message.NoticeKept))
   expectThat texts("#tags .remove .hidden-text") ==
@@ -841,19 +922,36 @@ proc checkTagging() =
   # Refuse every word where one is no tag, and say why, as `tag` of `tagger` does.
   tagTyped(WORDS_REFUSED.join(" "))
   let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
-  expectThat refused.code == 1 and not refused.is_changed, "`tag` refuses words whole"
-  expectThat byId("problem").text == refused.report.unmarked, "problem is report of `tag`"
-  expectThat WORDS_REFUSED[1] in texts("#problem code"), "word refused shows as code"
-  expectThat isShown("problem"), "problem shows"
+  expectThat refused.code == 1 and refused.index.isNone, "`tag` refuses words whole"
+  checkProblems([("entry", refused.report.unmarked)])  # report of `tag`
+  byId("entry").press("Enter")
+  checkProblems([("entry", refused.report.unmarked)])  # said once, however often person tries
+  expectThat WORDS_REFUSED[1] in texts("#entry-problem code"), "word refused shows as code"
   checkNotice(none(Message))
-  expectThat byId("entry").getAttribute(cstring("aria-invalid")).to(cstring) == "true",
-    "field marks words refused"
   expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
   checkTags(NAME_TAGGED)
   expectThat byId("card").className.to(cstring) == "card problem", "card shows problem"
   expectThat byId("card").querySelector(cstring(".title")).text == "qwzx",
     "card reads first word refused"
-  ended "Words where one is no tag tag nothing, and page says why as `tag` does"
+
+  # Tag thing by other act, then change its name: line stays while words refused do, and no longer.
+  discard tile(TAG_STORED).click()
+  typeInto("name", NAME_THIRD)
+  typeInto("name", NAME_TAGGED)
+  checkProblems([("entry", refused.report.unmarked)])
+  discard all("#tags .remove")[^1].click()
+  typeInto("entry", WORDS_REFUSED[0])
+  checkProblems([])
+  checkTags(NAME_TAGGED)
+  ended "Words where one is no tag tag nothing, and page says why as `tag` does, till they change"
+
+  # Type `-`, which stands for input on command line alone: here it is word that is no tag.
+  tagTyped("-")
+  checkProblems([("entry", run(["tag", NAME_TAGGED, "-"], INDEX_EXPECTED).report.unmarked)])
+  expectThat byId("card").querySelector(cstring(".meaning")).text ==
+      byId("entry-problem").text.strip, "line and card give one reason"
+  checkTags(NAME_TAGGED)
+  ended "Word `-` is refused as each other word, since page has no input to read"
 
   # Paste word far past length of any tag, as browser pastes it: each field takes its start alone.
   for id in ["entry", "query"]:
@@ -871,8 +969,7 @@ proc checkTagging() =
   for word in ["a`b", "a`b`c"]:
     tagTyped(word)
     let report = run(["tag", NAME_TAGGED, word], INDEX_EXPECTED).report
-    expectThat byId("problem").text == report, "problem is report whole; got `" &
-        byId("problem").text & "`"
+    checkProblems([("entry", report)])
     expectThat byId("card").querySelector(cstring(".meaning")).text == report.strip,
       "card says why whole"
     DOCUMENT.body.press("/")
@@ -883,17 +980,54 @@ proc checkTagging() =
   ended "Word that holds backtick shows whole in each report"
 
   # Tag thing whose name index cannot hold, which `tag` of `tagger` refuses with its usage.
+  let problem_name = ("name", Message.ProblemName.words(LANGUAGE_PAGE))
   typeInto("name", "")
-  expectThat not isShown("problem"), "problem of last words goes once name changes"
   tagTyped(WORDS_TAGGED[0])
   expectThat run(["tag", "", WORDS_TAGGED[0]], INDEX_EXPECTED).code == 2, "`tag` refuses name"
-  expectThat byId("problem").text == Message.ProblemName.words(LANGUAGE_PAGE),
-    "problem asks for name"
+  checkProblems([problem_name])
+  expectThat $byId("entry").value.to(cstring) == WORDS_TAGGED[0], "field keeps words for later"
   look("with name asked for")
   expectThat texts("#tags .chip").len == 0, "nothing is tagged"
   expectThat storageText() == INDEX_EXPECTED.toNif, "index stays as it is"
   typeInto("name", NAME_TAGGED)
-  ended "Thing of no name takes no tag, and page asks for its name"
+  checkProblems([])
+  ended "Thing of no name takes no tag, and page asks for its name till it has one"
+
+  # Fail in each field while page is scrolled past it: line stands under its own field, in view.
+  #   Text comes last here, though its field is lowest, since worked example fills it.
+  let
+    problem_entry = ("entry",
+      run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
+    text = $byId("text").value.to(cstring)
+  typeInto("entry", WORDS_REFUSED[1])
+  DOCUMENT.body.style.minHeight = cstring("300vh")
+  for (id, problems) in [("entry", @[problem_entry]), ("name", @[problem_name, problem_entry]),
+      ("text", @[problem_name, problem_entry,
+      ("text", Message.ProblemText.words(LANGUAGE_PAGE))])]:
+    if id == "name": typeInto("name", "")
+    if id == "text": typeInto("text", "")
+    discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+    expectThat byId(id).getBoundingClientRect().bottom.to(float) < 0, "law covers `" & id &
+        "` out of view"
+    case id
+    of "entry": byId("entry").press("Enter")
+    of "name": discard tile(TAG_STORED).click()
+    else: DOCUMENT.body.press("Enter", Held.Control)
+    if isShown("card"): closeCardSuite()  # sheet of small window stands over front
+    checkProblems(problems)
+    let
+      line = byId(id & "-problem")
+      box = line.getBoundingClientRect()
+    expectThat line.contains(DOCUMENT.elementFromPoint(box.left.to(float) + 1,
+        box.top.to(float) + 1)).to(bool), "line of `" & id & "` comes into view"
+  look("with three fields wrong")
+  DOCUMENT.body.style.minHeight = cstring("")
+  discard WINDOW.scrollTo(0, 0)
+  typeInto("name", NAME_TAGGED)
+  typeInto("entry", "")
+  typeInto("text", text)
+  checkProblems([])
+  ended "Each field says what is wrong with it under itself, and act that fails brings it to view"
 
 
 proc checkCard() =
@@ -965,13 +1099,13 @@ proc checkCard() =
   # Keep tag card reads, then drop it again, each by button of card.
   let read = $byId("card").querySelector(cstring(".title")).text
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat read in texts("#tags .chip"), "tag of card is tag of thing"
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardDrop(NAME_TAGGED),
     "button drops it"
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_TAGGED),
     "button keeps it again"
@@ -982,12 +1116,12 @@ proc checkCard() =
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_STORED),
     "button names thing in front; got `" & texts("#card .actions button")[0] & "`"
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_STORED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardDrop(NAME_STORED),
     "button drops it"
   discard all("#tags .remove")[^1].click()
-  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_STORED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_STORED),
     "button follows tag removed elsewhere"
@@ -1010,7 +1144,7 @@ proc checkCard() =
 
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index.get
   expectThat texts("#card .kind") == @[Message.CardGismu.words(LANGUAGE_PAGE)], "card names gismu"
   discard all("#card .actions button")[1].click()
   expectThat isShown("palette-back"), "button opens menu"
@@ -1019,7 +1153,7 @@ proc checkCard() =
     "rows are things tagged so"
   byId("query").press("Escape")
   discard all("#tags .remove")[^1].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   discard byId("card").querySelector(cstring(".close")).click()
   expectThat not isShown("card"), "button closes card"
@@ -1060,10 +1194,10 @@ proc checkFocus() =
   all("#tags .remove")[0].clickFocused
   expectThat byId("tags").isFocused, "list takes focus once thing holds no tag"
   INDEX_EXPECTED = run(@["untag", NAME_TAGGED] &
-      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index
+      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   tagTyped(WORDS_TAGGED.join(" "))
-  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   ended "Keyboard keeps its place in tags, as each is removed"
 
@@ -1100,7 +1234,7 @@ proc checkMenu() =
   # Tag third thing, then go back to thing in front.
   typeInto("name", NAME_THIRD)
   tagTyped(TAG_STORED)
-  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index.get
   checkTags(NAME_THIRD)
   typeInto("name", NAME_TAGGED)
 
@@ -1168,6 +1302,40 @@ proc checkMenu() =
   checkTags(NAME_STORED)
   ended "Arrows walk rows of menu, and Enter puts thing of row in front"
 
+  # Find path of page over its name, on one line, both in height that bar has with no path.
+  #   Notice can make bar higher by itself, so it is empty while suite reads that height.
+  let
+    (bar, notice) = (all(".bar")[0], byId("notice"))
+    (path, link, name) = (all(".bar nav")[0], all(".bar nav a")[0], all(".bar h1")[0])
+    size = ($WINDOW.getComputedStyle(path).fontSize.to(cstring)).lengthRead
+  expectThat path.offsetHeight.to(float) < 2 * size, "path stays on one line beside notice"
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+      name.getBoundingClientRect().top.to(float) + 0.5, "path stands over name of page"
+  let said = notice.textContent
+  notice.textContent = cstring""
+  let height = bar.offsetHeight.to(int)
+  path.hidden = true
+  let height_bare = bar.offsetHeight.to(int)
+  path.hidden = false
+  expectThat height == height_bare,
+    "path makes bar no higher; got `" & $height & "` px in place of `" & $height_bare & "`"
+
+  # Reach link of path by finger from edge of page, and by key with whole ring in window.
+  let box = link.getBoundingClientRect()
+  expectThat DOCUMENT.elementFromPoint(box.left.to(float) + box.width.to(float) / 2, 1) == link,
+    "finger hits link of path from edge of page on"
+  discard link.focus()
+  let
+    ring = WINDOW.getComputedStyle(link)
+    reach = ($ring.outlineWidth.to(cstring)).lengthRead +
+        ($ring.outlineOffset.to(cstring)).lengthRead
+    top = link.getBoundingClientRect().top.to(float) - reach
+  expectThat link.matches(cstring(":focus-visible")).to(bool), "link that has focus shows ring"
+  expectThat top >= 0, "ring of link stays in window; got top of `" & $top & "` px"
+  discard link.blur()
+  notice.textContent = said
+  ended "Path of page stands over its name on one line, and finger and key reach its link"
+
   # Open thing of row by click, from button of bar.
   discard byId("menu-open").click()
   expectThat isShown("palette-back"), "button opens menu"
@@ -1223,6 +1391,23 @@ proc checkSamples() =
   expectThat all("#samples .chip").allIt(it.checkVisibility().to(bool)), "chips show"
   expectThat samplesFound().len == 0, "empty query lists no sample twice"
   byId("query").press("Escape")
+
+  # Open sample while each field is wrong: it brings name and text, and words refused stay.
+  tagTyped(WORDS_REFUSED[1])
+  typeInto("name", "")
+  byId("entry").press("Enter")
+  typeInto("text", "")
+  discard byId("form").requestSubmit()
+  let problem_entry = ("entry",
+    run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
+  checkProblems([("name", Message.ProblemName.words(LANGUAGE_PAGE)), problem_entry,
+      ("text", Message.ProblemText.words(LANGUAGE_PAGE))])
+  look("with each field wrong")
+  byId("menu-open").clickFocused
+  discard all("#samples .chip")[0].click()
+  checkProblems([problem_entry])
+  typeInto("entry", "")
+  ended "Sample opened puts name and text right, and leaves what is wrong with words of tags"
 
   # Open each sample from its chip, over text that person typed, and with gismu suggested.
   for k, (name, text) in given:
@@ -1280,7 +1465,7 @@ proc checkRemoval() =
   ## Remove tag, as `untag` of `tagger` does.
   let removed = texts("#tags .chip")[0]
   discard all("#tags .remove")[0].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   checkNotice(some(Message.NoticeRemoved))
   discard all("#tags .chip")[0].click()
@@ -1302,7 +1487,7 @@ proc checkRefusedWrite() =
   expectThat isShown("warning"), "warning stays while its cause does"
   prototype.setItem = write
   tagTyped("finpe")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat not isShown("warning"), "warning goes once browser keeps index"
   ended "Page says so where browser refuses to keep index, till it keeps it again"
@@ -1313,12 +1498,12 @@ proc checkOtherPage() {.async.} =
   let
     other = addFrame()
     changed = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index.get
   discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
   await changed
   checkTags(NAME_TAGGED)
   tagTyped("mlatu")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   ended "Tag kept by other page of browser shows here, and stays after next tag here"
 
@@ -1327,16 +1512,84 @@ proc checkOtherPage() {.async.} =
   for (text, tag) in [(TEXT_UNREAD, "cinfo"), ("cukta", "xarju")]:
     writeStorage(cstring(KEY_INDEX), cstring(text))
     tagTyped(tag)
-    INDEX_EXPECTED = run(["tag", NAME_TAGGED, tag], INDEX_EXPECTED).index
+    INDEX_EXPECTED = run(["tag", NAME_TAGGED, tag], INDEX_EXPECTED).index.get
     expectThat storageText() == text, "page never writes over text it cannot read; got `" &
         storageText() & "`"
     expectThat isShown("warning"), "page says that it keeps nothing"
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
   tagTyped("tirxu")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat not isShown("warning"), "warning goes once storage holds text page can read"
   ended "Text page cannot read stays, though it came to storage between two acts"
+
+
+proc costsIndex(): Costs =
+  ## Read how often page read text of index in storage, parsed text as index, and wrote it.
+  ##   First call starts tallies, so page counts nothing before this suite asks.
+  if TALLIES_INDEX[0].isNil:
+    TALLIES_INDEX = [tallyCalls(WINDOW.Storage.prototype, "getItem"),
+        tallyCalls(WINDOW, "readIndex"), tallyCalls(WINDOW.Storage.prototype, "setItem")]
+    for tally in TALLIES_INDEX: expectThat tally.found.to(int) == 1, "law covers each routine"
+  (TALLIES_INDEX[0].calls.to(int), TALLIES_INDEX[1].calls.to(int), TALLIES_INDEX[2].calls.to(int))
+
+
+template costs(act: string; expected: Costs; body: untyped) =
+  ## Check act reads text of index, parses it and writes it so many times.
+  let before = costsIndex()
+  body
+  let
+    after = costsIndex()
+    found: Costs = (after.reads - before.reads, after.parses - before.parses,
+        after.writes - before.writes)
+  expectThat found == expected, act & " costs `" & $expected & "`; got `" & $found & "`"
+
+
+proc checkCostsTagging() =
+  ## Count what each act that tags thing asks of index that storage keeps, whose size sets its cost.
+  ##   Parse before each write takes most of time of one tag (`PROVENANCE.md`, Profile of tag page).
+  ##   Counts are same on each machine, so each has no band (VII.12).
+  ##   Test runs before first one that opens thing, since worked example goes with that.
+  const
+    quiet: Costs = (0, 0, 0)  # act that changes no index
+    kept: Costs = (1, 0, 1)  # act that does, which first looks at text there
+    heard: Costs = (1, 1, 1)  # first act after other page wrote
+  costs("tag typed", kept): tagTyped(TAG_NEW)
+  costs("tag that thing holds", quiet): tagTyped(TAG_NEW)
+  costs("tag refused", quiet): tagTyped(WORDS_REFUSED[1])
+  typeInto("entry", "")
+  costs("tag read", quiet): discard all("#tags .chip")[0].click()
+  costs("tag removed", kept): discard all("#tags .remove")[^1].click()
+  costs("suggestion kept", kept): discard tile(TAG_STORED).click()
+  costs("tag dropped by card", kept): discard all("#card .actions button")[0].click()
+  costs("tag kept by card", kept): discard all("#card .actions button")[0].click()
+  costs("each other suggestion kept", kept): discard byId("keep").click()
+  for suggestion in tiles():
+    costs("suggestion dropped", kept): discard tile(suggestion[0]).click()
+
+  # Put index of other page into storage with no event of it: next act alone parses it, once.
+  writeStorage(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif & "\n"))
+  costs("tag after other page wrote", heard): tagTyped(TAG_NEW)
+  costs("tag after that", kept): discard all("#tags .remove")[^1].click()
+  checkTags(NAME_TAGGED)
+  ended "Act that tags parses index of storage only where other page wrote it, and writes it once"
+
+
+proc checkCostsFinding() =
+  ## Count what each act that finds or opens thing asks of index that storage keeps: nothing.
+  const quiet: Costs = (0, 0, 0)
+  costs("menu opened", quiet): DOCUMENT.body.press("/")
+  costs("query typed", quiet): typeInto("query", TAG_STORED)
+  costs("thing opened", quiet): byId("query").press("Enter")
+  costs("sample opened", quiet): discard all("#samples .chip")[0].click()
+  costs("thing named", quiet): typeInto("name", NAME_TAGGED)
+  discard all("#tags .chip")[0].click()
+  costs("things sought from card", quiet): discard all("#card .actions button")[1].click()
+  byId("query").press("Escape")
+  closeCardSuite()
+  costs("times shown", quiet): choose("Profile")
+  costs("times hidden", quiet): choose("Profile")
+  ended "Act that finds or opens thing asks nothing of index of storage"
 
 
 proc checkCommand() {.async.} =
@@ -1497,7 +1750,7 @@ proc checkProfile() {.async.} =
       trial.getBoundingClientRect().right.to(float) <= 0, "person meets no element of trial"
   await filled
   tagTyped("jmive")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "jmive"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "jmive"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   var listed: seq[int]
   while CELL_EMPTY in cells():
@@ -1508,7 +1761,13 @@ proc checkProfile() {.async.} =
     if menus.countIt(it != CELL_EMPTY) > listed.len: listed.add all(".trial .row").len
     expectThat cells().count(CELL_EMPTY) < count, "each step fills cell"
   expectThat listed == things, "menu of trial lists each thing of its size; got `" & $listed & "`"
-  for cell in cells(): discard cell.replace(",", "").parseFloat  # raises where cell is no number
+  let times = all("#profile-sizes td[data-at]").mapIt(it.querySelectorAll(cstring("span")).toArray
+      .to(seq[JsObject]).mapIt(it.text.replace(",", "").parseFloat))  # raises where it is no number
+  expectThat times.allIt(it.len == 2 and it[0] >= it[1]),
+    "each cell holds slowest run, then middle one; got `" & $times & "`"
+  expectThat times.anyIt(it[0] > it[1]), "law covers cell whose runs differ"
+  expectThat texts("#profile-sizes caption") == @[LANGUAGE_PAGE.noteRounds(ROUNDS_TRIAL)],
+    "table says which run each figure is"
   checkTags(NAME_TAGGED)
   expectThat byId("profile-try").attribute("aria-disabled") == "", "person can try again"
   expectThat byId("profile-try").isFocused, "button keeps focus through trial"
@@ -1535,7 +1794,11 @@ proc checkPost() =
   byId("form").addEventListener(cstring("submit"), proc(event: JsObject) =
     is_posted = not event.defaultPrevented.to(bool)
     discard event.preventDefault())  # Post would leave page, so suite stops it here.
-  byId("text").value = cstring(TEXT_ASKED)
+  typeInto("text", " ")
+  discard byId("form").requestSubmit()
+  expectThat not is_posted, "form with no text posts nothing"
+  checkProblems([("text", Message.ProblemText.words(LANGUAGE_PAGE))])
+  typeInto("text", TEXT_ASKED)
   discard byId("form").requestSubmit()
   expectThat is_posted, "form posts to server"
   let kept = readSession(cstring(KEY_NAME))
@@ -1548,6 +1811,17 @@ proc runSuite(mode: string) {.async.} =
   let width = $WINDOW.innerWidth.to(int)
   report "[Suite] Internal: Tag page, mode " & mode & ", " & width & " px"
   expectThat width == $DOCUMENT.body.dataset.width.to(cstring), "window has width drive names"
+
+  # Find true width of glyphs on texts of bar, whose boxes add whole pixels alone to them.
+  #   One text can come to whole width by chance, so one of them with part of pixel is enough.
+  #   Sibling: `curator/knower/tests/browser/suite_page.nim` (#2133), which holds same (II.9).
+  let widths = all(".bar nav a, .bar h1 [lang], .bar button")
+      .mapIt(it.getBoundingClientRect().width.to(float))
+  expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT),
+    "browser rounds no glyph to whole pixels; got widths `" & $widths & "`"
+  ended "Browser has window that drive names, and draws each glyph at its true width"
+
+  # Check page as mode leaves it.
   case mode
   of MODE_RUNTIME:
     await checkRefusals()
@@ -1559,13 +1833,16 @@ proc runSuite(mode: string) {.async.} =
   else:
     INDEX_EXPECTED = indexStored()
     checkExample()
+    await checkFaces()
     checkFront()
     checkTagging()
     checkCard()
     checkFocus()
+    checkCostsTagging()
     checkOpening()
     checkMenu()
     checkSamples()
+    checkCostsFinding()
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()

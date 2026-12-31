@@ -1,0 +1,550 @@
+# Provenance
+
+| Field   | Value |
+|---------|-------|
+| Harness | Claude Code |
+| Author  | Claude |
+| Date    | 2026-12-31 |
+| Style   | CONSTITUTION.md and STYLE.md, followed. |
+| Rules   | 64efc07a116a6ad3 |
+| Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+
+Origin: the brief of the Architect on repository issue 1935. The project stands in the domain
+`common`, since other projects import it (#2000D1). It replicates no authority, so its suites are
+named by behaviour. There is no vendored source, and the module takes the standard library alone.
+The page of settings also takes two projects of this repository (Tags out of plain descriptions).
+
+The name is that of a person who fits a coat to one person. Each project of the domain takes the
+name of a trade.
+
+## Purpose and limits
+
+**Every action is reachable by each modality alone, and modalities also work together.** The
+Architect ruled the first half (#1935D4). The modalities here are touch, keys, text, voice, eyes,
+swipes, and one button for a person who can press nothing else.
+
+- **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
+  and draws what the dialogue holds. So a terminal or a window can stand in its place.
+- **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the drive
+  feeds words and a pointer in their place.
+- **An action where the course matters, and not its end, has no good form here.** To play an
+  instrument is such an action. If much of a later program is like that, the text form is wrong as
+  the base.
+
+## The words of the field
+
+**The words below are those of research and of common toolkits**, as the Architect ruled
+(#1935D18). `GLOSSARY.md` holds their meanings. Each source below was opened on 2026-12-28. Issue
+1935 links the free sample of ISO and the copy of the paper that were read.
+
+| Word | Where the field says it |
+| --- | --- |
+| action | [GTK][gtk], [Unity][unity] and [Qt][qt] |
+| parameter | [GTK][gtk], whose action takes a parameter as it is activated |
+| medium, modality | [EMMA 1.0][emma], 4.2.11, and [Coutaz and others, 1995][care] for modality |
+| input focus | [UAAG 2.0][uaag], "The location where input will occur if a viewport is active" |
+| activation | ISO 9241-400:2007, "on-press activation" in 3.3.1, and "activate" in UAAG and GTK |
+
+[gtk]: https://docs.gtk.org/gio/iface.Action.html
+[unity]: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Concepts.html
+[qt]: https://doc.qt.io/qt-6/qaction.html
+[emma]: https://www.w3.org/TR/emma/
+[care]: https://doi.org/10.1007/978-1-5041-2896-4_19
+[uaag]: https://www.w3.org/TR/UAAG20/
+
+- **A medium is broader than a modality.** Touch, keys, text, swipes and one button are tactile,
+  voice is acoustic, and eyes are visual. EMMA places touch, a keyboard and a voice itself. The
+  others follow its rule, which asks whether a person touches the device or a sensor sees them move.
+- **The code holds no type for the medium** (#1935D21), since nothing here reads it. Cost: a program
+  that wants each modality of one medium has to list them itself.
+- **What EMMA calls a mode is a modality here.** A mode is also a state of a program, as the insert
+  mode of an editor.
+- **An activation is the signal here, by any modality.** ISO defines on-press and on-release
+  activation, both by a key, and not the word alone. To UAAG, to activate is to carry out what an
+  element does.
+- **One input focus for all modalities is a rule of this module.** UAAG keeps one for the keys, and
+  one or more for pointers. Cost: a page has to tell this focus from the focus that a browser gives
+  to one element. The code of a page says "focus of keyboard" for the second one.
+- **A slot is what an action needs, and a parameter is what it gets.** GTK calls the second one a
+  parameter too, and the first one its type.
+
+## Actions and their parameters
+
+**An action names the kinds of its parameters, and nothing of any modality.** So the table of
+actions is the whole interface, and a new modality needs no change to any action. There are six
+kinds: a thing, a place, a direction, a stroke, an amount and a text. They follow the six tasks of
+Foley, Wallace and Chan (1984), where a stroke is called a path.
+
+- **The six kinds were enough for a desk and for the settings of an editor.** Each kind has an
+  action in `programs/desks.nim`. A setting takes a thing, an amount or a text.
+- **A value out of a short list is a thing**, as `dark` for a theme. So the same steps choose a
+  theme and a cup. Rejected: a seventh kind for a choice, which each modality would have to learn.
+- **A program is a state and an enum of actions, with nine routines.** `dialogues.nim` lists six,
+  and `lines.nim` three. Nim finds them by their types. A missing row stops the build, since `needs`
+  is a `case` over the enum. Rejected: an object of routine pointers, which the compiler checks
+  later. Cost: the error for a missing routine appears inside the dialogue, and not in the program.
+
+## Places
+
+**A place is its row and then its column, as `45`** (#1935D16). The surface has nine rows of nine
+cells. Two more digits split that cell again, so `4527` stands inside `45`.
+
+- One number then works when typed, spoken, scanned and kept in a file. It holds no size of a
+  screen, so a phone and a wall keep the same places.
+- Nine is odd, so the middle of a cell is the middle of its middle cell. So each place has one
+  shortest name. Verified by `test_places.nim`, over all 531,441 places.
+- Rejected: a letter with a digit, as `d5`, since a microphone confuses letters. Rejected: pixels,
+  which nobody can say, and which change with the screen.
+- Precedents, read in extracts on 2026-12-27: MouseGrid of Dragon splits the screen into nine areas
+  again and again. Voice Control of Apple numbers a grid. New here is that the number is also the
+  place in the file.
+- Cost: a cell takes the shape of the surface, so equal steps right and down can differ in length.
+
+## The input focus and the signals
+
+**All modalities share one input focus.** The input focus is one place, and the thing that stands
+there. Eyes, arrows, digits, swipes and a finger move it, and any modality can take what is under
+it. So eyes aim and a key takes, and no code joins those two. Verified by `test_dialogues.nim`.
+
+- **An aim never runs an action**, since eyes also look at what they do not want. `give`, `take` and
+  a step onto a direction are deliberate, and the last of them runs the action.
+- **A modality that takes the input focus where nobody moved it gives that parameter itself.**
+  Without this rule, the first take of a dialogue would count for a modality that did nothing.
+- **The same place taken twice ends a stroke**, so one signal both adds to a line and ends it.
+- **Steps go from thing to thing in the order of reading**, and not from cell to cell. So a step
+  also reaches a thing that another one covers. Verified by `test_dialogues.nim`.
+- **An action that is whole and waits for a yes offers two choices**: to run it, or to leave it. So
+  a finger, eyes and one button answer it as a voice does.
+- **An action can last**, as each setting does. It then stays open once it ran, and each step takes
+  the next value at once. Words are whole, so they end their action. Cost: each step is one action
+  to undo.
+
+**What each modality alone costs, in signals, over 538 actions on the desk.** The suite walks each
+thing with each cell, direction and size, and takes samples of strokes and words. One signal is a
+key, a swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite holds the most:
+
+| Action | Keys, most | Swipes, most | One button, most |
+| --- | --- | --- | --- |
+| move | 9 | 8 | 23 |
+| push | 7 | 6 | 10 |
+| size | 7 | 7 | 12 |
+| join | 10 | 7 | 11 |
+| draw, three places | 13 | 14 | 45 |
+| write, nine letters | 14 | 34 | 88 |
+| remove | 6 | 5 | 11 |
+
+- A swipe counts as one signal, however many steps it goes. Nobody measured whether a person can
+  swipe exactly four steps.
+- One wait of the button is 1.1 seconds on the test page. So a note of nine letters takes about 97
+  seconds at most, and that is derived, and not timed.
+
+## Text and files
+
+**Each action has one form in text**, as `(move clock 45)`. The same form is the line that a person
+types, the node in the file, and the answer of a page. `files.nim` reads both by one routine.
+
+- **The reader knows where each node stands**, so a program can change one value and keep each other
+  byte, comments among them. `ricysoho` reads the same grammar. It refuses a comment and a sign
+  before a number, as probed at its commit `288213eca`. It also stops at the first fault. So two
+  readers of NIF stand in this repository.
+- **A broken node loses itself alone**, and its problem names the line. A list that nobody closed
+  gives back the nodes that it swallowed, and so does a key. A text without its closing mark gives
+  back the brackets at the end of its line that it did not open itself. Verified by
+  `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
+  that lacks its action takes the next node for it.
+- **Any bytes come to an end, and in a time that grows with their length.** So a picture that
+  somebody opens by mistake is refused as a file without the list of the program. A file of 100 kB
+  whose every node is broken takes 0.23 s, and one of 100 kB of open brackets 0.62 s. Taken once on
+  2026-12-31, in a release build in Node 22.24.0.
+  - One loop goes over all nodes. A routine that called itself for each list failed on 5 kB of open
+    brackets in a page.
+  - Each node knows its line, so no action and no problem counts it again.
+  - Verified by `test_texts.nim` and `test_settings.nim` for the end, and by the probe `readBroken`
+    for the time.
+- **A file that lost its list gets a new one at its end**, with the change in it. A reader takes
+  each such list, and the later node counts. So the change also stays once the person names the
+  first list again. Rejected: to refuse the change, since a person could then set nothing before
+  the file is whole.
+- **A key stands in the file as a node that holds an action**, as `(key "Alt+T" (theme flip))`. So a
+  person binds any action of a program there, and no program lists its keys in code.
+- **An action that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
+  `line2` would change when somebody removes `line` and loads the file again.
+- **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
+  is a plain word, as `clock` or `notes/plan.md`, and in marks elsewhere. Verified by
+  `test_texts.nim` and `test_desks.nim`, with names of random bytes.
+- **An amount is a decimal, and a step opens with `+=` or `-=`**, as `(size +=2)` in a key. A sign
+  alone is part of the amount where that amount can be below zero, and a step elsewhere. So
+  `(tilt -2)` is a value, and `(size -2)` steps. Rejected: a sign that always steps, since a person
+  types `-2.5` as a value. An exponent takes `E`, as NIF writes it, and a reader takes `e` too.
+  Cost: once the low bound of a row goes below zero, each `-2` in a key of an older file is a value.
+- **The order of actions can count.** The edge of the desk moves a large thing and not a small one,
+  so the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
+  random walk.
+
+## Lines, typed or spoken
+
+**One reader serves each program, and the program adds only its own words.** `lines.nim` holds what
+all share: numbers, directions, sides, named places, and words that point. A program gives phrases
+for its actions, its things and its values. Verified by `test_lines.nim`, with the desk and the
+lamp.
+
+- **The order of words is free**, and a parameter that the line lacks stays open. So "move the
+  clock" waits, and "forty five" or a finger gives the place.
+- **The action decides how a number reads.** `45` is a place for a move, and an amount for a light.
+- **An amount can be typed or spoken with its fraction and its sign**, as `-2.5`, `.5`, `1e-13`,
+  "two point five" and "minus two". The words `ni'u`, `ma'u` and `pi` do the same in Lojban.
+  - A comma groups thousands alone, as `1,000`. The reader refuses `2,5` and `0,500`, since each is
+    a fraction to one person and a slip to another.
+  - A number with a point of its own joins no other one, so `1 .5` is refused. "Two six" is 26, and
+    "three point one four" is 3.14.
+  - A dash that stands alone is a minus where the amount can be below zero. Elsewhere it parts
+    words, as in `light - 25`.
+  - "Down by minus 5" is one step down, and "up by minus 5" is refused.
+  - A place takes no sign. So "write set fridge at minus 18" keeps each word of the note.
+  - A word that names a setting leads no number, so "point 12" gives 12 to a setting called point.
+  - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and an order
+    in English.
+  - Verified by `test_lines.nim`, with a line for each form above.
+- **A value can name its action**, as `glass` names the shade. It wins over a named action that
+  cannot take it. So "letters mono" is a typeface, though "letters" alone is a size.
+- **A word that points takes the input focus as it stood at that word.** A page notes the input
+  focus as each such word comes, since the eyes go on. A tap after "here" is too late. To wait for
+  it would break "this", then a tap, then "here".
+- **A line says one action.** A second action stops the line, and so does a parameter that the
+  action has no room for. "No" or "undo" beside an action stops it too, and each answer says why.
+  "Okay", "yes" and "done" agree with the line, so they change nothing. Cost: a person says two
+  actions in two lines. Rejected: to run both, since one word that a microphone misheard would then
+  run two wrong actions.
+- **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
+- **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
+  known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
+  microphone mishears.
+- **A program can say that it heard a line with doubt**, as `contributor/bangu/tsicrepu` asked. The
+  action then waits for a yes, as after a near miss. An order in doubt, as "undo", runs nothing, and
+  the person says it again. Rejected: an order that waits for a yes too. It costs the person one
+  word as well, and the dialogue would hold a second thing that waits. Verified by `test_lines.nim`,
+  over each parameter of each action on the desk.
+- **Trap: a local that takes the name of a routine of the program crashes Nim 2.4.4** as it
+  compiles. `let phrases = dialogue.state.phrases` did. No test can hold it, so a comment stands
+  there.
+- Cost: grammar beyond parameters is not read, as "all but the clock".
+- **Expected, and not tested: a microphone hears "to 45" as `245`.** The answer then says that a
+  place takes digits from 1 to 9.
+
+## Settings
+
+**A project gives one table, and the module derives the rest** (`settings.nim`). A row holds the
+name of a setting in both languages, what it takes, its bounds and its first value. From it come the
+action, the choices, the words of the reader, and the file. `tests/suites/lamps.nim` is such a
+table, with one setting of each kind. `faults` checks a table as the program compiles.
+
+- **A program names the languages that it shows**, and leaves the cell of each other one empty.
+  `faults` takes that set, and an empty cell gives no word to a line. Rejected: an enum of languages
+  that each program gives, since each routine would carry one type more. Verified by
+  `test_settings.nim`, with a lamp in English alone.
+- **A change rewrites one value where it stands, and each other byte stays**, comments of the person
+  among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes, of which
+  one in ten at least lost its list. In each, the change reads back, and a write of the same values
+  changes nothing.
+- **A file gives the same state each time that somebody opens it.** So a setting that it lacks has
+  its first value, and a step or a `flip` there is a named problem, and never runs. While a person
+  writes, a setting whose node is broken keeps its last value.
+- **The state names each setting that the person chose**, in `chosen`. A page then works out the
+  first value of another one itself, as the language that the browser asks for (Article XIII.7).
+  That value stays out of the file. A person who picks the value that already shows still chose
+  it, so the file takes it. Asked by `contributor/bangu/rictaigau`, and verified by
+  `test_settings.nim`.
+  - Rejected: a list of the settings that the file holds, beside the state. The page would then have
+    to note each such pick itself.
+  - Cost: an undo of the first choice writes the value that stood before, so the file holds that
+    value from then on.
+- **The page holds the text, and the state holds the values.** So an undo gives back values alone,
+  and leaves a comment that the person wrote since then.
+- **`flip` gives the next value of a list**, so that one key turns a setting on and off.
+- **A step stops at the last amount.** One that goes nowhere says between which amounts it goes.
+- **An amount is a double, and its text gives each of its bits back** (`amounts.nim`). So an edit
+  that nobody made changes nothing, and C and JavaScript write one text. Verified by
+  `test_amounts.nim`, over 20,000 random amounts. Three forms were tried on the fields of
+  `contributor/ronri/pga_visualiser`, on 2026-12-28:
+
+  | Form | What it does to a coefficient, and to a distance from 1e-13 to 5e8 |
+  | --- | --- |
+  | A whole number of the smallest unit | the distance needs 22 digits, and 64 bits hold 18 |
+  | A double, whose step adds | ten steps of 0.1 leave a long tail in 99% of the values |
+  | A double, whose step counts whole units | no tail, up to 1e14 steps from zero |
+
+- **An amount stands on a step, unless its row says `is_smooth`.** A smooth one takes any value
+  between its bounds, as a drag gives. A step then goes to its next multiple, as the arrows of
+  `contributor/ronri/pga_visualiser` do. Cost: eyes, swipes and one button reach the multiples
+  alone.
+- **A step compares amounts, and not their quotients.** The quotient of an amount over its step
+  misses by more, the wider the amount is. A step that took its whole part stood still in 30% of
+  the tries by 0.1 between 1e9 and 1e10. Verified by `test_amounts.nim`, whose decimals say what
+  is right.
+- **`faults` refuses a scale of more than 1e14 steps, unless its row says `is_smooth`.** Past there
+  the quotient cannot name the nearest step. A smooth row passes where its amount next to zero
+  has steps, so the coefficient of `contributor/ronri/pga_visualiser` goes to 1e60.
+  - Cost: past 1e14 steps, a smooth amount goes to the double nearest to the sum. By 0.1, that
+    leaves a tail, and from about 1e15 on a step can move nothing. The page then says between
+    which amounts it goes, and not that a double ends there.
+- **A word that several settings take waits**, as `off`. The page asks which one, and the name of
+  one setting then runs it.
+- Rejected: a file that the program writes whole, as the desk does. The table below says why.
+
+**What other editors do with that file.** I read extracts of a search on 2026-12-28, and opened no
+page in full. So each fault is a real report, and how often it comes is not known.
+
+| Editor | File of the person | Fault that people report |
+| --- | --- | --- |
+| VS Code | JSON with comments, and a page | the page removes comments ([a][code-a], [b][code-b]) |
+| Sublime Text | JSON with comments | it removes them as it writes ([a][sub-a], [b][sub-b]) |
+| Emacs | Lisp, one form by Customize | edits by hand in that form go ([a][emacs-a], [b][emacs-b]) |
+| JetBrains | XML, and a sync | all settings go, or others take their place ([a][brains]) |
+| Helix | TOML, and no page | one broken line loses the whole file ([its code][helix]) |
+| Zed | JSON with comments, and a page | none found in the search |
+
+[code-a]: https://github.com/microsoft/vscode/issues/37138
+[code-b]: https://github.com/microsoft/vscode/issues/211151
+[sub-a]: https://forum.sublimetext.com/t/49642
+[sub-b]: https://forum.sublimetext.com/t/14070
+[emacs-a]: https://debbugs.gnu.org/db/22/22791.html
+[emacs-b]: https://debbugs.gnu.org/db/78/78822.html
+[brains]: https://intellij-support.jetbrains.com/hc/en-us/community/posts/8972210069522
+[helix]: https://git.bendn.org/helix/tree/helix-term/src/main.rs?h=23.10
+
+- **Two faults follow from the table.** A write by the program loses the work of the person, or one
+  broken line loses the whole file. Here a change rewrites one value, and a broken node loses
+  itself alone.
+- **What would show this wrong:** an editor that keeps comments, and still gets the same reports.
+  Zed is the candidate, and nobody here has tried it.
+
+## Topics and the outline
+
+**A topic is a path of tags, and the project keeps few of them** (`topics.nim`). Each setting
+carries tags, and its places follow from the tags and the tree. So a setting stands under text and
+under style, and nobody writes its paths.
+
+- **Worth lies in what the tree leaves out.** Nine settings of an editor allow 16,576 paths, and
+  seven topics sort them. The rules in the header of `topics.nim` say why a topic goes.
+- **The module proposes a tree, and the project decides.** Its proposal for those nine settings is
+  the tree that the page keeps. Verified by `test_topics.nim`, and over 300 random programs.
+- **A new setting moves no old one**, since a place depends on the tags of its own setting alone.
+- **A topic whose settings all stand elsewhere is left out** (#1935D12).
+- **A tag is a word of the program**, and the module knows no gismu. So a project can sort by plain
+  English words, and needs no list.
+- Topics are two tags deep at most. That suits tens of settings, and nobody tried hundreds.
+
+### Tags out of plain descriptions
+
+**The page of settings describes each setting in plain words, and its tags follow**
+(`programs/wordings.nim`). Each tag is one gismu, as the Architect asked. So "colour of the words"
+is about `valsi` and `skari`, and through them about text, language and style.
+
+- **The words and the topics stand in one text of the project** (`programs/curations.nim`), apart
+  from the file of the person. The page can change it, and an undo gives it back.
+- **A table leads 66 common words to their gismu.** Another word goes by the gismu list and then the
+  lujvo list of `rictadni`. A word that neither knows is named, and never guessed.
+- **A line finds a setting by its tags where no name fits** (`programs/findings.nim`). A value then
+  tells settings apart that a word fits alike. So "skari off" is the colours of words, since the
+  theme takes no "off".
+- **`rictadni` and `ricysoho` come as one clone of this repository**, in the feature `programs` of
+  the nimble file. So a project that imports the module takes neither. Origin:
+  `https://github.com/mraxilus/delegations`, in `contributor/bangu/`, at commit
+  `9dd01d0728a5e207d08368eacb3ed116663c007d`. Each stands under the Prosperity Public License 3.0.0.
+- Rejected: a copy of the gismu list, since the page is to show how real tags sort settings.
+  Cost: a restore clones this repository, and holds 108 MB.
+- To pin the lock again, run `atlas pin --feature:programs`. Without the feature, Atlas writes a
+  lock with no commit.
+
+### Outline
+
+**The menu is one outline with one branch open** (#1935D15, `outlines.nim`). So no setting shows
+twice, and the closed menu is as long as its widest topics. The search narrows the same outline.
+Cost: the rows below an opened branch move, which is hard on eyes that rest on a target.
+
+## Shown words
+
+**One table holds each word of the module in English and in Lojban** (`words.nim`), and each program
+holds its own beside its actions. A refusal comes in both languages at once, so the page picks one.
+
+- **A message with a value is a routine that fills an array of languages.** So the compiler refuses
+  a language that it leaves out. Rejected: a `case` in each routine, which says the same with more
+  lines.
+- **The Lojban is the choice of a model, and no skilled reader has checked it.** The grammar of
+  `ricysoho` reads each whole text, which shows form, and not sense. Verified by `test_lojban.nim`.
+- **Each name that a page shows also works as input**, in both languages. Verified by
+  `test_lines.nim`, and for commands and names of languages by `test_editors.nim`.
+- **The language names itself `la .lojban.`**, as it does on the control of
+  `contributor/bangu/rictaigau`. `lojbo` says that something belongs to it, and still works as
+  input. Prose often leaves out the first dot, as `la lojban`. So a line that names a language or a
+  command reads each dot as a space.
+- **`English` alone turns the desk, and not the editor**, whose search finds the setting of the
+  glosses by it. `In English` turns both.
+
+## Programs
+
+`programs/` holds the programs that test the module, each beside the page that follows.
+`programs/desks.nim` is a desk with a clock, a picture, a cup, notes and lines. It exists because
+settings use three of the six kinds alone, as the Architect ruled that places come first (#1935D5).
+
+`programs/editors.nim` is an editor with 13 settings, of which four wait for somebody to place them.
+Its state holds the values and the text of the project, and forwards six routines to the settings.
+
+`tests/suites/lamps.nim` is a lamp with seven settings and no places. It holds that a program of
+settings needs a table, and no routine of its own.
+
+## Pages
+
+**Both pages share what they do alike** (`programs/frames.nim`, `programs/frames_shown.nim`). That
+is the language, the answers, the voice, the grid of modalities, the files, the swipes and the rest
+of the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
+
+**Each page opens with its path, which leads to the page of the repository and to the home page of
+the project.** `tools/page.nim` asks `koch name-pages` for the path and for the whole title. So both
+come from the table of pages in `README.md`, and a page that this table does not name stops the
+build. The path is one line above the heading, so the bar stays as high as its tabs. A title turns
+its last name alone with the language, since the names before it are the same in each one. Verified
+by the drive, which reads both links, and follows the path home by enter.
+
+- **The last name of a title stands in three places**: the table of pages, the shell and the table
+  of words of the page. The build ties the first two, and the drive holds all three equal.
+- **The desk takes enter for itself elsewhere**, and gives it back to a link.
+- **Cost: neither eyes nor the one button reach these links**, since they are no action of the
+  program.
+
+**Each page has one picture for its card, in `pages/pictures/`.** The picture of the home
+page shows three things of the desk. That of the desk shows a cup on its way to a place, and that of
+the editor shows the outline with one branch open. The colours are those of the domain (`GUIDE.md`,
+How to build home pages).
+
+### Page of the desk
+
+**The page turns events into signals, and draws what the dialogue holds.** No rule of any action
+stands in `programs/desks_page.nim`. The drive holds that real events reach the actions, and the
+suites hold the rules. Verified by `nim r tools/build.nim drive`: each of seven modalities alone did
+each of seven actions, on 2026-12-31 in Chromium 159.0.8154.112.
+
+- **One motion of a pointer is a whole action.** A drag that starts on a thing moves it, and one
+  that starts on the bare desk draws. A drag under 220 ms is a flick, which pushes. So to draw over
+  a thing, a person names the action first.
+- **Eyes alone rest twice for a place.** A bare place is no button, since eyes rest everywhere. So
+  the first rest puts a mark, and a button beside the mark takes it. Cost: one second more. A line
+  has no card, so one rest near it takes it.
+- **A thing that another one covers whole has a button in the strip** while an action wants a thing.
+  Neither a finger nor eyes find it on the desk.
+- **The numbers of places show only while an action wants a place**, and the cards fade meanwhile.
+  Rejected: numbers that always stand, since they cover the desk.
+- **A swipe shows each step as the finger goes**, one for each 44 pixels. So a person sees the count
+  and stops there. Nobody measured how well a person does so.
+- **The typed line and the voice keep the input focus apart**, each at its own words, since both can
+  stand unfinished at one time. The voice forgets its own as it starts to listen, and as it ends.
+- **The file loses a broken node alone, as the file of settings does.** Cost: the thing of that node
+  leaves the desk until the node is whole again. An action meanwhile writes the file without it, and
+  an undo brings it back.
+- **The pointer stands in for the eyes**, and the drive feeds words in place of a microphone. No
+  tracker and no microphone was tried.
+
+### Page of the editor
+
+**Three modalities share one routine that takes a node** (`isTaken` in `programs/editors_page.nim`).
+A press, a rest of the eyes and the one button each name the node, and none has code of its own for
+a setting. Verified by the drive: each of seven modalities alone changed each of nine settings, on
+2026-12-31 in Chromium 159.0.8154.112.
+
+- **The search says the line to a dialogue of its own.** The row then shows what would come of it,
+  as `auto → dark`, before any activation. So no second reader of lines stands in the page.
+- **Where an action refuses a line, enter says why, and runs no row that the search found.**
+  Otherwise "turn off glosses and bars" would turn one switch.
+- **A setting that eyes or keys point at opens nothing.** The rows below would move under the eyes.
+- **A look ends nothing that waits**, as a question to the person, or the words of a heading.
+- **One button also walks to undo, and to yes and no while the page asks.** Where another modality
+  changes what it walks over, its frame starts anew.
+- **A key of the file works in each view**, and a change of the file binds it anew at once.
+- **The text of the person is written after each signal**, one value for each setting that changed.
+- **One tab changes the text of the project.** The Architect asked for it, so that a person sees
+  what a topic is worth. It names each topic with what it sorts, and each topic left out with its
+  reason.
+- **Words take the board of letters by eyes, swipes and one button.** The board holds small letters
+  and three signs. So a capital or a digit in the heading needs keys, voice or the file.
+- **Two settings show amounts that are not whole.** The spacing goes by quarters of a letter, and
+  the slant goes below zero.
+- Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
+
+### Words, style and drive
+
+**Each word of a page comes from a table**, in English or in Lojban. Each element of a shell names
+its message. A shell holds the last name of its title alone, in English. The build finds the row of
+the page in the table of pages by it.
+
+- A second build dresses each word in brackets and makes it longer, up to three times. The drive
+  reads both builds in each view, five widths and two languages. It fails on a word without
+  brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
+  it found both. The narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
+- **The example of the typed line is text behind it, and no placeholder.** A browser cuts a
+  placeholder in silence and never wraps it, and at 360 pixels both examples lost their end. Cost:
+  a placeholder of one space tells the style whether the line is empty. At 320 pixels the example
+  takes three lines, and the desk gives 20 pixels for them.
+- Names of things on small cards, and words of a person in a row, can end in an ellipsis. So can the
+  words of a note, whose card shows only the lines that fit above its name.
+- **The page counts the lines of a note**, since the ellipsis of a browser wants their count, and no
+  rule of style gives it. Rejected: a count for each height of a card, which hid lines that fit. A
+  card too low for both shows its words alone, and the file of the desk still holds its name.
+
+**The style is a copy of a few shades and rules** of `contributor/bangu/ricysoho`, so that pages
+look alike. Repository issue 1058 asks each project for as few imports as it can. Cost: a shade that
+changes there stays old here.
+
+**The page ships its font faces whole**, from the store of the repository. They are Noto Serif, Noto
+Sans and Commit Mono, each under the SIL Open Font License 1.1. `koch drive` judges that they hold
+each character that the page draws.
+
+**The drive is TypeScript on Playwright**, since a trusted press, touch or key has no Nim import.
+`package-lock.json` pins `@playwright/test` 1.63.0 (Apache-2.0), `typescript` 7.0.2 (Apache-2.0) and
+`@types/node` 22.20.2 (MIT). The page ships none of them. `tools/drive/fonts.ts` is a copy of the
+reading in `curator/teacher/tools/drive/collector.nim`, and names it.
+
+## Cost
+
+**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages, save
+one. The first letter of a search stands at the edge of a frame. Taken on 2026-12-28 in Chromium
+159.0.8154.112 of a cloud container, with handlers and layout together. One script sends the events,
+in five takes of each row:
+
+| What the person does | Runs in a take | Slowest | Median, by take |
+| --- | --- | --- | --- |
+| types a letter in the search of the editor | 96 | 12.3 ms | 2.4 to 3.2 ms |
+| steps the size of the letters | 13 | 10.7 ms | 3.3 to 3.8 ms |
+| opens a topic | 20 | 4.5 ms | 1.4 to 1.6 ms |
+| presses a key on the desk | 40 | 5.2 ms | 2.2 to 2.3 ms |
+| types a letter in the line of the desk | 48 | 1.0 ms | 0.1 ms |
+
+- **The first letter of a search is the slowest.** It took 11.7 to 12.3 ms in those takes. In
+  eleven takes of the builds just before, it took 10.6 to 16.5 ms. So the spread is that of the
+  machine, and the edge of a frame stays in it.
+- **The page searches once by itself as it opens**, since the browser compiles code at its first
+  run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
+- **A phone was not timed**, and there a letter can pass the frame.
+- **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
+  them at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
+  instructions. Each such line builds the index of settings anew.
+- **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
+  costs.
+
+## Open questions
+
+- **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
+  count of nodes made for each key press is the first candidate, since both pages build rows anew.
+- **Does a parameter hold several things?** `contributor/bangu/rictadni` would give one file several
+  tags in one action, which then refuses all of them where one is wrong. A list of things would be a
+  seventh kind, or a slot that repeats. Cost: each modality then needs a signal that ends the list,
+  as a stroke has. Until a second project asks, one action for each tag does it.
+- **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
+  way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
+  units. Nobody tried either on such a view.
+- **Does one action give several settings their first value?** `curator/teacher` would clear each
+  planted fault at once. `replace` takes a whole state, so that project can write the action itself.
+- **How does one table serve a page and a terminal that hold different settings?** The teacher tries
+  it first.
+- **Does the module take tags out of descriptions itself?** The page of settings reads the plain
+  description of each setting by `rictadni`. That stays in a program here, until a second project
+  wants it.

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect. A tag is a gismu or a lujvo that
@@ -75,8 +75,11 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   there and not here.
 - `tools/lists.nim` imports `tools/lists` of the parser, which stands outside its `srcDir`, so
   no search path reaches it by the name of the package. It imports that module from the clone, by
-  a relative path that stays inside this project. `tools/page.nim` imports `tools/page` and
-  `tools/translations` the same way, which read the text of Alice (Tag page).
+  a relative path that stays inside this project. `tools/page.nim` imports `tools/translations`
+  the same way, which reads the text of Alice (Tag page).
+- `tools/page.nim` holds its own list of works for the menu, and the routine that reads them. An
+  import may take what parses, and no code that builds a page, as D1 on #1058 ruled (#2033). Cost:
+  each copy names its original, and takes its fixes by hand.
 - The tag page also imports `ricysoho/style` and `ricysoho/samples`, which the parser keeps off its
   umbrella for the pages of other projects.
 - Rejected: an import by relative path into the folder of the parser. A move of either folder
@@ -89,9 +92,9 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   Verified by hand with `nim r koch list-projects` at `3b692a0c`, 2026-11-19. A probe commit that
   changes a source of the parser plans `ricysoho` alone. One that changes `atlas.lock` plans this
   project.
-- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim`, `tools/page.nim`, `suites/test_names.nim` and
-  `suites/test_page.nim` name the folder of the parser as the clone holds it. So a move of the lock
-  past a move of the parser changes all six.
+- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim`, `tools/page.nim` and `suites/test_names.nim`
+  name the folder of the parser as the clone holds it. So a move of the lock past a move of the
+  parser changes all five.
 - Cost: the clone holds the whole repository, 55 MiB by `du -sh dependencies/ricysoho` on
   2026-11-19, against no clone for an import by path.
 - Cost: `atlas changed` warns that the remote of the clone differs from the address in the lock,
@@ -326,6 +329,15 @@ Each term counts once for each time that the query names it. Verified by `suites
 Cost: every term counts the same, so an entity that meets two wide terms comes before an entity
 that meets one narrow term. Cost: the search tests every entity against every term, with no stop
 at the first term that it fails (Figures).
+
+**A tag folds into tanru units only where a term ranks.** One gismu ranks nothing, and nor does an
+English term. On the page, that fold would take 3.2 of the 4.6 million words of a search over 200
+things. `tools/guard.nim` of `tallier` counted both at `d4de0b70`, 2026-12-31.
+
+The words of a thing stand in one list that serves each thing in turn. Rejected: no list, with each
+gismu sought in the tags. An English word of 107 meanings then takes 7.13 million instructions,
+against 5.18 million with the list, over 200 things. One lujvo takes 3.45 million, against 3.51
+million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
 The report names each term that finds nothing in the index, because the output does not show it.
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
@@ -768,12 +780,18 @@ out.
 Verified in Chromium by `browser/suite_page.nim`, which opens each sample from its chip, and two of
 them by a query. It puts a work of its own in the page, since the runner fetches none.
 
-**Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
-and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
-list things, and `read` explains a word. The page reads the data of each outcome: `index`, `printed`
-and `toExplanation`. It shows a report of a verb as given, with each span between backticks as
-code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
-then mean nothing.
+**Each act answers a verb of `tagger` through `answer`.** So the page and the command line answer
+alike, and the page holds no copy of a verb (II.9). `run` adds a line of text for each thing, which
+the page never reads. At 200 things, those lines would be a third of the work of the menu.
+`tag` and `untag` change the index, `find` and `show` list things, and `read` explains a word.
+
+The page reads the data of each outcome: `index`, `printed` and `toExplanation`. It shows a report
+of a verb as given, with each span between backticks as code. Where a word that the person gave
+holds a backtick, the report shows as it is, since the spans then mean nothing.
+
+The page has no standard input. So it gives `answer` none for a word that a person types, and `-` is
+refused there as each other word that is no tag. Verified by `suites/test_commands.nim`, and in
+Chromium by `browser/suite_page.nim`.
 
 Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags and the index
 kept with what `run` gives for the same words. It compares each list of things, and each report, in
@@ -810,11 +828,6 @@ holds asks once.
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
 each act. No run with a screen reader checked this.
 
-**Each field of words takes 500 characters.** The time to read one word grows with the square of
-its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
-158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
-no notice.
-
 **Each word that the page shows stands in one table, as Article XIII asks (#1690).** `app/words.nim`
 holds it by message and language, with English alone. A message that holds a value is a routine,
 with a `case` over the language. The compiler refuses a missing cell, and the module refuses an
@@ -831,10 +844,6 @@ person then sees a page with no words.
 
 The script names the language on the root element, since the host of the page writes that element.
 Verified in Chromium by `browser/suite_page.nim`.
-
-An empty field shows its hint as text over it, and its placeholder is one space. An attribute has
-the language of its element, and a placeholder never wraps. Cost: the style reads that space to show
-the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
 
 The line that names the last act holds one of four short messages and fades, as in the editor.
 So no name of a thing makes it long. The tags and the card show what the act changed. Verified in
@@ -913,6 +922,40 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Fields of the tag page
+
+**Each field says what is wrong with it in one form, under that field.** A line in red stands under
+it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
+name, the tags and the text. The field names its line by `aria-errormessage`, for a person who comes
+back to it.
+
+The line speaks of what the field holds, so it goes once the person changes that. It comes into
+view, since the act that fails can stand far under the field. The status beside the button tells of
+asks alone.
+
+A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
+of several refused words loses the reasons at the first key. The card keeps the first one.
+
+Rejected, each tried on the page in a window of a phone:
+
+- **All reasons in one place, over the fields.** Each then needs the name of its field, and a person
+  reads one place and corrects another.
+- **The reason inside the field, in place of its hint.** It runs into the words that the person
+  typed, so it serves an empty field alone.
+
+The field of the menu stays apart. There, each word says how it reads, right or wrong, in the list
+that `find` reports (II.10). Verified in Chromium by `browser/suite_page.nim`, which reads the form
+of each field alone, and of all three at once.
+
+**Each field of words takes 500 characters.** The time to read one word grows with the square of
+its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
+158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
+no notice.
+
+**An empty field shows its hint as text over it, and its placeholder is one space.** An attribute
+has the language of its element, and a placeholder never wraps. Cost: the style reads that space to
+show the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
+
 ## Style of the tag page
 
 **The page takes the style that every Lojban page here shares (#1765).** The Architect asked for the
@@ -936,6 +979,18 @@ and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 to
 124 ms, against 76 ms and 72 ms without it. Each figure is the middle of 11 loads from a local
 file, on a Linux machine of four cores, 2026-12-25. Rejected: a build that leaves the face out,
 since the page would then differ from the editor in that line.
+
+**The page loads each font face once the browser has painted it.** The browser loads a face only
+once text is drawn with it, and Noto Serif 400 draws nothing before the first card. So the first tag
+after a load would wait for that face. Its frame then comes 22 ms and 20 ms after the script,
+against 5 ms with the face there. Each is the middle of 10 loads in Chromium 158 on the same
+machine, 2026-12-31, with the two pages in turn.
+
+The first paint stays as it was: 124 ms on both pages, then 136 ms with the load and 140 ms without
+it. Each is the middle of 11 loads. Cost: the page also loads Commit Mono 700, which the card, the
+menu and the panel of times draw nothing with. Rejected: a list of the faces that acts need, since
+it would repeat what the style says. Verified in Chromium by `browser/suite_page.nim`, which looks
+before the first act.
 
 A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
@@ -992,41 +1047,75 @@ reaches each control. On a small window, the panel stands at the top. Cost: ther
 the panel fill the window, so a person closes one to reach the text.
 
 **`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
-size, and shows the middle time. The index holds 10, 100, 1,000 and 10,000 things, and the text 1,
-4, 16 and 64 KiB. The trial draws into elements outside the window. It gives the page back between
-two runs, so a person goes on meanwhile, and it stops once the panel is hidden.
+size. A cell shows the slowest run, and the middle one under it (VII.13). The index holds 10, 100,
+1,000 and 10,000 things, and the text 1, 4, 16 and 64 KiB.
 
-These are the figures of the panel at `1e7ca673`, in ms. Each is the middle of 15 loads, with the
-least and the most beside the largest size. Measured by hand in Chromium 158 on a Linux machine of
-four cores, 2026-12-27:
+The trial draws into elements outside the window. It gives the page back between two runs, so a
+person goes on meanwhile, and it stops once the panel is hidden. The whole trial takes about 6 s,
+and 7.1 s at most over 15 loads.
+
+Three runs are the fewest whose middle one is neither the slowest nor the fastest. Two other forms
+of the cell were tried on the page. Both times side by side wrap in the panel, which is 320 px wide.
+A row of its own for the middle time makes the table longer, and it parts the two times.
+
+The rows of acts show the last act of each kind alone, since its parts say what took the time. Cost:
+a slow act goes from the panel once another one of its kind follows.
+
+These are the figures of the panel at `961a7a52`, in ms, over 15 loads. A cell gives the slowest of
+all 45 runs, then the median of the middle ones. Measured by hand in Chromium 158 on a Linux machine
+of four cores, 2026-12-31:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 1.4 | 5.5 | 42 | 495 (413 to 573) |
-| tag a thing | 3.2 | 3.4 | 21 | 258 (202 to 287) |
-| open the menu, which lists each thing | 1.9 | 7.6 | 74 | 806 (645 to 963) |
-| find by one gismu | 1.9 | 2.7 | 13 | 145 (120 to 186) |
+| read the index at load | 4.8, 1.1 | 8.4, 4.7 | 44, 37 | 505, 365 |
+| tag a thing | 4.5, 2.1 | 3.8, 2.9 | 18, 15 | 188, 145 |
+| open the menu, which lists each thing | 2.3, 1.1 | 5.9, 4.7 | 56, 37 | 518, 380 |
+| find by one gismu | 4.1, 1.2 | 1.8, 1.1 | 3.6, 1.5 | 31, 12 |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.1 | 0.7 | 1.1 | 4.8 (4.1 to 6.7) |
-| read the answer and draw it | 3.2 | 3.2 | 3.1 | 6.3 (3.7 to 14.6) |
+| write the prompt | 1.6, 1.0 | 6.8, 0.7 | 2.8, 1.0 | 9.6, 3.6 |
+| read the answer and draw it | 3.9, 2.8 | 4.0, 2.5 | 4.1, 2.6 | 5.3, 3.9 |
 
-So the index sets the cost of the page, and the text sets almost none. Each work stays under 100 ms
-up to 1,000 things. At 10,000 things, the menu takes about 0.8 s and the load about 0.5 s. The page
-lists each thing all the same, because a person who tests the tagger holds far fewer. Expected, and
-no count of real use shows it.
+So the index sets the cost of the page, and the text sets almost none. Up to 1,000 things, each run
+took 56 ms or less. At 10,000 things, the menu and the load each took up to 0.5 s. The page lists
+each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
+count of real use shows it.
+
+**A verb gives back an index only where it changed one.** So an outcome holds the index as an
+option, and no caller can write an index that no verb changed. JavaScript copies the whole index at
+each binding. With a copy in each verb, a find of one thing among 10,000 takes 66 ms in the panel,
+against 11 ms. Each is the median over 12 loads, 2026-12-31, and the two pages differ in that copy
+alone.
+
+The table sets this page, here, beside that of `d4de0b70`, there, which took turns with it. That one
+copies the index in each verb, folds each tag found, and writes the lines of the command line. The
+words are those that `tools/guard.nim` of `tallier` counts at `5f677697`, in the middle one of 11
+calls over 200 things:
+
+| Work | 1,000 things there | here | 10,000 there | here | Words there | here |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| tag a thing | 24, 19 | 18, 15 | 224, 175 | 188, 145 | 3,034,543 | 2,501,196 |
+| open the menu | 83, 60 | 56, 37 | 762, 632 | 518, 380 | 5,191,047 | 2,242,657 |
+| find by one gismu | 26, 12 | 3.6, 1.5 | 152, 123 | 31, 12 | 9,985,620 | 2,808,817 |
+
+In the words, each of the 200 things holds the gismu that the query seeks, so the page draws each
+one. In the times, one thing holds it. Rejected: an index that a verb changes in place, which would
+copy none. A verb would then be no function of its arguments, and a refused one could leave half a
+change.
 
 The speed of the load comes from the flat list that the parser reads NIF into. The page of
 `730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
-880 ms (810 to 1,089), with the two pages in turn. The pin moves `tallier` too, which takes these
-figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
-the flat list, it took 129 ms and 136 ms.
+880 ms (810 to 1,089), against 495 ms (413 to 573) at `1e7ca673`. Each is the median of 15 loads,
+with the two pages in turn, 2026-12-27.
+
+The pin moves `tallier` too, which takes these figures. Without it, under node, the read of 5,000
+things took 255 ms and 256 ms with the tree. With the flat list, it took 129 ms and 136 ms.
 
 Each other work took as long on both pages, within its spread, but for the prompt of 1 KiB. That one
-takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and this page gives the
-larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
-later. So compare only pages that took turns.
+takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and that of `1e7ca673`
+gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two
+days later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
 1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
@@ -1036,13 +1125,37 @@ same machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
-read or wrote last needs no second read. With that read, a tag typed took 60 ms at 1,000 things
-against 14 ms, and 591 ms at 10,000 against 102 ms.
+read or wrote last needs no second read.
 
-Each figure is the median of 15 tags, by hand on the same machine, 2026-12-25, on the builds of
-`f5394b69` and `4d5b46d4`. The machine was faster that day than for the table above. The suite holds
-the law itself, with a text that another page puts there between two acts. No check counts the
-reads.
+These are the times of one tag typed, in ms, from its key to the frame that shows it. The page of
+`f60cc3f3` took turns with a build of it that reads the index before each write:
+
+| Things | Page | Slowest | Median |
+| ---: | --- | ---: | ---: |
+| 1,000 | as it is | 48 | 21 |
+| 1,000 | reads each time | 98 | 52 |
+| 10,000 | as it is | 229 | 146 |
+| 10,000 | reads each time | 565 | 474 |
+
+Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
+Measured by hand in Chromium 158 on the same machine, 2026-12-28.
+
+**The first tag of a load takes more script than the later ones.** At 1,000 things of two tags each,
+it takes 19 ms and 22 ms, against 8 ms. It runs no more of the script than a later one. At 200
+things, `tools/guard.nim` counts 2,257,280 words for it, against 2,501,196 for the middle one. A
+trace shows 2.8 ms of compile in the first tag, and none in a later one.
+
+Expected: the rest is code that the engine has not made faster yet. So the page has nothing to
+repair there. Rejected: a tag that nobody asked for at each load, which would only move that time.
+The times come from the loads that the page took for its faces, and the trace from 10 more.
+
+`browser/suite_page.nim` counts what an act asks of the kept index. An act that changes the index
+reads the text there once and writes it once. The first one after another page wrote also parses
+that text, once. An act that changes nothing asks for none of these.
+
+The count covers each act that tags a thing, drops a tag, reads a word, or finds or opens a thing.
+Verified by hand, 2026-12-28: the build that parses it each time fails the count. Cost: the count
+leaves out the load of the page, the event of another page, and all other work of an act.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
@@ -1079,6 +1192,27 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
+**The drive gives each text the width that a person sees.** The Chromium of the store rounds each
+glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
+text that leaves its box for a person could pass here. In each mode, the suite reads three texts of
+the bar, and fails where each one is a whole number of pixels wide. Verified by hand, 2026-12-31:
+the name of the page is 61 px wide without the flag, and 59.44 px with it.
+
+No other test of the suite changed its result with the flag. The guard comes from `curator/knower`
+(#2133).
+
+**The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
+Chromium at its next write. Then the page draws nothing more, and a test fails far from the cause.
+Chromium writes 1,913 bytes in each of the 20 starts of one drive, and a pipe of Linux holds 65,536
+(counted by hand, 2026-12-31). So no page fills it today. Cost: where the page never reports its
+end, the drive names no message of Chromium.
+
+**The drive ends Chromium and removes its profile on each way out.** An answer to a request can
+raise, and Chromium would go on after the drive. `suites/test_drive.nim` holds this and the pipe
+with a false Chromium, which is a program of the shell. One writes 1,000,000 bytes, one leaves
+processes behind, and one asks for a file that the drive cannot read. Each process of a false
+Chromium ends itself after 60 s. So a drive that waits for one fails its test, and never hangs it.
+
 **The drive also reads the page in a false language.** The flag `rictadni.stretched` gives each
 message longer and in brackets, by the lengths of `GUIDE.md`, How to show words. The suite runs on
 that page in each mode, in a window of 1280 px and in one of 390 px. `tests/browser/looks.nim` then
@@ -1089,7 +1223,8 @@ on a line of text that leaves its box or the window, and on text that spills ove
 Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
 look sees only what a test reaches, so a text of any other state passes unread.
 
-The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25:
+The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25 and
+2026-12-28:
 
 - a literal in the shell, in an attribute or in a row of the menu, and a control added to the front;
 - a card that stays stale, that opens or takes the focus at the wrong time, or that is no sheet on a
@@ -1109,10 +1244,15 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a panel that covers the card, a gismu or the name, or that no key leaves;
 - a trial of sizes that writes to storage, that goes on unseen, or that runs twice;
 - a trial that tries one size alone, that reads no index, or that a person can meet;
+- a trial that shows no slowest run, or that does not say which run a time is;
+- a line of a field that stands under another field, or that does not come to view;
+- a line that says its reason twice, or that stays once the field is right;
+- a field that is wrong with no mark, and an empty text that goes to the server;
+- an act of those that the suite counts that reads, parses or writes the kept index once more;
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 64 s, once, on a Linux machine of four cores, 2026-12-25.
+took 123 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -1120,8 +1260,9 @@ The suite runs inside a function of its own. Each program that Nim compiles to J
 the same global names, so a second program would replace those of the first. Then
 `tools/drive/collector.nim` reads each run of text with its font, and the drive writes
 `build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
-its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
-names its siblings, the collector of `pga_benchmark` among them.
+its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and the
+read of the pipe from `rictaigau` (#2107). Each file names its siblings, the collector of
+`pga_benchmark` among them.
 
 Cost: the page holds 6,822,013 bytes, and 151,183 more with Alice. Its script takes 3,003,705 of
 them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
@@ -1157,6 +1298,32 @@ script of the page shows them. The status follows the exit code, so a refused ru
 "no gismu".
 
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
+
+**The page is the home page of the project, since the project has no other one (#2008).** So
+`README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
+as its title. The same path stands over the name in the bar, and links the page of the repository.
+`koch name-pages` prints both. The page adds `translate="no"` to the path, since names stand in no
+table of words.
+
+- The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
+  Measured by hand in Chromium 158 at 320, 360 and 390 pixels, 2026-12-28.
+- Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
+  The bar then stays 12 pixels higher until the next act changes the notice. A second language can
+  bring such words.
+- Cost: the path stands here by hand. The hook on a call that publishes compares the title and the
+  address of the link. Nothing compares the words of the path with those of koch.
+- Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
+- Two other forms lost, each tried on the page at 390 and at 1280 pixels:
+  - The path before the name on one line takes the place of a notice on a phone.
+  - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
+    of the bar.
+- The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
+  chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
+
+Verified by `suites/test_words.nim`, which holds the title, and by `suites/test_page.nim`, which
+holds the path. Verified in Chromium by `browser/suite_page.nim`, at 1280 pixels, and with long
+words at 390. It holds the height of the bar and the one line of the path. A finger reaches the link
+from the edge of the page, and the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -1479,6 +1646,17 @@ That input comes before the read of the index, because `suggester` can take as l
 does. So a change that another run makes in that wait is kept. Cost: a broken index is refused only
 after the input ends. Verified by `suites/test_tagger.nim`, which makes such a change.
 
+**The index is read only for a verb that answers from it.** `read` asks the word lists alone, and a
+usage error is told before anything is read. So a broken index stops neither, and a large one slows
+neither. Over 60 runs in turn, `read` took 2.1 ms beside an index of 10,000 things, against 30.1 ms
+when it read that index. Beside 200 things, it took 2.2 ms against 2.8 ms. Each is the middle one,
+in release on Nim 2.4.4, 2026-12-31.
+
+Each verb is a member of an enum, and `isReadingIndex` names each one. So the compiler refuses a new
+verb that does not say whether it reads the index. Verified by `suites/test_commands.nim`, and by
+`suites/test_tagger.nim` beside a broken file. Rejected: a read that the verb itself starts, since a
+verb is a pure function of its arguments and the index.
+
 **`suggester` is a second binary, and not a verb of `tagger`.** `-d:ssl` loads libssl when a
 program starts, so each verb of `tagger` would need it. The Architect chose the second binary in
 the conversation of this delivery, and the pull request records the ruling. Each gismu goes to
@@ -1521,7 +1699,7 @@ shows where the authority stops.
 
 The stub compiles with `-d:ssl`, because the transport suite drives TLS against a test root that
 `openssl` makes for each run. The stub also needs `protoc` to compile, because the suite of
-exchanges encodes the worked example with it.
+exchanges encodes the worked example with it. The suite of the drive posts through `curl`.
 
 **A second stub runs the suites that the page reaches, compiled to JavaScript.**
 `tests/test_javascript.nim` imports each suite that the page reaches, and testament runs it in Node
@@ -1538,6 +1716,11 @@ each takes the same form in both builds.
 A placeholder test skips for the suite of suggestions, whose worked examples import sockets, so it
 compiles to no JavaScript. The test that gives commands to a shell skips there too, since the native
 run holds it whole. Cost: each of these suites compiles twice.
+
+**The count of samples of a law comes from its rarest case.** A law over random cases takes enough
+samples that each kind of case that it needs comes up. A floor beside that count names the kind,
+and how often it came at the seed. The rarest one came 12 times, against a floor of 8. Unmeasured:
+which fault a smaller count would miss.
 
 **Laws of form and split over the words of the lujvo list stand in the suites of the parser.** They
 read the installed `lujvo.txt`, which holds each word of the committed list, and skip by name where
@@ -1564,9 +1747,9 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No verb keeps anything
   from its last call, so a first call costs what a later one does.
-- **The index holds 200 things.** The nine probes that read it run 3.7 to 6.5 million instructions,
-  2026-12-28, and the read alone takes about 3.7 million. The four others run 0.02 to 2.6 million.
-  Cost: a small rise in one verb is a small part of its count.
+- **The index holds 200 things.** The seven probes that read it run 3.4 to 5.2 million
+  instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
+  six others run 0.02 to 2.8 million. Cost: a small rise in one verb is a small part of its count.
 - Cost: the tag page runs the same verbs as JavaScript, and no probe counts that. It waits for a
   guard that reads a page (#1951).
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
@@ -1739,13 +1922,18 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   with one to eight random gismu, seed 0. The file holds 968,923 bytes as NIF, against 419,600 in
   the form before it, on 2026-12-24.
 - **Time of the index.** Each figure of the table is the least time of 21 runs of `tagger`, over
-  the sets of its day. It is in ms, in release on Nim 2.4.4. The pair of 2026-12-27 took three sets
-  in turn, over a second index of 10,000 entities, drawn the same way, of 929,678 bytes. The pair of
-  2026-12-24 took two sets over the first index. So no run compared the flat list with the form
-  before NIF.
+  the sets of its day. It is in ms, in release on Nim 2.4.4. Each pair ran in turn, over an index of
+  its own of 10,000 entities. So compare two rows only within one day. No run compared the flat list
+  with the form before NIF.
 
-| Reader | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
+  The pair of 2026-12-24 took two sets over the index above. The pair of 2026-12-27 took three sets
+  over one drawn the same way, of 929,678 bytes. The pair of 2026-12-31 took three sets over one of
+  933,758 bytes. There, each entity holds one to eight of 400 gismu.
+
+| Program | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
 | --- | --- | ---: | ---: | ---: |
+| index where it changed, `961a7a52` | 2026-12-31 | 28.3 to 28.9 | 29.3 to 29.7 | 79.4 to 79.9 |
+| index after each verb, `5f677697` | 2026-12-31 | 30.4 to 30.7 | 35.6 to 35.9 | 79.2 to 81.5 |
 | flat list of nodes, `1e7ca673` | 2026-12-27 | 35.0 to 37.9 | 39.2 to 41.6 | 92.1 to 101.1 |
 | tree of nodes, `730fcb63` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
 | tree of nodes, `5e1ba01` | 2026-12-24 | 53.4 to 53.6 | 57.5 to 59.7 | 132.3 to 133.7 |

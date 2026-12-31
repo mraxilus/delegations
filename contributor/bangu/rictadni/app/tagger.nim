@@ -5,6 +5,8 @@
 ##     It is read before index, since `suggester` before pipe takes as long as its service.
 ##     So change that another run makes in that wait is kept.
 ##     Cost: index that reader refuses is refused only once input ends.
+##   Index is read only for verb that answers from it.
+##     So broken one stops neither `read` nor usage text.
 ##
 ##   Index path is `--index:<path>` where first argument names it.
 ##   Else it is environment's `RICTADNI_INDEX`.
@@ -69,13 +71,14 @@ proc pathsIndex(arguments: var seq[string]): Paths =
 
 
 proc main(): int =
-  ## Read input and index, answer verb, write index where changed, print output and report.
+  ## Read input and index where verb asks, answer it, write index where changed, print answer.
   var arguments = commandLineParams()
   let
     paths = pathsIndex(arguments)
-    input = if arguments.isReadingInput: stdin.readAll else: ""  # waits, so before index is read
+    input = if arguments.isReadingInput: some(stdin.readAll) else: none(string)
+      # Reading input waits, so it comes before index is read.
   var before: Index
-  if fileExists(paths.read):
+  if arguments.isReadingIndex and fileExists(paths.read):
     let loaded = readFile(paths.read).readIndex
     if not loaded.is_loaded:
       let place = if loaded.line.isSome: ":" & $loaded.line.get else: ""
@@ -83,9 +86,9 @@ proc main(): int =
       return 1
     before = loaded.index
   let outcome = run(arguments, before, input)
-  if outcome.is_changed:
+  if outcome.index.isSome:
     createDir(paths.written.parentDir)
-    writeFile(paths.written & ".writing", outcome.index.toNif)
+    writeFile(paths.written & ".writing", outcome.index.get.toNif)
     moveFile(paths.written & ".writing", paths.written)
   stdout.write outcome.output
   stderr.write outcome.report

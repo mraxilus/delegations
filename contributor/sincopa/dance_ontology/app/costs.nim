@@ -79,13 +79,13 @@ func renderRows*(head: Message, costs: seq[Cost]): string =
   let has_runs = costs[0].runs.isSome
   result = "<table class=\"figures\"><thead><tr><th scope=\"col\">" & head.say & "</th>"
   if has_runs: result.add "<th scope=\"col\">" & Message.Runs.say & "</th>"
-  for column in [Message.Median, Message.Slowest]:
+  for column in [Message.Slowest, Message.Median]:  # Slowest is what reader notices (VII.13).
     result.add "<th scope=\"col\">" & column.say & "</th>"
   result.add "</tr></thead><tbody>"
   for cost in costs:
     result.add "<tr data-cost=\"" & $cost.name & "\"><th scope=\"row\">" & cost.name.say & "</th>"
     if has_runs: result.add "<td>" & LANGUAGE_PAGE.countShown(cost.runs.get) & "</td>"
-    for ms in [cost.ms_median, cost.ms_slowest]:
+    for ms in [cost.ms_slowest, cost.ms_median]:
       result.add "<td>" & LANGUAGE_PAGE.millisecondsShown(ms) & "</td>"
     result.add "</tr>"
   result.add "</tbody></table>"

@@ -30,14 +30,19 @@ type  #  Define what teaches.
     Speaker = "speaker"
 
 const  #  Fix batches and checks of course.
-  CLIPS_OPEN: array[Teacher, int] = [8, 4, 0]  ## Fix clips of each kind in one step.
-  CLIPS_SPEAKER: array[Teacher, int] = [3, 3, 6]  ## Fix them where speaker teaches too.
-  SHARE_OLDER = 0.5  ## Fix weight of older reading of sentence beside next newer one.
-  STEPS_PRINT = 50  ## Fix steps between two lines of losses.
+  CLIPS_OPEN: array[Teacher, int] = [8, 4, 0]
+    ## Fix clips of each kind in one step, as trial of 2026-12-24 did.
+  CLIPS_SPEAKER: array[Teacher, int] = [3, 3, 6]
+    ## Fix them where speaker teaches too: half are of speaker, and rest is shared evenly.
+  SHARE_OLDER = 0.5
+    ## Fix weight of older reading of sentence beside next newer one (`PROVENANCE.md`, Teaching).
+  STEPS_PRINT = 50  ## Fix steps between two lines of losses, so course of 1,200 prints 24.
   STEPS_CHECK: array[bool, int] = [200, 50]
-    ## Fix steps between two checks on held speech; more often where speaker teaches.
-  BATCHES_CHECK = 4  ## Fix batches of each check, which are same ones each time.
-  THREADS_TEACH = 4  ## Fix threads of library.
+    ## Fix steps between two checks on held speech.
+    ##   More often where speaker teaches, since few minutes of voice are soon learned by heart.
+  BATCHES_CHECK = 4
+    ## Fix batches of each check, which are same ones each time, so losses can be compared.
+  THREADS_TEACH = 4  ## Fix threads of library, as `THREADS_PREPARE` of `prepare.nim`.
 
 
 proc draw(

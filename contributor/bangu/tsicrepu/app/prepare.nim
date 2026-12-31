@@ -21,8 +21,11 @@ import ./teaching/[corpora, marks, passage, phrases, repeats, sentences, texts, 
 
 
 const  #  Bound recordings, and name usage.
-  SECONDS_MOST = 20  ## Bound recording, since memory of model grows with square of its length.
-  THREADS_PREPARE = 4  ## Fix threads of model.
+  SECONDS_MOST = 20
+    ## Bound recording, since memory of model grows with square of its length.
+    ##   Longer one is left out, so it teaches nothing.
+  THREADS_PREPARE = 4
+    ## Fix threads of model, i.e. each core of machine of this delegate, since nothing runs beside.
   USAGE = "Usage: prepare people <library> <model> <symbols> <folder> <file>\n" &
       "       prepare speaker <library> <model> <symbols> <folder> <file.wav>...\n" &
       "       prepare stress <library> <kokoro> <seed> <sentences> <file> <voice>...\n" &

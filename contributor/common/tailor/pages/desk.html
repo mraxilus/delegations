@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!-- Shell of page of desk; `tools/page.nim` fills title, style, font faces, script and path.
+     Words come from `programs/desks_shown.nim` and `programs/frames_shown.nim` as page opens:
+     `data-shown` names each message.
+     Desk holds nine rows of nine cells, whose numbers show only while action wants place. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desk proof</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@STYLE@
+.page { height: 100dvh; min-height: 560px; }
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 20px 28px; width: 100%; max-width: 1360px; margin: 0 auto; padding: 20px 32px 0; }
+.work:has(#view-text:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+#desk { position: relative; min-height: 0; border: 1px solid var(--edge); border-radius: 16px;
+  background: var(--wash); touch-action: none; user-select: none; -webkit-user-select: none;
+  overflow: hidden; }
+#desk:focus-visible { outline-offset: 3px; }
+#cells { position: absolute; inset: 0; z-index: 3; display: grid;
+  grid-template: repeat(9, 1fr) / repeat(9, 1fr); opacity: 0; transition: opacity .15s;
+  pointer-events: none; }
+.places #cells { opacity: 1; }
+#cells span { display: grid; place-items: center; border: solid var(--line);
+  border-width: 0 1px 1px 0; font: 13px var(--mono); color: var(--muted); }
+#cells span:nth-child(9n) { border-right: 0; }
+#cells span:nth-child(n+73) { border-bottom: 0; }
+.places .face { opacity: .55; }
+#threads, #lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; }
+#things { position: absolute; inset: 0; z-index: 1; }
+#lines { z-index: 2; }
+#threads line, #lines path { vector-effect: non-scaling-stroke; }
+#threads line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+#lines path { fill: none; stroke: var(--ink-soft); stroke-width: 3; stroke-linecap: round;
+  stroke-linejoin: round; }
+#lines path.held, #lines path.coming { stroke: var(--accent); }
+.thing { position: absolute; padding: 7px; transform: translate(-50%, -50%);
+  container-type: size; cursor: grab;
+  transition: left .2s ease-out, top .2s ease-out, width .2s ease-out, height .2s ease-out; }
+.thing.dragged { transition: none; cursor: grabbing; }
+.face { position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+  overflow: hidden; border: 1px solid var(--edge); border-radius: 12px;
+  background: var(--surface); box-shadow: 0 3px 12px var(--shadow); }
+.dragged .face { box-shadow: 0 14px 34px rgba(0, 0, 0, .22); }
+.face svg { display: block; width: 100%; height: 100%; min-height: 0; }
+.face svg.whole { padding: 6px; }
+@container (max-height: 62px) {
+  .face svg.whole { padding: 3px 4px 3px 34px; }
+}
+@container (max-aspect-ratio: 5/4) { .face svg.whole { padding: 6px 6px 20px; } }
+.name { position: absolute; left: 10px; right: 10px; bottom: 4px; overflow: hidden;
+  font-size: 12.5px; line-height: 1.3; color: var(--muted); text-overflow: ellipsis;
+  white-space: nowrap; }
+.picture .name { color: var(--ink-soft); }
+.note .face { background: var(--note); }
+/* Words of note take whole lines above its name; page counts them, so that last one can end in "…".
+   `--name` is height of name and its gap below, and 2px are borders of face.
+   Card that is too low for both shows its words. */
+.note p { --name: 21px; --over: 10px; display: -webkit-box; align-self: start;
+  justify-self: stretch; margin: var(--over) 12px 0; overflow: hidden; overflow-wrap: anywhere;
+  max-height: max(1lh, round(down, 100cqh - 2px - var(--over) - var(--name), 1lh));
+  font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif); -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, none); }
+.note.long p { font-size: clamp(12px, 10cqmin, 24px); }
+@container (max-height: 90px) or (max-width: 80px) {
+  .note .face p { --name: 17px; --over: 1px; margin-inline: 8px; font-size: 12px;
+    line-height: 1.2; }
+  .note .face .name { left: 7px; bottom: 2px; font-size: 11.5px; }
+}
+@container (max-height: 34px) {
+  .note .face p { --name: 0px; margin-inline: 4px; }
+  .note .face .name { display: none; }
+}
+.held .face { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.near .face { border-color: var(--accent); }
+.corner { display: none; position: absolute; right: 1px; bottom: 1px; width: 22px; height: 22px;
+  border: 2px solid var(--surface); border-radius: 50%; background: var(--accent);
+  cursor: nwse-resize; }
+.held .corner { display: block; }
+#ghost, #focus { position: absolute; z-index: 4; transform: translate(-50%, -50%);
+  pointer-events: none; }
+#ghost { border: 2px dashed var(--accent); border-radius: 14px;
+  background: color-mix(in oklab, var(--accent) 9%, transparent); }
+#focus { width: 18px; height: 18px; border: 2px solid var(--surface); border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#here { position: absolute; z-index: 6; min-height: 44px; padding: 6px 18px; border: 0;
+  border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#cells .scanned { background: color-mix(in oklab, var(--accent) 20%, transparent); }
+.thing.scanned .face, .board .scanned, .tools .scanned { outline: 3px solid var(--accent);
+  outline-offset: 1px; }
+.swiped, .swiped .thing { cursor: move; }
+.eyed #desk * { cursor: none; }
+.foot { width: 100%; max-width: 1360px; margin: 0 auto; padding: 14px 32px 18px; }
+#strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 56px;
+  padding: 7px 10px; }
+#strip button { min-width: 40px; min-height: 40px; padding: 6px 14px;
+  border: 1px solid transparent; border-radius: 8px; background: none; font-size: 15px; }
+#strip button:hover { background: var(--wash); }
+#strip button.stepped { border-color: var(--accent); background: var(--accent-wash); }
+#strip .parameter { max-width: 100%; padding: 5px 10px; border-radius: 8px;
+  background: var(--accent-wash); font-weight: 600; overflow-wrap: anywhere; }
+#strip .parameter small { margin-left: 6px; font-size: 12.5px; font-weight: 400;
+  color: var(--muted); }
+#strip .wanted { padding: 5px 8px; color: var(--accent-ink); }
+#strip .choice { border-color: var(--rule); }
+#strip .leave { margin-left: auto; color: var(--ink-soft); }
+#strip input { flex: 1; min-width: 120px; min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--bg);
+  font: 16px var(--sans); }
+#letters { flex-basis: 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 64px));
+  gap: 4px; }
+#letters button { padding: 4px; border-color: var(--line); }
+#letters .wide { font-size: 13px; }
+.board .ask-line { border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
+.after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 20px; min-height: 40px; margin-top: 10px; }
+#told { flex: 1 1 300px; min-width: 0; margin: 0; font-size: 14px; color: var(--muted);
+  overflow-wrap: anywhere; }
+#told code { margin-right: 10px; font: 700 14px var(--mono); color: var(--ink); }
+#told span + span::before { content: " · "; }
+.thing.resting { background-image: none !important; animation: none; }
+.thing.resting .face { background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat; animation: rest 1s linear forwards; }
+#here.resting { background-image: none !important; animation: here 1s linear forwards; }
+@keyframes here { to { background-color: var(--ink); } }
+@media (max-width: 980px) {
+  .work { padding: 14px 16px 0; }
+  .foot { padding-inline: 16px; }
+  .work:has(#view-text:not([hidden])) { grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .lower > div { padding: 24px 16px; }
+}
+@media (max-width: 700px) {
+  #cells span { font-size: 11px; }
+  .foot { padding-block: 10px 12px; }
+  #strip { gap: 0; min-height: 50px; padding: 5px 6px; }
+  #strip button { min-width: 0; padding: 6px 4px; font-size: 14.5px; }
+  #strip:not(:has(.parameter)) { justify-content: space-between; }
+  #strip .choice { min-width: 44px; margin-right: 4px; }
+  #strip .parameter { margin-right: 4px; }
+  #letters button { padding: 2px; }
+  #told { min-height: 44px; }
+  .page:has(#view-text:not([hidden])) .after, .sheet > p { display: none; }
+  .name { left: 7px; bottom: 2px; font-size: 11.5px; }
+  .thing { padding: 4px; }
+}
+@media (hover: none) and (pointer: coarse) { #strip button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .thing { transition: none; }
+  .thing.resting .face, #here.resting { animation: none; outline: 3px solid var(--accent); }
+}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+<header class="bar">
+  <div class="place">
+    @PATH@
+    <h1 class="brand" data-shown="ViewDesk"></h1>
+  </div>
+  <div class="tabs" id="views" role="tablist">
+    <button type="button" role="tab" id="tab-desk" data-view="desk" data-shown="ViewDesk"></button>
+    <button type="button" role="tab" id="tab-text" data-view="text" data-shown="ViewText"
+      aria-controls="view-text"></button>
+    <button type="button" role="tab" id="tab-ways" data-view="ways" data-shown="ViewWays"
+      aria-controls="view-ways"></button>
+  </div>
+  <div class="tools">
+    <button id="undo" class="find" type="button"><span></span> <kbd>Ctrl+Z</kbd></button>
+    <button id="redo" class="find" type="button"><span></span> <kbd>Ctrl+Y</kbd></button>
+  </div>
+</header>
+
+<main class="work" id="work">
+  <div id="desk" tabindex="0" role="application" aria-labelledby="tab-desk"
+    aria-describedby="desk-help">
+    <svg id="threads" viewBox="0 0 729 729" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="things"></div>
+    <svg id="lines" viewBox="0 0 729 729" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="cells" aria-hidden="true"></div>
+    <div id="ghost" hidden></div>
+    <div id="focus" hidden></div>
+    <button id="here" type="button" hidden></button>
+  </div>
+  <p id="desk-help" class="unseen" data-shown="HelpDesk"></p>
+  <section class="sheet" id="view-text" role="tabpanel" aria-labelledby="tab-text" hidden>
+    <p data-shown="AboutText"></p>
+    <textarea id="file" aria-labelledby="tab-text" spellcheck="false" autocapitalize="off"
+      autocomplete="off" data-is="data"></textarea>
+    <ul id="file-problems"></ul>
+    <div class="buttons">
+      <button id="save" type="button" data-shown="SaveFile"></button>
+      <button id="open" type="button" data-shown="OpenFile"></button>
+      <button id="copy" type="button" data-shown="CopyFile"></button>
+      <button id="reset" type="button" data-shown="StartOver"></button>
+      <input id="pick" type="file" accept=".nif,.txt" aria-labelledby="open" hidden>
+    </div>
+  </section>
+</main>
+
+<div class="foot" id="foot">
+  <section class="board" id="board">
+    <div id="strip"></div>
+    <div class="ask-line">
+      <label for="line" class="unseen" data-shown="LineLabel"></label>
+      <div class="entry">
+        <input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+          maxlength="200" placeholder=" " aria-describedby="hint">
+        <span id="hint" data-shown="Example"></span>
+      </div>
+      <button id="voice" type="button" aria-pressed="false"><svg width="14" height="18"
+        viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" aria-hidden="true"><rect x="4.2" y="1" width="5.6" height="9.4"
+        rx="2.8"/><path d="M1.2 8.2a5.8 5.8 0 0 0 11.6 0M7 14v3"/></svg></button>
+      <div class="tabs" id="languages" role="group"></div>
+    </div>
+  </section>
+  <div class="after">
+    <p id="told" role="status"></p>
+    <div class="ways"><span data-shown="MoreWays"></span>
+      <button id="eyes" class="chip" type="button" aria-pressed="false"
+        data-shown="Eyes"></button>
+      <button id="swipes" class="chip" type="button" aria-pressed="false"
+        data-shown="Swipes"></button>
+      <button id="single" class="chip" type="button" aria-pressed="false"
+        data-shown="OneButton"></button>
+    </div>
+  </div>
+  <p id="eyes-help" class="help-mode" data-shown="HelpEyes" hidden></p>
+  <p id="swipes-help" class="help-mode" data-shown="HelpSwipes" hidden></p>
+  <p id="single-help" class="help-mode" data-shown="HelpButton" hidden></p>
+</div>
+
+<section class="lower" id="view-ways" role="tabpanel" aria-labelledby="tab-ways" hidden><div>
+  <p><span data-shown="AboutWays"></span> <span id="marks-count"></span></p>
+  <table><tbody id="marks"></tbody></table>
+  <div class="keyed">
+    <span><i class="alone"></i><span data-shown="Alone"></span></span>
+    <span><i class="together"></i><span data-shown="Together"></span></span>
+    <span><i></i><span data-shown="NotYet"></span></span>
+  </div>
+  <p data-shown="AboutVoice"></p>
+</div></section>
+</div>
+<div id="gaze" hidden></div>
+<script>
+@SCRIPT@
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 64efc07a116a6ad3 |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -105,8 +105,12 @@ that are not built (Article XIII.1, XIII.7 and XIII.8):
 **The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
 and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
 word. The notation stands outside the catalogue, because every language spells it alike. So do the
-basis names, and the names of the file formats. Each unit stands inside, in the routine that writes
-its figure.
+basis names, the names of the file formats, and the names of folders in the path above the name.
+Each unit stands inside, in the routine that writes its figure.
+
+**One act has one word, and one mark puts things away.** A row and the menu of picks both say
+`delete`. The mark `✕` stands on each control that closes, clears or discards, and each says to the
+ear which one it does. `test_wording` holds both.
 
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
 TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
@@ -119,7 +123,8 @@ token that names a key the catalogue does not carry stops the build.
 **The page names its language in `lang`, on the root and on each outermost element of its own.** The
 Claude host writes the root element itself, so a script sets both (Article XIII.6). An element that
 holds no shown word carries `translate="no"`. That is a name that a reader gave, a label over the
-scene, and a module name in the diagnostics tree. The same mark tells the guard to pass it.
+scene, and a module name in the diagnostics tree. The path above the name carries it too. The same
+mark tells the guard to pass it.
 
 **A guard reads the source of both front-ends for words that they write** (`tools/literals.nim`).
 `checkWording` runs it in each build. A word is two letters in a row, so a sign, a figure and the
@@ -183,7 +188,9 @@ rather than the bytes that the sentence names. A control that the window explain
 not is a gap to close, and not a design choice.
 
 A control whose face is a mark, or a word shorter than what it does, has a `Say` key. That is the
-name that a screen reader says. A control whose word says enough has none.
+name that a screen reader says. A control whose word says enough has none. Each button of a row
+names its object too, by `actSaid`, since the ear meets the button apart from its row. A basis
+element is `e 4 1` to the ear, by `basisSaid`, and an operation is its name.
 
 **The application names itself once.** `NameTitle` reads `PGA Visualiser`, and both front-ends take
 it. The caption of the window is `captionWindow`, which reads the catalogue. A law requires that
@@ -212,7 +219,8 @@ own row. On koch's compiler, `nim check` of the driver reaches no module under `
 
 Verified by driven check: the language on the root and on each outermost element, no box that cuts,
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
-second language reads, and what a screen reader says.
+second language reads, and how a screen reader pronounces these words. What the browser tells it is
+compared with the window (Words said aloud).
 
 ## Two front-ends, one product
 
@@ -230,7 +238,7 @@ listed name that both hold, or neither, fails too. So the list cannot outlive it
 
 Each reason of `ALONE` holds because one side has nothing to show, or shows it another way:
 
-- a browser has work, memory and files of its own, and speaks to a screen reader;
+- a browser has work, memory and files of its own;
 - the window has a frame loop, arenas and file paths of its own, and counts its copies;
 - the window writes its figures in place, by routines of its own, where the page takes text.
 
@@ -254,7 +262,7 @@ both sides:
 | Escape, one press at a time | `driveEscape` | `--drive-escape` |
 | Escape in a field | `driveEscapeField` | None: Dear ImGui answers it |
 | Pick by a name, and drop that pick | `driveNamePicks` | `--drive-picks` |
-| Hide or remove from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
+| Hide or delete from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
 | Hide a pick | `drivePickHidden` | None: `drawSelectionMarker` skips it |
 | Press a control beside the picks | `drivePicksKept` | None: only the view reads such a press |
 | Open `apply` on picks | `drivePreviewFollows` | `--drive-picks` |
@@ -269,6 +277,8 @@ both sides:
 | Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
+| Press the path above the name | `drivePathFollowed` | `--drive-touch`, up to the request |
+| Scroll a panel by the wheel or by an arrow | None: the browser glides | `--drive-glide` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -280,7 +290,7 @@ under the first edit goes back to that scene.
 So a press on the help, the menu or a message keeps the picks.
 
 **An act that picks nothing leaves the menu of the picks as it was**, up or down, and where it
-stands. That holds for a `hide` or a `remove` in the list. The menu then says what its own `hide`
+stands. That holds for a `hide` or a `delete` in the list. The menu then says what its own `hide`
 would do now. It goes with the last pick, and with a build, and its picker goes with an operand.
 
 A pick that is hidden stays a pick, and wears no marker, comet or name, because nothing stands
@@ -347,17 +357,33 @@ that takes its numbers from `look.nim`. The driver that builds the page compiles
 project, and the places need a check in any case. Cost: a change of the look is written twice, and
 the comparison names what the second place lacks.
 
-**One script of states walks both front-ends, and each frame that it names is compared.**
-`SCRIPT_ALIKE` of `tools/alike.nim` holds the script. An act names the words that a person reads,
-and each side finds them in its own log. So the script holds no place and no name of an element. The
-page walks it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`.
-Both run on a simulated clock, at 1440 by 900 pixels.
+**Both front-ends walk the same scripts of states, and each frame that a script names is compared.**
+`WALKS_ALIKE` of `tools/alike.nim` holds them. An act names the words that a person reads, and each
+side finds them in its own log. So a script holds no place and no name of an element. The page walks
+it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
+a simulated clock, at 1440 by 900 pixels.
 
-Each side then writes two things for each state, and both are compared:
+Two more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
+typed and marked in the fields of text (Text fields). Cost: each opens a page and a window more.
+
+Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
+first two scripts apart, and 410 s with both in one. One run each, and 81 states came since.
+
+A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
+mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
+script turns the view about a picked point, which has no comet. The place of a comet follows the
+count of frames between two events, and the two walks do not share that count.
+
+Each side then writes three things for each state, and all are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
   It also names the shape of the pointer. `compareState` allows half a pixel, because each side
   tells where it laid a thing, before that goes to whole pixels.
+- **What each control says**: role, name, value, states and description. The page asks the browser
+  itself for them (`sayControls`), because the rules for a name are the browser's. The window says
+  them where it lays a control out (`controls.say`). A control that says no name fails too, on
+  either side (Words said aloud).
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
@@ -428,22 +454,10 @@ Rejected: `-webkit-font-smoothing`, which does nothing outside macOS.
 The walk of the page asks for coloured edges on every machine (`FONTS_COLOURED`). A machine that
 asks for plain ones hid this fault, and the runner showed it.
 
-**The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
-view first, then the name of the application, the chips and the help. The top menu, the menu of the
-picks and the drawer follow. `gui.Sheet` gives that order, which the document of the page has. A
-name in the list is no stop, and nor is a grey button. A stop out of view comes to the middle of
-what scrolls, as in a browser.
-
-**Dear ImGui does not move the focus.** Its own navigation walks one window alone, and its arrows
-jump between controls, which no browser does. So `gui_shim.cpp` keeps a list of the controls of each
-frame, and `gui.tab` walks it. An arrow, a page key, Home or End scrolls the part that holds the
-focus. On a shut list, those keys and the letters move its choice. Dear ImGui answers Space and
-Enter on the control in focus, and each key while a reader types or a list stands open.
-
-**A control that the pointer pressed leaves the keys to the 3D view, on both.** So a reader opens
-the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
-the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
-shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+**A hidden object dims the head of its row on both**: its box, its name, its buttons, their ring and
+the line under them (`dimBegin`). The form that opens under the head keeps its colours, since a
+person types there. At 0.45, a label of it stood at a contrast of 1.6 to 1. The ground of a picked
+row stays too, since it says something else. The states `tab-after-hide` and `hidden-edit` hold it.
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
@@ -469,25 +483,29 @@ rule for each pair of printable letters around it, read off Chromium 161 on 2026
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
 **Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
-page takes the `title` of an element, which a screen reader still reads, and puts it back after.
-Rejected: the tooltip of the browser, whose look the system decides.
+page takes the `title` of an element, which a screen reader reads too, and puts it back after.
+A press or a key takes the words away until the pointer has left their control. Rejected: the
+tooltip of the browser, whose look the system decides.
 
-**A number field works alike on both.** A drag along it moves the number, a click opens it for
-typing, and the arrows step it to the next multiple of its step. `interaction` holds each step.
-`number.ts` gives the page the drag, and `guiFieldNumber` gives the window all three.
+Dear ImGui says that nothing is under the pointer while a button is held on a control, and after a
+key moved its focus. The words would come back then, as if the pointer had left. So the window asks
+past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` hold each case.
 
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
 (`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
+
+**A list that stands open leaves its field ringed, on both, and Escape keeps the ring there.** The
+tooltip of the field stays away meanwhile. Dear ImGui stops the order of the sheets while a list is
+open. So a sheet that is laid out after the list stood under the drawer, and the name of the program
+was dim. The window now asks whether a list was open as the frame began (`is_list_open`). A browser
+draws the open list itself, so the state `list-open` is compared above it alone.
 
 These differences stay, because the system or the browser owns the thing:
 
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
 - text of the page outside a field, which a reader can select;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
-
-**A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
-again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`).
 
 **A search brings the first row under its field, where the reader was scrolled past it.** The page
 keeps the scroll while it writes its rows again, since a browser cuts the scroll of an empty list.
@@ -520,6 +538,365 @@ stood before these:
 
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
 
+
+## Travel of the keyboard
+
+**The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
+view first, then the name of the application, the chips and the help. The top menu, the menu of the
+picks and the drawer follow. `gui.Sheet` gives that order, which the document of the page has. A
+name in the list is no stop, and nor is a grey button. A stop out of view comes to the middle of
+what scrolls, as in a browser.
+
+**Dear ImGui does not move the focus.** Its own navigation walks one window alone, and its arrows
+jump between controls, which no browser does. So `gui_shim.cpp` keeps a list of the controls of each
+frame, and `gui.tab` walks it. An arrow, a page key, Home or End scrolls the part that holds the
+focus. On a shut list, those keys and the letters move its choice. Dear ImGui answers Space and
+Enter on the control in focus, and each key while a reader types or a list stands open.
+
+**A control that the pointer pressed leaves the keys to the 3D view, on both.** So a reader opens
+the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
+the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
+shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+
+**Tab goes on from the control that was pressed last, or from where it stood, on both.** Tab sets
+out from the nearest control before it that still stands, and Shift+Tab from the nearest one after
+it. The window keeps the controls of the last frame that held the focus (`placeLeft`). The page
+keeps them as each press finds them (`resumeLeft`). A browser alone sets out from inside a pressed
+button, so Shift+Tab lands on it again. It also sets out from the start of a row that the press
+built anew, as `edit` does.
+
+Three rules go with it:
+
+- a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
+- the name of an object stands between its box and its buttons, though Tab does not stop there;
+- a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
+
+The states `tab-after-…`, `back-after-…` and `…-entered` hold them, and `travel-removed` and
+`travel-back` hold a removed row. `driveListTabbed` and `--drive-list` hold a pressed row that
+scrolled out of view.
+
+
+## Number fields
+
+**A number field works alike on both front-ends.** A drag along it moves the number, a click opens
+it for typing, and the arrows step it to the next multiple of its step. `interaction` holds each
+step and each rule below. `number.ts` gives the page what a browser lacks, and `guiFieldNumber`
+gives the window all of it.
+
+**Text that a person typed stays, while it still says the number that the owner holds.** So
+`1234.56` reads so after Enter, and an arrow moves 1000 to 1000.1. Any other number reads in four
+figures, so 1000.1 would read as 1000 and the arrow would stand still there. The text goes once its
+field leaves the view.
+
+`isStanding` takes the text for the number where the two part by one part in ten million at most.
+The camera holds its field of view in single precision, and derives its distance again. The cost: a
+number that changes by less keeps its old text.
+
+**Each step of an arrow is a number that is done**, so the camera moves at once. `stepped` finds the
+multiple by the text of the number, because no double holds a tenth. A number of 10¹⁵ steps or more
+stays, since the fifteen figures of its text no longer tell two steps apart. A browser would go on
+there, so the page takes the key away. The size takes no least value from `min`, from which a
+browser counts its steps.
+
+**The wheel steps a number too, over a field that has the keyboard.** Each event of the wheel is one
+step, however far the wheel turned, and the panel stays where it is. Over any other field, the wheel
+moves the panel. A browser does all this by itself. A real wheel on Linux showed it on 2026-12-31,
+in Chrome for Testing 161.0.8219.4.
+
+But the browser tells its page of the change only once the field is left, and the camera would wait
+for that. So the page takes the step itself (`turnNumber`).
+
+**A run of the wheel that began over the panel moves the panel alone**, though a field comes under
+the pointer meanwhile. So nobody changes a number by scrolling past it. A run ends once the wheel
+rests for half a second, the pointer moves 10 px, or another key is held. A browser holds the page
+to that, and `glide.TurnRun` the window (`mouse_wheel_phase_handler.cc`, read on 2026-12-31).
+
+The cost: a person who clicked a field and then scrolls over it changes its number. Rejected: a
+field that leaves the wheel to the panel on both, which breaks what a browser does everywhere else.
+
+**Text that says no number changes nothing**, as an empty field or `1e`. The field shows the number
+that still stands, at Enter and once it is left. Rejected: zero for a coefficient left empty, which
+loses the number of a person who only looked.
+
+**A field takes only the letters that a number can go on with.** A browser does so by itself, and
+`isLetterTaken` gives the window the rule of Chromium (`number_input_type.cc`, read on 2026-12-28).
+The cost: letters that are pasted at once are each held to the text before them all. So `1.2.3` can
+land whole in the window, where it says no number.
+
+**A typed number is kept when another number field takes the keyboard.** The window lays out the
+upper field first, and one buffer serves both. So `number_left` holds the number until its own field
+is laid out again, which is one frame at most.
+
+**A drag begins at the number that is shown, and gives the owner each number that it shows.** Back
+where it began, the number has all of its figures again, and its field the text that it had. The
+pointer keeps its shape over any control. The field that held the keyboard lets go of it at the
+press.
+
+**A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
+again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`). Where
+the owner made another number of the typed one, the caret goes to the end of its text.
+
+*Checked.* Verified by the suite of `interaction`, over 10,800 numbers of up to 10¹⁴ steps and
+over each letter. Each of twelve faults put in on purpose fails it. Verified by the walk of both
+front-ends on 2026-12-31, in 27 states that hold each rule here, in their logs and their pictures.
+
+
+## Glide of a panel
+
+**The wheel and the keys glide a panel, alike on both front-ends.** A browser gives the page this by
+itself, and Dear ImGui jumps. So the shim keeps the wheel from Dear ImGui (`keepTurn`), and
+`glide.nim` says where the panel stands in each frame. It holds the law of Chromium
+(`cc/animation/scroll_offset_animation_curve.cc`, read on 2026-12-28).
+
+| What moves the panel | How far | How long |
+|----------------------|---------|----------|
+| One notch of the wheel | 120 px on Linux, and three lines or 100 px on Windows | 200 ms |
+| Several notches at once | the sum of them | 200 ms up to 120 px, down to 100 ms from 480 px |
+| An arrow | 40 px | 150 ms |
+| A page key, Home or End | 0.875 of the panel, or up to its end | 150 ms |
+
+These rules go with it:
+
+- a turn before the end of the last one keeps the speed, and moves the place that the panel goes to;
+- a part of a notch, as a touchpad sends it, moves the panel at once;
+- on Windows a notch goes as far as the person told the system: 100/3 px for each line, or one page
+  (`web_input_event_builders_win.cc`, read on 2026-12-31);
+- parts that are each less than a pixel add up, since Dear ImGui scrolls by whole pixels alone. A
+  finger that drags slowly needs the same;
+- a finger, the bar and Tab put the panel where they want it, and end its glide;
+- where rows above the view grow, the whole glide moves with them, but a goal at the top stays.
+
+These differences stay:
+
+- `controls.nim` holds one glide. So where a second panel sets out while the first one glides, the
+  first one stands at its end at once. In a browser both glide;
+- a key moves the panel from the frame after the one that hears it, 8 ms at 120 frames in a second;
+- a browser glides the wheel and the keys apart, and the window adds both to one goal. A notch and
+  an arrow within one glide end 154 px down there, and 160 px here. An arrow and then a notch end
+  127 to 130 px down there. Measured on 2026-12-31 by a real wheel, in four runs of each;
+- a notch or a key ends the drag of a finger, and its run after that, until the finger comes down
+  anew. In a browser, a notch within that run did nothing (one run, on that day);
+- SDL gives each part of a notch alike. So a mouse of finer steps moves the panel at once, where a
+  browser on Windows glides (read in the same file).
+
+*Checked.* Verified by the suite of `glide`, over four runs of a browser that a real wheel and real
+keys drove on Linux. No frame of three of them stands over 0.6 px apart. None of the turn back
+stands over 1.9 px apart, where the browser was up to a third of a frame late.
+
+Verified by `--drive-glide`, which reads the panel in each frame after a notch, a part of one and an
+arrow. It also scrolls a field under the pointer, and turns on. Diagnostics stays shut there. While
+it stood open, 7 of 65 runs failed on a busy machine, and none of 36 did since (2026-12-31).
+
+Verified by breaks on purpose on 2026-12-31: each of seven fails the suite or that run.
+
+The comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
+
+
+## Text fields
+
+**A field of text answers each key and each press as Chromium does, on both front-ends.** The page
+leaves its fields to the browser. Dear ImGui edits the text of the window, but it knows other words,
+and its undo takes back one letter. So `gui_shim.cpp` keeps those keys from it (`keepStroke`), and
+`typing.nim` answers them. Chromium 161 on Linux gave the rules, over each place of 122 texts and
+over 52 runs of keys (run on 2026-12-28).
+
+**One undo takes back one run of typing**, and marks again what the run replaced. Letters join the
+run that stands open. So does a letter erased forward, and one erased backward only after another
+one. Each word erased, each paste and each cut begins a step of its own. A caret that a person
+places ends the run, and so does a field that loses the keyboard.
+
+**One history serves all fields, as in a browser.** So `ctrl+z` in one field can go back to the
+field before it, which takes the keyboard and its old text. The steps of a field are forgotten where
+the program writes its text, as Escape does, and where the field is gone. Rejected: the undo of Dear
+ImGui, which holds one field and no marks. Cost: 17 kB for 100 steps.
+
+**A page can end a run of typing without a sign.** Chromium ends it once any node of the document is
+added or dropped. The name in the row changes at each letter, so undo took back one letter there.
+Now `rewriteText` changes the letters of the node that stands. The search writes its list anew at
+each letter, so there each letter is a step, and the window ends the run too.
+
+The layer of markers was built anew in each frame, so a picked object ended the run too. Now
+`stageElement` writes to the elements of the last frame. A pulse is one path, whatever its count of
+runs.
+
+**A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
+gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
+1.8% wider than those that are drawn at this size. That put the caret 5 pixels off at the end of the
+longest name. Above the letters a press takes the start of the text, and under them the end.
+
+**Marks begin where the field says that they do, read again at each move.** Keys can change the text
+while the button is down. A place kept from the press could then cut a letter of three bytes. Where
+a key moved the caret away, the caret follows the pointer and marks nothing, as in Chromium.
+
+**A press inside marked text drops the marks, and marks anew from there.** A browser would hold them
+until the button lifts, and carry the text where the person holds still first. So the page drops
+them before the browser hears the press. A field without the keyboard keeps marks that nothing
+shows, and a press of any button drops those too. Rejected: a window that carries text too. It needs
+a mark for the place where the text lands, and saves nothing in a field of 39 bytes.
+
+**A press of the right button puts the caret where it falls**, and gives the field the keyboard. It
+moves nothing where it falls inside marked text, and beside the field it takes the keyboard away.
+The menu that a browser opens for it has no twin in the window. Keys give each of its entries.
+
+**The middle button pastes on Linux what a person marked last**, here or in another program. The
+text goes to the caret as the button lifts, so a key that moves the caret before that moves the
+paste. The field that has the keyboard by then gets it, wherever the button went down. A press
+inside marks leaves them. The caret goes there where the button lifts at the same pixel over the
+same marks, and else the text takes their place.
+
+**The window hands on what a person marks, each time that they mark**, the same marks among them,
+since another program can have marked since. It leaves out what a click on a number marks, since the
+page marks that by script. A second press on that number hands it on, as in a browser.
+
+**On Windows a browser scrolls the panel after the middle button.** The page refuses that, and the
+button does nothing on either side there.
+
+**Pasted lines are joined by blanks, and breaks at their end go** (`typing.joinLines`). So a line
+that was copied whole from a terminal brings no blank with it. This holds for `ctrl+v` too.
+
+**`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
+
+**Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
+the keyboard to the next control instead.
+
+**The page takes what undo brings to a number.** Undo writes the text before it gives the field the
+keyboard. So the page took the new text for the old one, and dropped it as the person left the
+field. Now `followNumber` takes a text of another number for what undo brought.
+
+**A name holds 39 bytes, and both fields refuse the letter that does not fit.** A sign as `∧` takes
+three bytes. The page counted 39 letters, and then cut the name as it was saved. The search takes as
+much as a name, since it finds names. Cost: an input method composes letters that the page cannot
+refuse, so such a name is still cut, with `…`.
+
+**A name keeps no blank that nobody sees** (`scene.tidied`): one at an end, or one after another. A
+browser draws none of them, so the window moved such a name by one letter. A search of the name as
+it reads would also miss it. An object can be left with no name, and then its box is said by the
+words beside it, as in a browser.
+
+**Text longer than its field moves by whole pixels, and only once the caret moves.** It stays where
+it is as `ctrl+a` marks all of it, and as undo brings marks back. Its last letter ends at the
+padding of the field, and the caret stays inside.
+
+**Windows ends words in another place**, and the program for Windows does so too. A step to the
+right goes to the start of the next word, and a second press marks the blanks behind the word. That
+is read in the source of Chromium (`editing_behavior.h`, `settings.json5`, 2026-12-28), and no run
+here shows it. On macOS other keys step over words, and Dear ImGui answers those.
+
+These differences stay:
+
+- a browser parts Chinese, Japanese and Thai by a dictionary, and parts letters of two scripts. The
+  window takes a run of any letters for one word;
+- a browser keeps the steps of a field while its section is shut, and the window forgets them;
+- text longer than its field can stand one pixel to the side at its end. That is 10 of 70 lengths,
+  at five scales of the screen. Rejected: a limit of 0.49 pixel, which failed 12 of them;
+- a press with shift held in a second field marks in the first one on the page, up to its end. In
+  the window it goes to the start of the second field;
+- a drag marks any text of a panel on the page, so a person can copy it. The window marks none
+  (**open**, repository issue 2105);
+- a press of the middle button with `ctrl` held pastes on the page. In the window Dear ImGui drops
+  each letter that comes under `ctrl`;
+- text that another program copied before the window opened stays out of its fields on Linux, until
+  some program copies again. SDL3 3.2.30 offers only what it saw copied, and a browser asks at each
+  paste.
+
+*Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
+the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 78 states of
+`SCRIPT_TEXTS`, in their logs and their pictures.
+
+Eight faults put in on 2026-12-31 each fail one of those states:
+
+- a paste that a later click brings, one at the place of the press, and none by a quick press on a
+  number;
+- a caret that stays at the end of marks, and a paste that asks where the button went down;
+- marks that are not handed on anew, and old marks that a field without the keyboard keeps;
+- lines that `ctrl+v` does not join.
+
+No state holds the join of lines by the middle button, since a script cannot mark a line there.
+
+Verified by a real mouse on Linux on 2026-12-31, in Chrome for Testing 161.0.8219.4. It pressed
+inside marks and pasted each kind of them. The scroll of Windows ran there too, by the switch
+`MiddleClickAutoscroll`, and a page that is told of Windows refuses it. Real Windows is untested.
+
+Verified on that day with text of four shapes that another program copied, by `ctrl+v` and by the
+middle button. The page and the window took the same letters in each of the eight cases.
+
+
+## Words said aloud
+
+**Each control says one thing to the eye and to the ear.** In the window, the routine that draws a
+button, a switch or a field shows its tooltip and says it. What the panel draws itself calls `say`
+beside its press. On the page the `title` is both the tooltip and the description. The page takes
+that `title` away while the tooltip shows, so it writes the words as `aria-description` meanwhile.
+
+- `speech.say` alone says a control. It writes the log that the walk compares, and it tells the
+  screen reader. So what the comparison holds is what a person hears (repository issue 1897).
+- The value of a number is the text of its field. The browser gives its own log a rounded one, as
+  0.0799999982 for 0.08, so the walk reads the field.
+- A group says what its controls share: the arity, the coefficients, the motor and the sizes of the
+  demo. So a coefficient alone says its basis element.
+- A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
+  on a `<label>` moves the focus to its field, and the window has no such press.
+- The path above the name says that it is navigation, by the name `breadcrumb`. Then come a link,
+  `Delegations`, and its domain. The mark between the two is said on neither side.
+
+*Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
+suite holds the comparison to a role, a name, a state and a description that part.
+
+**AccessKit carries the words of the window to the system** (Dependencies and vendoring). Linux asks
+for them over a bus, and Windows by UI Automation. The window gives one tree of nodes, and the
+library answers each system from it. Dear ImGui keeps no tree, so `speech.nim` makes the nodes anew
+as the controls are laid out. A frame that says nothing new drops them again, and a frame that
+nobody hears makes none. Rejected: a node kept from frame to frame, whose owner would have to tell
+when it goes.
+
+- A line of text is a node of its own, as in a browser. Text inside a control that has just spoken
+  is left out, since that control says it. So is text over the scene, which the page hides too.
+- What a person asks waits for the next frame, since it comes on a thread of the library. It is a
+  press, the keyboard, a text or a step of a number. The control answers it by the routine that
+  answers the pointer. A press on an open list shuts it, and one beside it acts and shuts it too.
+- A control has the name of node that Dear ImGui gives it. A line of text is named by the control
+  before it, so a line that joins above renames few. Cost: a new control renames the lines after it.
+- A field of a number takes a text only where all of it is one finite number, as on the page. That
+  holds for a person who types too.
+- The first answer names the window alone, and the next frame tells the rest. Rejected: an empty
+  first answer, which the library allows. Wine 9.0 then fails on a null pointer inside its own part.
+- The window is made hidden and shown once the library stands, as Windows asks.
+
+**One part of the page tells each change by itself: the notice.** An element `<output>` does so too.
+So the figures of the view stand in plain text, or a camera that turns would be read out without
+end. The walk takes each such part, so a new one fails against the window.
+
+*Checked.* `--drive-speech` takes the place of a reader, on Linux and under Wine. It reads the
+update that the window gives the library, as the library writes it out, and asks by its names. Each
+control of the log stands there with its role, name, value, states and description. Each node stands
+under one other.
+
+`--drive-alike` holds the same in each of its 295 states. The adapter of the library stays out of
+these runs, so they hold no bus and no thread of it.
+
+It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
+stands somewhere. The page's `driveFieldsHeld` types the same (Camera).
+
+Verified by breaks on purpose. The run fails where a control is left out, its description or its
+state is lost, or a still window tells a tree. It fails where a press does not arrive, a text that
+is no number passes, or an open list opens again.
+
+Verified by Orca 46.1 on Linux, 2026-12-28, over the same 29 keys on both. It speaks the same words,
+but for three:
+
+- it says no `expanded` or `collapsed` of the window, and no `search` of its field. AccessKit 0.24.0
+  passes neither on to Linux;
+- where a removed button held the keyboard, it names the window by its caption, and the page by its
+  own.
+
+Verified on the bus the same day: a still window moved by 90 and 66 pixels, and each place in its
+tree with it. Measured there on 4 cores, software GL, 5 objects and the drawer open. The stage `ui`
+had a median of 1.87 and 1.83 ms unheard, and of 1.87 and 1.92 ms with a listener. Each figure is
+over the last 480 frames of one run.
+
+**Unverified**: what a reader says on Windows. Wine cannot tell, because its client reads nothing
+from the smallest window of the library either.
 
 ## Scale of the screen
 
@@ -965,22 +1342,32 @@ anchor at 23.5 µs and the loaded pick at 7.4 ms, each over its bound. That is l
 | Check | Bound | Runner | Delegates | Fault |
 |-------|-------|--------|-----------|-------|
 | Still frame, median | 2.1 ms | | 0.7 to 1.4 | |
-| Still frame, slowest tenth | 3.2 ms | | 1.0 to 2.1 | |
+| Still frame, nine in ten | 3.2 ms | | 1.0 to 2.1 | |
+| Moving frame, nine in ten | 7.5 ms | | 1.2 to 1.3 | budget |
 | Moving frame, median | 3 ms | | 1.3 to 2.0 | |
 | Hover pick | 2.6 ms | 0.1 | 0.2 to 1.7 | 7.1 |
 | Anchor lookup | 15 µs | 5.0 | 3.0 to 10.0 | 280 |
 | Marker and its pulse, worst kind | 2.5 ms | 0.38 | 0.28 to 1.66 | 3.2, budget |
+| Moving grid, nine in ten | 40 ms | | 6.2 to 6.9 | budget |
 | Moving grid, median | 26 ms | 4.3 | 5.4 to 17.1 | 26.1, budget |
 | CPU emit, median | 2 ms | 0.3 | 0.3 to 1.3 | 6.3 |
 | Edit past the timeline capacity, at 5,038 | 9.6 ms | 1.7 | 1.7 to 6.4 | |
 | Frame after an edit, at 5,038 | 31 ms | | 8.4 to 20.2 | |
 | Hover pick, at 5,038 | 7.2 ms | 1.9 | 1.2 to 4.8 | |
+| Page opened, to the end of its first frame | 4,000 ms | | 656 to 695 | budget |
+| Largest demo loaded, slowest of 3 | 890 ms | | 144 to 156 | budget |
 
 The marker fault read 3.2 ms against 1.2 ms repaired, both with each outline shaped twice, so it
 costs 2.7 times the repair. The repair alone read 0.28 to 1.66 ms across delegates, a spread of
 almost 6 times. So the fault reads inside the spread of unchanged code, and its bound is a budget.
 The moving grid fault reads over its bound by 0.1 ms only, inside the spread of unchanged code, so
 its bound is a budget too.
+
+**Four bounds are 5.7 times their slowest reading, and are budgets.** They are the two at nine
+frames in ten that move, the page opened and the largest demo loaded. Their readings are from 20
+runs on one fast delegate with nothing else running, on 2026-12-28. That delegate reads the median
+of the moving grid at 4.1 to 4.5 ms, and the slowest one read 17.1, which is 3.8 times. So each
+bound takes that factor beside the 1.5. The cost: a slowdown under 5.7 times passes there.
 
 **A fault that reads close to its speed bound is pinned by a count too.** A count reads the same on
 every machine, and load never moves it. The marker suite counts the points that each marker reads
@@ -1081,7 +1468,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,192 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -1089,6 +1476,10 @@ repaired in this repository, so no commit holds it. The stand-in of the marker s
 the loop of a plane in the algebra, as the reference of the marker suite does. The stand-in of the
 lattice sums four points along each line and takes the distance of each, and adds no record. So its
 records stay one for each line, and only the count of calls reads that fault.
+
+**The bound on the ruled planes costs 4 calls for each frame**, beside a plain walk of the picks. A
+number of a line in floats saves 2. So the baseline of the lattice stands 18 calls over the one
+before them. Verified by a count of the page with each change alone, 2026-12-28.
 
 **Time does not read the fault of the lattice.** With its stand-in, the moving grid read 15.4 to
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
@@ -1117,6 +1508,51 @@ Assumed: each fault still reads over its baseline, as each stand-in only adds wo
 
 Verified by a break on purpose, 2026-12-18, with the extent derived in each hover step. Each check
 of a drag failed, 220 calls against 190, with 13 functions apart.
+
+## Costs of the probes
+
+**`tests/probes.nim` does once what a person waits on the visualiser for, so `koch check-costs`
+holds its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The check counts the
+instructions of each probe on the branch and on `main`, and fails where one rises (Article VII.14).
+
+| Probe | What the person waits for | Scene | Instructions |
+|-------|---------------------------|-------|--------------|
+| `drawWhole` | One frame with nothing picked | Largest demo, 5,038 objects | 4.75 million |
+| `hoverSol` | The object under the pointer, at Sol | Largest demo | 2.09 million |
+| `joinObjects` | A join of two points, with its step to undo | Largest demo | 12,286 |
+| `undoJoin` | That step back, with every object picked | Largest demo | 0.66 million |
+| `openDemo` | The demo, from the press of its button | Default demo, 360 objects | 2.30 million |
+| `searchObjects` | The rows of the list after one letter | Default demo | 0.69 million |
+| `drawPicked` | The first frame after a pick of every object | Default demo | 1.92 million |
+| `drawEasing` | A frame on the camera's way to a picked plane | Default demo | 0.58 million |
+
+Counted by `koch count-costs`, one run on gcc 13.3, 2026-12-28.
+
+- **`drawPicked`, `drawEasing` and `undoJoin` are the slow cases.** The first frame after a pick of
+  all aims the camera and shapes each marker. The frames after a pick carry the camera on, and lay
+  the grid of a picked plane anew. A step back reads each pick against two scenes.
+- **No grid stands in `drawPicked`.** The demo holds 25 planes that stand somewhere, and a frame
+  rules the last 20 picked. All of those stand too far off to show a line, so `drawEasing` picks the
+  plane of Sol alone.
+- **The last four run over the default demo.** Over the largest one, `openDemo`, `searchObjects` and
+  `drawPicked` took 21, 12 and 16 million instructions, and Guard reads about one million in a
+  second. The work for each object is the same. Cost: work that only a larger scene starts stays
+  unseen in them.
+- **The frame of a probe is a copy of the walk that each front-end makes.** The walk of the window
+  needs a graphics driver, and the walk of the page needs the page. So a step that one front-end
+  adds stays unseen until the probe makes it too. The header of the file names three small steps
+  that it leaves out.
+- **A join copies the scene into the timeline, and only the bytes show it.** The library of C copies
+  those 1.25 MB, and Guard counts its instructions nowhere. The check holds the bytes too.
+- **No probe counts a layout, an upload, a text or a file.** The first three need a window or a
+  page, and a probe reads no path. `counted.ts` counts the page itself (Counts of the machine).
+- Each probe that leaves no trace of its work ends the run with a failure. Verified by breaks on
+  purpose, 2026-12-28: each of the eight probes with its work left out ends so.
+
+*Checked.* Verified by two runs of `koch count-costs`, 2026-12-28, which read each count the same.
+Verified by a break on purpose, on the same day: a frame that places each object twice. `drawWhole`
+rose to 7.25 million instructions and `drawPicked` to 2.15 million, and `drawEasing` came after it.
+No count of another probe moved.
 
 ## Browser front-end
 
@@ -1309,6 +1745,30 @@ Verified by driven check against a stand-in host: a scene saves as a zip and loa
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
 
+**A path above the name leads to the page of the repository.** It reads `Delegations › Ronri`, and
+its first name is a link. Each published page has such a path above its heading (`GUIDE.md`, How to
+build home pages). The heading of this one is the chip that opens the drawer. The path fills the
+margin of 14 pixels over the row of chips, so no control moves for it.
+
+- The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where the system
+  refuses the address, a message says so. On Linux, that is only where `xdg-open` is absent: SDL
+  starts it and never reads how it ended.
+- On the page, a copy opened from a file takes a tab of its own for the link, so it keeps its scene.
+  The host opens a link outside the page, and refuses a tab that a page opens itself. So the link is
+  a plain one there.
+- Space presses a button and no link in a browser, so the window opens nothing on it either.
+- `koch name-pages` prints the line. `shell.html` spells it out, the window takes its parts from
+  `wording.nim`, and the suite holds both equal.
+- Rejected: a row of its own, which moves each control of both front-ends down.
+- Rejected: a path on the page alone, since the two front-ends are one product.
+- Cost: the link is 14 pixels tall. A press just under it opens the drawer instead.
+
+*Checked.* Verified by `--drive-touch`, which taps the link and presses the keys, and reads that the
+page is asked for. A run that nobody attends opens no browser. Verified by `drivePathFollowed` on
+the page, and by `drivePathHosted` on a page with a stand-in of the host. Verified on 2026-12-28 by
+a click of `xdotool` in a window on Linux, where a stand-in for `xdg-open` got the address.
+**Untested**: the browser of Windows, and the link inside the viewer of claude.ai.
+
 **The page takes no style from a host, and states what it wants instead.** The host puts a page that
 it publishes into the body of a document of its own. That document opens with a style sheet, whose
 text is 14 pixels. The rules of the page come later and win, but a property that the page leaves
@@ -1360,7 +1820,7 @@ whose pointer events are off, so the host finds no canvas under the layer. The A
 layer, and that it stands on the host alone, in D2 a of repository issue 1562, 2026-12-22.
 
 **A press on the view leaves the keyboard to nobody, on the canvas and on the layer alike.** The
-view answers its keys then, so a held key stays held (One look of both front-ends). The handler
+view answers its keys then, so a held key stays held (Travel of the keyboard). The handler
 cancels the `mousedown`, focuses the canvas and lets go of it. So Tab sets out from the view, and no
 ring shows. Rejected: a canvas that keeps the focus, which a browser rings at the first key after a
 press.
@@ -1564,11 +2024,12 @@ window).
 
 ## Desktop front-end
 
-**Two libraries are bound rather than wrapped, and only where they are called.** SDL3 owns the
-window, the input and the OpenGL context, and libGL owns the driver. Both are external concerns that
-this project exists to look past (Article II.8). So `src/desktop/sdl3.nim` and
-`src/desktop/opengl.nim` declare only the symbols called, each through the header of the library
-itself. The library flag sits in the module that needs it, and never in configuration.
+**Three libraries are bound rather than wrapped, and only where they are called.** SDL3 owns the
+window, the input and the OpenGL context, libGL owns the driver, and AccessKit owns what a screen
+reader asks. All are external concerns that this project exists to look past (Article II.8). So
+`sdl3.nim`, `opengl.nim` and `accesskit.nim` of `src/desktop/` declare only the symbols called, each
+through the header of the library itself. The library flag sits in the module that needs it, and
+never in configuration.
 
 **Mirrored constants are checked against the header's own, by a generated assertion.** The event
 kinds, scancodes, modifier masks and window flags of SDL3 are mirrored as Nim constants, so that
@@ -1611,12 +2072,17 @@ else, and without it cmake reports `SDL_X11 (Wanted: ON): OFF` and exits 1. The 
 is `-rpath`, derived from the checkout through `getCurrentDir()`, because a committed `/opt/...`
 builds on one machine. Rejected: `/usr/local`, which needs a root that CI is not granted.
 
-**An SDL3 without OpenGL is refused before its build.** Where the headers of `libgl-dev` are
-missing, cmake exits 0 and leaves OpenGL out. The desktop does not compile then either. Once the
-headers arrive it compiles, and each window of that SDL3 fails to open. So `sdl3` reads the build
-config that cmake wrote, through `findingOpengl` of `tools/sdl3.nim`, and names the package to
-install. It asks for the define of OpenGL and for the define of GLX, because cmake probes one header
-for each.
+**An SDL3 that lacks a part of the window is refused before its build.** Where the headers of a part
+are missing, cmake exits 0 and leaves that part out. So `sdl3` reads the build config that cmake
+wrote, through `findingParts` of `tools/sdl3.nim`, and names the package to install. It asks for one
+define of each part, because cmake probes one header for each:
+
+- **OpenGL and GLX, from `libgl-dev`.** Without them each window fails to open;
+- **XFixes, from `libxfixes-dev`.** Without it SDL3 never hears that another program copied text, so
+  `ctrl+v` pastes nothing of it. Measured on 2026-12-31: the same paste brought `copied` with it,
+  and nothing without it;
+- **XInput2 with its fingers, from `libxi-dev`.** Without it no touch screen of X11 reaches the
+  window, by the source of SDL3 (read). No touch screen was at hand to try.
 
 **A kept SDL3 is judged by the same read.** `sdl3` copies the build config into the prefix after the
 install, and `isKept` reads that copy. A prefix without the copy is built again, once. The limit is
@@ -1750,8 +2216,10 @@ pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25
 A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
 purpose: with paths cut at 255 bytes, `--drive-load` fails.
 
-**Unverified**: Windows itself. No run here had its own driver of a graphics card, its dialogs for a
-file or its scale of the screen. The program is not signed, so Windows can warn before it starts.
+**Windows itself runs it.** The Architect ran it on Windows 11 on 2026-12-27, on the driver of a
+graphics card. A picture from there shows the demo of 5,038 objects, so 54,520 vertices. It ran at
+160 frames a second, which is the cap of that machine. **Unverified**: its dialogs for a file and
+its scale of the screen. The program is not signed, so Windows can warn before it starts.
 
 *Limits.* No runner runs either verb, because the compiler and Wine take 1.1 GB of its disk.
 `PACKAGES_SYSTEM_WINDOWS` names them.
@@ -1791,6 +2259,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - one turn of the view about the eye leaves the scale of the grid standing;
 - fingers hold, tap, build, turn, pinch and scroll, and a mouse hovers again after them (Fingers);
+- a notch of the wheel, a part of one and an arrow each move the drawer in their own time;
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -2119,6 +2588,22 @@ object pool takes 82% of the whole section, as it did before.
 Each row names its modules beside its own name, on both. `timings.modules` names those of the two
 sides. The window counts its copies, and a row says them on hover, since the page counts none.
 
+**The window waits for the display in one place, after the swap** (`renderer.awaitFrame`, repository
+issue 1984). A driver can take several frames ahead, and return from the swap at once. It then waits
+inside whichever later call fills its queue. A picture from Windows 11 shows it, taken without this
+wait on 2026-12-27: `ui refresh` reads 4.23 ms there, and `display wait` 0.03 ms. So the window sets
+a mark behind each frame, and waits after the next swap until the GPU has passed it.
+
+One frame stays under way, so the program and the GPU still work side by side. Rejected: a wait for
+the very frame just drawn, which lets each of the two work only while the other rests. Cost: a
+driver with one frame in hand hides a slow frame less often. Expected: the view follows the hand
+sooner, because fewer frames stand in the queue.
+
+*Checked.* `--drive-diagnostics` counts each frame that nothing waited for, and fails without the
+wait. No check holds that the wait stands in the row `display wait`. Measured on software GL with
+the demo of 5,038 objects, 500 frames to a run, on 2026-12-28. A median frame took 21.0 and 20.1 ms
+without the wait, and 21.1 and 19.5 ms with it. **Unverified**: the driver that showed the fault.
+
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
 the next only where the two differ, and counts each object as one call. So a run of objects of one
@@ -2274,10 +2759,11 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
-of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
-it cost about as much as one product. With a read for each product, the share then read 44 to 59%
-in 12 runs.
+**The loop that the suite samples ends once it has 40 samples, and takes no sum.** The kernel drops
+samples beside other loops that are busy. So a loop of 0.4 s gave as few as 1 of 100 (repository
+issue 2068). It takes the samples once for 256 products, since each act beside a product is time
+that is not PGA's. A bound of a billion products ends a loop whose sampler gives none. Cost: no test
+holds the rate of the samples, since a loaded machine lowers it too.
 
 The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
 95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
@@ -2287,9 +2773,11 @@ Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, clos
 sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
-desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
-runs of 100 on 2026-12-22.
+desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s.
+
+On Linux, the sampler counts a loop of products as PGA's. Over 250 runs on 2026-12-28, PGA held 86%
+of 40 samples on average, and 65% at least. Beside 8 busy loops, on 4 cores, the average of 120 runs
+was the same, and the test passed 20 runs of 20. The loop of 0.4 s lost half its samples there.
 
 Verified by driven check: the page from a file says why once, and the served page agrees with the
 engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
@@ -2547,7 +3035,10 @@ geometries, labels, inks, visibility, liveness, birth stamps, creation ordinals,
 anchor overrides and radii. A handle addresses each object, and `addObject` assigns it once, and
 nothing moves it after. Free handles thread onto an intrusive singly-linked free list, so an add and
 a remove are both O(1). The next add takes the handle freed last. `OBJECTS_MAX` is 5040 and
-`LABEL_MAX` is 40, and `{.define.}` overrides both.
+`LABEL_MAX` is 40, and a build can set both.
+
+A constant that no build sets takes no `{.define.}`, because each setting is one more build that
+nobody tests. The decimal places of the suites keep theirs, since Article IV.5 asks for it.
 
 So **a handle number stays valid until its object is removed**. Rejected: a shift-on-delete array,
 where a removal renumbers every cross-frame index that a caller holds.
@@ -2660,7 +3151,7 @@ blocks sit inside the frame arenas, and `BYTES_MEMORY_TOTAL` counts them there.
 **The undo timeline is the largest reservation that the binary makes.** A `Scene` at 5040 handles is
 1.15 MiB as a C struct, which `sizeof` reports as 1,204,616 bytes on the release compiler. A `Step`
 is a `Scene` beside a `Camera` of twelve floats, eight of them the motor, and `CAPACITY_HISTORY` is
-32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 6.2 MiB for both mesh sets.
+32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 3.1 MiB for both mesh sets.
 
 In Chromium 153 the same timeline holds 80.0 MiB of the JS heap, in 1.5 million of its 2.2 million
 objects. The depth stays at 32, because an edit costs nothing for each step (Undo/redo), so what
@@ -2835,10 +3326,12 @@ cull and framing all follow the drawn disc.
   centres alone, which lets a background star win through the disc of a planet.
 
   A point covered by a nearer disc that is narrower than a fingertip is still a rival to the crowd
-  rule of touch. One covered by a body as wide as a fingertip is not (`cover`). The walk gathers
-  the discs under the cursor into a fixed array of eight (`Hiders`) as it goes. Depth in the point
-  branch is read off the homogeneous weight of the projection (`depthAlongSight`), so the branch
-  builds nothing for each point.
+  rule of touch. One covered by a body as wide as a fingertip is not (`isHidden`). The walk keeps
+  the nearest eight discs of that width under the cursor (`Hiders`) as it goes. Past eight, the
+  count of rivals can be too high and never too low, so a drag can refuse. The winner stays exact.
+
+  Depth in the point branch is read off the homogeneous weight of the projection
+  (`depthAlongSight`), so the branch builds nothing for each point.
 
   **Cost, under SwiftShader.** Every CPU phase is unchanged within noise against sprites. With the
   cull off, the p50 of the whole frame at the largest demo rose. It went from a range of 53 to 55 ms
@@ -2856,18 +3349,25 @@ and not a property of any object. Rejected: a point that shines on the others, a
 and 6 carried, under which that point itself drew flat. The saving is three floats fewer for each
 point record, and no relighting pass for each edit.
 
-**Furniture**, the world axes and the lattice on each selected plane, reaches `extent_furniture`,
+**Furniture**, the world axes and the lattices on selected planes, reaches `extent_furniture`,
 which is `FACTOR_CLIP_FAR` orbit distances. It is drawn as **fog about the eye**, not a halo about
 the origin. A halo makes the origin a place the reader may not leave. It is not the far clip, which
 also reaches the farthest object of the scene. The demo reaches millions of units. A lattice sized
 to that puts its cell at a hundred thousand, with no line under any camera in the system of Sol.
 
 **The world rules no ground.** Its origin is Sol, and no plane through it is anybody's floor.
-`framing.addLatticesPicked` rules each visible finite plane that is selected, and the grid chip
+`framing.addLatticesPicked` rules the visible finite planes that are selected, and the grid chip
 turns those lattices on and off. `tessellate.addLattice` lays lines in the plane's own frame
 (`boundary.frame`), on multiples of the cell from its anchor, the foot of the world origin. So a
 plane whose normal is a world axis is ruled along the other two, and its lines stay where the world
 puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that has none.
+
+**The last 20 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
+store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
+over 22 planes overflows the store from just under 320 units, where a lattice has most lines. That
+ends the window, and stops the page. The bound counts planes and not lines, because the lines
+change with the distance, and grids would come and go as the camera moves. The last ones are ruled
+so that a new pick always shows its grid.
 
 The fog holds full strength within `FRACTION_GRID_FADE_START` at 0.06 of the extent, and is gone by
 `FRACTION_GRID_FADE_END` at 0.20. Those are 1.14 and 3.8 orbit distances. At 0.03 and 0.12 the
@@ -3077,9 +3577,9 @@ the eye off an orthonormal frame.
 
 Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
 squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
-are a weight no more than a billionth of the bulk, subnormal coefficients alone, and the infinity
-that the window reads from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the
-page. `--drive-fields` types it and infinity into each coefficient of the motor and of an object.
+are a weight no more than a billionth of the bulk, subnormal coefficients alone, and infinity, which
+no field takes from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the page.
+`--drive-fields` gives it and infinity to each coefficient of the motor and of an object.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
@@ -3194,9 +3694,13 @@ bounds one place. Beside Earth the line stands 4% nearer, and in the cases measu
 stands over 100,000 times deeper.
 
 **One notch zooms the same on both front-ends** (`interaction.factorWheel`). Each notch scales the
-distance to the pivot by `FACTOR_DOLLY_NOTCH` 1.12. The desktop reads whole notches from SDL. The
-page counts `PIXELS_NOTCH` 100 px, or `LINES_NOTCH` 3 lines, as one notch
-(`bridge.nimNotchesWheel`). Both counts are assumed, since no real wheel reaches this container.
+distance to the pivot by `FACTOR_DOLLY_NOTCH` 1.12. The page counts `PIXELS_NOTCH` 100 px, or
+`LINES_NOTCH` 3 lines, as one notch (`bridge.nimNotchesWheel`). `LINES_NOTCH` is assumed.
+
+The desktop reads turns from SDL, and takes each for the pixels that a browser of the same system
+gives (`controls.notchesTurn`). A real wheel on Linux gives 120 px, so one turn zooms by 1.2 notches
+there, measured on 2026-12-28. On Windows it gives 100 px where the person set no other (Glide of a
+panel).
 
 Rejected: a rate of its own on the page, `exp(0.0012 × travel)`, which drifted from the desktop by
 2% over three notches. Verified by driven check: three notches of 100 px scale the distance to the
@@ -3239,8 +3743,7 @@ floor on flight at the fill of the point ahead, which stops it at each point of 
 at 10⁻¹³ is geometry: at zero the eye coincides with its pivot, and every direction that
 `camera.frame` derives collapses. `distanceHeld` is the one statement of both. Both distance fields
 write through it, so a typed zero or less lands on the near limit. A field left empty changes
-nothing on either. Dear ImGui keeps the value of a typed entry left empty, and the page does the
-same, so the two front-ends stay in sync.
+nothing on either (Number fields).
 
 The floor is tiny rather than small: 1.5 cm, so an object a metre wide fills the frame. The stance,
 the records and the transform are held about the view origin, near the eye. So doubles and float32
@@ -3709,15 +4212,17 @@ every append extends or opens a `VeilRun`, and both render paths walk the runs i
 `markOverlay` seals the current run. `RingMesh` carries its own `index_overlay`, or the second rim
 of a selected plane would draw depth-tested behind the fill that it highlights.
 
-**Capacities are asserted in `scene.nim`**, the one module that can see both sides. To raise
-`OBJECTS_MAX` then fails to *compile*, rather than to `doAssert` at draw time, which is a dead page.
+**Each store follows from `OBJECTS_MAX`**, which `mesh.nim` holds for that reason, and `scene.nim`
+exports. So a build that sets it sets each store too. An overflow is a `doAssert` at draw time,
+which is a dead page. A frame emits each object once, a picked one after the others. It also emits
+the staged object and the one that a drag would build, so `OBJECTS_DRAWN_MAX` is `OBJECTS_MAX` + 2.
+An assertion of the window holds that in each frame, and `driveClassifiedOnce` on the page.
 
 | Cap | Value | Binding case |
 |---|---|---|
-| `VERTICES_MAX` | 10080 = 2 × `OBJECTS_MAX` | every handle a point, every one selected |
-| `DISCS_MAX`, `DOMES_MAX`, `RINGS_MAX` | 10081 = 2 × `OBJECTS_MAX` + 1 | every handle a plane, |
-|  |  | every one selected, plus a preview |
-| `RIBBONS_MAX` | 20161 = 4 × `OBJECTS_MAX` + 1 | every handle a line, two segments, drawn twice |
+| `VERTICES_MAX` | 5042 = `OBJECTS_DRAWN_MAX` | every object a point |
+| `DISCS_MAX`, `DOMES_MAX`, `RINGS_MAX` | 5042 = `OBJECTS_DRAWN_MAX` | every object a plane |
+| `RIBBONS_MAX` | 10084 = 2 × `OBJECTS_DRAWN_MAX` | every object a line, in two segments |
 
 **The desktop draws the scene on a canvas of its own, at `SAMPLES_MULTISAMPLE` 4**, and averages it
 into the window. Rejected: a window that has the samples itself. Not each display offers one, and
@@ -6032,8 +6537,11 @@ bar and by its wheel. Off screen, it edits a row, opens one and closes it. After
 compares the list with a frame that lays out every row. The pixels and the length are equal, and 15
 of 5,040 rows at most are laid out.
 
-Then it presses 17 keys twice, once with rows left out and once with none. The keyboard reaches the
+Then it presses 18 keys twice, once with rows left out and once with none. The keyboard reaches the
 same rows and the list scrolls as far, from the search to its first rows, and from its foot back.
+So it does from a row that the pointer pressed and the wheel scrolled away. Each turn of the wheel
+has to move the list.
+
 Three faults put in on purpose, 2026-12-25, each fail it. One lays out no row beside the one in
 focus, and one neither end of the list. One keeps no height for a row while it stands open. No check
 drives the scroll that moves with a taller row above the view.
@@ -6127,8 +6635,8 @@ of the view on both, because `s` flies. The page keeps that key from the browser
 the browser would save the page itself. In a field it saves nothing, on both, and a held key saves
 once.
 
-**Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
-both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
+**Tab reaches every control on both, and brings the keys of the view to a stop there** (Travel of
+the keyboard). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
 a reader types or a list stands open, Dear ImGui gets every key but Tab, so Escape closes the list
 alone. Undo, redo, `/` and Escape work from a control in focus too, as on the page.
 
@@ -6240,6 +6748,25 @@ comment names that head. The pin then moves straight to that head, once every ch
 build driver holds git and the network, and it compiles no project code. Rejected: a comparison of
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
+
+**AccessKit arrives as archives that its own project built** (Words said aloud). `accesskit` of
+`tools/build.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
+each byte that its SHA-256 does not name. It takes the header, one archive for Linux and one for
+Windows, and two licences, into `build/accesskit`. The licence is MIT or Apache 2.0, and a part from
+Chromium has a BSD licence. The zip for Windows holds the text of both.
+
+The archive brings parts of Rust that offer the same licence, by the list of crates in its names and
+from memory of each. It also brings a part of musl under MIT. The linker keeps none of that, by
+`nm` of the program with its names left in (2026-12-28).
+
+- The library is Rust, so its source needs a toolchain that nothing else here needs. Rejected: a
+  build from source. Cost: the bytes stand on the word of its project, as a compiler's do.
+- Cost: a cold tree fetches 72 MB. The program for Windows grows from 7.4 to 8.0 MB, and its zip
+  from 4.9 to 5.2 MB.
+- The release serves both systems on x86-64 alone. On another machine `desktop` builds a window that
+  tells a reader nothing, and `--drive-speech` fails there by name.
+- Rejected: an answer to each system by hand, which is two protocols that this project exists to
+  look past.
 
 **The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
 the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
@@ -6426,8 +6953,9 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Mesa 25.2.8 reads it,
   and the reference compiler of GLSL accepts all nine shaders (glslang 15.1.0, 2026-12-27).
   Expected, 95%: each vendor driver does too (Shader sources).
-- What does it cost the window to speak to a screen reader, as the page does? Unknown. Dear ImGui
-  tells the system nothing of its controls (One look of both front-ends).
+- What does a real screen reader say of the window on Windows? Unknown. Expected, 85%: the words
+  that Orca says on Linux, and `expanded` too, since the library passes that on to Windows. Narrator
+  on one machine settles it (Words said aloud).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 

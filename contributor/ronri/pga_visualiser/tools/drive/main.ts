@@ -43,7 +43,8 @@ import {
   driveLabelWorn,
 } from './label';
 import {
-  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse,
+  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse, drivePathFollowed,
+  drivePathHosted,
 } from './chrome';
 import { driveTypeDecoded, driveTypeDrawn, driveTypeLigatures, driveTypeRoles } from './type';
 import { readFontFaces, writeFontFaces } from './font_faces';
@@ -85,7 +86,7 @@ import {
 } from './pins';
 import { driveRings, driveRingsTimed } from './rings';
 import {
-  driveAllowance, driveKinds, driveMoving, driveSceneryBound, driveSceneryEvery,
+  driveAllowance, driveKinds, driveMoving, driveSceneryBound, driveSceneryEvery, driveSceneryPicked,
 } from './scenery';
 import { driveGround } from './ground';
 import { driveBufferCovered } from './buffer';
@@ -99,6 +100,7 @@ import { driveHostSave, driveHostStyled } from './host';
 import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
+import { driveLoadTimed, driveOpened, markOpening } from './waited';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
@@ -288,6 +290,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Sweeps viewport and puts it back; kept beside other chrome checks rather than among
   //   drawer's, since what it reads is row above drawer and not drawer itself.
   await driveChipRowFits(page);
+  await drivePathFollowed(page);
   // After help, so tab strip exists to be asked which font face it is drawn in.
   await driveTypeRoles(page);
   await driveTypeDrawn(page);
@@ -445,6 +448,7 @@ async function driveHosted(browser: Browser): Promise<void> {
     await drivePointerPick(page);
     await driveHoverFollowsMouse(page);
     await driveMenuHung(page);
+    await drivePathHosted(page);
   });
   await driveSampled(page, { as_host: true });
   await driveKeysKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
@@ -466,12 +470,14 @@ async function driveMeasured(browser: Browser): Promise<void> {
   const errors_page: string[] = [];
   page.on('pageerror', (error) => errors_page.push(error.message));
 
+  await markOpening(page);
   await page.goto(`file://${PATH_PAGE}`);
   await waitScene(page, errors_page);
   await focusCanvas(page);
   // Multisampled as reader's page is, so every bound below times what reader runs.
   await driveAntialias(page, true);
 
+  await driveOpened(page);
   await driveFrameWork(page);
   await driveShareRefused(page);
   await driveCrossingsCounted(page);
@@ -486,6 +492,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);
+  await driveSceneryPicked(page);
   await driveMoving(page, SIZE_VIEW.width);
   await drivePinPick(page);
   await drivePinAnchor(page);
@@ -495,6 +502,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveActs(page);
 
   const objects_largest = await objectsLargest(page);
+  await driveLoadTimed(page, objects_largest);
   await loadDemo(page, objects_largest);
   await driveTimelineCost(page, objects_largest);
   await drivePlacingCost(page, objects_largest);
@@ -549,9 +557,9 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const [verb, scale = '1'] = process.argv.slice(2);
+  const [verb, name = '', scale = '1'] = process.argv.slice(2);
   const is_alike = verb === 'alike';
-  const directory = join(DIRECTORY_ALIKE, scale);
+  const directory = join(DIRECTORY_ALIKE, name);
   const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {

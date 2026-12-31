@@ -145,14 +145,15 @@ suite "Imports by path":
       for imported in projects:
         if imported == importer: continue
         let
-          name = imported.split('/')[1]
-          pair = importer.split('/')[1] & " " & name
-        for (folder, climb) in [("/src/", "../../"), ("/tests/suites/", "../../../")]:
+          name = imported.nameProject
+          pair = importer.nameProject & " " & name
+        for folder in ["/src/", "/tests/suites/"]:
+          let climb = "../".repeat((importer & folder).count('/'))  # Up to root of repository.
           for (path, is_umbrella) in [("/src/" & name, true), ("/src/" & name & ".nim", true),
               ("/src/" & name & "/x", false), ("/src/" & name & "x", false),
               ("/tests/suites/x", false)]:
             let tree = @[
-              entry(importer & folder & "y.nim", "import \"" & climb & name & path & "\"\n")
+              entry(importer & folder & "y.nim", "import \"" & climb & imported & path & "\"\n")
             ]
             check tree.found.len == int(not (pair in whole or (is_umbrella and pair in umbrellas)))
             inc count
@@ -165,11 +166,11 @@ suite "Imports by path":
       for (source, is_probes) in [("/tests/probes.nim", true), ("/tests/y.nim", false),
           ("/src/y.nim", false), ("/src/probes.nim", false)]:
         for (name, is_free) in [("guards", is_checker), ("probes", is_probes), ("tallies", false)]:
-          let path = "../../tallier/src/tallier/" & name
+          let path = "../../../" & DIRECTORY_TALLIER & "/src/tallier/" & name
           check @[entry(importer & source, "import " & path & "\n")].found.len == int(not is_free)
     # Project outside checker takes mark from its package, and by path never.
     check @[entry(TAGGER & "/tests/probes.nim",
-      "import ../../../../curator/tallier/src/tallier/probes\n")].found.len == 1
+      "import ../../../../" & DIRECTORY_TALLIER & "/src/tallier/probes\n")].found.len == 1
 
 
   test "import that leaves its project is finding in each form of path, in project of checker too":
@@ -193,6 +194,33 @@ suite "Imports by path":
     check briefs[0].endsWith("got `" & TEACHER & "`" & HELP_CHECKER)
     check briefs[1].endsWith("got `../../../koch`" & HELP_CHECKER)  # path itself, of no project
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")
+
+
+  test "curator project imports contributor project outside `common` in suites alone (#2153)":
+    # Domain: each form of name, in program and in suite, for each kind of project.
+    #   `common` is domain of what others import, so each file may name its projects.
+    let known = @[
+      entry(PARSER & "/lojban_parser.nimble", "version = \"0.1.0\"\n"),
+      entry("contributor/common/tailor/tailor.nimble", "version = \"0.1.0\"\n"),
+      entry(TEACHER & "/teacher.nimble", "version = \"0.1.0\"\n"),
+      entry(TAGGER & "/lojban_tagger.nimble", "version = \"0.1.0\"\n"),
+    ]
+    for (line, is_outside) in [
+      ("import lojban_parser", true), ("from lojban_parser/prose import readText", true),
+      ("import pkg/lojban_parser/[prose, names]", true),
+      ("import ../dependencies/delegations/" & PARSER & "/src/lojban_parser", true),
+      ("import tailor/lines", false), ("import std/os", false), ("import ./lojban_parsers", false),
+      ("# import lojban_parser", false),
+    ]:
+      for (path, is_held) in [
+        (TEACHER & "/app/page.nim", true), (TEACHER & "/tools/build.nim", true),
+        (TEACHER & "/tests/suites/test_lojban.nim", false), (TAGGER & "/src/tags.nim", false),
+      ]:
+        checkpoint path & ": " & line
+        let found = (known & @[entry(path, line & "\n")]).checkImportsCurator
+        check (found.len > 0) == (is_outside and is_held)
+        check found.allIt(it.line == 1 and it.brief.contains("got `" & PARSER & "`"))
+        check found.allIt(it.rule == "koch.curator-import")
 
 
   test "search path of `nim.cfg` that leaves its project is finding, in each form of option":
