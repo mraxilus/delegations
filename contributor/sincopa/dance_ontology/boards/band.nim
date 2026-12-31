@@ -34,7 +34,7 @@
 
 {.experimental: "strictFuncs".}
 
-import ./[gathering, pins]
+import ./[gathering, paces, pins]
 import ../capture/bands
 
 
@@ -182,10 +182,6 @@ const
   MS_LATE = 20'u32  ## Wait so long for reading, four times as long as one takes.
   MS_ASK = 1'u32  ## Ask chip that cannot tell so often, once its reading is nearly due.
   MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
-  MS_REST = 1'u32  ## Let loop rest so long after each pass.
-  MS_USUAL = 5'u32  ## Put loop behind radio once pass takes longer: usual one takes under one.
-  MS_FROZEN = 10_000'u32  ## Start anew once pass takes so long: library waits second at most.
-  MS_STUCK = 5_000'u32  ## Break link on which radio brought no packet through for so long.
   MS_HEALTH = 5_000'u32  ## Say so often how band does.
   LETTERS_HEALTH = 200  ## Say it in so many letters at most, which one answer of radio holds.
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
@@ -238,15 +234,15 @@ proc noteSound() {.cdecl.} =
 proc watchLoop() =
   ## Put loop behind radio while its pass lasts, and start anew where it never ends.
   ##   Library waits for radio within pass, and radio cannot answer while loop goes first.
-  let began = MS_PASS
-  if began == 0: return
-  let lasts = millis() - began
-  if lasts > MS_FROZEN:
-    ENDED_BAND = FROZE
-    startAnew()
-  if lasts > MS_USUAL and not IS_BEHIND:
+  case pace(MS_PASS, millis())
+  of Pace.Usual: discard
+  of Pace.Long:
+    if IS_BEHIND: return
     IS_BEHIND = true
     THREAD_LOOP.rank BEHIND_RADIO
+  of Pace.Frozen:
+    ENDED_BAND = FROZE
+    startAnew()
 
 
 proc fetchReadings() {.cdecl.} =
@@ -318,19 +314,19 @@ proc noteLost(listener: Listener) {.cdecl.} =
 
 proc give(packet: var Bytes) =
   ## Give packet to radio, and leave it empty once radio took it.
-  ##   Radio holds four at once, and library waits where it is full.
-  ##     So one place stays free for answers that library gives by itself.
   ##   Link that brings none through for long is broken off, and phone links anew.
   ##     Count of packets that radio holds is then wrong, or phone is out of reach.
   var ms_given {.global.} = 0'u32  # Hold when radio last took packet, or held none.
   if PACKETS_HELD == 0: ms_given = millis()
   if packet.len == 0: return
-  if PACKETS_HELD + 1 < PACKETS_MOST:
+  case handing(PACKETS_HELD, PACKETS_MOST, millis() - ms_given)
+  of Handing.Hold: discard
+  of Handing.Give:
     if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
     packet.len = 0
     ms_given = millis()
     inc HEALTH.sent
-  elif millis() - ms_given > MS_STUCK:
+  of Handing.Break:
     ms_given = millis()
     unlink()
 

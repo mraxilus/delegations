@@ -6,6 +6,7 @@
 
 import std/[os, osproc, strutils, unittest]
 
+import ../../boards/paces
 import ../../capture/bands
 
 
@@ -56,18 +57,51 @@ suite "Internal: Band":
       let start = program.find("\nproc " & name)
       if start < 0: "" else: program[start ..< max(start, program.find("\n\n\n", start + 1))]
     check program.body("setup()").isInOrder([
-      "beginRadio()", "callOut()", "THREAD_LOOP.rank BEFORE_RADIO", "THREAD_CHIP.start"])
-    check program.isInOrder(["BEFORE_RADIO {.importcpp: \"osPriorityAboveNormal\"",
-      "BEHIND_RADIO {.importcpp: \"osPriorityBelowNormal\""])
+      "beginRadio()", "onLost noteLost", "callOut()", "THREAD_LOOP.rank BEFORE_RADIO",
+      "THREAD_CHIP.start"])
+    check program.isInOrder([
+      "FIRST {.importcpp: \"osPriorityHigh\"",
+      "BEFORE_RADIO {.importcpp: \"osPriorityAboveNormal\"",
+      "BEHIND_RADIO {.importcpp: \"osPriorityBelowNormal\"", "initThread(FIRST, STACK)"])
     check program.body("watchLoop()").isInOrder([
-      "lasts > MS_FROZEN", "startAnew()", "lasts > MS_USUAL", "THREAD_LOOP.rank BEHIND_RADIO"])
+      "pace(MS_PASS, millis())", "of Pace.Long:", "IS_BEHIND = true",
+      "THREAD_LOOP.rank BEHIND_RADIO", "of Pace.Frozen:", "ENDED_BAND = FROZE", "startAnew()"])
     check program.body("fetchReadings()").isInOrder([
       "while true:", "FLAGS_CHIP.wait", "watchLoop()"])
     check program[program.find("\nproc loop()")..^1].isInOrder([
-      "MS_PASS = max(millis(), 1)", "serve()", "MS_PASS = 0", "THREAD_LOOP.rank BEFORE_RADIO",
-      "rest MS_REST"])
-    check program.body("give(").isInOrder(["PACKETS_HELD + 1 < PACKETS_MOST", "PACKETS_BAND.write"])
+      "MS_PASS = max(millis(), 1)", "serve()", "MS_PASS = 0", "if IS_BEHIND:", "IS_BEHIND = false",
+      "THREAD_LOOP.rank BEFORE_RADIO", "rest MS_REST"])
+    check program.body("noteLost(").isInOrder(["PACKETS_HELD = 0"])
+    check program.body("give(").isInOrder([
+      "if PACKETS_HELD == 0: ms_given = millis()", "handing(", "of Handing.Give:",
+      "PACKETS_BAND.write", "of Handing.Break:", "unlink()"])
+    check program.body("serve()").isInOrder([
+      "if is_heard or isPlugged(): ms_heard = millis()", "FLAGS_CHIP.set SLEEPY",
+      "if not isLinked(): PACKETS_HELD = 0", "if is_heard and not is_heard_before:",
+      "STORE_BAND.rewind REWIND", "is_heard_before = is_heard", "give waiting"])
     check program.count("PACKETS_BAND.write") == 1  # Library waits for ever where radio is full.
+
+
+  test "loop is late past what pass usually takes, and frozen past what library ever waits":
+    check MS_REST > 0  # Radio gets no time from loop that never rests.
+    for began in [1'u32, 40, 5_000, 1'u32 shl 31, uint32.high - 7, uint32.high]:
+      for (lasts, expected) in [
+        (0'u32, Pace.Usual), (1'u32, Pace.Usual), (5'u32, Pace.Usual), (6'u32, Pace.Long),
+        (187'u32, Pace.Long), (1_000'u32, Pace.Long), (10_000'u32, Pace.Long),
+        (10_001'u32, Pace.Frozen), (3_600_000'u32, Pace.Frozen),
+      ]:
+        checkpoint "began " & $began & ", lasts " & $lasts
+        check pace(began, began + lasts) == expected  # Clock turns within some of these.
+    for now in [0'u32, 1, 50_000, uint32.high]: check pace(0, now) == Pace.Usual  # Loop rests.
+
+
+  test "radio gets packet while place is free beside one for library, and stuck link is broken":
+    for most in 2'u8..8:
+      for held in 0'u8..most:
+        for (ms_since, is_stuck) in [(0'u32, false), (5_000'u32, false), (5_001'u32, true)]:
+          let expected = if int(held) <= int(most) - 2: Handing.Give
+            elif is_stuck: Handing.Break else: Handing.Hold
+          check handing(held, most, ms_since) == expected
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":
