@@ -178,17 +178,26 @@ suite "Set":
         contrast(gold, colours[Tint.Ground]) >= CONTRAST_SHAPE)
 
 
+  test "middle of grey ground stays grey, and each other one keeps strength of set":
+    for seed in SEEDS:
+      checkpoint seed.folder
+      let (ground, middle) = (seed.ground, seed.tint(Tint.Middle))
+      check middle.hue == ground.hue
+      if seed.folder == "common": check middle.strength < STEP_SEEN
+      else: check middle.strength == 0.092
+
+
   test "text of page reads on its ground in both looks":
     for theme in Theme:
       let background = SHADES[theme][Shade.Background].warmed
       for shade in [Shade.Ink, Shade.InkSecond, Shade.Muted, Shade.Link]:
         checkpoint $theme & " " & $shade
         check contrast(SHADES[theme][shade].warmed, background) >= CONTRAST_TEXT
-      # Line and bare plate are seen on that ground, and link has hue of `abstand`.
+      # Line and bare plate are seen on that ground, and link has one hue, which no domain takes.
       for shade in [Shade.Line, Shade.Bare]:
         checkpoint $theme & " " & $shade
         check contrast(SHADES[theme][shade].warmed, background) > 1.1
-      check SHADES[theme][Shade.Link].hue == SEEDS[0].ground.hue
+      check SHADES[theme][Shade.Link].hue == 259 and SEEDS.allIt(it.ground.hue != 259)
 
 
 
@@ -224,16 +233,10 @@ suite "Copies":
     check count >= 3
 
 
-  test "each domain that holds project has picture, which page of repository shows":
-    var count = 0
+  test "each domain has picture, which page of repository shows":
     for folder in FOLDERS:
       checkpoint folder
-      let is_holding = folder == CURATOR or
-        toSeq(walkDir(ROOT / "contributor" / folder)).anyIt(it.kind == pcDir)
-      if not is_holding: continue
       check fileExists(ROOT / CURATOR / "overseer/pages/pictures" / folder & ".svg")
-      inc count
-    check count >= 5
 
 
   test "style of each look names each colour of page once":

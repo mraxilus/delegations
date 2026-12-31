@@ -743,17 +743,16 @@ one source, and koch builds all three from it.
 
    | Domain | Ground | Deep | Middle | Light | Accent |
    | --- | --- | --- | --- | --- | --- |
-   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
+   | abstand | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
    | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
-   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
-   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
-   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | common | `#322d27` | `#231f1b` | `#998d7e` | `#fff0de` | `#f7b953` |
+   | ronri | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | sincopa | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
    | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
 
    One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
    hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
-   gets its row from a curator. A warm dark grey stays free for `comma_games`, if that domain comes
-   back.
+   gets its row from a curator. The blue `#264679` stays free for a later one.
 3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
