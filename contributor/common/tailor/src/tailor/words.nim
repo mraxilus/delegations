@@ -67,7 +67,8 @@ const  #  Hold words of each message, in order of `Message`.
       "lo pinka cu mipri lo liste"
     ],
     Message.WordBare: [
-      "This word stands alone, and means nothing here.", "lo valsi cu claxu lo smuni"
+      "This stands in no brackets, so it counts for nothing. A comment takes a `#` at each end.",
+      "lo valsi cu claxu lo smuni .i lo pinka cu nitcu re sinxa"
     ],
     Message.ListClosed: ["This `)` closes nothing.", "lo fanmo cu claxu lo krasi"],
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
@@ -163,8 +164,8 @@ func keyTwice*(chord: string): Words =
 
 func settingTwice*(name: string): Words =
   ## Name setting that file gives more than once.
-  [&"`{name}` stands twice, and the last one counts.",
-      &"zoi gy. {name} .gy. cu se ciska re roi .i lo ro moi cu se pilno"]
+  [&"`{name}` stands more than once, and this one counts.",
+      &"zoi gy. {name} .gy. cu se ciska za'u re'u .i ti po'o cu se pilno"]
 
 
 func wordUnknown*(word: string): Words =

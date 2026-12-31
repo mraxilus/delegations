@@ -281,6 +281,7 @@ suite "Internal: Dialogue":
     dialogue.give(initThing("cup"), Modality.Keys)
     dialogue.give(initAmount(9), Modality.Keys)
     check dialogue.state == DESK_FIRST and dialogue.undone.len == 0 and dialogue.told.isSome
+    check dialogue.runs == 0 and dialogue.last.isNone
 
 
   test "new action ends what could be done again":

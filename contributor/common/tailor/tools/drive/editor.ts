@@ -595,6 +595,27 @@ async function driveEditorFile(browser: Browser): Promise<void> {
     /mine/.test(document.querySelector('#told')?.textContent ?? ''));
   report('opened file counts', await page.getAttribute('html', 'data-look') === 'dark',
     await seat.file());
+
+  // File that opens right after letter is step of its own.
+  const own = await seat.file();
+  const opens = async (name: string, nodes: string): Promise<void> => {
+    await page.setInputFiles('#pick', { name: `${name}.nif`, mimeType: 'text/plain',
+      buffer: Buffer.from(`(.nif27)\n(tailor 1\n  ${nodes}\n)\n`) });
+    await page.waitForFunction((name) =>
+      document.querySelector('#told')?.textContent?.includes(name), name);
+  };
+  await page.fill('#file', own.replace('(size 30)', '(size 31)'));
+  await opens('next', '(theme paper)\n  (size 32)');
+  await page.click('#undo');
+  report('opened file is step of its own', await seat.value('size') === '31', await seat.file());
+
+  // Comment of shell hides node past it, and leaves its own words bare.
+  await opens('shell', '(theme paper)  # my own look\n  (size 32)  # big');
+  const lines = (await seat.texts('#file-problems li')).join();
+  report('each line that comment of shell loses is named once',
+    /3.*comment.*4.*brackets/.test(lines) && (await seat.text('#file-state')).startsWith('2 lines'),
+    `${await seat.text('#file-state')} ${lines}`);
+  await page.fill('#file', own);
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
   report('saved file is text of page', readFileSync(await download.path(), 'utf8') ===
     await seat.file(), download.suggestedFilename());
@@ -659,6 +680,15 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   report('eyes turn language', (await seat.rows()).startsWith('ciska'), await seat.rows());
   await rest('#tab-ways');
   report('eyes open view', await page.isVisible('#view-ways'), await seat.told());
+  await rest('#tab-text');
+  const [download] = await Promise.all([page.waitForEvent('download'), rest('#save')]);
+  report('eyes save file', download.suggestedFilename().includes('.nif'),
+    download.suggestedFilename());
+  const saved = await seat.told();
+  await rest('#copy');
+  report('eyes copy text', await seat.told() !== saved, await seat.told());
+  await rest('#reset');
+  report('eyes start over', await seat.value('theme') === 'auto', await seat.file());
 }
 
 async function driveEditorSwipes(browser: Browser): Promise<void> {
