@@ -457,7 +457,7 @@ func comfort(
 
 
 func comfort*(rig: Rig, placed: Placed, plan: Plan): float =
-  ## Add every joint's squared way into its ease, as `rigid.strainWorst` reads them.
+  ## Add every joint's squared way into its ease, as `rigid.discomfortWorst` reads them.
   comfort(eases(rig, placed), waists(rig, plan))
 
 func gap(p, q: Capsule): Metres = Metres(closest(p.a, p.z, q.a, q.z).gap) - p.radius - q.radius

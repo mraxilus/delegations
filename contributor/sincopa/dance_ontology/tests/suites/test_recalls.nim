@@ -149,9 +149,13 @@ suite "Internal: Recalls":
       # Band that closes no gaps is asked for none, and other one may have forgotten them.
       stop = Stop()
       check stop.isHeld(tally, is_live = false, is_asked, 0)
-      check stop.isHeld(tally, is_live = false, is_asked, 3_600_000)
-      if is_asked: check stop.isHeld(tally, is_live = true, is_asked, 3_600_000 + first - 1)
-      check not stop.isHeld(tally, is_live = true, is_asked, 3_600_000 + 2 * first)
+      check stop.isHeld(tally, is_live = false, is_asked, MS_AWAY - 1)
+      if is_asked: check stop.isHeld(tally, is_live = true, is_asked, MS_AWAY - 1 + first - 1)
+      check not stop.isHeld(tally, is_live = true, is_asked, MS_AWAY - 1 + 2 * first)
+    # Band that never comes back holds nothing of recording any more.
+    stop = Stop()
+    check stop.isHeld(tally, is_live = false, is_asked = true, 100)
+    check not stop.isHeld(tally, is_live = false, is_asked = true, 100 + MS_AWAY)
 
 
   test "gaps are written to band and read back whole":

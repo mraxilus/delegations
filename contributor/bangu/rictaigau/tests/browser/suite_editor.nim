@@ -212,6 +212,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo ju'agri poi simxu lo ka frica .e lo ka na mintu le ni clani
     ##   .i ki'u la'e di'u le papri cu na'e drani smadi le ni clani be ro ju'agri poi na pu se
     ##       pixra
+  NAME_BROAD = "krinkytcaditcaditcaditcan"
+    ## pa cmevla poi zmadu le stuzi pe le mlana ne'i pa fonxa lo ka ganra
+  TEXT_BROAD = "mi klama la ." & NAME_BROAD & "."
   TEXT_RESTING = textApart(6, [3]).strip
     ## lo ju'agri poi zmadu le se viska be le korbi lo ka clani gi'e jibni ri
     ##   .i ki'u la'e di'u le samtci cu pixra le romoi pagbu gi'e ka'e curmi lo nu ri surla
@@ -7968,6 +7971,28 @@ proc runSuite() {.async.} =
           "element of each word; got `" & $words_was.countIt(it notin words_after) & "` gone of `" &
           $words_was.len & "`"
   ended "Change of names keeps element of each word, and names part of caret in task of its key"
+
+  # pa valsi poi zmadu le stuzi pe le se ciska lo ka ganra cu ka'e muvdu fi le se viska
+  #   .i se ki'u bo le mlana cu katna le tanxe be le se ciska gi'e na katna ro pagbu po'o
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_BROAD))
+  await frame.stilled
+  await frame.settledFramed
+  discard frame.wordShownFramed("klama").click()
+  await frame.stilled
+  await frame.settledFramed
+  let host_broad = page.getElementById("editor")
+  host_broad.scrollLeft = host_broad.widthScrolled
+  expectThat host_broad.widthScrolled > 0 and
+      frame.wordShownFramed(cstring(NAME_BROAD)).getBoundingClientRect().right.to(float) <=
+      page.querySelector(".side").getBoundingClientRect().left.to(float), "word wider than text " &
+      "beside sidebar scrolls whole into view; got `" & $host_broad.widthScrolled & "` px of scroll"
+  host_broad.scrollLeft = 0
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+  frame.style.width = cstring(WIDTH_BESIDE)
+  await frame.stilled
+  await frame.settledFramed
+  ended "Word wider than text beside sidebar scrolls into view"
 
   # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
   #   .i le papri cu fukpi gi'a katna le se cuxna po'o

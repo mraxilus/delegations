@@ -27,19 +27,19 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./knoller/[
-  articles, blanks, chain, claims, command, commands, compilers, configurations, constructors,
-  conversions, cuts, declarations, declared, edits, entry, fences, form, generations, idioms,
-  landmarks, markers, messages, names, outlines, packages, parentheses, pins, precedence, prefixes,
-  proofs, purity, reports, rewrites, rules, sentences, skips, spacing, stages, staging, symbols,
-  targets, tokens, verbs, views, waits, wrapping, writes,
+  alignment, articles, blanks, chain, claims, command, commands, compilers, configurations,
+  constructors, conversions, cuts, declarations, declared, edits, entry, fences, form, generations,
+  idioms, landmarks, markers, messages, names, outlines, packages, parentheses, pins, precedence,
+  prefixes, proofs, purity, reports, rewrites, rules, sentences, skips, spacing, stages, staging,
+  symbols, targets, tokens, verbs, views, waits, wrapping, writes,
 ]
 
 export
-  articles, blanks, chain, claims, commands, compilers, configurations, constructors, conversions,
-  cuts, declarations, declared, edits, entry, fences, form, generations, idioms, landmarks, markers,
-  messages, names, outlines, packages, parentheses, pins, precedence, prefixes, proofs, purity,
-  reports, rewrites, rules, sentences, skips, spacing, stages, staging, symbols, targets, tokens,
-  verbs, views, waits, wrapping, writes
+  alignment, articles, blanks, chain, claims, commands, compilers, configurations, constructors,
+  conversions, cuts, declarations, declared, edits, entry, fences, form, generations, idioms,
+  landmarks, markers, messages, names, outlines, packages, parentheses, pins, precedence, prefixes,
+  proofs, purity, reports, rewrites, rules, sentences, skips, spacing, stages, staging, symbols,
+  targets, tokens, verbs, views, waits, wrapping, writes
 
 
 when isMainModule:

@@ -95,7 +95,7 @@ suite "Internal: Changes of height":
     check count == WRAPS_COUNT
 
 
-  test "each route that file keeps is walked again, and nothing meets or strains on way":
+  test "each route that file keeps is walked again, and nothing meets or overruns limit on way":
     var count = 0
     for (rise, route) in zip(RISES, ROUTES):
       if rise.start.isNone: continue

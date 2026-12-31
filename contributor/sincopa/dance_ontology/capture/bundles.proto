@@ -1,0 +1,17 @@
+// Schema of file that brings band its next program: one image for each of its two slots.
+//   Tool writes it as it makes program, and app carries it, so it is Protocol Buffers.
+//     Rule of data asks for it (CONTRIBUTOR.md, Data).
+//   Field numbers carry versions of format: field joins under new number, and leaves only with
+//     its number and name reserved (CONTRIBUTOR.md, Data).
+//   No field is `optional`: file where one is nought or empty brings nothing.
+
+syntax = "proto3";
+
+package dance_ontology;
+
+// Define one program, linked once for each place that it can run from.
+message Program {
+  uint32 number = 1;  // Number that program tells of itself, as `PROGRAM_BAND` in `bands.nim`.
+  bytes first = 2;  // Image for first slot, whole words of it.
+  bytes second = 3;  // Image for second slot.
+}

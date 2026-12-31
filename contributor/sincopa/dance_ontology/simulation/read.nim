@@ -219,6 +219,6 @@ func tightest*(rig: Rig, stances: array[Body, Stance], links: seq[Link], arms: A
           result = Tight(room: room[dof], at: some((dof: dof, whose: hand)))
 
 
-func strain*(tight: Tight): float =
+func discomfort*(tight: Tight): float =
   ## Measure how far into last stretch before edge tightest joint is: one is edge.
   clamp(1.0 - tight.room, 0.0, 1.0)

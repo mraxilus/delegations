@@ -33,6 +33,7 @@ const  # lo stodi pe le cipra pe le nu sisku
     ## lo traji cmalu klani be lo se sisku pe ro klesi be lo nu mapti to `IX.3` toi
   TEXT_LONGEST = 12  ## lo traji klani be lo lerfu be lo cunso selci'a
   QUERY_LONGEST = 3  ## lo traji klani be lo lerfu be lo cunso se sisku
+  LENGTH_MOST = 65535  ## le traji klani be lo lerfu be pa selci'a poi `search.nim` cu ka'e sisku
   MOST = 3  ## lo traji klani be lo se facki poi le cipra cu cipra ke'a
 
 
@@ -144,6 +145,22 @@ suite "Internal: Search":
     check not (late < early)
     check short < early
     check not (early < short)
+
+
+  test "Match keeps each of its numbers up to longest text, and longer text is refused":
+    let
+      last = LENGTH_MOST - 1
+      far = 'a'.repeat(last) & "t"
+      wide = "t" & 'a'.repeat(last - 1) & "k"
+    for field in [Lojban, Command, Gloss]:
+      check matched("t", ' '.repeat(3) & 'a'.repeat(last - 1) & " t", field).get ==
+          Match(kind: Exact, field: field, at: last, length: LENGTH_MOST)
+      check matched("t", far, field).get == Match(kind: Letters, field: field, at: last,
+          length: LENGTH_MOST)
+      check matched("tk", wide, field).get == Match(kind: Letters, field: field,
+          gaps: last - 1, at: 0, length: LENGTH_MOST)
+    expect AssertionDefect: discard matched("t", far & "a", Lojban)
+    expect AssertionDefect: discard toEntry("klama", "come", far & "a")
 
 
   test "Normal form drops case, stops, commas and runs of whitespace, and holds again":

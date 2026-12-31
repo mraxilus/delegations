@@ -58,19 +58,6 @@ const  #  Fix header and tag of form.
   TAG_SUGGESTION = "stidi"  ## Hold tag of node of one suggestion.
   TAG_RESOURCE = "dacti"  ## Hold tag of node of one resource.
   TAG_KEPT = "tcita"  ## Hold tag of node of one tag resource keeps.
-  CONTROLS_LITERAL = {'(', ')', '[', ']', '{', '}', '~', '\'', '"', '\\', '@'}
-    ## Hold characters no literal of NIF holds as they are, i.e. control characters of NIF but `#`
-    ##   and `:`; copy of what `escaped` of `ricysoho/nif.nim` escapes, which it exports not.
-
-
-func toLiteral(text: string): string =
-  ## Spell text as literal of NIF: each byte it cannot hold as `\` and two capital hex digits.
-  ##   Bytes from 128 stay, so UTF-8 stays readable.
-  result = "\""
-  for c in text:
-    if ord(c) < ord(' ') or ord(c) == 127 or c in CONTROLS_LITERAL: result.add "\\" & c.ord.toHex(2)
-    else: result.add c
-  result.add '"'
 
 
 func toPercent(confidence: Option[int]): string =

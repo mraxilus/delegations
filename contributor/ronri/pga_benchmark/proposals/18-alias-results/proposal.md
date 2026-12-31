@@ -106,7 +106,7 @@ None.
 - **P08, `compound-tables`.** It gives `∩`, `∪`, `⊙`, `⊡` and `⊞` one table each. These five are
   operators that forward too, and each copies its result at pin. P08 removes that copy, so this
   proposal leaves them.
-- **P99, `nimony-port`.** The port copies `pga.nim` of pin, and keeps its aliases until it takes
+- **P21, `nimony-port`.** The port copies `pga.nim` of pin, and keeps its aliases until it takes
   this change.
 
 ## Evidence
