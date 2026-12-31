@@ -207,6 +207,8 @@ proc writeKept(sight: Sight) =
   if not is_kept: return
   element("kept-line").write(
     LANGUAGE_PAGE.keptShown(sight.name, sight.seconds, sight.megabytes))
+  element("kept-muted").show(sight.muted > 0)
+  element("kept-muted").write LANGUAGE_PAGE.mutedShown(sight.muted)
   if sight.ended == ENDED: return
   ENDED = sight.ended
   let list = element("kept-bands")
@@ -246,7 +248,7 @@ proc show(sight: Sight) =
       LANGUAGE_PAGE.standShown(sight.quiet, sight.battery, sight.megabytes) &
         (if sight.is_filming: ", " & LANGUAGE_PAGE.filmShown(sight.films, sight.pictures) else: "")
     of Phase.Idle, Phase.Starting, Phase.Saving: "")
-  element("muted").show(sight.muted > 0)
+  element("muted").show(not is_idle and sight.muted > 0)
   element("muted").write LANGUAGE_PAGE.mutedShown(sight.muted)
   element("films").show(sight.phase == Phase.Recording)
   element("film").write((if sight.is_filming: Message.EndFilm else: Message.Film).say)

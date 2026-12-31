@@ -240,6 +240,7 @@ export async function holdPhone(browser: Browser, _hosted: string): Promise<void
   const sizes = await page.evaluate(() => window.night.sizes());
   check(/^Saved in Downloads, folder Dance: .*, 0:00:[12]\d, \d+ MB\.$/.test(kept),
     'page says what it saved', kept);
+  await says(book, '#kept-muted', /^The phone muted the microphone for [23] seconds\.$/);
   check(await book.locator('#kept-bands li').count() === 4, 'page counts each band', 'fewer');
   check(sizes.length === 2 && sizes.every((size) => Number(size.split(' ').at(-1)) > 1000),
     'disk has bands and sound', sizes.join());

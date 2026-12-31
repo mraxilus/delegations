@@ -99,12 +99,13 @@ func document(script: string): string =
 <div class="elapsed" id="elapsed"></div>
 <button type="button" class="go" id="go"></button>
 <p class="stand" id="stand" role="status" hidden></p>
+<p class="hint" id="muted" hidden></p>
 <div class="pair" id="films"><button type="button" id="film"></button>
   <button type="button" id="wide" hidden></button></div>
-<p class="hint" id="muted" hidden></p>
 <div class="sets" id="placing">
   <label><input type="checkbox" id="place"> {Message.KeepPlace.say}</label></div>
-<div class="kept" id="kept" hidden><p id="kept-line"></p><ul id="kept-bands"></ul></div>
+<div class="kept" id="kept" hidden><p id="kept-line"></p>
+  <p id="kept-muted" hidden></p><ul id="kept-bands"></ul></div>
 <div id="cards" class="sets"></div>
 <section class="card" id="search">
   <p class="hint" id="search-line"></p>
