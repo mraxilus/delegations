@@ -1397,6 +1397,7 @@ struct Stop {
   int sheet;      // Rank of sheet it stands on, in order of `gui.Sheet`.
   bool is_typed;  // Tell whether keyboard opens it for typing as it lands.
   bool is_stop;   // False for control that pointer alone reaches; Tab sets out from it.
+  bool is_in_row;  // Tell whether it stands in row of list, which page builds anew.
 };
 static ImVector<Stop> stops;
 static ImVector<Stop> stops_kept;  // Stops of last frame that laid out one that held keyboard.
@@ -1413,7 +1414,7 @@ static void addStop(ImGuiID id, float x, float y, float width, float height, boo
                     bool is_stop) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   stops.push_back(Stop{id, g.CurrentWindow, ImRect(x, y, x + width, y + height), sheet_laid,
-                       is_typed, is_stop});
+                       is_typed, is_stop, g.CurrentWindow->IDStack.Size > 1});
   // Let go of control that takes keyboard no longer, as button that has nothing left to undo.
   if (!is_stop && g.NavId == id) g.NavCursorVisible = false;
 }
@@ -1700,16 +1701,19 @@ static void stepFocus(int way) {
 }
 
 // Hold where pointer pressed last: part, by its window, and control there, or 0.
-static struct { ImGuiID window, control; } pressed_last = {};
+static struct { ImGuiID window, control; bool is_in_row; } pressed_last = {};
+static int frame_row = 0;  // Frame that laid out row of list last.
 
 // Find part that key scrolls: one that focused control stands in, or else one pressed last.
-//   Browser forgets press once control that it met is gone, and view that holds keyboard scrolls
-//     nothing.
+//   Browser takes list for control whose row is gone, while that list stands. It hides each other
+//     control, and forgets press there. View that holds keyboard scrolls nothing.
 static ImGuiWindow* partKeyed() {
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   if (guiIsFocused()) return g.NavWindow;
   if (is_view_held || pressed_last.window == 0) return nullptr;
-  if (pressed_last.control != 0 && placeOfId(stops, pressed_last.control) < 0) return nullptr;
+  const bool is_listed = pressed_last.is_in_row && frame_row == ImGui::GetFrameCount();
+  if (pressed_last.control != 0 && !is_listed && placeOfId(stops, pressed_last.control) < 0)
+    return nullptr;
   return ImGui::FindWindowByID(pressed_last.window);
 }
 
@@ -1824,7 +1828,9 @@ void guiFrameEnd() {
   if (!is_list_open &&
       (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2))) {
     const ImGuiContext& g = *ImGui::GetCurrentContext();
-    pressed_last = {g.HoveredWindow == nullptr ? 0 : g.HoveredWindow->ID, g.HoveredId};
+    const int place = placeOfId(stops, g.HoveredId);
+    pressed_last = {g.HoveredWindow == nullptr ? 0 : g.HoveredWindow->ID, g.HoveredId,
+                    place >= 0 && stops[place % 0x10000].is_in_row};
   }
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
@@ -1922,7 +1928,10 @@ void guiPressView() {
   is_view_held = true;
 }
 
-void guiIdPush(int id) { ImGui::PushID(id); }
+void guiIdPush(int id) {  // Only row of list pushes one; see `partKeyed`.
+  ImGui::PushID(id);
+  frame_row = ImGui::GetFrameCount();
+}
 void guiIdPop() { ImGui::PopID(); }
 unsigned int guiIdHere() { return ImGui::GetCurrentWindow()->IDStack.back(); }
 
@@ -2204,6 +2213,18 @@ static int steps_typed = 0;  // Presses of undo in field since last frame, less 
 
 static bool isNumberTyped();
 
+// Tell whether field that holds keyboard has marks.
+static bool isMarked() {
+  const ImGuiInputTextState* state = ImGui::GetInputTextState(ImGui::GetActiveID());
+  return state != nullptr && state->HasSelection();
+}
+
+// Tell whether paste brings no letter; browser takes what is marked away then too.
+static bool isPastingNothing() {
+  const char* text = ImGui::GetClipboardText();
+  return text == nullptr || text[0] == '\0';
+}
+
 // Keep key that Dear ImGui answers otherwise than browser, and tell whether it was one.
 //   Under alt, keys type letters or belong to system. macOS moves by words with other keys, which
 //     Dear ImGui knows, so words stay with it there. Its command key is nothing to field elsewhere.
@@ -2217,7 +2238,14 @@ static bool keepStroke(const SDL_Event* event) {
   int kind = -1;
   const SDL_Keymod commanding =
     g.IO.ConfigMacOSXBehaviors ? SDL_KMOD_CTRL | SDL_KMOD_GUI : SDL_KMOD_CTRL;
-  if ((held & commanding) != 0) {
+  const bool is_commanding = (held & commanding) != 0;
+  if ((is_commanding ? key == SDLK_V : is_marking && key == SDLK_INSERT) && isMarked() &&
+      isPastingNothing()) {
+    if (strokes_count < IM_ARRAYSIZE(strokes_held))
+      strokes_held[strokes_count++] = {STROKE_ERASE_LEFT, false};
+    return true;
+  }
+  if (is_commanding) {
     if (key == SDLK_Z || key == SDLK_Y) {
       steps_typed += key == SDLK_Y || is_marking ? -1 : 1;
       return true;
