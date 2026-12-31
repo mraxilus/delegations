@@ -37,7 +37,7 @@ proc readFirst*(context: JsObject; width, height: int): int {.importjs:
     "((c, w, h) => c.getImageData(0, 0, w, h).data[0])(#, #, #)".}
   ## Read whole picture back from browser, and give its first byte.
 
-proc toArray(elements: JsObject): seq[JsObject] {.importjs: "Array.from(#)".}
+proc toArray*(elements: JsObject): seq[JsObject] {.importjs: "Array.from(#)".}
   ## Copy list of browser into sequence.
 
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
@@ -57,6 +57,11 @@ proc make*(tag: string, class_name = "", text = ""): JsObject =
 proc listen*(element: JsObject, kind: string, handler: proc (event: JsObject)) =
   ## Wire handler to each event of kind at element.
   discard element.addEventListener(cstring(kind), handler)
+
+
+proc isTyping*(event: JsObject): bool {.importjs:
+    "((e) => e.target.matches('textarea, input[type=text]'))(#)".}
+  ## Tell whether person types into field, where each key is letter of theirs.
 
 
 func idChoice*(group, value: string): string = group & "-" & value
