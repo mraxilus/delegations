@@ -292,8 +292,15 @@ proc drawSamples() =
 
 #[ Menu ]#
 
-proc countRows(): int = byId("found").querySelectorAll(cstring(".row")).length.to(int)
-  ## Count rows of acts, of samples and of things that menu lists.
+func toIndex(id: string): int = id.split('-')[1].parseInt
+  ## Read index of row out of its id, which `listFound` gives.
+
+
+proc countRows(): int =
+  ## Count rows of acts, of samples and of things that menu lists, from index of last one.
+  ##   List ends in row wherever it holds any (`findShown`), so no key walks rows in browser either.
+  let last = byId("found").lastElementChild
+  if last.isTruthy: last.id.toText.toIndex + 1 else: 0
 
 
 proc rowAt(at: int): JsObject = byId("found-" & $at)
@@ -308,12 +315,12 @@ proc mark(row: JsObject, is_chosen: bool) =
 proc selected(): Option[int] =
   ## Read index of row chosen out of its id, which field of menu names; `none` where it names none.
   let id = byId("query").getAttribute(cstring("aria-activedescendant")).toText
-  if id.len > 0: result = some(id.split('-')[1].parseInt)
+  if id.len > 0: result = some(id.toIndex)
 
 
 proc select(at: int) =
   ## Mark row at index as chosen, last one as not, and name it in field of menu.
-  ##   Only these two rows change, so arrow key costs same however many things menu lists.
+  ##   Only these two rows change, so arrow key runs same script however many things menu lists.
   ##   Focus stays in field, so screen reader learns row from that name alone.
   let (last, row) = (selected(), rowAt(at))
   if last.isSome: rowAt(last.get).mark(is_chosen = false)
