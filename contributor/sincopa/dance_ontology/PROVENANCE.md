@@ -5127,29 +5127,6 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   - "packets that band forgot are asked few times, and later gaps are still closed".
 - Rejected: to ask for the oldest gaps first until they come. The recorder then ran after what the
   band forgot, and 55 more packets went missing in the minute after a walk of 40 s.
-
-**The program of the band runs in an emulator before a person loads it.** Renode 1.16.1 stands for
-the board, and a motion chip of our own gives it 238 readings a second. A test build leads the
-stream between the program and its radio out of the emulator. There, Bumble 0.0.236 stands for the
-radio and for the phone. The files stand outside the repository. All of this ran on 2026-12-31:
-
-| Out of reach | The radio loses | Missing from program 5 | Missing from program 6 |
-| ---: | --- | ---: | ---: |
-| 10 s | every second packet of a heap | 202 of 691 | 0 of 691 |
-| 10 s | one packet in ten | not tried | 1 of 738 |
-| 3 s | one packet in four | not tried | 0 of 628 |
-
-The radio takes 20 ms for each packet in all three. The phone still asked for that one packet as the
-second run ended.
-
-- **It found a fault that no law had.** Program 6 first took the silence before a second link for a
-  stuck radio, and cut that link at once.
-- A program that stands still started anew after 10 s in it, and said so. A motion chip that died
-  gave readings again after 2 s.
-- Cost: the radio of the board and its thread are not in it. So it cannot show why the real radio
-  loses packets, nor a loop that starves that thread.
-- Rejected: the radio that Renode models itself. Each gap in its model that was closed showed the
-  next one, and no link came about.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
@@ -5177,12 +5154,6 @@ second run ended.
 - Its light has the colour of its limb. The recorder and the board read it from one table
   (`capture/bands.nim`). It flickers red where a part of the board does not start.
 
-**Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
-old recording knows what it reads. A board keeps its program for as long as nobody loads another
-one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
-axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
-packet says which board and which program made it".
-
 **One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
 15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
 most counts take a byte or two. A limb that whips changes more, and its packet closes with fewer
@@ -5201,6 +5172,63 @@ ways.
 - Rejected: raw sound over the radio. It takes 32 kB a second for each band, and holds speech.
 - Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
   the tools of Arduino, or a board.
+
+## The program of a band
+
+**The program of the band runs in an emulator before a person loads it.** Renode 1.16.1 stands for
+the board, and a motion chip of our own gives it 238 readings a second. A test build leads the
+stream between the program and its radio out of the emulator. There, Bumble 0.0.236 stands for the
+radio and for the phone. The files stand outside the repository. All of this ran on 2026-12-31:
+
+| Out of reach | The radio loses | Missing from program 5 | Missing from program 6 |
+| ---: | --- | ---: | ---: |
+| 10 s | every second packet of a heap | 202 of 691 | 0 of 691 |
+| 10 s | one packet in ten | not tried | 1 of 738 |
+| 3 s | one packet in four | not tried | 0 of 628 |
+
+The radio takes 20 ms for each packet in all three. The phone still asked for that one packet as the
+second run ended.
+
+- **It found a fault that no law had.** Program 6 first took the silence before a second link for a
+  stuck radio, and cut that link at once.
+- A program that stands still started anew after 10 s in it, and said so. A motion chip that died
+  gave readings again after 2 s.
+- Cost: the radio of the board and its thread are not in it. So it cannot show why the real radio
+  loses packets, nor a loop that starves that thread.
+- Rejected: the radio that Renode models itself. Each gap in its model that was closed showed the
+  next one, and no link came about.
+
+**The Nano takes a new program over the radio, so its cable is for the first one alone**
+(`capture/updates.nim`, `boards/programs.nim`). A person who has to open a housing and find a
+computer puts each update off. The band keeps the new program in the upper half of its memory while
+the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
+one, and starts anew.
+
+- In the emulator, program 6 took program 7 whole, and came back as program 7. It did so again over
+  two links that broke, and went on where each one had ended. Ran on 2026-12-31.
+- **It takes one only in the two minutes after a hand gave it power or pressed its button.** Nothing
+  proves who sent the program. Cost: whoever stands by in those minutes, with a tool of their own,
+  can load what they like.
+  - Rejected: a signature. Somebody would keep its key for ever, and a key that is lost ends each
+    update over the radio.
+- Three laws hold what the band takes:
+  - "program comes whole, each byte once and in order, though answers go missing";
+  - "band refuses program of other board, of no higher number, and of length that does not fit";
+  - "band takes new program for two minutes after hand started it, and none after its own start".
+- Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
+  program, and only its cable brings one back.
+- Cost: an older program comes back by the cable alone.
+- Unresolved: whether the real radio stays linked while the board erases its memory. The processor
+  stands still at each page then, for 85 ms by a report of others. The emulator has no such stop.
+- Unresolved: no recorder sends a program yet.
+- The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
+  tried to write that sum from here.
+
+**Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
+old recording knows what it reads. A board keeps its program for as long as nobody loads another
+one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
+axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
+packet says which board and which program made it".
 
 ## A recording
 
