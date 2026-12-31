@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -568,13 +568,11 @@ integer is refused for a span.
 compare spans. A helper that the library does not need stays in its suite (Article IX.11).
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
-(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
-from `tools/title.nim`, so that a gallery sorts the body of work together.
+(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It takes
+its title, and the path above its heading, from `tools/title.nim`.
 
-**Each published page opens with a link to the home page of the project.** `tools/title.nim` holds
-that link once, for the Explorer, the Reference and the viewer of the rig. It reads the address off
-the table of pages in `README.md` while it compiles, so no second copy of an address can go stale.
-Cost: that table names the home page on a line of its own, and a build without that line fails.
+**The published page opens with the links of its path** (Pages and build), which the shell lacks. So
+a page that somebody serves from their own machine keeps its plain name, and stands alone.
 
 ## Costs of the Explorer
 
@@ -5957,28 +5955,36 @@ reads 62%.
 
 ## Pages and build
 
-**Every published title is the name of the work, then the name of the page.** The project stands
-behind each of the three pages that it publishes, so every title takes this one form. A gallery then
-sorts the pages of the work together.
+**The title of every published page is its whole path,** and `Delegations › Síncopa › Dance
+Ontology › Explorer` is one. The list of pages and the tab of a browser then say where the page
+belongs. `GUIDE.md`, How to build home pages, gives the form.
 
-Each page takes its own name after the name of the work:
+**The same path stands above the heading, and its steps are links.** The first one leads to the page
+of the repository, and the last one to the home page of this project. The domain has no page, so it
+is a word alone. The heading itself is short, and holds the name of the page. The home page has the
+first link alone, since its own path ends there.
 
-- the Explorer is `Dance Ontology Explorer`
-- the Reference is `Dance Ontology Reference`
-- the rig viewer is `Dance Ontology Simulation`.
+**`tools/title.nim` gives both to three pages:** the Explorer, the Reference and the Simulation.
+Inside the project the third one is the rig viewer, because simulation already names the body
+simulation. koch makes the home page, and a probe outside the tree makes the page of turns. The page
+of the recorder opens from disk, so it has a plain title and no path.
 
-Inside the project the third page is the rig viewer, because simulation already names the body
-simulation.
+- `tests/suites/test_marks.nim` holds the path whole, in the words and the order that
+  `koch name-pages` prints, with both addresses. It holds the title of each of the three pages, and
+  the short heading of two. Red on 2026-12-31, on each of six faults planted in a copy.
+- The heading of the Explorer comes from its script. So the drive holds the heading of each page to
+  the last step of its title (`tools/drive/headings.ts`).
+- The hook on each publish refuses another title, and a page that lacks one of the two addresses. It
+  reads neither the words of the path nor its place.
+- Both addresses are read while the module compiles. Cost: a build stops where the `README.md` of
+  the root no longer names the page of the repository as `[Delegations](…)`.
 
-The name of the work is spelt once, as `WORK` in `tools/title.nim` (Article II.1).
-`design/page.nim` and `tools/bundle.nim` put it in front of the name of each page, with a space
-and no dash.
-The heading of each page shows the same title. The workbench takes it from `page.toTitle`, and the
-Explorer takes it from `WORK` in `app/app.nim`.
-
-`tests/suites/test_marks.nim` asserts that each page it builds carries the name of the work, then
-its own name. It asserts it against the constant, rather than against a repeated literal.
-**Verified** on 2026-10-21: a dash put back into `page.toTitle` reddens that suite.
+**A picture stands for each page on its card** (`pages/pictures/`). `curator/overseer` drew the five
+of them, and `GUIDE.md`, How to build home pages, gives their size, their colours and their style.
+The Reference and the Explorer show holds as their pages draw them, and the home page shows the
+crossed one. Where two arms cross, a mask cuts the gap out of the lower arm alone. A stroke in the
+colour of the ground cut the ring of the dancer behind it too. Each one was looked at as a card, on
+2026-12-31.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of

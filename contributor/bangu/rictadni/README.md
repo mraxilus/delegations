@@ -60,10 +60,10 @@ nim r tools/build.nim drive                       # build tag page, run its suit
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
-`suggester` and the suites compile with TLS. The suites also run the command `openssl`, which
-makes a test root for each run, and they need `protoc` to compile. `suggester` needs
+`suggester` and the suites compile with TLS. The suites also run `curl`, and the command
+`openssl`, which makes a test root for each run. They need `protoc` to compile. `suggester` needs
 `ca-certificates` when it runs. The verbs `lists` and `head` also need the Debian package
-`lojban-common`, and `translations` needs `curl`. The verb `system` declares all of them.
+`lojban-common`, and `translations` needs `curl` too. The verb `system` declares all of them.
 
 Every build also needs the Nim package `ricysoho`, at the commit that `atlas.lock` pins.
 `suggester`, the verb `examples` and the suites also need the Nim package

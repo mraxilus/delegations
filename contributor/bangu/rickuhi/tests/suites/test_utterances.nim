@@ -305,6 +305,9 @@ suite "Internal: Sentences Before":
         @["mi cusku lu do cliva je ti melbi", "do cliva"],
       "mi klama .i ba bo do cliva sei mi se'u .i ti melbi":
         @["mi klama", "do cliva sei mi se'u", "ti melbi"],
+      # Words that grammar joins to nothing are sentence too, and `li'u` alone is none.
+      "mi klama .i vau gi pe do cpacu .i ti melbi": @["mi klama", "vau gi pe do cpacu", "ti melbi"],
+      "mi klama .i li'u .i ti melbi": @["mi klama", "ti melbi"],
     }:
       checkpoint text
       check text.shown == sentences
