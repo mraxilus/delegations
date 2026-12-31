@@ -64,6 +64,8 @@ carries the name of the verb that it runs, so a red job names the command to run
 - Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
   projects whose code changed. One rule serves all of them. `check-costs` alone refuses `--recent`,
   since it compares each project with its base, and a window of a week has no base.
+- The base is the one given, else the environment variable `BASE`, else `origin/main` (`baseNamed`).
+  An empty `BASE` counts as none, since the weekly run has no push before it (#2125).
 - A verb refuses an option or an argument that it does not read, with usage and exit 2. So a
   typo never passes as an input that nothing reads. A line above the usage names what is refused
   and why (`command.nim`). Verified by `suites/test_command.nim`, which sets each option beside
@@ -2479,7 +2481,9 @@ lags, and a project leaves the series only when the Architect asks.
   curators moved learns of the lag at `koch check`, which judges the merge with `main`.
 - `koch releases` sends a HEAD request for the `linux_x64` tarball that koch fetches, so a release
   counts once koch can serve it. 200 reads as published, 404 as missing, and else as unread. Cost:
-  three asks where nothing is newer, four with `--newer`, each 0.18 s to 0.55 s, 2026-11-26.
+  three asks where nothing is newer, four with `--newer`, each 0.14 s to 0.83 s, 2026-12-31.
+  - The ask follows a redirect. nim-lang.org answers 302 for each name, also for one that it lacks.
+    The release of `nim-lang/website` on GitHub then answers 200 or 404 (2026-12-31, #2124).
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
@@ -2494,7 +2498,7 @@ lags, and a project leaves the series only when the Architect asks.
   the pin moves.
 - Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
   purpose into the search and the notice, 2026-11-26. It fails on each of 7 put into the modes,
-  2026-12-12. `askRelease`, which no suite reaches, holds by reading.
+  2026-12-12. A fake `curl` that redirects holds `askRelease`, and no suite asks the real host.
 - By hand, `koch releases` names 2.4.2 and exits 0 in 1.31 s, and 1.03 s with `--newer`, 2026-12-12.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
