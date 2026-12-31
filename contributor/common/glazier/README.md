@@ -29,6 +29,8 @@ which the other parts arrive.
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
+| `glazier/scrolls` | how a part scrolls under the wheel, a key and a finger | nothing |
+| `glazier/typing` | what keys do in a text field, and what undo takes back | nothing |
 | `glazier` | each part above, all of which a running window takes | the same |
 | `glazier/sdl3`, `glazier/opengl` | a library one to one, for the rest of it | itself |
 | `glazier/builds` | SDL3, font faces, flags, and the folder of a person on Windows | nothing |
@@ -252,6 +254,40 @@ proc saveScene(path: string, scene: Scene) =
 - **Pass on the notice of Skia** (`src/glazier/NOTICE.md`) with a program that draws letters or
   shapes. Its code is a port of Skia.
 
+### What scrolls, and what is typed
+
+Both modules hold rules alone. They open no window and read no clock. A page gets both from its
+browser, and needs neither.
+
+```nim
+import glazier/scrolls
+
+var scroll: Scroll  # One for each window, since one part moves at once.
+
+scroll.ask(scroll.goal + none(uint32).pixelsTurn(height), Mover.Wheel)  # One notch, on Linux.
+scroll.land(finger, x, y, now)  # Seconds of one clock, as those of each event.
+scroll.move(finger, x, y, now)
+if scroll.lift(finger, height_window, now): press(x, y)  # It was tap.
+let top = scroll.step(now, least = 0.0, most = height_whole - height)  # Once in each frame.
+```
+
+- **You say which part is under the pointer or the finger**, since you laid it out. Call `rest` with
+  the place of a part before you move another one.
+- **Draw the next frame while `isMoving` says so.**
+- **`Turns` keeps one run of the wheel with one part.** So a field of a number that comes under the
+  pointer keeps its number.
+- **A part moves up and down alone.**
+
+```nim
+import glazier/typing
+
+let after = typed.struck(Stroke.WordLeft, is_marking = false)  # Control with left.
+steps.note(field, typed, after, Edit.Letters)  # Each change of text, so undo can take it back.
+```
+
+- **You edit the text.** This says where a word ends, and what an undo gives back.
+- **Set `-d:glazier.bytes_typed=128`** where a field holds more than 63 bytes. A longer text is cut.
+
 ### Files
 
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
@@ -354,6 +390,8 @@ func shown(message: Message): string =
   headers of both modules name.
 - **Packed font faces:** the [WOFF File Format
   2.0](https://www.w3.org/TR/2024/REC-WOFF2-20240808/), but for tables that it transforms.
+- **What scrolls:** Chromium 159, in its sources and in frames of its pages on Linux.
+- **What is typed:** Chromium 161, in what its text fields did on Linux.
 - **Pictures and films:** the [Portable Network Graphics Specification, Third
   Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
 - **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and

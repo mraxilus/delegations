@@ -24,8 +24,8 @@ and Chromium 159.0.8154.112.
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and four groups of parts are here. They open a window,
-write files, draw letters and shapes, and test shown words.
+Nobody can then tell the two apart. Intended, and five groups of parts are here. They open a window,
+write files, draw letters and shapes, scroll and type, and test shown words.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -392,6 +392,59 @@ read off SDL3.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
   desktop, macOS and Wayland.
+
+## What scrolls
+
+**`scrolls.nim` moves a part as Chromium moves a part of a page, frame by frame.** A browser gives a
+page this, and a window has none of it. The header of the module maps each rule to its source.
+
+- **One part moves at once**, because the pointer, the keyboard and a finger each stand on one.
+  Cost: a part that is left while it moves stands at once, where a browser lets it go on.
+- **The program says which part it is, and where its ends are.** Glazier knows no layout.
+- **The wheel and the keys follow the rules that `contributor/ronri/pga_visualiser` measured** on
+  Chromium 161. The suite holds four of its runs.
+- **The rule of a finger was read in the sources of Chromium 159, and measured on its page.** The
+  rule of that project was recalled, and let a part run too far. At 1,000 px in a second it gave
+  265 px, by calculation, where the page ran 189 px.
+  - A part loses speed evenly, and one curve of Bézier draws that. Linux and Windows take this curve
+    by default. The older one, with a loss that grows with speed, stays on other systems.
+  - The speed of a finger is the slope of the parabola that fits its places of the last 0.1 s best.
+  - A finger that lands on a part that runs and sends it on adds the two speeds.
+  - A finger that begins sideways moves nothing until it lifts. Sideways is 1.25 times as far across
+    as down.
+- **A part follows a finger 8 ms ahead of its last move**, or half the time between two moves where
+  that is less. So does the page, to hide the time until the next picture. The part then stands
+  that much further once the finger rests.
+- **The suite holds frames of eight runs of a finger, and the ends of 21 more.** Each rule has a run
+  on either side of it, as a rest of 70 ms and one of 90 ms.
+  - Six of the eight stand within 1.4 px of the page, and 14 of the ends within 0.6 px.
+  - Two of the eight stand up to 3.0 and 6.5 px apart, and seven of the ends up to 14 px. A second
+    finger lands there on a part that still runs. The page lets it run for up to one more frame, at
+    a moment that its script cannot see. Two rounds of one such run ended up to 21 px apart.
+- **Two rules of Chromium are left out, since neither shows.** It lets no part run under 30 px in a
+  second, and leaves out steps under 0.1 px. Such a run ends within 0.2 px.
+- **A part stands at once where a finger lands on it.** That is one frame sooner than on the page.
+- **A finger that rests on its place is a tap, however long it rests.** The page pressed its button
+  after 1.5 s too. A touch moves nothing up to 15.05 px, and the page parted 14.9 from 15.1.
+- **Windows is read in source alone.** It tells Chromium how many pixels an inch of its screen has,
+  and the loss of speed follows that. SDL3 does not tell it, so 96 stands here.
+- **Verified by 89 faults planted one at a time on 2026-12-31**, in this module and in
+  `typing.nim`. 86 of them fail a test. The other three move a bound by a fifth, where none shows.
+- **Unverified:** a finger on a real screen, and a screen that draws 120 frames in a second.
+
+## What is typed
+
+**`typing.nim` says what is one word in a text field, and what one undo takes back.** It came from
+`contributor/ronri/pga_visualiser` with its tables, which hold what fields of Chromium 161 did.
+Nothing here ran them again.
+
+- **The program keeps the text and draws it.** It hands over the keys that jump by a word or erase
+  one, and tells of each change.
+- **A text has a fixed length**, so it takes no heap. `glazier.bytes_typed` and
+  `glazier.steps_typed` set it, and the count of undo steps.
+- **Windows is read in source alone.** Two rules differ there, and the build picks them.
+- Cost: a browser parts Chinese, Japanese and Thai by a dictionary. Here a run of any letters is one
+  word.
 
 ## Saves
 
