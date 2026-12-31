@@ -59,8 +59,15 @@ proc languageHeard(): cstring {.importjs: "(HELD.language)".}
 proc allowFiles(is_pressed: bool) {.importjs:
     "((is_pressed) => { HELD.opened = 0; HTMLInputElement.prototype.click = function () { " &
         "HELD.opened += 1; }; Object.defineProperty(navigator, 'userActivation', " &
-        "{value: {isActive: is_pressed}, configurable: true}); })(#)".}
+        "{value: {isActive: is_pressed}, configurable: true}); " &
+        "HELD.focus ??= HTMLElement.prototype.focus; HELD.is_shown = false; " &
+        "HTMLElement.prototype.focus = function (options) { " &
+        "HELD.is_shown = !!options?.focusVisible; HELD.focus.call(this, options); }; })(#)".}
   ## Stand for browser that lists files of person only after they pressed something.
+  ##   It also keeps whether page asked for ring at focus, since browser draws none after mouse.
+
+proc isFocusShown(): bool {.importjs: "(HELD.is_shown)".}
+  ## Tell whether page asked for ring at element that it moved focus to last.
 
 proc filesOpened(): int {.importjs: "(HELD.opened)".}
   ## Count lists of files that page asked browser for.
@@ -214,6 +221,7 @@ proc checkSpoken() =
       "page asks for press, and claims no more; got `" & answer() & "`"
     expectThat filesOpened() == 0 and acts.text(DOCUMENT.activeElement) == name,
       "next press of person meets that button"
+    expectThat isFocusShown(), "person sees which button that is"
     allowFiles(is_pressed = true)
     hear(cstring(name), is_whole = true)
     expectThat filesOpened() == 1 and answer() == name, "words open file once person pressed"
