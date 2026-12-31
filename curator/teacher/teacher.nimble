@@ -4,7 +4,8 @@
 #     Requirement reads no folder, so `atlas.config` names repository and folder of tallier.
 #     Clone of tallier holds crier too, which prints findings of terminal.
 #     Clone of tallier holds knoller too, whose pool of threads draws poster of terminal.
-#     Clone of tallier holds glazier too, which writes that poster as PNG file.
+#     Clone of tallier holds glazier too, which checks shown words of page.
+#       It writes that poster as PNG file too.
 #     Clone of tallier holds tailor too, which reads settings and lines of page.
 #     Clone of tallier holds bouncer too, which checks identifier of each view.
 #     Clone of tallier holds ricysoho too, whose parser one suite runs over Lojban of page.
@@ -18,4 +19,4 @@ license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "tallier#920ab67ad106ec3ce8cca5a228f29764c6121876"
+requires "tallier#4ab2eb02d1b7c96cb8b7ad24ac162e0f12a3ff56"
