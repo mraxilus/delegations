@@ -25,7 +25,7 @@ import ../src/pga_benchmark/pages/[
   search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
-  algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
+  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
   Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
@@ -1136,13 +1136,13 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check "inner__u0__m" notin rooted  # callee counted, never reported unasked
 
 
-  test "movement models bytes from stems and counts":
+  test "model derives bytes moved from stems and counts":
     let f = FunctionC(
       symbol: "∧",
       parameters: @["Multivector", "Multivector"],
       stem_result: "Multivector",
     )
-    let m = movement(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
+    let m = modelBytesMoved(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
     check m.bytes_read == 256 and m.bytes_written == 128  # two in, one out
     check m.bytes_zeroed == 128 and m.bytes_copied == 128  # one width each
     check m.bytes_intermediates == 256  # two locals, one width each
@@ -1154,7 +1154,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check sizeOfStem(STEM_MOTOR, SIZE_MULTIVECTOR) == sizeof(MultivectorOf[BASES_MOTOR])  # motor
 
 
-  test "movement knows size of each stem typed reference reads or returns":
+  test "model knows size of each stem typed reference reads or returns":
     # Unknown stem moves no byte, so reference returning new type reads lighter than it is.
     #   Radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
     var compared = 0
@@ -1537,7 +1537,7 @@ suiteInProc "Internal: Guard":
     %*{
       "symbol": "∧", "module": "pga/operators", "params": ["Multivector", "Multivector"],
       "returns": "Multivector", "inline": false, "own": nodeCounts(c), "total": nodeCounts(c),
-      "movement": nodeMovement(Movement(bytes_moved: bytes)),
+      "movement": nodeBytesMoved(BytesMoved(bytes_moved: bytes)),
     }
 
   func documentStatic(functions: JsonNode, flags = "-d:release", dimensions = 4): JsonNode =
@@ -1583,7 +1583,7 @@ suiteInProc "Internal: Guard":
     let
       before = documentStatic(one(key, node(81, 178, 1, 512)))
       v = compare(before, documentStatic(one(key, node(81, 178, 1, 640))), path)
-    check v.findings.len == 1 and "bytes_moved" in v.findings[0].message  # movement grew
+    check v.findings.len == 1 and "bytes_moved" in v.findings[0].message  # bytes moved grew
 
 
   test "function absent in either document is finding":
@@ -2060,7 +2060,7 @@ suiteInProc "Internal: Gaps":
     %*{
       "symbol": symbol, "module": module, "params": [], "returns": "", "inline": is_inline,
       "own": nodeCounts(c), "total": nodeCounts(c),
-      "movement": nodeMovement(Movement(bytes_moved: bytes)),
+      "movement": nodeBytesMoved(BytesMoved(bytes_moved: bytes)),
     }
 
   func documentStaticFixture(): JsonNode =
@@ -2654,7 +2654,9 @@ suiteInProc "Internal: Proposals":
       ## Hold argument of standard shape, after its title.
     record_sign = "# P01: Sign\n" & shape
 
-  func numbered(number: int, status = "proposed", bases: seq[int] = @[]): Proposal =
+  func numbered(
+    number: int; status = "proposed"; bases: seq[int] = @[]; compiler = "nim"
+  ): Proposal =
     ## Read well-formed proposal at number, with status, building on proposals `bases` number.
     let
       directory = "proposals/" & align($number, 2, '0') & "-p" & $number
@@ -2666,6 +2668,7 @@ suiteInProc "Internal: Proposals":
         "status": status,
         "implemented_in": "abc",
         "builds_on": bases.mapIt("p" & $it),
+        "compiler": compiler,
         "claims": [],
       },
       directory,
@@ -2887,16 +2890,40 @@ suiteInProc "Internal: Proposals":
     check skipped.len == 1 and "`P02`" in skipped[0].message  # two was freed
 
 
-  test "deferred proposal is frozen, and top block counts down from P99 apart from running one":
-    let deferred = numbered(99, "deferred")
+  test "deferred proposal is frozen, and top block counts down from P98 apart from running one":
+    let deferred = numbered(98, "deferred")
     check deferred.isDeferred and deferred.isFrozen and not deferred.isImplemented
       # tested apart, and no longer applied at pin
-    check checkNumbers([numbered(1), numbered(2), numbered(99)]).len == 0  # two blocks, no gap
+    check checkNumbers([numbered(1), numbered(2), numbered(98)]).len == 0  # two blocks, no gap
     let
-      skipped = checkNumbers([numbered(1), numbered(99), numbered(97)])
-      unopened = checkNumbers([numbered(1), numbered(98)])
-    check skipped.len == 1 and "`P98`" in skipped[0].message  # top block counts down
-    check unopened.len == 1 and "`P99`" in unopened[0].message  # top block opens at P99
+      skipped = checkNumbers([numbered(1), numbered(98), numbered(96)])
+      unopened = checkNumbers([numbered(1), numbered(97)])
+    check skipped.len == 1 and "`P97`" in skipped[0].message  # top block counts down
+    check unopened.len == 1 and "`P98`" in unopened[0].message  # top block opens at P98
+    check checkNumbers([numbered(1), numbered(99)]).len > 0  # P99 cites P21, so it stays free
+
+
+  test "proposal for Nimony is proposed and tested apart, and unknown compiler is finding":
+    func compiled(compiler: JsonNode): (Proposal, seq[Finding]) =
+      ## Read well-formed proposal that names compiler.
+      let claims = %*{"status": "proposed", "compiler": compiler, "builds_on": [], "claims": []}
+      parseProposal(record_sign, "", claims, directory_sign)
+
+    let
+      (port, why_port) = compiled(%"nimony")
+      (_, why_unknown) = compiled(%"nim3")
+    check why_port.len == 0 and port.compiler == Compiler.Nimony
+    check port.isTestedApart and not port.isFrozen and not port.isDeferred
+      # evaluation leaves it out, and its change still applies at pin
+    check compiled(%"nim")[0].compiler == Compiler.Nim
+    let silent =
+      parseProposal(record_sign, "", %*{"status": "proposed", "builds_on": [], "claims": []},
+        directory_sign)[0]
+    check silent.compiler == Compiler.Nim and not silent.isTestedApart  # names none, so Nim
+    check numbered(98, "deferred").isTestedApart  # release it waits on builds it, not Nim
+    check why_unknown.len == 1 and "nim3" in why_unknown[0].message  # names unknown one
+    for odd in [newJNull(), %3, %["nimony"]]:
+      check compiled(odd)[1].len == 1  # compiler that is no string is finding, never Nim
 
 
   test "builds on must list names, and absent list is finding, since proposal states its bases":
@@ -2934,7 +2961,7 @@ suiteInProc "Internal: Proposals":
       looped = [numbered(1, bases = @[2]), numbered(2, bases = @[1])]
       lost = [numbered(1, bases = @[7])]
       dropped = [numbered(1, "withdrawn"), numbered(2, bases = @[1])]
-      waiting = [numbered(99, "deferred"), numbered(1, bases = @[99])]
+      waiting = [numbered(98, "deferred"), numbered(1, bases = @[98])]
       (cycle, why_cycle) = dependencies(looped, looped[0])
       (_, why_lost) = dependencies(lost, lost[0])
       (_, why_dropped) = dependencies(dropped, dropped[1])
@@ -2948,8 +2975,25 @@ suiteInProc "Internal: Proposals":
     check why_dropped.len == 1 and "`P01`" in why_dropped[0].message  # cites withdrawn one
     check why_dropped[0].message.startsWith("Proposal builds on withdrawn proposal")
       # names status of base
-    check why_waiting.len == 1 and "deferred proposal; got `P99`" in why_waiting[0].message
+    check why_waiting.len == 1 and "deferred proposal; got `P98`" in why_waiting[0].message
       # deferred base is frozen too
+
+
+  test "proposal for Nim builds on none for Nimony, and port builds on any":
+    for (base, own, is_sound) in [("nim", "nim", true), ("nim", "nimony", true),
+        ("nimony", "nimony", true), ("nimony", "nim", false)]:
+      let
+        pair = [numbered(1, compiler = base), numbered(2, bases = @[1], compiler = own)]
+        landed =
+          [numbered(1, "implemented", compiler = base), numbered(2, bases = @[1], compiler = own)]
+        (needed, why) = dependencies(pair, pair[1])
+      checkpoint base & " below " & own
+      check needed.len == ord(is_sound) and why.len == ord(not is_sound)
+      if not is_sound: check "for Nimony; got `P01`" in why[0].message  # Nim reads no such base
+      check dependencies(landed, landed[1])[1].len == 0  # library holds base, so it needs none
+    let chain = [numbered(1, compiler = "nimony"), numbered(2, bases = @[1], compiler = "nimony"),
+      numbered(3, bases = @[2])]
+    check dependencies(chain, chain[2])[1].len == 1  # found at first base, and once
 
 
 
@@ -3039,6 +3083,23 @@ suiteInProc "Internal: Evaluations":
   test "evaluation measures 3D algebras, and all four only when thorough":
     check algebrasEvaluated(false) == @["rga4d", "cga5d"]  # default, 3D Euclidean
     check algebrasEvaluated(true) == @["rga4d", "cga5d", "rga3d", "cga4d"]  # thorough adds
+
+
+  test "evaluation tries all, stale or named candidates, and never one that Nim does not build":
+    let
+      own = Candidate(name: "own")
+      other = Candidate(name: "other")
+      port = Candidate(name: "port", is_apart: true)
+      candidates = [own, port, other]
+
+    func names(stale: openArray[Candidate], which: string): seq[string] =
+      ## Name candidates evaluation tries, in order.
+      candidates.chosen(stale, which).mapIt(it.name)
+
+    check names([], "all") == @["own", "other"]
+    check names([port, other], "stale") == @["other"]  # port has no evaluation, so reads stale
+    check names([port], "own") == @["own"]  # name chooses among all, stale or not
+    check names([port], "port").len == 0 and names([], "absent").len == 0  # verb says so
 
 
   test "library read refuses checkout that holds no Nim file":
@@ -3680,7 +3741,8 @@ suiteInProc "Internal: Edits":
 
 
   test "each kind of edit that misfits shows, under status that agrees with its note":
-    # Frozen P06 and P99 misfit at pin `7ef9f4d`, 30 edits of 32 and 16 of 21, and lost code.
+    # P06 and port to Nimony, both frozen then, misfit at pin `7ef9f4d`, and lost code.
+    #   They were 30 edits of 32, and 16 of 21.
     let held = {"pga/h.nim": "func a*(): int = 1\n"}.toTable
     for (edit, label, status) in [
       (Edit(kind: KindEdit.Add, path: "pga/h.nim", replacement: "func a*(): int = 2\n"),
@@ -4407,32 +4469,38 @@ suiteInProc "Internal: Pages":
       for part in drawing.split('#')[1 .. ^1]: check "#" & part[0..<6] in colours
 
 
-  test "deferred proposal page says it is tested apart, with no failing chip for its evaluation":
-    let
-      record = Proposal(
-        number: 99,
-        name: "p",
-        directory: "proposals/99-p",
-        title: "P",
-        status: StatusProposal.Deferred,
-        claims: newJArray(),
-      )
-      body = bodyProposal(
-        record,
-        [record],
-        nil,
-        initTable[string, string](),
-        initTable[string, string](),
-        initTable[string, JsonNode](),
-        Spread(),
-        initTable[string, string](),
-        "bd6b23c590d7",
-        "",
-      )
-    check "<p class=\"meta\">deferred · pga <code>bd6b23c</code>" in body  # status in header
-    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # chip says why
-    check "no evaluation" notin body and "Claims</h3>" notin body  # nothing reads as failure
-    check "Deferred: general evaluation leaves this proposal out" in body  # notes hold evidence
+  test "page of proposal tested apart says why, with no failing chip for its evaluation":
+    for (status, compiler, standing, reason) in [
+      (StatusProposal.Deferred, Compiler.Nim, "deferred", Message.EvidenceDeferred),
+      (StatusProposal.Proposed, Compiler.Nimony, "proposed", Message.EvidenceNimony),
+    ]:
+      let
+        record = Proposal(
+          number: 98,
+          name: "p",
+          directory: "proposals/98-p",
+          title: "P",
+          status: status,
+          compiler: compiler,
+          claims: newJArray(),
+        )
+        body = bodyProposal(
+          record,
+          [record],
+          nil,
+          initTable[string, string](),
+          initTable[string, string](),
+          initTable[string, JsonNode](),
+          Spread(),
+          initTable[string, string](),
+          "bd6b23c590d7",
+          "",
+        )
+      checkpoint standing
+      check "<p class=\"meta\">" & standing & " · pga <code>bd6b23c</code>" in body  # in header
+      check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # chip too
+      check "no evaluation" notin body and "Claims</h3>" notin body  # nothing reads as failure
+      check words(reason) in body  # says why, and that notes hold evidence
 
 
 
@@ -5267,7 +5335,7 @@ suiteInProc "Internal: Proposal list":
     check "label.tick.unpick{display:none;--pick-on:1;" in body  # twin hidden at rest, ticked
 
 
-  test "list page names deferred proposal so, with no failing chip for its claims":
+  test "list page names proposal tested apart so, with no failing chip for its claims":
     func listing(proposals: seq[Proposal]): string =
       ## Render list page of proposals, none evaluated.
       htmlListing(
@@ -5282,12 +5350,17 @@ suiteInProc "Internal: Proposal list":
       )
 
     let
-      body = listing(@[listed(1), listed(99, "deferred")])
+      body = listing(@[listed(1), listed(98, "deferred")])
       alone = listing(@[listed(1)])
+    var port = listed(2)
+    port.compiler = Compiler.Nimony
+    let beside = listing(@[listed(1), port])
     check "<span class=\"chip \">deferred</span>" in body  # standing
     check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # claims chip
     check body.count("no evaluation") == alone.count("no evaluation")
       # deferred one adds no failing chip, where P01 lacks evaluation it needs
+    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in beside  # P02 too
+    check beside.count("no evaluation") == alone.count("no evaluation")  # and fails no more
 
 
   test "Proposals page opens on proposals tab, with marginalia in tab beside it":

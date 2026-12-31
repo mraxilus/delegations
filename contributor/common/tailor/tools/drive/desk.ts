@@ -349,6 +349,20 @@ async function driveDeskHidden(browser: Browser): Promise<void> {
   report('empty desk asks which thing, and offers way out',
     /which thing/.test(await seat.text('#strip')) && await page.isVisible('.leave'),
     await seat.text('#strip'));
+
+  // Steps there go over names of actions, and page shows each stop, undo among them.
+  const stood = (): Promise<string> => page.$$eval('.stepped', (all) =>
+    all.map((node) => node.id || (node.textContent ?? '')).join());
+  const stops: string[] = [];
+  await seat.keys('Escape');
+  for (const key of ['ArrowRight', 'ArrowLeft']) {
+    await seat.keys(key);
+    stops.push(await stood());
+  }
+  await seat.line('next');
+  stops.push(await stood());
+  report('empty desk shows where steps of keys and of line stand', stops.join() ===
+    'Move,undo,Move', stops.join());
   await page.reload();
   report('empty desk stays after reload', await page.locator('.thing').count() === 0,
     await seat.file());

@@ -7,7 +7,7 @@
 ##   |---------|-----------------------------------------------------|--------------------------|
 ##   | Signal  | Says                                                | Runs action              |
 ##   |---------|-----------------------------------------------------|--------------------------|
-##   | `begin` | which action, for value given before, if any        | where value is last      |
+##   | `begin` | which action, for value given before, if any        | where it then lacks none |
 ##   | `give`  | one parameter, whole                                | where parameter was last |
 ##   | `aim`   | where input focus stands                            | never                    |
 ##   | `step`  | next thing, action, amount, letter or cell          | as direction alone       |
@@ -34,6 +34,11 @@
 ##   | `current(state, action, given)`  | value that stands before action, where steps start   |
 ##   |----------------------------------|------------------------------------------------------|
 ##
+##   Program can give `actionsOffered(state, actions)` too, which orders its actions for steps.
+##     Cost: compiler names no fault where it is not exported, or has other parameters.
+##         Steps then take order of enum.
+##   Page shows `choices[cursor]` while `is_choosing` holds, whichever modality steps, undo too.
+##     Else take runs what person does not see.
 ##   Reader of lines asks for three more (`lines.nim`).
 ##   Cost: compiler names missing routine only where dialogue first calls it.
 ##   Cost: action that starts over loses parameters that person gave, save held thing.
@@ -292,6 +297,7 @@ func begin*[S, A](
 ) =
   ## Name action; thing that person holds goes into it, and older action is dropped.
   ##   Where last line fits several actions, one that is named now takes what line gives it.
+  ##   Action that takes nothing runs at once, so page that only points passes no activation.
   mixin needs
   let
     held =
@@ -307,9 +313,11 @@ func begin*[S, A](
     for each in meant[0].given: dialogue.give(each.parameter, each.by, is_activating = false)
     if is_activating: dialogue.activate(modality)
     return
-  let is_taking = action.needs.slots.anyIt(it.kind == Kind.Thing)
-  if held.len > 0 and is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
+  let slots = action.needs.slots
+  if held.len > 0 and slots.anyIt(it.kind == Kind.Thing):
+    dialogue.give(held[0].parameter, held[0].by, is_activating)
   else: dialogue.restarted
+  if is_activating and slots.len == 0: dialogue.activate(modality)
 
 
 func beginNear*[S, A](dialogue: var Dialogue[S, A], action: A, modality: Modality) =
@@ -365,8 +373,14 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
 
 #[ Choices ]#
 
+func actionsOffered*[S, A](state: S, actions: typedesc[A]): seq[A] = A.toSeq
+  ## List actions that person can choose, in order that steps walk them.
+  ##   Program whose page orders them otherwise, or hides one, has routine of its own.
+
+
 func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
   ## List all that person can choose now, for modality that takes one thing at time.
+  mixin actionsOffered
   template offer(choosing: Choosing, at: int) =
     ## Add choice that gives no parameter.
     result.add Choice[A](kind: choosing, group: at)
@@ -376,7 +390,8 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
 
   # Offer actions while none is named.
   if dialogue.action.isNone:
-    for action in A: result.add Choice[A](kind: Choosing.Action, action: action, group: ord(action))
+    for i, action in dialogue.state.actionsOffered(A):
+      result.add Choice[A](kind: Choosing.Action, action: action, group: i)
     if dialogue.undone.len > 0: offer(Choosing.Undo, result.len)
     return
 
@@ -502,11 +517,13 @@ func stepChoice[S, A](dialogue: var Dialogue[S, A], direction: Direction) =
 
 func stepThing[S, A](dialogue: var Dialogue[S, A], direction: Direction, modality: Modality) =
   ## Go to next thing in order of reading, also to one that lies under another.
+  ##   Program that holds no thing, as one of settings, opens names of its actions instead.
   ##   Lasting action goes on from value that stands now, and takes next one at once.
   mixin current, needs
   let names = dialogue.offered
   if names.len == 0:
-    dialogue.answer(Message.NothingHere)
+    dialogue.is_choosing = dialogue.action.isNone and dialogue.choices.len > 0
+    if not dialogue.is_choosing: dialogue.answer(Message.NothingHere)
     return
   let
     is_lasting = dialogue.action.isSome and dialogue.action.get.needs.is_lasting
@@ -572,7 +589,8 @@ func take*[S, A](dialogue: var Dialogue[S, A], modality: Modality) =
     return
   if dialogue.action.isNone:
     if dialogue.near.isSome: dialogue.give(initThing(dialogue.near.get), by)
-    dialogue.is_choosing = true
+    dialogue.is_choosing = dialogue.choices.len > 0
+    if not dialogue.is_choosing: dialogue.answer(Message.NothingToTake)
     return
   if dialogue.isReady:
     dialogue.activate(modality)

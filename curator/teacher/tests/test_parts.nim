@@ -128,7 +128,7 @@ func linesUnder(lines: openArray[string], at: int): int =
     let line = lines[next].strip
     if line.len == 0: continue  # Blank line goes only where deeper one comes after it.
     if lines[next].depth < depth_top: break
-    if lines[next].depth == depth_top and line[0] notin {']', ')'}: break
+    if lines[next].depth == depth_top and line[0] notin {']', ')', '}'}: break
     result = next - at
 
 

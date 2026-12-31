@@ -65,9 +65,12 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NodeNested: ["An action takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
     Message.AmountUnfit: ["An amount is a number, as 2.5.", "ko cusku lo namcu mu'u li 2 pi 5"],
-    Message.StepInFile: ["A file holds values, and no steps.", "ko ciska lo vamji"],
+    Message.StepInFile: ["A file holds values, and no steps or buttons.", "ko ciska lo vamji"],
     Message.KeyUnfit:
-      ["A key takes its name in marks, and one action.", "lo batke cu nitcu lo cmene .e lo minde"],
+      [
+        "A key takes its name in marks, and one action or signal.",
+        "lo batke cu nitcu lo cmene .e lo minde"
+      ],
     Message.EditionNewer: [
       "A newer edition wrote this file, so some of it may mean nothing here.",
       "lo vreji cu cnino .i su'o da na se jimpe mi"
@@ -139,8 +142,8 @@ func valueUnfit*(values: openArray[Words]): Words =
 
 
 func keyTwice*(chord: string): Words =
-  ## Name key that two actions stand on.
-  [&"`{chord}` calls two actions, and the first one counts.",
+  ## Name chord that two keys of file stand on.
+  [&"`{chord}` stands on two keys, and the first one counts.",
       &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
