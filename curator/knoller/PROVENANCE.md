@@ -2304,8 +2304,8 @@ line reports once. The check and the fixer share one reading, `writesDoc` of `de
   among them breaks the parse, as one after the last field before `]` does. A routine declared
   there, as in `compiles(block: …)`, takes its doc as the first line of its body.
 - An operator takes its doc as a routine of a plain name does (#2055). A borrowed or a poisoned one
-  passes, as the examples of the charter write both (`PRAGMAS_EXEMPT`). Cost: such an operator
-  passes with no comment near it too.
+  passes, as the examples of the charter write both (`PRAGMAS_EXEMPT`). A planned one takes its doc
+  (IV.1), and its message opens with `TODO:`. Cost: a borrow with no comment near it passes too.
 - A doc that holds another TODO, such as `## TODO: Make distinct.`, holds a design note and no
   text. The fixer moves the note above the declaration as a `#` comment (VIII.3), and the doc
   becomes the placeholder of its place. A doc of several lines that opens with a note stays for
