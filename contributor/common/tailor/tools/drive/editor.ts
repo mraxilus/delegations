@@ -519,20 +519,22 @@ async function driveEditorVoice(browser: Browser): Promise<void> {
   // Browser lists files only after press, which voice is not; page is told that there was none.
   let count = 0;
   page.on('filechooser', () => { count += 1; });
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, 'userActivation',
-      { configurable: true, value: { isActive: false } });
-  });
+  await seat.unpressed(true);
   await seat.say('open a file');
   report('voice leads to button that lists files, and says why',
     count === 0 && await seat.focused() === 'open' && /after a press/.test(await seat.told()),
     `${count} ${await seat.focused()} ${await seat.told()}`);
-  await page.evaluate(() => { Reflect.deleteProperty(navigator, 'userActivation'); });
+  await seat.unpressed(false);
   await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
   report('one press there lists them', count === 1, `${count}`);
   await page.click('#tab-editor');
   await Promise.all([page.waitForEvent('filechooser'), seat.line('open a file')]);
   report('typed line lists files at once', count === 2, `${count}`);
+  await seat.unpressed(true);
+  await seat.say('open the file');
+  report('command is known with its other article', /after a press/.test(await seat.told()),
+    await seat.told());
+  await seat.unpressed(false);
   await seat.say('editor');
   await seat.say('fly to the moon');
   report('page repeats what it heard', /fly to the moon/.test(await seat.told()),
@@ -621,6 +623,17 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   await seat.pass(2300);
   report('switch flips once in one rest', await seat.value('bars') === 'on', await seat.told());
   await seat.changeAll(rest);
+  await page.click('#eyes');
+  await page.click('#tab-text');
+  await page.click('#eyes');
+  await seat.unpressed(true);
+  await rest('#open');
+  report('eyes are led to button that lists files too', await seat.focused() === 'open' &&
+    /after a press/.test(await seat.told()), `${await seat.focused()} ${await seat.told()}`);
+  await seat.unpressed(false);
+  await page.click('#eyes');
+  await page.click('#tab-editor');
+  await page.click('#eyes');
   await seat.checkEach('Eyes');
   await lookAt(row('theme'));
   await page.evaluate(() => { document.querySelector<HTMLElement>('#voice')?.click(); });
@@ -973,9 +986,13 @@ async function driveEditorWords(browser: Browser): Promise<void> {
     await other.page.click('#abc');
     for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
-      const loose = await findWordsLoose(other.page, is_dressed);
-      report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}${width} wide`,
+      for (const language of ['jbo', 'en']) {
+        await other.page.click(`[data-language="${language}"]`);
+        const loose = await findWordsLoose(other.page, is_dressed);
+        report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
+          `${language}, ${width} wide`,
         loose.length === 0 && await other.page.isVisible('#letters'), loose.join('; '));
+      }
     }
   }
 }
