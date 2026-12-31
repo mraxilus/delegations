@@ -9,21 +9,26 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, os, strutils, tempfiles, unittest]
+import std/[json, options, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson, Work, works
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
+  TRANSLATIONS, readTranslation
+from ../../tools/page {.all.} import
+  filledTokens, filledWords, NAMES_WORKS, refused, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
 
 const  #  Locate shell, and name example page shows.
-  PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
-    ## Hold source of page, two above `tests/suites/`.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir
+    ## Hold directory of project, two above `tests/suites/`.
+  PATH_SHELL = ROOT / "pages" / "tagger.html"  ## Hold source of page.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
   GISMU_SAMPLE_LEAST = 10  ## Count fewest gismu that each sample holds, each once.
+  SENTENCES_LEAST = 1000  ## Count fewest sentences that start line inside paragraph of each work.
   RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
   RULES_OWN_LEAST = 80  ## Count fewest rules that it finds in style of page itself.
   MARKS_SERVER = [
@@ -136,6 +141,22 @@ suite "Internal: Build of tag page":
     check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
     let none: seq[Work] = @[]
     check readFile(PATH_SHELL).filledTokens("", none.toJson).toContent("works") == "[]"
+
+
+  test "text of each work starts line at sentence, and keeps each word and each paragraph":
+    let works = ROOT.works
+    if works.len == 0:
+      skip()  # IX.9: git holds no copy of Alice (#819D3), and runner fetches none
+    for work in works:
+      checkpoint work.name
+      for (name_translation, name) in NAMES_WORKS:
+        if name != work.name: continue
+        for translation in TRANSLATIONS:
+          if translation.name != name_translation: continue
+          let paragraphs = translation.readTranslation(ROOT).get
+          check work.text.splitWhitespace == paragraphs.join(" ").splitWhitespace
+          check work.text.split("\n\n").len == paragraphs.len
+      check work.text.count("\n  .i ") >= SENTENCES_LEAST  # sentence inside paragraph
 
 
   test "build names each work whose file is not that of its pin":
