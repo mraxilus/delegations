@@ -56,7 +56,8 @@ const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   PATH_SUGGESTER = "binaries" / "suggester"  ## Hold binary `suggester` compiles to; git ignores it.
   SYSTEM = [
     ("lojban-common", "word lists of Logical Language Group, which `lists` and `head` read"),
-    ("coreutils", "`sha256sum`, which `lists` and `head` check each list's digest with"),
+    ("coreutils", "`sha256sum`, which `lists` and `head` check each list's digest with, and " &
+        "programs that false Chromium of `test_drive` runs"),
     ("curl", "fetches text of Alice for `translations`, and posts for Chromium of `test_drive`"),
     ("libssl3", "TLS of `std/httpclient` under `-d:ssl`; `suggester` loads it when it starts"),
     ("ca-certificates", "roots `suggester` checks services and pages against"),
