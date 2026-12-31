@@ -60,7 +60,7 @@ suite "Internal: Extents":
     check passed == 501 * SCALES.len * SCALES.len
 
 
-  test "a least size never asks for more than the room there, and a system with no screen cuts none":
+  test "a least size asks for no more than the room there, and is whole where no room is told":
     for room in ROOMS:
       for size in SIZES:
         check size.sizeCut(room) == (min(size.width, room.width), min(size.height, room.height))
