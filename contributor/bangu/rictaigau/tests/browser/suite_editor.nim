@@ -1767,6 +1767,18 @@ proc looksFramed(frame: JsObject, class_name: cstring): seq[int] {.importjs:
   ## le klani be ro pagbu poi se viska gi'e mipri le se jarco pe `class_name` ku'o .e le klani be ro
   ##     ri poi jarco ku'o .e le klani be ro ri poi kunti ku'o .e lo du'u xu kau le pagbu poi vasru
   ##     le korbi cu jarco
+proc namesSeenFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, h = w.innerHeight, out = ['']; " &
+    "var n = w.getSelection().focusNode, held = n && n.parentElement.closest('.unit'); " &
+    "var name = function(n) { return Array.from(n.querySelectorAll('.cell i b')).map(" &
+    "function(b) { return Array.from(b.children).map(function(c) { return c.dataset.c; })" &
+    ".join(''); }).join('|'); }; " &
+    "w.partsMarked.forEach(function(n) { var r = n.getBoundingClientRect(); " &
+    "if (n === held) out[0] = name(n); " &
+    "else if (r.bottom > 0 && r.top < h) out.push(name(n)); }); return out; })(#)".}
+  ## ro cmene be ro linji pe ro pagbu poi se viska
+  ##   .i le pamoi cmima cu srana le pagbu poi vasru le korbi
+  ##   .i pa pagbu poi `partsMarkedFramed` na pu ralte ke'a na se kancu
 proc clockSteppedFramed(frame: JsObject, milliseconds: float) {.importjs: "(function(f, step) { " &
     "var clock = f.contentWindow.performance, at = clock.now(); " &
     "clock.now = function() { return at += step; }; })(#, #)".}
@@ -7679,7 +7691,7 @@ proc runSuite() {.async.} =
     await frame.stilled
     expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as window goes " &
         "to " & width & "; got `" & $topChosen() & "` for `" & $top_before & "`"
-  # pa drata bangu cu rapypixra ro pagbu gi'e ganlo no roi le mlana to `redrawn` toi
+  # pa drata bangu cu galfi ro cmene gi'e ganlo no roi le mlana to `renamed` toi
   for _ in 0..<2:
     frame.closesWatched
     page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
@@ -7932,8 +7944,11 @@ proc runSuite() {.async.} =
       let was = frame.looksFramed(cstring(class_name))
       expectThat was[was[3]] >= COUNT_LOOKED_LEAST and was[1 - was[3]] == 0, "each part in view " &
           "has one look before " & $action & "; got `" & $was & "`"
+      let top_was = frame.caretLineFramed
       frame.clockSteppedFramed(MS_LOOKED_FRAME)
       page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      # pa bavla'i nu danre cu sisti lo nu jgari le linji pu lo nu ro pagbu cu cenba
+      page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
       var
         seen = frame.looksFramed(cstring(class_name))
         frames = 0
@@ -7947,12 +7962,41 @@ proc runSuite() {.async.} =
         inc frames
         expectThat seen[2] == 0, "part that waits for look of " & $action & " shows old one; " &
             "got `" & $seen & "` in frame `" & $frames & "`"
+        expectThat abs(frame.caretLineFramed - top_was) <= 1.0, "line of caret stays as later " &
+            "part takes look of " & $action & "; got `" & $frame.caretLineFramed & "` for `" &
+            $top_was & "` in frame `" & $frames & "`"
       expectThat seen[was[3]] == 0, "each part in view takes look of " & $action & " within `" &
           $FRAMES_LOOKED & "` frames; got `" & $seen & "`"
       frame.clockFreedFramed
       await frame.stilled
       await frame.settledFramed
   ended "Option changes part of held line in task of its key, and each other part in view after it"
+
+  # pa cnino bangu .a pa cnino klesi be ro cmene cu galfi ro cmene po'o to `renamed` toi
+  #   .i ro valsi cu stali le dacti be vo'a
+  #   .i ro pagbu cu cenba ta'i le mintu porsi
+  frame.wordShownFramed.caretedFramed
+  for action in [Action.Meaning, Action.Labels]:
+    for is_first in [true, false]:
+      frame.partsMarkedFramed
+      let (words_was, names_was) = (frame.wordsDrawn, frame.namesSeenFramed)
+      frame.clockSteppedFramed(MS_LOOKED_FRAME)
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      let names_now = frame.namesSeenFramed
+      expectThat names_now[0] != names_was[0] and names_now.len > 1 and
+          names_now[1..^1].allIt(it in names_was), $action & " names part of caret alone in task " &
+          "of press; got `" & $names_now & "` for `" & $names_was & "`"
+      frame.clockFreedFramed
+      await frame.stilled
+      await frame.settledFramed
+      let names_after = frame.namesSeenFramed
+      expectThat names_after[1..^1].allIt(it notin names_was), "each part in view takes names " &
+          "of " & $action & "; got `" & $names_after & "` for `" & $names_was & "`"
+      let words_after = frame.wordsDrawn
+      expectThat words_was.countIt(it in words_after) == words_was.len, $action & " keeps " &
+          "element of each word; got `" & $words_was.countIt(it notin words_after) & "` gone of `" &
+          $words_was.len & "`"
+  ended "Change of names keeps element of each word, and names part of caret in task of its key"
 
   # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
   #   .i le papri cu fukpi gi'a katna le se cuxna po'o
