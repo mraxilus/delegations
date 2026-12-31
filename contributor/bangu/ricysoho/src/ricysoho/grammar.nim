@@ -2264,6 +2264,8 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
   MARK_ENDS = pred(MARK_AFTER)
     ## le romoi lerfu pe `KeyText` pe lo genvla poi lo fanmo be lo nenri selci'a cu jdice le tricu
     ##     pe ke'a
+  MARK_INNER = pred(MARK_ENDS)
+    ## le romoi lerfu pe `KeyText` pe lo pagbu poi se tcidu fi lo jbini be zo tu'e bei zo tu'u
   MARK_ALONE = '\0'  ## lo pagbu poi se tcidu ta'i lo nu sepli cu ponse no romoi lerfu
   RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
     ## lo namcu pe le javni poi vasru lo se ciska ju'agri
@@ -2289,7 +2291,7 @@ const  # lo jimte pe lo nu tcidu lo nenri selci'a
 
 
 static:
-  doAssert int(TERMINAL_FRAGMENT) < int(MARK_ENDS),
+  doAssert int(TERMINAL_FRAGMENT) < int(MARK_INNER),
     "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyText` toi .i ku'i `" & $int(TERMINAL_FRAGMENT) &
     "` cu zmadu"
 
@@ -2559,6 +2561,10 @@ type Joint {.pure.} = enum
   Breaks,
   Fragment,
   Statement
+
+
+const JOINTS_CONTEXT = {Joint.Inner, Joint.Fragment, Joint.Statement}
+  ## lo klesi be lo selci'a be'o poi ka'e galfi le tricu be le pagbu poi se lidne ke'a
 
 
 func isClash(joint: Joint, head: Terminal): bool =
@@ -3104,6 +3110,30 @@ func readAfter(
   if result.is_read: trees[trees.high].cutBefore
 
 
+func takeInner(node: var Node, children: var seq[Node]) =
+  ## muvgau ro panzi pe zo tu'e `children`
+  ##   .i zo tu'e cu pamoi genvla ne'i le tricu
+  ##   .i zo tu'e .e zo tu'u cu na se muvgau
+  if not node.isMother(0): node.children.itemLast.takeInner(children)
+  else:
+    for k in 1 ..< node.children.high: children.add move(node.children[k])
+
+
+func readInner(
+    chart: var Chart, terminals: openArray[Terminal], trees: var seq[Node]
+): ReadingGrammar =
+  ## tcidu lo genvla fi lo jbini be zo tu'e bei zo tu'u gi'e ba bo vimcu le re valsi
+  ##   .i va'o lo nu le gerna cu to'e curmi kei no fancu cu pilno le jalge
+  let around = @[Selmaho.Tuhe.toTerminal] & @terminals & @[Selmaho.Tuhu.toTerminal]
+  result = chart.readWhole(around, trees)
+  if not result.is_read: return
+  var children: seq[Node]
+  trees[trees.high].takeInner(children)
+  trees[trees.high] = Node(is_terminal: false, number: RULE_TEXT)
+  swap(trees[trees.high].children, children)
+  trees[trees.high].shift(-1)
+
+
 func readKept(
     charts: var ChartsKept, terminals: openArray[Terminal], mark = MARK_ALONE
 ): int =
@@ -3112,6 +3142,8 @@ func readKept(
   ##   .i va'o lo nu le mintu genvla pu se tcidu kei le gerna cu tcidu no da
   ##   .i va'o lo nu `mark` cu du `MARK_AFTER` kei le gerna cu tcidu le genvla ba lo jufra to
   ##       `readAfter` toi
+  ##   .i va'o lo nu `mark` cu du `MARK_INNER` kei le gerna cu tcidu le genvla ne'i zo tu'e to
+  ##       `readInner` toi
   ##   .i va'o lo nu `mark` cu du `MARK_ENDS` kei lo fanmo be lo nenri selci'a cu jdice le tricu
   template kept: untyped = charts.parts
     ## sinxa le jalge ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
@@ -3136,6 +3168,7 @@ func readKept(
   var trees: seq[Node]
   case mark
   of MARK_AFTER: part.reading = charts.nested.readAfter(terminals, trees)
+  of MARK_INNER: part.reading = charts.nested.readInner(terminals, trees)
   of MARK_ENDS:
     charts.ending.is_ending = true
     part.reading = charts.ending.readWhole(terminals, trees)
@@ -3162,10 +3195,14 @@ func readJoined(charts: var ChartsKept, before: Joint, run: openArray[Terminal])
   ## ni'o le genturfa'i cu tcidu le pagbu ta'i lo nu sepli
   ##   .i va'o lo nu le jalge na ka'e jorne lo jufra poi lidne kei le pagbu cu se tcidu ba lo jufra
   ##   .i mupli fa lu ni'o coi do li'u noi zo do cu jufra ne'i ke'a ba lo jufra po'o
+  ##   .i lo pagbu poi se lidne zo tu'e cu se tcidu ne'i zo tu'e
+  ##   .i mupli fa lu coi la .djan. joi la .djan. cu broda li'u noi zo joi cu jorne lo jufra ne'i
+  ##       ke'a va'o po'o lo nu zo tu'e na lidne
   result = charts.readKept(run)
-  if before notin {Joint.Fragment, Joint.Statement} or not charts.isRead(result) or
+  if before notin JOINTS_CONTEXT or not charts.isRead(result) or
       charts.isJoined(result, before, run): return
-  let place = charts.readKept(run, MARK_AFTER)
+  if before == Joint.Inner and run[run.high] == Selmaho.Tuhe.toTerminal: return
+  let place = charts.readKept(run, if before == Joint.Inner: MARK_INNER else: MARK_AFTER)
   if charts.isRead(place): result = place
 
 
@@ -3926,9 +3963,9 @@ func markPart(
   if part.len == 0 or (not is_kept and terminals.nests(part).allIt(it.isEmpty)):
     refusal = charts.whole.readWhole(terminals.toOpenArray(part.a, part.b), nodes)
     marks.finish = part.b
-    if refusal.is_read and is_joining and before in {Joint.Fragment, Joint.Statement} and
+    if refusal.is_read and is_joining and before in JOINTS_CONTEXT and
         nodes[0].joinedAfter(before, terminals.toOpenArray(part.a, part.b)).isNone:
-      # `readJoined` cu tcidu le pagbu ba lo jufra
+      # `readJoined` cu tcidu le pagbu ba lo jufra gi'a tcidu ri ne'i zo tu'e
       charts.markPart(terminals, before, part, least, is_kept = true, is_joining, node, marks)
       return
     if refusal.is_read:
