@@ -43,7 +43,7 @@ sh -c 'sh -c "echo \$\$ > \"\$0.part\" && mv \"\$0.part\" \"\$0\" && sleep 60
 until [ -s "$record" ]; do :; done
 sh -c 'while kill -0 "$(cat "$1")" 2> /dev/null; do : > "$0/late"; done' "$profile" "$record" &
 until [ -e "$profile/late" ]; do :; done
-curl -s -X POST --data 0 "${address}done" > /dev/null
+curl -s -m 60 -X POST --data 0 "${address}done" > /dev/null
 exec sleep 60
 """
     ## Hold false Chromium that leaves processes behind, as real one does.
@@ -52,7 +52,7 @@ exec sleep 60
 # Write more than pipe holds, then post whether that write ended.
 for argument; do address=$argument; done
 if timeout 60 head -c 1000000 /dev/zero; then code=0; else code=1; fi
-curl -s -X POST --data "$code" "${address}done" > /dev/null
+curl -s -m 60 -X POST --data "$code" "${address}done" > /dev/null
 exec sleep 60
 """
     ## Hold false Chromium that writes 1,000,000 bytes, where pipe of Linux holds 65,536.
