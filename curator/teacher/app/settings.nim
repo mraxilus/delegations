@@ -245,11 +245,6 @@ func idle*(key: Key[Setting]): Option[spoken.Words] =
 
 #[ Text ]#
 
-func toReadable*(text: string): string = text.multiReplace(("\f", " "), ("\v", " "))
-  ## Replace two marks at which reader of tailor never ends.
-  ##   TODO: Drop this once lock holds `texts.nim` that passes over them; test of both stays.
-
-
 const TEXT_FIRST* = KEPT_FIRST.toFile(
   ROOT,
   Setting.toSeq.filterIt(it notin SETTINGS_BROWSER and it < Fault.low.toSetting),

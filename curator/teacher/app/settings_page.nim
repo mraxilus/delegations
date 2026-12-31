@@ -104,7 +104,7 @@ proc showText(is_act: bool, extent = Extent.Whole) =
 
 proc follow(text: string, is_act: bool, extent = Extent.Whole) =
   ## Take text of person, and have page show what it says.
-  take(text.toReadable)
+  take(text)
   showText(is_act, extent)
   keep(KEY, cstring(TEXT))
   drawText()
@@ -135,7 +135,7 @@ proc keepSettings*() =
 proc joinText(text: string) =
   ## Take text that other tab wrote, with what this page shows as its values.
   ##   So picture of one tab stays when person picks other one in second tab.
-  take(text.toReadable)
+  take(text)
   discard writeNow()
   drawText()
 
@@ -182,12 +182,10 @@ proc endKey() =
 
 proc openFile(text: string) =
   ## Take file that person chose, unless it holds no list of page, as picture or other text.
-  let
-    readable = text.toReadable
-    is_foreign = readable.readSettings(ROOT, KEPT_NOW).problems.anyIt(
-      it.words == spoken.rootMissing(ROOT))
+  let is_foreign = text.readSettings(ROOT, KEPT_NOW).problems.anyIt(
+    it.words == spoken.rootMissing(ROOT))
   sayFile(if is_foreign: Message.LineSettingsForeign.toSaying else: nil)
-  if not is_foreign: replaceText(readable)
+  if not is_foreign: replaceText(text)
 
 
 proc prepareSettings*(
@@ -234,6 +232,6 @@ proc prepareSettings*(
     follow($FIELD.value.to(cstring), is_act = false))
   FIELD.listen("change", proc (event: JsObject) =
     follow($FIELD.value.to(cstring), is_act = true))
-  take(if kept.len > 0: kept.toReadable else: TEXT_FIRST)
+  take(if kept.len > 0: kept else: TEXT_FIRST)
   showText(is_act = false)
   if PROBLEMS.len > 0: DETAILS.open = true  # So person sees line that page passes over.

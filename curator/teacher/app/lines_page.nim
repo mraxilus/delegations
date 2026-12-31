@@ -117,7 +117,7 @@ proc obey(line: string, modality: Modality) =
   if named.isNone:
     TALK.state = READ()
     TALK.last = none(Ran[Setting])
-    TALK.say(line.toReadable, modality)
+    TALK.say(line, modality)
     TALK.undone = @[]  # Page has undo of its own, over picks alone.
     if isTelling(spoken.Message.NothingToUndo):  # More words for `NameUndo`, as `go back`.
       named = Message.NameUndo.words(language(), is_false = false).buttonNamed

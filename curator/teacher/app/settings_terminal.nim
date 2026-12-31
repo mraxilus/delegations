@@ -33,7 +33,7 @@ proc readFileSettings*(path: string): tuple[ask: Ask, left_out: Faults, unread: 
   ## Read file as options that it stands for, with faults of browser that program leaves out.
   result.ask = initAsk()
   var text: string
-  try: text = readFile(path).toReadable
+  try: text = readFile(path)
   except IOError:
     result.unread.add Unread(words: "No file stands there.")
     return

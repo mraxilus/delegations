@@ -152,9 +152,9 @@ suite "Settings":
 
 
   test "reader ends at any bytes, and picture of text with odd spaces counts":
-    let spaced = "(teacher 1\f(picture\vlace))\v".toReadable.read.settings
+    let spaced = "(teacher 1\f(picture\vlace))\v".read.settings
     check spaced.values[Setting.Picture] == "lace"
     for _ in 0..<SAMPLES:
       var text = "(teacher 1 "
       for _ in 0..<rand(300): text.add char(rand(255))
-      check text.toReadable.read.settings.values.len == Setting.toSeq.len
+      check text.read.settings.values.len == Setting.toSeq.len
