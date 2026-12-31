@@ -109,7 +109,13 @@ type  #  Define modalities, signals and dialogue.
     meant*: seq[tuple[action: A, given: seq[Given]]]
       ## Hold what that line gives to each of those actions, until one of them is named.
     last*: Option[Ran[A]]
+    runs*: int  ## Count actions that ran, so page tells new one from equal one in `last`.
     undone*, redone*: seq[S]
+    group_undo*: string
+      ## Name group that next change belongs to; changes of one group in row are one step of undo.
+      ##   Page names it before quick steps of slider or letters of field, and empties it after.
+      ##   Module has no clock, so page gives new name once person pauses.
+    group_last: string  ## Hold group of last change; empty where next one starts step anyhow.
 
 
 const  #  Hold board of letters, and bounds.
@@ -253,14 +259,26 @@ func aimAt[S, A](dialogue: var Dialogue[S, A], name: string, by: Option[Modality
 
 #[ Actions ]#
 
+func isAlike*[S](a, b: S): bool = a == b
+  ## Tell whether person sees both states alike, so that no step of undo parts them.
+  ##   Program whose state holds more than it shows has routine of its own, as settings have.
+
+
 func change[S, A](dialogue: var Dialogue[S, A], state: S) =
   ## Put state in place of present one, and keep that one for undo; oldest one goes past bound.
-  ##   Same state leaves no step, as after copy, so undo always takes back what person can see.
+  ##   State that looks alike leaves no step, as after copy, so undo takes back what person sees.
   ##     Cost: each action compares two states, so state of program needs `==`.
-  if state == dialogue.state: return
-  dialogue.undone.add dialogue.state
-  if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
-  dialogue.redone = @[]
+  ##   Group that leads back to its start leaves none either, as slider that comes back.
+  mixin isAlike
+  let is_grown = dialogue.group_undo.len > 0 and dialogue.group_undo == dialogue.group_last
+  if not state.isAlike(dialogue.state):
+    if not is_grown: dialogue.undone.add dialogue.state
+    if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
+    dialogue.redone = @[]
+    dialogue.group_last = dialogue.group_undo
+    if is_grown and state.isAlike(dialogue.undone[^1]):
+      dialogue.undone.setLen dialogue.undone.high
+      dialogue.group_last = ""
   dialogue.state = state
 
 
@@ -278,6 +296,7 @@ func isActivated[S, A](dialogue: var Dialogue[S, A], modality: Modality): bool =
 
   # Keep state before it for undo, and leave focus on what action touched.
   dialogue.change(outcome.state)
+  inc dialogue.runs
   dialogue.last = some(Ran[A](
     action: action, given: given, by_action: by_action, by_activation: modality
   ))
@@ -374,6 +393,7 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
   if is_redo: dialogue.undone.add dialogue.state
   else: dialogue.redone.add dialogue.state
   dialogue.state = state
+  dialogue.group_last = ""
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.focus)
   dialogue.last = none(Ran[A])

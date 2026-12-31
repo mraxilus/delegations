@@ -181,6 +181,10 @@ func initSettings*[A: enum](): Settings[A] =
   for action in A: result.values[action] = action.described.first
 
 
+func isAlike*[A: enum](a, b: Settings[A]): bool = a.values == b.values and a.revision == b.revision
+  ## Tell whether both hold same values, since `chosen` shows in file alone.
+
+
 func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
   ## Give value of setting as parameter that its action takes.
   mixin described
