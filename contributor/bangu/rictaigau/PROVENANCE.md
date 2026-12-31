@@ -730,13 +730,11 @@ ni'o **ro pagbu poi se viska cu se katna ca pa gunka to `reshaped` .e `#1489` to
   .i vo drata tarmi cu se troci gi'e na se cuxna
   .i le pamoi drata cu katna ro pagbu ta'i lo porsi ca so'o pixra
   .i le skami da'i cu pixra le mulno se viska ca ro ri
-  .i se ki'u bo ro gunka be pa nu kalri cu temci `145–150 ms`
-  .i ri temci `110–124 ms` secau la'e di'u
+  .i se ki'u bo ro gunka cu temci `145–150 ms` va'o ri gi'e temci `110–124 ms` secau la'e di'u
   .i le remoi drata cu fendi le gunka be ro pagbu poi na se viska re pixra
   .i ro gunka be pa nu kalri .a pa nu ganlo cu temci lo ni zmadu `1–55 %` va'o la'e di'u
   .i le cimoi drata cu fendi le gunka be ro barda pagbu po'o
-  .i le traji clani gunka be pa nu ganlo cu temci `9.5–16.9 ms` secau la'e di'u
-  .i ri temci `8.8–12.7 ms` va'o le remoi gi'e temci `10.4–15.5 ms` va'o le cimoi
+  .i le traji clani gunka cu temci `10.4–15.5 ms` va'o ri gi'e temci `9.5–16.9 ms` secau la'e di'u
   .i le vomoi drata cu punji `contain: paint` .e `overflow-clip-margin` fi ro pagbu
   .i `HitTest` cu temci `2.3 ms` va'o ri gi'e temci `7.5–7.8 ms` secau la'e di'u
   .i ku'i ro gunka cu temci `130–146 ms` va'o ri gi'e temci `138–143 ms` secau la'e di'u
