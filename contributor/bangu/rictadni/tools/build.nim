@@ -57,7 +57,7 @@ const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   SYSTEM = [
     ("lojban-common", "word lists of Logical Language Group, which `lists` and `head` read"),
     ("coreutils", "`sha256sum`, which `lists` and `head` check each list's digest with"),
-    ("curl", "fetches text of Alice for `translations`"),
+    ("curl", "fetches text of Alice for `translations`, and posts for Chromium of `test_drive`"),
     ("libssl3", "TLS of `std/httpclient` under `-d:ssl`; `suggester` loads it when it starts"),
     ("ca-certificates", "roots `suggester` checks services and pages against"),
     ("openssl", "command `test_exchanges` makes test root and leaves with, at run time"),
