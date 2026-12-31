@@ -36,6 +36,8 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
   PATCH_LETTER = Patch(left: -2, top: -16, width: 20, height: 22)  ## Hold letter and its halo.
   PATCH_PANEL = Patch(width: 150, height: 120)  ## Hold panel with its shadow.
   PANEL = Box(left: 20, top: 20, right: 130, foot: 100, radius: 8)
+  STRIP = Box(left: 10, top: 10, right: 60, foot: 30_000, radius: 8)
+    ## Set panel of which patch shows top alone.
   POINTS_CURVE = 200  ## Count points of curve that goes over panel.
   LINE_FIGURES = 80  ## Count letters of line.
   (LOOKUPS, RULES) = (30, 5)
@@ -201,6 +203,9 @@ proc inkPanel() {.apart.} =
   ROOM.inkBorder(PATCH_PANEL, PANEL, 1, PIXELS)
   ROOM.inkShadow(PATCH_PANEL, PANEL, 6, PIXELS)
 
+proc inkStrip() {.apart.} = ROOM.inkBorder(PATCH_PANEL, STRIP, 2, PIXELS)
+  ## Draw top of border that goes far past patch, so walk that goes on past patch shows here.
+
 proc inkCurve() {.apart.} = ROOM.inkLine(PATCH_PANEL, CURVE, 1.5, 4, false, PIXELS)
   ## Draw curve of many points, as each frame does while person drags it.
 
@@ -263,7 +268,7 @@ proc main() =
   readFace()
   doAssert KERNING.move(Rune('A'), Rune('"')) != 0, "Font face must move pair."
   shapeFigures()
-  for probe in [inkWord, inkWordHaloed, inkPanel, inkCurve]:
+  for probe in [inkWord, inkWordHaloed, inkPanel, inkStrip, inkCurve]:
     PIXELS.reset
     probe()
     doAssert PIXELS.anyIt(it == 255), "Drawing must fill some pixel."
