@@ -7,6 +7,7 @@
 ##   | Tally   | number and tick of last packets of band, and how many never came |
 ##   | tell    | what packet is, which tally then knows too                       |
 ##   | isBlank | whether nothing came yet                                         |
+##   | gaps    | oldest packets that never came, from some number on              |
 ##   |---------|------------------------------------------------------------------|
 ##
 ##   Band numbers its packets and stamps each one, both from nought as it wakes.
@@ -94,3 +95,14 @@ func tell*(tally: var Tally; sequence: uint32; tick: uint64): Coming =
   of Coming.Anew:
     tally = Tally(lost: tally.lost, first: sequence, last: sequence)
   tally.kept[int(sequence mod KEPT)] = some((sequence: sequence, tick: tick))
+
+
+func gaps*(tally: Tally, start: uint32): Gaps =
+  ## Find oldest packets that never came, among those that tally keeps and from this number on.
+  ##   Mask of nought says that there is none.
+  if tally.isBlank: return
+  var first = max([start, tally.first, tally.last - min(tally.last, KEPT - 1)])
+  while first < tally.last and tally.find(first).isSome: inc first
+  result.first = first
+  for i in 0'u32 ..< min(64'u32, tally.last - min(first, tally.last)):
+    if tally.find(first + i).isNone: result.mask = result.mask or (1'u64 shl i)
