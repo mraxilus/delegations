@@ -4,10 +4,11 @@
 {.experimental: "strictFuncs".}
 
 import
-  protobuf_serialization, protobuf_serialization/files/type_generator
+  protobuf_serialization, protobuf_serialization/files/type_generator,
+  protobuf_serialization/std/enums
 
 
-export protobuf_serialization
+export enums, protobuf_serialization
 
 
 import_proto3 "recordings.proto"

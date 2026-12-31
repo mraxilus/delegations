@@ -28,6 +28,17 @@ function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null
 }
 
 
+/** Write text of element that holds text alone, and leave run of typing whole.
+ *    Chromium ends run once any node of page is added or dropped, so undo would then take back one
+ *      letter each time. Letters of node that stands can change.
+ */
+function rewriteText(element: Element, text: string): void {
+  const held = element.firstChild;
+  if (!(held instanceof Text)) element.textContent = text;
+  else if (held.data !== text) held.data = text;  // Same text would be laid out anew.
+}
+
+
 /** Hold namespace Claude's artifact host gives page, i.e. `window.claude`, or `undefined` off host.
  *    Host defines it before any script of page runs, and copy opened from file has none.
  *      `claude.d.ts` of host's runtime contract 0.2.58 says both.
@@ -78,11 +89,24 @@ function labelElement(key: Wording): HTMLLabelElement {
 }
 
 
-// Read word button flipping visibility wears, from pair of keys caller names.
+// Turn switch on or off, for eye and for screen reader alike.
+function turnSwitch(control: Element, is_on: boolean) {
+  control.classList.toggle('on', is_on);
+  control.setAttribute('aria-pressed', String(is_on));
+}
+
+
+// Say whether what control opens stands open, for screen reader; eye sees that part itself.
+function sayOpen(control: Element, is_open: boolean) {
+  control.setAttribute('aria-expanded', String(is_open));
+}
+
+
+// Read key of word that button flipping visibility wears, from pair that caller names.
 //   Takes its pair rather than fixing one: object row and menu over selection each name
 //   their own button, and both flip same way. Condition itself is written once.
-function visibilityLabel(is_visible: boolean, hide: Wording, show: Wording): string {
-  return nimWording(is_visible ? hide : show);
+function visibilityLabel(is_visible: boolean, hide: Wording, show: Wording): Wording {
+  return is_visible ? hide : show;
 }
 
 

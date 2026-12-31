@@ -37,40 +37,11 @@ import ./[boundary, format, motors, tessellate, wording]
 
 #[ Scene Configuration ]#
 
-#  Allow caller to resize scene without editing source.
-#    E.g. `--define:visualiser.objects_max=128 --define:visualiser.label_max=48`.
-const
-  OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
-    ## Bound objects scene may hold at once.
-    ##   Sized so demo holds real solar neighbourhood; see `orrery`.
-    ##   Four capacities in `mesh` are sized against this and checked below.
-    ##     `mesh` cannot see it from where it sits in import order.
-  LABEL_MAX* {.define: "visualiser.label_max".} = 40  ## Bound characters label may hold.
-static:
-  doAssert OBJECTS_MAX > 0, &"Scene capacity must be positive; got `{OBJECTS_MAX}`."
-  doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
+export mesh.OBJECTS_MAX
 
-  # Tie mesh's capacities to this one where both are visible.
-  #   Overflowing any is `doAssert` at draw time, dead page, so raising `OBJECTS_MAX` fails
-  #   to compile instead.
-  doAssert VERTICES_MAX >= 2 * OBJECTS_MAX,
-    &"`mesh.VERTICES_MAX` must hold every point drawn twice, `{2*OBJECTS_MAX}` at this " &
-    &"capacity; got `{VERTICES_MAX}`."
-  doAssert DISCS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DISCS_MAX` must hold every plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DISCS_MAX}`."
-  doAssert DOMES_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DOMES_MAX` must hold every horizon plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DOMES_MAX}`."
-  doAssert RINGS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.RINGS_MAX` must hold every plane's rim drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{RINGS_MAX}`."
-  # Bind on scene of lines.
-  #   Rim is one ring record, so what fills ribbons is two segments `tessellate.addLine`
-  #   steps out per anchor, drawn twice.
-  doAssert RIBBONS_MAX >= 4 * OBJECTS_MAX + 1,
-    &"`mesh.RIBBONS_MAX` must hold a scene of lines, each two segments drawn twice, " &
-    &"plus a preview, `{4*OBJECTS_MAX + 1}` at this capacity; got `{RIBBONS_MAX}`."
+const LABEL_MAX* {.define: "visualiser.label_max".} = 40
+  ## Bound characters label may hold; caller resizes it by `--define:visualiser.label_max=48`.
+static: doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
 
 
 
@@ -258,7 +229,7 @@ const LUT_OFFERED_BY_OPERATION = [
   ##     Combining marks need shaper Dear ImGui lacks, landing beside operand instead of over it.
   ##     Spacing modifier carries own advance, so both renderers place it same way.
   ##   Not second plain-ASCII table: atlas merges font faces carrying astral-plane glyphs (see
-  ##   `visualiser.font_face_math`).
+  ##   `FONT_FACE_MATH` of `src/desktop/main.nim`).
   ##   `const`, so `help.nim` can build catalogue tab from it at compile time.
 
 
@@ -279,6 +250,10 @@ func notationNamed*(language: Language, operation: Operation): string =
   ##   `wedge (join)`, not `𝐦 ∧ 𝐧`.
   ##   What help's catalogue tab reads, so tab names each row that every picker offers.
   $wordingText(language, LUT_OFFERED_BY_OPERATION[operation].name)
+
+
+func toWording*(operation: Operation): Wording = LUT_OFFERED_BY_OPERATION[operation].name
+  ## Find row of catalogue that names operation.
 
 
 const  #  List operators as templates write them, and sign of negation.
@@ -575,6 +550,18 @@ const LUT_NAME_BY_BASIS* = block:
   lut
 
 
+func basisSaid*(language: Language, b: Basis): string =
+  ## Name basis element for screen reader: `e 4 1`, since bold letter and small digits are not read.
+  ##   Digits stand apart, since two together would be read as one number.
+  case b
+  of Basis.scalar: $wordingText(language, TermKindScalar)
+  of Basis.scalarAnti: $wordingText(language, TermKindScalarAnti)
+  else:
+    var said = "e"
+    for digit in ($b)[1 .. ^1]: said &= " " & digit
+    said
+
+
 const  #  Bound printed term and printed multivector, in bytes.
   WIDTH_TERM = 32
     ## Bound one printed term in bytes.
@@ -743,6 +730,13 @@ func toChars*(text: string, storage: var openArray[char]) =
     if kept > 0: appendChars(storage, cursor, text.toOpenArray(0, kept - 1))
     appendChars(storage, cursor, ELLIPSIS_LABEL)
   finishChars(storage, cursor)
+
+
+func tidied*(name: string): string = strutils.splitWhitespace(name).join(" ")
+  ## Drop blanks that nobody sees: those at either end of name, and each after another.
+  ##   Browser draws none of them, so window and page would show one name two ways.
+  ##   Search would miss name that looks like what was typed.
+  ##   Cost: allocates, so per-frame code calls it for row that is typed into alone.
 
 
 when not defined(js):
@@ -937,6 +931,12 @@ func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   scene.geometries[handle] = geometry.coefficientsHeld
   scene.markEdited()
   scene.revisions_placing[handle] = scene.count_edits
+
+
+func setLabelAt*(scene: var Scene, handle: int, label: string) =
+  ## Name object, without blanks that nobody sees; see `tidied`.
+  doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
+  toChars(label.tidied, scene.labels[handle])
 
 
 func labelAt*(scene: var Scene, handle: int): var Label =
@@ -1249,7 +1249,7 @@ func addObject*(
   result = scene.handle_free_first.get
   scene.handle_free_first = scene.next_free[result]
   scene.geometries[result] = geometry.coefficientsHeld
-  toChars(label, scene.labels[result])
+  toChars(label.tidied, scene.labels[result])
   scene.inks[result] = ink
   doAssert radius > 0.0, &"Object radius must be positive; got `{radius}`."
   scene.radii[result] = radius
@@ -1289,19 +1289,19 @@ func removeObject*(scene: var Scene, handle: int) =
 ##   Little-endian because it is what every file written so far contains, so rule cost no
 ##   format version.
 ##
-##   |----------|--------------------------------------------------------------|
-##   | Bytes    | Field                                                        |
-##   |----------|--------------------------------------------------------------|
-##   | 4        | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
-##   | 1        | Format version.                                              |
-##   | 1        | Basis count (terms per multivector); must match this build's |
-##   |          |   own count, or file was saved under different PGA dimension |
-##   |          |   or metric and cannot be read here.                         |
-##   | 4        | Object count, little-endian `uint32`.                          |
+##   |------------|--------------------------------------------------------------|
+##   | Bytes      | Field                                                        |
+##   |------------|--------------------------------------------------------------|
+##   | 4          | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
+##   | 1          | Format version.                                              |
+##   | 1          | Basis count (terms per multivector); must match this build's |
+##   |            |   own count, or file was saved under different PGA dimension |
+##   |            |   or metric and cannot be read here.                         |
+##   | 4          | Object count, little-endian `uint32`.                        |
 ##   | per object | Ink (1), visibility (1), label length (1) then that many     |
-##   |          |   bytes, one little-endian `float` per basis term, radius as |
-##   |          |   one more little-endian `float`.                            |
-##   |----------|--------------------------------------------------------------|
+##   |            |   bytes, one little-endian `float` per basis term, radius as |
+##   |            |   one more little-endian `float`.                            |
+##   |------------|--------------------------------------------------------------|
 ##
 ## Only live objects are written, in order created, whole of what version 3 added.
 ##   Handle numbers mean nothing once reloaded.
@@ -1312,24 +1312,24 @@ func removeObject*(scene: var Scene, handle: int) =
 ## Every version ever written is still readable.
 ##   Scene file is reader's own work; build refusing it has destroyed it.
 ##
-##   |---------|-------------------------------------------------------------------|
-##   | Version | Read as                                                           |
-##   |---------|-------------------------------------------------------------------|
-##   | 7       | Exactly.                                                          |
-##   | 6       | Exactly, except one byte follows each object's radius, saying     |
-##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.        |
-##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at      |
-##   |         |   ordinal 7; every hue past it moves one down; see                |
-##   |         |   `upgradedFrom5`.                                                |
-##   | 4       | Exactly; see `upgradedFrom4`.                                     |
+##   |---------|------------------------------------------------------------------------|
+##   | Version | Read as                                                                |
+##   |---------|------------------------------------------------------------------------|
+##   | 7       | Exactly.                                                               |
+##   | 6       | Exactly, except one byte follows each object's radius, saying          |
+##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.             |
+##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at           |
+##   |         |   ordinal 7; every hue past it moves one down; see                     |
+##   |         |   `upgradedFrom5`.                                                     |
+##   | 4       | Exactly; see `upgradedFrom4`.                                          |
 ##   | 3       | Exactly, except every object is drawn at `RADIUS_OBJECT_DEFAULT`, size |
-##   |         |   version 3 drew everything at; see `upgradedFrom3`.              |
-##   | 2       | Exactly, except object sequence is handle order, so scene whose       |
-##   |         |   objects were removed and re-added replays out of build order.   |
-##   |         |   Byte-identical to version 3 but for version itself.             |
-##   | 1       | Geometry, label and visibility exactly; colours one hue along     |
-##   |         |   for three that were retired; see `upgradedFrom1`.               |
-##   |---------|-------------------------------------------------------------------|
+##   |         |   version 3 drew everything at; see `upgradedFrom3`.                   |
+##   | 2       | Exactly, except object sequence is handle order, so scene whose        |
+##   |         |   objects were removed and re-added replays out of build order.        |
+##   |         |   Byte-identical to version 3 but for version itself.                  |
+##   | 1       | Geometry, label and visibility exactly; colours one hue along          |
+##   |         |   for three that were retired; see `upgradedFrom1`.                    |
+##   |---------|------------------------------------------------------------------------|
 ##
 ## Old file is upgraded to today's shape, never read in old build's dialect.
 ##   Reading is written once, against `VERSION_SCENE`.

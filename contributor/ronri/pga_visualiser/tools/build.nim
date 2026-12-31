@@ -20,7 +20,8 @@
 ##   | mockup    | web, with bridge under `-d:mockup` and comparison panel appended, into |
 ##   |           | its own page; see README, Comparison mockups                           |
 ##   | drive     | fetch font faces and browser, build page, drive it, report every check |
-##   | desktop   | fetch SDL3 and Dear ImGui, compile desktop front-end into `binaries/`  |
+##   | desktop   | fetch SDL3, Dear ImGui and AccessKit, compile desktop front-end into   |
+##   |           | `binaries/`                                                            |
 ##   | driven    | build desktop front-end, drive it through every scripted run, report   |
 ##   | windows   | cross-compile window for Windows, and zip it with all that it needs    |
 ##   | wine      | windows, then drive it under Wine, and compare it with page            |
@@ -50,7 +51,7 @@
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
 ##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
-##     It fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
+##     It fetches SDL3, Dear ImGui and AccessKit itself, and refuses wrong version of each.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
 ##   Cost: `windows` needs cross compiler, and `wine` needs Wine too, as `system` does not name.
 
@@ -134,8 +135,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load", "picks",
-    "acts", "turn",
+    "escape", "chords", "bulk", "fields", "hover", "load", "picks",
+    "acts", "turn", "speech",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
@@ -196,6 +197,23 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Tag stays beside it rather than giving way to it.
     ##     `--depth 1 --branch` needs ref to fetch, and one it fetches is this commit.
     ##     Tag says where to look, commit says what must arrive.
+  BUILD_ACCESSKIT = BUILD / "accesskit"
+    ## Name directory that AccessKit's header, archives and licences land in.
+  VERSION_ACCESSKIT = "0.24.0"
+    ## Release of AccessKit's C library that window links, so screen reader of system reads it.
+    ##   Prebuilt archives rather than source: source is Rust, whose toolchain nothing else needs.
+    ##     Cost: 72 MB once for each cold tree, for 60 MB of archives that build reads.
+  DIGEST_ACCESSKIT = "648da01c966ad94aef91d15b3af3ffb1f988c137368608b441e3ca4e949cc186"
+    ## Pin its zip by SHA-256, as GitHub states it beside release.
+  URL_ACCESSKIT = "https://github.com/AccessKit/accesskit-c/releases/download/"
+  FILES_ACCESSKIT = [
+    ("include/accesskit.h", "include"),
+    ("lib/linux/x86_64/static/libaccesskit.a", "linux"),
+    ("lib/windows/x86_64/mingw/static/libaccesskit.a", "windows"),
+    ("LICENSE-APACHE", "licences"),
+    ("LICENSE.chromium", "licences"),
+  ]
+    ## List files that build takes from that zip, by directory of `BUILD_ACCESSKIT` each lands in.
   BUILD_WINDOWS = BUILD / "windows"  ## Name directory that products for Windows land in.
   PATH_WINDOWS_BINARY = BUILD_WINDOWS / "pga_visualiser" / "pga_visualiser.exe"
     ## Name window for Windows, in folder that zip holds whole.
@@ -205,6 +223,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_LICENCE = ".." / ".." / ".." / "LICENSE.md"
     ## Name licence of repository, whose terms want its text beside each copy of program.
   LICENCES_WINDOWS = [
+    ("accesskit", BUILD_ACCESSKIT / "licences" / "LICENSE-APACHE"),
+    ("accesskit_chromium", BUILD_ACCESSKIT / "licences" / "LICENSE.chromium"),
     ("dear_imgui", DIRECTORY_IMGUI / "LICENSE.txt"),
     ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
     ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
@@ -213,6 +233,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List licences of parts that others wrote and that window for Windows holds, by part.
     ##   Nim's stands beside its compiler, and each font face holds its own.
+    ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
+    ##     One part is under zlib's instead, which asks nothing of binary.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
     ("libz-mingw-w64-dev", "/usr/x86_64-w64-mingw32/lib/libz.a", "deflate pictures it writes"),
@@ -308,15 +330,17 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name font face that window cannot read as page ships it, and file `assets` unpacks it to.
     ##   Its author's own `otf` is of another version, whose figure 1 has other shape.
   PACKAGES_SYSTEM = [
-    ("curl", "fetch font faces asked of shared store, one level down through `koch fetch-assets`"),
-    ("coreutils", "`base64` inlining those font faces, and `sha256sum` store checks them with"),
+    ("curl", "fetch AccessKit, and font faces of shared store, down through `koch fetch-assets`"),
+    ("coreutils", "`base64` inlining those font faces, and `sha256sum` that holds both to pins"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("libbrotli1", "decode `woff2` font face page ships, for window and for `koch drive`"),
     ("git", "clone Dear ImGui and SDL3, read commits `desktop` holds them at, and library head"),
-    ("cmake", "build SDL3 from source, since no package of it exists on Ubuntu 24.04"),
+    ("cmake", "build SDL3 from source, since Ubuntu 24.04 lacks it, and unpack AccessKit"),
     ("pkg-config", "read version of that SDL3, which `desktop` checks before compiling"),
     ("libx11-dev", "X11 headers SDL3 builds its video backend from; window is X11 one"),
     ("libxext-dev", "X extensions that backend also needs, and without which build refuses"),
+    ("libxfixes-dev", "X extension that tells window of text that another program copied"),
+    ("libxi-dev", "X extension that brings fingers to window, and that one above needs"),
     ("libgl-dev", "OpenGL headers and loader `src/desktop/opengl.nim` binds"),
     ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
@@ -330,7 +354,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   No version is pinned and none is invented: package's version is whatever machine carries.
     ##     That is honest limit rather than omission.
     ##   What *is* pinned is every byte fetched at build time.
-    ##     See `FONT_FACES`, `COMMIT_IMGUI` and `COMMIT_SDL3`.
+    ##     See `FONT_FACES`, `COMMIT_IMGUI`, `COMMIT_SDL3` and `DIGEST_ACCESSKIT`.
     ##     That is what keeps unpinned download out of merge process.
     ##   Dear ImGui and SDL3 are absent deliberately: neither arrives as package.
     ##     Dear ImGui is compiled from source into binary.
@@ -352,6 +376,68 @@ proc run(command: string, arguments: openArray[string]) =
   process.close
   if code != 0:
     raise newException(OSError, command & " failed; got exit `" & $code & "`.")
+
+
+
+#[ Pinned Archives ]#
+
+proc digest(path: string): string =
+  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
+  if not fileExists(path): return ""
+  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
+  if code != 0: return ""
+  output.split(' ')[0]
+
+
+proc fetch(url, path, digest_pinned: string) =
+  ## Fetch file once, and refuse any byte that its pin does not name.
+  if digest(path) == digest_pinned: return
+  createDir path.parentDir
+  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", path, url])
+  if digest(path) != digest_pinned:
+    raise newException(
+      OSError, "File `" & url & "` is not what its pin names; got `" & digest(path) & "`."
+    )
+
+
+proc accesskit() =
+  ## Lay out what window links of AccessKit, from zip of its release, unless it stands already.
+  ##   Zip goes once it is unpacked, since it holds each system that library serves.
+  ##   Mark is written last, so unpacking that stopped halfway leaves none, and is redone.
+  ##     It names each file taken too, so list that grows is taken anew.
+  let
+    path_mark = BUILD_ACCESSKIT / "taken.txt"
+    mark = DIGEST_ACCESSKIT & "\n" & FILES_ACCESSKIT.mapIt(it[0]).join("\n") & "\n"
+  if fileExists(path_mark) and readFile(path_mark) == mark:
+    echo "Kept AccessKit ", VERSION_ACCESSKIT, ", already unpacked"
+    return
+  let
+    name = "accesskit-c-" & VERSION_ACCESSKIT
+    path_zip = BUILD_ACCESSKIT / "release.zip"
+  removeDir BUILD_ACCESSKIT
+  fetch(URL_ACCESSKIT & VERSION_ACCESSKIT & "/" & name & ".zip", path_zip, DIGEST_ACCESSKIT)
+  run("cmake", @[
+    "-E", "chdir", BUILD_ACCESSKIT, "cmake", "-E", "tar", "xf", path_zip.extractFilename, "--",
+  ] & FILES_ACCESSKIT.mapIt(name & "/" & it[0]))
+  for (path, directory) in FILES_ACCESSKIT:
+    createDir BUILD_ACCESSKIT / directory
+    moveFile(
+      BUILD_ACCESSKIT / name / path, BUILD_ACCESSKIT / directory / path.extractFilename
+    )
+  removeDir BUILD_ACCESSKIT / name
+  removeFile path_zip
+  writeFile(path_mark, mark)
+  echo "Unpacked AccessKit ", VERSION_ACCESSKIT, " into ", BUILD_ACCESSKIT
+
+
+proc flagsSpeaking(directory: string): seq[string] =
+  ## Fetch AccessKit, and give flags that let window tell screen reader of system what it shows.
+  accesskit()
+  let folder = getCurrentDir() / BUILD_ACCESSKIT
+  @[
+    "-d:visualiser.is_speaking", "--passC:-I" & folder / "include",
+    "--passL:-L" & folder / directory,
+  ]
 
 
 
@@ -924,7 +1010,7 @@ proc sdl3() =
   ##     Build needing root is build CI cannot run unattended without granting it.
   ##     Prefix under `build/` is removed by `clean` like any other product.
   ##     Cost is `-rpath` below, since loader would not find library there otherwise.
-  ##   Costs nothing warm: already-built prefix reports pinned version, holds OpenGL by copy of
+  ##   Costs nothing warm: already-built prefix reports pinned version, holds each part by copy of
   ##       its build config, and is left alone.
   let
     is_built_here = dirExists(DIRECTORY_SDL3_PREFIX / "lib")
@@ -945,8 +1031,8 @@ proc sdl3() =
       "--fresh", "-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release",
     ],
   )
-  # Refused before build and install, so nothing without OpenGL reaches prefix.
-  let finding = findingOpengl(readFile(PATH_SDL3_CONFIG))
+  # Refused before build and install, so nothing that lacks part reaches prefix.
+  let finding = findingParts(readFile(PATH_SDL3_CONFIG))
   if finding.len > 0: raise newException(OSError, finding)
   run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
   # Removed first and copied last, so install that stopped halfway leaves none, and is redone.
@@ -1005,6 +1091,7 @@ proc desktop() =
   ##     Committing one machine's layout is what CONTRIBUTOR.md forbids.
   ##   Binary is build product beside prefix it names, so pair moves or is rebuilt together.
   ##   No `-d:release`, unlike `web` and `windows`: sampler reads stack that release drops.
+  ##   Machine that AccessKit has no archive for gets window that tells screen reader nothing.
   sdl3()
   checkSdl3()
   imgui()
@@ -1016,6 +1103,8 @@ proc desktop() =
     arguments.add "--passC:-I" & prefix / "include"
     arguments.add "--passL:-L" & prefix / "lib"
     arguments.add "--passL:-Wl,-rpath," & prefix / "lib"
+  if (hostOS, hostCPU) == ("linux", "amd64"): arguments.add flagsSpeaking("linux")
+  else: echo "Left out what tells screen reader, since AccessKit has no archive for this machine"
   arguments.add PATH_DESKTOP_NIM
   run("nim", arguments)
   echo "Wrote ", PATH_DESKTOP_BINARY, "."
@@ -1118,6 +1207,10 @@ proc driveAll(host: Host) =
   for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
   add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  # Diagnostics settle for 220 frames in it, after drawer has glided twice.
+  add("--drive-diagnostics", ["--drive-diagnostics", "--frames:500"])
+  # Drawer takes twelve asks, and has to come to rest after each.
+  add("--drive-glide", ["--drive-glide", "--frames:620"])
   for tab in tabsHelp(host): add("--drive-help:" & tab, ["--drive-help:" & tab])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
@@ -1127,7 +1220,7 @@ proc driveAll(host: Host) =
   add("--drive-keys, with the scene filled to capacity", ["--fill", "--drive-keys"])
   # List itself is driven there too, since rows left out are its whole question.
   add(
-    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:690"]
+    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:1040"]
   )
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
@@ -1162,18 +1255,19 @@ proc driven() =
   driveAll(Host.Linux)
 
 
-func directoryAlike(scale: string): string = DIRECTORY_ALIKE / scale
-  ## Name directory that both sides log one walk at this scale of screen into.
+func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
+  ## Name directory that both sides log this walk into.
 
 
-proc compareAlike(scale, script: string) =
+proc compareAlike(name, scale, script: string) =
   ## Compare what both front ends drew in each state; raise where reader would see difference.
   ##   Page and window are one product, so difference is fault of one of them (issue 1760).
   var count = 0
-  for (state, is_moving) in script.states:
+  for (state, is_moving, foot) in script.states:
     let findings = compareState(
-      readFile(directoryAlike(scale) / "page" / state & ".txt"),
-      readFile(directoryAlike(scale) / "window" / state & ".txt"), is_moving, script.wordsAlone,
+      readFile(directoryAlike(name) / "page" / state & ".txt"),
+      readFile(directoryAlike(name) / "window" / state & ".txt"), is_moving, script.wordsAlone,
+      foot,
     )
     echo (if findings.len == 0: "  ok   " else: " FAIL  "),
       "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
@@ -1182,13 +1276,13 @@ proc compareAlike(scale, script: string) =
     count += findings.len
   # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
   let is_drawn_alike = execCmd(
-    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", scale])
+    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", name, scale])
   ) == 0
   if count > 0 or not is_drawn_alike:
     raise newException(OSError,
       "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
       "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
-      directoryAlike(scale) & "`.")
+      directoryAlike(name) & "`.")
 
 
 proc walkAlike(host: Host) =
@@ -1198,20 +1292,22 @@ proc walkAlike(host: Host) =
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
   removeDir DIRECTORY_ALIKE
   var names, commands: seq[string]
-  for (scale, script) in WALKS_ALIKE:
-    createDir directoryAlike(scale) / "window"
-    writeFile(directoryAlike(scale) / "script.txt", script)
-    names.add "page walked at scale " & scale
-    commands.add under("node", [BUILD / "drive" / "main.js", "alike", scale]).quoteShellCommand
-    names.add "--drive-alike at scale " & scale
+  for (name, scale, script) in WALKS_ALIKE:
+    createDir directoryAlike(name) / "window"
+    writeFile(directoryAlike(name) / "script.txt", script)
+    names.add "page in walk `" & name & "`"
+    commands.add(
+      under("node", [BUILD / "drive" / "main.js", "alike", name, scale]).quoteShellCommand
+    )
+    names.add "--drive-alike in walk `" & name & "`"
     commands.add commandWindow(host, scale, [
       "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
-      "--drive-alike:" & directoryAlike(scale),
+      "--drive-alike:" & directoryAlike(name),
     ])
   let failed = runAtOnce(names, commands)
   if failed.len > 0:
     raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
-  for (scale, script) in WALKS_ALIKE: compareAlike(scale, script)
+  for (name, scale, script) in WALKS_ALIKE: compareAlike(name, scale, script)
 
 
 proc alikeAlone() =
@@ -1339,14 +1435,14 @@ proc windows() =
     version = versionPackage(readFile("pga_visualiser.nimble"))
   removeDir folder
   createDir folder / "fonts"
-  run("nim", [
+  run("nim", @[
     "cpp", "--hints:off", "-d:mingw", "-d:release", "-d:strip", "--app:gui",
     "-d:visualiser.directory_font_faces=fonts",
     "--passC:" & flagPathsCut(),
     "--passC:-I" & getCurrentDir() / BUILD_WINDOWS / "sdl3" / "include",
     "--passL:-static -Wl,--stack," & $BYTES_STACK_WINDOWS & " " & flags_sdl3,
-    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY, PATH_DESKTOP_NIM,
-  ])
+    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY,
+  ] & flagsSpeaking("windows") & PATH_DESKTOP_NIM)
 
   # Lay beside it what it reads, what person reads, and licence of each part.
   for font_face in @FONT_FACES_DESKTOP & FONT_FACE_UNPACKED[1]:
@@ -1396,7 +1492,7 @@ proc wine() =
   windows()
   web()
   browser()
-  for (scale, _) in WALKS_ALIKE: prepareWine(scale)
+  for (_, scale, _) in WALKS_ALIKE: prepareWine(scale)
   driveAll(Host.Windows)
   walkAlike(Host.Windows)
 
@@ -1424,14 +1520,6 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
   BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
 
 
-proc digest(path: string): string =
-  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
-  if not fileExists(path): return ""
-  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
-  if code != 0: return ""
-  output.split(' ')[0]
-
-
 proc endian() =
   ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
@@ -1450,17 +1538,8 @@ proc endian() =
 
   # Fetch each package once, and refuse any byte its pin does not name.
   for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
-    let path = BUILD_BIG_ENDIAN / name
-    if digest(path) != digest_pinned:
-      run("curl", [
-        "--fail", "--silent", "--show-error", "--output", path, URL_ZLIB_BIG_ENDIAN & name,
-      ])
-    if digest(path) != digest_pinned:
-      raise newException(
-        OSError,
-        "Package `" & name & "` is not what its pin names; got `" & digest(path) & "`.",
-      )
-    run("dpkg-deb", ["-x", path, root])
+    fetch(URL_ZLIB_BIG_ENDIAN & name, BUILD_BIG_ENDIAN / name, digest_pinned)
+    run("dpkg-deb", ["-x", BUILD_BIG_ENDIAN / name, root])
 
   # Cross-compile whole C suite for s390x, against zlib just unpacked.
   run("nim", [

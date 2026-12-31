@@ -205,9 +205,8 @@ proc branchOrDefault(options: Options): string =
 
 
 proc baseOrDefault(options: Options): string =
-  ## Read base from option, else env `BASE`, else `origin/main`.
-  if options.base.len > 0: return options.base
-  getEnv("BASE", "origin/" & MAIN)
+  ## Read base from option, else as `baseNamed` gives it.
+  options.base.baseNamed
 
 
 proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
@@ -292,7 +291,7 @@ proc runHook(root, event, input: string): int =
       if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       refuse(checkPathEditMoved(checkout, checkout.branch, path, base, tool, data{"tool_input"}), 2)
     of "bash":
       let
@@ -523,7 +522,7 @@ proc runHook(root, event, input: string): int =
       if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
       let
         (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       found.add checkScope(
         landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
       )
@@ -535,7 +534,7 @@ proc runHook(root, event, input: string): int =
     refuse(found, 1)
   of "msg":
     let
-      earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
+      earlier = subjects(root, baseNamed())
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
@@ -916,8 +915,10 @@ proc run(options: Options): int =
     #     Sentence counts it.
     #     Knoller prints and counts it same way.
     #   Exit code ignores notes, and is 1 for unsettled file, as knoller's is (`codeFix`).
+    #   Files are written before any line prints, whole or not at all (`writeFiles` of knoller).
+    #     So line that says `fixed` is true, and run that system refuses prints reason alone.
     #   Suite holds each line and code (`test_fixes.nim`).
-    #     This verb only echoes lines, writes, and returns code, which no suite runs.
+    #     This verb only writes, echoes lines, and returns code, which `test_hooks.nim` drives.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once (`fixes.renames`).
     #     One read serves semantic pass and fixers alike.
@@ -951,12 +952,15 @@ proc run(options: Options): int =
       (written, fixed, refused, left, warned, _) = fix
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
+    if not options.is_dry_run:
+      let refusal = writeFiles(written.mapIt((options.root / it.path, it.content)))
+      if refusal.len > 0:
+        stderr.writeLine "koch fix: " & refusal
+        return 2
     for line in linesFix(
       fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if not options.is_dry_run:
-      for e in written: writeFile(options.root / e.path, e.content)
     return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
@@ -1077,7 +1081,11 @@ proc run(options: Options): int =
     options.takeOnly({Root, Write})
     let tree = options.root.readTree
     if options.is_write:
-      for path in writeRowsRules(options.root, tree): echo path
+      let (paths, refusal) = writeRowsRules(options.root, tree)
+      if refusal.len > 0:
+        stderr.writeLine "koch stamp: " & refusal
+        return 2
+      for path in paths: echo path
     else: echo tree.stampRules
     return 0
   else:

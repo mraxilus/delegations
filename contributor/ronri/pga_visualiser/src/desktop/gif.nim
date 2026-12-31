@@ -9,14 +9,14 @@
 ##   One integer divide per channel, no per-pixel palette search.
 ##   Runs only for storyboard's diagnostic capture, never in draw loop.
 ##
-##   |-----------------------|-------------------------------------------------------|
-##   | Block                 | Carries                                                |
-##   |-----------------------|-------------------------------------------------------|
-##   | Logical Screen        | Canvas size and one global colour table.              |
-##   | Application Extension | `NETSCAPE2.0` loop-forever marker.                    |
+##   |------------------------|-------------------------------------------------------|
+##   | Block                  | Carries                                               |
+##   |------------------------|-------------------------------------------------------|
+##   | Logical Screen         | Canvas size and one global colour table.              |
+##   | Application Extension  | `NETSCAPE2.0` loop-forever marker.                    |
 ##   | Graphic Control (each) | This frame's hold time.                               |
-##   | Image Descriptor      | This frame's LZW-compressed, quantized pixels.        |
-##   |-----------------------|-------------------------------------------------------|
+##   | Image Descriptor       | This frame's LZW-compressed, quantized pixels.        |
+##   |------------------------|-------------------------------------------------------|
 ##
 ## Rows arrive bottom-up, as OpenGL reads them, and are flipped while being quantized.
 ##   As `image.nim` flips them while filtering, so no separate copy exists.
@@ -39,7 +39,7 @@ import ../pga_visualiser/saving
 
 const  #  Fix channels, palette and codes of encoder, and capacity of its dictionary.
   CHANNELS = 3  ## Fix channel count; frames arrive as same tightly packed RGB triples PNG takes.
-  LEVELS_PER_CHANNEL {.define: "visualiser.gif_levels_per_channel".} = 6
+  LEVELS_PER_CHANNEL = 6
     ## Set how many evenly spaced samples each channel is quantized to.
   BITS_CODE = 8
     ## Fix LZW's root code size at 8 bits.

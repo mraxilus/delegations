@@ -63,6 +63,7 @@ type
     radius*: float  ## Round corners by this much, in pixels, and at most to half circle.
 
   Control* {.pure.} = enum  ## Define kinds of control, each with look of its own.
+    Path,  ## Mark path above name of application, which opens page of repository.
     Brand,  ## Mark name of application, which opens panel.
     Act,  ## Mark button that does one thing once.
     ActFirst,  ## Mark one button that leads its section.
@@ -162,6 +163,7 @@ const
 func constructLooks(): array[Control, Look] {.compileTime.} =
   ## Construct look of each kind of control.
   ##   Control that differs from other one in little is copied from it, then changed.
+  result[Control.Path] = Look(size: 10, line: 1.4, ink: Tone.Muted)
   result[Control.Brand] = Look(
     face: Face.Title, size: 12.5, spacing: 0.01, ink: Tone.Body,
     fill: Tone.Surface, border: Tone.Border, pad_x: 14, pad_y: 7, radius: RADIUS_PILL,
