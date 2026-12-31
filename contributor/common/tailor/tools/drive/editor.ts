@@ -284,6 +284,51 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
     'it opened first setting');
 }
 
+/** Three keys of file alone, for person who reaches no more of them. */
+async function driveEditorSteps(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Z" (undo', '"F2" (next')
+    .replace('"Ctrl+Y" (redo', '"F3" (take))\n  (key "F4" (leave'));
+  await page.focus('#tab-text');
+  await page.setViewportSize({ width: 1100, height: 400 });  // Rows and letters pass it.
+
+  /** Element that take would run, where person can see it. */
+  const stood = (): Promise<string> => page.$$eval('.scanned, #letters .stepped', (all) => all
+    .filter((node) => {
+      const box = node.getBoundingClientRect();
+      const bottom = Math.floor(box.bottom);  // Scroll of browser ends on whole pixel.
+      return box.height > 0 && box.top >= 0 && bottom <= window.innerHeight;
+    }).map((node) => node.id || (node.textContent ?? '')).join());
+  const walked: string[] = [];
+  for (let at = 0; at < SETTINGS.length; at += 1) {
+    for (let i = 0; i <= at; i += 1) await seat.keys('F2');
+    walked.push(await stood());
+    const said = await seat.told();
+    await seat.keys('F3');
+    if (await page.isVisible('#letters')) {
+      const first = await stood();
+      const letters = await page.$$eval('#letters button', (all) => all.length);
+      await seat.keys('F3');
+      for (let i = 2; i < letters; i += 1) await seat.keys('F2');  // Way out stands last.
+      report('steps show letter and end of words', first === 'a' && await stood() === 'Done',
+        `${first} ${await stood()}`);
+      await seat.keys('F3');
+    } else await seat.keys('F2');
+    report(`page says what ${walked[at]} changes`, said.length > 0, said);
+    await seat.keys('F4');
+  }
+  report('steps go down outline, and page shows where they stand', walked.join() ===
+    SETTINGS.map((name) => `told-${name}`).join(), walked.join());
+  await seat.checkEach('Keys');
+  for (let i = 0; i <= SETTINGS.length; i += 1) await seat.keys('F2');
+  report('steps reach undo past last setting', await stood() === 'undo', await stood());
+  const file = await seat.file();
+  await seat.keys('F3');
+  report('take runs undo there', await seat.file() !== file && await stood() === '', await stood());
+}
+
 async function driveEditorText(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
   const { page } = seat;
@@ -818,7 +863,7 @@ export async function openEditor(browser: Browser): Promise<Page> {
 }
 
 /** Drives of this page, each on page of its own. */
-export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorText,
+export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorSteps, driveEditorText,
   driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
   driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews, driveEditorPhone,
   driveEditorWords];

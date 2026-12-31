@@ -167,6 +167,12 @@ proc drawSample() =
   byId("sample-heading").textContent = cstring(value(Setting.Heading))
 
 
+proc isStepped(): bool =
+  ## Tell whether person goes over letters by steps: by swipes, or by key of file that takes.
+  BY_LAST == Modality.Swipes or
+      (BY_LAST == Modality.Keys and FILE_KEYS.anyIt(it.signal == some(Signal.Take)))
+
+
 proc drawLetters(setting: Setting) =
   ## Show words so far, and board of letters where person has no keys at hand.
   let
@@ -174,7 +180,7 @@ proc drawLetters(setting: Setting) =
     field = byId(cstring("field-" & $setting))
     board = byId("letters")
     is_open = TALK.action == some(setting) and TALK.isWanting({Kind.Text}) and
-        (IS_LETTERS or IS_EYES or IS_SINGLE or IS_SWIPES)
+        (IS_LETTERS or IS_EYES or IS_SINGLE or IS_SWIPES or isStepped())
     text = if TALK.action == some(setting): TALK.typed else: value(setting)
   if not field.isSame(DOCUMENT.activeElement) or $field.value.to(cstring) != text:
     field.value = cstring(text)
@@ -193,7 +199,7 @@ proc drawLetters(setting: Setting) =
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
-    button.marked("stepped", BY_LAST == Modality.Swipes and TALK.cursor == i)
+    button.marked("stepped", isStepped() and TALK.cursor == i)
     letters.add button
   control.add letters
 
@@ -529,6 +535,21 @@ proc run(command: Command) =
     draw()
 
 
+proc showChoice() =
+  ## Show choice that take would run now, since walk over names has no other sign on page.
+  ##   Branch that holds setting opens, and page says what setting changes.
+  let choice = TALK.choices[TALK.cursor]
+  if VIEW_SHOWN != View.Editor: openView(View.Editor)  # Rows and undo stand there alone.
+  clearLine()
+  HELD = none(Setting)
+  if choice.kind == Choosing.Undo:
+    settle(some(Message.Undo.words))
+    return
+  FOCUS = some(choice.action)
+  reveal(choice.action)
+  settle(some(takesShown(choice.action.described)))
+
+
 proc said(line: string, modality: Modality) =
   ## Run line that person typed or spoke: command, topic, or whatever dialogue makes of it.
   BY_LAST = modality
@@ -542,6 +563,9 @@ proc said(line: string, modality: Modality) =
     openTopic(topic.get)
     return
   TALK.say(line, modality)
+  if TALK.is_choosing:
+    showChoice()
+    return
 
   # Show setting that line named, with its values where line gave none.
   let setting =
@@ -833,9 +857,19 @@ proc rescan() =
 
 
 proc drawScan() =
-  ## Mark group or choice that one button would take now.
+  ## Mark group or choice that one button would take now, or name that take would run.
+  ##   Letter under steps of keys comes into view too; one under swipes stays, as page would move.
   for node in all(".scanned"): node.marked("scanned", false)
-  if not IS_SINGLE: return
+  if not IS_SINGLE:
+    if TALK.is_choosing:
+      let
+        choice = TALK.choices[TALK.cursor]
+        node = if choice.kind == Choosing.Action: choice.action.nodeTold else: byId("undo")
+      node.marked("scanned", true)
+      node.brought
+    elif BY_LAST == Modality.Keys:
+      for node in all("#letters .stepped"): node.brought
+    return
   rescan()
   let
     groups = groups()
@@ -926,7 +960,7 @@ proc swiped(direction: Direction) =
     draw()
     return
   let
-    order = CATALOGUE.curation.tree.order(CATALOGUE.placed)
+    order = TALK.state.actionsOffered(Setting)
     at = if FOCUS.isSome: order.find(FOCUS.get) else: -1
   if order.len == 0: return
   if direction in {Direction.Left, Direction.Right} and at >= 0:
