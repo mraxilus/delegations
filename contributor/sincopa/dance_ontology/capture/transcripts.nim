@@ -37,7 +37,10 @@ import ../simulation/vector
 export recordings, sessions, sounds
 
 
-type
+type  #  Define what recording tells beside its own things.
+  Stand* {.pure.} = enum  ## Define what path of camera says: where it is, and its three ways.
+    At, Right, Up, Ahead
+
   Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
     band*: int  ## Hold its place among bands of recording.
     lost*: int  ## Count packets that never came.
@@ -218,8 +221,9 @@ func motion*(recording: Recording): Stream[Instrument, 3] =
 
 #[ Session ]#
 
-func toSession*(recording: Recording): string =
-  ## Write session that holds motion and loudness of each wearing, and motion of phone.
+func toSession*(recording: Recording; path = none(Stream[Stand, 3])): string =
+  ## Write session that holds motion and loudness of each wearing, motion of phone, and path of its
+  ##     camera where somebody found that (`surveys`).
   ##   All stand on clock of recorder.
   var journal: Journal
   for wearing in recording.wearings:
@@ -237,4 +241,8 @@ func toSession*(recording: Recording): string =
     let source = journal.declare(Origin(name: "motion of phone"), felt)
     doAssert journal.tell(source, Mark()), "Clock of recorder must be one that sessions hold."
     doAssert journal.tell(source, felt), "Motion must be told in order."
+    if path.isSome:
+      let found = journal.declare(
+        Origin(name: "path of camera", maker: "rooms 1", made_from: @[source]), path.get)
+      doAssert journal.tell(found, path.get), "Path must be told in order."
   journal.take

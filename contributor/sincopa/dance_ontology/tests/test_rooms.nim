@@ -1,0 +1,151 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
+"""
+## Hold path of phone that program finds to path along which film was drawn.
+##
+##   Program is told what real phone writes, and nothing of path, of room, or of how lens bends.
+##     Its films part, its lens changes, its zoom grows and light doubles (`chambers.nim`).
+##   Path whose chip lies is refused, with nobody to look at picture.
+##   One room is drawn for each seed, and followed once, so each law reads what stands already.
+##   Not covered: real phone. Record gives figures of first real recording.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, options, random, sequtils, unittest]
+
+import ./chambers
+import ../capture/surveys
+from ../src/dance_ontology/measure import Radians
+
+
+const  #  Set what is drawn, and how near path has to come.
+  SEEDS = [11, 12]
+  APART_MOST = 0.02  ## Let place be off by so many metres at median.
+  SIZE_MOST = 0.03  ## Let size of path be off by such share.
+  HEIGHT_MOST = 0.04  ## Let height over floor be off by so many metres at median.
+  LATE = 80_000'u64  ## Let chip that lies tell its readings so many microseconds late.
+
+
+type Outcome = object  #  Define what survey made of one drawn recording.
+  chamber: Chamber
+  survey: Survey
+  room: Room
+  looks: seq[Look]
+  verdict: Verdict
+
+
+proc surveyed(chamber: Chamber, recording: Recording): Outcome =
+  ## Give each picture to survey of recording, and solve it.
+  result.chamber = chamber
+  result.survey = recording.initSurvey(SIZE)
+  for picture in chamber.pictures:
+    if not result.survey.isDone: result.survey.add picture
+  let solved = result.survey.solved
+  (result.room, result.looks, result.verdict) = (solved.room, solved.looks, solved.verdict)
+
+
+func laid(room: Room, sway: Sway): tuple[off, size, height: float] =
+  ## Lay path on true one by heading and place, since nothing tells those.
+  ##   Give how far it is off at median, how large it is as share of true one, and how far its
+  ##       heights over floor are off at median.
+  var
+    truths, places: seq[Vector]
+    middle, middle_true: Vector
+    heights, offs: seq[float]
+  let share = 1.0 / float(room.moments.len)
+  for moment in room.moments:
+    places.add moment.place
+    truths.add sway.at(moment.at).at
+    middle = middle + places[^1] * share
+    middle_true = middle_true + truths[^1] * share
+    heights.add places[^1].z - truths[^1].z
+  var (along, across, square, square_true) = (0.0, 0.0, 0.0, 0.0)
+  for i in 0..places.high:
+    let (a, b) = (places[i] - middle, truths[i] - middle_true)
+    along += a.x * b.x + a.y * b.y
+    across += a.x * b.y - a.y * b.x
+    square += dot(a, a)
+    square_true += dot(b, b)
+  let turn = Radians(arctan2(across, along))
+  for i in 0..places.high:
+    offs.add distance(
+      (places[i] - middle).spun((0.0, 0.0, 1.0), turn), truths[i] - middle_true)
+  (offs.median, sqrt(square / square_true), heights.median)
+
+
+
+suite "Internal: Rooms":
+  #  Draw each room, and solve it once; first one is told of its lenses, and other one is not.
+  var outcomes: seq[Outcome]
+  for i, seed in SEEDS:
+    var rng = initRand(seed)
+    let chamber = rng.filmed(rng.swayed, is_telling = i == 0)
+    outcomes.add surveyed(chamber, chamber.recording)
+
+
+  test "path of phone is one that was drawn, through both films, each lens and each zoom":
+    for outcome in outcomes:
+      let laid = outcome.room.laid(outcome.chamber.sway)
+      checkpoint $laid & " " & $outcome.verdict
+      check outcome.verdict.isHeld
+      check laid.off < APART_MOST
+      check abs(laid.size - 1.0) < SIZE_MOST
+      check abs(laid.height) < HEIGHT_MOST
+
+
+  test "no film stands loose, and bend of main lens comes out as it was drawn":
+    for outcome in outcomes:
+      check outcome.room.loose.count(true) == 0
+      for k in 0..1:
+        checkpoint $outcome.room.glasses[0].bends
+        check abs(outcome.room.glasses[0].bends[k] - BENDS[0][k]) < 0.012
+
+
+  test "path goes on between films, and is told to be less sure there":
+    let
+      outcome = outcomes[0]
+      path = outcome.survey.pathed(outcome.room)
+      middle = 0.5 * (FILMS[0][1] + FILMS[1][0])
+    var trusts: array[2, float]  #  Hold trust in midst of first film, and midway between both.
+    for i in 0..<path.len:
+      let
+        row = path[i].row
+        at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
+      check row[Stand.At].isSome and row[Stand.Ahead].isSome
+      for k, moment in [1.7, middle]:
+        if abs(at - moment) < 0.02: trusts[k] = float(row[Stand.At].get.trust)
+    checkpoint $trusts
+    check trusts[1] > 0.0 and trusts[1] < 0.5 * trusts[0]
+
+
+  test "session holds path beside what it was made from":
+    let
+      outcome = outcomes[0]
+      path = outcome.survey.pathed(outcome.room)
+      opened = outcome.chamber.recording.toSession(some(path)).toOpenArrayByte(
+        0, outcome.chamber.recording.toSession(some(path)).high).readSession
+    check opened.fault == Fault.None
+    check opened.session[opened.session.len-1].name == "path of camera"
+    check opened.session.hiddenWith({0'u8}).len == opened.session.len
+
+
+  test "chip whose readings come late is found out, with nobody to look":
+    var lying = outcomes[0].chamber.recording
+    for motions in lying.motions.mitems: motions.at += LATE
+    let outcome = surveyed(outcomes[0].chamber, lying)
+    checkpoint $outcome.verdict & " " & $outcome.room.laid(outcome.chamber.sway)
+    check not outcome.verdict.isHeld
+
+
+  test "chip that weighs too much is found out, since it would make room too large":
+    var lying = outcomes[0].chamber.recording
+    for motions in lying.motions.mitems:
+      if motions.gauge != Gauge.Pull: continue
+      for value in motions.values.mitems: value *= 1.08
+    let outcome = surveyed(outcomes[0].chamber, lying)
+    checkpoint $outcome.verdict
+    check not outcome.verdict.isHeld(Measure.Weight)

@@ -1,0 +1,219 @@
+## Draw films of room through phone whose path is known, with all that phone would write down.
+##
+##   Laws of rooms (`test_rooms.nim`) hold path that program finds to one that was drawn here.
+##     Library draws none, so it sits beside them (Article IX.11), and is no suite itself.
+##   Room is box with patterned walls. Phone sways in hand, looks round, and films twice.
+##     In midst of second film hand turns to wide lens, zooms, and light grows.
+##   Phone reads rows one after other, slides its lens, bends its picture and adds to its chips.
+##   Not covered: blur, people who walk through picture, and walls with nothing on them.
+
+{.experimental: "strictFuncs".}
+
+import std/math
+from std/random import gauss, rand, Rand
+
+import ../capture/transcripts except Limb
+import ../capture/[axes, greys, lenses, motions]
+
+
+type
+  Sway* = object  ## Define hand that holds phone: slow waves in place and in turn.
+    middle*: Vector
+    sizes, rates, starts: array[6, float]
+
+  Chamber* = object  ## Define what was drawn, and what phone wrote of it.
+    sway*: Sway
+    recording*: Recording
+    pictures*: seq[Grey]  ## Hold each picture of films, in order.
+
+const
+  NOW* = 1_798_437_600_000_000'u64  ## Hold microseconds at some moment of 2026.
+  SIZE*: Size = (480, 270)
+  ROOM*: Vector = (4.2, 5.0, 2.5)  ## Hold width, length and height of room, in metres.
+  CHIP = (width: 4000.0, height: 3000.0)  ## Hold points of chip of main lens.
+  CHIP_WIDE = (width: 3800.0, height: 2850.0)
+  FOCALS = [2800.0, 1330.0]  ## Hold focal of each lens, in points of its chip.
+  BENDS* = [[0.04, -0.06], [0.02, -0.01]]  ## Hold how each lens bends, as `Room.bends` has it.
+  LENS: Vector = (-0.01, 0.07, -0.004)  ## Hold where lens sits in phone, off what program takes.
+  FILMS* = [(0.6, 2.8), (5.6, 8.8)]  ## Hold start and end of each film, in seconds.
+  WIDE = (6.4, 7.2)  ## Hold span filmed through wide lens between these.
+  ZOOMS = (7.5, 8.1)  ## Let zoom grow between these.
+  ZOOM_MOST = 1.6
+  BRIGHTER = 6.8  ## Let exposure double from here on.
+  PACE = 20  ## Take so many pictures each second.
+  MICROS_READING = 2_500  ## Read chips so many microseconds apart.
+  SECONDS = 9.4  ## Let recording last so long.
+  SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
+  EXPOSURE = 0.008
+
+
+func swayed*(rng: var Rand): Sway =
+  ## Draw hand of one who sits and looks round.
+  result.middle = (1.2, 1.1, 1.15)
+  for k in 0..5:
+    result.sizes[k] = if k < 3: rng.rand(0.12..0.25) else: rng.rand(0.10..0.35)
+    result.rates[k] = if k < 3: rng.rand(0.8..1.8) else: rng.rand(0.5..1.4)
+    result.starts[k] = rng.rand(0.0..TAU)
+
+
+func at*(sway: Sway, t: float): Limb =
+  ## Say where phone is after so many seconds, and how it stands.
+  ##   It is held upright, and its camera looks at far corner and floor before it.
+  var waves: array[6, float]
+  for k in 0..5: waves[k] = sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
+  let
+    (heading, dip) = (0.95 + 1.3 * waves[3], -0.45 + 0.5 * waves[4])
+    ahead: Vector = (cos(dip) * cos(heading), cos(dip) * sin(heading), sin(dip))
+    level: Vector = (sin(heading), -cos(heading), 0.0)
+    right = level.spunBy(ahead, cos(0.4 * waves[5]), sin(0.4 * waves[5]))
+  # Screen looks back at one who films, so third axis runs against camera.
+  Limb(
+    at: sway.middle + (waves[0], waves[1], 0.5 * waves[2]),
+    axes: [right, cross(right, ahead), -ahead])
+
+
+func noise(x, y: int; seed: uint32): float32 =
+  ## Draw shade for cell of wall, always same one, from nought to one.
+  var value = uint32(x and 0xffff) * 374761393'u32 + uint32(y and 0xffff) * 668265263'u32 +
+    seed * 2147483647'u32
+  value = (value xor (value shr 13)) * 1274126177'u32
+  float32((value xor (value shr 16)) and 0xffff) / 65535'f32
+
+
+func pattern(u, v: float; seed: uint32): float32 =
+  ## Draw shade of wall at place on it, in metres: three sizes of cloud, one on other.
+  for k, cell in [0.31, 0.13, 0.055]:
+    let
+      (x, y) = (u / cell + 100.0, v / cell + 100.0)
+      (left, top) = (int(x), int(y))
+      (a, b) = (float32(x - float(left)), float32(y - float(top)))
+      seed_own = seed * 7'u32 + uint32(k)
+    result += [0.35'f32, 0.35'f32, 0.30'f32][k] * (
+      (noise(left, top, seed_own) * (1'f32 - a) + noise(left + 1, top, seed_own) * a) *
+        (1'f32 - b) +
+      (noise(left, top + 1, seed_own) * (1'f32 - a) + noise(left + 1, top + 1, seed_own) * a) * b)
+
+
+func shaded(eye, way: Vector): float32 =
+  ## Read shade of wall that is hit from place within room, looking such way.
+  var
+    near = Inf
+    side = 0
+  let
+    (eyes, ways) = ([eye.x, eye.y, eye.z], [way.x, way.y, way.z])
+    walls = [ROOM.x, ROOM.y, ROOM.z]
+  for k in 0..2:
+    if abs(ways[k]) < 1e-9: continue
+    let far = ((if ways[k] > 0.0: walls[k] else: 0.0) - eyes[k]) / ways[k]
+    if far < near: (near, side) = (far, 2 * k + int(ways[k] > 0.0))
+  let hit = eye + way * near
+  case side div 2
+  of 0: pattern(hit.y, hit.z, uint32(side))
+  of 1: pattern(hit.x, hit.z, uint32(side))
+  else: pattern(hit.x, hit.y, uint32(side))
+
+
+func lens(t: float): int = int(t >= WIDE[0] and t < WIDE[1])
+  ## Name lens through which phone films then.
+
+
+func zoom(t: float): float =
+  ## Say how far phone zooms by software then, beside what its lens does.
+  1.0 + (ZOOM_MOST - 1.0) * clamp((t - ZOOMS[0]) / (ZOOMS[1] - ZOOMS[0]), 0.0, 1.0)
+
+
+func slid(t: float): tuple[x, y: float] =
+  ## Say how far phone slid its lens then, in points of chip.
+  (40.0 * sin(7.0 * t), 30.0 * cos(5.0 * t))
+
+
+func drawn(sway: Sway; at, exposure: float): Grey =
+  ## Draw picture whose first row begins to see at such second.
+  let
+    k = lens(at)
+    chip = if k == 0: CHIP else: CHIP_WIDE
+    scale = float(SIZE.width) / chip.width * zoom(at)
+    focal = FOCALS[k] * scale
+    light = exposure / EXPOSURE
+  result = Grey(
+    width: SIZE.width, height: SIZE.height, cells: newSeq[uint8](SIZE.width * SIZE.height))
+  for y in 0..<SIZE.height:
+    # Stand phone as it was in middle of time for which this row saw.
+    let
+      t = at + 0.5 * exposure +
+        SKEW * (0.5 + (float(y) + 0.5 - 0.5 * float(SIZE.height)) / (chip.height * scale))
+      phone = sway.at(t)
+      slide = slid(t)
+      right = -phone.axes[1]  # Chip stands turned by quarter in phone.
+      down = -phone.axes[0]
+      ahead = -phone.axes[2]
+      eye = phone.at + phone.axes.outward(LENS)
+    for x in 0..<SIZE.width:
+      let
+        a = (float(x) + 0.5 - 0.5 * float(SIZE.width) - slide.x * scale) / focal
+        b = (float(y) + 0.5 - 0.5 * float(SIZE.height) - slide.y * scale) / focal
+      # Take bend off, since light came straight.
+      var (u, v) = (a, b)
+      for _ in 1..4:
+        let
+          square = u * u + v * v
+          share = 1.0 + square * (BENDS[k][0] + square * BENDS[k][1])
+        (u, v) = (a / share, b / share)
+      let shade = eye.shaded(ahead + right * u + down * v)
+      result.cells[y*SIZE.width+x] = uint8(clamp(20'f32 + float32(light) * 110'f32 * shade, 0, 255))
+
+
+proc filmed*(rng: var Rand; sway: Sway; is_telling = false): Chamber =
+  ## Draw films of room by phone that hand holds so, and write down what phone would.
+  ##   Phone may tell how its lenses bend and where they sit, as app of version 13 asks it to.
+  let
+    bias_turn: Vector = (rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004))
+    bias_pull: Vector = (rng.gauss(0.0, 0.1), rng.gauss(0.0, 0.1), rng.gauss(0.0, 0.1))
+  result.sway = sway
+  template recording: untyped = result.recording
+    ## Alias recording that is written.
+  recording.facts = @[Fact(at: NOW, name: "sensor points", value: "Rect(0, 0 - 4000, 3000)")]
+  if is_telling:
+    for k, length in ["4.5", "1.5"]:
+      recording.facts.add Fact(
+        at: NOW, name: "bends of lens " & length,
+        value: $BENDS[k][0] & ", " & $BENDS[k][1] & ", 0.0, 0.0, 0.0")
+      recording.facts.add Fact(
+        at: NOW, name: "place of lens " & length,
+        value: "1, " & $LENS.x & ", " & $LENS.y & ", " & $LENS.z)
+
+  # Read both chips.
+  for gauge in [Gauge.Pull, Gauge.Turn]:
+    var motions = Motions(gauge: gauge, at: NOW)
+    for i in 0 .. int(SECONDS * 1e6) div MICROS_READING:
+      let
+        t = float(i * MICROS_READING) / 1e6
+        step = 0.002
+        reads = read(sway.at(t - step), sway.at(t), sway.at(t + step), step)
+        value =
+          if gauge == Gauge.Turn: reads[Instrument.Turn] + bias_turn +
+            (rng.gauss(0.0, 0.002), rng.gauss(0.0, 0.002), rng.gauss(0.0, 0.002))
+          else: reads[Instrument.Pull] + bias_pull +
+            (rng.gauss(0.0, 0.03), rng.gauss(0.0, 0.03), rng.gauss(0.0, 0.03))
+      if i > 0: motions.steps.add uint32(MICROS_READING)
+      for part in [value.x, value.y, value.z]: motions.values.add float32(part)
+    recording.motions.add motions
+
+  # Take pictures of both films, and write down how each was taken.
+  for film, span in FILMS:
+    recording.films.add Film(file: "film.mp4", turn: 90, held: 0)
+    for i in 0 .. int((span[1] - span[0]) * PACE):
+      let
+        t = span[0] + float(i) / PACE
+        k = lens(t)
+        exposure = if t >= BRIGHTER: 2.0 * EXPOSURE else: EXPOSURE
+        chip = if k == 0: CHIP else: CHIP_WIDE
+        slide = slid(t + 0.5 * exposure)
+        at = NOW + uint64(round(t * 1e6))
+      recording.pictures.add Picture(film: film, at: at + 1)
+      recording.shots.add Shot(
+        at: at, exposure: uint64(exposure * 1e9), skew: uint64(SKEW * 1e9),
+        focal: [4.5'f32, 1.5'f32][k], zoom: float32(zoom(t) * [1.0, 0.5][k]),
+        lens: @[float32(FOCALS[k]), float32(FOCALS[k]), float32(0.5 * chip.width + slide.x),
+          float32(0.5 * chip.height + slide.y), 0'f32])
+      result.pictures.add sway.drawn(t, exposure)
