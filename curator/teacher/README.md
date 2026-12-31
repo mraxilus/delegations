@@ -98,7 +98,8 @@ for each part, by steps 1 and 2 of this list.
 - **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
   `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
   `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
-  `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
+  `choicesShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`, `NAMES_ASKED`,
+  `typeLine`, `askWhich`.
 - **What goes too:** the page forgets the language that a person chose. So a page with two languages
   keeps this part.
 
@@ -110,8 +111,8 @@ for each part, by steps 1 and 2 of this list.
   `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
 - **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
   `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
-  `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
-  `askWhich`.
+  `idleShown`, `choicesShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`,
+  `NAMES_ASKED`, `typeLine`, `askWhich`.
 
 ### Views
 
