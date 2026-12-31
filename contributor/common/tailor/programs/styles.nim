@@ -4,7 +4,7 @@
 ##     That project shares them by import, and this one copies few that it needs.
 ##     Ruling on repository issue 1058 asks each project for as few imports as it can.
 ##     Cost: shade that changes there stays old here until somebody copies it.
-##   One colour, accent, says one thing: what next act goes to. All else is grey.
+##   One colour, accent, says one thing: what next action goes to. All else is grey.
 ##   Style stands in Nim, since no file kind of repository is style sheet.
 
 {.experimental: "strictFuncs".}

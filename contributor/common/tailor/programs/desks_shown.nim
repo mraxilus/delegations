@@ -1,5 +1,5 @@
 ## Hold each word that page of desk alone shows, by message and language.
-##   Names of acts and things stand in `desks.nim`, answers of dialogue in `words.nim`, and words
+##   Names of actions and things stand in `desks.nim`, answers of dialogue in `words.nim`, and words
 ##       that both pages show in `frames_shown.nim`.
 ##   Lojban here is choice of model, and no skilled reader has checked it.
 

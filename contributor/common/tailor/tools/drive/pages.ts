@@ -1,5 +1,5 @@
-// Open page on simulated clock with speech that check feeds, and give each medium real events; not
-//   Nim because Playwright's API gives trusted press, touch and key, which no Nim import reaches.
+// Open page on simulated clock with speech that check feeds, and give each modality real events;
+//   not Nim because Playwright's API gives trusted press, touch and key, which no import reaches.
 
 import { type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 
@@ -68,8 +68,10 @@ export class Seat {
   /** File of program, as page writes it. */
   async file(): Promise<string> { return this.page.inputValue('#file'); }
 
-  /** Tell whether file holds act. */
-  async holds(act: string): Promise<boolean> { return (await this.file()).includes(`  (${act}`); }
+  /** Tell whether file holds action. */
+  async holds(action: string): Promise<boolean> {
+    return (await this.file()).includes(`  (${action}`);
+  }
 
   /** What page answered last. */
   async told(): Promise<string> { return this.text('#told'); }
@@ -151,11 +153,11 @@ export class Seat {
     await mouse.up();
   }
 
-  /** Hold that medium alone did each act of grid. */
-  async checkAlone(medium: string, count: number): Promise<void> {
-    const marks = await this.page.$$eval(`[id^="mark-"][id$="-${medium}"]`,
+  /** Hold that modality alone did each action of grid. */
+  async checkAlone(modality: string, count: number): Promise<void> {
+    const marks = await this.page.$$eval(`[id^="mark-"][id$="-${modality}"]`,
       (all) => all.map((node) => node.className));
-    report(`${medium} alone did each of ${count} acts`,
+    report(`${modality} alone did each of ${count} actions`,
       marks.length === count && marks.every((mark) => mark === 'alone'), marks.join());
   }
 }
@@ -164,7 +166,7 @@ export class Seat {
 export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<string[]> {
   return page.evaluate((is_checked) => {
     const loose: string[] = [];
-    const data = '.name, .part, code, kbd, #cells, .note p, #letters, #languages, #abc, ' +
+    const data = '.name, .parameter, code, kbd, #cells, .note p, #letters, #languages, #abc, ' +
       '.choice, .topic, .value, .next, #tags, .control, [data-is=data]';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {

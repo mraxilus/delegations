@@ -74,17 +74,17 @@ suite "Internal: Settings":
       for start in values:
         for goal in values:
           var dialogue = initDialogue[Lamp, Setting](initLamp((setting, start)))
-          dialogue.begin(setting, Medium.Keys)
+          dialogue.begin(setting, Modality.Keys)
           let by = if values.find(goal) > values.find(start): Direction.Right else: Direction.Left
           for _ in 1..abs(values.find(goal) - values.find(start)):
-            dialogue.step(by, Medium.Keys)
+            dialogue.step(by, Modality.Keys)
           check dialogue.state.values[setting] == goal
-          check dialogue.told.isNone and dialogue.act == some(setting)
+          check dialogue.told.isNone and dialogue.action == some(setting)
 
 
   test "value outside its limits is refused, and says which it takes":
     let lamp = initLamp()
-    for (setting, part) in [
+    for (setting, parameter) in [
       (Setting.Light, initAmount(61)), (Setting.Light, initAmount(-1)),
       (Setting.Light, initAmount(12)), (Setting.Light, initAmount(3, is_step = true)),
       (Setting.Tilt, initAmount(-3.5)), (Setting.Tilt, initAmount(0.25)),
@@ -93,8 +93,8 @@ suite "Internal: Settings":
       (Setting.Shade, initThing("wood")), (Setting.Timer, initThing("paper")),
       (Setting.Label, initText('a'.repeat(21)))
     ]:
-      let outcome = lamp.ran(setting, [part])
-      checkpoint $setting & " " & part.toText
+      let outcome = lamp.ran(setting, [parameter])
+      checkpoint $setting & " " & parameter.toText
       check outcome.state == lamp and outcome.problem.isSome
     check lamp.ran(Setting.Label, [initText('a'.repeat(20))]).problem.isNone
 
@@ -160,12 +160,12 @@ suite "Internal: Settings":
       check each.described.faults.len == 1
       check each.described.faults({Language.English}).len == 0
       check each.described.faults({Language.Lojban}).len == 1
-    for (line, act, value) in [("light 35", Plain.Light, "35"), ("glass", Plain.Shade, "glass"),
+    for (line, action, value) in [("light 35", Plain.Light, "35"), ("glass", Plain.Shade, "glass"),
         ("shade cloth", Plain.Shade, "cloth"), ("label my own lamp", Plain.Label, "my own lamp")]:
       var dialogue = initDialogue[Settings[Plain], Plain](initSettings[Plain]())
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       checkpoint line
-      check dialogue.told.isNone and dialogue.state.values[act] == value
+      check dialogue.told.isNone and dialogue.state.values[action] == value
 
 
   test "each name that page shows gives its setting and value, in both languages":
@@ -176,7 +176,7 @@ suite "Internal: Settings":
           var dialogue = initDialogue[Lamp, Setting](initLamp())
           let line = about.shown[language] & " " & value.shown[language]
           checkpoint line
-          dialogue.say(line, Medium.Voice)
+          dialogue.say(line, Modality.Voice)
           check dialogue.told.isNone and dialogue.state.values[setting] == value.name
 
 
@@ -184,8 +184,9 @@ suite "Internal: File of settings":
   test "every state goes out and comes back whole, with its keys":
     var generator = initRand(0)
     let keys = @[
-      Key[Setting](chord: "Alt+G", act: Setting.Glow, parts: @[initThing(FLIP)]),
-      Key[Setting](chord: "Alt+Up", act: Setting.Light, parts: @[initAmount(5, is_step = true)])
+      Key[Setting](chord: "Alt+G", action: Setting.Glow, parameters: @[initThing(FLIP)]),
+      Key[Setting](
+        chord: "Alt+Up", action: Setting.Light, parameters: @[initAmount(5, is_step = true)])
     ]
     for _ in 1..SAMPLES:
       let
@@ -323,7 +324,7 @@ suite "Internal: File of settings":
       # Person picks very value that page guessed, or one that table gives first.
       for setting in Setting:
         let
-          chosen = guessed.ran(setting, [guessed.part(setting)]).state
+          chosen = guessed.ran(setting, [guessed.parameter(setting)]).state
           after = text.withSettings("lamp", guessed, chosen)
           read = after.readSettings("lamp", initSettings[Setting]()).settings
         checkpoint after
@@ -343,13 +344,13 @@ suite "Internal: File of settings":
     check after == "(lamp 1 (light 3) (glow off))"
 
 
-  test "newer edition, two acts on one key and other files are named":
+  test "newer edition, two actions on one key and other files are named":
     for (text, words) in [
       ("(lamp 9 (glow on))", Message.EditionNewer.words),
       ("(lamp 1 (key \"Alt+G\" (glow flip)) (key \"Alt+G\" (light +5)))", "Alt+G".keyTwice),
       ("(lamp 1 (key Alt+G (glow flip)))", Message.KeyUnfit.words),
       ("(lamp 1 (key \"Alt+G\" glow))", Message.KeyUnfit.words),
-      ("(lamp 1 (key \"Alt+G\" (fan 3)))", "fan".actUnknown),
+      ("(lamp 1 (key \"Alt+G\" (fan 3)))", "fan".actionUnknown),
       ("hello", "lamp".rootMissing), ("", "lamp".rootMissing)
     ]:
       checkpoint text

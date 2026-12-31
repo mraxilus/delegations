@@ -1,12 +1,13 @@
 ## Turn events of page into signals of one dialogue, and draw editor that dialogue holds.
 ##   No rule of any setting stands here: values, steps and refusals come from table (`editors.nim`).
 ##   One routine takes each node that person chooses, by press, by rest of eyes or by one button.
-##     So three media reach all that page shows, and none has code of its own for any setting.
+##     So three modalities reach all that page shows, and none has code of its own for any setting.
 ##   Text of person is written after each signal, one value for each setting that changed.
 ##     So menu, voice and file never disagree, and undo keeps comments of person.
 ##   Menu is outline (`outlines.nim`): one branch open, and values of setting under its row.
 ##     Pointing at setting opens nothing, since rows below would move under eyes and arrows.
-##   Search says line to dialogue of its own, and row shows what would come of it before any go.
+##   Search says line to dialogue of its own, and row shows what would come of it, before any
+##       activation.
 ##   Eyes are stand-in: pointer that rests, and that no press counts from (no tracker tried it).
 ##   Cost: whole menu is laid out anew after each signal, which holds under 20 rows.
 
@@ -31,7 +32,7 @@ type  #  Define views of page, and rows that search finds.
 
   Found = object  ## Define what search offers at one row.
     setting: Option[Setting]
-    part: Option[Part]  ## Hold value that row would put.
+    parameter: Option[Parameter]  ## Hold value that row would put.
     command: Option[Command]
     place: Topic  ## Hold topic that setting is shown in.
     is_line: bool  ## Tell whether whole line of person runs it.
@@ -47,7 +48,7 @@ const  #  Fix kept names.
     ## Name each button that steps amount, by its data.
   CHOSEN = "[data-language], [data-view], [data-letter], [data-change], .told, #abc, #yes, #no, " &
       "#undo, #redo"
-    ## Select each node that person can choose by any medium.
+    ## Select each node that person can choose by any modality.
 
 
 var  #  Hold state of page; it has one person and one file, so state is global.
@@ -58,7 +59,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   FILE_KEYS: seq[Key[Setting]]
   FILE_PROBLEMS: seq[Problem]
   MARKS: Grid[Setting]
-  RAN_LAST = none(Ran[Setting])  ## Hold act that marks counted last.
+  RAN_LAST = none(Ran[Setting])  ## Hold action that marks counted last.
   VIEW_SHOWN = View.Editor
   OPEN: Topic  ## Hold branch that stands open; empty where outline is closed.
   FOCUS = none(Setting)  ## Hold setting that person pointed at last.
@@ -68,7 +69,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   ROWS: seq[Found]
   NAMED: seq[Topic]  ## Hold topics that query names.
   AT = -1  ## Hold row of search that Enter runs; -1 for line as written.
-  BY_LAST = Medium.Touch  ## Hold medium that gave last signal.
+  BY_LAST = Modality.Touch  ## Hold modality that gave last signal.
   IS_KEYED = false  ## Tell whether key, and not pointer, touched page last.
   IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
   SWEEP: Sweep
@@ -77,7 +78,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   SCAN_GROUP = none(int)  ## Hold group that one button is in; none while it steps through groups.
   SCAN_AT, SCAN_IDLE: int
   IS_ASKED = false  ## Tell whether frame walks answers that page waits for.
-  JOIN_KEY = ""  ## Name field whose changes in quick turn count as one act.
+  JOIN_KEY = ""  ## Name field whose changes in quick turn count as one action.
   JOIN_TIME = -1e9
 
 
@@ -115,13 +116,13 @@ proc names(settings: seq[Setting]): seq[Words] = settings.mapIt(it.described.sho
   ## Name each setting.
 
 
-proc pending(setting: Setting): Option[Part] =
+proc pending(setting: Setting): Option[Parameter] =
   ## Give value that search would put in setting; none where nothing would change.
   for row in ROWS:
-    if row.setting != some(setting) or row.part.isNone: continue
-    let outcome = TALK.state.ran(setting, [row.part.get])
+    if row.setting != some(setting) or row.parameter.isNone: continue
+    let outcome = TALK.state.ran(setting, [row.parameter.get])
     if outcome.problem.isNone and outcome.state.settings.values != TALK.state.settings.values:
-      return row.part
+      return row.parameter
 
 
 proc nodeTold(topic: Topic): JsObject = byId(cstring("topic-" & topic.join("-")))
@@ -167,9 +168,9 @@ proc drawLetters(setting: Setting) =
     control = byId(cstring("control-" & $setting))
     field = byId(cstring("field-" & $setting))
     board = byId("letters")
-    is_open = TALK.act == some(setting) and TALK.isWanting({Kind.Text}) and
+    is_open = TALK.action == some(setting) and TALK.isWanting({Kind.Text}) and
         (IS_LETTERS or IS_EYES or IS_SINGLE or IS_SWIPES)
-    text = if TALK.act == some(setting): TALK.typed else: value(setting)
+    text = if TALK.action == some(setting): TALK.typed else: value(setting)
   if not field.isSame(DOCUMENT.activeElement) or $field.value.to(cstring) != text:
     field.value = cstring(text)
   if not board.isNil: discard board.remove()
@@ -187,7 +188,7 @@ proc drawLetters(setting: Setting) =
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
-    button.marked("stepped", BY_LAST == Medium.Swipes and TALK.cursor == i)
+    button.marked("stepped", BY_LAST == Modality.Swipes and TALK.cursor == i)
     letters.add button
   control.add letters
 
@@ -254,11 +255,11 @@ proc drawOutline() =
     rows =
       if not is_finding: tree.outline(CATALOGUE.placed, OPEN)
       else: tree.outlineFound(CATALOGUE.placed,
-        found.mapIt(Placed[Setting](act: it.setting.get, topic: it.place)), NAMED)
+        found.mapIt(Placed[Setting](action: it.setting.get, topic: it.place)), NAMED)
   var nodes: seq[JsObject]
   for row in rows:
     var node: JsObject
-    if row.act.isSome: node = byId(cstring("row-" & $row.act.get))
+    if row.action.isSome: node = byId(cstring("row-" & $row.action.get))
     else:
       node = row.topic.nodeTold
       if node.isNil: node = row.topic.makeTopic
@@ -278,7 +279,7 @@ proc drawOutline() =
     nodes.add node
   byId("none").hidden = not is_finding or nodes.len > 0
   for setting in Setting:
-    if rows.anyIt(it.act == some(setting)): continue
+    if rows.anyIt(it.action == some(setting)): continue
     let row = byId(cstring("row-" & $setting))
     row.hidden = true
     nodes.add row
@@ -302,25 +303,25 @@ proc drawKeys() =
   ## Name on each row keys that file binds to it, where pointer rests and for screen reader.
   ##   Row shows none of them, since they made menu busy; text lists them all.
   for setting in Setting:
-    let chords = FILE_KEYS.filterIt(it.act == setting).mapIt(it.chord).deduplicate
+    let chords = FILE_KEYS.filterIt(it.action == setting).mapIt(it.chord).deduplicate
     setting.nodeTold.attribute("aria-keyshortcuts", cstring(chords.join(" ")))
     setting.nodeTold.attribute("title",
       cstring((@[$shown(setting.described.helps)] & chords).join(" · ")))
 
 
 proc drawGrid() =
-  ## Show which media did which setting.
+  ## Show which modalities did which setting.
   MARKS.drawMarks(CATALOGUE.listed, proc (setting: Setting): Words = setting.described.shown)
 
 
 proc drawTold(answer = none(Words)) =
-  ## Say what page answers, else what last act was and who gave each part.
+  ## Say what page answers, else what last action was and who gave each parameter.
   let is_waiting = TALK.isReady
   if answer.isSome or TALK.told.isSome: tell(if answer.isSome: answer.get else: TALK.told.get)
   elif TALK.last.isNone: byId("told").replaceChildren()
   else:
     let ran = TALK.last.get
-    tellRan(ran, toText($ran.act, [TALK.state.settings.part(ran.act)]))
+    tellRan(ran, toText($ran.action, [TALK.state.settings.parameter(ran.action)]))
   byId("ask").hidden = not is_waiting
   byId("answer").textContent =
     if VIEW_SHOWN == View.Project: byId("told").textContent.to(cstring) else: cstring("")
@@ -349,9 +350,9 @@ proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
   ## Read text of person, and name each setting there that stands in no menu.
   let read = text.readSettings(ROOT, start)
   (TEXT_FILE, FILE_KEYS, FILE_PROBLEMS) = (text, read.keys, read.problems)
-  for told in readActs[Setting](text, ROOT).acts:
-    if told.act in CATALOGUE.listed: continue
-    FILE_PROBLEMS.add Problem(line: told.line, words: ($told.act).settingHidden)
+  for told in readActions[Setting](text, ROOT).actions:
+    if told.action in CATALOGUE.listed: continue
+    FILE_PROBLEMS.add Problem(line: told.line, words: ($told.action).settingHidden)
   read.settings
 
 
@@ -374,7 +375,7 @@ proc takePlaces() =
 
 
 proc settle(answer = none(Words)) =
-  ## Write what signal changed into both texts, count media, and draw.
+  ## Write what signal changed into both texts, count modalities, and draw.
   takePlaces()
   if TALK.state.settings != FILE_SETTINGS:
     TEXT_FILE = TEXT_FILE.withSettings(ROOT, FILE_SETTINGS, TALK.state.settings)
@@ -404,55 +405,55 @@ proc reveal(setting: Setting, line = "") =
     OPEN = CATALOGUE.place(setting, line.toLowerAscii.splitWhitespace)
 
 
-proc point(setting: Setting, medium: Medium) =
+proc point(setting: Setting, modality: Modality) =
   ## Take setting as one that next value goes to; value that waits for its setting goes on waiting.
   FOCUS = some(setting)
-  BY_LAST = medium
-  if TALK.act != some(setting) and TALK.between.len == 0: TALK.begin(setting, medium)
+  BY_LAST = modality
+  if TALK.action != some(setting) and TALK.between.len == 0: TALK.begin(setting, modality)
 
 
 proc joined(key: string, count: int) =
-  ## Count changes of one field in quick turn as one act to undo.
+  ## Count changes of one field in quick turn as one action to undo.
   let is_joined = key.len > 0 and key == JOIN_KEY and now() - JOIN_TIME < PAUSE_JOIN
   (JOIN_KEY, JOIN_TIME) = (key, now())
   if is_joined and count > 0 and TALK.undone.len > count: TALK.undone.setLen count
 
 
-proc put(setting: Setting, part: Part, medium: Medium, key = "") =
+proc put(setting: Setting, parameter: Parameter, modality: Modality, key = "") =
   ## Give value to setting, in place of value that still waits for one.
   let count = TALK.undone.len
   if TALK.between.len > 0: TALK.leave
-  point(setting, medium)
-  TALK.give(part, medium)
+  point(setting, modality)
+  TALK.give(parameter, modality)
   joined(key, count)
   settle()
 
 
-proc step(setting: Setting, direction: Direction, medium: Medium) =
+proc step(setting: Setting, direction: Direction, modality: Modality) =
   ## Step value of setting.
   if TALK.between.len > 0: TALK.leave
-  point(setting, medium)
-  TALK.step(direction, medium)
+  point(setting, modality)
+  TALK.step(direction, modality)
   settle()
 
 
-proc press(setting: Setting, medium: Medium, by_go = none(Medium)) =
+proc press(setting: Setting, modality: Modality, by_activation = none(Modality)) =
   ## Take row itself: value that waits or that search offers, else flip of switch, else its values.
   let next = setting.pending
   if setting in TALK.between:
-    (FOCUS, BY_LAST) = (some(setting), medium)
-    TALK.begin(setting, medium)
+    (FOCUS, BY_LAST) = (some(setting), modality)
+    TALK.begin(setting, modality)
     settle()
-  elif next.isSome: put(setting, next.get, medium)
+  elif next.isSome: put(setting, next.get, modality)
   elif setting.isSwitch:
-    point(setting, medium)
-    put(setting, initThing(FLIP), by_go.get(medium))
+    point(setting, modality)
+    put(setting, initThing(FLIP), by_activation.get(modality))
   else:
     if QUERY.len > 0:  # Branch stays where search showed it, once line is empty again.
       for row in ROWS:
         if row.setting == some(setting): OPEN = row.place
     HELD = if HELD == some(setting): none(Setting) else: some(setting)
-    point(setting, medium)
+    point(setting, modality)
     settle(some(takesShown(setting.described.helps, setting.described)))
 
 
@@ -471,7 +472,7 @@ proc openTopic(topic: Topic) =
   ## Open topic that line named, and say how much it holds.
   OPEN = topic
   HELD = none(Setting)
-  let count = CATALOGUE.placed.filterIt(it.topic.isUnder(topic)).mapIt(it.act).deduplicate.len
+  let count = CATALOGUE.placed.filterIt(it.topic.isUnder(topic)).mapIt(it.action).deduplicate.len
   draw(some(topicOpened(topic.name, count)))
 
 
@@ -523,9 +524,9 @@ proc run(command: Command) =
     draw()
 
 
-proc said(line: string, medium: Medium) =
+proc said(line: string, modality: Modality) =
   ## Run line that person typed or spoke: command, topic, or whatever dialogue makes of it.
-  BY_LAST = medium
+  BY_LAST = modality
   let
     command = line.toCommand
     topic = CATALOGUE.toTopic(line)
@@ -535,12 +536,12 @@ proc said(line: string, medium: Medium) =
   if topic.isSome:
     openTopic(topic.get)
     return
-  TALK.say(line, medium)
+  TALK.say(line, modality)
 
   # Show setting that line named, with its values where line gave none.
   let setting =
-    if TALK.act.isSome: TALK.act
-    elif TALK.told.isNone and TALK.last.isSome: some(TALK.last.get.act)
+    if TALK.action.isSome: TALK.action
+    elif TALK.told.isNone and TALK.last.isSome: some(TALK.last.get.action)
     else: none(Setting)
   if TALK.between.len > 0:
     settle(some(fittingShown(TALK.between.names)))
@@ -550,7 +551,7 @@ proc said(line: string, medium: Medium) =
     return
   FOCUS = setting
   reveal(setting.get, line)
-  let is_open = TALK.act.isSome and TALK.last == RAN_LAST and TALK.told.isNone
+  let is_open = TALK.action.isSome and TALK.last == RAN_LAST and TALK.told.isNone
   if is_open: HELD = if setting.get.isSwitch: none(Setting) else: setting
   settle(
     if is_open: some(takesShown(setting.get.described.helps, setting.get.described))
@@ -559,17 +560,17 @@ proc said(line: string, medium: Medium) =
 
 proc heard(line: string) =
   ## Run phrase that person spoke, and repeat it where nothing came of it.
-  said(line, Medium.Voice)
+  said(line, Modality.Voice)
   if TALK.told.isSome and not TALK.isReady and TALK.between.len == 0:
     byId("told").replaceChildren(
       make("span", "", $shown(line.heardWords)), make("span", "", $shown(TALK.told.get)))
 
 
-proc isTaken(node: JsObject, medium: Medium): bool =
-  ## Take what node stands for, whichever medium chose it; false where it stands for nothing.
+proc isTaken(node: JsObject, modality: Modality): bool =
+  ## Take what node stands for, whichever modality chose it; false where it stands for nothing.
   let node = node.closest(cstring(CHOSEN))
   if node.isNil: return false
-  BY_LAST = medium
+  BY_LAST = modality
   let (id, change, setting) = ($node.id.to(cstring), $node.data("change"), node.settingAt)
   if node.hasAttribute("data-language").to(bool):
     turnLanguage(parseEnum[Language]($node.data("language")))
@@ -582,24 +583,24 @@ proc isTaken(node: JsObject, medium: Medium): bool =
     clearLine()
     run(command)
   elif node.hasAttribute("data-letter").to(bool):
-    TALK.pick(TALK.choices[($node.data("letter")).parseInt], medium)
+    TALK.pick(TALK.choices[($node.data("letter")).parseInt], modality)
     settle()
   elif id == "undo" or id == "redo": run(if id == "undo": Command.Undo else: Command.Redo)
   elif id == "yes":
-    TALK.take(medium)
+    TALK.take(modality)
     settle()
   elif id == "no":
     TALK.leave
     settle()
   elif id == "abc":
     IS_LETTERS = not IS_LETTERS
-    point(setting.get, medium)
+    point(setting.get, modality)
     settle()
   elif change.len > 0:
     for (name, direction) in STEPS:
-      if change == name: step(setting.get, direction, medium)
-    if setting.get.described.kind == Kind.Thing: put(setting.get, initThing(change), medium)
-  else: press(setting.get, medium)
+      if change == name: step(setting.get, direction, modality)
+    if setting.get.described.kind == Kind.Thing: put(setting.get, initThing(change), modality)
+  else: press(setting.get, modality)
   true
 
 
@@ -607,20 +608,23 @@ proc isTaken(node: JsObject, medium: Medium): bool =
 #[ Search ]#
 
 proc trial(query: string): tuple[found: Option[Found], is_refused: bool] =
-  ## Say line to dialogue of its own, and give what would come of it, or that act refuses it.
+  ## Say line to dialogue of its own, and give what would come of it, or that action refuses it.
   var talk = initDialogue[Editor, Setting](TALK.state)
-  if TALK.act.isSome: talk.begin(TALK.act.get, Medium.Text)
-  talk.say(query, Medium.Text)
-  if talk.isReady: talk.go(Medium.Text)  # Near miss shows what it was taken for.
+  if TALK.action.isSome: talk.begin(TALK.action.get, Modality.Text)
+  talk.say(query, Modality.Text)
+  if talk.isReady: talk.activate(Modality.Text)  # Near miss shows what it was taken for.
   result.is_refused = talk.is_refused
   if talk.last.isNone: return
-  let setting = talk.last.get.act
+  let setting = talk.last.get.action
   result.found = some(
-    Found(setting: some(setting), part: some(talk.state.settings.part(setting)), is_line: true))
+    Found(
+      setting: some(setting), parameter: some(talk.state.settings.parameter(setting)),
+      is_line: true
+    ))
 
 
 proc search(query: string) =
-  ## Find what query leads to: act that it spells alone, else settings by tags and first letters.
+  ## Find what query leads to: action that it spells alone, else settings by tags and first letters.
   let words = query.toLowerAscii.splitWhitespace
   (QUERY, AT, ROWS) = (query.strip, -1, newSeq[Found]())
   NAMED = if words.len == 0: @[] else: CATALOGUE.named(words.join(" "))
@@ -657,7 +661,7 @@ proc search(query: string) =
     for value in about.values:
       let own = (@[value.name] & value.shown.toSeq & value.said).join(" ")
       if words.allIt((names & " " & own).isOpening(it)):
-        ROWS.add Found(setting: some(setting), part: some(initThing(value.name)))
+        ROWS.add Found(setting: some(setting), parameter: some(initThing(value.name)))
         break
   for row in ROWS.mitems: row.place = place(row.setting.get)
   ROWS.keepItIf((let place = it.place; not NAMED.anyIt(place.isUnder(it) and place != it)))
@@ -671,7 +675,7 @@ proc search(query: string) =
     best = ROWS[0]
     order = CATALOGUE.curation.tree.outlineFound(CATALOGUE.placed,
       ROWS.filterIt(it.setting.isSome).mapIt(
-        Placed[Setting](act: it.setting.get, topic: it.place)), NAMED).mapIt(it.act)
+        Placed[Setting](action: it.setting.get, topic: it.place)), NAMED).mapIt(it.action)
   if best.setting.isSome: ROWS = ROWS.sortedByIt(order.find(it.setting))
   if not is_refused: AT = ROWS.find(best)  # Enter then says why, and runs no row that line meets.
 
@@ -704,22 +708,22 @@ proc lineRun() =
     text = $byId("line").value.to(cstring)
     row = if AT in 0..ROWS.high: ROWS[AT] else: Found(is_line: true)
     named = if ROWS.len == 0: NAMED else: @[]
-  BY_LAST = Medium.Text
+  BY_LAST = Modality.Text
   if text.strip.len == 0:
     if TALK.isReady:
-      TALK.take(Medium.Keys)
+      TALK.take(Modality.Keys)
       settle()
     return
   clearLine()
   if row.setting.isSome: OPEN = row.place
   if named.len > 0: openTopic(named[0])
   elif row.is_line:
-    said(text, Medium.Text)
+    said(text, Modality.Text)
     let is_lost = TALK.told.isSome and not TALK.isReady
     if is_lost: byId("line").value = cstring(text)
   elif row.command.isSome: run(row.command.get)
-  elif row.part.isSome: put(row.setting.get, row.part.get, Medium.Text)
-  else: press(row.setting.get, Medium.Text)
+  elif row.parameter.isSome: put(row.setting.get, row.parameter.get, Modality.Text)
+  else: press(row.setting.get, Modality.Text)
 
 
 
@@ -731,13 +735,13 @@ proc dwelt() =
   if node.isNil: return
   node.marked("resting", false)
   let is_step = node.hasAttribute("data-change").to(bool)
-  if not node.isTaken(Medium.Eyes) or not is_step: return
+  if not node.isTaken(Modality.Eyes) or not is_step: return
   REST = nil
   node.restsOn(dwelt)
 
 
 proc looked(x, y: float) =
-  ## Follow eyes: row under them becomes setting in hand, and choice under them acts in time.
+  ## Follow eyes: row under them comes into focus, and choice under them acts in time.
   let
     ring = byId("gaze")
     node = DOCUMENT.elementFromPoint(x, y)
@@ -748,10 +752,10 @@ proc looked(x, y: float) =
   GAZED = if branch.isNil: @[] else: ($branch.data("topic")).splitWhitespace
   let setting = if row.isNil: none(Setting) else: row.settingAt
   if setting.isSome and FOCUS != setting:
-    # Words begin once row is taken, and look ends neither question nor words of other medium.
+    # Words begin once row is taken, and look ends neither question nor words of other modality.
     let is_waiting = TALK.isReady or TALK.isWanting({Kind.Text})
     if is_waiting or setting.get.described.kind == Kind.Text: FOCUS = setting
-    else: point(setting.get, Medium.Eyes)
+    else: point(setting.get, Modality.Eyes)
     draw()
   if choice.isNil: rested() else: choice.restsOn(dwelt)
 
@@ -771,23 +775,24 @@ proc turnEyes(is_on: bool) =
 
 proc isGazeTaken(key: string): bool =
   ## Give key to what eyes look at, and tell whether key means anything there.
-  let is_go = key in [" ", "Enter"]
-  if GAZED.len > 0 and (is_go or key in ["ArrowRight", "ArrowLeft"]):
+  let is_activating = key in [" ", "Enter"]
+  if GAZED.len > 0 and (is_activating or key in ["ArrowRight", "ArrowLeft"]):
     rested()
-    if is_go or OPEN.isUnder(GAZED) == (key == "ArrowLeft"): turnBranch(GAZED)
+    if is_activating or OPEN.isUnder(GAZED) == (key == "ArrowLeft"): turnBranch(GAZED)
     return true
-  if FOCUS.isNone or not (is_go or key in ["ArrowRight", "ArrowLeft", "+", "=", "-"]): return is_go
+  if FOCUS.isNone or not (is_activating or key in ["ArrowRight", "ArrowLeft", "+", "=", "-"]):
+    return is_activating
   rested()
   let setting = FOCUS.get
-  if not is_go:
-    if TALK.act != FOCUS: point(setting, Medium.Eyes)
-    TALK.step(if key in ["ArrowLeft", "-"]: Direction.Left else: Direction.Right, Medium.Keys)
+  if not is_activating:
+    if TALK.action != FOCUS: point(setting, Modality.Eyes)
+    TALK.step(if key in ["ArrowLeft", "-"]: Direction.Left else: Direction.Right, Modality.Keys)
     settle()
   elif setting.described.kind == Kind.Thing:
-    if TALK.act != FOCUS: point(setting, Medium.Eyes)
-    TALK.give(initThing(FLIP), Medium.Keys)
+    if TALK.action != FOCUS: point(setting, Modality.Eyes)
+    TALK.give(initThing(FLIP), Modality.Keys)
     settle()
-  else: press(setting, Medium.Keys)
+  else: press(setting, Modality.Keys)
   true
 
 
@@ -812,7 +817,7 @@ proc groups(): seq[seq[JsObject]] =
 
 
 proc rescan() =
-  ## Start frame anew where question came or went, or where other medium closed group under it.
+  ## Start frame anew where question came or went, or where other modality closed group under it.
   let
     is_asked = not byId("ask").hidden.to(bool)
     is_gone = SCAN_GROUP.isSome and SCAN_GROUP.get > groups().high
@@ -877,7 +882,7 @@ proc singlePressed() =
       node = group[if SCAN_GROUP.isNone: 0 else: SCAN_AT mod group.len]
       (topic, held) = ($node.data("topic"), HELD)
     SCAN_GROUP = none(int)
-    discard node.isTaken(Medium.Button)
+    discard node.isTaken(Modality.Button)
 
     # Keep frame where next choice stands: on topic that opened, on row that closed, or on value.
     if topic.len > 0: scanTo(topic.splitWhitespace.nodeTold)
@@ -908,9 +913,9 @@ proc turnSingle(is_on: bool) =
 
 proc swiped(direction: Direction) =
   ## Go one step of swipe: over letters, to next setting, or to next value.
-  BY_LAST = Medium.Swipes
+  BY_LAST = Modality.Swipes
   if TALK.isWanting({Kind.Text}):
-    TALK.step(direction, Medium.Swipes)
+    TALK.step(direction, Modality.Swipes)
     draw()
     return
   let
@@ -918,7 +923,7 @@ proc swiped(direction: Direction) =
     at = if FOCUS.isSome: order.find(FOCUS.get) else: -1
   if order.len == 0: return
   if direction in {Direction.Left, Direction.Right} and at >= 0:
-    if FOCUS.get.described.kind != Kind.Text: step(FOCUS.get, direction, Medium.Swipes)
+    if FOCUS.get.described.kind != Kind.Text: step(FOCUS.get, direction, Modality.Swipes)
     return
 
   # Take next setting; words begin once finger taps, so that swipes can go on past them.
@@ -930,21 +935,21 @@ proc swiped(direction: Direction) =
   if setting.described.kind == Kind.Text:
     TALK.leave
     FOCUS = some(setting)
-  else: point(setting, Medium.Swipes)
+  else: point(setting, Modality.Swipes)
   draw(some(takesShown(setting.described.helps, setting.described)))
 
 
 proc tapped() =
   ## Take tap over text: letter, next value of short list, or board of letters.
-  BY_LAST = Medium.Swipes
+  BY_LAST = Modality.Swipes
   if TALK.isWanting({Kind.Text}):
-    TALK.take(Medium.Swipes)
+    TALK.take(Modality.Swipes)
     settle()
   elif FOCUS.isNone: swiped(Direction.Down)
-  elif FOCUS.get.described.kind == Kind.Thing: put(FOCUS.get, initThing(FLIP), Medium.Swipes)
+  elif FOCUS.get.described.kind == Kind.Thing: put(FOCUS.get, initThing(FLIP), Modality.Swipes)
   elif FOCUS.get.described.kind == Kind.Text:
     HELD = FOCUS
-    point(FOCUS.get, Medium.Swipes)
+    point(FOCUS.get, Modality.Swipes)
     settle()
 
 
@@ -1030,10 +1035,10 @@ proc isWalked(told: JsObject, key: string, is_inside: bool): bool =
     if setting.isNone and is_open: go(rows[min(rows.high, at + 1)])
     elif setting.isNone: turnBranch(($told.data("topic")).splitWhitespace)
     elif not setting.get.isSwitch:
-      if not is_open: press(setting.get, Medium.Keys)
+      if not is_open: press(setting.get, Modality.Keys)
       focusControl(setting.get)
   of "ArrowLeft":
-    if is_open: discard told.isTaken(Medium.Keys)
+    if is_open: discard told.isTaken(Modality.Keys)
     else:
       for i in countdown(at - 1, 0):
         if rows[i].depth < told.depth:
@@ -1062,7 +1067,7 @@ proc lineKeyed(key: string): bool =
 
 
 proc escaped(target: JsObject) =
-  ## Leave way of input, values, or act that waits.
+  ## Leave way of input, values, or action that waits.
   let control = target.closest(".control")
   if IS_EYES: turnEyes(false)
   elif IS_SINGLE: turnSingle(false)
@@ -1087,7 +1092,7 @@ proc isMenuKeyed(target: JsObject, key: string): bool =
   let setting = control.settingAt.get
   if key in ["ArrowDown", "ArrowUp"]: return isWalked(setting.nodeTold, key, is_inside = true)
   if key notin ["ArrowRight", "ArrowLeft"] or setting.described.kind == Kind.Text: return false
-  step(setting, if key == "ArrowRight": Direction.Right else: Direction.Left, Medium.Keys)
+  step(setting, if key == "ArrowRight": Direction.Right else: Direction.Left, Modality.Keys)
   focusControl(setting)
   true
 
@@ -1102,13 +1107,14 @@ proc isKeyTaken(event: JsObject): bool =
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
-  # Give key that file names its act, in each view; one without modifier waits outside fields.
+  # Give key that file names its action, in each view; one without modifier waits outside fields.
   #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
   for binding in FILE_KEYS:
     if binding.chord != chord or (is_typing and not (is_control or is_alt)): continue
-    if event.repeat.to(bool) and not binding.parts.anyIt(it.kind == Kind.Amount and it.is_step):
+    if event.repeat.to(bool) and
+        not binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step):
       return true
-    said(toText($binding.act, binding.parts), Medium.Keys)
+    said(toText($binding.action, binding.parameters), Modality.Keys)
     return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)
@@ -1170,7 +1176,7 @@ proc fileEdited(text: string, start = TALK.state.settings) =
   joined("file", count)
   for setting in Setting:
     if before.values[setting] != state.settings.values[setting]:
-      MARKS[setting][Medium.Text] = Mark.Alone
+      MARKS[setting][Modality.Text] = Mark.Alone
       FOCUS = some(setting)
   drawGrid()
   settle(some(Shown.FollowsFile.words))
@@ -1179,7 +1185,7 @@ proc fileEdited(text: string, start = TALK.state.settings) =
 proc fileOpened(text, name: string) =
   ## Take file that person opened or dropped; file of no settings changes nothing.
   ##   Broken node gives first value there, so file gives same state whatever stood before.
-  let problems = readActs[Setting](text, ROOT).problems
+  let problems = readActions[Setting](text, ROOT).problems
   if problems.anyIt(it.words == ROOT.rootMissing):
     draw(some(ROOT.rootMissing))
     return
@@ -1222,8 +1228,8 @@ proc drawTopic(list: JsObject, topic: Topic, judged: Judged, reason: Option[Word
     word.attribute("lang", "jbo")
     name.add word
   about.add name
-  if judged.acts.len > 0 and not (is_kept and topic.len == 1):
-    let held = judged.acts.mapIt(listed[it]).names
+  if judged.actions.len > 0 and not (is_kept and topic.len == 1):
+    let held = judged.actions.mapIt(listed[it]).names
     about.add make("div", "holds", $shown(editors_shown.listed(held)))
   if reason.isSome: about.add make("div", "remark", $shown(reason.get))
   button.attribute(cstring(if is_kept: "data-without" else: "data-with"), cstring(topic.join(" ")))
@@ -1237,9 +1243,9 @@ proc reason(topic: Topic, judged: Judged, is_kept: bool): Option[Words] =
   let
     (tree, tags) = (CATALOGUE.curation.tree, CATALOGUE.curation.tagsListed)
     listed = CATALOGUE.listed
-  if is_kept and topic.len == 1 and judged.acts.len > 0:
-    let only = judged.acts.filterIt(tags[it].places(tree).len == 1).mapIt(listed[it])
-    return some(countedShown(judged.acts.len, only.names))
+  if is_kept and topic.len == 1 and judged.actions.len > 0:
+    let only = judged.actions.filterIt(tags[it].places(tree).len == 1).mapIt(listed[it])
+    return some(countedShown(judged.actions.len, only.names))
   case judged.reason
   of Reason.Sorts: (if is_kept: none(Words) else: some(Shown.ReasonSorts.words))
   of Reason.Whole: some(Shown.ReasonWhole.words)
@@ -1342,15 +1348,15 @@ proc addPressed() =
   ## Add setting to menu by its description, and lead to it.
   let
     way = describedNow()
-    medium = if IS_KEYED: Medium.Keys else: Medium.Touch
+    modality = if IS_KEYED: Modality.Keys else: Modality.Touch
   for setting in Setting:
     if $setting != $byId("which").value.to(cstring): continue
     let is_new = setting notin CATALOGUE.listed
     TALK.replace(TALK.state.withPlaces(TALK.state.places.withDescription($setting, way.text)))
     takePlaces()
     if is_new and ("(" & $setting & " ") notin TEXT_FILE:
-      TEXT_FILE = TEXT_FILE.withAct(ROOT, $setting, [TALK.state.settings.part(setting)])
-    point(setting, medium)
+      TEXT_FILE = TEXT_FILE.withAction(ROOT, $setting, [TALK.state.settings.parameter(setting)])
+    point(setting, modality)
     let words = settingPlaced(setting.described.shown,
       CATALOGUE.places(setting).mapIt(it.join(" › ")).join(", "))
     settle(some(words))
@@ -1457,19 +1463,19 @@ proc buildRow(setting: Setting): JsObject =
 proc clicked(event: JsObject) =
   ## Answer press on node, by pointer or by key.
   let
-    medium = if event.detail.to(int) == 0: Medium.Keys else: Medium.Touch
-    is_pressed = event.isTrusted.to(bool) and medium == Medium.Touch
+    modality = if event.detail.to(int) == 0: Modality.Keys else: Modality.Touch
+    is_pressed = event.isTrusted.to(bool) and modality == Modality.Touch
     target = event.target
   if is_pressed and IS_SINGLE and target.closest("#single, [data-view]").isNil: singlePressed()
   elif is_pressed and IS_EYES and target.closest("#eyes").isNil: discard  # Eyes press nothing.
-  else: discard target.isTaken(medium)
+  else: discard target.isTaken(modality)
 
 
 proc fieldChanged(event: JsObject) =
   ## Take what person writes or slides in field.
   let
     text = $event.target.value.to(cstring)
-    medium = if IS_KEYED: Medium.Keys else: Medium.Touch
+    modality = if IS_KEYED: Modality.Keys else: Modality.Touch
   case $event.target.id.to(cstring)
   of "line": lineChanged()
   of "file": fileEdited(text)
@@ -1478,9 +1484,9 @@ proc fieldChanged(event: JsObject) =
   else:
     let setting = event.target.settingAt
     if setting.isNone: return
-    let part = if setting.get.described.kind == Kind.Amount: initAmount(text.toAmount.get(0))
+    let parameter = if setting.get.described.kind == Kind.Amount: initAmount(text.toAmount.get(0))
       else: initText(text)
-    put(setting.get, part, medium, key = "field " & $setting.get)
+    put(setting.get, parameter, modality, key = "field " & $setting.get)
 
 
 proc wireFields() =
@@ -1518,7 +1524,7 @@ proc wireWays() =
 
 
 proc main() =
-  ## Read kept texts and language, build page, and wire every medium.
+  ## Read kept texts and language, build page, and wire every modality.
   let
     (places, text, view) = ($stored(KEY_PLACES), $stored(KEY_FILE), $stored(KEY_VIEW))
     curation = readCuration[Setting](places)

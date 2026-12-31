@@ -21,7 +21,7 @@ type  #  Define places, and ways between them.
   Point* = object  ## Define place on surface, each way in units from 0 up to `UNITS`.
     x*, y*: int
 
-  Direction* {.pure.} = enum  ## Define four ways that thing or hand goes.
+  Direction* {.pure.} = enum  ## Define four ways that thing or focus goes.
     Left, Right, Up, Down
 
 

@@ -1,4 +1,4 @@
-## Hold each word that both pages show: names of media, answers to voice and file, and grid.
+## Hold each word that both pages show: names of modalities, answers to voice and file, and grid.
 ##   Words of one page alone stand in table of that page.
 ##   Lojban here is choice of model, and no skilled reader has checked it.
 
@@ -20,10 +20,10 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
   # What page answers.
   NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
   CannotSave, Copied, CannotCopy,
-  # Grid of acts and media.
+  # Grid of actions and modalities.
   AboutVoice, Alone, Together, NotYet,
-  # Names of what stands beside medium that gave it.
-  GaveAct, GaveGo
+  # Names of what stands beside modality that gave it.
+  GaveAction, GaveActivation
 
 
 const  #  Hold words that both pages show.
@@ -80,17 +80,17 @@ const  #  Hold words that both pages show.
     Framed.Alone: ["alone", "sepli"],
     Framed.Together: ["together with another way", "kansa lo drata"],
     Framed.NotYet: ["not yet", "za'o na co'e"],
-    Framed.GaveAct: ["act", "se zukte"],
-    Framed.GaveGo: ["go", "minde"],
+    Framed.GaveAction: ["act", "se zukte"],
+    Framed.GaveActivation: ["go", "minde"],
   ]
-  LUT_NAME_BY_MEDIUM*: array[Medium, Words] = [
-    Medium.Touch: ["Touch", "pencu"],
-    Medium.Keys: ["Keys", "lerfu batke"],
-    Medium.Text: ["Text", "lerpoi"],
-    Medium.Voice: ["Voice", "voksa"],
-    Medium.Eyes: ["Eyes", "kanla"],
-    Medium.Swipes: ["Swipes", "sakli"],
-    Medium.Button: ["One button", "pa batke"],
+  LUT_NAME_BY_MODALITY*: array[Modality, Words] = [
+    Modality.Touch: ["Touch", "pencu"],
+    Modality.Keys: ["Keys", "lerfu batke"],
+    Modality.Text: ["Text", "lerpoi"],
+    Modality.Voice: ["Voice", "voksa"],
+    Modality.Eyes: ["Eyes", "kanla"],
+    Modality.Swipes: ["Swipes", "sakli"],
+    Modality.Button: ["One button", "pa batke"],
   ]
   LUT_NAME_BY_KIND*: array[Kind, Words] = [
     Kind.Thing: ["thing", "dacti"],
@@ -128,6 +128,6 @@ func openedFile*(name: string): Words =
 
 
 func marksCounted*(count, total: int): Words =
-  ## Count cells of grid that one medium alone filled.
+  ## Count cells of grid that one modality alone filled.
   let verb = if count == 1: "is" else: "are"
   [&"{count} of {total} {verb} full so far.", &".i {count} pi'e {total}"]

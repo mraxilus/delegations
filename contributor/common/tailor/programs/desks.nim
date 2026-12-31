@@ -1,13 +1,13 @@
-## Define desk, things on it, and seven acts that change it: program that tests module on places.
-##   Acts use all six kinds of part, since settings use three alone.
-##   File of desk is list of acts that lead to it from empty desk, so line and file share one form.
-##     Cost: page writes file anew after each act, so comment of person is lost there.
+## Define desk, things on it, and seven actions that change it: program that tests module on places.
+##   Actions use all six kinds of parameter, since settings use three alone.
+##   File of desk is list of actions that lead to it from empty desk, so line and file share form.
+##     Cost: page writes file anew after each action, so comment of person is lost there.
 ##     Cost: order counts, since place that suits small thing is past edge for large one.
 ##       So size stands before place, and suite holds that each desk reads back.
 ##   Thing is as many cells wide and high as its size, so no result depends on shape of window.
 ##   Thing never leaves desk: place past edge gives nearest one that holds all of it.
 ##   Drawn line is thing too, whose place and size follow from its stroke.
-##     So person moves, pushes and removes it by same acts.
+##     So person moves, pushes and removes it by same actions.
 ##   Each name stands once, in both languages, and works as input as page shows it.
 ##     Lojban here is choice of model, and no skilled reader has checked it.
 
@@ -22,8 +22,8 @@ from std/unicode import runeLen
 import ../src/tailor
 
 
-type  #  Define desk, and acts on it.
-  Act* {.pure.} = enum  ## Define each act by its name in text.
+type  #  Define desk, and actions on it.
+  Action* {.pure.} = enum  ## Define each action by its name in text.
     Move = "move"
     Push = "push"
     Size = "size"
@@ -80,15 +80,15 @@ const  #  Bound things, and name what no note takes as name.
 
 #[ Words ]#
 
-const  #  Name acts and things, and say why act did nothing.
-  LUT_NAME_BY_ACT*: array[Act, Words] = [
-    Act.Move: ["Move", "muvdu"],
-    Act.Push: ["Push", "catke"],
-    Act.Size: ["Size", "barda"],
-    Act.Join: ["Join", "jorne"],
-    Act.Draw: ["Draw", "barna"],
-    Act.Write: ["Write", "ciska"],
-    Act.Remove: ["Remove", "vimcu"],
+const  #  Name actions and things, and say why action did nothing.
+  LUT_NAME_BY_ACTION*: array[Action, Words] = [
+    Action.Move: ["Move", "muvdu"],
+    Action.Push: ["Push", "catke"],
+    Action.Size: ["Size", "barda"],
+    Action.Join: ["Join", "jorne"],
+    Action.Draw: ["Draw", "barna"],
+    Action.Write: ["Write", "ciska"],
+    Action.Remove: ["Remove", "vimcu"],
   ]
   LUT_NAME_BY_LOOK*: array[Look, Words] = [
     Look.Clock: ["clock", "junla"],
@@ -98,12 +98,13 @@ const  #  Name acts and things, and say why act did nothing.
     Look.Line: ["line", "linji"],
   ]
   SYNONYMS = [
-    ("bring", Act.Move), ("clear", Act.Remove), ("connect", Act.Join), ("delete", Act.Remove),
-    ("draw a line", Act.Draw), ("draw line", Act.Draw), ("link", Act.Join), ("make", Act.Size),
-    ("place", Act.Move), ("put", Act.Move), ("resize", Act.Size), ("shove", Act.Push),
-    ("slide", Act.Push), ("throw", Act.Push), ("throw away", Act.Remove), ("tie", Act.Join),
+    ("bring", Action.Move), ("clear", Action.Remove), ("connect", Action.Join),
+    ("delete", Action.Remove), ("draw a line", Action.Draw), ("draw line", Action.Draw),
+    ("link", Action.Join), ("make", Action.Size), ("place", Action.Move), ("put", Action.Move),
+    ("resize", Action.Size), ("shove", Action.Push), ("slide", Action.Push),
+    ("throw", Action.Push), ("throw away", Action.Remove), ("tie", Action.Join),
   ]
-    ## List other words by which person names act.
+    ## List other words by which person names action.
   STEPS_SAID = [("bigger", 1), ("larger", 1), ("smaller", -1)]
     ## List words that step size.
   REFUSED_THREAD: Words = ["A thread needs two things.", "lo cilta cu nitcu re dacti"]
@@ -282,18 +283,18 @@ func sized(thing: Thing, size: int): Thing =
 
 #[ Program ]#
 
-func needs*(act: Act): Needs =
-  ## Give parts that act takes.
+func needs*(action: Action): Needs =
+  ## Give parameters that action takes.
   const thing = Slot(kind: Kind.Thing)
-  case act
-  of Act.Move: Needs(slots: @[thing, Slot(kind: Kind.Place)])
-  of Act.Push: Needs(slots: @[thing, Slot(kind: Kind.Direction)])
-  of Act.Size: Needs(slots: @[thing, Slot(kind: Kind.Amount, low: 1, high: SIZE_MOST)])
-  of Act.Join: Needs(slots: @[thing, thing])
-  of Act.Draw: Needs(slots: @[Slot(kind: Kind.Stroke)], is_making: true)
-  of Act.Write:
+  case action
+  of Action.Move: Needs(slots: @[thing, Slot(kind: Kind.Place)])
+  of Action.Push: Needs(slots: @[thing, Slot(kind: Kind.Direction)])
+  of Action.Size: Needs(slots: @[thing, Slot(kind: Kind.Amount, low: 1, high: SIZE_MOST)])
+  of Action.Join: Needs(slots: @[thing, thing])
+  of Action.Draw: Needs(slots: @[Slot(kind: Kind.Stroke)], is_making: true)
+  of Action.Write:
     Needs(slots: @[Slot(kind: Kind.Place), Slot(kind: Kind.Text)], is_making: true)
-  of Act.Remove: Needs(slots: @[thing])
+  of Action.Remove: Needs(slots: @[thing])
 
 
 func find*(desk: Desk, point: Point): Option[string] =
@@ -324,81 +325,82 @@ func place*(desk: Desk, name: string): Option[Point] =
   if thing.isSome: some(thing.get.at) else: none(Point)
 
 
-func offers*(desk: Desk, act: Option[Act], given: openArray[Part]): seq[string] =
-  ## Name things that act does not hold yet, row by row; so steps reach what lies under another.
+func offers*(desk: Desk, action: Option[Action], given: openArray[Parameter]): seq[string] =
+  ## Name things that action does not hold yet, row by row; so steps reach what lies under another.
   let held =
-    if act.isNone: @[]
+    if action.isNone: @[]
     else: given.filterIt(it.kind == Kind.Thing).mapIt(it.thing)
   desk.things.sortedByIt((it.at.y div CELL, it.at.x, it.name)).mapIt(it.name)
       .filterIt(it notin held)
 
 
-func current*(desk: Desk, act: Act, given: openArray[Part]): Option[Part] =
+func current*(desk: Desk, action: Action, given: openArray[Parameter]): Option[Parameter] =
   ## Give size that thing has now, where steps start.
-  for part in given:
-    if act != Act.Size or part.kind != Kind.Thing: continue
-    let thing = desk.thing(part.thing)
+  for parameter in given:
+    if action != Action.Size or parameter.kind != Kind.Thing: continue
+    let thing = desk.thing(parameter.thing)
     if thing.isSome: return some(initAmount(thing.get.size))
 
 
 func ran*(
-  desk: Desk, act: Act, parts: openArray[Part], name = none(string)
+  desk: Desk, action: Action, parameters: openArray[Parameter], name = none(string)
 ): Outcome[Desk] =
-  ## Run act with its parts, one for each slot, in that order; name goes to thing that act makes.
-  doAssert parts.mapIt(it.kind) == act.needs.slots.mapIt(it.kind),
-    "Act takes one part for each slot; got `" & act.`$`.toText(parts) & "`."
+  ## Run action with its parameters, one for each slot, in that order.
+  ##   Name goes to thing that action makes.
+  doAssert parameters.mapIt(it.kind) == action.needs.slots.mapIt(it.kind),
+    "Action takes one parameter for each slot; got `" & action.`$`.toText(parameters) & "`."
   result.state = desk
   template refuse(message: Words) =
     ## Leave desk as it was, and say why.
     result.problem = some(message)
     return
 
-  # Find each thing that act names.
+  # Find each thing that action names.
   var things: seq[int]
-  for part in parts:
-    if part.kind != Kind.Thing: continue
-    let at = desk.index(part.thing)
-    if at.isNone: refuse part.thing.thingUnknown
+  for parameter in parameters:
+    if parameter.kind != Kind.Thing: continue
+    let at = desk.index(parameter.thing)
+    if at.isNone: refuse parameter.thing.thingUnknown
     things.add at.get
-    if things.len == 1: result.thing = some(part.thing)
+    if things.len == 1: result.thing = some(parameter.thing)
 
   # Change desk; thing that moves comes to top.
-  case act
-  of Act.Move:
+  case action
+  of Action.Move:
     result.state.things.delete things[0]
-    result.state.things.add desk.things[things[0]].moved(parts[1].place)
-  of Act.Push:
+    result.state.things.add desk.things[things[0]].moved(parameters[1].place)
+  of Action.Push:
     let
       thing = desk.things[things[0]]
-      goal = desk.slid(thing, parts[1].direction)
+      goal = desk.slid(thing, parameters[1].direction)
     if goal == thing.at: refuse thing.name.wayClosed
     result.state.things[things[0]] = thing.moved(goal)
-  of Act.Size:
+  of Action.Size:
     let
       thing = desk.things[things[0]]
       scale = Scale(low: 1, high: SIZE_MOST)
       size =
-        if parts[1].is_step: scale.stepped(float(thing.size), parts[1].amount)
-        else: scale.fitted(parts[1].amount)
+        if parameters[1].is_step: scale.stepped(float(thing.size), parameters[1].amount)
+        else: scale.fitted(parameters[1].amount)
     if size.isNone: refuse scale.amountUnfit
     result.state.things[things[0]] = thing.sized(int(size.get))
-  of Act.Join:
+  of Action.Join:
     let
-      (a, b) = (parts[0].thing, parts[1].thing)
+      (a, b) = (parameters[0].thing, parameters[1].thing)
       pair = if a < b: (a, b) else: (b, a)
     if a == b: refuse REFUSED_THREAD
     if pair in desk.joins: result.state.joins.keepItIf(it != pair)
     else: result.state.joins.add pair
-  of Act.Draw:
-    let stroke = parts[0].stroke.deduplicate(isSorted = true)
+  of Action.Draw:
+    let stroke = parameters[0].stroke.deduplicate(isSorted = true)
     if stroke.len < 2: refuse Message.LineNeedsPlaces.words
     if stroke.len > STROKE_MOST: refuse REFUSED_LINE
     let line = Thing(name: name.get(desk.toName(Look.Line)), look: Look.Line, stroke: stroke)
     if desk.index(line.name).isSome: refuse line.name.nameTaken
     result.state.things.add line.derived
     result.thing = some(line.name)
-  of Act.Write:
-    let text = parts[1].text.strip
+  of Action.Write:
+    let text = parameters[1].text.strip
     if text.len == 0: refuse REFUSED_NOTE_EMPTY
     if text.runeLen > LETTERS_MOST: refuse REFUSED_NOTE_LONG
     let note = Thing(
@@ -406,14 +408,14 @@ func ran*(
       look: Look.Note,
       size: SIZE_NEW,
       text: text,
-      at: parts[0].place.kept(SIZE_NEW)
+      at: parameters[0].place.kept(SIZE_NEW)
     )
     if desk.index(note.name).isSome: refuse note.name.nameTaken
     result.state.things.add note
     result.thing = some(note.name)
-  of Act.Remove:
+  of Action.Remove:
     result.state.things.delete things[0]
-    result.state.joins.keepItIf(parts[0].thing notin [it[0], it[1]])
+    result.state.joins.keepItIf(parameters[0].thing notin [it[0], it[1]])
 
 
 
@@ -425,17 +427,17 @@ func shown*(thing: Thing, language: Language): string =
   LUT_NAME_BY_LOOK[thing.look][language] & thing.name[($thing.look).len .. ^1]
 
 
-func phrases*(desk: Desk): seq[Phrase[Act]] =
-  ## List words that name acts, and things that stand there now; "line 2" is `line2`.
-  for act in Act:
+func phrases*(desk: Desk): seq[Phrase[Action]] =
+  ## List words that name actions, and things that stand there now; "line 2" is `line2`.
+  for action in Action:
     for language in Language:
-      let name = LUT_NAME_BY_ACT[act][language].toLowerAscii
-      result.add Phrase[Act](words: @[name], act: some(act))
-  for (text, act) in SYNONYMS:
-    result.add Phrase[Act](words: text.splitWhitespace, act: some(act))
+      let name = LUT_NAME_BY_ACTION[action][language].toLowerAscii
+      result.add Phrase[Action](words: @[name], action: some(action))
+  for (text, action) in SYNONYMS:
+    result.add Phrase[Action](words: text.splitWhitespace, action: some(action))
   for (word, by) in STEPS_SAID:
-    let part = initAmount(by, is_step = true)
-    result.add Phrase[Act](words: @[word], act: some(Act.Size), parts: @[part])
+    let parameter = initAmount(by, is_step = true)
+    result.add Phrase[Action](words: @[word], action: some(Action.Size), parameters: @[parameter])
 
   # Name each thing in each language, with its number apart or not.
   for thing in desk.things:
@@ -443,9 +445,9 @@ func phrases*(desk: Desk): seq[Phrase[Act]] =
       let
         bare = name.strip(leading = false, chars = Digits)
         number = name[bare.len .. ^1]
-        parts = @[initThing(thing.name)]
-      result.add Phrase[Act](words: @[name], parts: parts)
-      if number.len > 0: result.add Phrase[Act](words: @[bare, number], parts: parts)
+        parameters = @[initThing(thing.name)]
+      result.add Phrase[Action](words: @[name], parameters: parameters)
+      if number.len > 0: result.add Phrase[Action](words: @[bare, number], parameters: parameters)
 
 
 func beside*(
@@ -473,47 +475,47 @@ func beside*(
   if is_fit: some(kept) else: none(Point)
 
 
-func sought*(desk: Desk, act: Option[Act], words: seq[string]): Sought[Act] =
+func sought*(desk: Desk, action: Option[Action], words: seq[string]): Sought[Action] =
   ## Give each word back, since desk has no tags to look it up by.
-  Sought[Act](missed: words)
+  Sought[Action](missed: words)
 
 
 
 #[ File ]#
 
 func toFile*(desk: Desk): string =
-  ## Write acts that lead to desk from empty one, lowest thing first.
+  ## Write actions that lead to desk from empty one, lowest thing first.
   var lines: seq[string]
   for thing in desk.things:
     let
       name = initThing(thing.name)
-      size = toText($Act.Size, [name, initAmount(thing.size)])
-      move = toText($Act.Move, [name, initPlace(thing.at)])
+      size = toText($Action.Size, [name, initAmount(thing.size)])
+      move = toText($Action.Move, [name, initPlace(thing.at)])
     case thing.look
-    of Look.Line: lines.add toText($Act.Draw, [initStroke(thing.stroke)], some(thing.name))
+    of Look.Line: lines.add toText($Action.Draw, [initStroke(thing.stroke)], some(thing.name))
     of Look.Note:
       # New note has size of its own, so small one near edge goes there last.
-      lines.add toText($Act.Write, [initPlace(thing.at), initText(thing.text)], some(thing.name))
+      lines.add toText($Action.Write, [initPlace(thing.at), initText(thing.text)], some(thing.name))
       if thing.size != SIZE_NEW: lines.add size
       if thing.at.kept(SIZE_NEW) != thing.at: lines.add move
     else: lines.add [size, move]
-  for (a, b) in desk.joins: lines.add toText($Act.Join, [initThing(a), initThing(b)])
+  for (a, b) in desk.joins: lines.add toText($Action.Join, [initThing(a), initThing(b)])
   ROOT.toFile(lines)
 
 
 func toDesk*(text: string): tuple[desk: Desk, problems: seq[Problem]] =
-  ## Build desk by acts of file, from empty one.
-  let read = readActs[Act](text, ROOT)
+  ## Build desk by actions of file, from empty one.
+  let read = readActions[Action](text, ROOT)
   result.problems = read.problems
-  for told in read.acts:
+  for told in read.actions:
 
     # Clock, picture and cup come onto desk where file first names them.
-    if told.act in {Act.Move, Act.Size}:
+    if told.action in {Action.Move, Action.Size}:
       for look in LOOKS_KEPT:
-        if $look != told.parts[0].thing or result.desk.index($look).isSome: continue
+        if $look != told.parameters[0].thing or result.desk.index($look).isSome: continue
         let middle = Point(x: UNITS div 2, y: UNITS div 2)
         result.desk.things.add Thing(name: $look, look: look, size: SIZE_NEW, at: middle)
-    let outcome = result.desk.ran(told.act, told.parts, told.name)
+    let outcome = result.desk.ran(told.action, told.parameters, told.name)
     if outcome.problem.isNone: result.desk = outcome.state
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
 

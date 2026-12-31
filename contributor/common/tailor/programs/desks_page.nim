@@ -1,11 +1,12 @@
 ## Turn events of page into signals of one dialogue, and draw what dialogue holds.
-##   No rule of any act stands here, so page could be terminal or window system in its place.
-##   Pointer gives whole act in one motion: drag moves, flick pushes, corner sizes, bare desk draws.
-##     Every other act of pointer goes through names in strip, as eyes and one button go.
-##   Eyes aim hand always, and rest one second only where page offers choice.
+##   No rule of any action stands here, so page could be terminal or window system in its place.
+##   Pointer gives whole action in one motion: drag moves, flick pushes, corner sizes, and bare desk
+##       draws.
+##     Every other action of pointer goes through names in strip, as eyes and one button go.
+##   Eyes aim focus always, and rest one second only where page offers choice.
 ##     Bare place is no choice, so rest there puts mark, and button beside mark takes it.
 ##     Cost: place takes two rests by eyes alone, and one look with key.
-##   Words that point take hand as it stands when each is heard or typed.
+##   Words that point take focus as it stands when each is heard or typed.
 ##   Eyes are stand-in: pointer that rests, and that no press counts from (no tracker tried it).
 ##   Cost: whole strip is built anew after each signal, which holds under 40 nodes.
 
@@ -36,14 +37,15 @@ const  #  Fix keys, pauses and drawings.
   KEY_FILE = cstring("tailor-desk-file")
   FILE_SAVED = cstring("desk.nif.txt")
     ## Name file that page saves; host refuses `.nif`.
-  KEYS_ACT: array[Act, char] = ['m', 'p', 's', 'j', 'd', 'w', 'r']  ## Hold key of each act.
+  KEYS_ACTION: array[Action, char] = ['m', 'p', 's', 'j', 'd', 'w', 'r']
+    ## Hold key of each action.
   PAUSE_CLOCK = 30_000  ## Bound time between two looks at clock, in milliseconds.
   PIXELS_DRAG = 6.0  ## Bound travel past which press is no tap.
   PIXELS_REST = 26.0  ## Bound travel within which eyes still rest.
   PIXELS_DOUBLE = 30.0  ## Bound travel between two taps of one double tap.
   TIME_FLICK = 220.0  ## Bound time under which drag is flick, in milliseconds.
   TIME_DOUBLE = 380.0  ## Bound time between two taps of one double tap, in milliseconds.
-  LETTERS_ANSWER = 64  ## Bound act that answer writes whole.
+  LETTERS_ANSWER = 64  ## Bound action that answer writes whole.
   LETTERS_LARGE = 24  ## Bound note whose words stand large.
   DRAWN_CLOCK = """<svg class="whole" viewBox="0 0 100 100" fill="none" stroke="currentColor"
     stroke-linecap="round"><circle cx="50" cy="50" r="46" stroke="var(--rule)"
@@ -64,18 +66,18 @@ const  #  Fix keys, pauses and drawings.
 
 
 var  #  Hold state of page; it has one person and one desk, so state is global.
-  TALK: Dialogue[Desk, Act]
+  TALK: Dialogue[Desk, Action]
   VIEW_SHOWN = View.Desk
-  MARKS: Grid[Act]
-  RAN_LAST = none(Ran[Act])  ## Hold act that marks counted last.
-  BY_LAST = Medium.Touch  ## Hold medium that gave last signal.
+  MARKS: Grid[Action]
+  RAN_LAST = none(Ran[Action])  ## Hold action that marks counted last.
+  BY_LAST = Modality.Touch  ## Hold modality that gave last signal.
   MOTION_NOW = Motion.None
   MOTION_THING = none(string)
   MOTION_FROM, TAP_LAST: Moment
   SWEEP: Sweep
   MOTION_GRAB: Point  ## Hold units from pointer to middle of thing that it holds.
   MOTION_STROKE: seq[Point]
-  IS_GRABBED = false  ## Tell whether drag itself put its thing in hand.
+  IS_GRABBED = false  ## Tell whether drag itself took hold of its thing.
   MOTION_TIMER, SCAN_TIMER: int
   IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
   REST_FROM, GAZE: tuple[x, y: float]
@@ -83,9 +85,9 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   MARK_EYES = none(Point)  ## Hold place that eyes rested at, which waits for its button.
   SCAN_GROUP = none(int)  ## Hold group that one button is in; none while it steps through groups.
   SCAN_AT, SCAN_IDLE: int
-  SCAN_OFFERED: seq[string]  ## Hold choices that frame walks, since other medium can change them.
-  NOTED: array[Medium, seq[Pointed]]
-    ## Hold hand at each word that points, apart for typed line and for voice, since both can stand
+  SCAN_OFFERED: seq[string]  ## Hold choices that frame walks, since other modality can change them.
+  NOTED: array[Modality, seq[Pointed]]
+    ## Hold focus at each word that points, apart for typed line and for voice, since both can stand
     ##     unfinished at one time.
   FILE_TIME = -1e9
   IS_FILE_EDITED = false  ## Tell whether person writes in file, so page leaves its text alone.
@@ -108,7 +110,7 @@ proc put(node: JsObject, at: Point, size = none(int)) =
 
 
 func toPath(stroke: seq[Point]): string =
-  ## Write stroke as path; line of hand is rounded, and line of cells keeps its corners.
+  ## Write stroke as path; line of focus is rounded, and line of cells keeps its corners.
   func pair(x, y: float): string =
     ## Write place at middle of its unit.
     formatFloat(x + 0.5, ffDecimal, 1) & " " & formatFloat(y + 0.5, ffDecimal, 1)
@@ -127,26 +129,26 @@ func toPath(stroke: seq[Point]): string =
     result.add "Q" & a.pair & " " & goal
 
 
-func held(talk: Dialogue[Desk, Act]): Option[string] =
-  ## Name thing that act in making, or next one, goes to.
+func held(talk: Dialogue[Desk, Action]): Option[string] =
+  ## Name thing that action in making, or next one, goes to.
   for given in talk.given:
-    if given.part.kind == Kind.Thing: return some(given.part.thing)
+    if given.parameter.kind == Kind.Thing: return some(given.parameter.thing)
 
 
-func isNear(talk: Dialogue[Desk, Act], name: string): bool =
-  ## Tell whether hand is on thing, where that means something.
-  let is_told = talk.act.isNone or talk.isReady or talk.isWanting({Kind.Thing})
+func isNear(talk: Dialogue[Desk, Action], name: string): bool =
+  ## Tell whether focus is on thing, where that means something.
+  let is_told = talk.action.isNone or talk.isReady or talk.isWanting({Kind.Thing})
   is_told and talk.near == some(name)
 
 
-func isOnLine(talk: Dialogue[Desk, Act]): bool =
-  ## Tell whether act wants thing and hand is on line, which has no card for eyes to rest on.
+func isOnLine(talk: Dialogue[Desk, Action]): bool =
+  ## Tell whether action wants thing and focus is on line, which has no card for eyes to rest on.
   if not talk.isWanting({Kind.Thing}) or talk.near.get("") notin talk.offered: return false
   talk.state.thing(talk.near.get).get.look == Look.Line
 
 
-func isPlacing(talk: Dialogue[Desk, Act]): bool = talk.isWanting({Kind.Place, Kind.Stroke})
-  ## Tell whether act wants place next.
+func isPlacing(talk: Dialogue[Desk, Action]): bool = talk.isWanting({Kind.Place, Kind.Stroke})
+  ## Tell whether action wants place next.
 
 
 proc nodeThing(name: string): JsObject =
@@ -216,25 +218,25 @@ proc drawLines(coming: seq[Point] = @[]) =
   byId("threads").innerHTML = cstring(threads)
 
 
-proc drawHand() =
-  ## Show numbers of places, hand, and where thing would stand, while act wants place.
+proc drawFocus() =
+  ## Show numbers of places, focus, and where thing would stand, while action wants place.
   let
     held = if TALK.held.isSome: TALK.state.thing(TALK.held.get) else: none(Thing)
-    hand = MARK_EYES.get(TALK.hand)
-    is_moved = held.isNone or held.get.at != hand or MARK_EYES.isSome
-    is_aimed = if IS_EYES: MARK_EYES.isSome else: TALK.by_hand.isSome
+    focus = MARK_EYES.get(TALK.focus)
+    is_moved = held.isNone or held.get.at != focus or MARK_EYES.isSome
+    is_aimed = if IS_EYES: MARK_EYES.isSome else: TALK.by_focus.isSome
     is_shown = TALK.isPlacing and is_moved and is_aimed and
         MOTION_NOW notin {Motion.Move, Motion.Draw, Motion.Size}
     size =
-      if TALK.act == some(Act.Write): some(SIZE_NEW)
-      elif TALK.act == some(Act.Move) and held.isSome: some(held.get.size)
+      if TALK.action == some(Action.Write): some(SIZE_NEW)
+      elif TALK.action == some(Action.Move) and held.isSome: some(held.get.size)
       else: none(int)
-    (node, ghost, here) = (byId("hand"), byId("ghost"), byId("here"))
+    (node, ghost, here) = (byId("focus"), byId("ghost"), byId("here"))
   byId("desk").marked("places", TALK.isPlacing)
   node.hidden = not is_shown
-  node.put(hand)
+  node.put(focus)
   ghost.hidden = not is_shown or size.isNone
-  if size.isSome: ghost.put(hand.kept(size.get), size)
+  if size.isSome: ghost.put(focus.kept(size.get), size)
 
   # Offer button beside mark of eyes, on side with more room.
   here.hidden = not (IS_EYES and TALK.isPlacing and MARK_EYES.isSome)
@@ -245,13 +247,13 @@ proc drawHand() =
     here.style.transform = cstring("translate(" & across & ", -50%)")
   drawLines(
     if MOTION_NOW == Motion.Draw: MOTION_STROKE
-    elif TALK.traced.len > 0 and is_shown: TALK.traced & TALK.hand
+    elif TALK.traced.len > 0 and is_shown: TALK.traced & TALK.focus
     else: TALK.traced
   )
 
 
-func asked(talk: Dialogue[Desk, Act]): Message =
-  ## Say what act wants next.
+func asked(talk: Dialogue[Desk, Action]): Message =
+  ## Say what action wants next.
   if talk.wanted.isNone: return Message.Ready
   case talk.wanted.get.kind
   of Kind.Thing: Message.WhichThing
@@ -262,27 +264,27 @@ func asked(talk: Dialogue[Desk, Act]): Message =
   of Kind.Stroke: (if talk.traced.len == 0: Message.FromWhere else: Message.ThenWhere)
 
 
-proc addPart(strip: JsObject, text: string, by: Medium) =
-  ## Show part that act has, with medium that gave it where media differ.
-  let part = make("span", "part", text)
-  if TALK.given.anyIt(it.by != TALK.by_act):
-    part.add make("small", "", $shown(LUT_NAME_BY_MEDIUM[by]))
-  strip.add part
+proc addParameter(strip: JsObject, text: string, by: Modality) =
+  ## Show parameter that action has, with modality that gave it where modalities differ.
+  let parameter = make("span", "parameter", text)
+  if TALK.given.anyIt(it.by != TALK.by_action):
+    parameter.add make("small", "", $shown(LUT_NAME_BY_MODALITY[by]))
+  strip.add parameter
 
 
-proc shownPart(part: Part): string =
-  ## Write part for person.
-  case part.kind
+proc shownParameter(parameter: Parameter): string =
+  ## Write parameter for person.
+  case parameter.kind
   of Kind.Thing:
-    let thing = TALK.state.thing(part.thing)
-    if thing.isSome: thing.get.shown(LANGUAGE_PAGE) else: part.thing
-  of Kind.Direction: $shown(LUT_NAME_BY_DIRECTION[part.direction])
-  of Kind.Stroke: $shown(part.stroke.len.placesCounted)
-  else: part.toText
+    let thing = TALK.state.thing(parameter.thing)
+    if thing.isSome: thing.get.shown(LANGUAGE_PAGE) else: parameter.thing
+  of Kind.Direction: $shown(LUT_NAME_BY_DIRECTION[parameter.direction])
+  of Kind.Stroke: $shown(parameter.stroke.len.placesCounted)
+  else: parameter.toText
 
 
 proc drawStrip() =
-  ## Offer names of acts, or say what act in making has, what it wants, and what can fill it.
+  ## Offer names of actions, or say what action in making has, what it wants, and what can fill it.
   let
     strip = byId("strip")
     choices = TALK.choices
@@ -295,26 +297,26 @@ proc drawStrip() =
     ## Add button of choice.
     result = makeButton(class_name, text)
     result.attribute("data-choice", cstring($i))
-    let is_stepped = TALK.isWalking and BY_LAST in {Medium.Keys, Medium.Swipes} and
-        (if TALK.isWanting({Kind.Amount}): choices[i].kind == Choosing.Part and
-            choices[i].part.amount == TALK.amount
+    let is_stepped = TALK.isWalking and BY_LAST in {Modality.Keys, Modality.Swipes} and
+        (if TALK.isWanting({Kind.Amount}): choices[i].kind == Choosing.Parameter and
+            choices[i].parameter.amount == TALK.amount
         else: TALK.cursor == i)
     result.marked("stepped", is_stepped)
     parent.add result
 
-  # While nothing is asked, strip is list of acts.
-  if TALK.act.isNone:
+  # While nothing is asked, strip is list of actions.
+  if TALK.action.isNone:
     for i, choice in choices:
-      if choice.kind != Choosing.Act: continue
-      let button = strip.addChoice(i, "", $shown(LUT_NAME_BY_ACT[choice.act]))
-      button.attribute("title", cstring($KEYS_ACT[choice.act].toUpperAscii))
+      if choice.kind != Choosing.Action: continue
+      let button = strip.addChoice(i, "", $shown(LUT_NAME_BY_ACTION[choice.action]))
+      button.attribute("title", cstring($KEYS_ACTION[choice.action].toUpperAscii))
     return
 
-  # Show act, its parts so far, and question.
-  strip.addPart($shown(LUT_NAME_BY_ACT[TALK.act.get]), TALK.by_act)
-  for kind in TALK.act.get.needs.slots.mapIt(it.kind).deduplicate:
-    let given = TALK.part(kind)
-    if given.isSome: strip.addPart(given.get.part.shownPart, given.get.by)
+  # Show action, its parameters so far, and question.
+  strip.addParameter($shown(LUT_NAME_BY_ACTION[TALK.action.get]), TALK.by_action)
+  for kind in TALK.action.get.needs.slots.mapIt(it.kind).deduplicate:
+    let given = TALK.parameter(kind)
+    if given.isSome: strip.addParameter(given.get.parameter.shownParameter, given.get.by)
   strip.add make("span", "wanted", $shown(TALK.asked.words))
 
   # Take words in field, or by board of letters.
@@ -333,10 +335,10 @@ proc drawStrip() =
   # Offer choices that nothing on desk stands for, as thing that another one covers whole.
   for i, choice in choices:
     case choice.kind
-    of Choosing.Part:
-      let is_named = choice.part.kind in {Kind.Direction, Kind.Amount} or
-          (choice.part.kind == Kind.Thing and not TALK.state.isShowing(choice.part.thing))
-      if is_named: strip.addChoice(i, "choice", choice.part.shownPart)
+    of Choosing.Parameter:
+      let is_named = choice.parameter.kind in {Kind.Direction, Kind.Amount} or
+          (choice.parameter.kind == Kind.Thing and not TALK.state.isShowing(choice.parameter.thing))
+      if is_named: strip.addChoice(i, "choice", choice.parameter.shownParameter)
     of Choosing.Letter:
       if not is_open: continue
       if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Framed.Space.words))
@@ -357,18 +359,18 @@ proc drawStrip() =
         strip.add more
       let words = if TALK.isReady: Framed.No.words else: Message.Leave.words
       strip.addChoice(i, "leave", $shown(words))
-    of Choosing.Act, Choosing.Undo: discard
+    of Choosing.Action, Choosing.Undo: discard
   if is_text and is_open: strip.add letters
-  let is_typing = has_words or (BY_LAST in {Medium.Keys, Medium.Touch} and not is_open)
+  let is_typing = has_words or (BY_LAST in {Modality.Keys, Modality.Touch} and not is_open)
   if is_text and is_typing: byId("words").focus()
 
 
 proc drawTold(answer = none(Words)) =
-  ## Say what page answers, else what last act was and who gave each part.
+  ## Say what page answers, else what last action was and who gave each parameter.
   if answer.isSome or TALK.told.isSome: tell(if answer.isSome: answer.get else: TALK.told.get)
-  elif TALK.last.isNone or TALK.act.isSome: byId("told").replaceChildren()
+  elif TALK.last.isNone or TALK.action.isSome: byId("told").replaceChildren()
   else:
-    let text = toText($TALK.last.get.act, TALK.last.get.given.mapIt(it.part))
+    let text = toText($TALK.last.get.action, TALK.last.get.given.mapIt(it.parameter))
     tellRan(TALK.last.get,
       if text.len > LETTERS_ANSWER: text[0 ..< LETTERS_ANSWER - 4] & " …)" else: text)
 
@@ -383,12 +385,12 @@ proc drawFile() =
 
 
 proc drawGrid() =
-  ## Show which media did which act.
-  MARKS.drawMarks(Act.toSeq, proc (act: Act): Words = LUT_NAME_BY_ACT[act])
+  ## Show which modalities did which action.
+  MARKS.drawMarks(Action.toSeq, proc (action: Action): Words = LUT_NAME_BY_ACTION[action])
 
 
 proc countMarks() =
-  ## Note which media did last act, alone or together.
+  ## Note which modalities did last action, alone or together.
   if TALK.last.isNone or TALK.last == RAN_LAST: return
   RAN_LAST = TALK.last
   MARKS.count(TALK.last.get)
@@ -403,7 +405,7 @@ proc draw(answer = none(Words)) =
   if not TALK.isPlacing: MARK_EYES = none(Point)
   if not TALK.isWanting({Kind.Text}): IS_LETTERS = false
   drawThings()
-  drawHand()
+  drawFocus()
   drawStrip()
   drawTold(answer)
   drawFile()
@@ -437,10 +439,10 @@ proc toPlace(x, y: float): Point =
 proc looksAgain()
 
 
-proc noted(medium: Medium) =
+proc noted(modality: Modality) =
   ## Note who gives signal, and let eyes aim again, since they never stop.
-  BY_LAST = medium
-  if IS_EYES and medium != Medium.Eyes: looksAgain()
+  BY_LAST = modality
+  if IS_EYES and modality != Modality.Eyes: looksAgain()
 
 
 proc focusDesk() =
@@ -450,34 +452,34 @@ proc focusDesk() =
   byId("desk").focus()
 
 
-proc chosen(i: int, medium: Medium) =
+proc chosen(i: int, modality: Modality) =
   ## Take choice of strip.
   let choices = TALK.choices
   if i < 0 or i >= choices.len: return
-  noted(medium)
-  TALK.pick(choices[i], medium)
+  noted(modality)
+  TALK.pick(choices[i], modality)
   if choices[i].kind notin {Choosing.Letter, Choosing.Back}: focusDesk()
   draw()
 
 
 proc tapped(point: Point, moment: Moment) =
-  ## Take tap on desk: part that act wants, else thing in hand; double tap on bare desk writes.
+  ## Take tap on desk: parameter that action wants, else held thing; double tap on bare desk writes.
   let
     is_double = moment.time - TAP_LAST.time < TIME_DOUBLE and
         travel(moment, TAP_LAST) < PIXELS_DOUBLE
     name = TALK.state.find(point)
   TAP_LAST = moment
-  noted(Medium.Touch)
-  TALK.aim(point, Medium.Touch)
-  if TALK.isWanting({Kind.Thing, Kind.Place, Kind.Stroke}): TALK.take(Medium.Touch)
-  elif TALK.act.isSome: discard
-  elif name.isSome: TALK.give(initThing(name.get), Medium.Touch)
+  noted(Modality.Touch)
+  TALK.aim(point, Modality.Touch)
+  if TALK.isWanting({Kind.Thing, Kind.Place, Kind.Stroke}): TALK.take(Modality.Touch)
+  elif TALK.action.isSome: discard
+  elif name.isSome: TALK.give(initThing(name.get), Modality.Touch)
   elif is_double:
-    TALK.begin(Act.Write, Medium.Touch)
-    TALK.give(initPlace(point), Medium.Touch)
+    TALK.begin(Action.Write, Modality.Touch)
+    TALK.give(initPlace(point), Modality.Touch)
   else:
     TALK.leave
-    TALK.aim(point, Medium.Touch)
+    TALK.aim(point, Modality.Touch)
   draw()
 
 
@@ -503,12 +505,12 @@ proc pressed(event: JsObject) =
       MOTION_GRAB = Point(x: middle.x - point.x, y: middle.y - point.y)
     return
 
-  # Long press leaves act, where finger stays.
+  # Long press leaves action, where finger stays.
   proc holds() =
-    ## Leave act.
+    ## Leave action.
     if MOTION_NOW != Motion.Swipe or SWEEP.is_stepped: return
     SWEEP.is_done = true
-    noted(Medium.Swipes)
+    noted(Modality.Swipes)
     TALK.leave
     draw()
   MOTION_NOW = Motion.Swipe
@@ -527,27 +529,27 @@ proc swept(moment: Moment, is_end: bool) =
     let direction = SWEEP.nextStep(moment, is_end)
     if direction.isNone: return
 
-    # Direction that act wants ends swipe, since rest of travel means nothing more.
+    # Direction that action wants ends swipe, since rest of travel means nothing more.
     if TALK.isWanting({Kind.Direction}): SWEEP.is_done = true
-    noted(Medium.Swipes)
-    TALK.step(direction.get, Medium.Swipes)
+    noted(Modality.Swipes)
+    TALK.step(direction.get, Modality.Swipes)
     draw()
 
 
 proc startDrag() =
   ## Decide what drag means: it moves thing that it starts on, else it draws.
-  let is_moving = MOTION_THING.isSome and (TALK.act.isNone or
-      (TALK.act == some(Act.Move) and
+  let is_moving = MOTION_THING.isSome and (TALK.action.isNone or
+      (TALK.action == some(Action.Move) and
       (TALK.isWanting({Kind.Thing}) or TALK.held == MOTION_THING)))
   MOTION_NOW = if is_moving: Motion.Move else: Motion.Draw
-  if is_moving and TALK.act.isNone:
-    TALK.give(initThing(MOTION_THING.get), Medium.Touch)
+  if is_moving and TALK.action.isNone:
+    TALK.give(initThing(MOTION_THING.get), Modality.Touch)
     IS_GRABBED = true
     draw()
 
 
 proc cancelled() =
-  ## End motion that browser took away, and let go of thing that it alone put in hand.
+  ## End motion that browser took away, and let go of thing that it alone held.
   if MOTION_NOW == Motion.Move and IS_GRABBED: TALK.leave
   MOTION_NOW = Motion.None
   unlater(MOTION_TIMER)
@@ -588,23 +590,23 @@ proc dragged(event: JsObject) =
 
 
 proc moved(moment: Moment) =
-  ## Give act that whole drag of thing stands for: push where it was flick, else move.
+  ## Give action that whole drag of thing stands for: push where it was flick, else move.
   let
     point = toPlace(moment.x, moment.y)
-    is_flick = moment.time - MOTION_FROM.time < TIME_FLICK and TALK.act.isNone
+    is_flick = moment.time - MOTION_FROM.time < TIME_FLICK and TALK.action.isNone
   if is_flick:
-    TALK.begin(Act.Push, Medium.Touch)
+    TALK.begin(Action.Push, Modality.Touch)
     let direction = toDirection(moment.x - MOTION_FROM.x, moment.y - MOTION_FROM.y)
-    TALK.give(initDirection(direction), Medium.Touch)
+    TALK.give(initDirection(direction), Modality.Touch)
     return
-  if TALK.act.isNone: TALK.begin(Act.Move, Medium.Touch)
-  elif TALK.isWanting({Kind.Thing}): TALK.give(initThing(MOTION_THING.get), Medium.Touch)
+  if TALK.action.isNone: TALK.begin(Action.Move, Modality.Touch)
+  elif TALK.isWanting({Kind.Thing}): TALK.give(initThing(MOTION_THING.get), Modality.Touch)
   let goal = initPoint(point.x + MOTION_GRAB.x, point.y + MOTION_GRAB.y)
-  TALK.give(initPlace(goal), Medium.Touch)
+  TALK.give(initPlace(goal), Modality.Touch)
 
 
 proc released(event: JsObject) =
-  ## End motion of pointer, and give act that whole motion stands for.
+  ## End motion of pointer, and give action that whole motion stands for.
   let
     motion = MOTION_NOW
     moment = event.at
@@ -621,35 +623,35 @@ proc released(event: JsObject) =
     if not SWEEP.isTap(moment):
       swept(moment, is_end = true)
       return
-    noted(Medium.Swipes)
-    TALK.take(Medium.Swipes)
+    noted(Modality.Swipes)
+    TALK.take(Modality.Swipes)
   of Motion.Move:
-    noted(Medium.Touch)
+    noted(Modality.Touch)
     moved(moment)
   of Motion.Size:
-    # Thing stays in hand, so corner does too.
+    # Thing stays held, so corner does too.
     let thing = TALK.state.thing(MOTION_THING.get).get
-    noted(Medium.Touch)
-    TALK.begin(Act.Size, Medium.Touch)
-    TALK.give(initAmount(thing.sizeAt(point)), Medium.Touch)
-    TALK.give(initThing(thing.name), Medium.Touch)
+    noted(Modality.Touch)
+    TALK.begin(Action.Size, Modality.Touch)
+    TALK.give(initAmount(thing.sizeAt(point)), Modality.Touch)
+    TALK.give(initThing(thing.name), Modality.Touch)
   of Motion.Draw:
-    noted(Medium.Touch)
-    if not TALK.isWanting({Kind.Stroke}): TALK.begin(Act.Draw, Medium.Touch)
-    TALK.give(initStroke((MOTION_STROKE & point).simplified), Medium.Touch)
+    noted(Modality.Touch)
+    if not TALK.isWanting({Kind.Stroke}): TALK.begin(Action.Draw, Modality.Touch)
+    TALK.give(initStroke((MOTION_STROKE & point).simplified), Modality.Touch)
   draw()
 
 
 
 #[ Lines and voice ]#
 
-proc notePointing(text: string, medium: Medium) =
-  ## Keep where hand stands at each word that points, as that word comes in line of that medium.
+proc notePointing(text: string, modality: Modality) =
+  ## Keep where focus stands at each word that points, as that word comes in line of that modality.
   if IS_EYES: looksAgain()
   let count = text.countPointing
-  while NOTED[medium].len < count:
-    NOTED[medium].add Pointed(at: TALK.hand, near: TALK.near, by: TALK.by_hand.get(BY_LAST))
-  NOTED[medium].setLen count
+  while NOTED[modality].len < count:
+    NOTED[modality].add Pointed(at: TALK.focus, near: TALK.near, by: TALK.by_focus.get(BY_LAST))
+  NOTED[modality].setLen count
 
 
 proc turnLanguage(language: Language) =
@@ -659,23 +661,23 @@ proc turnLanguage(language: Language) =
   draw()
 
 
-proc said(text: string, medium: Medium) =
+proc said(text: string, modality: Modality) =
   ## Run line that person typed or spoke; name of language turns page.
   let language = text.toLanguage
   if language.isSome:
     turnLanguage(language.get)
     return
-  notePointing(text, medium)
-  BY_LAST = medium
-  TALK.pointed = NOTED[medium]
-  TALK.say(text, medium)
-  (TALK.pointed, NOTED[medium]) = (newSeq[Pointed](), newSeq[Pointed]())
+  notePointing(text, modality)
+  BY_LAST = modality
+  TALK.pointed = NOTED[modality]
+  TALK.say(text, modality)
+  (TALK.pointed, NOTED[modality]) = (newSeq[Pointed](), newSeq[Pointed]())
   draw()
 
 
 proc heard(line: string) =
   ## Run phrase that person spoke, and repeat it where nothing came of it.
-  said(line, Medium.Voice)
+  said(line, Modality.Voice)
   if TALK.told.isSome and not TALK.isReady:
     byId("told").replaceChildren(
       make("span", "", $shown(line.heardWords)), make("span", "", $shown(TALK.told.get)))
@@ -691,10 +693,10 @@ proc unsettled() =
 
 
 proc looksAgain() =
-  ## Aim hand where eyes look now, if they look at desk.
+  ## Aim focus where eyes look now, if they look at desk.
   let node = DOCUMENT.elementFromPoint(GAZE.x, GAZE.y)
   if not node.closest("#desk").isNil and node.closest("#here").isNil:
-    TALK.aim(toPlace(GAZE.x, GAZE.y), Medium.Eyes)
+    TALK.aim(toPlace(GAZE.x, GAZE.y), Modality.Eyes)
 
 
 proc dwelt() =
@@ -703,18 +705,18 @@ proc dwelt() =
   if node.isNil: return
   let name = $node.data("thing")
   node.marked("resting", false)
-  BY_LAST = Medium.Eyes
+  BY_LAST = Modality.Eyes
   if $node.id.to(cstring) == "here":
     if MARK_EYES.isNone: return
-    TALK.aim(MARK_EYES.get, Medium.Eyes)
+    TALK.aim(MARK_EYES.get, Modality.Eyes)
     MARK_EYES = none(Point)
-    TALK.take(Medium.Eyes)
+    TALK.take(Modality.Eyes)
     draw()
   elif node.hasAttribute("data-choice").to(bool):
-    chosen(($node.data("choice")).parseInt, Medium.Eyes)
+    chosen(($node.data("choice")).parseInt, Modality.Eyes)
     REST = nil  # Strip is new, so eyes start again on what stands there now.
   elif name.len > 0:
-    if name in TALK.offered: TALK.give(initThing(name), Medium.Eyes)
+    if name in TALK.offered: TALK.give(initThing(name), Modality.Eyes)
     draw()
   else: discard node.click()
 
@@ -723,12 +725,12 @@ proc settled() =
   ## Put mark where eyes stayed on bare place, or take line that they stayed on.
   IS_SETTLING = false
   if IS_EYES and TALK.isOnLine:
-    BY_LAST = Medium.Eyes
-    TALK.take(Medium.Eyes)
+    BY_LAST = Modality.Eyes
+    TALK.take(Modality.Eyes)
     draw()
   if not IS_EYES or not TALK.isPlacing: return
   MARK_EYES = some(toPlace(REST_FROM.x, REST_FROM.y))
-  drawHand()
+  drawFocus()
 
 
 proc looked(x, y: float) =
@@ -785,7 +787,7 @@ proc turnEyes(is_on: bool) =
 
 #[ One button ]#
 
-func groups(talk: Dialogue[Desk, Act]): seq[seq[int]] =
+func groups(talk: Dialogue[Desk, Action]): seq[seq[int]] =
   ## Group choices that one button steps through, each by its index.
   let choices = talk.choices
   for i, choice in choices:
@@ -797,20 +799,20 @@ proc nodesChosen(i: int): seq[JsObject] =
   ## Find what stands for choice on page.
   let choice = TALK.choices[i]
   if choice.kind == Choosing.Undo: return @[byId("undo")]
-  if choice.kind == Choosing.Part and choice.part.kind == Kind.Place:
-    return @[byId(cstring("cell-" & choice.part.toText))]
+  if choice.kind == Choosing.Parameter and choice.parameter.kind == Kind.Place:
+    return @[byId(cstring("cell-" & choice.parameter.toText))]
   result = all(cstring("[data-choice=\"" & $i & "\"]"))
-  if choice.kind == Choosing.Part and choice.part.kind == Kind.Thing:
-    let node = nodeThing(choice.part.thing)
+  if choice.kind == Choosing.Parameter and choice.parameter.kind == Kind.Thing:
+    let node = nodeThing(choice.parameter.thing)
     if not node.isNil: result.add node
     else:
-      # Line has no card, so it takes colour of hand.
-      TALK.near = some(choice.part.thing)
+      # Line has no card, so it takes colour of focus.
+      TALK.near = some(choice.parameter.thing)
       drawLines()
 
 
 proc rescan() =
-  ## Start frame anew where other medium changed choices, since its group is gone then.
+  ## Start frame anew where other modality changed choices, since its group is gone then.
   let offered = TALK.choices.mapIt($it)
   if offered == SCAN_OFFERED: return
   SCAN_OFFERED = offered
@@ -854,7 +856,7 @@ proc scan() =
 
 
 proc singlePressed() =
-  ## Take what is marked: group of several opens, and choice goes to act.
+  ## Take what is marked: group of several opens, and choice goes to action.
   rescan()
   let
     groups = TALK.groups
@@ -870,8 +872,8 @@ proc singlePressed() =
       else: groups[SCAN_GROUP.get][at]
     SCAN_GROUP = none(int)
     SCAN_AT = 0
-    BY_LAST = Medium.Button
-    TALK.pick(TALK.choices[i], Medium.Button)
+    BY_LAST = Modality.Button
+    TALK.pick(TALK.choices[i], Modality.Button)
     draw()
   scan()
 
@@ -897,32 +899,32 @@ proc turnSingle(is_on: bool) =
 
 proc isKeyTaken(key: string, is_fine: bool): bool =
   ## Turn key on desk into signal, and tell whether it was one.
-  noted(Medium.Keys)
+  noted(Modality.Keys)
   case key
   of "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown":
     let direction = parseEnum[Direction](key[5..^1])
-    TALK.step(direction, Medium.Keys, if is_fine: FINE else: CELL)
-  of "Enter", " ": TALK.take(Medium.Keys)
-  of "Delete", "Backspace": TALK.beginNear(Act.Remove, Medium.Keys)
+    TALK.step(direction, Modality.Keys, if is_fine: FINE else: CELL)
+  of "Enter", " ": TALK.take(Modality.Keys)
+  of "Delete", "Backspace": TALK.beginNear(Action.Remove, Modality.Keys)
   else:
     if key.len != 1: return false
-    if key[0] in Digits: return TALK.isTaken(key[0], Medium.Keys)
-    if TALK.act.isSome: return false
-    let act = KEYS_ACT.find(key[0].toLowerAscii)
-    if act < 0: return false
-    TALK.beginNear(Act(act), Medium.Keys)
+    if key[0] in Digits: return TALK.isTaken(key[0], Modality.Keys)
+    if TALK.action.isSome: return false
+    let action = KEYS_ACTION.find(key[0].toLowerAscii)
+    if action < 0: return false
+    TALK.beginNear(Action(action), Modality.Keys)
   true
 
 
 proc escaped(id: string) =
-  ## Leave way of input, begun line, or act, whichever person entered last.
+  ## Leave way of input, begun line, or action, whichever person entered last.
   if IS_EYES: turnEyes(false)
   elif IS_SINGLE: turnSingle(false)
   elif id == "line" and $byId("line").value.to(cstring) != "":
     byId("line").value = cstring("")
-    notePointing("", Medium.Text)
+    notePointing("", Modality.Text)
   else:
-    noted(Medium.Keys)
+    noted(Modality.Keys)
     TALK.leave
     byId("desk").focus()
     draw()
@@ -954,10 +956,10 @@ proc keyPressed(event: JsObject) =
       text = $field.value.to(cstring)
     if id == "line":
       field.value = cstring("")
-      said(text, Medium.Text)
+      said(text, Modality.Text)
       return
-    noted(Medium.Keys)
-    TALK.give(initText(text), Medium.Keys)
+    noted(Modality.Keys)
+    TALK.give(initText(text), Modality.Keys)
     byId("desk").focus()
     draw()
     return
@@ -995,7 +997,7 @@ proc openView(view: View) =
 
 
 proc fileEdited(text: string) =
-  ## Take each whole node of desk that person writes; typing without rest is one act.
+  ## Take each whole node of desk that person writes; typing without rest is one action.
   ##   Cost: thing whose node is broken leaves desk until node is whole again.
   let
     read = text.toDesk
@@ -1030,21 +1032,21 @@ proc fileOpened(text, name: string) =
 #[ Start ]#
 
 proc buildPage() =
-  ## Build cells with their numbers, grid of acts and media, and one button for each language.
+  ## Build cells with their numbers, grid of actions and modalities, and button for each language.
   for row in 1..SPLIT:
     for column in 1..SPLIT:
       let cell = make("span", "", $row & $column)
       cell.id = cstring("cell-" & $row & $column)
       byId("cells").add cell
-  buildMarks[Act]()
+  buildMarks[Action]()
   buildLanguages()
 
 
 proc clicked(event: JsObject) =
   ## Answer press on button, by pointer or by key.
   let
-    medium = if event.detail.to(int) == 0: Medium.Keys else: Medium.Touch
-    is_pressed = event.isTrusted.to(bool) and medium == Medium.Touch
+    modality = if event.detail.to(int) == 0: Modality.Keys else: Modality.Touch
+    is_pressed = event.isTrusted.to(bool) and modality == Modality.Touch
     target = event.target
   if is_pressed and IS_SINGLE and target.closest("#single, [data-view]").isNil:
     singlePressed()
@@ -1054,7 +1056,7 @@ proc clicked(event: JsObject) =
     choice = target.closest("[data-choice]")
     view = target.closest("[data-view]")
     language = target.closest("[data-language]")
-  if not choice.isNil: chosen(($choice.data("choice")).parseInt, medium)
+  if not choice.isNil: chosen(($choice.data("choice")).parseInt, modality)
   elif not view.isNil: openView(parseEnum[View]($view.data("view")))
   elif not language.isNil: turnLanguage(parseEnum[Language]($language.data("language")))
   elif not target.closest("#abc").isNil:
@@ -1083,7 +1085,7 @@ proc wireFields() =
   DOCUMENT.listen("input", proc (event: JsObject) =
     let text = $event.target.value.to(cstring)
     case $event.target.id.to(cstring)
-    of "line": notePointing(text, Medium.Text)
+    of "line": notePointing(text, Modality.Text)
     of "words": TALK.typed = text
     of "file": fileEdited(text)
     else: discard)
@@ -1109,7 +1111,7 @@ proc wireWays() =
     if not IS_SINGLE or event.detail.to(int) > 0: turnSingle(not IS_SINGLE))
   wireVoice(Voiced(
     tell: proc (words: Words) = drawTold(some(words)),
-    note: proc (text: string) = notePointing(text, Medium.Voice),
+    note: proc (text: string) = notePointing(text, Modality.Voice),
     say: heard,
     invite: Shown.Listening.words
   ))
@@ -1122,11 +1124,11 @@ proc tick() =
 
 
 proc main() =
-  ## Read kept desk and language, build page, and wire every medium.
+  ## Read kept desk and language, build page, and wire every modality.
   let
     kept = ($stored(KEY_FILE)).toDesk  # Desk that person emptied is kept too.
     is_kept = kept.problems.len == 0
-  TALK = initDialogue[Desk, Act](if is_kept: kept.desk else: TEXT_FIRST.toDesk.desk)
+  TALK = initDialogue[Desk, Action](if is_kept: kept.desk else: TEXT_FIRST.toDesk.desk)
   findLanguage()
   buildPage()
   wirePointer()

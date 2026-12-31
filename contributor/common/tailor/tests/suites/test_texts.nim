@@ -4,7 +4,7 @@
 
 import std/[options, random, sequtils, strutils, unittest]
 
-import ../../src/tailor/[parts, places, texts, words]
+import ../../src/tailor/[parameters, places, texts, words]
 
 
 const SAMPLES = 400  #  Count random literals.
@@ -48,20 +48,20 @@ suite "Internal: Texts":
       check spans.len == count
 
 
-suite "Internal: Parts":
-  test "each part reads back from its text":
-    let parts = [
+suite "Internal: Parameters":
+  test "each parameter reads back from its text":
+    let parameters = [
       initThing("clock"), initPlace(Point(x: 3, y: 700)), initDirection(Direction.Up),
       initAmount(0), initAmount(12), initAmount(-3, is_step = true), initAmount(0, is_step = true),
       initAmount(2.5), initAmount(1e-13), initAmount(0.5, is_step = true),
       initText("a \"b\" (c)")
     ]
-    for part in parts:
+    for parameter in parameters:
       var problems: seq[Problem]
-      let spans = part.toText.readSpans(problems)
+      let spans = parameter.toText.readSpans(problems)
       check spans.len == 1
-      let read = Slot(kind: part.kind).toPart(spans[0])
-      check read.value.isSome and read.value.get == part
+      let read = Slot(kind: parameter.kind).toParameter(spans[0])
+      check read.value.isSome and read.value.get == parameter
 
 
   test "name of thing reads back, whatever somebody typed":
@@ -78,11 +78,11 @@ suite "Internal: Parts":
     for name in ["clock", "notes/plan.md", "45", "line2"]: check initThing(name).toText == name
 
 
-  test "word that is no part says what slot takes":
+  test "word that is no parameter says what slot takes":
     for (kind, word) in [(Kind.Place, "40"), (Kind.Place, "x"), (Kind.Direction, "north"),
         (Kind.Amount, "+"), (Kind.Amount, "1.5.2"), (Kind.Amount, "--2"), (Kind.Amount, ""),
         (Kind.Amount, "+="), (Kind.Amount, "+=-2"), (Kind.Amount, "=2")]:
-      let read = Slot(kind: kind).toPart(Span(word: word))
+      let read = Slot(kind: kind).toParameter(Span(word: word))
       check read.value.isNone and read.problem[Language.English].len > 0
 
 
@@ -93,7 +93,7 @@ suite "Internal: Parts":
       ("+=0.1", 0.0, 0.1, true), ("+=0.1", -1.0, 0.1, true), ("-=2", 0.0, -2.0, true),
       ("-=2", -1.0, -2.0, true)
     ]:
-      let read = Slot(kind: Kind.Amount, low: low, high: 9).toPart(Span(word: word))
+      let read = Slot(kind: Kind.Amount, low: low, high: 9).toParameter(Span(word: word))
       checkpoint word & " " & $low
       check read.value.get.amount == amount and read.value.get.is_step == is_step
 

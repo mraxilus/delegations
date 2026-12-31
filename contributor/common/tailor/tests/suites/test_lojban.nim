@@ -21,16 +21,16 @@ func textsShown(): seq[Words] =
   result.add Message.mapIt(it.words)
   result.add desks_shown.Shown.mapIt(desks_shown.words(it)) & Framed.mapIt(frames_shown.words(it))
   result.add editors_shown.Shown.mapIt(editors_shown.words(it)) & Command.mapIt(it.words)
-  result.add LUT_NAME_BY_DIRECTION.toSeq & LUT_NAME_BY_MEDIUM.toSeq & LUT_NAME_BY_KIND.toSeq &
-      LUT_NAME_BY_ACT.toSeq & LUT_NAME_BY_LOOK.toSeq
+  result.add LUT_NAME_BY_DIRECTION.toSeq & LUT_NAME_BY_MODALITY.toSeq & LUT_NAME_BY_KIND.toSeq &
+      LUT_NAME_BY_ACTION.toSeq & LUT_NAME_BY_LOOK.toSeq
   for setting in Setting:
     let about = editors.described(setting)
     result.add @[about.shown, about.helps] & about.values.mapIt(it.shown)
   result.add [
     Scale(low: 1, high: 5).amountUnfit, Scale(low: -2.5, high: 60, step: 0.5).amountUnfit,
     Scale(low: 2.5e-13, high: 3e18, is_smooth: true).amountUnfit, lettersUnfit(9), "Alt+T".keyTwice,
-    valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actUnknown,
-    "cat".thingUnknown, "clock".roomMissing, partsUnfit(2, 1), "desk".rootMissing,
+    valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actionUnknown,
+    "cat".thingUnknown, "clock".roomMissing, parametersUnfit(2, 1), "desk".rootMissing,
     "chunky".wordLost, "cat".heardWords, problemShown(3, Message.ListOpen.words),
     "a.nif".openedFile, 3.placesCounted, marksCounted(2, 63)
   ]
