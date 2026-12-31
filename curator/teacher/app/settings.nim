@@ -141,7 +141,7 @@ func constructDescribed(): array[Setting, Described] {.compileTime.} =
 
 
 const
-  LUT_DESCRIBED_BY_SETTING = constructDescribed()  ## Hold row of each setting.
+  LUT_DESCRIBED_BY_SETTING* = constructDescribed()  ## Hold row of each setting.
   KEYS_FIRST = [
     ("1", Setting.Picture, initThing("attractor")),
     ("2", Setting.Picture, initThing("julia")),
@@ -175,8 +175,9 @@ static:
       "Row of `" & $setting & "` should be whole; got `" & faults.join("; ") & "`."
 
 
-func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
+template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
   ## Read row of setting; each routine of tailor asks for it by this name.
+  ##   Template reads row in place, where routine would copy it at each call in browser.
 
 
 

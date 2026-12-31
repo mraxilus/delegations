@@ -15,8 +15,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "HeadlessChrome/153.0.8010.12 1280x800",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 732_522, Words: 26_577_875, WordsFirst: 2_461_345,
-      WordsMiddle: 2_403_107, WordsMost: 2_420_199, Copies: 143_737, Nodes: 1_111, Styles: 11,
+      Calls: 11, CallsInside: 653_564, Words: 23_799_253, WordsFirst: 2_208_743,
+      WordsMiddle: 2_150_505, WordsMost: 2_167_597, Copies: 125_389, Nodes: 1_111, Styles: 11,
       Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
@@ -35,13 +35,13 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 2, ElementsStyled: 45,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_913_011, Words: 650_321_405, WordsFirst: 650_321_405,
-      WordsMiddle: 650_321_405, WordsMost: 650_321_405, Copies: 391_770, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_906_274, Words: 650_084_126, WordsFirst: 650_084_126,
+      WordsMiddle: 650_084_126, WordsMost: 650_084_126, Copies: 390_204, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [
-      Calls: 11, CallsInside: 9_268_465, Words: 525_763_011, WordsFirst: 47_951_601,
-      WordsMiddle: 47_780_823, WordsMost: 47_781_459, Copies: 293_495, Nodes: 44, Styles: 11,
+      Calls: 11, CallsInside: 9_190_507, Words: 523_020_413, WordsFirst: 47_699_513,
+      WordsMiddle: 47_531_772, WordsMost: 47_532_408, Copies: 275_369, Nodes: 44, Styles: 11,
       Layouts: 11, ElementsStyled: 77,
     ]),
     CostPage(name: "turnColours of probes_page", counts: [
@@ -50,8 +50,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 11, ElementsStyled: 5,
     ]),
     CostPage(name: "typeLine of probes_page", counts: [
-      Calls: 11, CallsInside: 10_887_651, Words: 580_735_481, WordsFirst: 52_823_056,
-      WordsMiddle: 52_790_381, WordsMost: 52_792_104, Copies: 589_698, Nodes: 77, Styles: 11,
+      Calls: 11, CallsInside: 10_664_997, Words: 572_915_832, WordsFirst: 52_139_447,
+      WordsMiddle: 52_076_777, WordsMost: 52_078_500, Copies: 537_813, Nodes: 77, Styles: 11,
       Layouts: 11, ElementsStyled: 99,
     ]),
   ],

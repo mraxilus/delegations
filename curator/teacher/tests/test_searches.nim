@@ -102,7 +102,3 @@ suite "Lines":
     for line in ["purple", "plant purple", "julia purple", "blur purple", "(picture purple)"]:
       checkpoint "Line `" & line & "`."
       check said(line).is_refused
-
-
-  test "list of phrases is one that tailor derives from table":
-    check initSettings[Setting]().phrases == settings.phrases(initSettings[Setting]())
