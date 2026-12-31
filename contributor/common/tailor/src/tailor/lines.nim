@@ -750,20 +750,66 @@ func toPlace[S, A](
   if read.value.get[0].parameter.kind == Kind.Place: some(read.value.get[0]) else: none(Given)
 
 
+func isOpening(tokens: openArray[Token], words: seq[string]): bool =
+  ## Tell whether line opens with words, and copy none of them.
+  if words.len > tokens.len: return false
+  for i, word in words:
+    if tokens[i].word != word: return false
+  true
+
+
 func named[A](phrases: seq[Phrase[A]], tokens: openArray[Token]): tuple[
   actions: seq[A], count: int
 ] =
   ## Name actions of words that tokens open with, by longest name that fits, and count its words.
   ##   So shown name `find a book` starts search, and no search for `a book`.
+  ##   Words go first, since few phrases fit and each question for needs builds list of slots.
   mixin needs
   for phrase in phrases:
     let count = phrase.words.len
-    if phrase.action.isNone or phrase.parameters.len > 0 or count > tokens.len or
-        count < result.count: continue
+    if count < result.count or phrase.action.isNone or
+        phrase.parameters.len > 0 or not tokens.isOpening(phrase.words): continue
     if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
-    if tokens[0 ..< count].mapIt(it.word) != phrase.words: continue
     if count > result.count: result = (@[], count)
     if phrase.action.get notin result.actions: result.actions.add phrase.action.get
+
+
+func toWritten[S, A](
+  dialogue: Dialogue[S, A],
+  action: A,
+  line: string,
+  tokens: seq[Token],
+  at: int,
+  phrases: seq[Phrase[A]],
+  modality: Modality,
+): seq[Given] =
+  ## Read line past name of action as words, and as place that can follow them.
+  ##   Place is longest tail that reads whole as one.
+  ##   Dash between name of action and its words is none of them.
+  ##   Stands outside `isWritten`: nested there, it copied each phrase of table for each line.
+  mixin needs
+  const openers = [
+    "above", "at", "below", "beside", "bu'u", "here", "in", "left", "next", "on", "over", "right",
+    "there", "under",
+  ]
+  var (first, stop) = (at, tokens.len)
+  while first < tokens.high and tokens[first].word in ["-", "+"]: inc first
+  if action.needs.slots.anyIt(it.kind == Kind.Place):
+    for i in first ..< tokens.len:
+      if tokens[i].word notin openers: continue
+      let place = dialogue.toPlace(action, tokens[i .. ^1], phrases, modality)
+      if place.isNone: continue
+      result.add place.get
+      stop = i
+      break
+  elif action.needs.is_lasting and first < tokens.high and tokens[first].word == "to":
+    inc first  # `set title to` gives value, and `find to do` gives words.
+
+  # Words keep case and marks of person.
+  if stop > first:
+    let text = line[
+      tokens[first].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
+    result.add Given(parameter: initText(text.strip(chars = Whitespace + {'"'})), by: modality)
 
 
 func isWritten[S, A](
@@ -778,11 +824,6 @@ func isWritten[S, A](
   ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
   ##   Name that is one letter off waits for yes, and name that several share asks which.
   mixin needs
-  const openers = [
-    "above", "at", "below", "beside", "bu'u", "here", "in", "left", "next", "on", "over", "right",
-    "there", "under",
-  ]
-
   # Find name of action of words, past fillers alone.
   var
     at = 0
@@ -792,40 +833,19 @@ func isWritten[S, A](
     found = phrases.named(tokens[at .. ^1])
   let is_near = found.count == 0
   if is_near:
+    if phrases.anyIt(tokens[at].word in it.words): return false
     for item in phrases.nearest(tokens[at].word, modality):
       if item.action.isSome and item.action.get.needs.slots.anyIt(it.kind == Kind.Text):
         found.actions.add item.action.get
     found.actions = found.actions.deduplicate
-    if found.actions.len == 0 or phrases.anyIt(tokens[at].word in it.words): return false
+    if found.actions.len == 0: return false
     found.count = 1
   at += found.count
 
-  func given(dialogue: Dialogue[S, A], action: A): seq[Given] =
-    ## Give words of line, and place that can follow them: longest tail that reads whole as one.
-    ##   Dash between name of action and its words is none of them.
-    var (first, stop) = (at, tokens.len)
-    while first < tokens.high and tokens[first].word in ["-", "+"]: inc first
-    if action.needs.slots.anyIt(it.kind == Kind.Place):
-      for i in first ..< tokens.len:
-        if tokens[i].word notin openers: continue
-        let place = dialogue.toPlace(action, tokens[i .. ^1], phrases, modality)
-        if place.isNone: continue
-        result.add place.get
-        stop = i
-        break
-    elif action.needs.is_lasting and first < tokens.high and tokens[first].word == "to":
-      inc first  # `set title to` gives value, and `find to do` gives words.
-
-    # Words keep case and marks of person.
-    if stop > first:
-      let text = line[
-        tokens[first].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
-      result.add Given(
-        parameter: initText(text.strip(chars = Whitespace + {'"'})), by: modality)
-
   # Ask which one is meant, where several share name.
   if found.actions.len > 1:
-    let meant = found.actions.mapIt((action: it, given: dialogue.given(it)))
+    let meant = found.actions.mapIt(
+      (action: it, given: dialogue.toWritten(it, line, tokens, at, phrases, modality)))
     dialogue.leave
     (dialogue.between, dialogue.meant) = (found.actions, meant)
     dialogue.answer(Message.SayWhich)
@@ -834,7 +854,7 @@ func isWritten[S, A](
   # Give what line holds, or what line before it gave to action that this one names alone.
   let
     action = found.actions[0]
-    parameters = dialogue.given(action)
+    parameters = dialogue.toWritten(action, line, tokens, at, phrases, modality)
   if parameters.len == 0: dialogue.meant = waiting
   dialogue.begin(action, modality)
   for each in parameters: dialogue.give(each.parameter, each.by, is_activating = false)
