@@ -137,13 +137,17 @@ const  # lo stodi pe le papri
     ##   .i pa papri poi ganra `1200 px` cu cirko `400 px` ze'a lo nu le mlana cu kalri
     ##   .i pa fonxa cu ka'e cirko le xadba
     ##   .i ca la'e di'u `viewFilled` cu pixra ro drata pagbu poi se viska
-  GROWTH_BARS = (least: 1.7, most: 5.7)
-    ## le ni le se ciska cu banro ca lo nu ro linji cu jarco to `switched` toi
-    ##   .i le re namcu cu du le traji cmalu .e le traji barda be lo bi nu merli
-    ##   .i la'e di'u cu se merli ta'i vo mupli ne'i re papri poi ganra `390 px` .a `1280 px`
-    ##       ne'i `headless Chromium` de'i `2026-12-28`
-  GROWTH_GLOSSES = (least: 1.4, most: 2.7)
-    ## le mintu ca lo nu lo glico valsi .a lo selma'o cu jarco
+  DEPTH_LINE = 8.0
+    ## le ni pa stuzi ne'i pa linji be lo selci'a cu cnita le gapru be ri to `px` .e `farLine` toi
+    ##   .i le tanxe be pa lerfu cu gapru le linji ta'i `2 px`
+    ##   .i se ki'u bo da'i le linji cu zvati le pagbu poi gapru
+    ##   .i ro linji cu clani su'o `29 px`
+  MS_LOOKED = 3.0
+    ## le temci be lo nu ro pagbu cu cpacu le cnino se jarco ca pa nu danre to `relooked` toi
+    ##   .i le papri cu spuda pa nu danre ze'a su'e `4 ms` to `#1489` toi
+  MS_LOOKED_FRAME = 5.0
+    ## le mintu temci ca pa pixra
+    ##   .i pa pixra cu temci `8.33 ms` gi'e nitcu lo nu le skami cu pixra ji'a
   SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
@@ -782,6 +786,10 @@ proc isResting(node: JsObject): bool {.importjs: "(#.is_resting === true)".}
   ## jdice lo du'u le skami na ganra le se vasru be le dacti be pa pagbu to `rested` toi
 proc restingSet(node: JsObject, is_resting: bool) {.importjs: "(#.is_resting = #)".}
   ## ralte lo du'u le skami na ganra le se vasru be le dacti
+proc lookOf(node: JsObject): int {.importjs: "(#.look | 0)".}
+  ## ro se jarco poi le dacti be pa pagbu cu mipri ke'a ta'i `HIDDEN`
+proc lookSet(node: JsObject, look: int) {.importjs: "(#.look = #)".}
+  ## ralte ro se jarco poi le dacti be pa pagbu cu mipri ke'a
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
 proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
@@ -1137,6 +1145,8 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 
 type Copy {.pure.} = enum  ## le selci'a poi pa nu fukpi cu denpa ke'a to `copied` toi
   None, Gloss, Nif
+type Layer {.pure.} = enum  ## pa klesi poi le prenu cu ka'e mipri ke'a ne'i le se ciska
+  Bars, Glosses, Classes
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
 type Pose = tuple[width, height: float, frame: Option[(float, float)]]
   ## le se tcidu pe pa ni ganra be le se viska to `posed` toi
@@ -1193,6 +1203,9 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ## le romoi se zukte be le prenu cu nu pencu
     ##   .i ca ri le papri cu cuxna no stuzi be lo nu ciska
     ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
+  HIDDEN = (1 shl ord(Layer.Glosses)) or (1 shl ord(Layer.Classes))
+    ## ro `Layer` poi le prenu cu mipri ke'a to `bit` toi
+    ##   .i ro pagbu cu morji le namcu poi le pixra be ri cu mapti ke'a to `looked` toi
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
   IS_GLOSS_LENT = false
     ## `onlyNewFlipped` pu jarco le glico valsi gi'e ba mipri
@@ -2925,6 +2938,21 @@ proc afterMarked(view: View, u: int, element: JsObject) =
   element.toggled("after", view.model.isAfter(view.model.stopNear(unit.s), unit))
 
 
+const CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss"]
+  ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
+
+
+func bit(layer: Layer): int = 1 shl ord(layer)
+  ## le pagbu be `HIDDEN` poi sinxa `layer`
+
+
+proc looked(element: JsObject) =
+  ## mipri ja jarco ro linji .e ro glico valsi .e ro selma'o ne'i le dacti be pa pagbu ta'i `HIDDEN`
+  if element.lookOf == HIDDEN: return
+  for layer in Layer: element.toggled(CLASS_HIDDEN[layer], (HIDDEN and layer.bit) != 0)
+  element.lookSet(HIDDEN)
+
+
 proc columns(view: View, u: int): JsObject =
   ## pixra ro valsi pe le pagbu `u` ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o
   ##     .e lo linji
@@ -2933,6 +2961,7 @@ proc columns(view: View, u: int): JsObject =
   let
     box = spanned("div", "unit")
     tokens = view.model.tokens(view.lookups.chains, view.units[u], view.isLast(u))
+  box.looked
   box.unitSet(view, u)
   box.start = view.units[u].s
   for token in tokens:
@@ -3032,12 +3061,14 @@ proc measured(view: View): Measures =
   doAssert view.model.bars.len < 1048576, "place in table of places holds each bar; got `" &
       $view.model.bars.len & "` bars"
   for u in 0..<view.units.len:
-    if not view.is_loaded[u] or view.is_built[u] or view.elements[u].isResting: continue
+    let element = view.elements[u]
+    if not view.is_loaded[u] or view.is_built[u] or element.isResting or
+        (element.lookOf and Layer.Bars.bit) != 0: continue
     view.is_built[u] = true
 
     # le papri cu tcidu re tanxe pe ro valsi po'o to `#1489` toi
     #   .i le stuzi be ro pagbu be lo linji cu se kanji fi le re tanxe
-    let tokens = view.elements[u].tokensOf
+    let tokens = element.tokensOf
     var tops, lefts, rights, columns, lines: seq[float]
     for token in tokens:
       if token.word < 0: continue
@@ -4307,7 +4338,7 @@ proc edgeRight(flow: Flow): float = flow.box.rect.right.to(float)
   ## le pritu be le tanxe be le selci'a
 
 
-proc isBarless(flow: Flow): bool = flow.box.parentNode.hasClass("no-bars")
+proc isBarless(flow: Flow): bool = (HIDDEN and Layer.Bars.bit) != 0
   ## jdice lo du'u le prenu cu mipri ro linji
 
 
@@ -4733,6 +4764,13 @@ proc woken(element: JsObject) =
   element.toggled("rest", false)
 
 
+proc restingNow(flow: Flow, slots: seq[Slot]) =
+  ## fanta lo nu le skami cu ganra gi'a pixra ro pagbu pe `slots` to `rested` toi
+  ##   .i `waking` cu mipri le se vasru be ri ze'a lo nu lo jibni pagbu cu denpa to `restsFreed` toi
+  if slots.len > 0: flow.box.toggled("waking", true)
+  for (view, u) in slots: view.rested(u)
+
+
 proc restsFreed(flow: Flow) =
   ## fanmo le nu ro pagbu poi surla cu mipri le selci'a be vo'a to `reshaped` toi
   ##   .i ba bo le samtci cu jdice lo du'u ma kau se ganra
@@ -4797,7 +4835,7 @@ proc loaded(view: View, u: int) =
   if not view.is_loaded[u]: view.swappedIn(u, view.builtAhead(u))
   elif view.elements[u].isResting:
     view.elements[u].woken
-    discard view.rowsFitted(u)
+    if view.elements[u].lookOf == HIDDEN: discard view.rowsFitted(u)
 
 
 var IS_COMPOSING = false  ## lo nu lo lerfu cu jorne cu ca'o fasnu
@@ -4823,6 +4861,11 @@ proc isPlain(view: View, u: int): bool =
 proc isWaking(view: View, u: int): bool =
   ## jdice lo du'u le pagbu `u` cu se pixra gi'e surla to `rested` toi
   view.is_loaded[u] and view.elements[u].isResting
+
+
+proc isUnlooked(view: View, u: int): bool =
+  ## jdice lo du'u le pagbu `u` cu se pixra gi'e denpa le cnino se jarco to `relooked` toi
+  view.is_loaded[u] and view.elements[u].lookOf != HIDDEN
 
 
 proc unloaded(slots: seq[Slot]) =
@@ -4991,6 +5034,44 @@ proc placeSeen(flow: Flow): (float, float, float) =
   (scrolledAt(), flow.box.rect.height.to(float), heightView())
 
 
+func farLine(top, bottom, line: float): float =
+  ## le ni darno be pa pagbu bei pa linji poi le gapru be ke'a cu zvati `line`
+  ##   .i ri du li 0 va'o lo nu le pagbu cu vasru le linji
+  let inside = line + DEPTH_LINE
+  max(0.0, max(top - inside, inside - bottom))
+
+
+proc viewFilled(flow: Flow, line: Option[Line])
+
+
+proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
+  ## punji le cnino se jarco ro pagbu pe `slots` ta'i le porsi ze'a su'e `limit` to `#1489` toi
+  ##   .i le pamoi cu cpacu ri ca ro nu gunka
+  ##   .i ro drata cu jarco le pu se jarco ze'a lo nu ri denpa
+  ##   .i se ki'u bo no pagbu cu kunti gi'a mipri le selci'a be vo'a
+  ##   .i ro dacti be pa pagbu cu stali
+  ##   .i ro pagbu cu cpacu pa cnino tanxe .e pa cnino cmene ki'u lo nu ro linji cu ka'e muvdu
+  ##   .i le temci be le bavla'i pagbu cu se smadi fi le klani be lo valsi be ri
+  ##   .i se ki'u bo pa barda pagbu cu denpa le bavla'i pixra
+  ##   .i le skami cu ganra pa pagbu pu lo nu le papri cu smadi
+  ##   .i ki'u bo ri da'i cu ganra ro pagbu ba le nu smadi gi'e cirko le temci
+  let start = now()
+  var count = 0  # le klani be lo valsi be ro pagbu poi ba'o cenba
+  for k, (view, u) in slots:
+    let weight = view.units[u].weight
+    if k > 0:
+      let (prior, last) = slots[k - 1]
+      discard prior.elements[last].rect
+      if (now() - start) * float(count + weight) > limit * float(count): break
+    count += weight
+    view.elements[u].woken
+    view.fills.keepItIf(it.unit != u)
+    view.labels.keepItIf(it.unit != u)
+    view.is_built[u] = false
+    view.elements[u].looked
+    if not view.isTyped(u): flow.shownUnits(@[(view, u)])
+
+
 proc unitsLoaded(flow: Flow) =
   ## pixra le pagbu poi traji lo ka jibni le se viska gi'e vimcu ro pagbu poi darno to `#1489` toi
   ##   .i le papri cu tcidu le stuzi be ro pagbu pe ro girzu poi jibni po'o
@@ -5056,6 +5137,7 @@ proc unitsLoaded(flow: Flow) =
     (distance_least, distance_next) = (Inf, Inf)
     is_ahead_wanted = false
     waking: seq[Slot]  # ro pagbu poi surla gi'e se viska
+    looks: seq[(float, Slot)]  # ro pagbu poi se viska gi'e denpa le cnino se jarco
   for c in 0..<flow.chunks.len:
     if not flow.is_chunk_near[c]: continue
     for (view, u) in flow.chunks[c].slotsChunk:
@@ -5069,11 +5151,17 @@ proc unitsLoaded(flow: Flow) =
             top > height * float(1 + SCREENS_KEPT)) and not view.isTyped(u):
           gone.add (view, u)
           continue
-      let is_waking = view.isWaking(u)
+      let
+        is_waking = view.isWaking(u)
+        is_unlooked = view.isUnlooked(u)
+      if is_unlooked and bottom > 0 and top < height:
+        looks.add (farLine(top, bottom, LINE_HELD.top), (view, u))
       if is_waking:
         if bottom > 0 and top < height:
           waking.add (view, u)
           continue
+      elif is_unlooked:
+        if bottom > 0 and top < height: continue
       elif view.is_loaded[u] or (IS_COMPOSING and element == caret): continue
       if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
         continue
@@ -5082,7 +5170,7 @@ proc unitsLoaded(flow: Flow) =
       var distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
       if distance == 0 and element == caret: distance = -1
       elif distance == 0 and is_held:
-        distance = -1 / (2 + max(0.0, max(top - LINE_HELD.top, LINE_HELD.top - bottom)))
+        distance = -1 / (2 + farLine(top, bottom, LINE_HELD.top))
       if distance < distance_least:
         (next, distance_next) = (found, distance_least)
         (found, distance_least) = (some((view: view, u: u)), distance)
@@ -5097,11 +5185,31 @@ proc unitsLoaded(flow: Flow) =
   # ro pagbu poi surla gi'e se viska cu sisti lo nu surla ca le ca pixra
   #   .i pa pagbu poi surla gi'e traji lo ka jibni cu go'i va'o lo nu no pagbu poi se viska cu surla
   #   .i ki'u bo le nu sisti cu zbasu no dacti
-  if waking.len == 0 and found.isSome and found.get.view.isWaking(found.get.u):
+  if waking.len == 0 and looks.len == 0 and found.isSome and
+      found.get.view.isWaking(found.get.u) and not found.get.view.isUnlooked(found.get.u):
     waking.add found.get
+
+  # pa pagbu poi denpa le cnino se jarco cu jarco le pu se jarco to `relooked` toi
+  for (view, u) in waking: view.loaded(u)
+  waking.keepItIf(not it.view.isUnlooked(it.u))
   if waking.len > 0:
-    for (view, u) in waking: view.loaded(u)
     flow.shownUnits(waking)
+    flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+    return
+
+  # ro pagbu poi se viska cu cpacu le cnino se jarco pu lo nu pa cnino pagbu cu se pixra
+  #   .i le pagbu poi traji lo ka jibni le linji poi se jgari cu pamoi
+  if looks.len == 0 and found.isSome and found.get.view.isUnlooked(found.get.u):
+    looks.add (0.0, found.get)
+  if looks.len > 0:
+    looks.sort(proc(a, b: (float, Slot)): int = cmp(a[0], b[0]))
+    flow.relooked(looks.mapIt(it[1]), MS_LOOKED_FRAME)
+
+    # ro pagbu poi binxo lo se viska cu sisti lo nu surla ca le ca gunka
+    #   .i se ki'u bo no pagbu cu kunti ca le ca pixra
+    let line = if is_held and not IS_REVEALING: some(LINE_HELD) else: none(Line)
+    if line.isSome: lineHeld(line.get)
+    flow.viewFilled(line)
     flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
     return
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
@@ -7037,7 +7145,8 @@ proc viewFilled(flow: Flow, line: Option[Line]) =
         if r.bottom.to(float) > 0 and r.top.to(float) < height: slots.add (view, u)
     if slots.len == 0: return
     for (view, u) in slots: view.loaded(u)
-    flow.shownUnits(slots)
+    slots.keepItIf(not it.view.isUnlooked(it.u))
+    if slots.len > 0: flow.shownUnits(slots)
     if line.isSome: lineHeld(line.get)
 
 
@@ -7143,8 +7252,7 @@ proc reshaped(flow: Flow, growth: float, change: proc()) =
       view.heights[u] = r.height.to(float)
       if (r.bottom.to(float) <= head or r.top.to(float) >= foot) and not view.isTyped(u):
         resting.add (view, u)
-  if resting.len > 0: flow.box.toggled("waking", true)
-  for (view, u) in resting: view.rested(u)
+  flow.restingNow(resting)
   # pa cmene pe pa pagbu poi surla cu cliva ki'u lo nu le cuxna ka'e cenba pu lo nu ri se pixra
   for view in flow.views:
     for label in view.labels:
@@ -7189,21 +7297,62 @@ proc placedNow() =
 proc wordClosed()
 
 
-proc switched(flow: Flow, class_name: cstring, is_shown: bool) =
-  ## jarco ja mipri ro linji .a ro glico valsi .a ro selma'o to `#1489` .e `#1948` toi
+proc switched(flow: Flow, layer: Layer, is_shown: bool) =
+  ## jarco ja mipri `layer` to `#1489` .e `#1948` toi
   ##   .i `CSS` po'o cu galfi ro valsi
   ##   .i se ki'u bo le papri cu zbasu no valsi gi'e basti no valsi
+  ##   .i le pagbu poi vasru le linji poi se jgari cu cenba ca le gunka be le nu danre
+  ##   .i ro drata cu cenba ca le bavla'i pixra to `unitsLoaded` toi
   ##   .i pa valsi poi ca'o se ciska cu mulno ca la'e di'u
   ##   .i ki'u bo le linji be ri cu cmene ta'i le pu se tcidu
-  proc change() = EDITOR.toggled(class_name, not is_shown)
-  if flow.isNil or IS_COMPOSING:
-    change()
+  HIDDEN = if is_shown: HIDDEN and not layer.bit else: HIDDEN or layer.bit
+  if flow.isNil: return
+  inc flow.revision
+  flow.place_drawn = none((float, float, float))
+  if IS_COMPOSING:
+    flow.loadAsked
     return
   wordClosed()
   placedNow()
-  let growth = if class_name == "no-bars": GROWTH_BARS else: GROWTH_GLOSSES
-  flow.reshaped(if is_shown: growth.least else: 1.0 / growth.most, change)
+  let
+    line = flow.lineWatched
+    place = if line.isSome: line.get.top else: 0.0
+    height = heightView()
+    caret = unitCaret()
+    chosen = if flow.clicked.isNone: JsObject(nil) else: flow.clicked.get.view.elements[
+        flow.clicked.get.view.unitAt(flow.clicked.get.wordFirst)]
+
+  # ro pagbu poi na se viska cu surla to `rested` toi
+  #   .i se ki'u bo le skami cu ganra gi'e pixra le se viska po'o
+  #   .i le papri cu tcidu le stuzi be ro pagbu pu lo nu ciska
+  var
+    looks: seq[(float, Slot)]
+    resting: seq[Slot]
+  for c, chunk in flow.chunks:
+    if not flow.is_chunk_near[c]: continue
+    for (view, u) in chunk.slotsChunk:
+      if not view.is_loaded[u]: continue
+      let
+        element = view.elements[u]
+        r = element.rect
+        (top, bottom) = (r.top.to(float), r.bottom.to(float))
+      if bottom > 0 and top < height:
+        if view.isUnlooked(u):
+          looks.add (farLine(top, bottom, place), (view, u))
+      elif not element.isResting and element != chosen and element != caret and
+          not view.isTyped(u):
+        view.heights[u] = bottom - top
+        resting.add (view, u)
+  flow.restingNow(resting)
+
+  # le pagbu poi vasru le linji cu pamoi cenba
+  #   .i ba bo ro pagbu poi binxo lo se viska cu sisti lo nu surla gi'e jarco le pu se jarco
+  looks.sort(proc(a, b: (float, Slot)): int = cmp(a[0], b[0]))
+  flow.relooked(looks.mapIt(it[1]), MS_LOOKED)
+  if line.isSome: lineHeld(line.get)
+  flow.viewFilled(line)
   flow.chosenKept
+  flow.loadAsked
 
 
 proc placedLater() =
@@ -10379,15 +10528,15 @@ proc wiredControls() =
       button.listened("click", Work.Controls, proc(event: JsObject) =
         paletted(false)
         replaced(TEXTS_GIVEN[k]))
-  for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
-      (cstring("show-bars"), cstring("no-bars")), (cstring("show-english"), cstring("no-english"))]:
+  for (id, layer) in [(cstring("show-gloss"), Layer.Classes), (cstring("show-bars"), Layer.Bars),
+      (cstring("show-english"), Layer.Glosses)]:
     let toggle = byId(id)
     if toggle.isNull: continue
-    capture class_name:
+    capture layer:
       toggle.listened("change", Work.Controls, proc(event: JsObject) =
         let is_shown = event.target.checked.to(bool)
-        if class_name == cstring("no-english"): IS_GLOSS_LENT = false
-        DRAWING.switched(class_name, is_shown))
+        if layer == Layer.Glosses: IS_GLOSS_LENT = false
+        DRAWING.switched(layer, is_shown))
 
 
 proc measured() {.importjs:
