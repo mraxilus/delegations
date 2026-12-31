@@ -327,7 +327,7 @@ proc serve(house: var House, duty: Duty) =
     house.tell Event.Room, 20_000
   of Duty.Search: house.is_searching = true
   of Duty.Cease: house.is_searching = false
-  of Duty.None, Duty.Widen, Duty.Narrow, Duty.Copy: discard
+  of Duty.None, Duty.Widen, Duty.Narrow, Duty.SearchBeside, Duty.Copy: discard
 
 
 proc store(house: var House) =

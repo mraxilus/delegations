@@ -5,6 +5,7 @@
 package dance
 
 import android.Manifest
+import android.bluetooth.le.ScanSettings
 import android.content.*
 import android.os.*
 import java.util.TimeZone
@@ -74,7 +75,8 @@ object House {
 
   private fun serve(duty: Int, text: String) {
     when (duty) {
-      Duty.SEARCH -> radio.search()
+      Duty.SEARCH -> radio.search(ScanSettings.SCAN_MODE_LOW_LATENCY)
+      Duty.SEARCH_BESIDE -> radio.search(ScanSettings.SCAN_MODE_LOW_POWER)
       Duty.CEASE -> radio.cease()
       Duty.HUSH -> { Keeper.now?.hush(); screen?.closeFilm() }
       Duty.RELEASE -> Keeper.now?.stopSelf()

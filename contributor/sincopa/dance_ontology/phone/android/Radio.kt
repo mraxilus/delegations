@@ -45,13 +45,13 @@ class Radio(private val context: Context) {
     override fun onScanFailed(error: Int) = House.tell(Event.TROUBLE, Notice.NO_RADIO, "$error")
   }
 
-  /** Hear every device around, since filters of some phones fail. */
-  fun search() {
+  /** Hear every device around, since filters of some phones fail; mode is share of time. */
+  fun search(mode: Int) {
     // Android before 12 finds nothing while location is off, and says nothing of it.
     if (Build.VERSION.SDK_INT < 31 &&
         !context.getSystemService(LocationManager::class.java).isLocationEnabled)
       House.tell(Event.TROUBLE, Notice.NO_LOCATION)
-    val often = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+    val often = ScanSettings.Builder().setScanMode(mode).build()
     adapter?.bluetoothLeScanner?.startScan(null, often, found)
   }
 
@@ -132,6 +132,12 @@ class Radio(private val context: Context) {
       if (state == BluetoothProfile.STATE_CONNECTED) tell(gatt, Event.STOOD)
       else if (state == BluetoothProfile.STATE_DISCONNECTED) tell(gatt, Event.BROKE, status)
     }
+
+    /** Tell how often band and phone talk; Android calls this by name, and hides that name. */
+    @Suppress("unused")
+    fun onConnectionUpdated(gatt: BluetoothGatt, steps: Int, missed: Int, wait: Int, status: Int) =
+      tell(gatt, Event.PACED, steps, bytes =
+        ", may miss $missed, ends after ${wait * 10} ms, status $status".toByteArray())
 
     override fun onMtuChanged(gatt: BluetoothGatt, size: Int, status: Int) =
       tell(gatt, Event.SIZED, size)
