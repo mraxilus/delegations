@@ -21,7 +21,11 @@ what two test pages showed.
 says what it takes. The text of its enum member is one plain word, as `glow`, since the file holds
 it bare. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its
 actions, its words and its file. A row with no value is a button, and the program says in `pressed`
-what it does.
+what it does. Such a row can take words too, as "find", and `dialogue.last` then holds them.
+
+A program that keeps a text of its own numbers each version of it, in `settings.revision`. Pass the
+new number to `replace` after each change of the text. One undo then gives back the settings or the
+text, whichever changed last.
 
 A page shows `dialogue.choices[dialogue.cursor]` while `dialogue.is_choosing` holds. A person who
 only steps and takes then sees what `take` would run.
@@ -105,4 +109,5 @@ this table. Each other page takes the path in its title and above its heading fr
 
 ## Status
 
-The module and its two test pages are here. No project imports this one yet.
+The module and its two test pages are here. `curator/teacher` imports it, for the settings, the keys
+and the lines of its page.

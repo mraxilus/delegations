@@ -25,6 +25,14 @@ swipes, and one button for a person who can press nothing else.
 
 - **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
   and draws what the dialogue holds. So a terminal or a window can stand in its place.
+- **One exception stands so far: only a press opens the list of files of a browser.** Chromium
+  refuses it to code that no press started, as that of a voice or of eyes, and tells nobody.
+  `contributor/bangu/tsicrepu` found it, and `curator/teacher` met it on its own page. The first
+  sound of a page needs a press too.
+  - Such an action still belongs to its program. It then leads the person to the button, and says
+    that a press is needed.
+  - What would show it wrong: a browser that lists files with no press. Each of us tried Chromium
+    alone, on 2026-12-31.
 - **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the drive
   feeds words and a pointer in their place.
 - **An action where the course matters, and not its end, has no good form here.** To play an
@@ -86,6 +94,9 @@ Foley, Wallace and Chan (1984), where a stroke is called a path.
   action in `programs/desks.nim`. A setting takes a thing, an amount or a text.
 - **A value out of a short list is a thing**, as `dark` for a theme. So the same steps choose a
   theme and a cup. Rejected: a seventh kind for a choice, which each modality would have to learn.
+- **An action that takes several things at once takes them as words**, as two tags of one file. It
+  then refuses all of them where one is wrong. `contributor/bangu/rictadni` built its trial so.
+  Rejected: a slot that repeats, since each modality would need a signal that ends the list.
 - **A program is a state and an enum of actions, with nine routines.** `dialogues.nim` lists six,
   and `lines.nim` three. Nim finds them by their types. A missing row stops the build, since `needs`
   is a `case` over the enum. Rejected: an object of routine pointers, which the compiler checks
@@ -131,6 +142,18 @@ it. So eyes aim and a key takes, and no code joins those two. Verified by `test_
 - **An action can last**, as each setting does. It then stays open once it ran, and each step takes
   the next value at once. Words are whole, so they end their action. Cost: each step is one action
   to undo.
+- **An action that changes nothing leaves no step of undo**, as a copy. So each undo takes back what
+  a person can see. Two importers met an "Undone." after which nothing had changed. Verified by
+  `test_dialogues.nim`, over 300 random runs of eight actions.
+  - Cost: the dialogue compares two states for each action. So the state of a program needs `==`.
+  - Limit: the first choice of a value that already shows changes the file alone (Settings).
+- **Words go letter by letter over a board, and one choice turns it**, from small letters to
+  capitals, and then to digits and signs. So the name of a model or of a file needs no keys. Each
+  board has four rows of eight, with a step back over one letter and the end of the words.
+  - Rejected: one board of six rows. It left the desk 60 pixels high on a phone.
+  - Rejected: both choices before the digits. Two steps back then no longer reached the end.
+  - Cost: a letter that no board holds, as `é`, needs keys, voice or the file. A program that draws
+    the choices draws the turn too.
 
 **What each modality alone costs, in signals, over 538 actions on the desk.** The suite walks each
 thing with each cell, direction and size, and takes samples of strokes and words. One signal is a
@@ -306,6 +329,21 @@ table, with one setting of each kind. `faults` checks a table as the program com
   - Limit: no page here draws a button yet, and the build of the editor refuses one.
   - Verified by `test_settings.nim`, by touch, keys, text, voice, one button and eyes that activate.
     Nobody tried swipes.
+- **A row that takes words and holds none is an action**, as "find" or "write". The file refuses it,
+  and an undo passes over it. The page reads its words in `dialogue.last`. Asked by
+  `contributor/bangu/rictadni` and `contributor/bangu/rictaigau`, which plan ten such rows. As a
+  setting, such a row wrote its words into the file of the person.
+- **A program can have a `ran` of its own**, which refuses what no table can say, as a port that is
+  taken. The reader of the file asks it too, so a file sets nothing that a line cannot. Trap: it
+  names its type to reach the routine of the module, as `ran[Row](…)`, and else calls itself.
+- **One undo serves the settings and a text that the program keeps itself.** The state carries
+  `revision`, the number of that text, and the program lists each text once. Asked by
+  `contributor/bangu/rictaigau`, whose text holds up to 10,000 words. Verified by
+  `test_settings.nim`, over 300 random runs.
+  - Rejected: two words for two histories, since a person then has to know which part they changed
+    last. Rejected: the text in the state, since each step would copy it.
+  - Cost: the browser keeps an undo of its own in a field of text, and the page has to take its key.
+    Nobody built that yet.
 - **One table serves a page and a terminal**, also where one of them lacks some settings. Both read
   one file by `readSettings`, and the terminal leaves out what it cannot show. Tried by
   `curator/teacher` with 23 settings, on 2026-12-31.
@@ -544,8 +582,13 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
   reason.
-- **Words take the board of letters by eyes, swipes, steps and one button.** The board holds small
-  letters and three signs. So a capital or a digit in the heading needs keys, voice or the file.
+- **Words take the board of letters by eyes, swipes, steps and one button.** Verified by the drive:
+  each of them wrote a capital or a digit, by a turn of the board.
+- **A line opens a file, and a voice is led to the button.** The browser counts a voice as no press.
+  So the page moves the focus of the keyboard to the button, and one Enter there lists the files.
+  Verified by the drive with a voice, where the page is told that nobody pressed. Eyes that rest on
+  the button take the same routine, and nobody drove them there. `curator/teacher` built this form
+  first.
 - **Two settings show amounts that are not whole.** The spacing goes by quarters of a letter, and
   the slant goes below zero.
 - Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
@@ -559,7 +602,8 @@ the page in the table of pages by it.
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
   reads both builds in each view, five widths and two languages. It fails on a word without
   brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
-  it found both. The narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
+  it found both. It opens the board of letters too, whose buttons are the narrowest boxes. The
+  narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
 - **The example of the typed line is text behind it, and no placeholder.** A browser cuts a
   placeholder in silence and never wraps it, and at 360 pixels both examples lost their end. Cost:
   a placeholder of one space tells the style whether the line is empty. At 320 pixels the example
@@ -622,10 +666,6 @@ row:
 
 - **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
   count of nodes made for each key press is the first candidate, since both pages build rows anew.
-- **Does a parameter hold several things?** `contributor/bangu/rictadni` would give one file several
-  tags in one action, which then refuses all of them where one is wrong. A list of things would be a
-  seventh kind, or a slot that repeats. Cost: each modality then needs a signal that ends the list,
-  as a stroke has. Until a second project asks, one action for each tag does it.
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
