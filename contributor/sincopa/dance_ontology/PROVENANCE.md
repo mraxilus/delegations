@@ -5336,13 +5336,13 @@ All of it ran on 2026-12-31:
 | an app that was killed as it recorded | a file that reads whole up to then |
 | program 7 for a band that ran program 6 | the band came back as program 7 |
 | a person who refuses place and camera for good | a recording that goes on without them |
-| place and camera refused for good | a recording that goes on without them |
+| a camera that the system took away after 30 s | a whole film up to then, and a second film |
 | Bluetooth off for a minute as the recording ran | a new link 3 s after it was on again |
 
 - The update took some 200 s at 9 pieces a second, and readings came in all the while. The app was
   killed at 88%, and the next start of it went on from there.
-- A minute without Bluetooth lost 629 packets of the band, 52 s in all, since the band keeps some
-  half a minute.
+- A minute without Bluetooth lost 629 packets of the band, some 47 s of them, since the band keeps
+  no more than half a minute.
 - Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
   slept, so nothing shows yet that the time slept is added right. A recording keeps both stamps and
   that time, so a reader can tell, and mend it.
