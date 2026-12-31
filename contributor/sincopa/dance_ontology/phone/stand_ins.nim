@@ -20,7 +20,7 @@ import std/[options, random, tables]
 import ./cores
 import ../boards/gathering
 import ../capture/[bands, bundles, packets, pieces, slots]
-from ../capture/updates as updates import Progress, begin, isWhole, take, toHead, toNumber
+from ../capture/updates as updates import MS_LAST, Progress, begin, isWhole, take, toHead, toNumber
 from ../recorder/stand_ins as recorder import level, reading
 when defined(js):
   import std/strutils
@@ -71,6 +71,7 @@ type
     gathering: Gathering
     gaps: Gaps
     progress: Progress
+    ms_whole: int  ## Hold when new program was all there and right.
     answer: updates.Standing  ## Hold what band tells of head that came last.
     is_linked, is_listened, is_whole: bool
     waits: seq[tuple[ms: int, errand: Errand]]  ## Hold what phone has not answered.
@@ -120,6 +121,7 @@ proc write(world: var World; ms: int; errand: Errand) =
         let is_same = world.kept.checksum == world.progress.head.checksum
         world.progress.standing =
           if is_same: updates.Standing.Whole else: updates.Standing.Broken
+        world.ms_whole = ms
     of updates.Act.None: discard
   of Thing.None, Thing.Packets, Thing.Health, Thing.Updated, Thing.Loudness: discard
 
@@ -156,12 +158,6 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
     for shift in countup(0, 24, 8): bytes.add uint8((world.progress.next shr shift) and 0xFF)
     bytes.add uint8(ord(world.slot.other))
     result.add Told(event: Event.Answered, thing: errand.thing, bytes: bytes)
-    if world.progress.standing == updates.Standing.Whole:
-      # Band starts anew with its new program, from other slot.
-      if not world.is_flawed:
-        world.program = int(world.progress.head.program)
-        world.slot = world.slot.other
-      result.add world.wake(ms)
 
 
 proc step*(world: var World, ms: int): seq[Told] =
@@ -180,6 +176,16 @@ proc step*(world: var World, ms: int): seq[Told] =
     (world.is_linked, world.is_listened) = (false, false)
     world.waits.setLen 0
     result.add Told(event: Event.Broke)
+
+  # Start band anew from other slot, whether anybody read that its program is right or not.
+  if world.progress.standing == updates.Standing.Whole and ms - world.ms_whole > int(MS_LAST):
+    if not world.is_flawed:
+      world.program = int(world.progress.head.program)
+      world.slot = world.slot.other
+    let was_linked = world.is_linked
+    if was_linked: world.waits.setLen 0
+    let told = world.wake(ms)
+    if was_linked: result.add told
 
   # Let band send one packet at time.
   if world.is_listened and not world.is_mute and ms >= world.ms_free:

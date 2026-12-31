@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, sets, strutils, tables, unittest]
+import std/[options, random, sequtils, sets, strformat, strutils, tables, unittest]
 
 import ../../capture/[bands, bundles, forms, packets, recordings, slots, transcripts]
 import ../../phone/[cores, stand_ins]
@@ -269,7 +269,9 @@ suite "Internal: Cores":
     check house.want(Want.Look).worn[0].renewing == Renewing.Refused
     let told = house.worlds[0].wake(house.ms)
     house.core.tell house.at, told.event, ADDRESSES[0], told.thing, 0, []
-    house.run 40
+    for _ in 1..400:
+      house.run 0.1
+      check house.want(Want.Look).worn[0].renewing != Renewing.Failed
     let worn = house.want(Want.Look).worn[0]
     check worn.renewing == Renewing.None and worn.standing == Standing.Linked
     # Last word is filled as blank memory is.
@@ -277,6 +279,26 @@ suite "Internal: Cores":
     check house.worlds[0].program == PROGRAM_BAND + 1 and house.worlds[0].slot == Slot.Second
     check kept == bundle.piece(Slot.Second, 0, 30_004)
     check kept[^4..^1] == @[byte(30_001 mod 251), 255, 255, 255]
+
+
+  test "update that went well is told so in end, wherever link broke round its last byte":
+    # App said for ever that button should be pressed, where link broke before it read of end.
+    #   Found by review of 2026-12-31, on band that starts anew whether anybody asks it or not.
+    for (gone, step) in [(0.3, 50), (5.0, 250)]:
+      for wait in countup(0, 3_000, step):
+        checkpoint &"link breaks {wait} ms after last piece, for {gone} s"
+        var house = initHouse(1, bundle = initBundle(2_000, PROGRAM_BAND + 1))
+        house.join
+        house.want Want.Renew, ADDRESSES[0]
+        while house.worlds[0].kept.len < 2_000: house.run 0.01
+        house.run wait / 1_000
+        house.worlds[0].is_near = false
+        house.run gone
+        house.worlds[0].is_near = true
+        house.run 30
+        let worn = house.want(Want.Look).worn[0]
+        check house.worlds[0].program == PROGRAM_BAND + 1
+        check worn.renewing == Renewing.None and worn.standing == Standing.Linked
 
 
   test "band that goes back to its old program is told of, and can be given new one again":
