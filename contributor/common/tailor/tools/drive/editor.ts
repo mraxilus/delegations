@@ -322,11 +322,14 @@ async function driveEditorUndo(browser: Browser): Promise<void> {
   report('undo of file leaves action before it', size.endsWith(' dark'), size);
 
   // Slider that comes back to its start leaves nothing to undo, so theme is next.
+  //   File lacks size, so only choice of person shows there, and that is no change to see.
   await seat.pass(1000);
+  await page.fill('#file', '(.nif27)\n(tailor 1\n  (theme dark)\n)\n');
   await page.click('#tab-editor');
   await seat.reach('size', press);
-  for (const amount of ['40', await seat.value('size') || '26'])
-    await page.fill('#field-size', amount);
+  await seat.pass(1000);
+  await page.fill('#field-size', '40');
+  await page.fill('#field-size', '26');
   const theme = await undone('theme');
   report('slider that comes back leaves no step', theme.startsWith('auto'), theme);
 }
