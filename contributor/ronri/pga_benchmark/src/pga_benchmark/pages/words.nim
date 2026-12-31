@@ -210,6 +210,7 @@ type
     ClaimsUnchecked
     EvidenceTitle
     EvidenceDeferred
+    EvidenceNimony
     NotesTitle
     LandingTitle
     FilesTitle
@@ -486,7 +487,7 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
   Message.StandingImplemented: [Language.English: "implemented"],
   Message.StandingDeferred: [Language.English: "deferred"],
   Message.StandingWithdrawn: [Language.English: "withdrawn"],
-  Message.TestedApart: [Language.English: "deferred, tested apart"],
+  Message.TestedApart: [Language.English: "tested apart"],
   Message.ListLead: [
     Language.English:
       "Each proposal is one future state of the library, argued and measured at the pin. The " &
@@ -537,6 +538,11 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
     Language.English:
       "Deferred: general evaluation leaves this proposal out, so no claim is checked at pin. " &
       "Its evidence stands in notes below."
+  ],
+  Message.EvidenceNimony: [
+    Language.English:
+      "Nimony builds this proposal, and the evaluation of this project builds with Nim 2 alone. " &
+      "So no claim is checked at pin. Its evidence stands in the notes below."
   ],
   Message.NotesTitle: [Language.English: "Notes"],
   Message.LandingTitle: [Language.English: "How it lands"],

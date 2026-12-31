@@ -17,6 +17,8 @@ import ./[fixtures, fixtures_transcripts]
 const  #  Name branch and role of each turn, and hold sign-off that passes.
   BRANCH = "contributor/ronri/pga_benchmark/gap-list"
   ROLE = "**Role:** contributor/ronri/pga_benchmark"
+  TITLE_PULL = "feat(pga_benchmark): propose maps"
+  TITLE_WIDE = "docs(curator): " & "a".repeat(90)
   LINE_WORK = "The gap list reads the baseline of each algebra."
     ## Hold sentence that `SIGNOFF` gives below bold line of its pull request.
   PLAIN = """
@@ -1066,14 +1068,55 @@ suite "Hooks":
       old = ROLE & "\n\n## Intent\n\nX.\n\n## Scope\n\n- a\n\n## Verification\n\nGreen.\n\n" &
         "## Record\n\n- a\n\n## Notes\n\nNone.\n"  # template before #845
     for tool in TOOLS_PULL:
-      let is_create = tool == "mcp__github__create_pull_request"
-      check checkBody(tool, BRANCH, "t", form, [], is_create).len == 0
-      check checkBody(tool, BRANCH, "t", old, [], is_create).messages
+      let
+        is_create = tool == "mcp__github__create_pull_request"
+        fixes = form.replace("One point.", "It fixes #12.")
+      check checkBody(tool, BRANCH, TITLE_PULL, form, [], is_create).len == 0
+      check checkBody(tool, BRANCH, TITLE_PULL, old, [], is_create).messages
         .mapIt(it.startsWith("pull request body holds `## What`")) == @[true]
-      check checkBody(tool, BRANCH, "t", form.replace("One point.", "It fixes #12."), [], is_create)
+      check checkBody(tool, BRANCH, TITLE_PULL, fixes, [], is_create)
         .messages.mapIt(it.startsWith("body holds closing keyword")) == @[true]
-      check checkBody(tool, BRANCH, "t", form.replace("One point.", "It fixes #12."), [], is_create)
+      check checkBody(tool, BRANCH, TITLE_PULL, fixes, [], is_create)
         .mapIt(it.rule) == @["koch.closing-keyword"]
+
+
+  test "title of pull request is held before call, on create, update and rename":
+    # Merge commit takes title as subject, and `check-role` read it only after post.
+    let
+      form = bodyPull(ROLE)
+      faults = {
+        TITLE_WIDE: "koch.title-width",
+        "Knoller leaves every file valid": "koch.pull-request-title",
+        "docs(curator): say what fixes #12": "koch.closing-keyword",
+      }
+    for tool in TOOLS_PULL:
+      check checkTitlePull(tool, TITLE_PULL).len == 0
+      for (title, rule) in faults:
+        check checkBody(tool, BRANCH, title, form, [], is_create = true).mapIt(it.rule) == @[rule]
+        check checkTitlePull(tool, title).mapIt(it.rule) == @[rule]  # rename, with no body
+      check checkBody(tool, BRANCH, "", form, [], is_create = false).len == 0  # title stands
+      check checkTitlePull(tool, "").len == 0
+    check checkTitlePull("mcp__github__issue_write", TITLE_WIDE).len == 0  # title of issue is claim
+
+
+  test "title of pull request is held in `gh api` call, whatever source gives it":
+    let directory = createTempDir("delegations_", "_titles")
+    defer: removeDir(directory)
+    directory.writeInto("body.md", bodyPull(ROLE))
+    let
+      create = "gh api repos/o/r/pulls -f head=curator/x -f base=main -F body=@body.md -f title="
+      rename = "gh api -X PATCH repos/o/r/pulls/7 -f title="
+    for call in [create, rename]:
+      check checkPosts(BRANCH, call & TITLE_PULL.quoteShell, directory).len == 0
+      check checkPosts(BRANCH, call & TITLE_WIDE.quoteShell, directory).mapIt(it.rule) ==
+        @["koch.title-width"]
+      check checkPosts(BRANCH, call & "\"$TITLE\"", directory).mapIt(it.rule) ==
+        @["koch.post-body"]  # shell alone knows title
+    directory.writeInto("title.json", $(%*{"title": TITLE_WIDE}))
+    check checkPosts(BRANCH, "gh api -X PATCH repos/o/r/pulls/7 --input title.json", directory)
+      .mapIt(it.rule) == @["koch.title-width"]
+    check checkPosts(BRANCH, "gh api -X PATCH repos/o/r/pulls/7 -f state=closed", directory)
+      .len == 0  # call gives no title
 
 
   test "example of #845 is refused on two rules alone, which form keeps (#845)":

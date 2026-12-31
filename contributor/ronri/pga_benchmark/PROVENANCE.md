@@ -268,7 +268,7 @@ every reference function to the multiplies, adds and divides that its C spends. 
 reference function to no zero fill, no whole copy and no error check. The count it reads must reach
 `FLOOR_FUNCTIONS_REFERENCE`, which is 73 at rga4d, 84 at cga5d, 50 at rga3d and 66 at cga4d.
 
-The movement model reads the size of a typed stem from the module of the function that reads it. The
+The model of bytes moved reads the size of a typed stem from the module of its function. The
 2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D one 32. Suite
 `Internal: Inspector` holds both sizes. A stem that the model does not know moves no byte. So that
 suite also holds that the model knows each stem of each typed reference.
@@ -286,7 +286,7 @@ image, so the two implementations read equivalent operands.
 `MultivectorOf[BASES_MOTOR]`.
 Where the library's `⟇⟇~∘` takes that type, the catalogue marks the motor of each transform as
 typed. Its library side then reads that pool, and the inspector keys it by the stem
-`MultivectorMotor` (Inspector and movement). At the pin no transform takes it, so no measurand
+`MultivectorMotor` (Inspector and bytes moved). At the pin no transform takes it, so no measurand
 reads a typed operand. A motor holds its part of even antigrade alone, so the typed image loses no
 coefficient.
 
@@ -442,7 +442,7 @@ clock was read, that each minimum sits at or under its median, and that results 
 sink. No limit on time decides it. The positive control raises the counter, and then no measurand
 allocates over a preallocated loop.
 
-## Inspector and movement
+## Inspector and bytes moved
 
 The inspector reads the C that the compiler emits for the `bench` entry: the static
 measurements. It splits function definitions at their braces. It reads the name mangling of
@@ -467,7 +467,7 @@ inspector skips that word. So an aligned type keeps its key, and its evaluation 
 twice.
 
 **A typed motor reads as half of every basis.** The motor holds the half of the bases of even
-antigrade in each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that
+antigrade in each algebra. So its count names the stem `MultivectorMotor`, and the model sizes that
 stem as half of `Multivector`. A count names the first stem that holds it, so at rga2d the motor
 reads as `MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the
 bases reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem
@@ -518,9 +518,12 @@ four algebras. Cost: a cycle that calls many times each way outgrows `int`, and 
 Functions that share stems are numbered by overload index: `{}` over grade and antigrade, and
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
 hold whatever order the C emits them in. Emission order moves when a module is renamed, so a
-key by position would swap. Movement turns counts and type sizes into
-bytes read, written, zeroed, copied and materialised for each call. It names the bytes that
-the code moves, and is not a measurement of cache traffic (Article VIII.1).
+key by position would swap.
+
+The model turns counts and type sizes into bytes read, written, zeroed, copied and materialised for
+each call. Their sum is the bytes moved. It counts the bytes that the code names, and is not a
+measurement of cache traffic (Article VIII.1). The report writes them under the key `movement`,
+since each committed baseline holds that key.
 
 On the pinned commit an error-flag branch follows every call of a Nim procedure under goto
 exceptions. `{.raises: [].}` on the callee does not remove it, and only `--panics:on` does, which is
@@ -542,7 +545,7 @@ Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Inspector`. I
   stems of one count;
 - loops of literal, nested and variable bound;
 - divisions inside a loop and inside a callee, and callee folding;
-- movement from stems, and the size of the typed motor;
+- bytes moved from stems, and the size of the typed motor;
 - the nimcache of the test binary itself, which holds every catalogued symbol at its arity.
 
 ## Baseline and guard
@@ -917,7 +920,7 @@ byte shares are 51 and 47 per cent. Those shares rest on one population, so
 the figures compare.
 
 Cost: the multivector lower bound is derived, and never measured (Article VIII.1). It bounds
-arithmetic and movement, and never time. It assumes that no result coefficient shares a
+arithmetic and bytes moved, and never time. It assumes that no result coefficient shares a
 subexpression with another, which holds for these products and would not hold where
 factoring helps.
 
@@ -1147,8 +1150,8 @@ reader waits on a key press in the search box of the docket, and on a tap on the
 - **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s on
   2026-12-28 (Layers of proposals). It tries orders only where links cross. So each layout has a
   probe whose links cross there, and in columns the search must turn two layers at once.
-- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and movement).
-  So the functions of `readEmitted` each call at two sites, and two of them call each other.
+- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and bytes
+  moved). So the functions of `readEmitted` each call at two sites, and two of them call each other.
 - **A probe fails where it finds other than its fixture holds.** Else a broken step would only look
   cheaper, and that is no finding.
 - **Verified by hand, 2026-12-28.** Two runs gave the same counts, and so did two folders. Then each
@@ -1496,7 +1499,7 @@ of runs, the rounds of compiles and the NaN shares. Suite `Internal: Pages` cove
 
 ## Numbers and standing of proposals
 
-**A proposal keeps its number for good.** Its directory opens with the number, as
+**A proposal keeps its number for good,** except P21 below. Its directory opens with the number, as
 `01-cayley-derivation`, and its title with the citation, as `P01`. `drive` holds the numbers
 unique and without a gap, so no number goes to a second proposal. A proposal that the library
 implements stays, with status `implemented` and the library commit, and a withdrawn one stays
@@ -1504,11 +1507,17 @@ too. `drive` applies neither at pin, and each page keeps its last evaluation. So
 citation still leads to what was proposed and measured.
 
 **Numbers run in two blocks,** as the Architect ruled on 2026-11-15. The running block counts up
-from P01, and the top block counts down from P99 through P90. The top block holds each proposal
-that waits on a release outside this project when it opens, as P99 waits on Nimony. So such a
-proposal takes no number of the running block, which another delegate may be about to take.
-`drive` holds each block unique and without a gap. The cost is a bound: the running block holds 89
-proposals before it meets the top block.
+from P01, and the top block counts down from P98 through P90. The top block holds each proposal
+that waits on a release outside this project when it opens. So such a proposal takes no number of
+the running block, which another delegate may be about to take. `drive` holds each block unique and
+without a gap. The cost is a bound: the running block holds 89 proposals before it meets the top
+block.
+
+**P21 is the one proposal that changed its number,** as the Architect ruled on
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). It waited on Nimony
+as P99, and Nimony has a stable release now. So an issue, a commit or a comment before 2027 that
+cites P99 means P21. No other proposal takes P99, since two proposals would then share a citation.
+The top block is empty until the next proposal waits on a release.
 
 **A deferred proposal waits on a release outside this project,** as the Architect ruled on
 2026-11-15. It is tested and reported when it opens, and its own `proposal.md` holds its evidence,
@@ -1518,11 +1527,40 @@ it. So `evaluate all`, `evaluate stale` and the work of the `head` workflow leav
 Architect asks for each update, and the delegate then runs its evidence again. Its page and the
 list name it deferred, and show no failing chip where it has no evaluation.
 
-A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds five, each as Markdown. Two are the patches of its compiler and the faults
-of Nimony that it met. The others are the figures of its runs, the record of its deviations and its
-regression program. That program is no module, since Nimony refuses the line
-`{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module.
+**A proposal can name Nimony as its compiler,** by `"compiler": "nimony"` in its `claims.json`. An
+evaluation builds with Nim 2 alone, so it leaves such a proposal out. The page and the list then say
+that it is tested apart, and its own `proposal.md` holds its evidence. It is proposed as any other
+proposal is, so `drive` holds its change to the pin, and the graph draws it. A proposal for
+Nim 2 builds on none for Nimony, since Nim 2 reads no source of Nimony. The other way stands, since
+a port takes in the text that its bases write for Nim 2.
+
+Cost: P21 replaces whole files of the library by their digests. So `drive`
+fails at a new pin that changes one of them. Somebody then ports that file again by hand, with a
+build of Nimony that no runner has. Rejected: a port that stays frozen, as while it was deferred. It
+would grow stale in silence, and nobody could implement it as it stands.
+
+An evaluation that builds with Nimony is work of
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). Its counts and its
+times come from the bench and from the reader of emitted C, so both must move to Nimony first. Until
+then, an evaluation of claims alone would show verdicts and no figure, and P21 gives more in its own
+evidence.
+
+**The port goes into the library whole, after the other proposals of layer 0,** as the Architect
+ruled on [the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). That layer
+holds each proposal with no base. Each later proposal is then written again on the port, one layer
+at a time. The reason: each proposal that lands before the port makes it larger, and those of layer
+0 need no other one. Cost: `pga_visualiser` and the bench of this project get no later proposal,
+until they build with Nimony too.
+
+A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
+and of the others.
+
+A proposal for Nimony may hold more files than another one, where its compiler needs them. P21,
+`nimony-port`, holds six, each as Markdown. Three are the faults of Nimony that it met, the figures
+of its runs and the record of its deviations. The others are its regression program, its trial on a
+page, and the typed values that the trial alone adds. That program is no module, since Nimony
+refuses the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module. The page of
+the trial is built by hand, since no runner has Nimony.
 
 **The Architect reads each proposal, and rules on its adoption** on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The Architect
@@ -1536,7 +1574,7 @@ project then checks each proposal that is not frozen against that head, and upda
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
-status that freezes a proposal. They cover the page and the list row of a deferred proposal too.
+status that freezes a proposal. They cover the page and the list row of a proposal tested apart too.
 
 ## Layers of proposals
 
@@ -3161,7 +3199,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
-- Movement is modelled from the bytes that the code names, and never measured as cache
+- Bytes moved are modelled from the bytes that the code names, and never measured as cache
   traffic.
 - The inspector reads text patterns of Nim 2.4.4, which Nim 2.4.0 spells alike. Another release
   could spell the same C differently. The suite that holds the reader to the nimcache of the test
@@ -3199,10 +3237,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- When Nimony has a release, whether to port the library again at that release, or to update P99,
-  `nimony-port`. Its open decisions also name 20 optional changes of its review. They name the
-  defects of Nimony that wait to be reported, which
-  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists.
+- Whether P05 goes into the library before P04 (#2205D2). P05 aligns a multivector to 64 bytes, and
+  P04 aligns each type to 16 at most. An earlier ruling holds P05 behind P04.
+- No fault of Nimony is reported upstream yet. Each one stands on
+  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both

@@ -1,0 +1,3 @@
+# Log of claims of this project: one row of reflection to line, as `stop` writes it (#964).
+#   Text format of message `Log` of `curator/knower/src/knower/claims.proto`.
+claims { date: "2026-12-31" delegate: "delegate_13d1kjjjnzakevtbabns1gh1z9" project: "contributor/ronri/pga_benchmark" kind: "pick" call: "#2108D5" text: "Does *Movement* become *Data movement* in the glossary of `pga_benchmark`?" confidence: 0.72 state: STATE_HIT marker: MARKER_DELEGATE result: "a. Data movement" choice { options: [{chance: 0.72 label: "Data movement"}, {chance: 0.28 label: "Keep"}] chosen: "a" } entry: "entry_2mrrh32140951rwwzj5jdar6tp" row: 1 position: 1 }
