@@ -17,7 +17,7 @@ import std/[algorithm, options, os, osproc, random, sequtils, sets, strutils, ti
 import ../../../overseer/src/[findings, overseer]
 import ../../../overseer/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_prior, claims_scores]
-import ./fixtures_claims
+import ./[fixtures_claims, fixtures_limits]
 
 
 const  #  Count samples and cases of each law, and list values that random rows draw from.
@@ -695,6 +695,40 @@ suite "Roll of branch":
         check readFile(root / BRANCH.pathLog) == HEADER_LOG
       check fileExists(root / beside)
       check (linesTree(root, "kind"), root.tablesTree.rates) == before
+      removeDir(root)
+
+
+  test "log that full disk refuses keeps each row, and next roll takes them (#2138)":
+    # Domain: `claims.txtpb` alone, and rows in file of branch, which roll removes after its write.
+    for has_file in [false, true]:
+      let
+        rows = toSeq(1..40).mapIt(
+          rowDated(if it < 4: "2026-01-01" else: "2026-06-01", key = "s1/c" & $it & "/1/STATE_HIT")
+        )
+        root = repoLog(rows)
+        file = root / PROJECT / "claims/a.txtpb"
+      if has_file:
+        root.writeInto(PROJECT / "claims/a.txtpb",
+          HEADER_LOG & rowDated("2026-06-02").lineClaim & "\n")
+        discard root.git("add -A")
+        discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+      let
+        before = readFile(root / PATH_LOG)
+        text = textProject(root, PROJECT)
+        written = textRolled(text, text.claimsLog.dateCutoff, []).text
+      var refusal = ""
+      checkpoint $has_file
+      check written.len.limitSilent >= BLOCK
+      written.len.limitSilent.limited:
+        try: discard rollLog(root, BRANCH, [])
+        except IOError as error: refusal = error.msg
+      check "`" & root / PATH_LOG & "`" in refusal  # file is refused, and never git
+      check readFile(root / PATH_LOG) == before
+      check fileExists(file) == has_file
+      check root.git("status --porcelain").len == 0
+      check rollLog(root, BRANCH, []) == (3, PATH_LOG)
+      check readFile(root / PATH_LOG) == written
+      check not fileExists(file)
       removeDir(root)
 
 
