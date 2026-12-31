@@ -149,6 +149,14 @@ when not defined(js):
 
   #[ Opening ]#
 
+  proc waitScreen*(window: Window, is_waiting: bool): bool {.discardable.} =
+    ## Say whether `present` waits for screen, and report whether driver can do so.
+    ##   Window waits from its opening on, so no frame is torn and none is drawn for nobody.
+    ##   Without wait, program draws as fast as it can, as its measure of speed wants.
+    ##   Driver in software can have no screen to wait for.
+    glSetSwapInterval(if is_waiting: 1 else: 0)
+
+
   const  #  Fix what context of OpenGL has to have.
     ATTRIBUTES = [
       (GL_CONTEXT_MAJOR_VERSION, 3'i32), (GL_CONTEXT_MINOR_VERSION, 3'i32),
@@ -203,6 +211,7 @@ when not defined(js):
     window.context = handle.glCreateContext
     if window.context.isNil: return refuse()
     loadEntries()
+    window.waitScreen(true)
     some(move window)
 
 
@@ -214,14 +223,10 @@ when not defined(js):
 
   #[ Frames ]#
 
-  proc waitScreen*(window: Window, is_waiting: bool) =
-    ## Say whether `present` waits for screen, so that no frame is torn.
-    ##   Without wait, program draws as fast as it can, as its measure of speed wants.
-    glSetSwapInterval(if is_waiting: 1 else: 0)
-
-
   proc present*(window: Window) =
-    ## Show frame that was drawn.
+    ## Show frame that was drawn, once screen takes it.
+    ##   Driver that queues frames can wait in first call that draws next one instead.
+    ##     That is recalled, and measured nowhere here, since driver in software waits for none.
     window.handle.glSwapWindow
 
 
