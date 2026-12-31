@@ -3943,25 +3943,34 @@ suiteInProc "Internal: Pages":
 
 
   test "rule reads choice inside its own controls, so no click walks whole page":
-    # Case: 124 rules opened with `body:has()`, and key in search box took 105 ms of styles.
-    #   Browser walks each element under subject of `:has()`, for each such rule, at each change.
+    # Case: 124 rules opened with `body:has()`, so each key and each click styled for 0.07 s.
     const
       shell_html = staticRead("../pages/shell.html")
-      subjects = [".controls", ".tabs", ".tiles", "header", "header:not(", "label"]
+      subjects = [".controls", ".tabs", ".tiles", "header", "label"]
         ## List small parts of page, whose elements browser walks for each such rule.
     let
       docket = bodyDocket([sheetDocket(81, 12, %*{})], ids_docket, [], "bd6b23c590d7", "")
       listing = bodyListing([], 0, 0, "", "", "bd6b23c590d7")
     var count = 0
-    for css in [shell_html, docket, listing]:
+    for css in [shell_html, docket, listing, htmlWalker("")]:
       var at = css.find(":has(")
       while at >= 0:
         let subject = css[css.rfind(Whitespace + {'}', '~', ',', '>'}, last = at)+1..<at]
         if subject != "`":  # Comment of shell names selector between backticks.
-          check subject in subjects
+          check subject.replace(":not(") in subjects
           inc count
         at = css.find(":has(", at + 1)
     check count > 10  # rules are read at all
+
+
+  test "each input of Performance stands before part that it rules, as rule of sibling asks":
+    let
+      docket = bodyDocket([sheetDocket(81, 12, %*{})], ids_docket, [], "bd6b23c590d7", "")
+      body = docket[0..<docket.find("<style>")] & docket[docket.find("</style>")..^1]
+      places = ["id=\"typed\"", "class=\"tabs\"", "class=\"overview\"", "class=\"controls\"",
+        "class=\"rows\""].mapIt(body.find(it))
+    check places.allIt(it >= 0) and places.isSorted  # tick, tabs, facts, dropdowns, then rows
+    check "<div class=\"rows\"" notin body[0..<places[3]]  # no rows before their dropdowns
 
 
   test "rule through class and bare tag never outranks one-class rule of element it reaches":
