@@ -46,6 +46,8 @@ const  #  Fix keys, pauses and drawings.
   PIXELS_DOUBLE = 30.0  ## Bound travel between two taps of one double tap.
   TIME_FLICK = 220.0  ## Bound time under which drag is flick, in milliseconds.
   TIME_DOUBLE = 380.0  ## Bound time between two taps of one double tap, in milliseconds.
+  MODALITIES_STEPPING = {Modality.Keys, Modality.Text, Modality.Voice, Modality.Swipes}
+    ## Name modalities that step, so page marks where step stands; other ones point.
   LETTERS_ANSWER = 64  ## Bound action that answer writes whole.
   LETTERS_LARGE = 24  ## Bound note whose words stand large.
   DRAWN_CLOCK = """<svg class="whole" viewBox="0 0 100 100" fill="none" stroke="currentColor"
@@ -313,7 +315,7 @@ proc drawStrip() =
     ## Add button of choice.
     result = makeButton(class_name, text)
     result.attribute("data-choice", cstring($i))
-    let is_stepped = TALK.isWalking and BY_LAST in {Modality.Keys, Modality.Swipes} and
+    let is_stepped = TALK.isWalking and BY_LAST in MODALITIES_STEPPING and
         (if TALK.isWanting({Kind.Amount}): choices[i].kind == Choosing.Parameter and
             choices[i].parameter.amount == TALK.amount
         else: TALK.cursor == i)
@@ -427,6 +429,8 @@ proc draw(answer = none(Words)) =
   drawFile()
   countMarks()
   byId("undo").disabled = TALK.undone.len == 0
+  byId("undo").marked("stepped", TALK.is_choosing and BY_LAST in MODALITIES_STEPPING and
+      TALK.choices[TALK.cursor].kind == Choosing.Undo)
   byId("redo").disabled = TALK.redone.len == 0
   drawScan()
 

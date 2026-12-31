@@ -77,6 +77,8 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   BY_LAST = Modality.Touch  ## Hold modality that gave last signal.
   IS_KEYED = false  ## Tell whether key, and not pointer, touched page last.
   IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
+  IS_STEPPED: bool  ## Tell whether last line or key of file stepped over names or letters.
+  WALK_HIDDEN = none(int)  ## Hold name that walk stood on as search hid it, for line that goes on.
   SWEEP: Sweep
   IS_SWEEPING = false
   SWEEP_TIMER, SCAN_TIMER: int
@@ -167,12 +169,6 @@ proc drawSample() =
   byId("sample-heading").textContent = cstring(value(Setting.Heading))
 
 
-proc isStepped(): bool =
-  ## Tell whether person goes over letters by steps: by swipes, or by key of file that takes.
-  BY_LAST == Modality.Swipes or
-      (BY_LAST == Modality.Keys and FILE_KEYS.anyIt(it.signal == some(Signal.Take)))
-
-
 proc drawLetters(setting: Setting) =
   ## Show words so far, and board of letters where person has no keys at hand.
   let
@@ -180,7 +176,7 @@ proc drawLetters(setting: Setting) =
     field = byId(cstring("field-" & $setting))
     board = byId("letters")
     is_open = TALK.action == some(setting) and TALK.isWanting({Kind.Text}) and
-        (IS_LETTERS or IS_EYES or IS_SINGLE or IS_SWIPES or isStepped())
+        (IS_LETTERS or IS_EYES or IS_SINGLE or IS_SWIPES)
     text = if TALK.action == some(setting): TALK.typed else: value(setting)
   if not field.isSame(DOCUMENT.activeElement) or $field.value.to(cstring) != text:
     field.value = cstring(text)
@@ -199,7 +195,8 @@ proc drawLetters(setting: Setting) =
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
-    button.marked("stepped", isStepped() and TALK.cursor == i)
+    button.marked("stepped",
+      (IS_STEPPED or BY_LAST == Modality.Swipes) and TALK.cursor == i)
     letters.add button
   control.add letters
 
@@ -344,6 +341,7 @@ proc drawProject()
 
 proc draw(answer = none(Words)) =
   ## Draw all that dialogue holds.
+  if HELD.isNone and not TALK.is_choosing: (IS_LETTERS, IS_STEPPED) = (false, false)
   drawSample()
   drawOutline()
   drawText("file", TEXT_FILE, FILE_PROBLEMS)
@@ -407,6 +405,7 @@ proc clearLine() =
   ## Clear line, so outline stands whole again.
   byId("line").value = cstring("")
   (QUERY, AT, ROWS, NAMED) = ("", -1, newSeq[Found](), newSeq[Topic]())
+  WALK_HIDDEN = none(int)
 
 
 proc reveal(setting: Setting, line = "") =
@@ -469,12 +468,18 @@ proc press(setting: Setting, modality: Modality, by_activation = none(Modality))
     settle(some(takesShown(setting.described)))
 
 
+proc endWalk() =
+  ## End walk over names where other signal hides its row, since take would run what nobody sees.
+  if TALK.is_choosing: TALK.leave
+
+
 proc turnBranch(topic: Topic) =
   ## Open topic, which closes any other branch, or close it where it stands open.
   ##   Row that person took stays under finger where page can scroll that far.
   let before = topic.nodeTold.rect.top.to(float)
   OPEN = if QUERY.len == 0 and OPEN.isUnder(topic): topic[0..^2] else: topic
   HELD = none(Setting)
+  endWalk()
   clearLine()
   draw()
   WINDOW.scrollBy(0, topic.nodeTold.rect.top.to(float) - before)
@@ -484,6 +489,7 @@ proc openTopic(topic: Topic) =
   ## Open topic that line named, and say how much it holds.
   OPEN = topic
   HELD = none(Setting)
+  endWalk()
   let count = CATALOGUE.placed.filterIt(it.topic.isUnder(topic)).mapIt(it.action).deduplicate.len
   draw(some(topicOpened(topic.name, count)))
 
@@ -539,7 +545,6 @@ proc showChoice() =
   ## Show choice that take would run now, since walk over names has no other sign on page.
   ##   Branch that holds setting opens, and page says what setting changes.
   let choice = TALK.choices[TALK.cursor]
-  if VIEW_SHOWN != View.Editor: openView(View.Editor)  # Rows and undo stand there alone.
   clearLine()
   HELD = none(Setting)
   if choice.kind == Choosing.Undo:
@@ -562,7 +567,16 @@ proc said(line: string, modality: Modality) =
   if topic.isSome:
     openTopic(topic.get)
     return
+  let before = (is_choosing: TALK.is_choosing, action: TALK.action, cursor: TALK.cursor,
+    typed: TALK.typed)
   TALK.say(line, modality)
+
+  # Show where step stands, in view that holds rows, whichever modality made it.
+  IS_STEPPED = TALK.is_choosing or before.is_choosing or (TALK.action == before.action and
+      (TALK.cursor != before.cursor or TALK.typed != before.typed))
+  if IS_STEPPED:
+    if VIEW_SHOWN != View.Editor: openView(View.Editor)
+    IS_LETTERS = TALK.isWanting({Kind.Text})  # Board stays once finger takes letter of it.
   if TALK.is_choosing and TALK.told.isNone:  # Answer to line goes before name that walk is on.
     showChoice()
     return
@@ -722,6 +736,8 @@ proc warmSearch() =
 proc lineChanged() =
   ## Narrow outline to what line finds, as person types.
   HELD = none(Setting)
+  if TALK.is_choosing: WALK_HIDDEN = some(TALK.cursor)
+  endWalk()
   search($byId("line").value.to(cstring))
   draw()
   let found =
@@ -739,6 +755,7 @@ proc lineRun() =
     text = $byId("line").value.to(cstring)
     row = if AT in 0..ROWS.high: ROWS[AT] else: Found(is_line: true)
     named = if ROWS.len == 0: NAMED else: @[]
+    hidden = WALK_HIDDEN
   BY_LAST = Modality.Text
   if text.strip.len == 0:
     if TALK.isReady:
@@ -749,6 +766,8 @@ proc lineRun() =
   if row.setting.isSome: OPEN = row.place
   if named.len > 0: openTopic(named[0])
   elif row.is_line:
+    if hidden.isSome and TALK.action.isNone and hidden.get < TALK.choices.len:
+      (TALK.is_choosing, TALK.cursor) = (true, hidden.get)  # So "next" typed twice goes on.
     said(text, Modality.Text)
     let is_lost = TALK.told.isSome and not TALK.isReady
     if is_lost: byId("line").value = cstring(text)
@@ -858,7 +877,7 @@ proc rescan() =
 
 proc drawScan() =
   ## Mark group or choice that one button would take now, or name that take would run.
-  ##   Letter under steps of keys comes into view too; one under swipes stays, as page would move.
+  ##   Letter under steps comes into view too; one under swipes stays, since page would move.
   for node in all(".scanned"): node.marked("scanned", false)
   if not IS_SINGLE:
     if TALK.is_choosing:
@@ -867,7 +886,7 @@ proc drawScan() =
         node = if choice.kind == Choosing.Action: choice.action.nodeTold else: byId("undo")
       node.marked("scanned", true)
       node.brought
-    elif BY_LAST == Modality.Keys:
+    elif IS_STEPPED:
       for node in all("#letters .stepped"): node.brought
     return
   rescan()
@@ -1104,7 +1123,7 @@ proc lineKeyed(key: string): bool =
   of "Enter": lineRun()
   of "Escape":
     clearLine()
-    if TALK.isReady: TALK.leave
+    if TALK.isReady or TALK.is_choosing: TALK.leave
     draw()
   else: return false
   true
