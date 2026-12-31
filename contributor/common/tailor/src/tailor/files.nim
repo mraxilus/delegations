@@ -16,7 +16,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, sets, strutils]
 
 import ./[parts, texts, words]
 
@@ -56,7 +56,7 @@ func readAct*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
   if given.anyIt(it.is_list): refuse Message.NodeNested.words
 
   # Find act by its name.
-  var told = Told[A](line: text.line(spans[node].first))
+  var told = Told[A](line: spans[node].line)
   let acts = A.toSeq.filterIt($it == given[0].word)
   if acts.len == 0: refuse given[0].word.actUnknown
   told.act = acts[0]
@@ -151,7 +151,7 @@ func readActs*[A](text, root: string): tuple[
     roots = spans.roots(root)
   template report(node: int, said: Words) =
     ## Name problem at line of its node.
-    result.problems.add Problem(line: text.line(spans[node].first), words: said)
+    result.problems.add Problem(line: spans[node].line, words: said)
   if roots.len == 0:
     result.problems.add Problem(line: 1, words: root.rootMissing)
     return
@@ -163,11 +163,12 @@ func readActs*[A](text, root: string): tuple[
         given[1].word.parseInt > EDITION: report(list, Message.EditionNewer.words)
 
   # Read each list there; first act of key counts.
+  var chords: HashSet[string]
   for node in spans.nodes(root):
     if spans.isKey(node):
       let read = readKey[A](text, spans, node)
       if read.value.isNone: report(node, read.problem)
-      elif result.keys.anyIt(it.chord == read.value.get.chord):
+      elif chords.containsOrIncl(read.value.get.chord):
         report(node, read.value.get.chord.keyTwice)
       else: result.keys.add read.value.get
       continue

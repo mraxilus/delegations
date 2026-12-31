@@ -150,7 +150,7 @@ func readCuration*[A: enum](text: string): Curation[A] =
     roots = spans.findLists(ROOT_PLACES)
   template report(at: int, said: Words) =
     ## Name problem at line of its node.
-    result.problems.add Problem(line: text.line(spans[at].first), words: said)
+    result.problems.add Problem(line: spans[at].line, words: said)
   result.words = WORDS_KNOWN.toSeq
   if roots.len == 0:
     result.problems.add Problem(line: 1, words: ROOT_PLACES.rootMissing)

@@ -57,6 +57,14 @@ suite "Internal: Texts":
       check problems.mapIt(it.line) == lines
 
 
+  test "node knows its line, past comment, literal and blank ones":
+    const text = "#a\nb# (c\n\n \"d\"\r\n(e 1)\n) f"
+    var problems: seq[Problem]
+    let spans = text.readSpans(problems)
+    check spans.mapIt(it.line) == @[2, 2, 4, 5, 5, 5, 6]
+    check spans.allIt(it.line == text.line(it.first))
+
+
   test "each byte that parts words is passed, and text of random bytes comes to its end":
     # Byte that no branch of reader takes would hold it at one place for ever.
     for blank in Whitespace:
