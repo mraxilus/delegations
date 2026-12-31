@@ -91,6 +91,22 @@ suite "Article I.4":
       "## |---|\n#  | a |\n##   | ab |\n",  # Each prefix opens table of its own.
       "## |---|\n\n## | a  |\n",  # Blank line ends table.
       "##\n#\n\n",
+      "## |-:-|::-|\n## | a  | b |\n",  # `:` stands at end of separator cell alone.
+      "## |---|\n## |\ta |\n",  # Tab takes no fixed width, and `tab` rule reports it.
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
+  test "string on line before comment stays, since row is read only where comment is whole line":
+    # Case held: fixer took view that blanks each string for source, and deleted string it wrote.
+    #   Review of this rule found it; no line of tree stood so.
+    for kept in [
+      "const NAMES = [\n  \"a\",\n  \"b\"  ## |-----|-----|\n       ## | one | two |\n]\n",
+      "const TEXT =\n  \"beta\"  ## |-----|\n          ## | one |\n",
+      "const TEXT = \"\"\"\nbeta\n\"\"\"  ## |---|\n     ## | a |\n",
+      "const TEXT = \"\"\"\nbeta\n\"\"\"  ## |---|\n",
+      "const LETTERS = [\n  'a'  ## |---|\n       ## | a |\n]\n",
     ]:
       checkpoint kept
       check kept.isSettled
@@ -100,6 +116,18 @@ suite "Article I.4":
     let wide = "## |-|\n## | " & "x".repeat(97) & " |\n"
     check wide.fixed == wide
     check wide.found.mapIt(it[0]) == @[2]
+    let address = "## |-|-|\n## | a |https://" & "x".repeat(120) & "|\n"
+    check address.fixed == address  # Row that no break shortens counts too.
+    check address.found.mapIt(it[0]) == @[2]
+
+
+  test "separator row that is short is filled with `-`, and its help says so":
+    let short = "## |-----|\n## | a   |\n## |---|\n"
+    check short.found == @[
+      (3, "cell of plain row fills its column of table; got `3`; expect `5`; help: fill cell " &
+          "with `-` up to bar of its column, or widen column in each row"),
+    ]
+    check short.fixed == "## |-----|\n## | a   |\n## |-----|\n"
 
 
   test "law: fix gives each random plain table rows of one length, with text of each cell kept":

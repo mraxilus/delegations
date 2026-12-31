@@ -36,6 +36,14 @@ suite "Article I":
     check messages("nim.cfg", uneven, Kind.Configuration).len == 0
 
 
+  test "I.4 table inside fence passes, as command line of knoller passes by it":
+    const
+      row = "## |----|\n## | ab|\n"
+      fenced = "#!fix off\n" & row & "#!fix on\n"
+    check messages("a.nim", fenced, Kind.Nim).len == 0
+    check messages("a.nim", fenced & "\n" & row, Kind.Nim).len == 1  # Row past fence counts.
+
+
 
 suite "Article X":
   test "X.1 width reads as koch prints it, in runes, and `LICENSE.md` is exempt":
