@@ -230,7 +230,8 @@ suite "Internal: Literals of Script":
       "row.insertAdjacentHTML(one, $)", "row.insertAdjacentText('beforeend', $)",
       "context.fillText($, 0, 0)", "context.strokeText($, 0, 0)", "new Notification($)",
       "row.setAttribute('aria-label', $)", "row.setAttribute(String('aria-label'), $)",
-      "row.setAttribute('TITLE', $)", "document.write($)", "toast?.($)", "toast!($)",
+      "row.setAttribute('TITLE', $)", "row.setAttributeNS(null, 'title', $)",
+      "row.setAttributeNS('of', String('title'), $)", "document.write($)", "toast?.($)", "toast!($)",
       "toast<string>($)", "toast<Map<string, number[]>>($)", "row.append?.($)",
       "row.setAttribute(\n  \"title\",\n  $)",
       "find('.row').append($)", "row?.append($)", "rows[0].append($)",
@@ -306,7 +307,8 @@ suite "Internal: Literals of Script":
       check script("const told = ' " & told & " ';") == @[told]
     check script("const told = `${name} was not saved.`;") == @["… was not saved."]
     for source in [
-      "row.setAttribute(name, $)", "row.setAttribute('role', $)", "make($, 'row', one)",
+      "row.setAttribute(name, $)", "row.setAttribute('role', $)", "row.setAttributeNS(one, two, $)",
+      "row.setAttributeNS('title', 'role', $)", "row.setAttributeNS(one, 'role', $)", "make($, 'row', one)",
       "new Option(name, $)", "writeText($, one)", "elementById($)",
     ]:
       checkpoint source
