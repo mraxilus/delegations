@@ -21,6 +21,7 @@
 ##     So warning never glues to first of them.
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
 ##   Fix writes only file that changes; `--dry-run` writes none, and reports each change due.
+##     Where system refuses room for one, run writes none, and says so (`writes.nim`).
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
 ##     Finding left is `manual`, as every check of knoller reads fixed text (`checkSource`),
@@ -54,7 +55,8 @@
 ##     Finding on line fix inserts has no line as given, so it prints at line `0`, path alone.
 ##       Its message echoes text of that line.
 ##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--dry-run`; 2 usage
-##       error. Note changes no exit code, since fence is escape charter grants (Article X.1).
+##       error, or file that system refuses.
+##     Note changes no exit code, since fence is escape charter grants (Article X.1).
 ##   `--help` prints usage on stdout and exits 0; usage error prints it on stderr.
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`).
@@ -111,7 +113,7 @@ import ../../../crier/src/crier
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
   messages, names, packages, parentheses, pins, pools, proofs, purity, reports, rewrites, rules,
-  staging, symbols, views,
+  staging, symbols, views, writes,
 ]
 
 
@@ -1797,10 +1799,16 @@ proc main*[W](watcher: var W): int =
         is_colored,
         rules,
       )
+  var refused = ""  # Why system refuses file, once files are written.
   watcher.stage(Stage.Write):
-    for (path, text) in outcome.written:
-      writeFile(path, text.restored(given[path], path in converted))
-    for line in outcome.lines: echo line
+    refused = writeFiles(
+      outcome.written.mapIt((it[0], it[1].restored(given[it[0]], it[0] in converted)))
+    )
+    if refused.len == 0:
+      for line in outcome.lines: echo line
+  if refused.len > 0:
+    stderr.write refused & "\n"
+    return 2
   outcome.code
 
 

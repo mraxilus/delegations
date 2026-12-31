@@ -67,6 +67,8 @@ knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...
   a stub reads it. The rules `stub-keys`, `stub-header` and `profiler-import` read a stub this way.
 - Knoller writes only the files that change. With `--dry-run`, it writes no file and reports each
   change that is due.
+- Where the system refuses room for one of those files, as on a full disk, the run writes none of
+  them. Each one is then as it was, and the run says so on stderr and exits 2.
 - After the fix, every check reads the text that the fixers leave. Each finding there stays for
   the hand, and fails the run. A fence keeps its lines from the fixers, and from the checks of
   layout that `koch fix` clears, with `not-over-binary`. It never keeps them from a check that the
@@ -278,7 +280,7 @@ A note changes no exit code. The exit codes are these:
 
 - 0 for a clean run;
 - 1 where a finding is left, where a file is unsettled, or where a change is due under `--dry-run`;
-- 2 for a usage error.
+- 2 for a usage error, or where the system refuses to write a file.
 
 ## Rules
 
