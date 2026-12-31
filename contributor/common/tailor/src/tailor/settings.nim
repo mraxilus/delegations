@@ -13,6 +13,7 @@
 ##   |-----------------------|--------------------------------------------------------|
 ##
 ##   Own `ran` leads to one of module where it names type, as `ran[Row](settings, action, given)`.
+##     It judges each value alone, since values of file come in any order.
 ##     Cost: without that type it calls itself, until program runs out of stack.
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
@@ -71,8 +72,9 @@ type  #  Define what table says of setting, and state of all of them.
       ## Name settings that file or action gave value; page can work each other one out.
     revision*: int
       ## Hold number of what program keeps itself, as text, so one undo gives back that too.
-      ##   Program lists each text once, and gives place of next one with state to `replace`.
-      ##   Module only carries it: no file holds it, and no action moves it.
+      ##   Program lists each version, and gives place of new one with state to `replace`.
+      ##     Letters that follow change that version in place, else each one takes step of undo.
+      ##   Module only carries it: no file holds it, and neither setting nor button moves it.
 
 
 const  #  Name values that many settings share.
@@ -181,6 +183,10 @@ func initSettings*[A: enum](): Settings[A] =
   for action in A: result.values[action] = action.described.first
 
 
+func isAlike*[A: enum](a, b: Settings[A]): bool = a.values == b.values and a.revision == b.revision
+  ## Tell whether both hold same values, since `chosen` shows in file alone.
+
+
 func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
   ## Give value of setting as parameter that its action takes.
   mixin described
@@ -226,28 +232,29 @@ func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] {.error:
 
 
 func isHoldingButton[A: enum](): bool =
-  ## Tell whether table holds row with no value.
+  ## Tell whether table holds row with neither value nor words.
   mixin described
   for action in A:
-    if not action.described.has_value: return true
+    if not action.described.has_value and action.described.kind != Kind.Text: return true
 
 
 func ran*[A: enum](
   settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
-  ## Set one value, or press button; action of words is pressed too, and page reads words in `last`.
+  ## Set one value, or press button; action of words changes none, and page reads words in `last`.
   mixin described, pressed
   result.state = settings
-  if parameters.len > 0:
-    let read = action.described.toValue(settings.values[action], parameters[0])
-    if read.value.isNone:
-      result.problem = some(read.problem)
-      return
-    if action.described.has_value:
-      result.state.values[action] = read.value.get
-      result.state.chosen.incl action
-      return
-  when isHoldingButton[A](): result.state = settings.pressed(action)
+  if parameters.len == 0:
+    when isHoldingButton[A]():
+      result.state = settings.pressed(action)
+      result.state.revision = settings.revision  # Button that starts all over keeps text.
+    return
+  let read = action.described.toValue(settings.values[action], parameters[0])
+  if read.value.isNone: result.problem = some(read.problem)
+  elif action.described.has_value:
+    result.state.values[action] = read.value.get
+    result.state.chosen.incl action
+  elif read.value.get.strip.len == 0: result.problem = some(Message.SayParameter.words)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)

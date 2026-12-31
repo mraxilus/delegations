@@ -47,7 +47,7 @@ const  #  Fix kept names.
   STEPS = [("-1", Direction.Left), ("+1", Direction.Right)]
     ## Name each button that steps amount, by its data.
   CHOSEN = "[data-language], [data-view], [data-letter], [data-change], .told, #abc, #yes, #no, " &
-      "#undo, #redo"
+      "#undo, #redo, #save, #open, #copy, #reset"
     ## Select each node that person can choose by any modality.
   SIGNALS_STEPPING = {Signal.Next, Signal.Previous, Signal.Undo, Signal.Redo}
     ## List signals that key gives again while it stays down; others would take what nobody saw.
@@ -64,7 +64,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   FILE_KEYS: seq[Key[Setting]]
   FILE_PROBLEMS: seq[Problem]
   MARKS: Grid[Setting]
-  RAN_LAST = none(Ran[Setting])  ## Hold action that marks counted last.
+  RUNS_LAST = 0  ## Count actions that marks counted.
   VIEW_SHOWN = View.Editor
   OPEN: Topic  ## Hold branch that stands open; empty where outline is closed.
   FOCUS = none(Setting)  ## Hold setting that person pointed at last.
@@ -85,8 +85,6 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   SCAN_GROUP = none(int)  ## Hold group that one button is in; none while it steps through groups.
   SCAN_AT, SCAN_IDLE: int
   IS_ASKED = false  ## Tell whether frame walks answers that page waits for.
-  JOIN_KEY = ""  ## Name field whose changes in quick turn count as one action.
-  JOIN_TIME = -1e9
 
 
 
@@ -191,8 +189,8 @@ proc drawLetters(setting: Setting) =
         if choice.letter == ' ': ("wide", $shown(Framed.Space.words)) else: ("", $choice.letter)
       of Choosing.Back: ("wide", $shown(Message.Back.words))
       of Choosing.Finish: ("wide", $shown(Message.Finish.words))
-      of Choosing.Turn: ("past", TALK.board.next.sample)
-      else: ("past", $shown(Message.Leave.words))
+      of Choosing.Turn: ("wide", TALK.board.next.sample)
+      else: ("wide", $shown(Message.Leave.words))
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
@@ -393,10 +391,10 @@ proc settle(answer = none(Words)) =
     FILE_SETTINGS = TALK.state.settings
   discard readFile(TEXT_FILE)
   store(KEY_FILE, cstring(TEXT_FILE))
-  if TALK.last.isSome and TALK.last != RAN_LAST:
+  if TALK.last.isSome and TALK.runs != RUNS_LAST:
     MARKS.count(TALK.last.get)
     drawGrid()
-  RAN_LAST = TALK.last
+  RUNS_LAST = TALK.runs
   draw(answer)
 
 
@@ -425,20 +423,11 @@ proc point(setting: Setting, modality: Modality) =
     TALK.begin(setting, modality, is_activating = false)
 
 
-proc joined(key: string, count: int) =
-  ## Count changes of one field in quick turn as one action to undo.
-  let is_joined = key.len > 0 and key == JOIN_KEY and now() - JOIN_TIME < PAUSE_JOIN
-  (JOIN_KEY, JOIN_TIME) = (key, now())
-  if is_joined and count > 0 and TALK.undone.len > count: TALK.undone.setLen count
-
-
 proc put(setting: Setting, parameter: Parameter, modality: Modality, key = "") =
   ## Give value to setting, in place of value that still waits for one.
-  let count = TALK.undone.len
   if TALK.between.len > 0: TALK.leave
   point(setting, modality)
-  TALK.give(parameter, modality)
-  joined(key, count)
+  TALK.grouped(key): TALK.give(parameter, modality)
   settle()
 
 
@@ -594,14 +583,14 @@ proc said(line: string, modality: Modality) =
   if TALK.between.len > 0:
     settle(some(fittingShown(TALK.between.names)))
     return
-  let is_left = TALK.action.isNone and TALK.told.isNone and TALK.last == RAN_LAST
+  let is_left = TALK.action.isNone and TALK.told.isNone and TALK.runs == RUNS_LAST
   if setting.isNone or is_left:
     if is_left: HELD = none(Setting)  # Line left setting and ran none, so its values close.
     settle()
     return
   FOCUS = setting
   reveal(setting.get, line)
-  let is_open = TALK.action.isSome and TALK.last == RAN_LAST and TALK.told.isNone
+  let is_open = TALK.action.isSome and TALK.runs == RUNS_LAST and TALK.told.isNone
   if is_open: HELD = if setting.get.isSwitch: none(Setting) else: setting
   settle(
     if is_open: some(takesShown(setting.get.described))
@@ -622,6 +611,10 @@ proc isTaken(node: JsObject, modality: Modality): bool =
   if node.isNil: return false
   BY_LAST = modality
   let (id, change, setting) = ($node.id.to(cstring), $node.data("change"), node.settingAt)
+  if id in ["save", "open", "copy", "reset"]:
+    # Press of finger or key reaches these by itself, so eyes alone need one made.
+    if modality == Modality.Eyes: discard node.click()
+    return true
   if node.hasAttribute("data-language").to(bool):
     turnLanguage(parseEnum[Language]($node.data("language")))
     draw()
@@ -1232,17 +1225,15 @@ proc openView(view: View) =
   WINDOW.scrollTo(0, 0)
 
 
-proc fileEdited(text: string, start = TALK.state.settings) =
+proc fileEdited(text: string, start = TALK.state.settings, key = "file") =
   ## Take text as person writes it, and count each setting that it changed.
   ##   Setting whose node is broken keeps value of start.
   let
-    count = TALK.undone.len
     before = TALK.state.settings
   var state = TALK.state
   state.settings = readFile(text, start)
   FILE_SETTINGS = state.settings
-  TALK.replace(state)
-  joined("file", count)
+  TALK.grouped(key): TALK.replace(state)
   for setting in Setting:
     if before.values[setting] != state.settings.values[setting]:
       MARKS[setting][Modality.Text] = Mark.Alone
@@ -1258,8 +1249,7 @@ proc fileOpened(text, name: string) =
   if problems.anyIt(it.words == ROOT.rootMissing):
     draw(some(ROOT.rootMissing))
     return
-  JOIN_KEY = ""
-  fileEdited(text, start = initSettings[Setting]())
+  fileEdited(text, start = initSettings[Setting](), key = "")
   draw(some(name.openedFile))
 
 
@@ -1407,9 +1397,7 @@ proc drawProject() =
 
 proc turnPlaces(text: string, answer: Words, key = "") =
   ## Take new text of project, and say what it changed.
-  let count = TALK.undone.len
-  TALK.replace(TALK.state.withPlaces(text))
-  joined(key, count)
+  TALK.grouped(key): TALK.replace(TALK.state.withPlaces(text))
   settle(some(answer))
 
 

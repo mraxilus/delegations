@@ -44,9 +44,11 @@ type  #  Define lamp by its settings.
     Port = "port"
     Door = "door"
 
-  Shelf* {.pure.} = enum  ## Define one setting of shelf, action that takes words, and button.
+  Shelf* {.pure.} = enum  ## Define one setting of shelf, three actions of words, and button.
     Order = "order"
     Find = "find"
+    Lend = "lend"
+    Return = "return"
     Clear = "clear"
 
 
@@ -152,14 +154,16 @@ func described*(shelf: Shelf): Described =
   ## Give row of shelf.
   case shelf
   of Shelf.Order: Bench.Motion.described
-  of Shelf.Find: Described(shown: ["find a book", "sisku"], said: @["look for"], has_value: false,
-      kind: Kind.Text, high: 12)
+  of Shelf.Find: Described(shown: ["find a book", "sisku"], said: @["look for", "search"],
+      has_value: false, kind: Kind.Text, high: 12)
+  of Shelf.Lend, Shelf.Return: Described(shown: [$shelf & " it", "jbera"], said: @["book"],
+      has_value: false, kind: Kind.Text, high: 12)
   of Shelf.Clear: Bench.Clear.described
 
 
 func pressed*(settings: Settings[Shelf], action: Shelf): Settings[Shelf] =
-  ## Clear order; search changes nothing, since page reads its words out of dialogue.
-  if action == Shelf.Clear: settings.withFirst({Shelf.Order}) else: settings
+  ## Clear order, as program does that knows no more than how to start.
+  initSettings[Shelf]()
 
 
 func ran*(

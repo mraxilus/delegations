@@ -750,58 +750,95 @@ func toPlace[S, A](
   if read.value.get[0].parameter.kind == Kind.Place: some(read.value.get[0]) else: none(Given)
 
 
+func named[A](phrases: seq[Phrase[A]], tokens: openArray[Token]): tuple[
+  actions: seq[A], count: int
+] =
+  ## Name actions of words that tokens open with, by longest name that fits, and count its words.
+  ##   So shown name `find a book` starts search, and no search for `a book`.
+  mixin needs
+  for phrase in phrases:
+    let count = phrase.words.len
+    if phrase.action.isNone or phrase.parameters.len > 0 or count > tokens.len or
+        count < result.count: continue
+    if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
+    if tokens[0 ..< count].mapIt(it.word) != phrase.words: continue
+    if count > result.count: result = (@[], count)
+    if phrase.action.get notin result.actions: result.actions.add phrase.action.get
+
+
 func isWritten[S, A](
-  dialogue: var Dialogue[S, A], line: string, tokens: seq[Token], phrases: seq[Phrase[A]],
-  modality: Modality, is_activating: bool
+  dialogue: var Dialogue[S, A],
+  line: string,
+  tokens: seq[Token],
+  phrases: seq[Phrase[A]],
+  waiting: seq[tuple[action: A, given: seq[Given]]],
+  modality: Modality,
+  is_activating: bool,
 ): bool =
   ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
+  ##   Name that is one letter off waits for yes, and name that several share asks which.
   mixin needs
   const openers = [
     "above", "at", "below", "beside", "bu'u", "here", "in", "left", "next", "on", "over", "right",
     "there", "under",
   ]
 
-  # Find phrase that names action of words, past fillers alone.
+  # Find name of action of words, past fillers alone.
   var
     at = 0
-    action = none(A)
-  while at < tokens.len and action.isNone:
-    for phrase in phrases:
-      if phrase.action.isNone or phrase.parameters.len > 0 or
-          at + phrase.words.len > tokens.len: continue
-      if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
-      if tokens[at ..< at + phrase.words.len].mapIt(it.word) != phrase.words: continue
-      action = phrase.action
-      at += phrase.words.len
-      break
-    if action.isNone:
-      if tokens[at].word notin FILLERS: return false
-      inc at
-  if action.isNone: return false
+    found = phrases.named(tokens)
+  while found.count == 0 and at < tokens.high and tokens[at].word in FILLERS:
+    inc at
+    found = phrases.named(tokens[at .. ^1])
+  let is_near = found.count == 0
+  if is_near:
+    for item in phrases.nearest(tokens[at].word, modality):
+      if item.action.isSome and item.action.get.needs.slots.anyIt(it.kind == Kind.Text):
+        found.actions.add item.action.get
+    found.actions = found.actions.deduplicate
+    if found.actions.len == 0 or phrases.anyIt(tokens[at].word in it.words): return false
+    found.count = 1
+  at += found.count
 
-  # Pass dash between name of action and its words, and part those from place that can follow them.
-  #   Place is longest tail that reads whole as one.
-  while at < tokens.high and tokens[at].word in ["-", "+"]: inc at
-  let has_place = action.get.needs.slots.anyIt(it.kind == Kind.Place)
-  var
-    stop = tokens.len
-    place = none(Given)
-  if has_place:
-    for i in at ..< tokens.len:
-      if tokens[i].word notin openers: continue
-      place = dialogue.toPlace(action.get, tokens[i .. ^1], phrases, modality)
-      if place.isSome:
+  func given(dialogue: Dialogue[S, A], action: A): seq[Given] =
+    ## Give words of line, and place that can follow them: longest tail that reads whole as one.
+    ##   Dash between name of action and its words is none of them.
+    var (first, stop) = (at, tokens.len)
+    while first < tokens.high and tokens[first].word in ["-", "+"]: inc first
+    if action.needs.slots.anyIt(it.kind == Kind.Place):
+      for i in first ..< tokens.len:
+        if tokens[i].word notin openers: continue
+        let place = dialogue.toPlace(action, tokens[i .. ^1], phrases, modality)
+        if place.isNone: continue
+        result.add place.get
         stop = i
         break
-  elif at < tokens.high and tokens[at].word == "to": inc at  # `set title to` gives value.
+    elif action.needs.is_lasting and first < tokens.high and tokens[first].word == "to":
+      inc first  # `set title to` gives value, and `find to do` gives words.
 
-  # Give what line holds; words keep case and marks of person.
-  dialogue.begin(action.get, modality)
-  if place.isSome: dialogue.give(place.get.parameter, place.get.by, is_activating = false)
-  if stop > at:
-    let text = line[tokens[at].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
-    dialogue.give(initText(text.strip(chars = Whitespace + {'"'})), modality, is_activating = false)
-  if is_activating: dialogue.activate(modality)
+    # Words keep case and marks of person.
+    if stop > first:
+      let text = line[
+        tokens[first].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
+      result.add Given(
+        parameter: initText(text.strip(chars = Whitespace + {'"'})), by: modality)
+
+  # Ask which one is meant, where several share name.
+  if found.actions.len > 1:
+    let meant = found.actions.mapIt((action: it, given: dialogue.given(it)))
+    dialogue.leave
+    (dialogue.between, dialogue.meant) = (found.actions, meant)
+    dialogue.answer(Message.SayWhich)
+    return true
+
+  # Give what line holds, or what line before it gave to action that this one names alone.
+  let
+    action = found.actions[0]
+    parameters = dialogue.given(action)
+  if parameters.len == 0: dialogue.meant = waiting
+  dialogue.begin(action, modality)
+  for each in parameters: dialogue.give(each.parameter, each.by, is_activating = false)
+  if is_activating and not is_near: dialogue.activate(modality)
   true
 
 
@@ -863,7 +900,9 @@ func say*[S, A](
       initText(text.strip(chars = {'"'} + Whitespace)), modality, is_activating = not is_unsure)
     ask()
     return
-  if dialogue.isWritten(text, tokens, known, modality, is_activating = not is_unsure):
+  if dialogue.isWritten(
+    text, tokens, known, waiting, modality, is_activating = not is_unsure
+  ):
     ask()
     return
 

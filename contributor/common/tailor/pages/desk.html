@@ -113,7 +113,7 @@
 #letters { flex-basis: 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 64px));
   gap: 4px; }
 #letters button { min-width: 0; padding: 4px; border-color: var(--line); }
-#letters .wide { font-size: 12px; overflow-wrap: anywhere; }
+#letters .wide { grid-column: span 2; }
 .board .ask-line { border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
 .after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 8px 20px; min-height: 40px; margin-top: 10px; }

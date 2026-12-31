@@ -54,8 +54,16 @@ async function driveDeskTouch(browser: Browser): Promise<void> {
   await seat.pass(1000);
   await page.mouse.dblclick(...await seat.spot('98'));
   await page.click('#abc');
+  for (const hint of ['Capitals', 'Digits and signs', 'Small letters']) {
+    const turn = page.locator(choice(TURN));
+    report(`turn of board says that it leads to ${hint}`,
+      await turn.getAttribute('title') === hint, `${await turn.getAttribute('title')}`);
+    await turn.click();
+  }
+  report('turn of board keeps focus off desk',
+    await page.evaluate(() => document.activeElement?.id) !== 'desk', 'desk has focus');
   for (const letter of 'tea') await page.click(`#letters ${choice(LETTERS.indexOf(letter))}`);
-  await page.click(`#letters ${choice(FINISH)}`);
+  await page.click(`#strip ${choice(FINISH)}`);
   report('double tap and letters write note', /\(write tea \d+ "tea"\)/.test(await seat.file()),
     await seat.file());
   await seat.tap(await seat.spot('34'));
@@ -215,7 +223,7 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await place('88');
   await seat.restOn(`#strip ${choice(TURN)}`);
   for (const letter of 'tea') await seat.restOn(`#letters ${choice(LETTERS.indexOf(letter))}`);
-  await seat.restOn(`#letters ${choice(FINISH)}`);
+  await seat.restOn(`#strip ${choice(FINISH)}`);
   report('eyes turn board to capitals', (await seat.file()).includes('"TEA"'), await seat.file());
   await seat.restOn(action('remove'));
   await seat.restOn(card('picture'));
@@ -286,9 +294,13 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   await begin('write');
   await seat.swipe(0, 1, 2);
   await tap();
-  for (const letter of 'hi') { await reach(LETTERS.indexOf(letter)); await tap(); }
-  await reach(FINISH);
-  await tap();
+  const [first_h, first_i] = [LETTERS.indexOf('h'), LETTERS.indexOf('i')];
+  for (const at of [first_h, first_i, TURN, first_h, FINISH]) {
+    await reach(at);
+    await tap();
+  }
+  report('swipes turn board to capitals', (await seat.file()).includes('"hiH"'),
+    await seat.file());
   await begin('remove');
   await seat.checkAlone('Swipes', ACTIONS.length);
 
@@ -538,9 +550,13 @@ async function driveDeskWords(browser: Browser): Promise<void> {
     await other.page.click('#abc');
     for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
-      const loose = await findWordsLoose(other.page, is_dressed);
-      report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}${width} wide`,
+      for (const language of ['jbo', 'en']) {
+        await other.page.click(`[data-language="${language}"]`);
+        const loose = await findWordsLoose(other.page, is_dressed);
+        report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
+          `${language}, ${width} wide`,
         loose.length === 0 && await other.page.isVisible('#letters'), loose.join('; '));
+      }
     }
   }
 }

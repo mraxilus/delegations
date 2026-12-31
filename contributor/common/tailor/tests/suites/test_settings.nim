@@ -321,6 +321,9 @@ suite "Internal: Undo over text of program":
     let text = state.toFile("lamp", Setting.toSeq)
     check text == initLamp((Setting.Glow, "off")).toFile("lamp", Setting.toSeq)
     check text.readSettings("lamp", state).settings.revision == 3
+    var shelf = initSettings[Shelf]()
+    shelf.revision = 3
+    check shelf.ran(Shelf.Clear, []).state.revision == 3  # Its button starts all over.
     check state.withFirst({Setting.Glow}).revision == 3
 
 
@@ -356,10 +359,58 @@ suite "Internal: Action that takes words":
       check dialogue.action.isNone and dialogue.told.isNone
 
 
+  test "longest name of row starts it, so its shown name is no part of words":
+    for (line, words) in [("find a book", ""), ("find a book red", "red"), ("find a", "a"),
+        ("find to do list", "to do list"), ("please search the red one", "the red one")]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say(line, Modality.Voice)
+      checkpoint line
+      if words.len == 0:
+        check dialogue.isWanting({Kind.Text}) and dialogue.action == some(Shelf.Find)
+        check dialogue.last.isNone
+      else: check dialogue.last.get.given.mapIt(it.parameter.text) == @[words]
+
+
+  test "name that two rows share asks which, and named one takes words of line":
+    for shelf in [Shelf.Lend, Shelf.Return]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say("book red one", Modality.Text)
+      check dialogue.last.isNone and dialogue.between == @[Shelf.Lend, Shelf.Return]
+      check dialogue.told == some(Message.SayWhich.words)
+      dialogue.say($shelf, Modality.Text)
+      check dialogue.last.get.action == shelf
+      check dialogue.last.get.given.mapIt(it.parameter.text) == @["red one"]
+
+
+  test "near miss of name waits for yes, with words of line":
+    var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+    dialogue.say("serch red book", Modality.Text)
+    check dialogue.last.isNone and dialogue.told == some(Message.SayYes.words)
+    dialogue.say("yes", Modality.Text)
+    check dialogue.last.get.action == Shelf.Find
+    check dialogue.last.get.given.mapIt(it.parameter.text) == @["red book"]
+    dialogue.say("quux red book", Modality.Text)
+    check dialogue.told == some("quux".wordUnknown)
+
+
+  test "row of words ends once it has them, so next line is no words of it":
+    var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+    dialogue.say("find red", Modality.Text)
+    check dialogue.action.isNone
+    dialogue.say("order off", Modality.Text)
+    check dialogue.last.get.action == Shelf.Order and dialogue.state.values[Shelf.Order] == "off"
+
+
   test "words past bound are refused, and row names each fault of its own":
     var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
     dialogue.say("find one two three four", Modality.Text)
     check dialogue.told == some(lettersUnfit(12)) and dialogue.last.isNone
+    for line in ["(find \"\")", "(find \" \")"]:
+      dialogue.say(line, Modality.Keys)
+      check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
+    dialogue.say("find", Modality.Swipes)
+    dialogue.finish(Modality.Swipes)
+    check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
     for change in 0..4:
       var row = Shelf.Find.described
       case change
