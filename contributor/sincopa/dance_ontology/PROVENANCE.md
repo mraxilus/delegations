@@ -5116,7 +5116,10 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
   of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
   real Nano.
-  - Unresolved: why the radio loses them. Program 6 has met no real radio yet.
+  - Program 8 lost none on the same Nano. All 466 packets of a recording of 30 s came, at -83 to -87
+    decibels. After a start of the band, what it had kept came at 46 packets per second, with no
+    gap. Measured 2026-12-31.
+  - Unresolved: why the radio of program 5 lost them.
   - Cost: one packet for each time that the radio meets the phone.
 - **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
   band holds half a minute of packets, sent or not, and sends those again before any new one. One
@@ -5326,6 +5329,25 @@ rest.
   Bluetooth goes off, and says nothing. So the core gives it up itself, and starts a new one.
   Verified by the law "try that Android dropped with its Bluetooth is made anew once Bluetooth is on
   again".
+- **The search for bands is over before any link opens** (`cores.search`). It takes the whole radio
+  of the phone. Beside links, it runs only where a person asks for it, and for a tenth of the time.
+  Two laws verify this:
+  - "search with whole radio is over before any link opens, and each band is up to date soon";
+  - "bands come back by themselves once Bluetooth is on again, and no search runs beside them".
+- Cost: a band that is heard first waits for the others, up to 4 s. One that is switched on later
+  joins only once a person looks for it.
+- Reason: two links of the first real phone opened beside such a search, and starved. The band sent
+  3 packets per second there of 16, at -69 decibels, and each link broke after some 10 s. The phone
+  then found the band no more for 2 minutes, until somebody pressed its button. Measured 2026-12-31.
+- Unresolved: whether the search alone does that (55%). Both times, the band had waited alone for 2
+  minutes or more too. A third link had no such trouble, and its band was fresh. The search most
+  likely ran beside that one too.
+- The store of the band is not the cause. In the emulator, a band whose store was full caught up in
+  28 s, with no packet missing. Its radio took 20 ms for each packet there. With 330 ms for each
+  one, the band says of itself what that log says.
+- **The log says what a link does**, so the next fault tells its cause. It says when a search ran,
+  how often the band and the phone talk, and how many packets of a late band come. Verified by the
+  law "log says when search ran, how often band and phone talk, and how slowly late band sends".
 - **Only *Stop*, or a phone that is nearly full, ends a recording.** A person can refuse the camera
   or the place while it runs, and it goes on without that. Verified by the law "leave that person
   refuses is told: nothing is recorded, or recording goes on without it".
