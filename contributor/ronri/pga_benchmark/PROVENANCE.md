@@ -1088,6 +1088,22 @@ change. Cost: a verb that raises names no line. `nim r tools/verbs.nim <verb>` t
 Suite `Internal: Driver` of `test_rga4d.nim` holds the imports of the dispatcher to `std/`. It
 also holds each verb that the dispatcher hands on to one that `tools/verbs.nim` answers.
 
+**A file that somebody keeps is whole, or its write raises.** `writeKept` in `files.nim` writes each
+file that git holds, and each page that goes up. It calls `fclose` of C and reads the answer, which
+`writeFile` drops (`STYLE.md` §7). A full disk could otherwise cut up to 4,095 bytes from the end of
+a file, and no error said so.
+
+- Rejected: `flushFile` under `-d:nimPreviewCheckedFlush`. In `nim.cfg`, that flag renames symbols
+  in the script of the Progress page, so the page goes up again for nothing. Elsewhere, each program
+  that calls the routine needs a file of flags of its own.
+- Rejected: the saves of `glazier`, which also keep the old file where a write fails. Git holds that
+  file here, and `drive` builds each page again. So a dependency buys nothing more.
+- A file that the next step of a verb reads takes plain `writeFile`. A cut document then fails to
+  parse there.
+
+Verified by suite `Internal: Driver`: `/dev/full` takes no byte, and `writeKept` raises there for
+texts of 1 byte to 100,000. On a system without that device, the suite skips that half.
+
 **Each suite runs in a proc of its own.** The template `suite` of `std/unittest` writes each test
 into the function that runs the module. Template `suiteInProc` in `tests/suites.nim` puts each
 suite in a proc of its own. That function then holds 0.4 MB of C at rga4d, and the largest suite
@@ -1127,8 +1143,8 @@ reader waits on a key press in the search box of the docket, and on a tap on the
 
 `published` and `worded` run the steps of `pages` too.
 
-- **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s
-  (Layers of proposals). It tries orders only where links cross. So each layout has a
+- **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s on
+  2026-12-28 (Layers of proposals). It tries orders only where links cross. So each layout has a
   probe whose links cross there, and in columns the search must turn two layers at once.
 - **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and movement).
   So the functions of `readEmitted` each call at two sites, and two of them call each other.
@@ -1722,6 +1738,16 @@ say. The words that the project itself shows come from one table (Shown words, b
 The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
 and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that `:has()` rules
 read.
+
+**Each font face is encoded once for all pages.** `toDataUrl` turns its bytes into a `DataUrl`, the
+one type that `assemble` takes. That routine puts all six in place in one walk of the shell. An
+encoding for each page, and one pass for each font face, made `pages` take 6.50 s in place of
+5.84 s. Those are medians of 11 runs each, in turns, on `linux amd64, 4 cores` on 2026-12-31, and a
+second pair read 6.49 and 5.88 s. Each page was the same, byte for byte.
+
+Each piece of a page is added as an open array (`std/strbasics`), since a slice of a string copies
+byte by byte on Nim 2.4.4. Verified by `test_rga4d.nim`, suites `Internal: Pages` and `Internal:
+Driver`: each token takes its font face, and one place in the driver encodes.
 
 **A page holds no byte past ASCII.** `toAscii` in `shell.nim` spells each other character as an
 escape of its context. Text and attributes take a character reference, and the raw text of `style`
