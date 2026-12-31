@@ -863,8 +863,11 @@ proc checkFaces() {.async.} =
 
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
-  ##   Path over name of page holds one link, and that alone stands outside list.
-  expectThat texts(".bar a") == @["Delegations"], "path links page of repository alone"
+  ##   Links of path over name of page stand outside list, since koch gives them (`placePage`).
+  ##     So page of domain that comes later changes no test here.
+  let above = ($DOCUMENT.title.to(cstring)).split(" › ")[0..^2]
+  expectThat texts(".bar a").len > 0 and texts(".bar a").allIt(it in above),
+    "path links pages above this one alone; got `" & $texts(".bar a") & "`"
   let whole = texts(".bar .place")[0] & " › " & texts(".bar .brand > :first-child")[0]
   expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
   var controls: seq[string]
