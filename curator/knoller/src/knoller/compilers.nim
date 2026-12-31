@@ -25,8 +25,8 @@
 ##   Everything fetch prints goes to stderr (`runAside`).
 ##     That is its own line, and output of curl, tar, git and build, streamed line by line.
 ##     Stdout of caller holds its own product alone, such as report of `koch fix`.
-##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of verb it
-##         runs is that verb's product.
+##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of subcommand
+##         it runs is that subcommand's product.
 ##
 ##   Rejected:
 ##     - directory developer populates by hand, which leaves defect for anyone who has not;

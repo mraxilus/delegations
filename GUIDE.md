@@ -80,7 +80,7 @@ and the name of a tool does not say which one a call takes. The measurement is i
 - **A refusal on one call says nothing about another.** Try the call you need before you
   decide that GitHub is shut.
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
-  hand over, the item stays unticked on the carried list, with its reason.
+  hand over, the item stays unticked on the checklist, with its reason.
 - **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
   failure stops. Look once after 30 s, then double the wait each time, up to 2 weeks. A wait on a
   run, a merge or an answer is no such read, and The sign-off gives its gaps.
@@ -520,7 +520,7 @@ findings, 1.4M tokens, $1.30 and 14 min.
 - **You do the rest.** Read what each subagent did, and push its branch from its worktree, as
   `git -C <worktree> push -u origin <branch>`. The `pre-push` hook reads the check mark of the
   checkout that pushes. Open each pull request, drive it green, and answer on it. The sign-off
-  and the carried list stay yours.
+  and the checklist stay yours.
 
 ## Toolchain
 
@@ -982,16 +982,16 @@ A project that gives a person a program for Windows runs it there at each change
 `build-windows` of `check` builds it on Linux, and `drive-windows` then runs it on a Windows machine
 of GitHub. A project gains both jobs by three things in its `tools/build.nim`:
 
-1. **The verb `windows` builds the program** into `build/windows/<project>/`, the folder that a
-   person gets. That folder holds one `.exe`.
-2. **The same verb writes `build/windows/runs.txt`,** with one scripted run on each line. A line
-   gives settings as `NAME=value` first, and then the flags of the program. A blank always parts two
-   words, and a quote has no meaning. The name of a setting is in capitals. The program ends with
-   exit 0 where its run passed, and with exit 1 where it failed.
-3. **The verb `system-windows` prints the packages** that this build needs beside those of `system`,
-   one on each line. Koch finds the project by a line `of "system-windows":` of its own in the
-   dispatch of the driver, so write it last. `nim r koch list-projects --all --windows` then names
-   the project.
+1. **The subcommand `windows` builds the program** into `build/windows/<project>/`, the folder that
+   a person gets. That folder holds one `.exe`.
+2. **The same subcommand writes `build/windows/runs.txt`,** with one scripted run on each line. A
+   line gives settings as `NAME=value` first, and then the flags of the program. A blank always
+   parts two words, and a quote has no meaning. The name of a setting is in capitals. The program
+   ends with exit 0 where its run passed, and with exit 1 where it failed.
+3. **The subcommand `system-windows` prints the packages** that this build needs beside those of
+   `system`, one on each line. Koch finds the project by a line `of "system-windows":` of its own in
+   the dispatch of the build script, so write it last. `nim r koch list-projects --all --windows`
+   then names the project.
 
 - **The machine has no graphics card.** The software driver of Mesa stands beside the program there,
   and gives OpenGL 4.6. So no run sees the driver of a real card.
@@ -1316,7 +1316,7 @@ nothing.
 | ❌ | red | an error that this delegate fixes, as a red run | a row |
 | 🚫 | red | a claim that missed, in whole or in part | a claim |
 | ⬜ | white | to do, or not yet resolved, as a claim that no evidence decides | a row, a claim |
-| ➖ | grey | concerns nothing: a carried rule of no item, or an annulled claim | a row, a claim |
+| ➖ | grey | concerns nothing: a checklist rule of no item, or an annulled claim | a row, a claim |
 
 Rows of a sign-off sort in the order of this table. The `stop` hook refuses a marker in a row, a
 claim or a decision where this table does not place it.
@@ -1361,7 +1361,7 @@ The `stop` hook refuses a sign-off from a turn with no such read. Where it refus
 first what waits, and reply with one line that names it, and no diff.
 
 **Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
-sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
+sign-off whose done row of checklist rule 4 or 5 names a picture, where its turn sent no file. Where
 it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
@@ -1732,7 +1732,7 @@ each state holds:
 - ⛔ `Architect`, the role string of a delegate, or `outside`, then what it waits on.
 - ❌ the failure.
 - ⬜ `this delegate`.
-- ➖ each carried rule that concerns no item, and one such row names them all.
+- ➖ each checklist rule that concerns no item, and one such row names them all.
 
 **Each row of an earlier sign-off since the last message of the Architect comes back.** Its
 words may change and its state may move on, but it never moves to another group. The group of a
@@ -1745,11 +1745,11 @@ The hook reads a merge from the subjects of `origin/main`. For a part that lande
 merge, it asks whether `origin/main` holds its head. So fetch `main` before you drop the group of a
 merged pull request.
 
-**A carried rule stands as a row beside the item that it concerns**, with its tag in the second
-cell, as `carried 5` or `carried 3 and 4`. A rule that concerns one pull request stands in its
+**A checklist rule stands as a row beside the item that it concerns**, with its tag in the second
+cell, as `checklist 5` or `checklist 3 and 4`. A rule that concerns one pull request stands in its
 group, and is not ➖ for another one. The one ➖ row names each rule that concerns no item, in
 words, with its tags and the reason. So each sign-off names all six rules (`CONTRIBUTOR.md`,
-Carry the unchecked list in the open).
+Carry the checklist in the open).
 
 **Twelve rows is the ceiling.** Past it, fold the done rows of one pull request into one row
 that names its first and last item, as `☑️ 1–5. The search, its record and its tests`. A fold
@@ -1779,18 +1779,18 @@ rafsi form.
 | ☑️ 1. The search reads lujvo by rafsi | `a1b2c3d`, run 1041 green |
 | ☑️ 2. The record covers the split | `c3d4e5f`, run 1041 green |
 | ✅ 3. A test covers each rafsi form | `e5f6a7b`, run 1052 green |
-| ✅ 4. The change is shown | carried 5, in the pull request body |
-| ⚠️ 5. A term for unlisted lujvo | carried 6, #913D1 |
+| ✅ 4. The change is shown | checklist 5, in the pull request body |
+| ⚠️ 5. A term for unlisted lujvo | checklist 6, #913D1 |
 | ⬜ 6. The ruled term, then ready | this delegate |
 
 **Outside a pull request.**
 
 | Item | Evidence, or who acts |
 | --- | --- |
-| ☑️ 7. The answered issue is closed | carried 1, #904 |
-| ✅ 8. The curator's request is answered | carried 2, #917 |
+| ☑️ 7. The answered issue is closed | checklist 1, #904 |
+| ✅ 8. The curator's request is answered | checklist 2, #917 |
 | ⛔ 9. The parser lacks some rafsi | contributor/bangu/ricysoho, on #915 |
-| ➖ 10. Not needed: draft rule, page link | carried 3 and 4: no push after ready, no page |
+| ➖ 10. Not needed: draft rule, page link | checklist 3 and 4: no push after ready, no page |
 
 **Summary:** The search, its record and the test that the curator asked for are done and green.
 The pull request waits only on #913D1. Row 9 belongs to ricyso'o and blocks nothing here.

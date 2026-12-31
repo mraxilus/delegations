@@ -30,10 +30,10 @@ that it spells, as (VI.9).
 
 ## Gate
 
-- The driver is `tools/build.nim`. Run it as `nim r tools/build.nim <verb>`, as in
+- The build script is `tools/build.nim`. Run it as `nim r tools/build.nim <subcommand>`, as in
   `nim r tools/build.nim check`. A nimble task never holds its logic, since a task runs in the
   virtual machine of the compiler.
-- The verb `test` runs testament over `tests/test_*.nim`, with the pinned compiler on `PATH`.
+- The subcommand `test` runs testament over `tests/test_*.nim`, with the pinned compiler on `PATH`.
   Each stub is one compile, so a configuration fails by name.
 
 ## Names
@@ -271,8 +271,8 @@ that it spells, as (VI.9).
   with `staticRead`. Never carry the binary through `staticExec`, which loses bytes. `nim check`
   runs no command, so write the read as `when defined(nimcheck): "" else: staticRead(path)`.
 - **Writing text format files:** write binary through the types, and turn it into text with
-  `protoc --decode`. Declare `protobuf-compiler` in the verb `system`. Never use `buf convert`,
-  which drops a misspelt field and gives no error.
+  `protoc --decode`. Declare `protobuf-compiler` in the subcommand `system`. Never use
+  `buf convert`, which drops a misspelt field and gives no error.
 - **JSON:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests

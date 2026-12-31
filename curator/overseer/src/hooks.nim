@@ -1,9 +1,9 @@
 ## Decide what each Claude Code hook answers, from fact hook event and git hand it.
 ##   Hook is mechanism and not rule.
-##     It calls koch verb and holds no rule of its own (CURATOR.md, What no check can reach).
+##     It calls koch subcommand and holds no rule of its own (CURATOR.md, What no check can reach).
 ##   Every finding here is one overseer already states for gate.
 ##     This module reads hook's fact and names check holding it, so rule lives once.
-##   Events, by verb argument:
+##   Events, by subcommand argument:
 ##     `path` refuses write inside repository and outside branch scope.
 ##       But it passes name line of moved lock, as `check-scope` does (#950).
 ##       It refuses each write of coordinator inside repository (#1525).
@@ -61,7 +61,7 @@
 ##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
 ##         works on.
-##       It prints carried list, and that log (`readReminders`), too.
+##       It prints checklist, and that log (`readReminders`), too.
 ##       It reads checkout detached at commit of `main` as curator root (#1246).
 ##       It reads rest branch as role of its project (#1248).
 ##       It reads branch `coordinator` as coordinator, then names its file and queue (#1525).
@@ -121,7 +121,7 @@
 ##     Table of work outside pull request closes it (#844).
 ##   Phone shows first column alone.
 ##     So first cell opens with state, number and claim.
-##     Second holds evidence or who acts, with tag of each carried rule.
+##     Second holds evidence or who acts, with tag of each checklist rule.
 ##   Each decision reads as card, class says what blocks, and each ⛔ row names who acts.
 ##     Decision is short paragraph: bold question, then sentence of class and home (#1433).
 ##       Options follow in order of chance that Architect picks each.
@@ -205,7 +205,7 @@ from ./lags import ADDRESS_REPOSITORY
 from ./kinds import classify, rule
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
-from ./toolchain import DIRECTORY_DRIVER
+from ./toolchain import DIRECTORY_OVERSEER
 from ./tree import checkoutAt, fieldsGit, textAt
 
 
@@ -731,14 +731,14 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   MARKER_HALT = "⛔"  ## Mark state of row that waits on act of Architect, delegate or outside party.
   MARKER_FACT = "ℹ"  ## Mark heading of fact, which asks for no ruling.
   MARKER_ERROR = "❌"  ## Open line of coordinator sign-off that says `main` is red.
-  MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
+  MARKER_UNNEEDED = "➖"  ## Mark state of row naming each checklist rule that concerns no item.
   MARKERS_OPEN = ["⏳", "⏸", "⬜"]
     ## List states of row that this delegate moves on, or that time or event moves on.
   STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
   STATE_DONE_NOW = some(MARKERS.find("✅"))
     ## Locate state of row done since last sign-off, by index in `MARKERS`.
   STATE_UNNEEDED = some(MARKERS.find(MARKER_UNNEEDED))
-    ## Locate state of row naming each carried rule that concerns no item, by index in `MARKERS`.
+    ## Locate state of row naming each checklist rule that concerns no item, by index in `MARKERS`.
   WORDS_PICTURE = [
     "capture", "captures", "gif", "image", "images", "jpeg", "jpg", "photo", "photos", "picture",
     "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
@@ -753,12 +753,12 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Bound words after word for picture where denial still reaches it, as `do not`.
   MARKS_CLAUSE = {',', '.', ';'}  ## List marks that end clause, and so reach of denial before word.
   DASHES_FOLD = ["–", "-"]  ## List marks between first and last number of fold, as `☑️ 1–5.`.
-  TAG_CARRIED = "carried "  ## Open tag of carried rule in second cell, before its numbers.
+  TAG_CHECKLIST = "checklist "  ## Open tag of checklist rule in second cell, before its numbers.
   JOINTS_TAG = [", and ", " and ", ", "]
-    ## List words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
-  CARRIED_MAX = 6  ## Count rules on carried list (CONTRIBUTOR.md).
-  CARRIED_PICTURE = [4, 5]
-    ## List carried rules whose picture goes in message.
+    ## List words between numbers of one tag, as in `checklist 1, 2 and 4`; longest first.
+  CHECKLIST_MAX = 6  ## Count rules on checklist (CONTRIBUTOR.md).
+  CHECKLIST_PICTURE = [4, 5]
+    ## List checklist rules whose picture goes in message.
     ##   They are each page and picture, and change shown before and after (CONTRIBUTOR.md).
   SUBJECT_MERGE = "Merge "  ## Open subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
@@ -797,8 +797,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "passes that reply, and only run, subagent or timer already started wakes you after it."
     ## Spell line `stop` adds to each refusal, since reply ends turn whatever it leaves (#1630).
   LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
-  LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
-    ## Spell line `start` prints under carried list.
+  LINE_CHECKLIST* = "The skill /triage reports each item of this list that is not met."
+    ## Spell line `start` prints under checklist.
   LINE_GLOSSARY = "A glossary takes only a term that the Architect selected; the skill " &
     "/propose-term holds the steps."
     ## Spell line `edit` adds after write to glossary.
@@ -2170,10 +2170,10 @@ func numberAt(text: string, at: int): tuple[number, stop: int] =
 
 
 func spanTag(cell: string, at: int): tuple[numbers: seq[int], stop: int] =
-  ## Read numbers of tag of carried rule opening at byte `at` of cell, as `carried 3 and 4`.
+  ## Read numbers of tag of checklist rule opening at byte `at` of cell, as `checklist 3 and 4`.
   ##   Read index past last one too.
   ##   None where no number follows, so word in prose opens no tag.
-  var i = at + TAG_CARRIED.len
+  var i = at + TAG_CHECKLIST.len
   while true:
     let (number, stop) = cell.numberAt(i)
     if stop == i: return
@@ -2188,19 +2188,19 @@ func spanTag(cell: string, at: int): tuple[numbers: seq[int], stop: int] =
     if i < 0: return
 
 
-func tagsCarried(cell: string): seq[int] =
-  ## Read numbers of each tag of carried rule in cell, as `carried 5` or `carried 3 and 4`.
-  ##   Tag opens cell or follows character no word holds, so `uncarried 3` names none.
-  var at = cell.find(TAG_CARRIED)
+func tagsChecklist(cell: string): seq[int] =
+  ## Read numbers of each tag of checklist rule in cell, as `checklist 5` or `checklist 3 and 4`.
+  ##   Tag opens cell or follows character no word holds, so `mychecklist 3` names none.
+  var at = cell.find(TAG_CHECKLIST)
   while at >= 0:
     if at == 0 or cell[at - 1] notin Letters: result.add cell.spanTag(at).numbers
-    at = cell.find(TAG_CARRIED, at + 1)
+    at = cell.find(TAG_CHECKLIST, at + 1)
 
 
 func actorRow(cell: string): string =
-  ## Read word second cell of row opens with, past tag of carried rule that opens it.
+  ## Read word second cell of row opens with, past tag of checklist rule that opens it.
   var text = cell
-  if text.startsWith(TAG_CARRIED):
+  if text.startsWith(TAG_CHECKLIST):
     let span = text.spanTag(0)
     if span.numbers.len > 0: text = text[span.stop .. ^1].strip(chars = Whitespace + {',', ':'})
   if text.len == 0: "" else: text.splitWhitespace[0].strip(chars = {',', ':'})
@@ -2833,7 +2833,7 @@ func findingsRow(g: Group; row: Row; last: int; names: openArray[string]): seq[F
       0,
       Check.RowsSignoff,
       "Sign-off ⛔ row opens second cell with role string, `" & ACTOR_ARCHITECT & "` or `" &
-        OUTSIDE & "`, after any carried tag; got `" & actor & "` in row `" & name & "`.",
+        OUTSIDE & "`, after any checklist tag; got `" & actor & "` in row `" & name & "`.",
     )
   if marker in MARKERS_OPEN and actor == ACTOR_ARCHITECT:
     result.add finding(
@@ -2868,21 +2868,21 @@ func findingsRow(g: Group; row: Row; last: int; names: openArray[string]): seq[F
         Check.RowsSignoff,
         "Sign-off ➖ row stands in table `" & LABEL_OUTSIDE & "`; got it in row `" & name & "`.",
       )
-    if evidence.tagsCarried.len == 0:
+    if evidence.tagsChecklist.len == 0:
       result.add finding(
         "",
         0,
         Check.RowsSignoff,
-        "Sign-off ➖ row names each carried rule that concerns no item by its tag, as " &
-          "`carried 3 and 4`; got `" & evidence.shortened & "` in row `" & name & "`.",
+        "Sign-off ➖ row names each checklist rule that concerns no item by its tag, as " &
+          "`checklist 3 and 4`; got `" & evidence.shortened & "` in row `" & name & "`.",
       )
-  for n in evidence.tagsCarried:
-    if n < 1 or n > CARRIED_MAX:
+  for n in evidence.tagsChecklist:
+    if n < 1 or n > CHECKLIST_MAX:
       result.add finding(
         "",
         0,
-        Check.RulesCarried,
-        "Carried tag names rule 1 to " & $CARRIED_MAX & "; got `" & $n & "`.",
+        Check.RulesChecklist,
+        "Checklist tag names rule 1 to " & $CHECKLIST_MAX & "; got `" & $n & "`.",
       )
 
 
@@ -2931,8 +2931,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
     )
 
 
-func findingsCarried(groups: seq[Group]): seq[Finding] =
-  ## Report carried rule that no row names, or that stands beside item and in ➖ row too.
+func findingsChecklist(groups: seq[Group]): seq[Finding] =
+  ## Report checklist rule that no row names, or that stands beside item and in ➖ row too.
   ##   Rule may stand beside two items, as one rule can concern two pull requests. Table whose
   ##     header is out of shape is unread, so no rule is reported for it.
   if groups.anyIt(it.header != TABLE_SIGNOFF): return
@@ -2940,7 +2940,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
   for g in groups:
     for row in g.rows:
       if row.cells.len != 2: continue
-      for n in row.cells[1].tagsCarried:
+      for n in row.cells[1].tagsChecklist:
         if row.state == STATE_UNNEEDED: unneeded.add n
         else: beside.add n
   for n in unneeded:
@@ -2948,18 +2948,18 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
       result.add finding(
         "",
         0,
-        Check.RulesCarried,
-        "Carried rule stands beside item it concerns, or in ➖ row, and never in both; got `" &
+        Check.RulesChecklist,
+        "Checklist rule stands beside item it concerns, or in ➖ row, and never in both; got `" &
           $n & "`.",
       )
-  let missing = toSeq(1 .. CARRIED_MAX).filterIt(it notin beside and it notin unneeded)
+  let missing = toSeq(1 .. CHECKLIST_MAX).filterIt(it notin beside and it notin unneeded)
   if missing.len > 0:
     result.add finding(
       "",
       0,
-      Check.RulesCarried,
-      "Sign-off names each carried rule beside item it concerns, or in ➖ row (CONTRIBUTOR.md, " &
-        "Carry the unchecked list in the open); got none for `" & missing.mapIt($it).join(", ") &
+      Check.RulesChecklist,
+      "Sign-off names each checklist rule beside item it concerns, or in ➖ row (CONTRIBUTOR.md, " &
+        "Carry the checklist in the open); got none for `" & missing.mapIt($it).join(", ") &
         "`.",
     )
 
@@ -2978,7 +2978,7 @@ func findingsLine(g: Group): seq[Finding] =
 
 
 func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
-  ## Report work of sign-off out of shape: its groups, then rows and carried rules of its tables.
+  ## Report work of sign-off out of shape: its groups, then rows and checklist rules of its tables.
   ##   Each pull request takes one group, whose bold line links it and gives its state.
   ##   Work outside one takes last table, once, even where ➖ row is its only row (#844).
   var
@@ -3021,7 +3021,7 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
         "got `" & $outside & "`.",
     )
   result.add findingsRows(groups, names)
-  result.add findingsCarried(groups)
+  result.add findingsChecklist(groups)
 
 
 func isStateRest(text: string): bool =
@@ -3655,7 +3655,7 @@ func checkFormTaken*(texts: openArray[string]): seq[Finding] =
   ##     Nor is sign-off of coordinator itself, which reads its own transcript too.
   ##   Rules are those that `stop` logs to delegate once its message stands on screen.
   ##     Rule on part that coordinator relays no words of, as on state, stays out.
-  ##     So does rule that counts over whole sign-off, as number of row or carried rule.
+  ##     So does rule that counts over whole sign-off, as number of row or checklist rule.
   ##   Where part is missing, no card or block reads, so finding names part alone.
   var
     after: seq[string]
@@ -4776,25 +4776,26 @@ func isPictureNamed(cell: string): bool =
 
 
 func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding] =
-  ## Report done row of carried rule 4 or 5 that names picture, where turn of sign-off sent no file.
+  ## Report done row of checklist rule 4 or 5 that names picture, where turn of sign-off sent no
+  ##     file.
   ##   `D2 a` on #1196 and `D1 b` on #1199 rule so.
   ##   Picture goes as file in message that says work is ready (`CONTRIBUTOR.md`, section
   ##       `Before you open a pull request`).
   ##   `SendUserFile` sends it, and transcript records each call with its result.
-  ##   Second cell alone reads, since it names what discharged row (carried list).
+  ##   Second cell alone reads, since it names what discharged row (checklist).
   ##   ✅ row alone counts. Assumed: ☑️ row sent its picture with sign-off that showed it as ✅.
   ##   Cost: hook sees that file went, and never what it shows, nor that it is image.
   if calls.anyIt(it.name in TOOLS_FILE and not it.is_failed): return
   for g in message.groupsSignoff:
     for row in g.rows:
       if row.state != STATE_DONE_NOW or row.cells.len < 2: continue
-      if not row.cells[1].tagsCarried.anyIt(it in CARRIED_PICTURE): continue
+      if not row.cells[1].tagsChecklist.anyIt(it in CHECKLIST_PICTURE): continue
       if not row.cells[1].isPictureNamed: continue
       result.add finding(
         "",
         0,
         Check.PictureSent,
-        "Row " & $row.first & " names picture under carried rule 4 or 5, so turn of sign-off " &
+        "Row " & $row.first & " names picture under checklist rule 4 or 5, so turn of sign-off " &
           "sends it through `SendUserFile` (CONTRIBUTOR.md, Before you open a pull request)."
       )
 
@@ -5311,7 +5312,7 @@ func pathRecord*(branch: string; is_detached_main = false): string =
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
-  of Role.Curator: DIRECTORY_DRIVER & "/" & FILE_RECORD
+  of Role.Curator: DIRECTORY_OVERSEER & "/" & FILE_RECORD
   of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_RECORD
 
 
@@ -5415,7 +5416,7 @@ proc branchCommitting*(root: string): string =
 
 
 func contextStart*(
-  branch, prompt, contributor, heading_carried, record: string;
+  branch, prompt, contributor, heading_checklist, record: string;
   drift: seq[Finding];
   lags: openArray[string] = [];
   rates: openArray[string] = [];
@@ -5502,10 +5503,10 @@ func contextStart*(
       line += part.text.count('\n')
   if is_coordinator: return lines.join("\n")
   lines.add ""
-  lines.add heading_carried
-  lines.add contributor.section(heading_carried).strip
+  lines.add heading_checklist
+  lines.add contributor.section(heading_checklist).strip
   lines.add ""
-  lines.add LINE_CARRIED
+  lines.add LINE_CHECKLIST
   lines.join("\n")
 
 

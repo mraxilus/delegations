@@ -1,10 +1,11 @@
-## Parse command line of koch into options that its verbs read.
+## Parse command line of koch into options that its subcommands read.
 ##   Root `koch.nim` holds usage and dispatch, and suite reaches neither, so parser stands here.
 ##   Failure says which argument stopped parse, and echoes it, so typo reads as typo.
 ##     Koch prints it below usage, which is longer than screen.
-##   Verb names each option that it does not read (`unread`), so typo of one passes no verb.
+##   Subcommand names each option that it does not read (`unread`), so typo of one passes no
+##       subcommand.
 ##     Cost: option with no text, as `--branch:`, reads as unset, and so does `--root:.`.
-##       So verb that reads neither passes them unnamed.
+##       So subcommand that reads neither passes them unnamed.
 ##
 ##   Cost: usage in `koch.nim` spells each option again.
 ##     `checker.nim` reads that text to judge options that records name.
@@ -17,12 +18,12 @@ import std/[parseopt, sequtils, strutils]
 const  #  Spell values that option `--form` takes.
   FORM_TERMINAL* = "terminal"  ## Spell value of `--form` that prints finding in terminal form.
   FORM_LINE* = "line"  ## Spell value of `--form` that prints each finding on one line.
-  VERBS_LISTING = ["build-home", "fetch-assets", "fix", "merges", "name-pages", "roll"]
-    ## List verbs that take more than one argument: files, pull requests, or prefixes of keys.
+  SUBCOMMANDS_LISTING = ["build-home", "fetch-assets", "fix", "merges", "name-pages", "roll"]
+    ## List subcommands that take more than one argument: files, pull requests, or prefixes of keys.
 
 
-type  #  Define options that verbs of koch read.
-  Flag* = enum  ## Define option verb may read, as command line spells it.
+type  #  Define options that subcommands of koch read.
+  Flag* = enum  ## Define option subcommand may read, as command line spells it.
     Root = "root"
     Branch = "branch"
     Base = "base"
@@ -67,14 +68,14 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
   for kind, key, value in parser.getopt():
     case kind
     of cmdArgument:
-      # Third argument onward is refused for every verb but those of `VERBS_LISTING`.
-      #   Refusing third argument everywhere would make those verbs impossible.
+      # Third argument onward is refused for every subcommand but those of `SUBCOMMANDS_LISTING`.
+      #   Refusing third argument everywhere would make those subcommands impossible.
       #   Accepting it everywhere would let typo pass as argument nothing reads.
       if result.options.command.len == 0: result.options.command = key
       elif result.options.project.len == 0: result.options.project = key
-      elif result.options.command in VERBS_LISTING: result.options.rest.add key
+      elif result.options.command in SUBCOMMANDS_LISTING: result.options.rest.add key
       else:
-        result.failure = "verb takes one argument at most; got `" & key & "` for `" &
+        result.failure = "subcommand takes one argument at most; got `" & key & "` for `" &
           result.options.command & "`"
         return
     of cmdLongOption, cmdShortOption:
@@ -124,8 +125,8 @@ func given*(options: Options): set[Flag] =
 
 
 func unread*(options: Options, flags: set[Flag], has_project = false): seq[string] =
-  ## List each option and argument that command line sets and verb does not read, as typed.
-  ##   Verb reads options of flags, and arguments only where it takes project.
+  ## List each option and argument that command line sets and subcommand does not read, as typed.
+  ##   Subcommand reads options of flags, and arguments only where it takes project.
   result = toSeq(options.given - flags).mapIt("--" & $it)
   if not has_project and options.project.len > 0: result.add options.project & options.rest
 

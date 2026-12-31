@@ -70,7 +70,7 @@ suite "Article VI":
     )
     let written = tree.with(entry(DIRECTORY_PARSER & "/" & SUITE, "## Hold prose.\n"))
     check written.checkProjectsProseOwn([listed]).len == 0  # suite present
-    let elsewhere = tree.with(entry(DIRECTORY_DRIVER & "/" & SUITE, "## Hold prose.\n"))
+    let elsewhere = tree.with(entry(DIRECTORY_OVERSEER & "/" & SUITE, "## Hold prose.\n"))
     check elsewhere.checkProjectsProseOwn([listed]).len == 1  # same name elsewhere holds none
 
 

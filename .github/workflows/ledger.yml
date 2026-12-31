@@ -1,12 +1,12 @@
 # Ledger of rules GitHub already records, so remembering them is not their only enforcement.
-#   CONTRIBUTOR.md keeps carried list of rules holding by reading alone, and CURATOR.md sets
+#   CONTRIBUTOR.md keeps checklist of rules holding by reading alone, and CURATOR.md sets
 #   test for what belongs on it: whether what rule asks about is fact something already writes
 #   down. Role line and label, closing by hand, and readiness each have half GitHub records;
-#   ledger reads that half, and other half stays carried. Issue answered by ruling in comment
+#   ledger reads that half, and other half stays on checklist. Issue answered by ruling in comment
 #   has no closing pull request to find; copied label and composed one look alike; pull
 #   request green now and about to move shows nothing yet.
-#   Issue titled as commit is fact GitHub records and never sat on carried list, so it is
-#   ledger read rather than carried line. Pull request title is skipped: `check-role` holds it
+#   Issue titled as commit is fact GitHub records and never sat on checklist, so it is
+#   ledger read rather than line of checklist. Pull request title is skipped: `check-role` holds it
 #   to commit grammar before merge, since merge commit takes it as subject.
 #   Closed item still labelled `architect` is fact GitHub records too: label marks state, not
 #   role (CONTRIBUTOR.md, Boundaries), and `architect.yml` removes it once item closes. So
@@ -20,7 +20,7 @@
 #   One issue, not one per finding: issue per finding trains reader to skim. Marker in body is
 #   what makes later run comment on open issue.
 #   Bodies only, never comments: role line in comment is written loose, so check over comments
-#   would name loose style rather than missing role. Comment half stays carried with first
+#   would name loose style rather than missing role. Comment half stays on checklist with first
 #   rule.
 #   Role line may follow leading HTML comment, since issue that `watch.yml` or this file opens
 #   carries its marker first, and marker renders as nothing. On pull request it may also follow
@@ -232,7 +232,7 @@ jobs:
           #   as line break, so paragraph wrapped to width here would break mid-sentence there.
           said="Opened by \`ledger\` workflow rather than by delegate, so nothing here has been"
           said="$said read or judged yet. Each line is fact GitHub records, not opinion."
-          note="Closing and readiness rules stay on CONTRIBUTOR.md's carried list: each has half"
+          note="Closing and readiness rules stay on CONTRIBUTOR.md's checklist: each has half"
           note="$note GitHub does not record, and that half is still carried by hand. Role and"
           note="$note label left it, since the body hook reads each post before it lands; this"
           note="$note reads what arrived from elsewhere. The run token reads the rules, and"
