@@ -292,6 +292,7 @@ func begin*[S, A](
 ) =
   ## Name action; thing that person holds goes into it, and older action is dropped.
   ##   Where last line fits several actions, one that is named now takes what line gives it.
+  ##   Action that takes nothing runs at once, so page that only points passes no activation.
   mixin needs
   let
     held =

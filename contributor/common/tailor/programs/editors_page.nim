@@ -49,6 +49,11 @@ const  #  Fix kept names.
   CHOSEN = "[data-language], [data-view], [data-letter], [data-change], .told, #abc, #yes, #no, " &
       "#undo, #redo"
     ## Select each node that person can choose by any modality.
+  SIGNALS_STEPPING = {Signal.Next, Signal.Previous, Signal.Undo, Signal.Redo}
+    ## List signals that key gives again while it stays down; others would take what nobody saw.
+
+static:
+  for setting in Setting: doAssert setting.described.has_value, "Page of editor draws no button."
 
 
 var  #  Hold state of page; it has one person and one file, so state is global.
@@ -409,7 +414,8 @@ proc point(setting: Setting, modality: Modality) =
   ## Take setting as one that next value goes to; value that waits for its setting goes on waiting.
   FOCUS = some(setting)
   BY_LAST = modality
-  if TALK.action != some(setting) and TALK.between.len == 0: TALK.begin(setting, modality)
+  if TALK.action != some(setting) and TALK.between.len == 0:
+    TALK.begin(setting, modality, is_activating = false)
 
 
 proc joined(key: string, count: int) =
@@ -545,7 +551,9 @@ proc said(line: string, modality: Modality) =
   if TALK.between.len > 0:
     settle(some(fittingShown(TALK.between.names)))
     return
-  if setting.isNone:
+  let is_left = TALK.action.isNone and TALK.told.isNone and TALK.last == RAN_LAST
+  if setting.isNone or is_left:
+    if is_left: HELD = none(Setting)  # Line left setting and ran none, so its values close.
     settle()
     return
   FOCUS = setting
@@ -996,11 +1004,14 @@ proc turnSwipes(is_on: bool) =
 
 #[ Keys ]#
 
-func toChord(code: string, is_control, is_alt, is_shift: bool): string =
-  ## Write key as file names it: place of key, with those held in one order.
+func toChord(code, key: string, is_control, is_alt, is_shift: bool): string =
+  ## Write key as file names it: its letter, else place of key, with those held in one order.
+  ##   Letter goes first, since German keyboard has Z in place of Y, and French one others so.
+  ##   Alt on Mac writes sign in place of letter, so place of key stands in for it there.
   var name = code
   for prefix in ["Key", "Digit", "Arrow"]:
     if code.startsWith(prefix): name = code[prefix.len .. ^1]
+  if key.len == 1 and key[0] in Letters: name = key.toUpperAscii
   (if is_control: "Ctrl+" else: "") & (if is_alt: "Alt+" else: "") &
       (if is_shift: "Shift+" else: "") & name
 
@@ -1102,17 +1113,17 @@ proc isKeyTaken(event: JsObject): bool =
     key = $event.key.to(cstring)
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
     is_alt = event.altKey.to(bool)
-    chord = toChord($event.code.to(cstring), is_control, is_alt, event.shiftKey.to(bool))
+    chord = toChord($event.code.to(cstring), key, is_control, is_alt, event.shiftKey.to(bool))
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
   # Give key that file names what it calls there, in each view.
-  #   One without modifier waits outside fields, and so does command, since field has own undo.
-  #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
+  #   One without modifier waits outside fields, and so does signal, since field has own undo.
+  #   Key that stays down steps on, but flips or takes once, since nobody means each one after.
   for binding in FILE_KEYS:
     let is_waiting = is_typing and (binding.signal.isSome or not (is_control or is_alt))
     if binding.chord != chord or is_waiting: continue
-    let is_going = binding.signal.isSome or
+    let is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
         binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
     if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
     return true

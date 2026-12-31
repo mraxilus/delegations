@@ -140,7 +140,8 @@ func faults*(
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   if not about.has_value:
-    expect(about.values.len + about.steps.len + about.first.len == 0, "button holds value")
+    let bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
+    expect(about == bare, "button holds value, or bound of one")
     return
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
@@ -205,9 +206,17 @@ func withFirst*[A: enum](settings: Settings[A], actions: set[A]): Settings[A] =
   for action in actions: result.values[action] = action.described.first
 
 
-func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] =
-  ## Fail, since program with button says by routine of its own what button does to its settings.
-  doAssert false, "Program should give `pressed` for button; got `" & $action & "`."
+func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] {.error:
+  "Give `pressed(settings, action)`, since table holds button, and program alone knows its work."
+.}
+  ## Refuse build of program whose table holds button, and that does not say what button does.
+
+
+func isHoldingButton[A: enum](): bool =
+  ## Tell whether table holds row with no value.
+  mixin described
+  for action in A:
+    if not action.described.has_value: return true
 
 
 func ran*[A: enum](
@@ -216,9 +225,10 @@ func ran*[A: enum](
   ## Set one value, or press button.
   mixin described, pressed
   result.state = settings
-  if not action.described.has_value:
-    result.state = settings.pressed(action)
-    return
+  when isHoldingButton[A]():
+    if not action.described.has_value:
+      result.state = settings.pressed(action)
+      return
   let read = action.described.toValue(settings.values[action], parameters[0])
   if read.value.isSome:
     result.state.values[action] = read.value.get

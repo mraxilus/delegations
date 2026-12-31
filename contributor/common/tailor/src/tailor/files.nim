@@ -31,7 +31,7 @@ type  #  Define action as text gives it.
     line*: int
 
   Signal* {.pure.} = enum
-    ## Define what line or key can ask of dialogue itself, by its name in text.
+    ## Define signals that take nothing (`dialogues.nim`), by their names in line and key.
     Undo = "undo"
     Redo = "redo"
     Take = "take"
@@ -40,11 +40,14 @@ type  #  Define action as text gives it.
     Finish = "finish"
     Leave = "leave"
 
-  Key*[A] = object  ## Define key that calls action, or signal where it names none.
+  Key*[A] = object
+    ## Define key that calls action, or makes signal where it names none.
+    ##   `initKey` builds one that holds one of them; key with neither does nothing.
     chord*: string  ## Name key and those held with it, as `Alt+T`.
     action*: Option[A]
     parameters*: seq[Parameter]
     signal*: Option[Signal]
+    line*: int  ## Hold line where file holds it; 0 where code built it.
 
 
 const  #  Name nodes that are no action of program.
@@ -58,13 +61,15 @@ func initKey*[A](chord: string, action: A, parameters: openArray[Parameter]): Ke
 
 
 func initKey*[A](chord: string, signal: Signal): Key[A] =
-  ## Build key that asks something of dialogue itself.
+  ## Build key that makes signal.
   Key[A](chord: chord, signal: some(signal))
 
 
 func toLine*[A](key: Key[A]): string =
   ## Write what key calls as line in brackets, so page says it to dialogue.
-  if key.action.isSome: toText($key.action.get, key.parameters) else: "(" & $key.signal.get & ")"
+  if key.action.isSome: toText($key.action.get, key.parameters)
+  elif key.signal.isSome: "(" & $key.signal.get & ")"
+  else: ""
 
 
 func toText*[A](key: Key[A]): string =
@@ -183,6 +188,7 @@ func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
   if signal.isSome: result.value = some(initKey[A](chord, signal.get))
   elif read.value.isNone: result.problem = read.problem
   else: result.value = some(initKey(chord, read.value.get.action, read.value.get.parameters))
+  if result.value.isSome: result.value.get.line = text.line(spans[node].first)
 
 
 func readActions*[A](text, root: string): tuple[

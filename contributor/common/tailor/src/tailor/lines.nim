@@ -639,7 +639,7 @@ func toGiven[S, A](
     let amount = slot.toAmount(numbers, steps)
     if numbers.len > 0 and amount.isNone: refuse slot.scale.amountUnfit
     if amount.isSome: given.add Given(parameter: amount.get, by: by_last)
-  elif slots.len > 0 and not isIn({Kind.Place, Kind.Stroke}):
+  elif action.isSome and not isIn({Kind.Place, Kind.Stroke}):
     if numbers.len > 0: refuse Message.NumberUnfit.words
   else: settle()
 
