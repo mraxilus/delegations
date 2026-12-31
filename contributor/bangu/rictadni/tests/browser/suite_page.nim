@@ -864,10 +864,10 @@ proc checkFaces() {.async.} =
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
   ##   Links of path over name of page stand outside list, since koch gives them (`placePage`).
-  ##     So page of domain that comes later changes no test here.
+  ##     Title gives each page above, so new page above this one changes no test here.
   let above = ($DOCUMENT.title.to(cstring)).split(" › ")[0..^2]
-  expectThat texts(".bar a").len > 0 and texts(".bar a").allIt(it in above),
-    "path links pages above this one alone; got `" & $texts(".bar a") & "`"
+  expectThat texts(".bar a") == @above,
+    "path links each page above this one, in order; got `" & $texts(".bar a") & "`"
   let whole = texts(".bar .place")[0] & " › " & texts(".bar .brand > :first-child")[0]
   expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
   var controls: seq[string]
@@ -1311,7 +1311,7 @@ proc checkMenu() =
   #   Notice can make bar higher by itself, so it is empty while suite reads that height.
   let
     (bar, notice) = (all(".bar")[0], byId("notice"))
-    (path, link, name) = (all(".bar nav")[0], all(".bar nav a")[0], all(".bar h1")[0])
+    (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
     size = ($WINDOW.getComputedStyle(path).fontSize.to(cstring)).lengthRead
   expectThat path.offsetHeight.to(float) < 2 * size, "path stays on one line beside notice"
   expectThat path.getBoundingClientRect().bottom.to(float) <=
@@ -1325,21 +1325,24 @@ proc checkMenu() =
   expectThat height == height_bare,
     "path makes bar no higher; got `" & $height & "` px in place of `" & $height_bare & "`"
 
-  # Reach link of path by finger from edge of page, and by key with whole ring in window.
-  let box = link.getBoundingClientRect()
-  expectThat DOCUMENT.elementFromPoint(box.left.to(float) + box.width.to(float) / 2, 1) == link,
-    "finger hits link of path from edge of page on"
-  discard link.focus()
-  let
-    ring = WINDOW.getComputedStyle(link)
-    reach = ($ring.outlineWidth.to(cstring)).lengthRead +
-        ($ring.outlineOffset.to(cstring)).lengthRead
-    top = link.getBoundingClientRect().top.to(float) - reach
-  expectThat link.matches(cstring(":focus-visible")).to(bool), "link that has focus shows ring"
-  expectThat top >= 0, "ring of link stays in window; got top of `" & $top & "` px"
-  discard link.blur()
+  # Reach each link of path by finger from edge of page, and by key with whole ring in window.
+  for link in all(".bar nav a"):
+    let (box, shown) = (link.getBoundingClientRect(), $link.textContent.to(cstring))
+    expectThat DOCUMENT.elementFromPoint(box.left.to(float) + box.width.to(float) / 2, 1) == link,
+      "finger hits link `" & shown & "` of path from edge of page on"
+    discard link.focus()
+    let
+      ring = WINDOW.getComputedStyle(link)
+      reach = ($ring.outlineWidth.to(cstring)).lengthRead +
+          ($ring.outlineOffset.to(cstring)).lengthRead
+      top = link.getBoundingClientRect().top.to(float) - reach
+    expectThat link.matches(cstring(":focus-visible")).to(bool),
+      "link `" & shown & "` that has focus shows ring"
+    expectThat top >= 0,
+      "ring of link `" & shown & "` stays in window; got top of `" & $top & "` px"
+    discard link.blur()
   notice.textContent = said
-  ended "Path of page stands over its name on one line, and finger and key reach its link"
+  ended "Path of page stands over its name on one line, and finger and key reach each link"
 
   # Open thing of row by click, from button of bar.
   discard byId("menu-open").click()
