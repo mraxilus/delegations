@@ -25,6 +25,12 @@ func sizeScaled*(size: Extent, factor: float): Extent =
   (int(round(float(size.width) * factor)), int(round(float(size.height) * factor)))
 
 
+func sizeRescaled*(size: Extent; scale_prev, scale: float): Extent =
+  ## Carry size from one scale to next one through whole pixels of layout.
+  ##   Growing it by share of both alone would drift by one pixel for each odd size.
+  size.sizeLaid(scale_prev).sizeScaled(scale)
+
+
 func middle*(frame: Frame): tuple[x, y: int] =
   ## Find middle of box.
   (frame.x + frame.width div 2, frame.y + frame.height div 2)

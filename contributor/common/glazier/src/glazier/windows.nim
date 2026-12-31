@@ -137,14 +137,15 @@ when not defined(js):
     if scale == window.scale and units == window.units: return false
 
     # Read window before its least size, told in units of SDL3, can move it.
-    let (frame, factor) = (window.frame, units / window.units)
+    let (frame, units_prev) = (window.frame, window.units)
     (window.scale, window.units) = (scale, units)
     let least = window.size_least.sizeScaled(units)
     window.handle.setWindowMinimumSize(cint(least.width), cint(least.height))
     let room = window.roomScreen
-    if factor != 1.0 and room.width > 0 and
+    if units != units_prev and room.width > 0 and
         (window.handle.getWindowFlags and (WINDOW_FULLSCREEN or WINDOW_MAXIMIZED)) == 0:
-      window.stand (frame.width, frame.height).sizeScaled(factor).standing(frame.middle, room)
+      let size = (frame.width, frame.height).sizeRescaled(units_prev, units)
+      window.stand size.standing(frame.middle, room)
     true
 
 
