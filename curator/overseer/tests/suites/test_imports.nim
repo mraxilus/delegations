@@ -196,6 +196,33 @@ suite "Imports by path":
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")
 
 
+  test "curator project imports contributor project outside `common` in suites alone (#2153)":
+    # Domain: each form of name, in program and in suite, for each kind of project.
+    #   `common` is domain of what others import, so each file may name its projects.
+    let known = @[
+      entry(PARSER & "/lojban_parser.nimble", "version = \"0.1.0\"\n"),
+      entry("contributor/common/tailor/tailor.nimble", "version = \"0.1.0\"\n"),
+      entry(TEACHER & "/teacher.nimble", "version = \"0.1.0\"\n"),
+      entry(TAGGER & "/lojban_tagger.nimble", "version = \"0.1.0\"\n"),
+    ]
+    for (line, is_outside) in [
+      ("import lojban_parser", true), ("from lojban_parser/prose import readText", true),
+      ("import pkg/lojban_parser/[prose, names]", true),
+      ("import ../dependencies/delegations/" & PARSER & "/src/lojban_parser", true),
+      ("import tailor/lines", false), ("import std/os", false), ("import ./lojban_parsers", false),
+      ("# import lojban_parser", false),
+    ]:
+      for (path, is_held) in [
+        (TEACHER & "/app/page.nim", true), (TEACHER & "/tools/build.nim", true),
+        (TEACHER & "/tests/suites/test_lojban.nim", false), (TAGGER & "/src/tags.nim", false),
+      ]:
+        checkpoint path & ": " & line
+        let found = (known & @[entry(path, line & "\n")]).checkImportsCurator
+        check (found.len > 0) == (is_outside and is_held)
+        check found.allIt(it.line == 1 and it.brief.contains("got `" & PARSER & "`"))
+        check found.allIt(it.rule == "koch.curator-import")
+
+
   test "search path of `nim.cfg` that leaves its project is finding, in each form of option":
     # Forms are those that `nim check` of Nim 2.4.4 took, by review of #1602.
     #   Domain: each spelling of option, each mark, and each file whose name closes `nim.cfg`.
