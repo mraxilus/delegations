@@ -2,16 +2,16 @@
   "items": {
     "tallier": {
       "dir": "$deps/tallier",
-      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
-      "commit": "d5ac35b613a742f75459ef79b567114f789a1ba0",
+      "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fcommon%2Ftallier",
+      "commit": "920ab67ad106ec3ce8cca5a228f29764c6121876",
       "version": ""
     }
   },
   "nimcfg": [
     "# Configure every build of teacher: where tallier and crier sit, which Atlas restores under",
     "#   `dependencies/` from `atlas.lock`, and git never keeps (Article XI.3).",
-    "#   Tallier is folder `curator/tallier` of repository Atlas clones whole, and Atlas joins `srcDir`",
-    "#     to root of clone, so path below names that folder.",
+    "#   Tallier is folder `contributor/common/tallier` of repository Atlas clones whole.",
+    "#     Atlas joins `srcDir` to root of clone, so path below names that folder.",
     "#   Crier is folder of same clone, so its path stands beside that of tallier.",
     "#   Knoller and glazier are folders of same clone, so their paths stand there too.",
     "#   Tailor is folder of same clone, and its path stands there as well.",
@@ -24,10 +24,10 @@
     "--path:\"dependencies/tallier/contributor/bangu/ricysoho/src\"",
     "--path:\"dependencies/tallier/contributor/common/glazier/src\"",
     "--path:\"dependencies/tallier/contributor/common/tailor/src\"",
+    "--path:\"dependencies/tallier/contributor/common/tallier/src\"",
     "--path:\"dependencies/tallier/curator/bouncer/src\"",
     "--path:\"dependencies/tallier/curator/crier/src\"",
     "--path:\"dependencies/tallier/curator/knoller/src\"",
-    "--path:\"dependencies/tallier/curator/tallier/src\"",
     "",
     "",
     "############# begin Atlas config section ##########",
@@ -52,14 +52,14 @@
       "#     So `nim.cfg` names folder of each project that clone of tallier serves.",
       "#   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.",
       "",
-      "version = \"0.5.1\"",
+      "version = \"0.5.2\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Domain-neutral worked example of every mechanism audit enforces.\"",
       "license = \"Prosperity-3.0.0\"",
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"tallier#d5ac35b613a742f75459ef79b567114f789a1ba0\"",
+      "requires \"tallier#920ab67ad106ec3ce8cca5a228f29764c6121876\"",
       ""
     ]
   },

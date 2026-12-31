@@ -110,7 +110,8 @@ proc checkTyped() =
     ("colours", "Turn the colours: 0 … 1", "#turn"),
     ("turn 0.5", "(turn 0.5)", "#turn"),
     ("nobody", "Which one: Work for nobody, Blur that nobody sees?", "#fault-Built:checked"),
-    ("plant", "Which one: Motion, log scale, Brightness of the picture, Copied value …?",
+    ("plant",
+      "Which one: Copied value, Storage for each item, List grown from empty, Zeros first …?",
       "#fault-Built:checked"),
     ("purple", "I know no “purple” here.", "#work-Julia:checked"),
     ("keep this view", "Keep this view", ".views li:only-child"),  # Views_page too.
