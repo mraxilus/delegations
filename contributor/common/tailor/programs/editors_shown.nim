@@ -136,9 +136,9 @@ const  #  Hold words of page.
     Command.English: ["In English", "glico bangu"],
   ]
   SYNONYMS = [
-    ("go back", Command.Undo), ("open", Command.Open), ("quiet", Command.Quiet), ("reset", Command.StartOver),
-    ("save", Command.Save), ("settings text", Command.Text), ("smaji", Command.Quiet),
-    ("sorcu", Command.Save), ("voksa", Command.Listen),
+    ("go back", Command.Undo), ("open", Command.Open), ("quiet", Command.Quiet),
+    ("reset", Command.StartOver), ("save", Command.Save), ("settings text", Command.Text),
+    ("smaji", Command.Quiet), ("sorcu", Command.Save), ("voksa", Command.Listen),
   ]
     ## List other words by which person names command.
 
