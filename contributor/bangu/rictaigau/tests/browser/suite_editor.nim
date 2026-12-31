@@ -210,6 +210,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo ju'agri poi simxu lo ka frica .e lo ka na mintu le ni clani
     ##   .i ki'u la'e di'u le papri cu na'e drani smadi le ni clani be ro ju'agri poi na pu se
     ##       pixra
+  TEXT_RESTING = textApart(6, [3]).strip
+    ## lo ju'agri poi zmadu le se viska be le korbi lo ka clani gi'e jibni ri
+    ##   .i ki'u la'e di'u le samtci cu pixra le romoi pagbu gi'e ka'e curmi lo nu ri surla
+  NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
+    ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
   TEXT_LINE = "mi klama " & "le zarci .e ".repeat(6) & "le zdani"
     ## pa jufra poi klama le cnita be le mlana gi'e na se katna ne'i `WIDTH_HALF`
   TEXT_NAMED = "mi cusku lo se du'u do citka .i mi cuxna lo cukta gi'e cusku do"
@@ -1725,6 +1730,17 @@ proc partsAmissFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
   ##     se pixra ku'o .e le klani be ro girzu poi jibni gi'e se mipri
   ##   .i le ni darno cu zmadu `SCREENS_FIRST` gi'e cmalu `SCREENS_LOADED`
   ##   .i ki'u bo pa pagbu ka'e banro ca le cnino pixra
+proc restSeen(frame: JsObject, name: cstring): seq[int] {.importjs: "(function(f, name) { " &
+    "var d = f.contentDocument, units = d.querySelectorAll('.editor .unit'); " &
+    "var last = units[units.length - 1], rests = last.classList.contains('rest'); " &
+    "var is_found = f.contentWindow.find(name, true, false, true) && " &
+    "last.contains(f.contentWindow.getSelection().focusNode); " &
+    "d.getElementById('editor').focus(); d.execCommand('selectAll'); " &
+    "var s = f.contentWindow.getSelection().getRangeAt(0), r = d.createRange(); " &
+    "r.selectNodeContents(last); r.setStart(s.endContainer, s.endOffset); " &
+    "return [+rests, +is_found, r.toString().trim().length]; })(#, #)".}
+  ## cusku lo du'u xu kau le romoi pagbu pe le korbi ca'o surla .e lo du'u xu kau pa nu sisku cu
+  ##     facki `name` ne'i ri .e le klani be ro lerfu poi pa nu cuxna ro da na vasru ke'a
 proc blanksWatched(frame: JsObject) {.importjs: "(function(f) { " &
     "var w = f.contentWindow, d = f.contentDocument, h = w.innerHeight, was = true; " &
     "w.blanksSeen = -1; w.blanksWatcher = new w.MutationObserver(function() { " &
@@ -7831,6 +7847,28 @@ proc runSuite() {.async.} =
   expectThat frame.piecesDrawn == pieces_kept, "option that is set back leaves each bar as it " &
       "was; got `" & $frame.piecesDrawn & "` for `" & $pieces_kept & "`"
   ended "Option keeps element of each word, and each line of bar is one element"
+
+  # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
+  #   .i le papri cu fukpi gi'a katna le se cuxna po'o
+  frame.drawnFramed(cstring(TEXT_RESTING))
+  for action in [Action.Bars, Action.Glosses]:
+    var count_resting = 0
+    for is_first in [true, false]:
+      # le pagbu poi se viska .e le pagbu poi vasru le korbi cu surla no roi
+      #   .i pa nu sisku cu muvdu le papri le se facki
+      frame.scrolledFramed(0)
+      await frame.stilled
+      await frame.settledFramed
+      frame.wordShownFramed.caretedFramed
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed("KeyA", "a", false, true)
+      let seen = frame.restSeen(cstring(NAME_RESTING))
+      expectThat seen[1] == 1 and seen[2] == 0, $action & " leaves last part to search and to " &
+          "select-all; got `" & $seen[2] & "` letters unselected, and `" & $seen[1] &
+          "` for word that search finds"
+      count_resting += seen[0]
+    expectThat count_resting > 0, $action & " leaves last part at rest"
+  ended "Search and select-all reach text of part that rests after option"
 
   # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
   frame.drawnFramed(cstring(TEXT_WIDE))
