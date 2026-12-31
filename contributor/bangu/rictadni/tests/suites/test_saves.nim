@@ -2,8 +2,8 @@
 ##   System refuses bytes past bound on size of file, as full disk does, and needs no disk for it.
 ##   Bound is that of whole process, so each body under it writes nothing but save.
 ##   CLL covers no file, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Not held: true disk that is full, disk over network, loss of power, and system that is not
-##       POSIX.
+##   Not held: refusal of `fsync` or of `fclose` alone, as disk over network can give, loss of power,
+##       and system that is not POSIX.
 
 {.experimental: "strictFuncs".}
 
@@ -159,17 +159,21 @@ suite "Internal: Saves":
 
 
   test "save writes where system leads path, past link and `..` behind it":
-    let (link, folder) = (directory / "link", directory / "one" / "two")
-    createDir(folder)
-    createSymlink(folder, link)
+    # Text alone names `folder/three`, which stands nowhere, and system `folder/one/three`.
+    let
+      (link, one) = (directory / "link", directory / "one")
+      led = link & "/../three/file"
+    createDir(one / "two")
+    createDir(one / "three")
+    createSymlink(one / "two", link)
     for is_private in [false, true]:
       for text in ["new", "newer"]:  # path that is free, then file that stands there
-        check (link & "/../file").problem(text, is_private) == ""
-        check readFile(directory / "one" / "file") == text  # beside `two`, and not beside link
-      removeFile(directory / "one" / "file")
-    check names().len == 2 and (directory / "one").walkDir.toSeq.len == 1
+        check led.problem(text, is_private) == ""
+        check readFile(one / "three" / "file") == text
+      removeFile(one / "three" / "file")
+    check names().len == 2 and one.walkDir.toSeq.len == 2
     removeFile(link)
-    removeDir(directory / "one")
+    removeDir(one)
 
 
   test "turn on file is held until program ends, by whichever path, and other file waits not":
