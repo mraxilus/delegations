@@ -251,6 +251,37 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   await seat.keys('F2', 'F2');
   report('key that file gives next step moves open setting',
     Number(await seat.value('size')) === size + 2, await seat.value('size'));
+  for (const _ of [1, 2, 3]) await page.keyboard.down('F2');
+  await page.keyboard.up('F2');
+  report('key of step goes on while it stays down', Number(await seat.value('size')) === size + 5,
+    await seat.value('size'));
+
+  // Page undoes by its usual key where file gives none, and letter of key goes before its place.
+  await seat.keys('Control+z');
+  report('usual key undoes where file gives it nothing',
+    Number(await seat.value('size')) === size + 4, await seat.value('size'));
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"F2" (next', '"Ctrl+Y" (next')
+    .replace('"Alt+U" (undo', '"F3" (leave'));
+  await page.click('#tab-editor');
+  await seat.line('size');
+  await page.focus('#tab-editor');
+  const german = await page.context().newCDPSession(page);
+  const pressed = { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyY' } as const;
+  await german.send('Input.dispatchKeyEvent', { ...pressed, windowsVirtualKeyCode: 90 });
+  report('key is named by its letter, and not by its place',
+    Number(await seat.value('size')) === size + 3, await seat.value('size'));
+
+  // Key that leaves setting closes its values, and one that takes does so once while it is down.
+  await seat.keys('F3');
+  report('key that leaves setting closes it', !await page.isVisible('#control-size'), 'it is open');
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"F3" (leave', '"F3" (take'));
+  await page.click('#tab-editor');
+  for (const _ of [1, 2, 3, 4]) await page.keyboard.down('F3');
+  await page.keyboard.up('F3');
+  report('key that takes does so once while it stays down', !await page.isVisible('#control-theme'),
+    'it opened first setting');
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {

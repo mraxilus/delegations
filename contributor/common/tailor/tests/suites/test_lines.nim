@@ -203,7 +203,7 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST.said(line).state
 
 
-  test "order heard with doubt runs nothing, and asks for it again":
+  test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
     for line in ["yes", "no", "undo", "xruti"]:
@@ -486,6 +486,7 @@ suite "Internal: Lines of settings":
     check turn.state.values[Turn.Take] == "on"
     turn.say("(take)", Modality.Text)
     check turn.told == some(parametersUnfit(1, 0))
+    check Key[Setting](chord: "F2").toLine == ""
 
 
   test "question that line left open ends with next line that names none of its settings":

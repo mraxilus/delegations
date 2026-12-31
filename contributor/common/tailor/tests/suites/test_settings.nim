@@ -206,7 +206,21 @@ suite "Internal: Button":
     proc walked(dialogue: var Dialogue[Settings[Bench], Bench]) =
       dialogue.pick(dialogue.choices.filterIt(
         it.kind == Choosing.Action and it.action == Bench.Clear)[0], Modality.Button)
-    for i, run in [touched, keyed, typed, spoken, walked]:
+    proc pressed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.beginNear(Bench.Clear, Modality.Keys)
+    proc misheard(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("cleer", Modality.Voice)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.say("yes", Modality.Voice)
+    proc doubted(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("clear", Modality.Voice, is_unsure = true)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.take(Modality.Eyes)
+    proc pointed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.begin(Bench.Clear, Modality.Eyes, is_activating = false)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.activate(Modality.Eyes)
+    for i, run in [touched, keyed, typed, spoken, walked, pressed, misheard, doubted, pointed]:
       var dialogue = initDialogue[Settings[Bench], Bench](faulty)
       dialogue.run
       checkpoint $i
@@ -219,14 +233,23 @@ suite "Internal: Button":
 
 
   test "button takes no value, and line that gives one is refused":
-    for line in ["clear on", "clear 5", "clear harder"]:
+    for (line, message) in [("clear on", Message.ParameterUnfit), ("clear 5", Message.NumberUnfit),
+        ("clear harder", Message.ParameterUnfit)]:
       var dialogue = initDialogue[Settings[Bench], Bench](faulty)
       dialogue.say(line, Modality.Text)
       checkpoint line
-      check dialogue.state == faulty and dialogue.told.isSome
-    var row = Bench.Clear.described
-    row.first = "on"
-    check row.faults.len == 1
+      check dialogue.state == faulty and dialogue.told == some(message.words)
+    for change in 0..5:
+      var row = Bench.Clear.described
+      case change
+      of 0: row.first = "on"
+      of 1: row.low = 3
+      of 2: row.high = 1
+      of 3: row.unit = "px"
+      of 4: row.is_smooth = true
+      else: row.values = VALUES_SWITCH
+      checkpoint $change
+      check row.faults.len == 1
 
 
   test "file holds no button, and names one that stands there":
@@ -253,7 +276,9 @@ suite "Internal: File of settings":
       let
         lamp = generator.lampAny
         back = lamp.toFile("lamp", Setting.toSeq, keys).read
-      check back.problems.len == 0 and back.settings == lamp and back.keys == keys
+      check back.problems.len == 0 and back.settings == lamp
+      check back.keys.mapIt(it.toText) == keys.mapIt(it.toText)
+      check back.keys.mapIt(it.line) == toSeq(10 .. 9 + keys.len)  # Root and settings go first.
 
 
   test "change rewrites its value alone":
