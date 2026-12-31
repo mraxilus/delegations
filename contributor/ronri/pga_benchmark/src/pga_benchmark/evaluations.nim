@@ -107,7 +107,7 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
   ]
     ## List totals evaluation reports where they differ from pin.
   METRICS_MOVED = ["bytes_moved", "bytes_zeroed", "bytes_intermediates"]
-    ## List movement evaluation reports where it differs from pin.
+    ## List bytes moved that evaluation reports where they differ from pin.
   PATH_STUB = "tests" / "$1" / "test_$1.nim"
     ## Locate library's own stub per algebra, relative to checkout.
   ALGEBRAS_EVALUATED* = ["rga4d", "cga5d"]
@@ -324,7 +324,7 @@ func functionsChanged*(before, after: JsonNode): JsonNode =
   ##   Cost: instance whose number and counts both moved reads gone and new, never moved.
 
   func reportCounts(function: JsonNode): JsonNode =
-    ## Build totals and movement evaluation reports for one function.
+    ## Build totals and bytes moved that evaluation reports for one function.
     ##   Count document lacks is JSON null, never nil.
     result = newJObject()
     for key in METRICS_COUNTED:

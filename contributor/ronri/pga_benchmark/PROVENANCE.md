@@ -268,7 +268,7 @@ every reference function to the multiplies, adds and divides that its C spends. 
 reference function to no zero fill, no whole copy and no error check. The count it reads must reach
 `FLOOR_FUNCTIONS_REFERENCE`, which is 73 at rga4d, 84 at cga5d, 50 at rga3d and 66 at cga4d.
 
-The movement model reads the size of a typed stem from the module of the function that reads it. The
+The model of bytes moved reads the size of a typed stem from the module of its function. The
 2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D one 32. Suite
 `Internal: Inspector` holds both sizes. A stem that the model does not know moves no byte. So that
 suite also holds that the model knows each stem of each typed reference.
@@ -286,7 +286,7 @@ image, so the two implementations read equivalent operands.
 `MultivectorOf[BASES_MOTOR]`.
 Where the library's `⟇⟇~∘` takes that type, the catalogue marks the motor of each transform as
 typed. Its library side then reads that pool, and the inspector keys it by the stem
-`MultivectorMotor` (Inspector and movement). At the pin no transform takes it, so no measurand
+`MultivectorMotor` (Inspector and bytes moved). At the pin no transform takes it, so no measurand
 reads a typed operand. A motor holds its part of even antigrade alone, so the typed image loses no
 coefficient.
 
@@ -442,7 +442,7 @@ clock was read, that each minimum sits at or under its median, and that results 
 sink. No limit on time decides it. The positive control raises the counter, and then no measurand
 allocates over a preallocated loop.
 
-## Inspector and movement
+## Inspector and bytes moved
 
 The inspector reads the C that the compiler emits for the `bench` entry: the static
 measurements. It splits function definitions at their braces. It reads the name mangling of
@@ -467,7 +467,7 @@ inspector skips that word. So an aligned type keeps its key, and its evaluation 
 twice.
 
 **A typed motor reads as half of every basis.** The motor holds the half of the bases of even
-antigrade in each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that
+antigrade in each algebra. So its count names the stem `MultivectorMotor`, and the model sizes that
 stem as half of `Multivector`. A count names the first stem that holds it, so at rga2d the motor
 reads as `MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the
 bases reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem
@@ -518,9 +518,12 @@ four algebras. Cost: a cycle that calls many times each way outgrows `int`, and 
 Functions that share stems are numbered by overload index: `{}` over grade and antigrade, and
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
 hold whatever order the C emits them in. Emission order moves when a module is renamed, so a
-key by position would swap. Movement turns counts and type sizes into
-bytes read, written, zeroed, copied and materialised for each call. It names the bytes that
-the code moves, and is not a measurement of cache traffic (Article VIII.1).
+key by position would swap.
+
+The model turns counts and type sizes into bytes read, written, zeroed, copied and materialised for
+each call. Their sum is the bytes moved. It counts the bytes that the code names, and is not a
+measurement of cache traffic (Article VIII.1). The report writes them under the key `movement`,
+since each committed baseline holds that key.
 
 On the pinned commit an error-flag branch follows every call of a Nim procedure under goto
 exceptions. `{.raises: [].}` on the callee does not remove it, and only `--panics:on` does, which is
@@ -542,7 +545,7 @@ Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Inspector`. I
   stems of one count;
 - loops of literal, nested and variable bound;
 - divisions inside a loop and inside a callee, and callee folding;
-- movement from stems, and the size of the typed motor;
+- bytes moved from stems, and the size of the typed motor;
 - the nimcache of the test binary itself, which holds every catalogued symbol at its arity.
 
 ## Baseline and guard
@@ -917,7 +920,7 @@ byte shares are 51 and 47 per cent. Those shares rest on one population, so
 the figures compare.
 
 Cost: the multivector lower bound is derived, and never measured (Article VIII.1). It bounds
-arithmetic and movement, and never time. It assumes that no result coefficient shares a
+arithmetic and bytes moved, and never time. It assumes that no result coefficient shares a
 subexpression with another, which holds for these products and would not hold where
 factoring helps.
 
@@ -1147,8 +1150,8 @@ reader waits on a key press in the search box of the docket, and on a tap on the
 - **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s on
   2026-12-28 (Layers of proposals). It tries orders only where links cross. So each layout has a
   probe whose links cross there, and in columns the search must turn two layers at once.
-- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and movement).
-  So the functions of `readEmitted` each call at two sites, and two of them call each other.
+- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and bytes
+  moved). So the functions of `readEmitted` each call at two sites, and two of them call each other.
 - **A probe fails where it finds other than its fixture holds.** Else a broken step would only look
   cheaper, and that is no finding.
 - **Verified by hand, 2026-12-28.** Two runs gave the same counts, and so did two folders. Then each
@@ -3196,7 +3199,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
-- Movement is modelled from the bytes that the code names, and never measured as cache
+- Bytes moved are modelled from the bytes that the code names, and never measured as cache
   traffic.
 - The inspector reads text patterns of Nim 2.4.4, which Nim 2.4.0 spells alike. Another release
   could spell the same C differently. The suite that holds the reader to the nimcache of the test

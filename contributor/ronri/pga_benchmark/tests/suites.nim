@@ -1136,13 +1136,13 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check "inner__u0__m" notin rooted  # callee counted, never reported unasked
 
 
-  test "movement models bytes from stems and counts":
+  test "model derives bytes moved from stems and counts":
     let f = FunctionC(
       symbol: "∧",
       parameters: @["Multivector", "Multivector"],
       stem_result: "Multivector",
     )
-    let m = movement(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
+    let m = modelBytesMoved(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
     check m.bytes_read == 256 and m.bytes_written == 128  # two in, one out
     check m.bytes_zeroed == 128 and m.bytes_copied == 128  # one width each
     check m.bytes_intermediates == 256  # two locals, one width each
@@ -1154,7 +1154,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check sizeOfStem(STEM_MOTOR, SIZE_MULTIVECTOR) == sizeof(MultivectorOf[BASES_MOTOR])  # motor
 
 
-  test "movement knows size of each stem typed reference reads or returns":
+  test "model knows size of each stem typed reference reads or returns":
     # Unknown stem moves no byte, so reference returning new type reads lighter than it is.
     #   Radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
     var compared = 0
@@ -1537,7 +1537,7 @@ suiteInProc "Internal: Guard":
     %*{
       "symbol": "∧", "module": "pga/operators", "params": ["Multivector", "Multivector"],
       "returns": "Multivector", "inline": false, "own": nodeCounts(c), "total": nodeCounts(c),
-      "movement": nodeMovement(Movement(bytes_moved: bytes)),
+      "movement": nodeBytesMoved(BytesMoved(bytes_moved: bytes)),
     }
 
   func documentStatic(functions: JsonNode, flags = "-d:release", dimensions = 4): JsonNode =
@@ -1583,7 +1583,7 @@ suiteInProc "Internal: Guard":
     let
       before = documentStatic(one(key, node(81, 178, 1, 512)))
       v = compare(before, documentStatic(one(key, node(81, 178, 1, 640))), path)
-    check v.findings.len == 1 and "bytes_moved" in v.findings[0].message  # movement grew
+    check v.findings.len == 1 and "bytes_moved" in v.findings[0].message  # bytes moved grew
 
 
   test "function absent in either document is finding":
@@ -2060,7 +2060,7 @@ suiteInProc "Internal: Gaps":
     %*{
       "symbol": symbol, "module": module, "params": [], "returns": "", "inline": is_inline,
       "own": nodeCounts(c), "total": nodeCounts(c),
-      "movement": nodeMovement(Movement(bytes_moved: bytes)),
+      "movement": nodeBytesMoved(BytesMoved(bytes_moved: bytes)),
     }
 
   func documentStaticFixture(): JsonNode =

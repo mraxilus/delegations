@@ -166,7 +166,7 @@ src/pga_benchmark/measurements.nim timed loops emitted from the catalogue
 src/pga_benchmark/bench.nim        entry: runtime measurements of every measurand
 src/pga_benchmark/batches.nim      entry: every measurand again, timed and counted by tallier
 src/pga_benchmark/inspector.nim    static measurements read out of emitted C
-src/pga_benchmark/model.nim        movement from counts and sizes
+src/pga_benchmark/model.nim        bytes moved, from counts and sizes
 src/pga_benchmark/bound.nim        multivector lower bound, derived from the algebra
 src/pga_benchmark/dense.nim        dense form of each general measurand, from library's tables
 src/pga_benchmark/inspect.nim      entry: static measurements of one nimcache
