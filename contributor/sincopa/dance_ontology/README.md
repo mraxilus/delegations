@@ -93,8 +93,9 @@ URL it already has, listed below.
 ## Published pages
 
 The project stands behind each page that it publishes. The title of each one is its whole path, and
-the same path stands as links above its short heading (`tools/title.nim`). The pictures of the
-cards stand in `pages/pictures/`.
+the same path stands as links above its short heading. `tools/title.nim` gives both to the Explorer,
+the Reference and the Simulation. The home page gets them from koch, and the page of turns from the
+probe that builds it. The pictures of the cards stand in `pages/pictures/`.
 
 The home page links each other page. At the repository root,
 `nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,
@@ -105,8 +106,8 @@ How to build home pages).
 | [Dance Ontology][home] ![][home.svg] | home | how a couple can hold hands, and what bodies allow |
 | [Explorer][explorer] ![][explorer.svg] | tool | every move from any hold, played by two figures |
 | [Reference][reference] ![][reference.svg] | reference | each drawing, beside the rule it keeps |
-| [Simulation][simulation] ![][simulation.svg] | tool | how far a hold turns before an arm stops |
-| [Turns of the map][turns] ![][turns.svg] | report | each turn or lift that joins two states |
+| [Simulation][simulation] ![][simulation.svg] | tool | how far a hold turns before arms stop it |
+| [Turns][turns] ![][turns.svg] | report | each turn or lift that joins two states |
 
 Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
 `design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
@@ -153,8 +154,8 @@ design/                            the design workbench: rules first, pages afte
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
                                    proves that nothing meets, and shows where each joint could
-                                   go; states.md says what it finds of each state that they can
-                                   hold
+                                   go, and takes it there by hand; states.md says what it finds
+                                   of each state that they can hold
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
@@ -180,8 +181,9 @@ tools/rises.nim                    writes couple/rises.json and couple/rises.md
 tools/passages.nim                 writes couple/passages.json
 tests/                             the laws of the couple as points (test_couple), of the map of
                                    its states (test_states), of its changes of height
-                                   (test_rises), of the passages between them (test_passages)
-                                   and of its fields (test_field);
+                                   (test_rises), of the passages between them (test_passages),
+                                   of its fields (test_field) and of its pulls by hand
+                                   (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said and
                                    test_browser, in JavaScript; test_refused, which asks the
