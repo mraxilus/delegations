@@ -382,7 +382,7 @@ programs. It is also `protoc`, in each build that turns a text format file into 
   The reader of Nim reads a value that its enum lacks as zero, and a page reads it as a bare
   number. So the code refuses zero, and a page also refuses a number that its enum lacks.
 - **A message that the repository does not hold is binary.** It is a file that a person saves,
-  or a file that one verb writes for another under `build/`. Binaries are never committed.
+  or a file that one verb writes for another under `build/`.
 - **A message that the repository commits is a text format file, a `.txtpb`.** The verb that
   writes it writes binary through the Nim library, and `protoc --decode` turns that into text.
   A build or a suite has `protoc --encode` write the binary into a file under `build/` at
@@ -418,13 +418,13 @@ every rule that any other file obeys: 100 columns, no tabs, and telegraphic comm
 long URL or another single token, and nothing else. Everything that a build emits is an
 artifact under `build/`, and is never committed.
 
-Binaries are never committed, and neither are font faces, images, or any file that the audit
-cannot read. Every such file fetched at build time is declared once, for the store of the repository
-(`curator/overseer/src/assets.nim`: name, address, digest). `koch fetch-assets <file>` fetches it
-into `~/.cache/koch/assets`, checks it, and prints its path; `koch fetch-assets` alone prints
-every row that it declares. Your `tools/build.nim` names the files it wants and copies them
-into `build/`, and `PROVENANCE.md` records the origin, version and licence of each one. A file
-that `assets.nim` does not declare is a process-change issue for the curator, who adds the row.
+Never commit a font face, an image or any other binary. `GUIDE.md`, How to keep a print file, gives
+the one exception. Every such file that a build fetches is declared once, for the store of the
+repository (`curator/overseer/src/assets.nim`: name, address, digest). `koch fetch-assets <file>`
+fetches it into `~/.cache/koch/assets`, checks it, and prints its path; `koch fetch-assets` alone
+prints every row that it declares. Your `tools/build.nim` names the files it wants and copies them
+into `build/`, and `PROVENANCE.md` records the origin, version and licence of each one. A file that
+`assets.nim` does not declare is a process-change issue for the curator, who adds the row.
 
 A presentation target ships the font faces that Article X.8 names, inlined, and the store
 serves them. Each Noto font face ships whole, as the TrueType file of its own release, and never

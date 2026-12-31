@@ -37,6 +37,6 @@ func textsShown*(): seq[Words] =
   ]
   for setting in Setting:
     let about = editors.described(setting)
-    result.add takesShown(about.helps, about)
+    result.add takesShown(about)
   let slips = readCuration[Setting]("(places 1 (topics x) (word rots) (weight) (size \"zzz\"))")
   result.add slips.problems.mapIt(it.words)
