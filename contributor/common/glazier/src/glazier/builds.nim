@@ -1,4 +1,4 @@
-## Stand ready what program with window is built from, and give flags that compile and link it.
+## Stand ready what program with window is built from, and lay out what person gets of it.
 ##   SDL3 stands in no package of Ubuntu 24.04, so it is built here from sources of its release.
 ##     Archive comes from site of its publisher, and its digest binds each byte.
 ##     Rejected: clone at tag, which can move, and which holds history that nobody reads.
@@ -13,7 +13,7 @@
 ##   Steps run on Linux, for Linux and for Windows.
 ##
 ##   Order: `prepareSdl3` -> `flagsWindow` -> build of program -> `prepareWine` -> `commandWindow`.
-##     `fetchFaces` stands before that build.
+##     `fetchFaces` stands before that build, and `handWindows` after it.
 
 {.experimental: "strictFuncs".}
 
@@ -22,9 +22,18 @@ import std/[math, os, osproc, strformat, strutils]
 import ./faces
 
 
-type Host* {.pure.} = enum  ## Define system that program is built for.
-  Linux,
-  Windows,  ## Run program under Wine on this machine.
+type  #  Define what person gets, and system that it runs on.
+  Handed* = object  ## Define what person on Windows gets, as one folder and as zip of it.
+    name*: string  ## Name that folder, program in it and zip.
+    program*: string  ## Name program that build wrote, which stands outside that folder.
+    folders*: seq[string]  ## Name each folder that program reads beside itself.
+    readme*: string  ## Hold text for person, as how to start program and where its source is.
+    licences*: seq[(string, string)]
+      ## List licence of each part that program holds and glazier does not, by name of part.
+
+  Host* {.pure.} = enum  ## Define system that program is built for.
+    Linux,
+    Windows,  ## Run program under Wine on this machine.
 
 const  #  Pin sources, and name where products land.
   VERSION_SDL3* = "3.4.22"
@@ -344,3 +353,85 @@ proc fetchFaces*(folder: string, names: openArray[string]) =
       folder / name.changeFileExt(if unpacked.startsWith("OTTO"): "otf" else: "ttf"),
       unpacked
     )
+
+
+
+#[ Folder for Person ]#
+
+func versionPackage*(package: string): string =
+  ## Read version off text of nimble file; empty where it states none.
+  for line in package.splitLines:
+    let parts = line.split('"')
+    if parts.len > 1 and parts[0].replace(" ", "") == "version=": return parts[1]
+
+
+proc licencesLinked(): seq[(string, string)] =
+  ## List licence of each part that glazier brings into program for Windows, by name of part.
+  ##   That of Skia stands in this source, and that of Nim beside its compiler.
+  ##   Those of compiler and of zlib come with their packages.
+  @[
+    ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
+    ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
+    ("nim", findExe("nim").expandFilename.parentDir.parentDir / "copying.txt"),
+    ("sdl3", PREFIXES_SDL3[Host.Windows] / "LICENSE.txt"),
+    ("skia", currentSourcePath().parentDir / "NOTICE.md"),
+    ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
+  ]
+
+
+proc layOut(handed: Handed, linked: openArray[(string, string)]) =
+  ## Lay out folder for person on Windows, with these licences beside its own, and zip of it.
+  let
+    licences = @linked & handed.licences
+    folder = BUILD_WINDOWS / handed.name
+    program = folder / handed.name & ".exe"
+    path_licence = folderRepository() / "LICENSE.md"
+  var version = ""
+  for path in walkFiles("*.nimble"): version = readFile(path).versionPackage
+
+  # Refuse before anything is removed, so older folder stays whole.
+  if not handed.name.isValidFilename or handed.name != handed.name.extractFilename:
+    raise newException(ValueError, &"Name must be one of file; got `{handed.name}`.")
+  if dirExists(folder) and not fileExists(program):
+    raise newException(OSError, &"Folder `{folder}` must hold `{program.extractFilename}` of " &
+      "earlier run; got folder of something else.")
+  if handed.program.absolutePath.isRelativeTo(folder.absolutePath):
+    raise newException(ValueError, &"Program must stand outside `{folder}`, which is made anew; " &
+      &"got `{handed.program}`.")
+  if version.len == 0:
+    raise newException(OSError, "Nimble file of project must state version; got none.")
+  for (part, path) in licences & (handed.name, handed.program):
+    if not fileExists(path):
+      raise newException(OSError, &"File of `{part}` must stand at `{path}`; got none.")
+  for other in handed.folders:
+    if not dirExists(other):
+      raise newException(OSError, &"Folder `{other}` must stand; got none.")
+
+  # Lay down program first, which is by what next run knows folder.
+  removeDir folder
+  createDir folder
+  copyFile(handed.program, program)
+  for other in handed.folders: copyDir(other, folder / other.lastPathPart)
+  writeFile(folder / "README.txt", handed.readme.splitLines.join("\r\n"))
+  copyFile(path_licence, folder / "LICENSE.md")
+  createDir folder / "licences"
+  for (part, path) in licences: copyFile(path, folder / "licences" / part & ".txt")
+
+  # Zip by `cmake`, which build needs anyway.
+  let
+    zip = &"{handed.name}_windows_{version}.zip"
+    zipping = @["cmake", "-E", "tar", "cf", zip, "--format=zip", handed.name]
+  run("cmake", @["-E", "chdir", BUILD_WINDOWS] & zipping)
+  echo &"Wrote `{BUILD_WINDOWS / zip}`."
+
+
+proc handWindows*(handed: Handed) =
+  ## Lay out `build/windows/<name>/`, which person on Windows gets, and zip of it beside.
+  ##   It holds program, its folders, `README.txt`, licence of repository, and that of each part.
+  ##     Glazier lists each part that it brings itself.
+  ##   `drive-windows` of repository starts same folder on Windows, so run there tests what ships.
+  ##   Version of zip is that of nimble file in folder of project.
+  ##   Folder of program goes along whole. Cost: `.woff2` too, which no window reads, i.e. 48 KB for
+  ##       Commit Mono.
+  ##   Program is not signed, so Windows warns person before first run of it.
+  handed.layOut licencesLinked()

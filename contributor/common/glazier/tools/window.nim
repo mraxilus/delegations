@@ -47,10 +47,18 @@ proc build(host: Host; suite, program: string) =
 
 
 proc handOver() =
-  ## Lay out program and its one run, as runner takes them to Windows.
+  ## Lay out folder as person gets it, with suites as its program, and one run of them.
   ##   That run holds each suite, and tells them that screen there has scale 1.
+  let (program, fonts) = (FOLDER / "suites_windows.exe", FOLDER / "fonts")
   prepareSdl3(Host.Windows)
-  build(Host.Windows, "suites_windows", HANDED / "glazier" / "glazier.exe")
+  build(Host.Windows, "suites_windows", program)
+  fetchFaces(fonts, ["commit-mono-latin-400-normal.woff2"])
+  handWindows(Handed(
+    name: "glazier",
+    program: program,
+    folders: @[fonts],
+    readme: "This program tests glazier on Windows.\nIt has no use of its own.\n"
+  ))
   writeFile(HANDED / "runs.txt", "GLAZIER_SCALE=1\n")
 
 

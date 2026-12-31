@@ -1,11 +1,12 @@
 ## Hold what steps of build read and say, over text that `cmake` and SDL3 wrote.
 ##   Not covered here: fetch, build and run themselves, which `tools/window.nim` does.
+##     Licences of compiler stand on machine that builds for Windows alone, so `windows` takes them.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, osproc, strutils, tempfiles, times, unittest]
+import std/[algorithm, os, osproc, sequtils, strutils, tempfiles, times, unittest]
 
-import ../../src/glazier/[builds, faces]
+import ../../src/glazier/[builds {.all.}, faces]
 import ./leaf
 
 
@@ -62,6 +63,11 @@ if paramStr(paramCount()) == "Late.ttf": quit 1
   LEAF_ROUND = LEAF_WOFF2[0..3] & "\0\1\0\0" & LEAF_WOFF2[8..^1]
     ## Hold leaf that states outlines of TrueType, so its file has other name.
   LONG_AGO = initTime(1_000_000_000, 0)  ## Mark file that nobody wrote since.
+  FOLDER_LAID = "build/windows/leaf"  ## Name folder that person gets of project here.
+  LAID = [
+    "LICENSE.md", "README.txt", "fonts/Plain.ttf", "fonts/more/Deep.ttf", "leaf.exe",
+    "licences/own.txt", "licences/skia.txt",
+  ]  ## List what it holds.
 
 
 proc makeRepository(): tuple[root, project: string] =
@@ -85,6 +91,12 @@ template within(folder: string, body: untyped) =
   setCurrentDir(folder)
   try: body
   finally: setCurrentDir(before)
+
+
+proc with(handed: Handed, change: proc (handed: var Handed)): Handed =
+  ## Give what is handed over, changed so.
+  result = handed
+  change(result)
 
 
 func names(folder: string): seq[string] =
@@ -235,6 +247,14 @@ suite "Internal: Builds":
       check is_found
 
 
+  test "a version is read off the nimble file, and nothing stands in for a missing one":
+    check versionPackage("# version = \"9\"\n\nversion = \"0.8.0\"  # Later.\nauthor=\"A\"") ==
+        "0.8.0"
+    check versionPackage("version=\"1.2\"") == "1.2"
+    for package in ["", "author = \"version\"", "version", "versions = \"3\""]:
+      check versionPackage(package) == ""
+
+
 
 suite "Internal: Font Faces of Store":
   test "each font face comes from the store, and a packed one also in the form of a window":
@@ -283,3 +303,99 @@ suite "Internal: Font Faces of Store":
     within folder:
       expect OSError: fetchFaces("fonts", ["leaf.woff2"])
     removeDir(folder)
+
+
+
+suite "Internal: Folder for a Person":
+  let (root, project) = makeRepository()
+  within project:
+    createDir "build/fonts/more"
+    writeFile("build/fonts/Plain.ttf", "plain")
+    writeFile("build/fonts/more/Deep.ttf", "deep")
+    writeFile("build/window.exe", "program")
+    writeFile("build/skia.md", "Terms of Skia.\n")
+    writeFile("build/own.md", "Terms of own part.\n")
+    writeFile("leaf.nimble", "version = \"0.8.0\"\n")
+  let handed = Handed(
+    name: "leaf",
+    program: "build/window.exe",
+    folders: @["build/fonts"],
+    readme: "First line.\nSecond line.\r\nThird line.\n",
+    licences: @[("own", "build/own.md")]
+  )
+
+
+  test "a person gets the program, its folders, the text, and each licence":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      check names(FOLDER_LAID) == LAID
+      check readFile(FOLDER_LAID / "leaf.exe") == "program"
+      check readFile(FOLDER_LAID / "fonts/more/Deep.ttf") == "deep"
+      check readFile(FOLDER_LAID / "LICENSE.md") == "Terms of repository.\n"
+      check readFile(FOLDER_LAID / "licences/skia.txt") == "Terms of Skia.\n"
+      check readFile(FOLDER_LAID / "licences/own.txt") == "Terms of own part.\n"
+      # Each line ends as Windows ends it, however caller wrote it.
+      check readFile(FOLDER_LAID / "README.txt") == "First line.\r\nSecond line.\r\nThird line.\r\n"
+
+
+  test "the zip holds that folder whole, and its name states the version of the project":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      let zip = getCurrentDir() / "build/windows/leaf_windows_0.8.0.zip"
+      check readFile(zip).startsWith("PK")  # Any other archive opens nowhere on Windows by itself.
+      createDir "opened"
+      check execCmd("cmake -E chdir opened cmake -E tar xf " & zip.quoteShell) == 0
+      check names("opened/leaf") == LAID
+      for name in LAID: check readFile("opened/leaf" / name) == readFile(FOLDER_LAID / name)
+      removeDir("opened")
+
+
+  test "a later run leaves nothing of the one before":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      writeFile(FOLDER_LAID / "old.txt", "old")
+      handed.layOut({"skia": "build/skia.md"})
+      check names(FOLDER_LAID) == LAID
+
+
+  test "what is missing is refused by its name, and the folder of before stays whole":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      for (wrong, words) in {
+        handed.with(proc (it: var Handed) = it.program = "build/lost.exe"): "`build/lost.exe`",
+        handed.with(proc (it: var Handed) = it.folders = @["build/lost"]): "`build/lost`",
+      }:
+        var said = ""
+        try: wrong.layOut({"skia": "build/skia.md"})
+        except OSError as failed: said = failed.msg
+        check words in said
+      expect OSError: handed.layOut({"skia": "build/lost.md"})
+      # Program inside folder would go with it.
+      expect ValueError:
+        handed.with(proc (it: var Handed) = it.program = FOLDER_LAID / "leaf.exe").layOut([])
+      check names(FOLDER_LAID) == LAID
+      moveFile("leaf.nimble", "leaf.txt")
+      expect OSError: handed.layOut([])
+      moveFile("leaf.txt", "leaf.nimble")
+      check names(FOLDER_LAID) == LAID
+
+
+  test "a folder of something else is left alone":
+    within project:
+      createDir "build/windows/sdl3"
+      writeFile("build/windows/sdl3/made.txt", "Library.")
+      expect OSError: handed.with(proc (it: var Handed) = it.name = "sdl3").layOut([])
+      for name in ["", ".", "..", "a/b"]:
+        expect ValueError: handed.with(proc (it: var Handed) = it.name = name).layOut([])
+      check fileExists("build/windows/sdl3/made.txt") and fileExists("build/window.exe")
+
+
+  test "each part that glazier brings has its licence":
+    check licencesLinked().mapIt(it[0]) == ["gcc", "mingw_w64", "nim", "sdl3", "skia", "zlib"]
+    for (part, path) in licencesLinked():
+      if part in ["nim", "skia"]: check fileExists(path)
+      if not path.startsWith("/usr/share/doc"): continue
+      checkpoint path
+      if not fileExists(path): skip()  # Machine that builds nothing for Windows has none.
+      else: check "opyright" in readFile(path) or "icense" in readFile(path)
+  removeDir(root)

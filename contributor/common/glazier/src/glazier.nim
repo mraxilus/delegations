@@ -23,7 +23,8 @@
 ##   Five modules stand outside it.
 ##     `sdl3.nim` and `opengl.nim` bind libraries one to one, and share too plain words.
 ##     Test or build of program takes others, and no window does.
-##       `builds.nim` stands SDL3 ready, and gives flags that compile program with window.
+##       `builds.nim` stands SDL3 and font faces ready, gives flags that compile program, and lays
+##           out folder that person on Windows gets.
 ##       `words.nim` makes shown words longer, so test can ask whether their box holds them.
 ##       `literals.nim` finds words that source writes itself, past table that should hold them.
 ##
