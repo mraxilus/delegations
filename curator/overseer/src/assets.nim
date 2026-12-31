@@ -1,6 +1,5 @@
 ## Hold one declaration of every file fetched at build time, and fetch it into shared store.
-##   CONTRIBUTOR.md names class already:
-##     "binaries are never committed, and neither are fonts, images or any file audit cannot read".
+##   CONTRIBUTOR.md names class already: font face, image or any other binary, never committed.
 ##     Each is recorded with origin, version, licence and checksum.
 ##   Store is that class kept once rather than once per project.
 ##   Two shapes of row, each table of its own. Font face row is file, address prefix, digest,

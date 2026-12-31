@@ -57,7 +57,7 @@ func identifiers(line: string): seq[string] =
 
 func checkWaits*(path, source: string; kind: Kind): seq[Finding] =
   ## Report fixed wait in drive source, line by line, with its replacement.
-  if kind.rule.syntax == Syntax.None: return
+  if kind.rule.syntax in {Syntax.Binary, Syntax.None}: return
   if kind in KINDS_NIM: return checkWaits(path, source).toFindings
 
   # Drop each identifier comment text of its line holds, once for each time it holds it.

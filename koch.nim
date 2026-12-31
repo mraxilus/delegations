@@ -16,8 +16,8 @@
 ##   Verb of one project is that project's own, in its `tools/build.nim`.
 ##     Koch names verb and selects projects carrying it, and holds none of what it does.
 ##     `check-types` runs project's `types`, `drive` its `drive`, `head` its `head`, and
-##         `list-packages` its `system`.
-##     Koch learns which projects carry `drive`, `head` and `system` by reading that driver's own
+##         `list-packages` its `system`, and with `--windows` its `system-windows` too.
+##     Koch learns which projects carry `drive`, `head` and those two by reading that driver's own
 ##         dispatch.
 ##     Koch learns which carry `types` by node manifest beside its lock.
 ##     Koch never learns them from list.
@@ -30,6 +30,7 @@
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##     Program for Windows reaches CI so too, through `--windows`, and `check` never runs it.
 ##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
 ##   Verb taking projects reads first of these that applies:
 ##     Named one.
@@ -155,7 +156,7 @@ Verbs:
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
-  build-home     home page of project from table of its README, or page of repository; print path
+  build-home     home page of project from table of its README, or page of domain or repository
   name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
@@ -171,6 +172,8 @@ Options:
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
   --costs          list-projects and list-packages keep projects carrying tests/probes.nim
+  --windows        list-projects keeps projects carrying `system-windows` verb, and
+                   list-packages of project adds what that verb prints
   --node           list-projects keeps projects carrying node manifest beside its lock
   --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
@@ -1031,7 +1034,7 @@ proc run(options: Options): int =
         "verb takes project whose README.md names its pages, and one file of rows; got `" &
           options.project & "`"
       )
-    stdout.write directory.names(pages, tree.addressRepository)
+    stdout.write directory.names(pages, tree.above(directory))
     return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
@@ -1056,7 +1059,8 @@ proc run(options: Options): int =
       tree = options.root.readTree
       (named, failed) =
         if options.project.len > 0:
-          packagesSystem(options.root, tree, [options.project.strip(chars = {'/'})])
+          let directory = options.project.strip(chars = {'/'})
+          packagesProject(options.root, tree, directory, options.is_windows)
         elif options.is_costs:
           let counted = options.jobsCounted(options.jobsPlanned(tree))
           systemRepository(options.root, tree, counted.mapIt(it.directory))
@@ -1066,12 +1070,15 @@ proc run(options: Options): int =
     for line in failed.rendered(form, is_colored): stderr.write line & "\n"
     return if failed.len > 0: 1 else: 0
   of "list-projects":
-    options.takeOnly({Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true)
+    options.takeOnly(
+      {Root, Base, All, Recent, Drive, Head, Costs, Node, Windows}, has_project = true
+    )
     let tree = options.root.readTree
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
     if options.is_costs: jobs = options.jobsCounted(jobs)
+    if options.is_windows: jobs = tree.carryingOnly(jobs, VERB_SYSTEM_WINDOWS)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0

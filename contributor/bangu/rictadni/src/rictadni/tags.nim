@@ -32,7 +32,7 @@
 ##   So tag keeps `se`, and `gismu` gives what search matches on.
 ##   `selci'a` and `ciska` are two tags.
 ##   Cmavo alone is no tag, nor lujvo of cmavo alone, nor lujvo ending in cmavo.
-##   4.11 step 2 ends tanru in gismu, and tag holding no gismu would match every entity.
+##   4.11 step 2 ends tanru in gismu, and tag holding no gismu would match every resource.
 ##   Text is trimmed, folded to lowercase, and stripped of commas before reading.
 ##   Capital marks irregular stress, which no brivla carries (3.1, 3.9).
 ##   Comma marks syllable break, and no two words differ by comma alone (3.3).

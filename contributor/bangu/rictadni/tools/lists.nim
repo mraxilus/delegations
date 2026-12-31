@@ -1,10 +1,10 @@
 ## Convert English of gismu list, and lujvo list, into typed Nim modules project commits.
 ##   Reads `gismu.txt` and `lujvo.txt` as Debian package `lojban-common` installs them.
 ##   Renders `src/rictadni/lists/gismu.nim` and `lujvo.nim`; `build.nim` runs it.
-##   Runs as own program for verbs `lists` and `head` of `build.nim`, as
+##   Runs as own program for subcommands `lists` and `head` of `build.nim`, as
 ##       `nim r tools/lists.nim <lists|head>`.
-##   Module reads parser package, which driver imports none of.
-##   So `koch list-packages` runs driver before Atlas restores any package
+##   Module reads parser package, which build script imports none of.
+##   So `koch list-packages` runs build script before Atlas restores any package
 ##       (`suites/test_build.nim`).
 ##
 ##   Columns of `gismu.txt` are fixed; `entries.nim` tables them.
@@ -177,7 +177,7 @@ func toHeader(purpose, source: string; digest: string; extra: openArray[string])
   result.add "##   Written by `nim r tools/build.nim lists` from `" & source &
       "` of Debian package `lojban-common`."
   result.add "##   File has SHA-256 `" & digest[0..31] & "`"
-  result.add "##   `" & digest[32 .. ^1] & "`; never edit by hand, run verb again."
+  result.add "##   `" & digest[32 .. ^1] & "`; never edit by hand, run subcommand again."
   for line in extra: result.add "##   " & line
   for line in NOTICE: result.add "##   " & line
   result.add ""
@@ -239,7 +239,7 @@ func toModuleLujvo*(entries: openArray[EntryLujvo], count_left: int, digest: str
 
 
 
-#[ Verbs ]#
+#[ Subcommands ]#
 
 const USAGE = "Usage: nim r tools/lists.nim <lists|head>\n"  ## Hold text printed on usage error.
 
@@ -293,7 +293,7 @@ proc compareLists(): int =
 
 
 proc main(): int =
-  ## Dispatch verb named as first argument.
+  ## Dispatch subcommand named as first argument.
   if paramCount() != 1:
     stderr.write USAGE
     return 2
