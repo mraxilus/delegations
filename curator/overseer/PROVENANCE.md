@@ -134,6 +134,22 @@ Html and Svg carry hand-written pages, which the layout check confines to `pages
   `koch.nim.cfg`, and a set of unregistered names. `test_layout.nim` yields one finding on
   `data.csv`, which names `curator/overseer/src/kinds.nim`.
 
+**A print file is the one binary that the repository holds, and `prints.nim` holds it to its
+terms**, as the Architect ruled (#2123D1 a). A person prints a `.3mf` with no program of the
+repository at hand, and on trust. So a program of the project has the name of the file, a suite
+names it, and it takes 1 MB at most. `GUIDE.md`, How to keep a print file, gives the steps.
+
+- `readTree` gives a binary its size and no content, since each check of the tree reads content as
+  text. So no check of form, of characters or of citations meets its bytes.
+- Rejected: a file that a release serves, since a delegate cannot make a release. Rejected: a print
+  file with no program, since nothing then shows that it lags.
+- Cost: koch reads the name of the file in a suite, and never whether the suite compares bytes. A
+  curator reads that in the pull request.
+- Cost: each version of a plate of 0.35 MB stays in the history for good.
+- Verified by `suites/test_prints.nim`, for each term broken alone, and both sides of the limit.
+  Verified by `suites/test_tree.nim` for the size, and by `suites/test_overseer.nim`: the whole pass
+  reports the terms of a print file and nothing else.
+
 **A kind whose language has a style guide is the only kind that `koch fix` writes.** The `Guide`
 column of the table is `RuleKind.has_guide`. STYLE.md is the guide of Nim, so Nim, NimScript and
 nimble carry it, and they are the kinds that read as Nim syntax. No other language has a guide.
@@ -1740,9 +1756,9 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 ## Assets
 
 **One declaration of every file fetched at build time, in `assets.nim`.** CONTRIBUTOR.md names
-the class: *"binaries are never committed, and neither are fonts, images or any file the audit
-cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
-that class kept once, rather than once for each project.
+the class: a font face, an image or any other binary, which is never committed. Each one is
+recorded with origin, version, licence and checksum. The store is that class kept once, rather
+than once for each project.
 
 Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
 font face is file, address, digest and the codepoints that the file maps. The first three are what
