@@ -2652,7 +2652,8 @@ proc layoutSelectionMenu*(
 
   let place = panel.placeMenu(anchor, width, height)
   gui.sheetBegin(
-    Sheet.MenuSelection, cfloat(place.x), cfloat(place.y), cfloat(width), cfloat(height)
+    Sheet.MenuSelection, cfloat(place.x), cfloat(place.y), cfloat(width), cfloat(height),
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.MenuPick].radius),
   )
   defer: gui.sheetEnd()
   panel.is_menu_selection_hovered = gui.isWindowHovered()
@@ -2844,7 +2845,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   let
     (width_view, height_view) = (float(gui.viewportWidth()), float(gui.viewportHeight()))
     (x_open, y_open) = (width_view - MARGIN - SIDE_HELP, height_view - MARGIN - SIDE_HELP)
-  gui.sheetBegin(Sheet.HelpOpen, cfloat(x_open), cfloat(y_open), SIDE_HELP, SIDE_HELP)
+  gui.sheetBegin(
+    Sheet.HelpOpen, cfloat(x_open), cfloat(y_open), SIDE_HELP, SIDE_HELP,
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.HelpOpen].radius),
+  )
   block:
     let
       look = LUT_LOOK_BY_CONTROL[Control.HelpOpen]
@@ -2896,6 +2900,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   gui.sheetBegin(
     Sheet.HelpPanel, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(share),
     is_passing = not panel.help.is_open,
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.HelpPanel].radius),
   )
   Control.HelpPanel.drawBox(x, y, width, height)
   Spoken.Dialog.say(x, y, width, height, words(SayHelp))
@@ -2919,7 +2924,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       x_close + look.pad_x, y_close + look.insetLine(height_close), label,
       LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
     )
-    tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
+    tip(x_close, y_close, width_close, height_close, words(SayHelpClose), look.radius)
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
   let y_tabs = y + border() + look.pad_y
@@ -3131,7 +3136,10 @@ proc layoutMenu(
   shareWidths(widths_demo, width_inside)
 
   panel.box_menu_top = toBox(x, TOP_MENU, width, height)
-  gui.sheetBegin(Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height))
+  gui.sheetBegin(
+    Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height),
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.MenuTop].radius),
+  )
   defer: gui.sheetEnd()
   Control.MenuTop.drawMenu(x, TOP_MENU, width, height)
   var y = TOP_MENU + border() + look.pad_y
@@ -3195,10 +3203,12 @@ proc layoutMenu(
 
   let is_over_chip = gui.isPressedOutside(
     cfloat(float(gui.viewportWidth()) - MARGIN - SIDE_CHIP_MENU), MARGIN, SIDE_CHIP_MENU,
-    SIDE_CHIP_MENU,
+    SIDE_CHIP_MENU, cfloat(LUT_LOOK_BY_CONTROL[Control.Brand].radius),
   )
-  if is_over_chip and
-      gui.isPressedOutside(cfloat(x), TOP_MENU, cfloat(width), cfloat(height)):
+  if is_over_chip and gui.isPressedOutside(
+    cfloat(x), TOP_MENU, cfloat(width), cfloat(height),
+    cfloat(LUT_LOOK_BY_CONTROL[Control.MenuTop].radius),
+  ):
     panel.is_menu_top_open = false
 
 
@@ -3270,7 +3280,9 @@ proc layoutBrand(panel: var Panel, now: float) =
     width = if is_named: Control.Brand.widthAct(label) else: SIDE_CHIP_MENU
     height = if is_named: look.heightBox else: SIDE_CHIP_MENU
   panel.box_brand = toBox(MARGIN, MARGIN, width, height)
-  gui.sheetBegin(Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height))
+  gui.sheetBegin(
+    Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height), radius = cfloat(look.radius)
+  )
   if press("##drawer", MARGIN, MARGIN, width, height, look.radius).is_pressed:
     panel.drawer.turn(not panel.drawer.is_open, now)
   Spoken.Button.say(
@@ -3382,7 +3394,7 @@ proc layoutHeading(
   panel.boxes_heading[section] = toBox(x, y, width, heightHeading())
   gui.pinBegin()
   drawFill(x, y, width, heightHeading(), GROUND_HEADING)
-  if press(cstring(name), x, y, width, heightHeading(), look.radius).is_pressed:
+  if press(cstring(name), x, y, width, heightHeading(), look.radius, is_cut = false).is_pressed:
     panel.sections[section].turn(not panel.sections[section].is_open, now)
   var line: array[32, char]
   let held =

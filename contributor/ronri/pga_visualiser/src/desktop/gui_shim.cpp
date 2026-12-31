@@ -53,6 +53,36 @@ static float outlined(float offset) {
   return (float)(int)(offset * density) / density;
 }
 
+// Tell whether point meets box with round corners, as browsers have it.
+//   They ask whether pixel of screen that holds point touches box, and pixel that edge cuts does.
+//   Corners stand on whole pixels, and radius is at most half of shorter side.
+static bool isMet(ImVec2 at, float x, float y, float width, float height, float radius) {
+  const float density = ImGui::GetCurrentContext()->CurrentPixelDensity, pixel = 1.0f / density;
+  const float left = ImFloor(at.x * density) * pixel, top = ImFloor(at.y * density) * pixel;
+  if (left >= x + width || left + pixel <= x || top >= y + height || top + pixel <= y) return false;
+  const ImVec2 from = onPixels(ImVec2(x, y)), until = onPixels(ImVec2(x + width, y + height));
+  const float round = ImMin(radius, 0.5f * ImMin(until.x - from.x, until.y - from.y));
+  const float across = ImMax(from.x + round - left - pixel, left - (until.x - round));
+  const float down = ImMax(from.y + round - top - pixel, top - (until.y - round));
+  return across <= 0.0f || down <= 0.0f || across * across + down * down <= round * round;
+}
+
+// Give Dear ImGui pointer as control meets it, until scope ends: inside its box, or nowhere.
+//   Field that is held, by its `id`, keeps pointer as it is: drag goes on wherever that is.
+struct Met {
+  ImVec2 held;
+  Met(ImGuiID id, float x, float y, float width, float height, float radius)
+      : held(ImGui::GetIO().MousePos) {
+    if (id != 0 && ImGui::GetActiveID() == id && ImGui::IsMouseDown(0) &&
+        !ImGui::IsMouseClicked(0)) return;
+    const float hair = 1.0f / 64.0f;
+    ImGui::GetIO().MousePos = isMet(held, x, y, width, height, radius)
+      ? ImVec2(ImClamp(held.x, x, x + width - hair), ImClamp(held.y, y, y + height - hair))
+      : ImVec2(-FLT_MAX, -FLT_MAX);
+  }
+  ~Met() { ImGui::GetIO().MousePos = held; }
+};
+
 // Cut size of letters to 1/100 pixel of screen, and then to 1/64.
 //   One line has three sizes: letters and their advances take second one, kerning takes first,
 //     and room after each letter comes from size that style sheet gives.
@@ -1691,6 +1721,32 @@ void guiTab(bool is_back) { steps_sought += is_back ? -1 : 1; }
 // Hand key that Dear ImGui is not told of to focused control, by its SDL keycode.
 void guiKey(int keycode, bool is_alted) { key_sought = keycode, is_key_alted = is_alted; }
 
+// Hold box of each sheet as last frame laid it out, by its rank.
+static const int SHEETS_MOST = 16;
+static struct { ImGuiWindow* window; float x, y, width, height, radius; } sheets_round[SHEETS_MOST];
+
+// Open hole under point in each sheet that point does not meet, as at its round corner.
+//   Dear ImGui looks through one hole of each window, and shuts it as that window begins.
+static void holeCorners(ImVec2 at) {
+  for (const auto& sheet : sheets_round) {
+    if (sheet.window == nullptr) continue;
+    const bool is_cut =
+      !isMet(at, sheet.x, sheet.y, sheet.width, sheet.height, sheet.radius);
+    const ImVec2 inside(ImFloor(at.x - sheet.window->Pos.x), ImFloor(at.y - sheet.window->Pos.y));
+    sheet.window->HitTestHoleOffset = is_cut ? ImVec2ih(inside) : ImVec2ih();
+    sheet.window->HitTestHoleSize = is_cut ? ImVec2ih(1, 1) : ImVec2ih();
+  }
+}
+
+// Find where pointer will be once frame has taken what waits for it.
+static ImVec2 pointerNext() {
+  ImVec2 at = ImGui::GetIO().MousePos;
+  for (const ImGuiInputEvent& event : ImGui::GetCurrentContext()->InputEventsQueue)
+    if (event.Type == ImGuiInputEventType_MousePos)
+      at = ImVec2(event.MousePos.PosX, event.MousePos.PosY);
+  return at;
+}
+
 void guiFrameBegin(float scale, double now) {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
@@ -1710,6 +1766,7 @@ void guiFrameBegin(float scale, double now) {
   //   of it, and Tab goes on from where control stood (`placeLeft`).
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const bool is_shut = g.NavWindow != nullptr && !g.NavWindow->Active;
+  holeCorners(pointerNext());
   ImGui::NewFrame();
   is_list_open = guiIsPopupOpen();
   takeTurn(now);
@@ -1797,6 +1854,7 @@ void guiFrameEnd() {
 
 // Report which sheet's window stands at point, as last frame laid it out, or none.
 static ImGuiWindow* windowAt(float x, float y) {
+  holeCorners(ImVec2(x, y));
   ImGuiWindow* found = nullptr;
   ImGuiWindow* beneath = nullptr;
   ImGui::FindHoveredWindowEx(ImVec2(x, y), true, &found, &beneath);
@@ -1881,18 +1939,18 @@ void guiRingField(float x, float y, float width, float height, float radius, flo
 
 // Take input over box, and draw nothing but ring where keyboard stands on it.
 //   Tab passes it by unless `is_stop`, as page's does what is no button there.
+//   Round corners belong to ring alone unless `is_cut`, where box is round on page too.
 //   Bits of answer are pressed 1, held 2, over 4, focused by keyboard 8, pressed by Enter 16
 //     and pressed by Space 32.
 int guiPress(const char* id, float x, float y, float width, float height, float radius,
-             float offset, bool is_hand, bool is_stop) {
+             float offset, bool is_hand, bool is_stop, bool is_cut) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   addStop(ImGui::GetID(id), x, y, width, height, false, is_stop);
-  // Browser gives pixel that edge cuts to box as well, so pointer finds it there.
-  const ImVec2 from(ImFloor(x), ImFloor(y));
-  ImGui::SetCursorScreenPos(from);
-  const bool is_pressed = ImGui::InvisibleButton(
-    id, ImVec2(ImMax(ImCeil(x + width) - from.x, 1.0f), ImMax(ImCeil(y + height) - from.y, 1.0f)),
-    ImGuiButtonFlags_EnableNav) || isAsked(ImGui::GetItemID(), ASK_PRESS);
+  const Met met(0, x, y, width, height, is_cut ? radius : 0.0f);
+  ImGui::SetCursorScreenPos(ImVec2(x, y));
+  const ImVec2 size(ImMax(width, 1.0f), ImMax(height, 1.0f));
+  const bool is_pressed = ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav) ||
+    isAsked(ImGui::GetItemID(), ASK_PRESS);
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
   // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
   const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
@@ -1914,11 +1972,10 @@ void guiCover(const char* id, float x, float y, float width, float height) {
   ImGui::InvisibleButton(id, ImVec2(width, height));
 }
 
-// Tell whether pointer was pressed this frame, and outside box.
-bool guiPressedOutside(float x, float y, float width, float height) {
-  if (!ImGui::IsMouseClicked(0)) return false;
-  const ImVec2 at = ImGui::GetIO().MousePos;
-  return at.x < x || at.x >= x + width || at.y < y || at.y >= y + height;
+// Tell whether pointer was pressed this frame, and outside box with round corners.
+bool guiPressedOutside(float x, float y, float width, float height, float radius) {
+  return ImGui::IsMouseClicked(0) &&
+    !isMet(ImGui::GetIO().MousePos, x, y, width, height, radius);
 }
 
 // Tell whether what holds keyboard stands between two heights of window.
@@ -1946,8 +2003,9 @@ static const ImGuiHoveredFlags HOVERED_ALWAYS =
   ImGuiHoveredFlags_AllowWhenBlockedByActiveItem | ImGuiHoveredFlags_NoNavOverride;
 
 // Tell whether pointer is over box, with nothing between them.
-bool guiOver(float x, float y, float width, float height) {
+bool guiOver(float x, float y, float width, float height, float radius) {
   if (guiIsTouched()) return false;
+  const Met met(0, x, y, width, height, radius);
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   return ImGui::IsMouseHoveringRect(box.Min, box.Max) && ImGui::ItemAdd(box, 0) &&
     ImGui::IsItemHovered(HOVERED_ALWAYS);
@@ -1955,8 +2013,9 @@ bool guiOver(float x, float y, float width, float height) {
 
 // Tell whether pointer has rested over box for as long as words beside it wait.
 //   Finger leaves no pointer to rest, so no words follow its tap, as on page.
-bool guiRested(float x, float y, float width, float height) {
+bool guiRested(float x, float y, float width, float height, float radius) {
   if (guiIsTouched()) return false;
+  const Met met(0, x, y, width, height, radius);
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   if (!ImGui::IsMouseHoveringRect(box.Min, box.Max)) return false;
   return ImGui::ItemAdd(box, 0) &&
@@ -2508,6 +2567,7 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   char before[BYTES_TYPED];
   std::snprintf(before, sizeof(before), "%s", buffer);
   ImGuiContext& g = *ImGui::GetCurrentContext();
+  const Met met(id_field, x, y, width, height, radius);
   const ImVec2 pointer = g.IO.MousePos;
   if (room > 0.0f && g.HoveredId == 0 && pointer.x >= x + width - room && pointer.x < x + width)
     g.IO.MousePos.x = x + width - room - 1.0f;
@@ -2676,6 +2736,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const Face& face = faceOf(face_wanted);
   const ImGuiID id = ImGui::GetCurrentWindow()->GetID(label);
+  const Met met(id, x, y, width, height, radius);
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   addStop(id, x, y, width, height, true, true);
   int answer = 0;
@@ -3136,8 +3197,9 @@ int guiChoose(const char* id, float x, float y, float width, float height, bool 
 // Begin window that draws nothing of its own, at place and size that caller gives.
 //   It takes pointer over its box unless `is_passing`, and stands above each sheet begun before it.
 //   `sheet` is its rank in travel of keyboard, which is order of page's document.
+//   Round corner of it leaves pointer to what stands under, as 3D view.
 bool guiSheetBegin(int sheet, float x, float y, float width, float height, float alpha,
-                   bool is_passing) {
+                   bool is_passing, float radius) {
   sheet_laid = sheet;
   char name[16];
   std::snprintf(name, sizeof(name), "##sheet%d", sheet);
@@ -3157,6 +3219,8 @@ bool guiSheetBegin(int sheet, float x, float y, float width, float height, float
       ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus |
       (is_passing ? ImGuiWindowFlags_NoInputs : 0));
   if (!is_list_open) ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+  IM_ASSERT(sheet < SHEETS_MOST && "Each sheet must have place among those with round corners.");
+  sheets_round[sheet] = {ImGui::GetCurrentWindow(), x, y, width, height, radius};
   return is_shown;
 }
 

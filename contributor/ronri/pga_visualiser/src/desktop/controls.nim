@@ -344,14 +344,15 @@ var
 
 proc press*(
   id: cstring; x, y, width, height: float; radius = 0.0; is_hand = true; is_stop = true;
-  offset = 2.0;
+  offset = 2.0; is_cut = true;
 ): Press =
   ## Take pointer and keyboard over box; draws nothing but ring where keyboard stands on it.
   ##   Tab passes it by unless `is_stop`: page has no button there, or one that is disabled.
   ##   Ring stands `offset` clear of box, and on edge of field.
+  ##   Pointer misses box outside round corners, unless `is_cut` leaves those to ring alone.
   let bits = gui.pressOf(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius), cfloat(offset),
-    is_hand, is_stop,
+    is_hand, is_stop, is_cut,
   )
   Press(
     is_pressed: (bits and 1) != 0,
@@ -370,16 +371,16 @@ func isSame(a, b: Told): bool =
     a.y < b.y + b.height and b.y < a.y + a.height
 
 
-proc tip*(x, y, width, height: float; text: cstring) =
+proc tip*(x, y, width, height: float; text: cstring; radius = 0.0) =
   ## Ask for words beside pointer where it rests over box; `drawTip` shows last ones asked for.
   ##   None show after press or key until pointer has left control, as on page (`tooltip.ts`).
   if text[0] == '\0' or
-      not gui.isOver(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+      not gui.isOver(cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius)): return
   TIP_OVER = some(
     Told(x: x, y: y, width: width, height: height, words: hash(text), row: gui.idHere())
   )
   if IS_TIP_HUSHED and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get): return
-  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius)): return
   # Copy words, since caller composes some in storage that ends with its own frame.
   var count = 0
   while count < TIP_SOUGHT.high and text[count] != '\0':
@@ -470,7 +471,7 @@ proc act*(
     look.border,
     alpha = weight,
   )
-  tip(x, y, across, tall, told)
+  tip(x, y, across, tall, told, look.radius)
   Spoken.Button.say(
     x, y, across, tall, if said[0] == '\0': label else: said, told, turned = turned,
     is_enabled = is_enabled,
@@ -537,7 +538,7 @@ proc editText*(
   ##   Text keeps clear of `room` at its right end, where button inside field stands.
   let look = LUT_LOOK_BY_CONTROL[control]
   control.drawBox(x, y, width, look.heightBox)
-  tip(x, y, width, look.heightBox, told)
+  tip(x, y, width, look.heightBox, told, look.radius)
   result = gui.fieldText(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox), look.face,
     cfloat(look.size), cfloat(look.pad_x), cfloat(look.pad_y), cfloat(look.radius),
@@ -758,7 +759,7 @@ proc editNumber*(
     LUT_RGBA_BY_TONE[look.ink].channels, addr value, step, step / PIXELS_STEP_DRAG,
     PIXELS_DRAG_LEAST,
   )
-  tip(x, y, width, look.heightBox, told)
+  tip(x, y, width, look.heightBox, told, look.radius)
   Spoken.FieldNumber.say(
     x, y, width, look.heightBox, said, told, gui.numberShown(), number = some((value, step))
   )
@@ -782,7 +783,7 @@ proc choose*(
   )
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
-  tip(x, y, width, look.heightBox, told)
+  tip(x, y, width, look.heightBox, told, look.radius)
   let
     is_begun = state.is_begun and not gui.isTouched()  # Finger opens list as it lifts.
     taken = gui.choose(

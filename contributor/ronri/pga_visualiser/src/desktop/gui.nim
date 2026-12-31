@@ -365,7 +365,7 @@ proc idHere*(): cuint {.importc: "guiIdHere", sideEffect.}
   ## Read id that ids pushed so far make, which tells one row from next.
 
 proc pressOf*(
-  id: cstring; x, y, width, height, radius, offset: cfloat; is_hand, is_stop: bool
+  id: cstring; x, y, width, height, radius, offset: cfloat; is_hand, is_stop, is_cut: bool
 ): cint {.importc: "guiPress", sideEffect.}
   ## Take pointer over box, and keyboard where Tab stops at it.
   ##   `controls.press` reads bits of answer.
@@ -374,9 +374,9 @@ proc cover*(id: cstring; x, y, width, height: cfloat) {.importc: "guiCover", sid
   ## Take pointer over box, so what lies under it takes none.
 
 proc isPressedOutside*(
-  x, y, width, height: cfloat
+  x, y, width, height, radius: cfloat
 ): bool {.importc: "guiPressedOutside", sideEffect.}
-  ## Tell whether pointer was pressed this frame, and outside box.
+  ## Tell whether pointer was pressed this frame, and outside box with round corners.
 
 proc isFocusWithin*(top, bottom: cfloat): bool {.importc: "guiIsFocusWithin", sideEffect.}
   ## Tell whether what holds keyboard stands between two heights of window.
@@ -405,10 +405,10 @@ proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
 proc pressView*() {.importc: "guiPressView", sideEffect.}
   ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
-proc isOver*(x, y, width, height: cfloat): bool {.importc: "guiOver", sideEffect.}
-  ## Tell whether pointer is over box, with nothing between them.
+proc isOver*(x, y, width, height, radius: cfloat): bool {.importc: "guiOver", sideEffect.}
+  ## Tell whether pointer is over box with round corners, with nothing between them.
 
-proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
+proc isRested*(x, y, width, height, radius: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.
 
 proc restSeconds*(seconds: cfloat) {.importc: "guiRestSeconds", sideEffect.}
@@ -470,10 +470,11 @@ proc choiceShown*(id: cstring): cint {.importc: "guiChoiceShown", sideEffect.}
 #[ Sheets ]#
 
 proc sheetBegin*(
-  sheet: Sheet; x, y, width, height: cfloat; alpha = 1.0'f32; is_passing = false
+  sheet: Sheet; x, y, width, height: cfloat; alpha = 1.0'f32; is_passing = false;
+  radius = 0.0'f32;
 ): bool {.discardable, importc: "guiSheetBegin", sideEffect.}
   ## Begin window that draws nothing of its own, above each sheet begun before it.
-  ##   It takes pointer over its box unless `is_passing`.
+  ##   It takes pointer over its box unless `is_passing`, and leaves it outside round corners.
 
 proc sheetEnd*() {.importc: "guiSheetEnd", sideEffect.}
   ## End sheet begun last.
