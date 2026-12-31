@@ -5320,6 +5320,7 @@ All of it ran on 2026-12-31:
 | 30 s of a band, sound, motion and place | 644 of 644 packets, and each source at its own pace |
 | 74 s, of them 20 s out of reach | 1,573 of 1,573 packets, and one break of 22 s |
 | 53 s, of them 20 s with the screen off | a whole file, and the app went on |
+| 80 s of film, in files of 20 s | three files, with each of the 104 pictures that were counted |
 | an app that was killed as it recorded | a file that reads whole up to then |
 | program 7 for a band that ran program 6 | the band came back as program 7 |
 
@@ -5329,6 +5330,9 @@ All of it ran on 2026-12-31:
   251, as the radio of the board does. So these runs do not show how much a real link carries.
 - The browser of that Android died at each page, also at one of a single line. So the page is held
   by its drive in Chromium alone.
+- **A film takes the largest size that the camera gives, up to full HD.** The camera of that Android
+  has no full HD, and refused it. Encoding took 5 to 12 s for each picture there, so the app now
+  gives an encoder 30 s for its last ones. Cost: nobody has seen a film of full HD yet.
 - The first of these runs led to one rule: **a link that cuts each packet is made anew after 8
   s.** A phone that did not settle on large messages cuts so, and a night of such packets would hold
   nothing. Verified by the law "link that cuts each packet is made anew, until packets come whole".
