@@ -47,6 +47,13 @@ when not defined(js):
     is_scaled: bool  ## Tell whether it follows scale of screen.
     scale: float  ## Hold pixels of screen for each pixel of layout.
     units: float  ## Hold units of SDL3 for each pixel of layout.
+    number: int  ## Count windows of program up to this one, so none shares its number.
+
+  var  #  Name window whose context is current; global, as context of OpenGL is.
+    NUMBER_LAST = 0  ## Hold number of last window that opened.
+    NUMBER_STANDING = 0
+      ## Hold number of window that OpenGL draws in, or 0 where none stands.
+      ##   Internal of glazier: `textures.nim` reaches it, so texture knows its own window.
 
   proc `=copy`*(target: var Window, source: Window) {.error.}
     ## Refuse second owner of window; pass it as `var`, or give it away with `move`.
@@ -54,7 +61,9 @@ when not defined(js):
 
   proc `=destroy`*(window: Window) =
     ## Close window, once its context is gone.
-    if not window.context.isNil: window.context.glDestroyContext
+    if not window.context.isNil:
+      window.context.glDestroyContext
+      if window.number == NUMBER_STANDING: NUMBER_STANDING = 0
     if not window.handle.isNil:
       window.handle.destroyWindow
       quitSubSystem(INIT_VIDEO)
@@ -226,6 +235,8 @@ when not defined(js):
     window.context = handle.glCreateContext
     if window.context.isNil: return refuse()
     loadEntries()
+    inc NUMBER_LAST
+    (window.number, NUMBER_STANDING) = (NUMBER_LAST, NUMBER_LAST)
     window.waitScreen(true)
     some(move window)
 

@@ -93,6 +93,30 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   RGB8* = 0x8051'u32
   DEPTH_COMPONENT24* = 0x81A6'u32
   NEAREST* = 0x2600'u32
+  LINEAR* = 0x2601'u32
+  CLAMP_TO_EDGE* = 0x812F'i32
+  TEXTURE_2D* = 0x0DE1'u32
+  TEXTURE0* = 0x84C0'u32
+  TEXTURE_MAG_FILTER* = 0x2800'u32
+  TEXTURE_MIN_FILTER* = 0x2801'u32
+  TEXTURE_WRAP_S* = 0x2802'u32
+  TEXTURE_WRAP_T* = 0x2803'u32
+  RGBA* = 0x1908'u32
+  RGBA8* = 0x8058'i32
+  CULL_FACE* = 0x0B44'u32
+  STENCIL_TEST* = 0x0B90'u32
+  PIXEL_UNPACK_BUFFER* = 0x88EC'u32
+  UNPACK_ROW_LENGTH* = 0x0CF2'u32
+  UNPACK_SKIP_ROWS* = 0x0CF3'u32
+  UNPACK_SKIP_PIXELS* = 0x0CF4'u32
+  VIEWPORT* = 0x0BA2'u32
+  MAX_TEXTURE_SIZE* = 0x0D33'u32
+  ACTIVE_TEXTURE* = 0x84E0'u32
+  CURRENT_PROGRAM* = 0x8B8D'u32
+  PIXEL_UNPACK_BUFFER_BINDING* = 0x88EF'u32
+  SAMPLER_BINDING* = 0x8919'u32
+  TEXTURE_BINDING_2D* = 0x8069'u32
+  VERTEX_ARRAY_BINDING* = 0x85B5'u32
   VERSION* = 0x1F02'u32
   SYNC_GPU_COMMANDS_COMPLETE* = 0x9117'u32
   SYNC_FLUSH_COMMANDS_BIT* = 0x00000001'u32
@@ -121,6 +145,12 @@ proc enable*(capability: Enum) {.entry, importc: "glEnable".}
 
 proc disable*(capability: Enum) {.entry, importc: "glDisable".}
   ## Turn capability off.
+
+proc isEnabled*(capability: Enum): Boolean {.entry, importc: "glIsEnabled".}
+  ## Read whether capability is on.
+
+proc getIntegerv*(name: Enum, values: ptr Int) {.entry, importc: "glGetIntegerv".}
+  ## Read numbers that OpenGL holds under name: one, or as many as that name has.
 
 proc blendFunc*(source, destination: Enum) {.entry, importc: "glBlendFunc".}
   ## Set how fragment colour blends with what is already drawn.
@@ -183,6 +213,9 @@ proc genVertexArrays*(count: Sizei, arrays: ptr Uint) {.entry, importc: "glGenVe
 proc bindVertexArray*(array_object: Uint) {.entry, importc: "glBindVertexArray".}
   ## Make vertex array current, or none at zero.
 
+proc deleteVertexArrays*(count: Sizei, arrays: ptr Uint) {.entry, importc: "glDeleteVertexArrays".}
+  ## Delete `count` vertex array objects.
+
 proc genBuffers*(count: Sizei, buffers: ptr Uint) {.entry, importc: "glGenBuffers".}
   ## Create `count` buffer objects into `buffers`.
 
@@ -211,6 +244,39 @@ proc drawArraysInstanced*(mode: Enum, first: Int, count: Sizei, instances: Sizei
 proc drawArrays*(mode: Enum, first: Int, count: Sizei) {.entry, importc: "glDrawArrays".}
   ## Draw `count` vertices from `first`.
 
+proc genTextures*(count: Sizei, textures: ptr Uint) {.entry, importc: "glGenTextures".}
+  ## Create `count` texture objects into `textures`.
+
+proc deleteTextures*(count: Sizei, textures: ptr Uint) {.entry, importc: "glDeleteTextures".}
+  ## Delete `count` texture objects.
+
+proc activeTexture*(unit: Enum) {.entry, importc: "glActiveTexture".}
+  ## Make unit of textures current, as `TEXTURE0`.
+
+proc bindTexture*(target: Enum, texture: Uint) {.entry, importc: "glBindTexture".}
+  ## Make texture current on `target` of current unit, or none at zero.
+
+proc bindSampler*(unit, sampler: Uint) {.entry, importc: "glBindSampler".}
+  ## Let sampler decide how unit reads its texture, or texture itself at zero.
+
+proc texParameteri*(target, name: Enum; value: Int) {.entry, importc: "glTexParameteri".}
+  ## Set one parameter of current texture, e.g. how it is smoothed.
+
+proc texImage2D*(
+  target: Enum;
+  level, form: Int;
+  width, height: Sizei;
+  border: Int;
+  format, kind: Enum;
+  pixels: pointer
+) {.entry, importc: "glTexImage2D".}
+  ## Give current texture new room of this size, and pixels in it.
+
+proc texSubImage2D*(
+  target: Enum; level, x, y: Int; width, height: Sizei; format, kind: Enum; pixels: pointer
+) {.entry, importc: "glTexSubImage2D".}
+  ## Write pixels into room that current texture has.
+
 proc createShader*(kind: Enum): Uint {.entry, importc: "glCreateShader".}
   ## Create empty shader stage of `kind`.
 
@@ -233,6 +299,9 @@ proc deleteShader*(shader: Uint) {.entry, importc: "glDeleteShader".}
 
 proc createProgram*(): Uint {.entry, importc: "glCreateProgram".}
   ## Create empty program.
+
+proc deleteProgram*(program: Uint) {.entry, importc: "glDeleteProgram".}
+  ## Delete program.
 
 proc attachShader*(program, shader: Uint) {.entry, importc: "glAttachShader".}
   ## Attach compiled stage to program.
@@ -271,6 +340,12 @@ proc uniform1f*(location: Int, value: Float) {.entry, importc: "glUniform1f".}
 
 proc uniform1i*(location: Int, value: Int) {.entry, importc: "glUniform1i".}
   ## Set `int` uniform.
+
+proc uniform2i*(location: Int; x, y: Int) {.entry, importc: "glUniform2i".}
+  ## Set uniform of two `int`.
+
+proc uniform4i*(location: Int; x, y, z, w: Int) {.entry, importc: "glUniform4i".}
+  ## Set uniform of four `int`.
 
 proc uniform3f*(location: Int; x, y, z: Float) {.entry, importc: "glUniform3f".}
   ## Set three-float uniform.

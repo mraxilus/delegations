@@ -29,6 +29,7 @@ const  #  Fix usage, and which suite runs where.
   RUNS = [
     ("suite_refusals", {Host.Linux}, @["1"]),
     ("suite_dialogs", {Host.Linux, Host.Windows}, @["1"]),
+    ("suite_textures", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_window", {Host.Linux, Host.Windows}, @SCALES),
   ]  ## List suites, each with systems and scales that it runs at.
 

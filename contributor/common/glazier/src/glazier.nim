@@ -12,6 +12,8 @@
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
 ##   | `shapes.nim`     | box, border, line and shadow in pixels               | nothing |
+##   | `textures.nim`   | picture of plain pixels in window                    | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `windows.nim`    | window of system, with its scale and its events      | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   |------------------|------------------------------------------------------|---------|
@@ -36,6 +38,7 @@
 ##     Alternates -> alternates
 ##     [Extent, Frame] -> Window -> windows
 ##     Window -> Answer -> dialogs
+##     [Window, FrameLaid] -> Texture -> textures
 ##
 ##   TODO: Add controls, words said aloud, and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
@@ -46,7 +49,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, kerning, letters, pictures, saves, shapes, windows
+  alternates, dialogs, films, kerning, letters, pictures, saves, shapes, textures, windows
 ]
 
-export alternates, dialogs, films, kerning, letters, pictures, saves, shapes, windows
+export alternates, dialogs, films, kerning, letters, pictures, saves, shapes, textures, windows
