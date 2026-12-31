@@ -298,10 +298,12 @@ over | Delegations | 0
 rest | 60
 state | path-over
 move | 1200 120
-travel | 2
-state | travel-path
 travel | 1
 state | travel-view
+travel | 1
+state | travel-path
+travel | 1
+state | travel-brand
 travel | 6
 travel | -3
 state | travel-chips
@@ -719,10 +721,12 @@ state | demo-wide
     ##   Lines of `alone` stand first, and speak to comparison alone.
   SCRIPT_SCALED* = """
 rest | 240
-travel | 2
-state | travel-path
 travel | 1
 state | travel-view
+travel | 1
+state | travel-path
+travel | 1
+state | travel-brand
 travel | 4
 state | travel-chips
 press | left
