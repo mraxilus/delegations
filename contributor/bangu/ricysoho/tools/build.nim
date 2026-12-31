@@ -88,12 +88,15 @@ const  # lo stodi pe lo minde
     ("coreutils",
       "`sha256sum` noi `lists` .e `head` .e vo minde be lo selci'a .e `koch fetch-assets` pe " &
       "`drive` cu cipra lo snina'u sepi'o ke'a ku'o .e `sleep` .e `head` .e `timeout` vu'o noi " &
-      "le re jitfa `Chromium` pe `test_drive.nim` cu pilno ke'a"),
+      "lo jitfa `Chromium` pe `test_drive.nim` cu pilno ke'a"),
     ("curl",
       "lo samtci poi cpacu lo papri ku'o noi `translations` cu cpacu la .alis. .e la .oz. " &
       "sepi'o ke'a zi'e noi `koch fetch-assets` pe `drive` cu cpacu `Chromium` sepi'o ke'a zi'e " &
-      "noi le re jitfa `Chromium` pe `test_drive.nim` cu cusku lo fanmo be le nu cipra be'o " &
-      "sepi'o ke'a"),
+      "noi lo jitfa `Chromium` pe `test_drive.nim` cu cpedu fi le samtci pe le nu cipra sepi'o " &
+      "ke'a"),
+    ("util-linux",
+      "`setsid` noi pa jitfa `Chromium` pe `test_drive.nim` cu zbasu pa pruce poi jatna pa " &
+      "girzu pe vo'a ku'o sepi'o ke'a"),
     ("unzip",
       "lo samtci poi kargau le vreji pe `Chromium` ku'o noi `drive` cu nitcu ke'a"),
     ("libbrotli1",

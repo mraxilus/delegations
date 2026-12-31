@@ -19,7 +19,7 @@
 ##
 ## ni'o le fukpi be `Chromium` cu selci'a fi `shell`
 ##   .i se ki'u bo le cipra cu pilno no tcidu be lo papri
-##   .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl` ta'i lo papri
+##   .i lo fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl` ta'i lo papri
 
 {.experimental: "strictFuncs".}
 
@@ -46,14 +46,15 @@ const  # lo stodi pe le cipra pe le minde po'u `drive`
   PATH_UNREADABLE = DIRECTORY_FAKE / "unreadable"
     ## lo datnyvei poi `runPage` cu facki gi'e na ka'e tcidu ke'a
   FAKE_CHROMIUM = """#!/bin/sh
-# Fake of Chromium: leave process two levels down that never ends, and record its id, under
-# process that waits on it; leave process that writes profile till it ends; report end of run.
+# Fake of Chromium: leave process two levels down, in session of its own, that runs for 60 s, and
+# record its id, under process that waits on it; leave process that writes profile till that one
+# ends; report end of run.
 for argument; do
   case $argument in --user-data-dir=*) profile=${argument#--user-data-dir=} ;; esac
   address=$argument
 done
 record=$(dirname "$profile")/descendant
-sh -c 'sh -c "echo \$\$ > \"\$0.part\" && mv \"\$0.part\" \"\$0\" && sleep 60
+sh -c 'setsid sh -c "echo \$\$ > \"\$0.part\" && mv \"\$0.part\" \"\$0\" && sleep 60
     : > \"\$0.ended\"" "$0" &
   wait' "$record" &
 until [ -s "$record" ]; do :; done
@@ -64,8 +65,10 @@ exec sleep 60
 """
     ## le fukpi be `Chromium`
     ##   .i `runPage` benji lo judri be le papri le fukpi ta'i le romoi sumti
-    ##   .i ro pruce pe ro fukpi cu sisti ba `60 s`
-    ##   .i se ki'u bo no srera be `runPage` cu rinka lo nu le cipra cu ze'e denpa
+    ##   .i le pruce poi le fukpi cu ciska le namcu be ke'a cu jatna pa girzu pe vo'a ta'i pa pruce pe
+    ##       `Chrome` noi mulno
+    ##   .i no nu denpa pe ro fukpi cu temci za'u `60 s`
+    ##   .i se ki'u bo lo nu `runPage` cu denpa lo fanmo be pa fukpi cu fanmo
   FAKE_TALKING = """#!/bin/sh
 # Fake of Chromium: write more than pipe of system holds, then report whether write ended.
 for argument; do address=$argument; done
