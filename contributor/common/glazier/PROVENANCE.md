@@ -59,7 +59,7 @@ with any version.
 - `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
 
-- `extents.nim` is for `windows.nim`. It holds the arithmetic of sizes.
+- `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
 
 **The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
 no umbrella, so the header of `src/glazier.nim` says where they are.
@@ -152,6 +152,55 @@ needs it, so an import links it.
 - **Windows exports the calls of OpenGL 1.1 alone.** There each call is a pointer that the driver
   gives once the context stands. The compiler writes that loader only where a program makes some
   call. So `loadEntries` makes one, or a program that draws nothing itself does not link.
+
+## Picture of plain pixels
+
+**`textures.nim` shows plain pixels in the window as the canvas of a page shows them.** A program
+gives one number for each pixel, as it does to `pictures.nim`, so one buffer serves the window and
+the file. `curator/teacher` draws only such pictures.
+
+Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at five scales, on
+2026-12-31. Half of them grew or shrank smoothly, and half kept their squares.
+
+| What | Pixels | Apart by 1 of 255 | By 2 | By more |
+| --- | ---: | ---: | ---: | ---: |
+| Smoothed | 4,569,632 | 1,343,105 | 5 | 0 |
+| Kept as squares | 4,569,632 | 2,128 | 2,177 | 4,869 |
+
+- **Each box stood on the same pixels of the screen.** Chromium cuts a place and a size to 64ths of
+  a pixel, then rounds each edge by itself. That rule held on 500 boxes more. Edges that are rounded
+  from their exact place part on 4 of those.
+- **A picture is smoothed between four pixels, also where it shrinks.** So does the canvas of a
+  page, which keeps no smaller copies. Cost: a picture far below its size flickers as it moves.
+- **Squares part only where the middle of a pixel of the screen falls between two of the picture.**
+  There the page took the left or upper one in 1,674 of 1,860 cases, and rounding gave it the other
+  one in the rest. The shader counts in whole numbers and always takes the left or upper one, so
+  each graphics card draws the same squares.
+- **`draw` and `fill` put each setting back**, so they stand between any two calls of a program.
+  Cost: about 25 calls of OpenGL for each picture and frame.
+- **A texture knows the number of its window.** One that outlives its window is refused, and gives
+  nothing back. The card of the next window can use the same names again, so without the number it
+  would take a picture of that one.
+- Rejected: a copy from one frame buffer into the other, which needs no shader. OpenGL refuses it at
+  another size where one of them has several samples for each pixel. A run on Mesa 25.2.8 gave the
+  error 1282. The canvas under a scene of `contributor/ronri/pga_visualiser` has such samples.
+- Rejected: the alpha of a pixel. The window is opaque, and so is `pictures.nim`. No user asked for
+  it (repository issue 1986).
+- Rejected: one shader for all textures. It would belong to the window, and a program shows few.
+
+In software on 4 cores, median and slowest of 60 (`-d:release`, 2026-12-31). Each picture was drawn
+into 1,280 by 720 pixels:
+
+| Picture | `fill` | `draw` |
+| --- | ---: | ---: |
+| 512 by 512 | 0.08 and 0.20 ms | 2.4 and 8.7 ms |
+| 1,280 by 720 | 0.26 and 0.69 ms | 3.1 and 4.3 ms |
+| 1,920 by 1,080 | 0.63 and 2.44 ms | 3.2 and 4.7 ms |
+
+*Checked.* `suite_textures.nim` of `tests/window` reads each pixel back, at each scale (Suites of
+the window). It holds the squares against a count on the processor. Five pictures and 40 boxes of
+the page stand in `canvases_page.nim`. **Unverified:** a real graphics card, whose smoothing can
+round in another way.
 
 ## Dialog for a file
 

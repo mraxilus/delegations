@@ -3,10 +3,10 @@
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart.
 
-**Four groups of parts are here today.** The first opens a window of the system, and asks a person
-for a file. The second draws letters, boxes and lines in the pixels of a browser. The third writes a
-picture and a film, and saves any file. The fourth tests the words that a person reads. The others
-stand in `contributor/ronri/pga_visualiser`.
+**Four groups of parts are here today.** The first opens a window of the system, shows pixels in it,
+and asks a person for a file. The second draws letters, boxes and lines in the pixels of a browser.
+The third writes a picture and a film, and saves any file. The fourth tests the words that a person
+reads. The others stand in `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -21,6 +21,7 @@ which the other parts arrive.
 | --- | --- | --- |
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
 | `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
+| `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
 | `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
 | `glazier/kerning` | how far a letter moves towards the one before it | nothing |
@@ -104,6 +105,16 @@ x += size * KERNING.move(before, letter)  # Share of em square, below zero towar
 ```
 
 ```nim
+import glazier/[textures, windows]
+
+# Pixels that program computed, once window stands open. Same buffer goes to `writePng`.
+var picture = initTexture()
+picture.fill(512, 512, pixels)
+window.draw(picture, (x: 40.0, y: 60.0, width: 640.0, height: 640.0))
+window.present
+```
+
+```nim
 import std/[options, oserrors]
 import glazier/pictures
 
@@ -166,6 +177,13 @@ proc saveScene(path: string, scene: Scene) =
   or `ArrowLeft`. One file of settings then binds the keys of both.
 - **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
   alone until then.
+- **A texture shows pixels as the canvas of a page does**, on the same pixels of the screen. Give
+  one number for each pixel, with red in its lowest byte and the first row at the top.
+  - Its box is in pixels of layout. `initTexture(is_smooth = false)` keeps each pixel a square, as
+    `image-rendering: pixelated` does.
+  - `fill` of the same size takes no new room, so one texture shows a film.
+  - `draw` and `fill` put back each setting of OpenGL. A scissor of yours cuts the picture.
+  - Its window has to stand open. A texture that outlives it is refused.
 - **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
   once in each frame. A person can dismiss the dialog, and a system can have none.
   - One question stands at once. `ask` gives `false` while another one waits.
