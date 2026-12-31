@@ -3,8 +3,8 @@
 **What it is.** `+` and `-` take two multivectors of any basis-set types, or a scalar beside a
 multivector of any type, and negation takes any type. Two operands of one type keep that type.
 Two types give the exact union of their bases, as the named type with exactly those bases where
-one exists. Each body writes one loop for each run of consecutive bases, at constant bounds, so no
-set is read at run time.
+one exists. Each body writes one line for each basis, as `result[E1] = m[E1] + n[E1]`, so no set
+and no index is read at run time.
 
 **What it is for.** At pin, `+` takes two operands of one type, and `-` and each sum with a
 scalar take whole multivectors alone. So a caller widens a vector and a bivector to add them, and
@@ -13,7 +13,8 @@ bases at each call.
 
 **What it costs.** A sum of two types can take a type that no alias names, as a scalar and a
 vector at rga4d take a type of 5 bases. The library exports `zeroNamed`, which names each result
-type. In the bench, a sum of whole multivectors at rga4d takes ×1.02 of the time at pin.
+type. Under Nim 2, a whole sum at rga3d that nothing inlines takes 7.5 ns, against 4.6 at pin. In
+the bench, negation at cga5d takes ×1.14 of the time at pin.
 
 ## Problem
 
@@ -35,11 +36,14 @@ pga_visualiser traced to this `+` the growth of the copies of its lattice at `3d
 - **Names.** `zeroNamed[R]()` gives the zero of the named type whose bases are `R`. Where no named
   type has them, it gives `MultivectorOf[R]`, with `R` built again in the order of the bases. Nim
   compares two static sets as each is written, so equal sets then give one type.
-- **Bodies.** `emitCombinedByRun` writes one loop for each run of consecutive bases of the union,
-  at constant bounds. Each operand holds each basis of a run alike, so a basis that one operand
-  lacks reads as zero. `emitNegatedByRun` writes each negation the same way. The Architect ruled
-  the loop on 2026-11-19, on
-  [the order of the work (#959)](https://github.com/mraxilus/delegations/issues/959).
+- **Bodies.** `combineByBasis` writes one line for each basis of the union. A basis that one operand
+  lacks reads as zero, so its line copies the other operand or negates it. `negateByBasis` writes
+  each negation the same way. Each index is a number in the code, so the compiler works out its
+  place at build time. The Architect ruled this form on 2026-12-31, on
+  [the sums of this proposal (#2222)](https://github.com/mraxilus/delegations/issues/2222).
+- **Index checks.** The lines stand between `{.push boundChecks: off.}` and `{.pop.}`, since the
+  build has checked each index. Nim 2.4.4 keeps such a check on the JS backend. With it, a whole
+  difference at cga5d takes 576 ns there, against 345 at pin.
 - **Signatures.** `+` and `-` of two operands take `MultivectorOf[A]` and `MultivectorOf[B]`, and
   negation takes `MultivectorOf[B]`. Each sum and difference with a scalar takes
   `MultivectorOf[B]`, and reads the scalar as a value of the type of the scalar basis alone. So
@@ -52,10 +56,9 @@ pga_visualiser traced to this `+` the growth of the copies of its lattice at `3d
 The edits start from
 [the patch of D3](https://github.com/mraxilus/delegations/pull/702#issuecomment-6611854105) of
 pga_visualiser, as it applies to pin through `git am`. They take the exact union in place of its
-named type with the fewest bases, and a loop for each run in place of its line for each basis.
-They also add the sums with a scalar. At rga4d, `Multivector1 + Multivector2` returns
-`MultivectorOf[{E1, E2, E3, E4, E41, ..., E12}]`, of 10 bases. `MultivectorOf[{E1}] + Multivector1`
-returns `Multivector1`.
+named type with the fewest bases, and drop the index checks. They also add the sums with a scalar.
+At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, E41, ..., E12}]`, of
+10 bases. `MultivectorOf[{E1}] + Multivector1` returns `Multivector1`.
 
 ## Alternatives
 
@@ -63,7 +66,9 @@ returns `Multivector1`.
 |--------|-------------|
 | Named type with the fewest bases that holds both | The Architect ruled the exact union |
 | Loop over the set, as at pin | It reads the set at run time, and copies it on JS |
-| One line for each basis, as the patch of D3 | A register spills at cga5d, and alone it is scalar |
+| One loop for each run of consecutive bases | On a narrow type it is slower than pin |
+| Each value in a `let`, then each write | A line more for each basis gains nothing under Nimony |
+| One array literal | On a page it takes ×2 to ×3 of the time of the lines |
 | No sum of two types | A caller widens both operands, then narrows the result |
 | Sums with a scalar for `Multivector` alone | Each routine takes every instance (IV.8) |
 
@@ -74,14 +79,30 @@ returns `Multivector1`.
   prints that type with its bases.
 - **Export.** `pga/multivectors.nim` exports `zeroNamed`, since the patch of D1 reads its result
   types through it.
-- **Build.** In the evaluation, `import pga` at cga5d peaks at 216.0 MiB, against 215.7 MiB
-  at pin. At cga6d it takes 9.24 s against 9.07 s, so ×1.02.
-- **Sum at rga4d.** In the bench, `+` of whole multivectors reads ×1.02 of pin at rga4d, about
-  0.08 ns. Its loop holds the same 8 vector sums as the code of pin, and takes them in turn on
-  three registers. The cause of the 0.08 ns is not isolated.
+- **Build.** In the evaluation, `import pga` at cga5d peaks at 215.9 MiB, against 215.7 MiB at pin.
+  At cga6d it takes 9.58 s against 9.02 s, a median ratio of ×1.04.
+- **A sum that nothing inlines, under Nim 2.** Nim passes a pointer to the result, and that memory
+  can overlap an operand for all that gcc knows. So gcc adds one number at a time, where it adds two
+  in an inlined sum. Of 36 operations timed alone, 11 are slower than at pin. They are the three of
+  whole multivectors in the first three rows, and two more sums:
+
+  | Alone, in ns | Bits | Pin | This change |
+  |--------------|-----:|----:|------------:|
+  | whole, rga3d | 64 | 3.7 to 4.6 | 7.3 to 7.5 |
+  | whole, rga3d | 32 | 2.2 to 2.4 | 7.0 to 7.6 |
+  | whole, rga4d | 32 | 4.3 to 4.6 | 8.4 to 8.5 |
+  | `MultivectorEven` `+`, rga3d | 32 | 6.5 | 12.1 |
+  | `Multivector1` `+`, rga4d | 32 | 6.5 | 13.1 |
+
+  Inlined, one of 36 is slower: a whole sum at rga3d at 32 bits, 1.16 ns against 1.07. Under Nimony
+  no such pointer exists, since it returns a multivector by value.
+- **Negation at cga5d.** gcc reads all 16 pairs of a whole multivector before it writes one, and
+  keeps the mask of the sign too. SSE2 has 16 registers, so one pair goes through the stack. Where
+  the result goes to a fixed array, as in the bench, that costs ×1.14. Where it goes to a `seq`, Nim 2
+  copies the result of pin through the stack, and the line for each basis drops that copy. There
+  this change takes 6.9 ns against 9.1.
 - **Overloads.** `+` and `-` of two whole multivectors, and each sum with a scalar, become
-  instances of the generic forms. Each body loops over each run of bases, as pin loops over the
-  set.
+  instances of the generic forms.
 
 ## Open decisions
 
@@ -118,36 +139,51 @@ on Node. With the change, no operation adds one at rga3d, rga4d, cga4d and cga5d
 136, 171, 171 and 210 operations. At pin it fails at each of those algebras on `Multivector +`,
 one copy for each call, and on no other operation.
 
-Its evaluation of 2026-12-25 finds three functions moved at each algebra: `+`, `-` and negation
-of whole multivectors. Each loops over the one run of the whole set, in 25 lines of C at rga4d
-against 26 to 30 at pin. There `+` zeroes no byte before it writes and moves 384 bytes, where pin
-zeroes 128 and moves 512. At rga4d negation and difference read ×1.00 of pin, `+` reads ×1.02, and
-the other 108 measurands read ×0.99 to ×1.00. At cga5d the three read ×1.00, and the other 208
-measurands read ×0.93 to ×1.08. At rga3d the three read ×1.00, and the other 85 measurands ×0.99 to
-×1.00. At cga4d `+` reads ×1.02, negation and difference ×1.00, and the other 168 measurands ×0.98
-to ×1.00.
+Its evaluation of 2026-12-31, on a Xeon of family 6 model 167, moves three functions at each of
+four algebras: `+`, `-` and negation of whole multivectors. At rga4d each one takes 16 lines of C,
+against 26 to 30 at pin. These are the ratios of their times to pin, then those of each other
+measurand, whose code stays as it is:
 
-One line for each basis costs time in two ways, which a loop for each run avoids. In the timed loop
-at cga5d, the compiler loads all 16 vectors of a negation before it stores any, and keeps the sign
-mask too. SSE2 has 16 registers, so one value spills to the stack for each object. Alone, across a
-boundary that the optimiser cannot see through, each line compiles to scalar code. There the loop
-of pin and the loop for each run compile to vector code. A check that the result and the operand
-do not overlap guards that code.
+| Algebra | `+` | `-` | Negation | Other measurands |
+|---------|----:|----:|---------:|-----------------:|
+| rga3d | ×1.00 | ×1.00 | ×1.01 | ×0.95 to ×1.05 |
+| rga4d | ×1.00 | ×1.00 | ×1.02 | ×0.95 to ×1.08 |
+| cga4d | ×1.00 | ×1.00 | ×1.01 | ×0.98 to ×1.01 |
+| cga5d | ×1.00 | ×1.00 | ×1.14 | ×0.98 to ×1.04 |
 
-Runs by hand on 2026-11-19, at library commit `3d9696e`, give these medians of paired ratios
-against that commit. They ran on `linux amd64, 4 cores`, a Xeon of family 6 model 207, with Nim
-`14991af`, gcc 13.3.0 and `-d:release`. Each bench take is 41 alternating runs, and each take
-alone is 21.
+The bench adds whole multivectors alone, from fixed arrays to a fixed array. So it shows neither the
+gain on narrow types nor the copy through the stack that a `seq` costs at pin.
 
-| Measure | Algebra | One line for each basis | Loop for each run |
-|---------|---------|------------------------:|------------------:|
-| Negation in the bench | cga5d | ×1.58, ×1.59 | ×1.00, ×0.99 |
-| Negation alone | cga5d | ×1.27, ×1.31 | ×1.00, ×1.00 |
-| Sum alone | cga5d | ×1.30, ×1.42 | ×1.00, ×1.00 |
-| Difference alone | cga5d | ×1.30, ×1.40 | ×1.00, ×1.00 |
-| Negation alone | rga4d | ×1.27, ×1.27 | ×1.00, ×1.00 |
-| Sum and difference alone | rga4d | ×1.20, ×1.20 | ×1.00, ×1.00 |
+`timing.nim` times each operation in two settings, on the C and on the JS backend. *Inlined* is a
+loop of a caller over a `seq`. *Alone* is a call through a volatile pointer, so the compiler sees
+neither the caller nor its memory. These are runs by hand on 2026-12-31, at pin `681633c`, on the
+Xeon of model 167. Each figure is the median of 7 runs, in ns for one sum:
 
-The same line for each basis read ×1.13 of pin `3d9696e` for negation at cga5d on 2026-11-15, on a
-host of the same model. So the size of the cost of the spill varies with the host, and the spill
-does not.
+| Sum in C, 64 bits | Pin | One loop for each run | One line for each basis |
+|-------------------|----:|----------------------:|------------------------:|
+| whole, rga4d, inlined | 5.4 | 6.4 | 5.5 |
+| whole, cga5d, inlined | 11.3 | 11.4 | 10.8 |
+| `MultivectorEven`, rga4d, inlined | 13.5 | 22.9 | 3.5 |
+| `MultivectorEven`, cga5d, inlined | 26.1 | 65.3 | 5.5 |
+| `Multivector1`, rga4d, inlined | 6.1 | 6.0 | 1.1 |
+| whole, rga4d, alone | 19.9 | 20.0 | 12.7 |
+| whole, cga5d, alone | 21.9 | 22.3 | 17.0 |
+| `MultivectorEven`, rga4d, alone | 13.2 | 42.4 | 7.5 |
+
+The loop asks three times at each step for the place of a basis in a narrow type. It reads that
+place in a table, which Nim puts in the C file of the library. So gcc cannot work it out where a
+caller inlines the sum.
+
+On the JS backend, in Node, runs spread by near 15%. A sum of `Multivector1` at rga4d spreads wider,
+at 53 and 123 ns in two sets of runs, against 90 at pin:
+
+| Sum on JavaScript | Pin | One loop for each run | One line for each basis |
+|-------------------|----:|----------------------:|------------------------:|
+| whole, rga4d | 851 | 298 | 250 |
+| whole, cga5d | 1464 | 362 | 285 |
+| `MultivectorEven`, cga5d | 351 | 450 | 269 |
+
+**Under Nimony 6.0.0** the lines and the `let`s give the same machine code. Both forms were built on
+the port of P21 at rga3d and rga4d, for three types. A whole sum at rga4d takes 4.6 ns inlined and
+6.0 alone. On a page, where Nimony writes the WebAssembly itself, it takes 28 ns, and the loop of
+the port 41.

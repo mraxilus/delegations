@@ -36,6 +36,32 @@
       "backend": "js"
     },
     {
+      "kind": "program",
+      "path": "timing.nim",
+      "algebras": [
+        "rga4d",
+        "cga5d"
+      ]
+    },
+    {
+      "kind": "program",
+      "path": "timing.nim",
+      "algebras": [
+        "rga4d",
+        "cga5d"
+      ],
+      "defines": ["pga.float_width=32"]
+    },
+    {
+      "kind": "program",
+      "path": "timing.nim",
+      "algebras": [
+        "rga4d",
+        "cga5d"
+      ],
+      "backend": "js"
+    },
+    {
       "kind": "build",
       "algebra": "cga5d",
       "metric": "peak",
