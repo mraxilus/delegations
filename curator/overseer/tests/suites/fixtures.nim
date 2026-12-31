@@ -314,6 +314,7 @@ func entriesProject*(directory: string, stamp: string): seq[Entry] =
       directory & "/tests/tall.nim",
       "## Test everything.\n\n" & STRICT_FUNCS & "\n\ndiscard\n",
     ),
+    entry(directory & "/tests/probes.nim", "## Do once.\n\n" & STRICT_FUNCS & "\n\ndiscard\n"),
   ]
 
 

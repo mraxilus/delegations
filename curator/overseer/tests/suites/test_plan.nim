@@ -415,6 +415,25 @@ quit(readFile("exit.txt").strip.parseInt)
     check tree.importers(DIRECTORY_TEACHER).len == 0  # comment names it, and nothing else
 
 
+  test "importer whose clone holds project in its folder of before stays importer after move":
+    # Case held (#2000): 12 projects pin commit that holds tallier under `curator/`.
+    #   Move of tallier would have left 5 names of its 16 importers.
+    # Domain: folder of before in either root, name that only looks alike, and folder of no project.
+    let nimble = "version = \"0.1.0\"\n"
+    for (folder, is_importer) in [
+      ("curator/tallier", true), ("contributor/ronri/tallier", true), (DIRECTORY_TALLIER, true),
+      ("curator/tallier2", false), ("xcurator/tallier", false), ("curator/src/tallier", false),
+      ("contributor/tallier", false),
+    ]:
+      checkpoint folder
+      let tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
+        entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"dependencies/other/" & folder & "/src\"\n"),
+        entry(DIRECTORY_TALLIER & "/tallier.nimble", nimble),
+      ]
+      check tree.importers(DIRECTORY_TALLIER) == (if is_importer: @[DIRECTORY_ALPHA] else: @[])
+
+
   test "suite of overseer or knower selects both, since suites of each import fixtures of other":
     let
       directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
