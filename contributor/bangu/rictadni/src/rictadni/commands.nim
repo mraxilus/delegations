@@ -19,7 +19,7 @@
 ##   So suites drive every verb without file.
 ##   Tag page answers same verbs in browser (`app/tagging.nim`), through `answer`.
 ##     It reads entities verb printed from `printed`, and word `read` explains from `toExplanation`.
-##     So page never reads text of verb back, and `run` alone renders that text.
+##     So page never reads text of verb back, and `run` alone renders lines of entities.
 ##   One suite drives built binary too, for wiring (Article IX.5).
 ##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
@@ -186,24 +186,33 @@ func placeVerb(arguments: openArray[string]): int =
 
 
 func verb(arguments: openArray[string]): Option[Verb] =
-  ## Read verb that arguments name; none where they name none.
+  ## Read verb that arguments name, and whose words they hold; none where they are usage error.
+  ##   So usage is told in one place, before anybody reads input or index.
   let place = arguments.placeVerb
   if place > arguments.high: return none(Verb)
+  let count = arguments.high - place
   for verb in Verb:
-    if arguments[place] == $verb: return some(verb)
+    if arguments[place] != $verb: continue
+    let is_fitting =
+      case verb
+      of Verb.Tag, Verb.Untag: count >= 2 and arguments[place + 1].isNameValid
+      of Verb.Find: count >= 1
+      of Verb.Show: count <= 1
+      of Verb.Read: count >= 1 and place == 0  # explains words, so flag has no entity to print
+    if is_fitting: return some(verb)
 
 
 func isReadingInput*(arguments: openArray[string]): bool =
   ## Test arguments ask for input, i.e. `tag <name> -`, so caller reads it before `run`.
   ##   Name that `tag` refuses asks for none, so usage error waits for nothing.
   let place = arguments.placeVerb
-  arguments.len == place + 3 and arguments.verb == some(Verb.Tag) and
-      arguments[place + 1].isNameValid and arguments[place + 2] == WORD_INPUT
+  arguments.len == place + 3 and arguments[place + 2] == WORD_INPUT and
+      arguments.verb == some(Verb.Tag)
 
 
 func isReadingIndex*(arguments: openArray[string]): bool =
   ## Test verb answers from index, so caller reads it before `run`, and else gives empty one.
-  ##   `read` asks word lists alone, and arguments that name no verb print usage.
+  ##   `read` asks word lists alone, and usage error asks nothing.
   ##     So neither waits for index, and broken one stops neither.
   ##   `case` names each verb, so compiler refuses new one until it says whether it asks.
   ##     Verb that forgot to ask would answer from empty index, and could write it over file.
@@ -215,7 +224,8 @@ func isReadingIndex*(arguments: openArray[string]): bool =
 
 
 func answer*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
-  ## Answer verb that arguments name, its entities in `printed` alone, with no line of text.
+  ## Answer verb that arguments name, its entities in `printed` alone, with no line for them.
+  ##   `read` alone gives text in `output`, since it explains words and prints no entity.
   ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
   ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
   ##   `index` answers verb that asks for it (`isReadingIndex`), and each other ignores it.
@@ -224,8 +234,6 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
   let rest = arguments[arguments.placeVerb + 1 .. ^1]
   case verb.get
   of Verb.Tag, Verb.Untag:
-    if rest.len < 2 or not rest[0].isNameValid:
-      return Outcome(code: 2, report: USAGE)
     let (kept, report) =
       if input.isSome and arguments.isReadingInput: input.get.readInput
       else: rest[1 .. ^1].readWords
@@ -244,7 +252,6 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     if entity.isSome: result.printed = @[entity.get]
     if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
   of Verb.Find:
-    if rest.len == 0: return Outcome(code: 2, report: USAGE)
     let terms = rest.mapIt(it.readTerm)
     result.printed = index.find(terms)
     for term in terms:
@@ -253,7 +260,6 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
     result.code = (if result.printed.len > 0: 0 else: 1)
   of Verb.Show:
-    if rest.len > 1: return Outcome(code: 2, report: USAGE)
     if rest.len == 0:
       result.printed = index.entities
       return
@@ -262,7 +268,6 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
       return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n")
     result.printed = @[entity.get]
   of Verb.Read:
-    if rest.len == 0: return Outcome(code: 2, report: USAGE)
     for text in rest: result.output.add explainWord(text)
     result.code = (if rest.allIt(it.readTag.is_tag): 0 else: 1)
 
@@ -270,8 +275,6 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
 func run*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
   ## Answer verb that arguments name after flag, as `answer` does, and render its entities as text.
   let as_nif = arguments.placeVerb == 1
-  if as_nif and arguments.verb == some(Verb.Read):
-    return Outcome(code: 2, report: USAGE)
   result = arguments.answer(index, input)
   if as_nif and result.code == 0: result.output = result.printed.toNif
   elif not as_nif: result.output.add result.printed.map(toLine).join

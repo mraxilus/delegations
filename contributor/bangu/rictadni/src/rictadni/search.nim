@@ -56,7 +56,7 @@
 ##   Index of shell tool is read whole anyway.
 ##   So walk is small part of command (measured, Figures of PROVENANCE).
 ##   Words of entity are gathered once, never once for each term.
-##   Gathering for each term nearly triples walk for three terms (measured, same).
+##   Gathering for each term would gather same words again for each term of query.
 ##     List they stand in serves each entity in turn, so walk makes one list for whole index.
 ##     It holds cmavo too, and word twice where two tags hold it, since neither changes answer:
 ##         alternative holds gismu alone, and test asks only whether word stands there.

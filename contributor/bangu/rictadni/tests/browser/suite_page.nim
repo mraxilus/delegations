@@ -194,6 +194,7 @@ proc nextFrame(): Future[void] {.importjs:
 proc painted(): Future[void] {.importjs:
     "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
   ## Wait till browser painted, and till page did what it put off until then.
+  ##   It is wait of `nextFrame` in `app/browser.nim`, which page uses before it loads faces.
   ##   Page asks before suite does, and browser keeps that order, so no clock decides verdict.
 
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
@@ -848,6 +849,7 @@ proc checkExample() =
 proc checkFaces() {.async.} =
   ## Check page asks for each of its font faces by itself, before person acts.
   ##   Browser asks for face only once text is drawn with it, so first card would wait for one.
+  ##   Face that is asked for and fails is finding of `tools/drive/collector.nim`.
   await painted()
   let faces = DOCUMENT.fonts.toArray.to(seq[JsObject])
   expectThat faces.len > 0, "page holds font faces of its own"

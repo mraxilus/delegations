@@ -173,7 +173,7 @@ proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
 
 proc loadFaces*() {.async.} =
   ## Load each font face of page once browser painted page, while nobody waits.
-  ##   Browser loads face only once text is drawn with it, so first card waited for its own.
+  ##   Browser loads face only once text is drawn with it, so first card would wait for its own.
   ##   Face that fails to load changes nothing: browser then draws with next font of its list.
   ##   Cost: face that no act draws with is read too.
   await nextFrame()

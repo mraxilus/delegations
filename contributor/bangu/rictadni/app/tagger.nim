@@ -5,7 +5,8 @@
 ##     It is read before index, since `suggester` before pipe takes as long as its service.
 ##     So change that another run makes in that wait is kept.
 ##     Cost: index that reader refuses is refused only once input ends.
-##   Index is read for verb that answers from it alone, so broken one never stops `read` or usage.
+##   Index is read only for verb that answers from it.
+##     So broken one stops neither `read` nor usage text.
 ##
 ##   Index path is `--index:<path>` where first argument names it.
 ##   Else it is environment's `RICTADNI_INDEX`.
