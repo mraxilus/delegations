@@ -60,6 +60,8 @@ const  #  List what person does, in words of `alike.nim`; weights are guesses at
   TYPED = ["7", "42", "0.5", "x", "-", "o"]  ## Write these there.
   VIEW = (left: 420, top: 60, right: 1430, foot: 890)  ## Move pointer inside 3D view.
   DRAWER = (left: 10, top: 60, right: 390, foot: 890)  ## Move it inside drawer.
+  TICKS = (left: 17, top: 240, right: 33, foot: 560)
+    ## Move it along boxes of rows, which are too small for chance to meet.
   SKY = "700 20"
     ## Name place over view that holds nothing.
     ##   Two clicks on object part by time between them, which each driver sets otherwise.
@@ -157,7 +159,12 @@ proc act(walk: var Walk) =
   elif share < 0.75: walk.press()
   elif share < 0.82:
     walk.shut()
-    walk.add("move", walk.place(if walk.random.rand(1.0) < 0.7: DRAWER else: VIEW), REST_CLICK)
+    let share_place = walk.random.rand(1.0)
+    walk.add(
+      "move",
+      walk.place(if share_place < 0.2: TICKS elif share_place < 0.7: DRAWER else: VIEW),
+      REST_CLICK,
+    )
   elif share < 0.88:
     walk.shut()
     walk.add("wheel", $walk.random.sample([-3, -1, 1, 3]), REST_CLICK)

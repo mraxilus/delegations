@@ -1793,6 +1793,20 @@ press | left
 lift | left
 rest | 30
 state | corner-menu
+move | 25 325
+rest | 60
+state | tick-over
+press | left
+rest | 30
+state | tick-held
+lift | left
+rest | 60
+state | tick-on-over
+press | left
+rest | 30
+state | tick-on-held
+lift | left
+rest | 30
 move | 376 222
 press | left
 lift | left
