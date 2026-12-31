@@ -534,8 +534,9 @@ bool guiFontFaceHasGlyph(int face, unsigned int codepoint) {
 }
 
 static bool keepStroke(const SDL_Event* event);
+static bool keepTurn(const SDL_Event* event);
 bool guiProcessEvent(const SDL_Event* event) {
-  return keepStroke(event) || ImGui_ImplSDL3_ProcessEvent(event);
+  return keepStroke(event) || keepTurn(event) || ImGui_ImplSDL3_ProcessEvent(event);
 }
 
 bool guiWantsMouse() { return ImGui::GetIO().WantCaptureMouse; }
@@ -1384,6 +1385,73 @@ void guiAsk(ImGuiID id, int kind, const char* text) {
 
 static bool isAsked(ImGuiID id, int kind) { return asked.kind == kind && asked.id == id; }
 
+// ---- Glide of part that scrolls ----
+
+// Law of `glide.nim`, which `controls.nim` hands over: where part stands in each frame.
+extern "C" int isGliding();
+extern "C" void glideAsk(float aim, int is_key);
+extern "C" float glideGoal();
+extern "C" void glideRest(float top);
+extern "C" void glideShift(float by);
+extern "C" float glideStep(float seconds);
+extern "C" float pixelsTurn(float height);
+
+static ImGuiID id_glided = 0;  // Part that glides, by id, since list that scrolls can close.
+static struct { float notches, part; } turned = {};  // Wheel since last frame, down where below 0.
+
+// Keep turn of wheel from Dear ImGui, which jumps by less.
+//   Notch glides. Touchpad sends parts of one, and those move part at once, as in browser.
+//   Key held with it asks browser for zoom or for way across, and neither moves part.
+static bool keepTurn(const SDL_Event* event) {
+  if (event->type != SDL_EVENT_MOUSE_WHEEL) return false;
+  const ImGuiIO& io = ImGui::GetIO();
+  if (io.KeyCtrl || io.KeyShift) return false;
+  const float turn = event->wheel.y;
+  (turn == ImFloor(turn) ? turned.notches : turned.part) += turn;
+  return true;
+}
+
+// Let part stand where it is, as where something else scrolls it.
+static void stopGlide(const ImGuiWindow* window) {
+  if (window->ID == id_glided) id_glided = 0;
+}
+
+// Send part on by so many pixels from where it goes already.
+static void glideBy(ImGuiWindow* window, float moved, bool is_key) {
+  if (window->ID != id_glided) {
+    ImGuiWindow* left = id_glided == 0 ? nullptr : ImGui::FindWindowByID(id_glided);
+    if (left != nullptr) ImGui::SetScrollY(left, glideGoal());
+    glideRest(window->Scroll.y);
+    id_glided = window->ID;
+  }
+  glideAsk(ImClamp(glideGoal() + moved, 0.0f, window->ScrollMax.y), is_key);
+}
+
+// Hand wheel to part under pointer that scrolls, nearest first, and bring glide on by one frame.
+//   Called once pointer has its place in frame, and before that part is laid out.
+static void takeTurn(double now) {
+  static double now_last = 0.0;
+  const float seconds = (float)(now - now_last);
+  now_last = now;
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  ImGuiWindow* window = g.HoveredWindow;
+  while (window != nullptr && window->ScrollMax.y <= 0.0f)
+    window = (window->Flags & ImGuiWindowFlags_ChildWindow) != 0 ? window->ParentWindow : nullptr;
+  if (window != nullptr && turned.part != 0.0f) {
+    stopGlide(window);
+    ImGui::SetScrollY(window, ImClamp(window->Scroll.y - turned.part * pixelsTurn(window->Size.y),
+                                      0.0f, window->ScrollMax.y));
+  }
+  if (window != nullptr && turned.notches != 0.0f)
+    glideBy(window, -turned.notches * pixelsTurn(window->Size.y), false);
+  turned = {};
+
+  // Bring on what glides, and let go of it once it rests or is gone.
+  ImGuiWindow* glided = id_glided == 0 ? nullptr : ImGui::FindWindowByID(id_glided);
+  if (glided == nullptr || !isGliding()) id_glided = 0;
+  else ImGui::SetScrollY(glided, glideStep(seconds));
+}
+
 // Scroll part that holds box, so all of box shows.
 //   Box out of view goes to middle, and one that edge cuts goes to that edge, as browsers do it.
 static void revealBox(ImGuiWindow* window, const ImRect& box) {
@@ -1393,8 +1461,9 @@ static void revealBox(ImGuiWindow* window, const ImRect& box) {
   const float moved = is_out ? box.GetCenter().y - shown.GetCenter().y
     : box.Min.y < shown.Min.y ? box.Min.y - shown.Min.y
     : box.Max.y > shown.Max.y ? box.Max.y - shown.Max.y : 0.0f;
-  if (moved != 0.0f)
-    ImGui::SetScrollY(window, ImClamp(window->Scroll.y + moved, 0.0f, window->ScrollMax.y));
+  if (moved == 0.0f) return;
+  stopGlide(window);
+  ImGui::SetScrollY(window, ImClamp(window->Scroll.y + moved, 0.0f, window->ScrollMax.y));
 }
 
 // Hand keyboard to control, and show it.
@@ -1480,11 +1549,12 @@ static void scrollFocused(int key) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   ImGuiWindow* window = g.NavWindow;
   if (window == nullptr || (window->Flags & ImGuiWindowFlags_ChildWindow) == 0) return;
-  const float line = 40.0f, page = 0.875f * window->Size.y;
-  const float top = key == SDLK_HOME ? 0.0f : key == SDLK_END ? window->ScrollMax.y
-    : window->Scroll.y + (key == SDLK_UP ? -line : key == SDLK_DOWN ? line
-        : key == SDLK_PAGEUP ? -page : key == SDLK_PAGEDOWN ? page : 0.0f);
-  ImGui::SetScrollY(window, ImClamp(top, 0.0f, window->ScrollMax.y));
+  // Share for page stands in `glide.SHARE_PAGE` too, for wheel; change both together.
+  const float line = 40.0f, page = 0.875f * window->Size.y, whole = window->ScrollMax.y;
+  const float moved = key == SDLK_HOME ? -whole : key == SDLK_END ? whole
+    : key == SDLK_UP ? -line : key == SDLK_DOWN ? line
+    : key == SDLK_PAGEUP ? -page : key == SDLK_PAGEDOWN ? page : 0.0f;
+  if (moved != 0.0f && whole > 0.0f) glideBy(window, moved, true);
 }
 
 // Ask for keyboard to move on to next control, or back to one before, once frame is laid out.
@@ -1495,7 +1565,7 @@ void guiKey(int keycode) { key_sought = keycode; }
 
 static bool is_list_open = false;  // Whether list stood open as frame began; it stands over sheets.
 
-void guiFrameBegin(float scale) {
+void guiFrameBegin(float scale, double now) {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   units_pixel = scale / ImGui::GetIO().DisplayFramebufferScale.x;
@@ -1515,6 +1585,7 @@ void guiFrameBegin(float scale) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const bool is_shut = g.NavWindow != nullptr && !g.NavWindow->Active;
   ImGui::NewFrame();
+  takeTurn(now);
   if (is_shut) g.NavId = 0;
   is_list_open = guiIsPopupOpen();
   stops.resize(0);
@@ -1612,6 +1683,7 @@ bool guiScrollGrab(float x, float y) {
   scrolled = 0;
   for (ImGuiWindow* window = windowAt(x, y); window != nullptr; window = window->ParentWindow)
     if (window->ScrollMax.y > 0.0f) {
+      stopGlide(window);
       scrolled = window->ID;
       return true;
     }
@@ -2717,8 +2789,10 @@ void guiScrollEnd(float height, const float* rgba, float* bar) {
     const float top = scrolled_from.y + room * ImClamp(ImGui::GetScrollY() / span, 0.0f, 1.0f);
     ImGui::SetCursorScreenPos(ImVec2(x - 4.0f, top));
     ImGui::InvisibleButton("##thumb", ImVec2(8.0f, length));
-    if (ImGui::IsItemActive() && room > 0.0f)
+    if (ImGui::IsItemActive() && room > 0.0f) {
+      stopGlide(window);
       ImGui::SetScrollY(ImGui::GetScrollY() + ImGui::GetIO().MouseDelta.y * span / room);
+    }
     bar[0] = x, bar[1] = top, bar[2] = 4.0f, bar[3] = length;
     drawPlate(window->DrawList, ImVec2(x, onPixel(top)),
               ImVec2(x + 4.0f, onPixel(top + length)), 2.0f, 0.0f, 0.0f, tint(rgba, 1.0f));
@@ -2732,6 +2806,15 @@ void guiPinBegin() { ImGui::GetWindowDrawList()->ChannelsSetCurrent(1); }
 void guiPinEnd() { ImGui::GetWindowDrawList()->ChannelsSetCurrent(0); }
 
 // Scroll part being laid out so that content at `top` stands at its upper edge, next frame.
-void guiScrollSet(float top) { ImGui::SetScrollY(top); }
+void guiScrollSet(float top) {
+  stopGlide(ImGui::GetCurrentWindow());
+  ImGui::SetScrollY(top);
+}
+
+// Scroll it by so much as rows above what shows grew; glide of it goes on from there.
+void guiScrollShift(float by) {
+  if (ImGui::GetCurrentWindow()->ID == id_glided) glideShift(by);
+  ImGui::SetScrollY(ImGui::GetScrollY() + by);
+}
 
 } // extern "C"

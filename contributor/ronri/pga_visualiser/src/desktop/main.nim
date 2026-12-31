@@ -113,6 +113,7 @@
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
+##   `--drive-glide` scrolls drawer by wheel and by key, reading how far it moved in each frame.
 ##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
@@ -139,7 +140,7 @@ import ../pga_visualiser/[
   wording,
 ]
 import ./[
-  arena, controls, dialog, extent, gif, gui, image, opengl as gl, panel, renderer, sampler,
+  arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
   screen, sdl3, speech, touch,
 ]
 
@@ -241,6 +242,11 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##     Each drive returns on step it does not recognise.
     ##     So surplus frames cost nothing but let tween and ease settle before verdict reads camera.
     ##   Measured rather than guessed: every drive `driven` runs reaches its verdict inside this.
+  FRAMES_GLIDE_DRIVEN = 30
+    ## Watch drawer this many frames after `--drive-glide` asked it, past longest glide.
+  PIXELS_TURN_DRIVEN = when defined(windows): 100.0 else: 120.0
+    ## Expect one notch of wheel to count so many pixels, as browser of same system gives page.
+    ##   Windows scrolls three lines for it where person set no other count, and so does Wine.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
@@ -456,6 +462,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
     is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
     is_acts_driven: bool  ## Tell whether to undo, save, load and open list under open diagnostics.
+    is_glide_driven: bool  ## Tell whether to scroll drawer by wheel and by key.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -648,6 +655,14 @@ type  #  Define options of command line, and state of each scripted drive.
     milliseconds: array[Act, Option[float]]  ## Keep what row of each act read, once each had run.
     milliseconds_shut: array[Act, Option[float]]  ## Keep what each read once section was shut.
 
+  AskGlide {.pure.} = enum  ## Define what `--drive-glide` scrolls drawer by, in order.
+    Notch, Part, Tab, Arrow,
+
+  GlideDrive = object  ## Define what `--drive-glide` reads, for its verdict.
+    top: float  ## Hold where heading of drawer stood before drawer moved.
+    moves: array[AskGlide, array[FRAMES_GLIDE_DRIVEN, float]]
+      ## Measure how far drawer has moved, by frames drawn since it was asked.
+
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
       ##   Indexed by whether press was `add`'s, as rest here is.
@@ -789,6 +804,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
   of "drive-acts": options.is_acts_driven = true
+  of "drive-glide": options.is_glide_driven = true
   of "drive-alike": options.directory_alike = value
   of "drive-reveal":
     options.is_reveal_driven = true
@@ -805,7 +821,8 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-reveal, drive-turn, drive-speech, drive-touch, drive-alike or drive-help; " &
+      "drive-glide, drive-reveal, drive-turn, drive-speech, drive-touch, drive-alike or " &
+      "drive-help; " &
       &"got `--{key}`."
 
 
@@ -823,8 +840,9 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_turn_driven or options.is_touch_driven or options.is_speech_driven or
-      options.directory_alike.len > 0 or options.path_help_driven.isSome
+      options.is_glide_driven or options.is_turn_driven or options.is_touch_driven or
+      options.is_speech_driven or options.directory_alike.len > 0 or
+      options.path_help_driven.isSome
 
 
 proc parseOptions(): Options =
@@ -1474,7 +1492,7 @@ proc renderFrame(
   panel.counts_crossing = RING_CROSSING.pooled(second_now)
 
   speech.hear()  # Before layout, so control answers in frame laid out now.
-  gui.frameBegin(cfloat(scaleScreen()))
+  gui.frameBegin(cfloat(scaleScreen()), now)
   # Consume step requests before layout, so sections preview scene that step restored.
   #   Key and button beside it both ask, and go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
@@ -3771,7 +3789,8 @@ proc driveActs(
   const
     frame_brand = 3  # Past startup, so first frame's layout has settled.
     frame_first = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
-    frames_step = 8  # Click takes three frames.
+    frames_step = 8 + int(SECONDS_WHEEL_LONG / SECONDS_FRAME_DRIVEN)
+      # Click takes three frames, and drawer glides after wheel.
   window.clickIn(panel.box_brand, count_drawn - frame_brand)
   let count = count_drawn - frame_first
   if count notin 0 ..< 13*frames_step: return
@@ -3808,6 +3827,39 @@ proc driveActs(
     window.clickIn(panel.box_brand, count - 6*frames_step)
     if step == 12 and phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
   else: discard
+
+
+proc driveGlide(drive: var GlideDrive; window: Window; panel: Panel; count_drawn: int) =
+  ## Scroll drawer by notch of wheel, by part of one and by arrow, for `--drive-glide`.
+  ##   Three sections stand open, so drawer has way to go.
+  ##   Click on heading leaves pointer over drawer, and Tab after it brings keyboard into drawer.
+  const
+    frame_brand = 3  # Past startup, so first frame's layout has settled.
+    frame_heading = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
+    frame_first = frame_heading + 2 * FRAMES_SLIDE_DRAWER
+  window.clickIn(panel.box_brand, count_drawn - frame_brand)
+  for index, section in [Section.Diagnostics, Section.Apply]:
+    window.clickIn(
+      panel.boxes_heading[section], count_drawn - frame_heading - index * FRAMES_SLIDE_DRAWER
+    )
+  let count = count_drawn - frame_first
+  if count notin 0 ..< AskGlide.toSeq.len*FRAMES_GLIDE_DRIVEN: return
+
+  # Read frame before, then ask in this one.
+  let
+    (asked, phase) = (AskGlide(count div FRAMES_GLIDE_DRIVEN), count mod FRAMES_GLIDE_DRIVEN)
+    top = float(panel.boxes_heading[Section.Diagnostics][1])
+  if phase == 0: drive.top = top
+  drive.moves[asked][phase] = drive.top - top
+  case asked
+  of AskGlide.Notch:
+    if phase == 0: window.pushWheel(-1.0)
+  of AskGlide.Part:
+    if phase == 0: window.pushWheel(-0.5)
+  of AskGlide.Tab:
+    if phase in 0..1: window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
+  of AskGlide.Arrow:
+    if phase in 0..1: window.pushKey(Scancode.Down, 1073741905'u32, 0, is_down = phase == 0)
 
 
 func quoted(node, key: string): string =
@@ -4682,6 +4734,7 @@ proc verdictDriven(
   load_drive: LoadDrive;
   picks_drive: PicksDrive;
   acts_drive: ActsDrive;
+  glide_drive: GlideDrive;
   reveal_drive: RevealDrive;
   alike_drive: AlikeDrive;
 ): int =
@@ -5510,6 +5563,32 @@ proc verdictDriven(
       acts_drive.milliseconds_shut.allIt(it.isNone),
       &"{acts_drive.milliseconds_shut}",
     )
+  if options.is_glide_driven:
+    # Read frame `n` after glide set out at `n + 1`, since script reads frame before.
+    #   Key is heard once frame is laid out, so its glide sets out one frame later.
+    let
+      moves = glide_drive.moves
+      notch = [1, 13, 25].mapIt(moves[AskGlide.Notch][it])
+      part = [1, 25].mapIt(moves[AskGlide.Part][it])
+      arrow = [2, 11, 20].mapIt(moves[AskGlide.Arrow][it])
+    func isNear(moved, pixels: float): bool = abs(moved - pixels) <= 1.0
+      ## Allow pixel, since drawer stands at whole ones.
+    report(
+      "a notch of the wheel glides the drawer over a fifth of a second, as on the page",
+      notch[0] == 0.0 and notch[1].isNear(0.5 * PIXELS_TURN_DRIVEN) and
+          notch[2].isNear(PIXELS_TURN_DRIVEN),
+      &"{notch} px in the first frame, half way and at the end",
+    )
+    report(
+      "a part of a notch, as a touchpad sends, moves it at once",
+      part.allIt(it.isNear(0.5 * PIXELS_TURN_DRIVEN)),
+      &"{part} px in the first frame and at the end",
+    )
+    report(
+      "an arrow glides it over 150 ms",
+      arrow[0] == 0.0 and arrow[1].isNear(20.0) and arrow[2].isNear(40.0),
+      &"{arrow} px in the first frame, half way and at the end",
+    )
   if options.is_picks_driven:
     report(
       "a click on a name in the list picks it with its menu, and a second one drops both",
@@ -5679,6 +5758,8 @@ proc runInteractive(
     load_drive = LoadDrive()
     picks_drive = PicksDrive()
     acts_drive = ActsDrive()
+    # Record what `--drive-glide` reads.
+    glide_drive = GlideDrive()
     reveal_drive = RevealDrive()
     # Record how far `--drive-alike` has walked its script.
     alike_drive = AlikeDrive()
@@ -5783,6 +5864,7 @@ proc runInteractive(
       drivePicks(picks_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_acts_driven:
       driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
+    if options.is_glide_driven: driveGlide(glide_drive, window, panel, count_drawn)
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -5973,6 +6055,7 @@ proc runInteractive(
       load_drive,
       picks_drive,
       acts_drive,
+      glide_drive,
       reveal_drive,
       alike_drive,
     )

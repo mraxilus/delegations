@@ -1252,7 +1252,7 @@ proc layoutObjects(
     #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.
     if y_list < y_rows: column.reveal(y_list)
   elif rows.shift != 0.0 and panel.frames_row_wanted == 0:
-    gui.scrollSet(cfloat(column.scroll + rows.shift))
+    gui.scrollShift(cfloat(rows.shift))
   panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
   panel.top_rows = y_rows - y_list
   if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)

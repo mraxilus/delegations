@@ -190,8 +190,9 @@ proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
 proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
-proc frameBegin*(scale: cfloat) {.importc: "guiFrameBegin", sideEffect.}
+proc frameBegin*(scale: cfloat, now: cdouble) {.importc: "guiFrameBegin", sideEffect.}
   ## Open frame for both backends and Dear ImGui, at this many pixels of screen to one of layout.
+  ##   Glide goes by `now`, clock of frame, so scripted run glides by its own.
 
 proc frameEnd*() {.importc: "guiFrameEnd", sideEffect.}
   ## Render frame's draw lists through OpenGL backend.
@@ -478,6 +479,10 @@ proc scrollEnd*(
 
 proc scrollSet*(top: cfloat) {.importc: "guiScrollSet", sideEffect.}
   ## Scroll part being laid out so that content at `top` stands at its upper edge, next frame.
+  ##   Glide of it ends there.
+
+proc scrollShift*(by: cfloat) {.importc: "guiScrollShift", sideEffect.}
+  ## Scroll it by so much as rows above what shows grew, and glide of it goes on.
 
 proc pinBegin*() {.importc: "guiPinBegin", sideEffect.}
   ## Draw over rows, for heading that they pass under, until `pinEnd`.

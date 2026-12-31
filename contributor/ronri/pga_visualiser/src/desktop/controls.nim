@@ -16,7 +16,7 @@
 import std/[hashes, math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./[gui, speech, typing]
+import ./[glide, gui, speech, typing]
 
 
 
@@ -625,6 +625,45 @@ proc typedStep(
   field = step.get[0]
   step.get[1].give(text, start, caret)
   1
+
+var GLIDING = Glide()
+  ## Hold glide of part that scrolls; mutable, since each frame brings it on.
+  ##   Global, as parts that shim lays out are: wheel and keys of any of them start it.
+
+proc isGliding(): cint {.cdecl, exportc: "isGliding".} = cint(GLIDING.isGliding)
+  ## Tell shim whether part moves.
+proc glideAsk(aim: cfloat, is_key: cint) {.cdecl, exportc: "glideAsk".} =
+  ## Send part to place from next frame on.
+  GLIDING.ask(float(aim), if is_key != 0: Mover.Key else: Mover.Wheel)
+proc glideGoal(): cfloat {.cdecl, exportc: "glideGoal".} = cfloat(GLIDING.goal)
+  ## Give shim place that it goes to.
+proc glideRest(top: cfloat) {.cdecl, exportc: "glideRest".} = GLIDING.rest(float(top))
+  ## Stand part still.
+proc glideShift(by: cfloat) {.cdecl, exportc: "glideShift".} = GLIDING.shift(float(by))
+  ## Move whole glide, as rows above what shows grew.
+proc glideStep(seconds: cfloat): cfloat {.cdecl, exportc: "glideStep".} =
+  ## Bring it on by one frame, and give shim where it stands.
+  cfloat(GLIDING.step(float(seconds)))
+when defined(windows):
+  proc systemParametersInfo(
+    action, parameter: cuint; value: ptr cuint; flags: cuint
+  ): cint {.header: "<windows.h>", importc: "SystemParametersInfoW".}
+    ## Ask Windows for setting of person.
+
+proc linesTurn*(): Option[int] =
+  ## Read how many lines person told system to scroll for one notch of wheel.
+  ##   Windows alone has such setting, and browser asks for it at each event of wheel.
+  when defined(windows):
+    const action = 0x0068'u32  # `SPI_GETWHEELSCROLLLINES`.
+    var lines = cuint(3)
+    discard systemParametersInfo(action, 0, addr lines, 0)
+    some(int(lines))
+  else: none(int)
+
+proc pixelsTurn(height: cfloat): cfloat {.cdecl, exportc: "pixelsTurn".} =
+  ## Give shim way of one turn of wheel, over part of this height.
+  cfloat(linesTurn().pixelsTurn(float(height)))
+
 
 proc typedPiece(
   text: cstring; place, is_pressed: cint; first, last: var cint
