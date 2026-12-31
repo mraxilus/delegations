@@ -577,9 +577,9 @@ a page that somebody serves from their own machine keeps its plain name, and sta
 ## Costs of the Explorer
 
 **A part at the foot of the Explorer shows what each act costs, and measures only while open.**
-`curator/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes them as two
-tables. The first table has a row for each act of the reader. The second has one for each stage
-inside an act. A last line gives the frames of the moves that played.
+`contributor/common/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes
+them as two tables. The first table has a row for each act of the reader. The second has one for
+each stage inside an act. A last line gives the frames of the moves that played.
 
 - **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
   `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a
@@ -5112,12 +5112,48 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
   log of a phone shows which side of a link failed. The cable takes some letters at a time, so a
   computer that never reads it stops nothing.
-- **The radio gets one packet at a time** (`handing`). Program 5 gave it up to three, and lost every
-  second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
-  of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
-  real Nano.
-  - Unresolved: why the radio loses them. Program 6 has met no real radio yet.
-  - Cost: one packet for each time that the radio meets the phone.
+- **The radio sends each packet in one piece where the phone agrees, and the band asks for that**
+  (`askWhole`). The library never asks. The radio then keeps to pieces of 27 bytes, and cuts each
+  packet into ten. That default stands in its compiled code (`LmgrConnInit`), read on 2026-12-31.
+  The wish goes up to 251 bytes, which is the most that Bluetooth allows.
+  - Without it, program 8 fell behind on 6 of 8 links that lasted 5 s or more. Each of the 6 brought
+    1 to 8 packets per second of 16, and the phone cut most of them. Two of them said how strong
+    they were, -68 to -70 decibels. The other 2 links caught up at 46 and 86 per second, with the
+    same band and phone. Measured on the first real Nano and phone, 2026-12-31.
+  - So the phone most likely grants one piece for each meeting on some links, and many on others
+    (inferred, 85%). Small questions went as quickly on both kinds, which speaks against a weak
+    radio.
+  - In the emulator, a link that carries 38 pieces per second gave the figures of that log. Program
+    7 sent 2 to 6 packets per second there, and its store was full after 30 s. Program 9 kept up on
+    the same link. Its store held 41 packets at most, and 0 to 2 once it sent two at a time.
+    Measured 2026-12-31.
+  - The code of the real radio takes the wish. In the emulator, its memory held 251 bytes and 2,120
+    microseconds after the start of program 9. Measured 2026-12-31.
+  - Unmeasured: a real link of a band that asks. Open: the length that both sides agree on, since
+    the library drops the report of it. A phone that keeps to 27 bytes gets two packets of ten
+    pieces at a time.
+- **The radio gets two packets at a time, and one for 10 s after it lost one** (`heldMost`). A phone
+  that grants one piece for each meeting then gets a packet at each. With one at a time, every
+  second meeting carries none.
+  - Program 5 gave its radio up to three, and lost every second packet of what the band had kept.
+    That was 51 of 103 after a walk out of range, and 56 of 116 after the first link. Measured
+    2026-12-28, on the first real Nano. Unresolved: why. It cut each packet into ten pieces, so a
+    radio that sends them whole may lose none.
+  - Program 8 gave one at a time, and lost none of a recording of 30 s: 466 packets, at -83 to -87
+    decibels. Measured 2026-12-31.
+  - In the emulator, a radio that lost half of what waited behind another packet lost 25 of 734.
+    Each one came again, and none was missing at the end. Measured 2026-12-31.
+- **A band whose link stands on with nobody there gets out by itself** (`way`). A library that
+  misses the report of an end takes the link as standing for ever, and calls nobody. So the band
+  breaks off a link that brings nothing through for 5 s, and one over which nobody asked for packets
+  for 60 s. Where that link stands on for 5 s more, the band starts anew. A band that is alone also
+  calls out anew each 10 s. Three laws drive that decision over time, and one reads in the source
+  what the band then does.
+  - In the emulator, program 7 called nobody for the 40 s after such an end. Program 10 was linked
+    again 8 s after it, and 63 s after it where nobody had asked for packets. Measured 2026-12-31.
+  - The first real phone once found its band no more for 2 minutes, until somebody pressed the
+    button. This may be why, and nothing in that log can tell.
+  - Cost: a start anew loses what the band kept, half a minute at most.
 - **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
   band holds half a minute of packets, sent or not, and sends those again before any new one. One
   ask names up to 64 numbers, and the next one goes on where it stopped. Two laws verify this:
@@ -5204,15 +5240,69 @@ Program 6 is that of commit `474e4827a`, and all of this section ran on 2026-12-
 
 **The Nano takes a new program over the radio, so its cable is for the first one alone**
 (`capture/updates.nim`, `boards/programs.nim`). A person who has to open a housing and find a
-computer puts each update off. The band keeps the new program in the upper half of its memory while
-the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
-one, and starts anew.
+computer puts each update off.
 
-- In the emulator, program 6 took a program 7 of 372,816 bytes over two links that broke, and came
-  back as program 7. That is the size of the real one. Each link went on where the last one had
-  ended.
-- It refused a program of its own number. A program with a wrong checksum left program 6 running,
-  and so did a file with the bootloader before it.
+**Its memory holds two whole programs, and one write of four bytes says which one starts**
+(`capture/slots.nim`). A new program goes into the slot that is free, while the old one runs. The
+band checks it there, and then adds one line to a record. A small starter reads that record at each
+start (`boards/starter.nim`). So nothing is ever copied over a program that runs, and the power can
+go at any moment.
+
+| From | Bytes | What |
+| --- | ---: | --- |
+| `0x00000` | 65,536 | the bootloader of Arduino, which starts whatever stands next |
+| `0x10000` | 4,096 | the starter, 1,920 bytes of it used |
+| `0x11000` | 8,192 | the record, in two pages that take turns |
+| `0x13000` | 483,328 | the first slot |
+| `0x89000` | 483,328 | the second slot |
+
+- **The line counts only once its checksum fits the two words before it.** So it needs all three,
+  in whatever order they came. Verified by the law "power that goes at any moment leaves band that
+  starts old program or new one, whole". It cuts each of 2,000 updates after each write and amid it,
+  and lets the band live on with what is left.
+- **A mark that was torn counts as made.** So no word is ever written twice. Verified by the law
+  "mark that was torn counts as made, so three starts stay three and proof stays proof".
+- **A new program starts three times at most before it proves itself, and then the old one comes
+  back.** It proves itself once a phone has listened for 10 s, or once somebody offers it a next
+  program. Verified by the law "program that never proves itself is started three times, and then
+  old one comes back".
+  - The app then says that the update did not go through. Verified by the law "band that goes back
+    to its old program is told of, and can be given new one again". It says so only where the new
+    program sent no packet. One that breaks after its first packets reads as an older program.
+  - Cost: a program that stands still at its start does not start anew by itself. Its button has to
+    be pressed, three times at most.
+  - Cost: a program that sends well and takes no update proves itself too, and only a cable brings
+    the next one. So each program updates to another one in the emulator before a person gets it. No
+    check holds that.
+- **The band writes over its old program only once it starts the new one from then on** (`isKept`).
+  Memory can refuse the mark that keeps the new one, so the band reads the record again and refuses
+  the update otherwise. Verified by the law "old program is written over only once new one starts
+  from then on, whatever comes". No memory has refused a mark in a run.
+- **The app takes an update as done once the band runs the new program, whatever it heard before.**
+  The band starts that by itself, 2 s after the last byte, so a link that breaks there tells the app
+  nothing. Verified by the law "update that went well is told so in end, wherever link broke round
+  its last byte".
+- **An update waits while something is recorded.** The band starts anew at its end, and then loses
+  what it still holds. Verified by the law "update waits while something is recorded, and goes on
+  after it". Cost: where the last byte came just before the recording, the band still starts anew,
+  and the recording lacks its first seconds.
+- The real program did the same in the emulator, on 2026-12-31. The power went at eight moments: at
+  three pieces of the new program, at each word of the line, and at both marks. The old program
+  came back from the first five, and the new one from the other three. A program that broke at its
+  start gave way to the old one by itself.
+- There, a band went from program 7 to 8 to 9, from slot to slot, each over a link that broke. Each
+  link went on where the last one had ended. It refused a program of a lower number.
+- Cost: each program is linked twice, since it runs only where the linker laid it. The app carries
+  both, 750 kB, in one file that `capture/bundles.proto` lays out. The file says the number of its
+  program, and the verb `app` stops where that is not the number of this tree.
+- Cost: a program may take 483,328 bytes, half of what is left. It takes 373,000 now, and nearly all
+  of that is the system and the radio of Arduino.
+- Rejected: to copy the new program over the old one, as one build before this did. That copy took
+  12 s, and a band that lost its power in them had no program at all.
+- Rejected: a copy that a starter takes up again after such a loss. It needs one build alone, but
+  keeps the 12 s, and no old program is left to go back to.
+- A sketch that the Arduino IDE loads has no starter before it, and lies where the record would. So
+  it takes no program, and writes no record (`isPlaced`).
 - **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
   that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
   Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
@@ -5221,30 +5311,192 @@ one, and starts anew.
     update over the radio.
 - **It takes no bytes that cannot start the board** (`isBootable`). A checksum proves only that the
   bytes are those that were sent. The first two words of a program say where its stack and its code
-  begin, and both have to lie where this board has them.
+  begin, and both have to lie where this slot has them.
 - Laws hold what the band takes, above all these four:
   - "program comes whole, each byte once and in order, though answers go missing";
   - "head that is refused ends no update that is under way, or one that is whole";
   - "only bytes that can start board are taken for program";
   - "each page is erased once, before its first byte is written".
-- Cost: `band.nim` and `programs.nim` need a board, so suites read there only the order of steps.
-  The emulator alone drives them, and no check runs it.
-- Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
-  program, and only its cable brings one back. A press of its button in them does the same. So the
-  light stands white, and whoever updates a band waits until it takes its colour again.
-- Cost: an older program comes back by the cable alone.
+- Cost: `band.nim`, `programs.nim` and `starter.nim` need a board, so suites read there only the
+  order of steps. The emulator alone drives them, and no check runs it.
+- Cost: an older program comes back by the cable alone, once a newer one proved itself.
 - Unresolved: whether the real radio stays linked while the board erases its memory. The processor
   stands still at each page then, for 85 ms by
   [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
-- Unresolved: no recorder sends a program yet.
+- Unresolved: a word that is half written can read as another value at each start, as some makers of
+  memory warn. No model here does that.
 - The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
-  tried to write that sum from here.
+  tried to write that sum from here. Its two slots would hold some 397,000 bytes each, and its
+  program takes 340,000.
 
 **Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
 old recording knows what it reads. A board keeps its program for as long as nobody loads another
 one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
 axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
 packet says which board and which program made it".
+
+## The app of a phone
+
+**One app records a whole night: the bands, the music, how the phone moves, and a film** (`phone/`).
+A person wears the bands, starts it as the night begins, and puts the phone in a pocket. It goes on
+while the screen is off. A page in a browser cannot do that, since a phone stops the page.
+
+**All that the app decides stands in one core of Nim, and Android gives it hands and ears alone.**
+The Architect ruled so on #2112: Kotlin where Android calls classes of its own, and Nim for the
+rest.
+
+| Part | What it does | Language |
+| --- | --- | --- |
+| `cores.nim` and the modules that it imports | decides everything | Nim |
+| `bridge.nim` | lets Android reach the core | Nim |
+| `disks.nim` | writes the disk, into files that the phone opened | Nim |
+| `view.nim`, `page.nim`, `talks.nim` | the page that a person sees | Nim, in the page |
+| `android/` | radio, microphone, camera, motion, place and service | Kotlin |
+
+- **The phone tells what happened, and does what the core asks** (`Event`, `Duty`, `Errand`). So a
+  suite runs a whole night with neither a phone nor a band, on a clock that it moves.
+- **The core asks one question of one band at a time, and waits for its answer.** Android drops a
+  second question that comes while the first one is open.
+- **A band that was worn before joins by itself on its limb,** once the search hears it. The phone
+  then waits for it through each break, and nobody presses anything. Android drops that wait as its
+  Bluetooth goes off, and says nothing. So the core gives it up itself, and starts a new one.
+  Verified by the law "try that Android dropped with its Bluetooth is made anew once Bluetooth is on
+  again".
+- **The search for bands is over before any link opens** (`cores.search`). It takes the whole radio
+  of the phone. Beside links, it runs only where a person asks for it, and for a tenth of the time.
+  Two laws verify this:
+  - "search with whole radio is over before any link opens, and each band is up to date soon";
+  - "bands come back by themselves once Bluetooth is on again, and no search runs beside them".
+- Cost: a band that is heard first waits for the others, up to 4 s. One that is switched on later
+  joins only once a person looks for it.
+- Reason: a search with the whole radio leaves little of it for a link (expected). It is not why
+  links of the first real phone starved. App 10 ended its search before each link, and they starved
+  all the same. Most likely, the radio of the band cut its packets into pieces (The radio sends each
+  packet in one piece where the phone agrees).
+- **A link that the phone cut itself is tried again after 3 s** (`MS_GONE`). Android says at once
+  that such a link ended, but its radio takes longer. A try after 0.3 to 0.5 s got the old link
+  back, with nobody on it, 8 times of 8. It died 0.4 to 2.5 s after the cut, and once 7.4 s after
+  it. The core then waited for the band in the slow way of Android, for 11 s once. Measured in the
+  logs of the first real phone, 2026-12-28 and 2026-12-31.
+- **The app gives a band up in three cases alone.** A try for it gets no answer, it is no band, or 5
+  links in a row broke before it sent. A band that sent once is never given up. After 5 such links
+  in a row, the app tries that one each 10 s. Five laws verify how a link comes back:
+  - "link that phone cut is gone before it tries again, so that no try gets dead one";
+  - "link that breaks before band sends is tried anew at once, since band is near";
+  - "band that is taken off and chosen again soon comes back, over dead link of phone";
+  - "band that leaves often through night is back at once each time";
+  - "band whose every link breaks before it sends is tried seldom, and given up if it is new".
+- **The log says what a link does**, so the next fault tells its cause. It says when a search ran,
+  how often the band and the phone talk, and how many packets of a late band come. Verified by the
+  law "log says when search ran, how often band and phone talk, and how slowly late band sends".
+- **Only *Stop*, or a phone that is nearly full, ends a recording.** A person can refuse the camera
+  or the place while it runs, and it goes on without that. Verified by the law "leave that person
+  refuses is told: nothing is recorded, or recording goes on without it".
+- **The page says before the first night that the app keeps the place,** and one box turns that off.
+  Android before 12 gives an app the place together with Bluetooth, and so never asks for it alone.
+  A person who refuses the place to Android sees the box without its tick.
+- **The page asks the core how all stands, and holds nothing of its own.** Android throws a page
+  away as it likes, and a new one shows the same thing at once. Cost: four asks each second.
+- Each byte crosses from the page to the core as a letter above 255. A letter of value nought ends a
+  string in some code, and no phone was here to show whether it does so on that way.
+
+**The core keeps the raw data as it came.** What an app that dies costs is the last second of its
+bands and its sound, and the last file of its film.
+
+- A packet goes into the recording as it came, with the moment at which it came.
+- The sound is FLAC, which gives back each sample (`capture/flacs.nim`). A second program,
+  `ffmpeg` 6.1, read the same samples out of it on 2026-12-31. A file of sound ends after ten
+  minutes, so an app that dies costs less.
+- **What the disk refuses goes back to the core, and each second brings a new try.** A recording
+  that ended gives up after a minute, and says so. Cost: memory holds the rest meanwhile, up to some
+  300 MB each hour, expected.
+- A phone with less than 500 MB left stops the recording by itself, and saves it.
+- After *Stop*, the app waits until each band has told what it held (`capture/stops.nim`). A band
+  that is out of reach gets 45 s, and a person can save without it.
+
+Three laws hold what the core and the disk do of it, and none holds what Android does:
+
+- "night with four bands is recorded whole, over breaks in which bands leave";
+- "disk that takes part of file gets rest of it later, in order";
+- "disk that refuses everything is told of, and recording ends once it did so for minute".
+
+`tools/drive/phone.ts` drives the built page against the core with four bands, and opens
+the page anew while the recording goes on.
+
+**A night of four hours went through the library as a phone calls it, and came back whole.** A
+program in Java stood for the phone. It gave the library four bands, sound of 48,000 samples a
+second and two motion chips from five threads at once, on 2026-12-31:
+
+| Figure | Value |
+| --- | ---: |
+| Packets that came, and packets in the file | 768,000 of 768,000 |
+| Time to record it | 185 s |
+| Memory at most, that of Java included | 195 MB |
+| Size of all files | 787 MB |
+
+- That program is outside the repository, and no check runs it. The sound was a hum with little
+  noise, so a real night takes more room.
+
+**The app ran on Android 13, and recorded the real program of the band over Bluetooth.** Google's
+emulator 37.3 ran Android here, without the help of a fast processor. Its virtual radio joined the
+emulator of the band (The program of a band). A test inside the app pressed what the page presses.
+All of it ran on 2026-12-31:
+
+| What was tried | What came of it |
+| --- | --- |
+| 30 s of a band, sound, motion and place | 644 of 644 packets, and each source at its own pace |
+| 74 s, of them 20 s out of reach | 1,573 of 1,573 packets, and one break of 22 s |
+| 53 s, of them 20 s with the screen off | a whole file, and the app went on |
+| 80 s of film, in files of 20 s | three files, with each of the 104 pictures that were counted |
+| an app that was killed as it recorded | a file that reads whole up to then |
+| a person who refuses place and camera for good | a recording that goes on without them |
+| a camera that the system took away after 30 s | a whole film up to then, and a second film |
+| Bluetooth off for a minute as the recording ran | a new link 3 s after it was on again |
+
+- **The core of the app updated the real program of the band without that Android.** The software
+  radio between them lost one packet in twenty, and the link broke at 91%. The band went on there,
+  and came back as program 8. The core also told of a program that broke at its start.
+  - Unresolved: the same over a radio of Android. That of the emulated phone did not start on the
+    day of this trial.
+- A minute without Bluetooth lost 629 packets of the band, some 47 s of them, since the band keeps
+  no more than half a minute.
+- Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
+  slept, so nothing shows yet that the time slept is added right. A recording keeps both stamps and
+  that time, so a reader can tell, and mend it.
+- The questions of that Android about leave stayed empty windows. So the refusals were set by hand,
+  and no person has pressed them.
+- Cost: the virtual radio takes 27 bytes at once, by its own word. A bridge of ours told the band
+  251, as the radio of the board does. So these runs do not show how much a real link carries.
+- The browser of that Android died at each page, also at one of a single line. So the page is held
+  by its drive in Chromium alone.
+- **A film takes the largest size that the camera gives, up to full HD.** The camera of that Android
+  has no full HD, and refused it. Encoding took 5 to 12 s for each picture there, so the app now
+  gives an encoder 30 s for its last ones. Cost: nobody has seen a film of full HD yet.
+- The first of these runs led to one rule: **a link that cuts each packet is made anew after 8
+  s.** A phone that did not settle on large messages cuts so, and a night of such packets would hold
+  nothing. Verified by the law "link that cuts each packet is made anew, until packets come whole".
+- **A film that breaks goes from the screen,** and *Film* starts the next one. The recording goes
+  on.
+- **The library leaves the signals of the processor alone** (`phone/bridge.nim.cfg`). Nim takes
+  them for itself by default, and Java needs one of them for its own checks. The first run died of
+  that within a second.
+
+**The tools of the app come from the shared store, or from the person who makes it**
+(`tools/android.nim`). The compiler of Kotlin and the library of Android come from the store by
+their digests, and `drive` compiles the Kotlin at each check. So a call that Android does not have
+turns the check red. A whole app needs four things more: the build tools of Google, its native kit,
+the program of the band and the key.
+
+- Rejected: Gradle, the usual way. It fetches tools by itself, and this app has six classes.
+- Rejected: to write the numbers that cross twice. `phone/codes.nim` writes them for Kotlin, and the
+  law "library exports each routine that Kotlin calls, with same arguments, and no other" reads both
+  sides.
+- `phone/manifest.nim` writes what Android reads of the app, with the reason for each leave.
+- A phone takes a new app over an old one only where one key signed both. So the key is never lost,
+  and never comes here.
+- Cost: no check starts the app, since that Android takes nine minutes to start.
+- Unresolved: a real phone. Its microphone, its camera and its habits with an app that nobody looks
+  at are its own.
 
 ## A recording
 
@@ -5257,7 +5509,10 @@ that form for both (`capture/pieces.nim`).
   sound, its films with each picture, its place, and what it says in words. Sound and film are files
   of their own, and the recording says when they were taken.
 - **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
-  motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
+  motion and its samples of sound on one such clock. Android stamps the pictures of a film on
+  another one, which stops while the phone sleeps, so the app adds the time slept
+  (`phone/android/Film.kt`). This is expected and not measured, since no film of a real phone is
+  here yet. So three claps still show whether its pictures and its sound agree.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
 - A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
@@ -5273,7 +5528,6 @@ that form for both (`capture/pieces.nim`).
   That is 34 MB and 86 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
   band and phone. A dance all night fills more bytes, and nobody has measured that.
 - Cost: the place where people danced is private. So a recording is as private as its film.
-- Unresolved: no recorder writes the sources of the phone in this form yet.
 
 **One page records up to four bands** (`recorder/`). A person connects each band on the card of its
 limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
@@ -5995,16 +6249,17 @@ holds the title of the Explorer to title case.
 Chromium through Playwright. Rejected: an absolute path for either in `design/shot.nim`, which pins
 a version in the least durable place there is (issue 62).
 
-`tools/build.nim` declares `git`, `binutils`, `nodejs`, `libbrotli1` and `chromium` as data, each
-with what it is for and whether an installer takes it (`SYSTEM`, of `Package`). Each field of a
+`tools/build.nim` declares each package of the system that the build needs, as data (`SYSTEM`, of
+`Package`). Each one says what it is for, and whether an installer takes it. Each field of a
 `Package` and of a source clone (`Clone`) is named and required, so an entry cannot leave one out. A
-`system` verb prints those that an installer takes, one to a line: `git`, `binutils`, `nodejs` and
-`libbrotli1`. The `shot` verb prints `chromium` as what the helper needs, since a person runs the
-helper by hand.
+`system` verb prints those that an installer takes, one to a line,
+which are all but `chromium`. The `shot` verb prints `chromium` as what the helper needs, since a
+person runs the helper by hand. The verb `kotlin` needs the Java runtime and `unzip` (The app of a
+phone).
 
 `libbrotli1` serves `koch drive`, which reads the `cmap` of each font face that a page ships
 (Drive). The two font faces of Commit Mono ship as `woff2`, which keeps its tables in one Brotli
-stream. Verified by a run of `nim r tools/build.nim system` on 2026-10-23, which prints the four
+stream. Verified by a run of `nim r tools/build.nim system` on 2026-12-31, which prints the six
 names.
 
 `shot.nim` takes Playwright from `DANCE_PLAYWRIGHT`, or from the bare module name that node
