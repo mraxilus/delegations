@@ -722,6 +722,23 @@ ni'o **le mlana cu se pixra pu lo nu ro linji cu se katna bu'u ri to `placedLate
   .i le se jdima cu du lo nu le mlana cu cpana le se ciska ze'a pa pixra
   .i ji'a ro cmene cu klama ba pa pixra
   .i pa cnino selci'a cu denpa no nu katna to `flowed` toi Verified by `browser/suite_editor.nim`.
+  .i pa valsi poi zmadu le stuzi pe le se ciska lo ka ganra cu ka'e muvdu fi le se viska
+      Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo le mlana cu katna le tanxe be le se ciska
+
+ni'o **ro pagbu poi se viska cu se katna ca pa gunka to `reshaped` .e `#1489` toi**
+  .i ci drata tarmi cu se troci gi'e na se cuxna
+  .i le pamoi drata cu katna ro pagbu ta'i lo porsi ca so'o pixra
+  .i le skami da'i cu pixra le mulno se viska ca ro ri
+  .i se ki'u bo ro gunka be pa nu kalri cu temci `145–150 ms`
+  .i ri temci `110–124 ms` secau la'e di'u
+  .i le remoi drata cu fendi le gunka be ro pagbu poi na se viska re pixra
+  .i ro gunka be pa nu kalri .a pa nu ganlo cu temci lo ni zmadu `1–55 %` va'o la'e di'u
+  .i le cimoi drata cu fendi le gunka be ro barda pagbu po'o
+  .i le traji clani gunka be pa nu ganlo cu temci `9.5–16.9 ms` secau la'e di'u
+  .i ri temci `8.8–12.7 ms` va'o le remoi gi'e temci `10.4–15.5 ms` va'o le cimoi
+  .i se ki'u bo no drata cu zmadu le frica be lo nu cipra le mintu papri
+  .i ro namcu cu midju lo nu ganlo ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
 
 ni'o **pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra to
     `chosenHeld` toi** Verified by `browser/suite_editor.nim`.
