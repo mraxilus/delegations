@@ -32,8 +32,9 @@ proc main() =
     path = paramStr(1)
     (seconds, losses) = (parseInt(paramStr(2)), parseInt(paramStr(3)))
     file = readFile(path)
-    (recording, fault) = file.toOpenArrayByte(0, file.high).readRecording
-  doAssert fault == Fault.None, "File should read to its end; got `" & $fault & "`."
+    (recording, fault, refused) = file.toOpenArrayByte(0, file.high).readRecording
+  doAssert fault == Fault.None and refused == 0,
+    "File should read to its end; got `" & $fault & "`, and `" & $refused & "` pieces refused."
   doAssert recording.bands.len == 4,
     "File should hold four bands; got `" & $recording.bands.len & "`."
 

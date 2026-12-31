@@ -27,13 +27,15 @@
 ##     So one writer and one reader serve them all, and suite holds each type to its schema.
 ##     Cost: field joins at end of its type alone, and none may leave.
 ##   Packet stays closed here: reader of recording checks its frame, and `packets` opens it.
+##   Reader steps over piece that no recorder writes, and counts it, so rest of night still reads.
+##     Band or film that is wrong stops it, since packets and pictures count on places of those.
 ##   Page compiles this module to JavaScript, so its messages are put together from `wires`.
 
 {.experimental: "strictFuncs".}
 
 import std/unicode
 
-import ./[bands, pieces, wires]
+import ./[bands, clocks, pieces, wires]
 
 
 export bands, pieces.Fault
@@ -103,11 +105,18 @@ type
     shots*: seq[Shot]
     locations*: seq[Location]
 
+  Answer {.pure.} = enum  ## Define what reader did with piece.
+    Taken, Refused,
+    Lost  ## Say that later pieces count on place of this one, so none of them can be read.
+
   Whole = uint32 | uint64 | int | enum  ## Define numbers that go seven bits to byte.
   Listed = uint32 | float32  ## Define numbers that stand in list, which says its length.
 
 
-const LINE_FORMAT* = "dance_ontology recording 1\n"  ## Hold name of format, and its version.
+const
+  LINE_FORMAT* = "dance_ontology recording 1\n"  ## Hold name of format, and its version.
+  AT_MOST* = uint64(REACH_MOST) div 1_000
+    ## Hold latest moment, in microseconds: session counts nanoseconds, and holds no later one.
 
 
 func width*(gauge: Gauge): int =
@@ -116,6 +125,20 @@ func width*(gauge: Gauge): int =
   of Gauge.None: 0
   of Gauge.Pull, Gauge.Turn: 3
   of Gauge.Pressure: 1
+
+
+func isWhole[T: object](thing: T): bool =
+  ## Say whether recorder can write such thing: with its moment, with text that is text, and with
+  ##     all numbers of each reading.
+  for name, field in thing.fieldPairs:
+    when name == "at":
+      if field notin 1'u64..AT_MOST: return false
+    elif field is string:
+      if field.validateUtf8 >= 0: return false
+  when T is Motions:
+    let width = thing.gauge.width
+    width > 0 and thing.values.len == (thing.steps.len + 1) * width
+  else: true
 
 
 
@@ -177,6 +200,7 @@ func toPiece*[T: object](thing: T): string =
   ##   Hot path: runs once for each packet, 14 times each second for each band.
   const number = constructNumber[T]()
   static: doAssert number > 0, "Recording should hold list of such things; got `" & $T & "`."
+  doAssert thing.isWhole, "Recorder should write what reader takes; got other `" & $T & "`."
   var message, inner: seq[byte]
   inner.put thing
   message.put uint64(number shl 3 or ord(Wire.Length))
@@ -208,11 +232,10 @@ func take(cursor: var Cursor; bytes: openArray[byte]; value: var float) =
   value = cast[float](cursor.takeFixed(bytes, 8))
 
 func take(cursor: var Cursor; bytes: openArray[byte]; text: var string) =
-  ## Take text, or say that it is none.
+  ## Take text as its bytes are.
   var inner = cursor.takeLength(bytes)
   text.setLen 0
   while inner.isOpen: text.add char(inner.take(bytes))
-  if text.validateUtf8 >= 0: cursor.is_wrong = true
 
 func take(cursor: var Cursor; bytes: openArray[byte]; packet: var seq[byte]) =
   ## Take bytes as they are.
@@ -247,21 +270,16 @@ func take[T: object](cursor: var Cursor; bytes: openArray[byte]; list: var seq[T
         if head != (number shl 3 or uint64(ord(field.wire))): inner.is_wrong = true
         else: inner.take bytes, field
     if not is_known: inner.skip(bytes, int(head and 7))
-  if inner.is_wrong: cursor.is_wrong = true
+  if inner.is_wrong or not thing.isWhole: cursor.is_wrong = true
   else: list.add thing
 
 
-func isWhole(motions: Motions): bool =
-  ## Say whether each reading has its moment and all its numbers.
-  let width = motions.gauge.width
-  width > 0 and motions.values.len == (motions.steps.len + 1) * width
-
-
-func add(recording: var Recording, message: openArray[byte]): bool =
+func add(recording: var Recording, message: openArray[byte]): Answer =
   ## Put message of piece on end of recording, or say that no recorder writes such one.
   var
     cursor = message.initCursor
     told: Recording
+    refusal = Answer.Refused
   while cursor.isOpen:
     let head = cursor.takeNumber(message)
     var
@@ -271,28 +289,36 @@ func add(recording: var Recording, message: openArray[byte]): bool =
       inc number
       if head == (number shl 3 or uint64(ord(Wire.Length))):
         is_known = true
+        when typeof(list) is seq[Band] or typeof(list) is seq[Film]: refusal = Answer.Lost
         cursor.take message, list
     if not is_known: cursor.skip(message, int(head and 7))
-  if cursor.is_wrong: return false
+  if cursor.is_wrong: return refusal
 
-  # Refuse what speaks of source that nobody told of, and reading that is cut.
+  # Refuse what speaks of source that nobody told of.
   for arrival in told.arrivals:
-    if arrival.band >= recording.bands.len + told.bands.len: return false
+    if arrival.band >= recording.bands.len + told.bands.len: return refusal
   for picture in told.pictures:
-    if picture.film >= recording.films.len + told.films.len: return false
-  for motions in told.motions:
-    if not motions.isWhole: return false
+    if picture.film >= recording.films.len + told.films.len: return refusal
   for all, new in fields(recording, told): all.add new
-  true
+  Answer.Taken
 
 
-func readRecording*(bytes: openArray[byte]): tuple[recording: Recording, fault: Fault] =
-  ## Read recording of file, up to first piece that is cut, changed or wrong.
-  if not bytes.isFormat(LINE_FORMAT): return (Recording(), Fault.Foreign)
+func readRecording*(
+  bytes: openArray[byte]
+): tuple[recording: Recording, fault: Fault, refused: int] =
+  ## Read recording of file, up to first piece that is cut or changed, or that costs later ones
+  ##     their place.
+  ##   Any other piece that no recorder writes is stepped over, and counts as refused.
+  if not bytes.isFormat(LINE_FORMAT): return (Recording(), Fault.Foreign, 0)
   var at = LINE_FORMAT.len
   while at < bytes.len:
     let piece = bytes.piece(at)
-    if piece.fault != Fault.None: return (result.recording, piece.fault)
-    if not result.recording.add(bytes.toOpenArray(piece.message.a, piece.message.b)):
-      return (result.recording, Fault.Wrong)
+    result.fault = piece.fault
+    if result.fault != Fault.None: return
+    case result.recording.add(bytes.toOpenArray(piece.message.a, piece.message.b))
+    of Answer.Taken: discard
+    of Answer.Refused: inc result.refused
+    of Answer.Lost:
+      result.fault = Fault.Wrong
+      return
     at = piece.message.b + 1
