@@ -123,12 +123,11 @@ void main() {
     genTextures(1, addr result.texture)
     genVertexArrays(1, addr result.vertices)
 
-    # Give picture its smoothing now, and keep its edge from taking light of other side.
-    let
-      texture_before = read(TEXTURE_BINDING_2D)
-      filter = Int(if is_smooth: LINEAR else: NEAREST)
+    # Ask for no smaller copies of picture, and keep its edge from light of other side.
+    #   OpenGL shows no picture else that lacks them. Shader never asks for one, as page does not.
+    let texture_before = read(TEXTURE_BINDING_2D)
     bindTexture(TEXTURE_2D, result.texture)
-    for name in [TEXTURE_MIN_FILTER, TEXTURE_MAG_FILTER]: texParameteri(TEXTURE_2D, name, filter)
+    texParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, LINEAR)
     for name in [TEXTURE_WRAP_S, TEXTURE_WRAP_T]: texParameteri(TEXTURE_2D, name, CLAMP_TO_EDGE)
     bindTexture(TEXTURE_2D, texture_before)
 

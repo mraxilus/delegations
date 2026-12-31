@@ -93,11 +93,10 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   RGB8* = 0x8051'u32
   DEPTH_COMPONENT24* = 0x81A6'u32
   NEAREST* = 0x2600'u32
-  LINEAR* = 0x2601'u32
+  LINEAR* = 0x2601'i32
   CLAMP_TO_EDGE* = 0x812F'i32
   TEXTURE_2D* = 0x0DE1'u32
   TEXTURE0* = 0x84C0'u32
-  TEXTURE_MAG_FILTER* = 0x2800'u32
   TEXTURE_MIN_FILTER* = 0x2801'u32
   TEXTURE_WRAP_S* = 0x2802'u32
   TEXTURE_WRAP_T* = 0x2803'u32
