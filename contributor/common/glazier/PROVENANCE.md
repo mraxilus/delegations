@@ -81,6 +81,12 @@ page does.
 - **It keeps its size of layout on another screen**, about its own middle, as the window of a
   browser does. It also stays whole on that screen, or its new size could give it the scale of the
   first one again. A window that fills its screen keeps the size that the system gave.
+  - It goes from scale to scale through whole pixels of layout. Growing its pixels of the screen
+    by the share of both scales would round a rounded size again. An odd size would drift by one.
+- **Its least size gives way to its screen.** SDL3 holds a window at that size, so `fit` could cut
+  none below it, and the window would hide its own edges.
+  - Cost: a window that a person drags to a larger screen of the same scale keeps the lowered size
+    until the next `fit`.
 - **A window with `is_scaled = false` has one size on every machine**, as a film of it needs.
 - **The arithmetic stands alone in `extents.nim`**, so its suite needs no window.
 
@@ -106,6 +112,9 @@ hints turn that off. A finger comes as a share of the window, so no scale touche
 run goes the whole way. It writes the number of the window into the event, because Dear ImGui drops
 an event that names no window.
 
+- **It copies a text that a script posts**, and holds it until a later text is taken. SDL3 frees the
+  texts that it made itself, and keeps the address alone of any other one. A script whose text ends
+  first would leave the window to read memory that is gone.
 - **A trap:** each field of an event begins with its `kind`, so a write to a whole field clears it.
   The doc of `kind` says to set it last.
 - Cost: one window for each program. The events of all windows come on one queue, and `takeEvent`
@@ -131,8 +140,10 @@ needs it, so an import links it.
   spells its name of the header, and one assertion for each is derived from that. Verified by a
   break on purpose: `Scancode.Home` moved by one fails the build and names it. Rejected: a table
   beside the enum, as `contributor/ronri/pga_visualiser` has, because the two can part.
-- **Every key of an ordinary keyboard is listed**, because a user binds the key that it likes. Each
-  event and button that nobody reads yet is left out, and comes as `Other` or `Unknown`.
+- **Every key that a keyboard writes with is listed**, because a user binds the key that it likes.
+  That covers the keys of its own that a keyboard of Japan, Korea, Brazil or Apple has. Keys that
+  play sound or open mail are left out. So is each event and button that nobody reads yet, and each
+  comes as `Other` or `Unknown`.
 - **Both backends of C take the binding.** So a program that needs no Dear ImGui stays in C.
 - **Windows exports the calls of OpenGL 1.1 alone.** There each call is a pointer that the driver
   gives once the context stands. The compiler writes that loader only where a program makes some
@@ -148,6 +159,9 @@ flag says that it is whole. It also wakes a program that waits in `awaitEvent`.
   through Zenity and Wine). An empty path names no file, so it counts as `Dismissed` too.
 - **A system with no dialog answers `Absent`**, and so does a dialog that breaks. A path longer than
   4,095 bytes does too, because a cut path would name another file.
+- **Several answers are the pieces of one name.** Zenity writes one name to a line, and SDL3 splits
+  what it writes at each line break. A dialog here asks for one file, so `take` joins the pieces
+  again. Without that, a file whose name holds a break would be saved under half of its name.
 - **The words of the dialog stand in this module until it is answered**, because SDL3 asks for that
   in `SDL_dialog.h`. So a caller may drop its own. No test notices, since Zenity's part of SDL3
   copies them at once.
@@ -175,15 +189,22 @@ driver, because the driver imports no package (`CONTRIBUTOR.md`, Dependencies).
     the screen (`XSCRNSAVER`), and the other moves the pointer for a program (`XTEST`).
   - XRandR stays. Without it, SDL3 takes all screens of a desktop for one (read in
     `X11_InitModes_StdXlib`).
-- **The prefix says what it was made from**, in a file that is written last. A half-made one, or one
-  of another version, is made anew.
-- **SDL3 is built whole, but for its test library.** A build without sound, cameras and gamepads
-  took 30 s in place of 38 s, on 4 cores (2026-12-31, two runs). Rejected, because a user can need
-  sound for its film.
+- **The prefix says what it was made from**, in a file of its own. One of another version is made
+  anew.
+- **A run builds in a folder of its own, and moves the prefix into place whole.** So a run that is
+  cut leaves nothing that a later one trusts, and two runs side by side both end well. Both cases
+  were run on 2026-12-31. An archive likewise takes its name only once its digest is right.
+  - Cost: a run that is killed leaves about 100 MB in `build/`.
+- **A blank in the path of the project does no harm**, since each flag that names a folder is
+  quoted. A build and a drive in such a folder ran on 2026-12-31.
+- **SDL3 is built whole, but for its test library.** A build for Linux without sound, cameras and
+  gamepads took 33 s in place of 37 to 41 s. That is on 4 cores, two runs of each, on 2026-12-31.
+  Rejected, because a user can need sound for its film.
 - **A program for Windows holds each library**, that of the compiler too, and takes a stack of
   8 MiB, as Linux gives. SDL3 states which libraries of Windows it calls, and `flagsLibraries` reads
   that list.
-- Cost: each project builds SDL3 for itself, 16 MB to fetch and 40 s for each system.
+- Cost: each project builds SDL3 for itself. That is 16 MB to fetch, about 40 s for Linux, and 54 to
+  59 s for Windows.
 
 **`prepareWine` waits until no program runs in its folder of Wine.** Wine ties all programs of one
 folder to the screen of the first one. A window of the next one, on a screen of its own, then stops
@@ -205,18 +226,24 @@ tells the suite its scale, so it compares with a number that it did not read off
   SDL3.
 - **A script stands in for Zenity.** It keeps what it was asked, and answers in each way that SDL3
   names. On Windows the suite types into the real dialog.
-- **The suite answers four calls in place of SDL3.** They are the scale of the screen, the density
-  of its pixels, the size in pixels and the flags of the window. No screen here changes its scale
-  while a program runs, counts in points, or lets a window fill it. The linker takes the routine of
-  the suite first. Windows has no such test, since the program holds the library whole.
+- **The suite answers five calls in place of SDL3.** Three are of the screen: its scale, the
+  density of its pixels, and the wait for it. Two are of the window: its size in pixels and its
+  flags. No screen here changes its scale while a program runs, counts in points, or lets a window
+  fill it. The driver here has no screen to wait for.
+  - The linker takes the routine of the suite first. Windows has no such stand-in, since the program
+    holds the library whole.
+- **The suite of dialogs stands in for the queue in the same way.** It takes the answer in the
+  moment that wakes the program. So an answer that stands only after the wake fails, though a slow
+  program would never notice.
 - **A round of waiting takes 20 ms.** A wait of 1 ms is cut to none on Windows, so rounds of it end
   before a dialog has drawn itself.
 - **`koch test` opens no window**, so it needs no SDL3. Its suites import one module each, and
   `suite_dialogs.nim` imports the umbrella, so that one builds and links too.
 - **No probe counts a drawn frame yet**, because the window draws nothing itself.
-- **Verified by 75 faults planted one at a time on 2026-12-31**, of which 72 failed a test or the
+- **Verified by 107 faults planted one at a time on 2026-12-31**, of which 104 failed a test or the
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
+  - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
 - Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux

@@ -20,7 +20,7 @@ which the other parts arrive.
 | Import | Gives | Links |
 | --- | --- | --- |
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
-| `glazier/dialogs` | the question where to save a file, or which one to open | SDL3 |
+| `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
 | `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
 | `glazier/kerning` | how far a letter moves towards the one before it | nothing |
@@ -152,6 +152,8 @@ proc saveScene(path: string, scene: Scene) =
   - A routine inside yours that uses the window holds it, so it stays open past the end of yours.
     Give such a routine the window as a parameter.
   - A window at the top of a module closes as the program ends.
+- **`fit` cuts a window to the room on its screen**, below its least size too where the room is
+  smaller. It raises a size that is below that least one.
 - **It opens hidden.** What answers a screen reader has to stand before `show`. A run that nobody
   looks at never calls `show`, and reads its picture back.
 - **`present` waits for the screen**, unless `waitScreen(false)` says otherwise. A driver that
@@ -165,7 +167,7 @@ proc saveScene(path: string, scene: Scene) =
 - **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
   once in each frame. A person can dismiss the dialog, and a system can have none.
   - One question stands at once. `ask` gives `false` while another one waits.
-  - On Windows, a name that a person types without an ending comes without one.
+  - A name that a person types without an ending comes without one.
 - **One window for each program**, since the events of all windows come on one queue.
 - **On a page, both fail the build**, because its browser has the window and the dialog.
 - **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
