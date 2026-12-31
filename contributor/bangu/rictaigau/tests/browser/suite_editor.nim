@@ -24,7 +24,7 @@ import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
   IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST, WORKER
-import ./[report, samples, structure]
+import ./[page, report, samples, structure]
 
 
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
@@ -787,15 +787,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
 
 
 let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
   SELF {.nodecl, importc: "self".}: JsObject
     ## le stuzi pe le papri ge'u zi'e poi le papri pe le korbi cu jarco re fancu ne'i ke'a
   LISTS_KNOWN = newSeqWith(COUNT_KNOWN, @[1, 2])  ## lo liste poi le cipra cu fukpi ke'a
 
 
-proc queryAll(selector: cstring): seq[JsObject]
-    {.importjs: "Array.from(document.querySelectorAll(#))".}
-  ## dunda ro dacti poi mapti `selector`
 proc worksBuilt(): seq[JsObject]
     {.importjs: "JSON.parse(document.getElementById('works').textContent)".}
   ## dunda ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
@@ -823,10 +819,6 @@ proc slicesWatched(least: int) {.importjs: "(function(n) { var f = Array.prototy
 proc slicesCounted(): int {.importjs:
   "(function() { Array.prototype.slice = window.slicesHeld[0]; return window.slicesHeld[1]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
-proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
-  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
-  "return window.indexesHeld(i, a, b); }; })()".}
-  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
 proc indexesCounted(): int {.importjs:
   "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cipra
@@ -1092,8 +1084,6 @@ proc scrolledDown(shift: float) {.importjs: "window.scrollBy(0, #)".}
   ## muvdu le papri lo nu le se viska cu klama `shift` fi le cnita
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
-proc heightShown(): float {.importjs: "(window.innerHeight)".}
-  ## le ni clani be le se viska
 proc unselected() {.importjs: "getSelection().removeAllRanges()".}
   ## vimcu le cuxna
 proc pointerLeft(node: JsObject) {.importjs:
@@ -1140,10 +1130,6 @@ proc linesSkipped(): int {.importjs:
 proc selectedText(node: JsObject): cstring {.importjs: "(function(n) { var s = getSelection(); " &
   "s.selectAllChildren(n); var t = s.toString(); s.removeAllRanges(); return t; })(#)".}
   ## le selci'a poi le samtci cu fukpi ke'a va'o lo nu le prenu cu cuxna ro panzi be `node`
-proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
-  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
-proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
-  ## le ni clani be le papri
 proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
   "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
   ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
@@ -1156,12 +1142,6 @@ proc blanksWatched(node: JsObject, selector: cstring) {.importjs: "(function(n, 
 proc blanksCounted(): int {.importjs:
   "(function() { var w = window.blanksHeld; w.observer.disconnect(); return w.count; })()".}
   ## sisti lo nu kancu gi'e dunda le se kancu
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc nextTask(): Future[void] {.importjs:
-  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
-  ## dunda pa nupre be le bavla'i gunka
 proc layoutsWatched() {.importjs: "(function() { var w = window.layoutsHeld; if (!w) { " &
   "w = window.layoutsHeld = { on: false, dirty: false, count: 0 }; " &
   "var mark = function(p, names) { names.forEach(function(n) { var f = p[n]; if (!f) return; " &
@@ -1419,16 +1399,6 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
-proc isLayerHidden(class_name: cstring): bool {.importjs: "(function(name) { " &
-  "var units = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
-  "var shown = units.find(function(n) { var r = n.getBoundingClientRect(); " &
-  "return r.bottom > 0 && r.top < innerHeight; }) || units[0]; " &
-  "return shown.classList.contains(name); })(#)".}
-  ## jdice lo du'u le pamoi pagbu poi se viska cu mipri le se jarco pe `class_name`
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
-proc unfocused(node: JsObject) {.importjs: "#.blur()".}
-  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc formsCleared(selector: cstring) {.importjs:
   "document.querySelectorAll(#).forEach(function(i) { i.removeAttribute('data-x'); })".}
   ## vimcu `data-x` ro dacti poi mapti `selector` to `#1256` toi
@@ -1437,10 +1407,6 @@ proc drivenMarked(is_driven: bool) {.importjs:
   ## galfi `navigator.webdriver` lo du'u pa samtci cu jitro le papri mu'i le cipra
 proc drivenUnmarked() {.importjs: "(delete navigator.webdriver)".}
   ## vimcu le se galfi pe `drivenMarked`
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc unitsCounted(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
 proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
@@ -1472,9 +1438,6 @@ proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout,
 proc unfaked() {.importjs: "(function() { var f = window.fakesHeld.pop(); " &
     "window.setTimeout = f[0]; window.clearTimeout = f[1]; })()".}
   ## xruti le temci poi le romoi nu basti cu basti ke'a
-proc composed(editor: JsObject, kind: cstring) {.importjs:
-  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
-  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc fired(pause = 0): int {.importjs: "(function(p) { var ids = " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return p === 0 || window.pausesMs[id] === p; }); " &

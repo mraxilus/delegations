@@ -14,7 +14,7 @@ from ricysoho/samples import TEXT_TALE
 import ../../src/browser/text_layers
 from ../../src/browser/kept import Kept, keptAll
 from ../../src/browser/opening import LENGTH_OPENED, plain
-import ./[report, samples]
+import ./[page, report, samples]
 
 
 const  # lo stodi pe le cipra
@@ -70,15 +70,6 @@ const  # lo stodi pe le cipra
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
 
 
-let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc nextTask(): Future[void] {.importjs:
-  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
-  ## dunda pa nupre be le bavla'i gunka
 proc sized(node: JsObject, handler: proc()): JsObject {.importjs: "(function(n, h) { " &
   "var o = new ResizeObserver(function() { h(); }); o.observe(n); return o; })(#, #)".}
   ## gunka `handler` ca lo nu le ni clani be `node` cu cenba gi'e dunda le jitro
@@ -96,8 +87,6 @@ proc facesLeft(): cstring {.importjs: "Array.from(document.fonts).filter(functio
   "return f.status !== 'loaded'; }).map(function(f) { return f.family + ' ' + f.weight; })" &
   ".join(', ')".}
   ## ro tadji be lo lerfu poi le samtci na cpacu ke'a
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
 proc stored(key: cstring, time, caret: int, text: cstring) {.importjs:
   "(function(k, m, c, t) { localStorage.setItem(k, m + ' ' + c + ' ' + t); })(#, #, #, #)".}
   ## punji pa se ciska ne'i pa vreji pe le samtci
@@ -129,10 +118,6 @@ proc storageGone(is_gone: bool) {.importjs: "(function(g) { if (!g) { " &
   ## rinka lo nu le samtci na curmi lo nu tcidu pa vreji
 proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
   ## rinka pa nu cliva le papri
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc keyed(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
   "var e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); " &
   "n.dispatchEvent(e); })(#, #)".}
@@ -167,9 +152,6 @@ proc unitsApart(): int {.importjs: "(function() { " &
 proc textAfter(): cstring {.importjs: "(function() { var s = getSelection(); " &
   "return s.focusNode.textContent.slice(s.focusOffset); })()".}
   ## ro lerfu poi bavla'i le korbi ne'i le stuzi be ri
-proc composed(editor: JsObject, kind: cstring) {.importjs:
-  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
-  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc composedLetters(text: cstring) {.importjs: "(function(t) { " &
   "var n = getSelection().focusNode; " &
   "if (n.nodeType === 1) n = n.appendChild(document.createTextNode('')); n.appendData(t); " &
@@ -215,15 +197,11 @@ proc windowRaised() {.importjs: "(function() { " &
   "Object.defineProperty(window, 'innerHeight', window.heightFree); " &
   "window.dispatchEvent(new Event('resize')); })()".}
   ## le papri cu tcidu za'u re'u le ni clani be le se viska gi'e se cusku lo du'u ri cenba
-proc heightShown(): float {.importjs: "(window.innerHeight)".}
-  ## le ni clani be le se viska
 proc countWorks(): int
     {.importjs: "(JSON.parse(document.getElementById('works').textContent).length)".}
   ## le klani be ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
-proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
-  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc colorAt(selector: cstring): cstring {.importjs:
   "getComputedStyle(document.querySelector(#)).color".}
   ## le skari be le pamoi dacti poi mapti `selector`
@@ -318,10 +296,6 @@ proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
     if texts.len > at and texts[at] == text: return true
     await nextFrame()
   return false
-
-
-proc node(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
-  ## le pamoi dacti poi mapti `selector`
 
 
 proc openedAgain() {.importjs: "(function() { var s = document.createElement('script'); " &

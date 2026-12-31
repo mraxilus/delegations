@@ -28,7 +28,7 @@ from ../../src/browser/sentences import toSentences
 from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
     SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
     sentenceRead, sentencesPruned, startsParagraph, stepped
-import ./[report, samples, structure]
+import ./[page, report, samples, structure]
 
 
 const  # lo stodi pe le cipra pe lo linji
@@ -116,9 +116,6 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
 
 
-let DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-
 proc copiesWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
   "window.copiesCount = 0; nimCopy = function(d, s, t) { window.copiesCount += 1; " &
   "return window.copyHeld(d, s, t); }; })()".}
@@ -126,16 +123,6 @@ proc copiesWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copyHeld; return window.copiesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
-proc queryAll(selector: cstring): seq[JsObject]
-    {.importjs: "Array.from(document.querySelectorAll(#))".}
-  ## dunda ro dacti poi mapti `selector`
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc pasted(editor: JsObject, text: cstring) {.importjs:
   "(function(e, t) { var d = new DataTransfer(); d.setData('text/plain', t); " &
   "e.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', " &
@@ -147,16 +134,6 @@ proc fired(editor: JsObject, kind: cstring) {.importjs:
 proc pressed(editor: JsObject, key: cstring) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke
-proc isLayerHidden(class_name: cstring): bool {.importjs: "(function(name) { " &
-  "var units = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
-  "var shown = units.find(function(n) { var r = n.getBoundingClientRect(); " &
-  "return r.bottom > 0 && r.top < innerHeight; }) || units[0]; " &
-  "return shown.classList.contains(name); })(#)".}
-  ## jdice lo du'u le pamoi pagbu poi se viska cu mipri le se jarco pe `class_name`
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
-proc unfocused(node: JsObject) {.importjs: "#.blur()".}
-  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(), " &
     "x = r.left + r.width / 2, y = r.top + r.height / 2; n.dispatchEvent(new PointerEvent(" &
     "'pointerover', { pointerType: 'mouse', bubbles: true, clientX: x, clientY: y })); " &
