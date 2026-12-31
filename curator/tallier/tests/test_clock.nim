@@ -29,6 +29,13 @@ const  #  Bound work of suite, and say where processor has clock.
     ## Say it apart from module of clocks, which suite holds to it.
   STEPS = 20  ## Count steps of clock that each stage waits for.
   SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
+  CHOICES = [  ## Hold what start can take, each choice with stage of its own cost.
+    (is_counting: true, is_traced: false, is_timed: false),
+    (is_counting: false, is_traced: false, is_timed: false),
+    (is_counting: true, is_traced: true, is_timed: false),
+    (is_counting: true, is_traced: false, is_timed: true),
+    (is_counting: false, is_traced: false, is_timed: true),
+  ]
   COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
     ## Hold command of shell that works by itself, for far longer than it takes to start.
 
@@ -59,6 +66,25 @@ suite "Internal: Clocks":
     check ms_stage.isSome and ms_stage.get > 0.0
     check ms_stage.get < Inf
     TALLY_SUITE.stop
+
+
+  test "start keeps what one stage costs for each choice, since press of person can start tally":
+    var kept: seq[float]
+    for round in 1..2:
+      var index = 0
+      for choice in CHOICES:
+        if choice.is_timed and not IS_PROCESSOR_TIMED: continue  # Target has no such clock.
+        TALLY_SUITE.start(
+          is_counting = choice.is_counting, should_trace = choice.is_traced,
+          should_time_processor = choice.is_timed
+        )
+        let ms_stage = TALLY_SUITE.instrument.ms_stage.get
+        TALLY_SUITE.stop
+        if round == 1:
+          check ms_stage notin kept
+          kept.add ms_stage
+        check ms_stage == kept[index]
+        inc index
 
 
   test "stage holds time that passed inside it, and no more than reading around it":
