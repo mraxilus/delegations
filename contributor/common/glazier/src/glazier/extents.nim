@@ -36,10 +36,16 @@ func middle*(frame: Frame): tuple[x, y: int] =
   (frame.x + frame.width div 2, frame.y + frame.height div 2)
 
 
+func sizeCut*(size: Extent, room: Frame): Extent =
+  ## Cut size to room of screen, or keep it where system tells no room.
+  if room.width <= 0 or room.height <= 0: return size
+  (min(size.width, room.width), min(size.height, room.height))
+
+
 func standing*(size: Extent, about: tuple[x, y: int], room: Frame): Frame =
   ## Stand window of this size about that place, cut to room of screen and moved into it.
   ##   So window ends whole on one screen, and its new size never gives it scale of another.
-  let (width, height) = (min(size.width, room.width), min(size.height, room.height))
+  let (width, height) = size.sizeCut(room)
   (
     clamp(about.x - width div 2, room.x, room.x + room.width - width),
     clamp(about.y - height div 2, room.y, room.y + room.height - height),

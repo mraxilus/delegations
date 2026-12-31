@@ -117,11 +117,24 @@ when not defined(js):
     window.handle.syncWindow
 
 
+  proc limit(window: Window, room: Frame) =
+    ## Let person size window down to its least size, or to room of screen where that is smaller.
+    ##   Window that has to be larger than its screen would hide its own edges.
+    let least = window.size_least.sizeScaled(window.units).sizeCut(room)
+    window.handle.setWindowMinimumSize(cint(least.width), cint(least.height))
+
+
   proc fit*(window: Window, size: Extent) =
     ## Stand window of this size of layout in middle of its screen, cut to room that is there.
     ##   Dense screen can be smaller than window in pixels of layout, as laptop at 150% is.
+    ##   Size below least one that window was opened with counts as that one.
     let room = window.roomScreen
-    if room.width > 0: window.stand(size.sizeScaled(window.units).standing(room.middle, room))
+    if room.width <= 0: return
+    window.limit(room)
+    let
+      least = window.size_least
+      raised = (max(size.width, least.width), max(size.height, least.height))
+    window.stand raised.sizeScaled(window.units).standing(room.middle, room)
 
 
   proc followScale*(window: var Window): bool {.discardable.} =
@@ -139,9 +152,8 @@ when not defined(js):
     # Read window before its least size, told in units of SDL3, can move it.
     let (frame, units_prev) = (window.frame, window.units)
     (window.scale, window.units) = (scale, units)
-    let least = window.size_least.sizeScaled(units)
-    window.handle.setWindowMinimumSize(cint(least.width), cint(least.height))
     let room = window.roomScreen
+    window.limit(room)
     if units != units_prev and room.width > 0 and
         (window.handle.getWindowFlags and (WINDOW_FULLSCREEN or WINDOW_MAXIMIZED)) == 0:
       let size = (frame.width, frame.height).sizeRescaled(units_prev, units)
