@@ -136,6 +136,16 @@ suite "Article X":
     check messages("nim.cfg", "#[ Section ]#\n", Kind.Configuration).len == 0  # Nim only
 
 
+  test "X.2 banner inside fence passes, as command line of knoller passes by it":
+    # Case held: static pass read banner of fenced lines, which no fixer reaches (#1915).
+    const
+      close = "x = 1\n#[ Section ]#\ny = 2\n"
+      fenced = "#!fix off\n" & close & "#!fix on\n"
+    check messages("a.nim", close, Kind.Nim).len == 2  # one count before, one after
+    check messages("a.nim", fenced, Kind.Nim).len == 0
+    check messages("a.nim", fenced & "\n" & close, Kind.Nim).len == 2  # Banner past fence counts.
+
+
   test "X.2 banner tiers":
     let nested = "x = 1\n\n\n\n#[ Parent ]#\n\n\n#[[ Child ]]#\n\ny = 2\n"
     check messages("a.nim", nested, Kind.Nim).len == 0  # child follows parent at once
