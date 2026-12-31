@@ -331,13 +331,13 @@ that meets one narrow term. Cost: the search tests every entity against every te
 at the first term that it fails (Figures).
 
 **A tag folds into tanru units only where a term ranks.** One gismu ranks nothing, and nor does an
-English term. On the page, the fold cost more than twice as much as the rest of the search. The
-words of a thing stand in one list that serves each thing in turn.
+English term. On the page, that fold would take 3.2 of the 4.6 million words of a search over 200
+things. `tools/guard.nim` of `tallier` counted both at `d4de0b70`, 2026-12-31.
 
-Rejected: no list, with each gismu sought in the tags. An English word of 107 meanings then takes
-7.3 million instructions, against 5.4 million with the list, over 200 things. The search for one
-lujvo falls from 3.68 to 3.62 million. Both were counted by `koch count-costs` on Nim 2.4.4,
-2026-12-31.
+The words of a thing stand in one list that serves each thing in turn. Rejected: no list, with each
+gismu sought in the tags. An English word of 107 meanings then takes 7.13 million instructions,
+against 5.18 million with the list, over 200 things. One lujvo takes 3.45 million, against 3.51
+million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
 The report names each term that finds nothing in the index, because the output does not show it.
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
@@ -781,8 +781,8 @@ Verified in Chromium by `browser/suite_page.nim`, which opens each sample from i
 them by a query. It puts a work of its own in the page, since the runner fetches none.
 
 **Each act answers a verb of `tagger` through `answer`.** So the page and the command line answer
-alike, and the page holds no copy of a verb (II.9). `run` adds the text of the command line to that
-answer, which the page never reads. At 200 things, that text was a third of the work of the menu.
+alike, and the page holds no copy of a verb (II.9). `run` adds a line of text for each thing, which
+the page never reads. At 200 things, those lines would be a third of the work of the menu.
 `tag` and `untag` change the index, `find` and `show` list things, and `read` explains a word.
 
 The page reads the data of each outcome: `index`, `printed` and `toExplanation`. It shows a report
@@ -790,8 +790,7 @@ of a verb as given, with each span between backticks as code. Where a word that 
 holds a backtick, the report shows as it is, since the spans then mean nothing.
 
 The page has no standard input. So it gives `answer` none for a word that a person types, and `-` is
-refused there as each other word that is no tag. Cost: up to 18 instructions more for a verb, of
-3.7 million or more, and 80 more for `tag <name> -`. Verified by `suites/test_commands.nim`, and in
+refused there as each other word that is no tag. Verified by `suites/test_commands.nim`, and in
 Chromium by `browser/suite_page.nim`.
 
 Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags and the index
@@ -983,9 +982,9 @@ since the page would then differ from the editor in that line.
 
 **The page loads each font face once the browser has painted it.** The browser loads a face only
 once text is drawn with it, and Noto Serif 400 draws nothing before the first card. So the first tag
-after a load waited for that face. Its frame came 22 ms and 20 ms after the script, against 5 ms
-with the face there. Each is the middle of 10 loads in Chromium 158 on the same machine, 2026-12-31,
-with the two pages in turn.
+after a load would wait for that face. Its frame then comes 22 ms and 20 ms after the script,
+against 5 ms with the face there. Each is the middle of 10 loads in Chromium 158 on the same
+machine, 2026-12-31, with the two pages in turn.
 
 The first paint stays as it was: 124 ms on both pages, then 136 ms with the load and 140 ms without
 it. Each is the middle of 11 loads. Cost: the page also loads Commit Mono 700, which the card, the
@@ -1083,16 +1082,18 @@ took 56 ms or less. At 10,000 things, the menu and the load each took up to 0.5 
 each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
 count of real use shows it.
 
-**A verb gives back an index only where it changed one.** JavaScript copies the whole index at each
-binding. That copy took 55 of the 66 ms of a search for one thing among 10,000. So an outcome holds
-the index as an option, and no caller can write an index that no verb changed.
+**A verb gives back an index only where it changed one.** So an outcome holds the index as an
+option, and no caller can write an index that no verb changed. JavaScript copies the whole index at
+each binding. With a copy in each verb, a find of one thing among 10,000 takes 66 ms in the panel,
+against 11 ms. Each is the median over 12 loads, 2026-12-31, and the two pages differ in that copy
+alone.
 
-The table compares this page with that of `d4de0b70`, which took turns with it. That page copies the
-index in each verb, folds each tag found, and writes the text of the command line. The words are
-those that `tools/guard.nim` of `tallier` counts at `5f677697`, in the middle one of 11 calls over
-200 things:
+The table sets this page, here, beside that of `d4de0b70`, there, which took turns with it. That one
+copies the index in each verb, folds each tag found, and writes the lines of the command line. The
+words are those that `tools/guard.nim` of `tallier` counts at `5f677697`, in the middle one of 11
+calls over 200 things:
 
-| Work | 1,000 things before | after | 10,000 before | after | Words before | after |
+| Work | 1,000 things there | here | 10,000 there | here | Words there | here |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | tag a thing | 24, 19 | 18, 15 | 224, 175 | 188, 145 | 3,034,543 | 2,501,196 |
 | open the menu | 83, 60 | 56, 37 | 762, 632 | 518, 380 | 5,191,047 | 2,242,657 |
@@ -1139,11 +1140,14 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
 Measured by hand in Chromium 158 on the same machine, 2026-12-28.
 
-**The first tag of a load still takes more script than the later ones.** At 1,000 things, it takes
-19 ms and 22 ms, against 8 ms. The engine compiles each function at its first call, and makes it
-faster only after some calls. The first tag runs no more of the script than a later one: 2,257,280
-words, against 2,501,196 for the middle one. So the page has nothing to repair there. Rejected: a
-tag that nobody asked for at each load, which would only move that time.
+**The first tag of a load takes more script than the later ones.** At 1,000 things of two tags each,
+it takes 19 ms and 22 ms, against 8 ms. It runs no more of the script than a later one. At 200
+things, `tools/guard.nim` counts 2,257,280 words for it, against 2,501,196 for the middle one. A
+trace shows 2.8 ms of compile in the first tag, and none in a later one.
+
+Expected: the rest is code that the engine has not made faster yet. So the page has nothing to
+repair there. Rejected: a tag that nobody asked for at each load, which would only move that time.
+The times come from the loads that the page took for its faces, and the trace from 10 more.
 
 `browser/suite_page.nim` counts what an act asks of the kept index. An act that changes the index
 reads the text there once and writes it once. The first one after another page wrote also parses
@@ -1621,10 +1625,10 @@ does. So a change that another run makes in that wait is kept. Cost: a broken in
 after the input ends. Verified by `suites/test_tagger.nim`, which makes such a change.
 
 **The index is read only for a verb that answers from it.** `read` asks the word lists alone, and a
-usage error asks nothing. So a broken index stops neither, and a large one slows neither. Over 60
-runs in turn, `read` took 2.1 ms beside an index of 10,000 things, against 30.1 ms when it read that
-index. Beside 200 things, it took 2.2 ms against 2.8 ms. Each is the middle one, in release on Nim
-2.4.4, 2026-12-31.
+usage error is told before anything is read. So a broken index stops neither, and a large one slows
+neither. Over 60 runs in turn, `read` took 2.1 ms beside an index of 10,000 things, against 30.1 ms
+when it read that index. Beside 200 things, it took 2.2 ms against 2.8 ms. Each is the middle one,
+in release on Nim 2.4.4, 2026-12-31.
 
 Each verb is a member of an enum, and `isReadingIndex` names each one. So the compiler refuses a new
 verb that does not say whether it reads the index. Verified by `suites/test_commands.nim`, and by
