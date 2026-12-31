@@ -29,6 +29,7 @@ when compileOption("profiler"): import std/nimprof
 
 import ./suites/[
   test_alike,
+  test_anchoring,
   test_arenas_frame,
   test_camera,
   test_camera_aim,

@@ -1132,6 +1132,33 @@ state | field-turned-back
 key | Escape
 rest | 60
 state | tip-field-escaped
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+click | add | 0
+move | 325 393
+wheel | -3
+rest | 90
+key | Escape
+rest | 60
+state | form-shut
+click | apply | 0
+rest | 60
+click | add | 0
+rest | 60
+click | save | 0
+rest | 60
+state | form-saved
+move | 325 393
+wheel | -9
+rest | 90
+click | undo | 0
+rest | 60
+state | row-undone
+click | redo | 0
+rest | 60
+state | row-redone
 """.replace(" | ", "\t")
     ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
     ##     zooms of view by mouse, and of words beside pointer.
