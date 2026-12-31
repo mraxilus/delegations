@@ -191,11 +191,18 @@ func stopAfter*(text: openArray[char], place: int, as_windows: bool = IS_WINDOWS
 
 func toTyped*(text: openArray[char]; start, caret: int): Typed =
   ## Take text of field, with what is marked in it.
-  ##   Text past `BYTES_TYPED` is cut, so program lets field take no more.
+  ##   Text past `BYTES_TYPED` is cut at start of letter, so program lets field take no more.
   var length = 0
   while length < min(len(text), BYTES_TYPED - 1) and text[length] != '\0':
     result.text[length] = text[length]
     inc length
+  # Take back letter of several bytes that text went on with, i.e. byte that opens with bits `10`.
+  if length < len(text):
+    var next = text[length]
+    while length > 0 and (ord(next) and 0b1100_0000) == 0b1000_0000:
+      dec length
+      next = text[length]
+      result.text[length] = '\0'
   (result.start, result.caret) = (clamp(start, 0, length), clamp(caret, 0, length))
 
 
