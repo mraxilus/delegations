@@ -152,7 +152,9 @@ const  # lo stodi pe le papri
     ##   .i ro linji cu clani su'o `29 px`
   MS_LOOKED = 3.0
     ## le temci be lo nu ro pagbu cu cpacu le cnino se jarco ca pa nu danre to `relooked` toi
-    ##   .i le papri cu spuda pa nu danre ze'a su'e `4 ms` to `#1489` toi
+    ##   .i le terzu'e cu du lo nu le papri cu spuda pa nu danre ze'a su'e `4 ms` to `#1489` toi
+    ##   .i le papri pu'o snada ri
+    ##   .i `1 ms` cu se ralte ki'u ro drata gunka pe le nu danre
   MS_LOOKED_FRAME = 5.0
     ## le mintu temci ca pa pixra
     ##   .i pa pixra cu temci `8.33 ms` gi'e nitcu lo nu le skami cu pixra ji'a
@@ -5447,8 +5449,9 @@ proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   ##       `labeledRoot` cu tcidu ke'a
   ##   .i ki'u bo le selci'a be ro linji be re pagbu cu mintu
   ##   .i ku'i `columns` cu tcidu ji'a `OPENED` .e le klesi pe le se ciska
-  ##   .i ti na tcidu ri ki'u lo nu ro dacti pe le pixra cu se cnino bu'u vo'a
-  ##       to `carded` .e `renamed` toi
+  ##   .i ti na tcidu `OPENED` ki'u lo nu `carded` cu galfi ro dacti be ro valsi poi mintu
+  ##   .i ti na tcidu le klesi ki'u lo nu ro pagbu cu ralte le se jarco be vo'a to `lookOf` toi
+  ##   .i ji'a ti na karbi lo cmene be lo linji ki'u lo nu `textsCarried` cu karbi ri
   template old: untyped = was.units[i]
   template unit: untyped = view.units[j]
   if was.isLast(i) != view.isLast(j) or was.model.is_placed != view.model.is_placed or
@@ -8425,7 +8428,8 @@ proc renamed() =
 
 
 proc meant(is_meaning: bool) =
-  ## cuxna lo cmene be lo stuzi .a lo klesi be ro sumti gi'e rapypixra le se tcidu to `#1186` toi
+  ## cuxna lo cmene be lo stuzi .a lo klesi be ro sumti gi'e galfi ro cmene be ro linji
+  ##     to `renamed` .e `#1186` toi
   IS_MEANING = is_meaning
   for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
     node.attribute("aria-pressed", if (node.attributeOf("data-reading") == "meaning") ==
@@ -8461,7 +8465,8 @@ proc spoke(language: Language, is_chosen = true) =
   ##   .i ro stuzi poi vasru `data-caption` cu ciska le cmene ta'i le bangu
   ##   .i ro stuzi poi vasru `data-label` cu ponse le cmene ta'i le bangu ne'i `aria-label`
   ##   .i ro tanxe poi vasru `data-hint` cu ponse le cmene ta'i le bangu ne'i `placeholder`
-  ##   .i va'o lo nu `is_chosen` cu jetnu kei le papri cu rapypixra le se tcidu gi'e ralte le bangu
+  ##   .i va'o lo nu `is_chosen` cu jetnu kei le papri cu galfi ro cmene be ro linji
+  ##       gi'e ralte le bangu
   ##   .i ki'u bo pa bangu poi le prenu na cuxna ke'a cu cenba ca lo nu le samtci cu cpedu pa drata
   ##   .i le liste be lo se zukte cu se pixra za'u re'u gi'e ralte le se cuxna va'o lo nu ri kalri
   ##   .i va'o lo nu le liste be lo temci cu kalri kei ri cu se ciska za'u re'u
