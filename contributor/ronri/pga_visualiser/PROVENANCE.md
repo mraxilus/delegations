@@ -278,6 +278,7 @@ both sides:
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
 | Press the path above the name | `drivePathFollowed` | `--drive-touch`, up to the request |
+| Turn the wheel over a panel, and press an arrow in it | None: the browser glides | `--drive-glide` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -597,6 +598,15 @@ stays, since the fifteen figures of its text no longer tell two steps apart. A b
 there, so the page takes the key away. The size takes no least value from `min`, from which a
 browser counts its steps.
 
+**Each event of the wheel over a field that has the keyboard is one step too**, however far the
+wheel turned, and the panel stays where it is. A browser does so by itself. A real wheel on Linux
+showed it on 2026-12-31, in Chrome for Testing 161.0.8219.4. But the browser tells its page of the
+change only once the field is left, and the camera would wait for that. So the page takes the step
+itself (`turnNumber`). Over any other field, the wheel moves the panel.
+
+The cost: a person who clicked a field and then scrolls over it changes its number. Rejected: a
+field that leaves the wheel to the panel on both, which breaks what a browser does everywhere else.
+
 **Text that says no number changes nothing**, as an empty field or `1e`. The field shows the number
 that still stands, at Enter and once it is left. Rejected: zero for a coefficient left empty, which
 loses the number of a person who only looked.
@@ -621,7 +631,45 @@ the owner made another number of the typed one, the caret goes to the end of its
 
 *Checked.* Verified by the suite of `interaction`, over 10,800 numbers of up to 10¹⁴ steps and
 over each letter. Each of twelve faults put in on purpose fails it. Verified by the walk of both
-front-ends on 2026-12-28, in 23 states that hold each rule here, in their logs and their pictures.
+front-ends on 2026-12-31, in 27 states that hold each rule here, in their logs and their pictures.
+
+
+## Glide of a panel
+
+**The wheel and the keys glide a panel, alike on both front-ends.** A browser gives the page this by
+itself, and Dear ImGui jumps. So the shim keeps the wheel from Dear ImGui (`keepTurn`), and
+`glide.nim` says where the panel stands in each frame. It holds the law of Chromium
+(`cc/animation/scroll_offset_animation_curve.cc`, read on 2026-12-28).
+
+| What moves the panel | How far | How long |
+|----------------------|---------|----------|
+| One notch of the wheel | 120 px on Linux, and three lines or 100 px on Windows | 200 ms |
+| Several notches at once | the sum of them | 200 ms up to 120 px, down to 100 ms from 480 px |
+| An arrow | 40 px | 150 ms |
+| A page key, Home or End | 0.875 of the panel, or up to its end | 150 ms |
+
+These rules go with it:
+
+- a turn before the end of the last one keeps the speed, and moves the place that the panel goes to;
+- a part of a notch, as a touchpad sends it, moves the panel at once;
+- on Windows a notch goes as far as the person told the system: 100/3 px for each line, or one page
+  (`web_input_event_builders_win.cc`, read on 2026-12-31);
+- a finger, the bar and Tab put the panel where they want it, and end its glide;
+- where rows above the view grow, the whole glide moves with them.
+
+Three differences stay:
+
+- `controls.nim` holds one glide. So where a second panel sets out while the first one glides, the
+  first one stands at its end at once. In a browser both glide;
+- a key moves the panel from the frame after the one that hears it, 8 ms at 120 frames in a second;
+- SDL gives each part of a notch alike. So a mouse of finer steps moves the panel at once, where a
+  browser on Windows glides (read in the same file).
+
+*Checked.* Verified by the suite of `glide`, over four runs of a browser that a real wheel and real
+keys drove on Linux. No frame of three of them stands over 0.6 px apart. None of the turn back
+stands over 1.9 px apart, where the browser was up to a third of a frame late. Verified by
+`--drive-glide`, which reads the panel in each frame after a notch, a part of one and an arrow. The
+comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
 
 
 ## Text fields
@@ -763,7 +811,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 275 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 279 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -2145,6 +2193,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - one turn of the view about the eye leaves the scale of the grid standing;
 - fingers hold, tap, build, turn, pinch and scroll, and a mouse hovers again after them (Fingers);
+- a notch of the wheel, a part of one and an arrow each move the drawer in their own time;
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -3579,9 +3628,11 @@ bounds one place. Beside Earth the line stands 4% nearer, and in the cases measu
 stands over 100,000 times deeper.
 
 **One notch zooms the same on both front-ends** (`interaction.factorWheel`). Each notch scales the
-distance to the pivot by `FACTOR_DOLLY_NOTCH` 1.12. The desktop reads whole notches from SDL. The
-page counts `PIXELS_NOTCH` 100 px, or `LINES_NOTCH` 3 lines, as one notch
-(`bridge.nimNotchesWheel`). Both counts are assumed, since no real wheel reaches this container.
+distance to the pivot by `FACTOR_DOLLY_NOTCH` 1.12. The page counts `PIXELS_NOTCH` 100 px, or
+`LINES_NOTCH` 3 lines, as one notch (`bridge.nimNotchesWheel`). The desktop reads turns from SDL, and
+takes each for the pixels that a browser of the same system gives (`controls.notchesTurn`). A real
+wheel on Linux gives 120 px, so one turn zooms by 1.2 notches there, measured on 2026-12-28. On
+Windows it gives 100 px where the person set no other (Glide of a panel). `LINES_NOTCH` is assumed.
 
 Rejected: a rate of its own on the page, `exp(0.0012 × travel)`, which drifted from the desktop by
 2% over three notches. Verified by driven check: three notches of 100 px scale the distance to the
