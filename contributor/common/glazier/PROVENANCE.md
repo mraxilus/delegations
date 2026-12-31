@@ -248,6 +248,12 @@ tells the suite its scale, so it compares with a number that it did not read off
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
   - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
+- **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
+  the verb `windows` builds. Both suites move one pointer, so they go one after the other. On
+  2026-12-31 both passed there, with the dialog for a file and with OpenGL of Mesa 26.3.3.
+  - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
+    the dialog goes, as a person does. Wine never showed that.
+  - Cost: its screen has scale 1. The other scales run under Wine, by hand.
 - Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
@@ -965,6 +971,10 @@ and shape one line of figures. They read three sources for shown words, and make
 - Cost: each variable of the environment adds to the bytes that the C library reads for a save. 300
   more of them added about 600, which is past the band for `writePicture`. `check-costs` counts both
   sides under one environment. So compare two outputs of `count-costs` only from one shell.
+- Cost: the order of the imports of `probes.nim` moves the bytes that the C library reads. For
+  `readModule` they went from 648,032 to 553,804, at the same instructions and calls (2026-12-31).
+  The library reads whole blocks, and the constants of the program then lie at other places. So a
+  rise of those bytes alone is no slower code.
 - Cost: one count of the file takes 41 s on this container.
 
 ## Dependencies

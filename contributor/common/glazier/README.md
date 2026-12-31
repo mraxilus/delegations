@@ -325,6 +325,7 @@ nim r koch test contributor/common/glazier         # this project alone, in C an
 nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
 nim r koch drive contributor/common/glazier        # each suite that opens a window
 nim r tools/build.nim system                       # in this folder: the packages that it needs
+nim r tools/build.nim windows                      # in this folder: these suites, as one `.exe`
 nim r tools/build.nim wine                         # in this folder: the same windows under Wine
 ```
 
@@ -332,8 +333,11 @@ This project publishes no page.
 
 ## Status
 
-Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
-but those that write files or open a window passes on ARM too, in an emulator. On a page, those that
-test words work, and the others fail the build. **Unverified:** a true Windows machine, macOS, a
-real graphics card and a real dense screen. No project imports it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. The
+window and its dialog pass on Windows itself too, at each change. Each part but those that write
+files or open a window passes on ARM, in an emulator. On a page, those that test words work, and the
+others fail the build.
+
+**Unverified:** the other parts on Windows itself, macOS, a real graphics card and a real dense
+screen. No project imports it yet.
 Unreviewed by a human.
