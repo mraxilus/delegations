@@ -9,21 +9,28 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, os, strutils, tempfiles, unittest]
+import std/[json, options, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson, Work, works
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
+  TRANSLATIONS, readTranslation
+from ../../tools/page {.all.} import
+  filledTokens, filledWords, NAMES_WORKS, Place, refused, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
 
 const  #  Locate shell, and name example page shows.
-  PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
-    ## Hold source of page, two above `tests/suites/`.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir
+    ## Hold directory of project, two above `tests/suites/`.
+  PATH_SHELL = ROOT / "pages" / "tagger.html"  ## Hold source of page.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
+  PLACE_SAMPLE = Place(title: "<a> › b", path: "<nav><a href=\"c\">a</a> › </nav>")
+    ## Hold place that koch prints for no page; drive holds that of this page (`suite_page.nim`).
   GISMU_SAMPLE_LEAST = 10  ## Count fewest gismu that each sample holds, each once.
+  SENTENCES_LEAST = 1000  ## Count fewest sentences that start line inside paragraph of each work.
   RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
   RULES_OWN_LEAST = 80  ## Count fewest rules that it finds in style of page itself.
   MARKS_SERVER = [
@@ -90,7 +97,7 @@ suite "Internal: Build of tag page":
     check indices.len == 1  # one example of that name
     let
       shell = readFile(PATH_SHELL)
-      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]")
+      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]", PLACE_SAMPLE)
     check ("<code>" & NAME_SHOWN & "</code>") in page  # note of page names example shown
     check "@EXAMPLE_" notin page.split("-->", maxsplit = 1)[^1]  # no token left in body
     for k in indices:
@@ -112,7 +119,7 @@ suite "Internal: Build of tag page":
 
   test "page takes style that lojban pages share, whole and once, before rules of its own":
     let
-      page = readFile(PATH_SHELL).filledTokens("", "[]")
+      page = readFile(PATH_SHELL).filledTokens("", "[]", PLACE_SAMPLE)
       own = page[page.rfind("<style>")..<page.rfind("</style>")]
     check page.count(STYLE_SHARED) == 1
     check page.find(STYLE_SHARED) < page.rfind("<style>")  # so its own rule wins where both stand
@@ -128,14 +135,32 @@ suite "Internal: Build of tag page":
   test "build fills works as JSON, which page reads back whole":
     let
       works = [Work(name: "la .cipras.", text: "<b>&amp;</b></pre> \"a\"\nb", source: "c, d")]
-      page = readFile(PATH_SHELL).filledTokens("", works.toJson)
+      page = readFile(PATH_SHELL).filledTokens("", works.toJson, PLACE_SAMPLE)
       content = page.toContent("works")
       nodes = content.multiReplace(("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&amp;", "&"))
           .parseJson
     check '<' notin content  # text closes no element
     check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
-    let none: seq[Work] = @[]
-    check readFile(PATH_SHELL).filledTokens("", none.toJson).toContent("works") == "[]"
+    let
+      none: seq[Work] = @[]
+      empty = readFile(PATH_SHELL).filledTokens("", none.toJson, PLACE_SAMPLE)
+    check empty.toContent("works") == "[]"
+
+
+  test "text of each work starts line at sentence, and keeps each word and each paragraph":
+    let works = ROOT.works
+    if works.len == 0:
+      skip()  # IX.9: git holds no copy of Alice (#819D3), and runner fetches none
+    for work in works:
+      checkpoint work.name
+      for (name_translation, name) in NAMES_WORKS:
+        if name != work.name: continue
+        for translation in TRANSLATIONS:
+          if translation.name != name_translation: continue
+          let paragraphs = translation.readTranslation(ROOT).get
+          check work.text.splitWhitespace == paragraphs.join(" ").splitWhitespace
+          check work.text.split("\n\n").len == paragraphs.len
+      check work.text.count("\n  .i ") >= SENTENCES_LEAST  # sentence inside paragraph
 
 
   test "build names each work whose file is not that of its pin":
@@ -170,14 +195,14 @@ suite "Internal: Build of tag page":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
 
 
-  test "path of page stands above its heading, as `koch name-pages` prints it, marked as names":
+  test "build writes title of page, and its path above its heading, marked as names":
     let
-      shell = readFile(PATH_SHELL).splitWhitespace.join(" ")  # Shell breaks long line.
-      path = "<nav translate=\"no\">" &  # Names stand in no table of words.
-          "<a href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" lang=\"en\">" &
-          "Delegations</a><span aria-hidden=\"true\"> › </span>Bangu</nav>"
-    check shell.count(path) == 1
-    check shell.find(path) < shell.find("<h1 ")
+      page = readFile(PATH_SHELL).filledTokens("", "[]", PLACE_SAMPLE)
+      path = "<div class=\"place\" translate=\"no\">" & PLACE_SAMPLE.path & "</div>"
+        # Names stand in no table of words.
+    check page.count("<title>" & PLACE_SAMPLE.title.escapedSuite & "</title>") == 1
+    check page.count(path) == 1
+    check page.find(path) < page.find("<h1 ")
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":
