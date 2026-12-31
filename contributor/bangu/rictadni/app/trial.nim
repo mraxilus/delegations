@@ -7,16 +7,16 @@
 ##   Trial stops once panel is hidden, since nobody reads it then (VII.3).
 ##   Tally of page stands aside while work of trial runs, so act of person takes none of its stages.
 ##     Such act still waits for that work, and shows wait as time of browser.
-##   |------|---------------------------------------------|--------------------------------------|
-##   | Work | What runs                                   | What grows                           |
-##   |------|---------------------------------------------|--------------------------------------|
-##   | Load | text of index read                          | things of index                      |
-##   | Tag  | tag kept, or removed, in turn               | things of index                      |
+##   |------|----------------------------------------------|--------------------------------------|
+##   | Work | What runs                                    | What grows                           |
+##   |------|----------------------------------------------|--------------------------------------|
+##   | Load | text of index read                           | things of index                      |
+##   | Tag  | tag kept, or removed, in turn                | things of index                      |
 ##   | Menu | menu listed for empty query, as key opens it | things of index                      |
-##   | Find | menu listed for one gismu                   | things of index                      |
-##   | Ask  | prompt written                              | text, on smallest index              |
-##   |Answer| answer of worked example read and drawn     | text, on smallest index              |
-##   |------|---------------------------------------------|--------------------------------------|
+##   | Find | menu listed for one gismu                    | things of index                      |
+##   | Ask  | prompt written                               | text, on smallest index              |
+##   |Answer| answer of worked example read and drawn      | text, on smallest index              |
+##   |------|----------------------------------------------|--------------------------------------|
 
 {.experimental: "strictFuncs".}
 

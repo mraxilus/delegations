@@ -37,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, json, options, sequtils, strutils]
+import std/[asyncjs, jsffi, json, math, options, sequtils, strutils]
 
 from ricysoho import `$`
 import ricysoho/samples
@@ -103,6 +103,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_GLOSS_LONG = 200  ## Count letters of gloss that holds no space, as word of no language.
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
+  STEP_LAYOUT = 1.0 / 64.0
+    ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
@@ -1809,6 +1811,17 @@ proc runSuite(mode: string) {.async.} =
   let width = $WINDOW.innerWidth.to(int)
   report "[Suite] Internal: Tag page, mode " & mode & ", " & width & " px"
   expectThat width == $DOCUMENT.body.dataset.width.to(cstring), "window has width drive names"
+
+  # Find true width of glyphs on texts of bar, whose boxes add whole pixels alone to them.
+  #   One text can come to whole width by chance, so one of them with part of pixel is enough.
+  #   Sibling: `curator/knower/tests/browser/suite_page.nim` (#2133), which holds same (II.9).
+  let widths = all(".bar nav a, .bar h1 [lang], .bar button")
+      .mapIt(it.getBoundingClientRect().width.to(float))
+  expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT),
+    "browser rounds no glyph to whole pixels; got widths `" & $widths & "`"
+  ended "Browser has window that drive names, and draws each glyph at its true width"
+
+  # Check page as mode leaves it.
   case mode
   of MODE_RUNTIME:
     await checkRefusals()

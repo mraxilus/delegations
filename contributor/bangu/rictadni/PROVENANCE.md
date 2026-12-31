@@ -1192,6 +1192,27 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
+**The drive gives each text the width that a person sees.** The Chromium of the store rounds each
+glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
+text that leaves its box for a person could pass here. In each mode, the suite reads three texts of
+the bar, and fails where each one is a whole number of pixels wide. Verified by hand, 2026-12-31:
+the name of the page is 61 px wide without the flag, and 59.44 px with it.
+
+No other test of the suite changed its result with the flag. The guard comes from `curator/knower`
+(#2133).
+
+**The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
+Chromium at its next write. Then the page draws nothing more, and a test fails far from the cause.
+Chromium writes 1,913 bytes in each of the 20 starts of one drive, and a pipe of Linux holds 65,536
+(counted by hand, 2026-12-31). So no page fills it today. Cost: where the page never reports its
+end, the drive names no message of Chromium.
+
+**The drive ends Chromium and removes its profile on each way out.** An answer to a request can
+raise, and Chromium would go on after the drive. `suites/test_drive.nim` holds this and the pipe
+with a false Chromium, which is a program of the shell. One writes 1,000,000 bytes, one leaves
+processes behind, and one asks for a file that the drive cannot read. Each process of a false
+Chromium ends itself after 60 s. So a drive that waits for one fails its test, and never hangs it.
+
 **The drive also reads the page in a false language.** The flag `rictadni.stretched` gives each
 message longer and in brackets, by the lengths of `GUIDE.md`, How to show words. The suite runs on
 that page in each mode, in a window of 1280 px and in one of 390 px. `tests/browser/looks.nim` then
@@ -1231,7 +1252,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 64 s, once, on a Linux machine of four cores, 2026-12-25.
+took 123 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -1239,8 +1260,9 @@ The suite runs inside a function of its own. Each program that Nim compiles to J
 the same global names, so a second program would replace those of the first. Then
 `tools/drive/collector.nim` reads each run of text with its font, and the drive writes
 `build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
-its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
-names its siblings, the collector of `pga_benchmark` among them.
+its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and the
+read of the pipe from `rictaigau` (#2107). Each file names its siblings, the collector of
+`pga_benchmark` among them.
 
 Cost: the page holds 6,822,013 bytes, and 151,183 more with Alice. Its script takes 3,003,705 of
 them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
@@ -1677,7 +1699,7 @@ shows where the authority stops.
 
 The stub compiles with `-d:ssl`, because the transport suite drives TLS against a test root that
 `openssl` makes for each run. The stub also needs `protoc` to compile, because the suite of
-exchanges encodes the worked example with it.
+exchanges encodes the worked example with it. The suite of the drive posts through `curl`.
 
 **A second stub runs the suites that the page reaches, compiled to JavaScript.**
 `tests/test_javascript.nim` imports each suite that the page reaches, and testament runs it in Node
