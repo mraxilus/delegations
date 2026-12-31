@@ -1928,19 +1928,19 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
   .i ji'a no da kancu le nu le papri cu pixra
   .i ji'a cumki fa lo nu le ci fancu cu cliva `text_layers.nim`
   .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
-  .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-28`
+  .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-31`
   .i re nu kancu cu dunda le mintu namcu
 
 | Se cipra | Le se denpa | Nu gunka |
 | --- | --- | ---: |
-| `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 367 342 |
-| `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 472 650 |
-| `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 720 836 |
-| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 192 |
-| `openTree` | le tricu be pa ju'agri | 1 317 288 |
-| `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 151 878 |
-| `copyGlosses` | lo valsi .e lo glico valsi be ri | 229 943 |
-| `scrollTree` | le bavla'i pagbu be le tricu | 123 896 |
+| `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 328 074 |
+| `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 448 457 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 157 |
+| `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 582 100 |
+| `openTree` | le tricu be pa ju'agri | 1 331 126 |
+| `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
+| `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
+| `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
 
 ni'o **`suites/test_drive.nim` cu cipra lo du'u le samtci pe `Nim` cu sisti ro pruce poi `Chromium`
     cu rinka lo nu ke'a cfari**
