@@ -12,6 +12,7 @@ import ./lamps
 
 const
   SAMPLES = 1500  #  Count random states, and random files that hold broken bytes.
+  LISTS_OPEN = 20_000  #  Count lists that nobody closed; routine that calls itself failed at 5,000.
   TEXT_KEPT = "(.nif27)\n(lamp 1\n  #mine#\n  (light   20) #why#\n  (fan 3)\n)\n"
     #  Hold file with comments, uneven spaces, and node that lamp lacks.
 
@@ -342,6 +343,13 @@ suite "Internal: File of settings":
     let after = typed.withSettings("lamp", before, initLamp((Setting.Light, "35"), (Setting.Glow,
         "off")))
     check after == "(lamp 1 (light 3) (glow off))"
+
+
+  test "thousands of open lists end as one problem each, and keep value that stands before them":
+    for opened in ["(", "(glow ", "(key \"F2\" "]:
+      let read = ("(lamp 1 (light 35) " & opened.repeat(LISTS_OPEN)).read
+      checkpoint opened
+      check read.settings.values[Setting.Light] == "35" and read.problems.len > LISTS_OPEN
 
 
   test "newer edition, two actions on one key and other files are named":
