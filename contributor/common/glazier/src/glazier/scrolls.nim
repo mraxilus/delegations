@@ -97,8 +97,12 @@ const  #  Fix how part runs on once finger let go.
   SECONDS_BOOST = 0.05  ## Forget old run where finger does nothing for so long.
 
 type  #  Define what moves part, and how far each of them has it.
-  Mover* {.pure.} = enum  ## Define what sends part on, which sets how long it glides.
+  Mover* {.pure.} = enum
+    ## Define what sends part on, which sets how long it glides.
+    ##   Key takes part from run and from finger, and wheel waits until they are done with it.
     Wheel, Key,
+
+  Vector = tuple[across, down: float]  ## Define way or speed along both sides of screen.
 
   Curve = object  ## Define curve of Bézier from (0, 0) to (1, 1), by its two controls.
     x_first, y_first, x_last, y_last: float
@@ -107,6 +111,7 @@ type  #  Define what moves part, and how far each of them has it.
     top_from, top_to: float
     curve: Curve
     started, seconds: float  ## Hold when it set out, and how long it takes.
+    is_ending: bool  ## Tell whether next frame is its last, since finger took part from it.
 
   Place = object  ## Define where finger was.
     now, x, y: float
@@ -119,15 +124,16 @@ type  #  Define what moves part, and how far each of them has it.
     places: array[COUNT_TRAIL, Place]
 
   Run = object  ## Define way of part once finger let it go.
-    way: float  ## Hold how far it goes from where it was.
-    done: float  ## Hold how far it went.
+    way: Vector  ## Hold how far it goes from where it was, of which part goes way down alone.
+    done: float  ## Hold how far down it went.
     has_begun: bool  ## Tell whether frame showed any of it.
-    speed: float  ## Hold speed at which it set out, that of run before it included.
+    is_ending: bool  ## Tell whether next frame is its last, since finger or key took part from it.
+    speed: Vector  ## Hold speed at which it set out, that of run before it included.
     curve: Curve
     started, seconds: float
 
   Boost = object  ## Define run that finger stopped, whose speed next one can take along.
-    speed: float  ## Hold speed at which it set out.
+    speed: Vector  ## Hold speed at which it set out.
     until: float  ## Hold moment until which it is kept, unless finger goes on.
     moved: Option[float]  ## Hold moment of last move that went on.
 
@@ -137,7 +143,9 @@ type  #  Define what moves part, and how far each of them has it.
     trail: Trail
     is_scrolling: bool  ## Tell whether it stands on part that scrolls.
     has_moved: bool  ## Tell whether it left its place, and so stopped being tap.
-    has_stopped: bool  ## Tell whether it came down on part that ran, which it only stops.
+    is_pressing: bool
+      ## Tell whether it presses what stands there, if it never leaves its place.
+      ##   Finger that stops run does not, nor one that another finger joins.
     moves: array[2, Move]  ## Hold its last two moves, newest first.
     count_moves: int  ## Count those of one motion.
     seen: float  ## Hold how far it had moved part by last frame.
@@ -146,6 +154,8 @@ type  #  Define what moves part, and how far each of them has it.
   Scroll* = object
     ## Define how part that scrolls moves: by wheel or key, by finger, or on from finger.
     top: float  ## Hold where part stood in last frame, in pixels from its top.
+    ends: Option[(float, float)]  ## Hold its first and its last place, as last frame gave them.
+    waiting: float  ## Hold how far finger moved it since last frame, before it lifted.
     asked: Option[(float, Mover)]  ## Hold where part was sent since last frame.
     glide: Option[Glide]
     finger: Option[Finger]
@@ -307,10 +317,11 @@ func slopeNewest(places: openArray[(float, float)]): float =
       sums[2] * (sums[1] * rises[2] - rises[1] * sums[2])) / whole
 
 
-func speed(trail: Trail): float =
-  ## Read speed of finger down screen at its last place, in pixels in second.
+func speed(trail: Trail): Vector =
+  ## Read speed that finger gives part at its last place, in pixels in second.
+  ##   Part goes against finger, as finger that goes up sends part down.
   ##   Zero where fit says that finger turned against way that it went.
-  if trail.count == 0: return 0.0
+  if trail.count == 0: return
   var
     across, down: array[COUNT_TRAIL, (float, float)]
     count = 0
@@ -325,12 +336,20 @@ func speed(trail: Trail): float =
   let
     speed_across = slopeNewest(across.toOpenArray(0, count - 1))
     speed_down = slopeNewest(down.toOpenArray(0, count - 1))
-  if speed_across * (newest.x - first.x) + speed_down * (newest.y - first.y) < 0.0: 0.0
-  else: clamp(speed_down / SECONDS_TRAIL, -SPEED_RUN_MOST, SPEED_RUN_MOST)
+  if speed_across * (newest.x - first.x) + speed_down * (newest.y - first.y) < 0.0: return
+  (
+    clamp(-speed_across / SECONDS_TRAIL, -SPEED_RUN_MOST, SPEED_RUN_MOST),
+    clamp(-speed_down / SECONDS_TRAIL, -SPEED_RUN_MOST, SPEED_RUN_MOST)
+  )
 
 
 
 #[ Part Under Finger ]#
+
+func fresh(finger: Finger): float =
+  ## Say how far finger moved part since last frame.
+  finger.moves[0].moved - finger.seen
+
 
 func pull(finger: var Finger; by, now: float) =
   ## Count how far finger moved part, which `follow` then shows.
@@ -346,7 +365,7 @@ func follow(finger: var Finger): float =
   ##   Part never turns back while finger goes on, where that line went too far.
   let
     (last, before) = (finger.moves[0], finger.moves[1])
-    fresh = last.moved - finger.seen
+    fresh = finger.fresh
     span = last.now - before.now
   if fresh == 0.0: return 0.0
   finger.seen = last.moved
@@ -361,50 +380,87 @@ func follow(finger: var Finger): float =
 
 #[ Run After Finger ]#
 
-func setOff(speed: float; share_boost, height, started: float): Option[Run] =
+func most(vector: Vector): float =
+  ## Read larger side of way or speed, whichever way it goes.
+  max(abs(vector.across), abs(vector.down))
+
+
+func length(vector: Vector): float =
+  ## Read whole length of way or speed.
+  hypot(vector.across, vector.down)
+
+
+func isAlike(a, b: Vector): bool =
+  ## Tell whether two ways or speeds go one way, as they do where their product is above zero.
+  a.across * b.across + a.down * b.down > 0.0
+
+
+func setOff(speed: Vector; share_boost, height, started: float): Option[Run] =
   ## Let part run on at this speed, in window of this height.
   ##   Way is that of speed which is lost evenly, and time is cut, so part slows more at end.
+  ##   Time and first speed are those of larger side, so finger that veers across sends part
+  ##       on for longer, though part goes down alone.
   ##   Browser lets none run under 30 pixels in second, and leaves out steps under 0.1 pixel.
   ##     Neither shows, since such run ends within 0.2 pixel, so both are left out here.
-  if speed == 0.0: return
+
+  func wayAlong(speed: float): float =
+    ## Say how far that speed goes; browser bounds way across by width, which no call here gives.
+    copySign(min(speed * speed / (2.0 * SLOWDOWN), HEIGHTS_RUN_MOST * height * share_boost), speed)
+
   let
-    way = min(speed * speed / (2.0 * SLOWDOWN), HEIGHTS_RUN_MOST * height * share_boost)
-    seconds = min(abs(speed) / SLOWDOWN_TIME, SECONDS_RUN_MOST)
-  if way < PIXELS_LEAST: return
+    way: Vector = (wayAlong(speed.across), wayAlong(speed.down))
+    seconds = min(speed.most / SLOWDOWN_TIME, SECONDS_RUN_MOST)
+  if abs(way.down) < PIXELS_LEAST: return
   # Set first control so that curve sets out at speed of finger.
-  let slope = abs(speed) * seconds / way
+  let slope = speed.most * seconds / way.most
   var curve = Curve(x_first: CURVE_RUN.x_first, y_first: 1.0, x_last: CURVE_RUN.x_last, y_last: 1.0)
   if slope * curve.x_first < 1.0: curve.y_first = slope * curve.x_first
   else: curve.x_first = 1.0 / slope
-  some(Run(
-    way: copySign(way, speed), speed: speed, curve: curve, started: started, seconds: seconds
-  ))
+  some(Run(way: way, speed: speed, curve: curve, started: started, seconds: seconds))
 
 
-func speedAt(run: Run, now: float): float =
-  ## Read how fast part runs then, in pixels in second.
-  let share = clamp((now - run.started) / run.seconds, 0.0, 1.0)
-  run.way / run.seconds * run.curve.slopeAt(share)
+func speedAt(run: Run, now: float): Vector =
+  ## Read how fast run goes then, in pixels in second.
+  let slope = run.curve.slopeAt(clamp((now - run.started) / run.seconds, 0.0, 1.0)) / run.seconds
+  (run.way.across * slope, run.way.down * slope)
 
 
 
 #[ Scroll ]#
 
+func isScrolling(scroll: Scroll): bool =
+  ## Tell whether finger moves part, and not only stands on it.
+  scroll.finger.isSome and scroll.finger.get.has_moved and scroll.finger.get.is_scrolling
+
+
+func isGliding(scroll: Scroll): bool =
+  ## Tell whether wheel or key has part, or is about to, and no finger took it from them.
+  scroll.asked.isSome or (scroll.glide.isSome and not scroll.glide.get.is_ending)
+
+
 func isMoving*(scroll: Scroll): bool =
-  ## Tell whether part moves by itself, or is about to, so window has to draw next frame.
-  scroll.asked.isSome or scroll.glide.isSome or scroll.run.isSome
+  ## Tell whether next frame can show part elsewhere, so window has to draw it.
+  ##   Finger that rests moves nothing, so part under it does not move until it does.
+  scroll.asked.isSome or scroll.glide.isSome or scroll.run.isSome or scroll.waiting != 0.0 or
+      (scroll.finger.isSome and scroll.finger.get.fresh != 0.0)
 
 
 func goal*(scroll: Scroll): float =
   ## Read where part goes, from which next turn of wheel or key counts.
-  if scroll.asked.isSome: scroll.asked.get[0]
-  elif scroll.glide.isSome: scroll.glide.get.top_to
-  else: scroll.top
+  ##   It never stands past end of part, so turn back counts at once.
+  result =
+    if scroll.asked.isSome: scroll.asked.get[0]
+    elif scroll.isGliding: scroll.glide.get.top_to
+    else: scroll.top + scroll.waiting
+  if scroll.ends.isSome: result = clamp(result, scroll.ends.get[0], scroll.ends.get[1])
 
 
 func rest*(scroll: var Scroll, top: float) =
   ## Stand part still at this place, as where program or its bar takes it.
+  ##   Ends of last frame count no more, since program can have laid part out anew.
   scroll.top = top
+  scroll.ends = none((float, float))
+  scroll.waiting = 0.0
   scroll.asked = none((float, Mover))
   scroll.glide = none(Glide)
   scroll.run = none(Run)
@@ -412,7 +468,11 @@ func rest*(scroll: var Scroll, top: float) =
 
 func ask*(scroll: var Scroll, aim: float, mover: Mover) =
   ## Send part to place by wheel or key; it sets out at next frame.
-  scroll.run = none(Run)
+  ##   Wheel does nothing while part runs on, or while finger moves it.
+  ##   Key ends run, and finger moves nothing until part is where key sent it.
+  let is_running = scroll.run.isSome and not scroll.run.get.is_ending
+  if mover == Mover.Wheel and (is_running or scroll.isScrolling): return
+  if is_running: scroll.run.get.is_ending = true
   scroll.asked = some((aim, mover))
 
 
@@ -420,6 +480,7 @@ func shift*(scroll: var Scroll, by: float) =
   ## Move part and all that it does, as where rows above what shows grew by so many pixels.
   ##   Goal at very top stays there, since nothing grows above it.
   scroll.top += by
+  if scroll.ends.isSome: scroll.ends.get[1] += by
   if scroll.glide.isSome:
     scroll.glide.get.top_from += by
     if scroll.glide.get.top_to > 0.0: scroll.glide.get.top_to += by
@@ -427,25 +488,29 @@ func shift*(scroll: var Scroll, by: float) =
 
 
 func land*(scroll: var Scroll; finger: int; x, y, now: float; is_scrolling = true) =
-  ## Take finger that came down, unless one is down already.
-  ##   Part that ran on stands, and that finger then presses nothing.
+  ## Take finger that came down; part follows first one alone, until it lifts.
+  ##   Part that ran on stands after next frame, and that finger then presses nothing.
+  ##   Second finger has first one press nothing.
   ##   `is_scrolling` says that finger stands on part that scrolls; else it can only press.
-  if scroll.finger.isSome: return
+  if scroll.finger.isSome:
+    scroll.finger.get.is_pressing = false
+    return
   let place = Place(now: now, x: x, y: y)
-  var taken = Finger(name: finger, landed: place, is_scrolling: is_scrolling)
+  var taken = Finger(
+    name: finger, landed: place, is_scrolling: is_scrolling, is_pressing: scroll.run.isNone
+  )
   taken.trail.add place
-  taken.has_stopped = scroll.run.isSome
-  scroll.boost = none(Boost)
-  if scroll.run.isSome and is_scrolling:
-    let speed = scroll.run.get.speedAt(now)
-    if abs(speed) >= SPEED_BOOST_LEAST:
-      scroll.boost = some(Boost(speed: scroll.run.get.speed, until: now + SECONDS_BOOST))
-  scroll.rest(scroll.top)
   scroll.finger = some(taken)
+  scroll.boost = none(Boost)
+  if scroll.run.isNone: return
+  scroll.run.get.is_ending = true
+  if is_scrolling and scroll.run.get.speedAt(now).length >= SPEED_BOOST_LEAST:
+    scroll.boost = some(Boost(speed: scroll.run.get.speed, until: now + SECONDS_BOOST))
 
 
 func move*(scroll: var Scroll; finger: int; x, y, now: float) =
   ## Follow that finger; part moves by it at next frame.
+  ##   Finger that stands where it was makes no move, as where it only presses harder.
   if scroll.finger.isNone or scroll.finger.get.name != finger: return
 
   template taken: Finger = scroll.finger.get
@@ -453,16 +518,23 @@ func move*(scroll: var Scroll; finger: int; x, y, now: float) =
 
   # Take way since last place, or since slop where finger only now begins to scroll.
   let before = taken.trail.places[(taken.trail.count-1) mod COUNT_TRAIL]
+  if x == before.x and y == before.y: return
   taken.trail.add Place(now: now, x: x, y: y)
-  var moved = before.y - y
+  var moved: Vector = (before.x - x, before.y - y)
   if not taken.has_moved:
-    let distance = hypot(x - taken.landed.x, y - taken.landed.y)
+    moved = (taken.landed.x - x, taken.landed.y - y)
+    let (distance, across, down) = (moved.length, abs(moved.across), abs(moved.down))
     if distance <= PIXELS_SLOP: return
     taken.has_moved = true
-    let (across, down) = (abs(x - taken.landed.x), abs(y - taken.landed.y))
     if across > RATIO_SIDEWAYS * down and down < PIXELS_SIDEWAYS_DOWN: taken.is_scrolling = false
-    moved = (taken.landed.y - y) * (1.0 - PIXELS_SLOP_CUT / distance)
-  taken.pull(moved, now)
+    let share = 1.0 - PIXELS_SLOP_CUT / distance
+    moved = (moved.across * share, moved.down * share)
+    # Take part from wheel or key that sent it before.
+    if taken.is_scrolling:
+      scroll.asked = none((float, Mover))
+      if scroll.glide.isSome: scroll.glide.get.is_ending = true
+  if not taken.is_scrolling or scroll.isGliding: return
+  taken.pull(moved.down, now)
 
   # Leave where no run was stopped, which next one could take along.
   if scroll.boost.isNone: return
@@ -472,8 +544,8 @@ func move*(scroll: var Scroll; finger: int; x, y, now: float) =
 
   # Hold it on by each move that is fast enough, and goes its way.
   let is_slow = boost.moved.isSome and now > boost.moved.get and
-      abs(moved) / (now - boost.moved.get) < SPEED_DRAG_LEAST
-  if now > boost.until or moved * boost.speed <= 0.0 or is_slow: scroll.boost = none(Boost)
+      moved.length / (now - boost.moved.get) < SPEED_DRAG_LEAST
+  if now > boost.until or is_slow or not moved.isAlike(boost.speed): scroll.boost = none(Boost)
   else: (boost.moved, boost.until) = (some(now), now + SECONDS_BOOST)
 
 
@@ -482,59 +554,79 @@ func lift*(scroll: var Scroll; finger: int; height, now: float; is_cancelled = f
   ##   Part that it moved runs on, in window of this height.
   ##   Finger that system takes back, `is_cancelled`, presses nothing and lets nothing run.
   if scroll.finger.isNone or scroll.finger.get.name != finger: return false
-  var taken = scroll.finger.get
   let
+    taken = scroll.finger.get
     boost = scroll.boost
     last = taken.trail.places[(taken.trail.count-1) mod COUNT_TRAIL]
   scroll.finger = none(Finger)
   scroll.boost = none(Boost)
-  if is_cancelled: return false
-  if not taken.has_moved: return not taken.has_stopped
-  if not taken.is_scrolling: return false
-  scroll.top += taken.moves[0].moved - taken.seen  # Moves that no frame showed come as they are.
+  if not taken.has_moved: return taken.is_pressing and not is_cancelled
+  scroll.waiting += taken.fresh  # Moves that no frame showed come as they are.
+  if is_cancelled or not taken.is_scrolling or scroll.isGliding: return false
   if now - last.now >= SECONDS_LIFT: return false
 
   # Add speed of run that it stopped, where both go one way and are fast.
   var
-    speed = -taken.trail.speed
+    speed = taken.trail.speed
     share = 1.0
-  if boost.isSome and now <= boost.get.until and speed * boost.get.speed > 0.0 and
-      abs(speed) >= SPEED_BOOST_LEAST:
-    share = (speed + boost.get.speed) / speed
-    speed += boost.get.speed
+  if boost.isSome and now <= boost.get.until and speed.isAlike(boost.get.speed) and
+      speed.length >= SPEED_BOOST_LEAST:
+    let own = speed.most
+    speed = (speed.across + boost.get.speed.across, speed.down + boost.get.speed.down)
+    share = speed.most / own
   scroll.run = setOff(speed, share, height, last.now)
   false
+
+
+func runOn(scroll: var Scroll, now: float) =
+  ## Bring part that runs on to this moment.
+
+  template run: Run = scroll.run.get
+    ## Name run in its place, since it keeps how far it went.
+
+  if not run.has_begun and now - run.started >= 2.0 * SECONDS_FRAME:
+    run.started = now - SECONDS_FRAME
+  run.has_begun = true
+  let share = (now - run.started) / run.seconds
+  if share > 0.0 and share < 1.0:
+    let done = run.way.down * run.curve.wayAt(share)
+    scroll.top += done - run.done
+    run.done = done
+  if share >= 1.0 or run.is_ending: scroll.run = none(Run)  # Browser too leaves out last step.
 
 
 func step*(scroll: var Scroll; now, least, most: float): float =
   ## Bring part to this moment, and say where it stands; once in each frame.
   ##   `least` and `most` are its ends, where it stops.
-  if scroll.finger.isSome:
-    if scroll.finger.get.is_scrolling: scroll.top += scroll.finger.get.follow
-  elif scroll.run.isSome:
-    template run: Run = scroll.run.get
-      ## Name run in its place, since it keeps how far it went.
-    if not run.has_begun and now - run.started >= 2.0 * SECONDS_FRAME:
-      run.started = now - SECONDS_FRAME
-    run.has_begun = true
-    let share = (now - run.started) / run.seconds
-    if share >= 1.0: scroll.run = none(Run)  # Browser too leaves out last step.
-    elif share > 0.0:
-      let done = run.way * run.curve.wayAt(share)
-      scroll.top += done - run.done
-      run.done = done
-      if scroll.top notin least..most: scroll.run = none(Run)
-  else:
-    if scroll.glide.isSome:
-      scroll.top = scroll.glide.get.topAt(now)
-      if scroll.asked.isNone and now >= scroll.glide.get.started + scroll.glide.get.seconds:
-        scroll.glide = none(Glide)
-    if scroll.asked.isSome:
-      let
-        (aim, mover) = scroll.asked.get
-        goal = clamp(aim, least, max(least, most))
-      scroll.glide = scroll.glide.setOut(scroll.top, goal, mover, now)
-      if scroll.glide.isNone: scroll.top = goal  # It is there but for hundredth of pixel.
-      scroll.asked = none((float, Mover))
-  scroll.top = clamp(scroll.top, least, max(least, most))
-  scroll.top
+  let most = max(least, most)
+  scroll.ends = some((least, most))
+
+  # Go on by what had part before this frame, and then by what finger did since last one.
+  if scroll.run.isSome: scroll.runOn now
+  if scroll.glide.isSome:
+    scroll.top = scroll.glide.get.topAt(now)
+    if scroll.glide.get.is_ending: scroll.glide = none(Glide)
+  scroll.top += scroll.waiting
+  scroll.waiting = 0.0
+  if scroll.finger.isSome: scroll.top += scroll.finger.get.follow
+
+  # Set out for where wheel or key sent it since then.
+  if scroll.asked.isSome:
+    let
+      (aim, mover) = scroll.asked.get
+      goal = clamp(aim, least, most)
+    scroll.glide = scroll.glide.setOut(scroll.top, goal, mover, now)
+    if scroll.glide.isNone: scroll.top = goal  # It is there but for hundredth of pixel.
+    scroll.asked = none((float, Mover))
+
+  # Stop at end of part, and at end of glide.
+  let
+    place = clamp(scroll.top, least, most)
+    past = scroll.top - place  # Zero unless part went past one of its ends.
+  if scroll.run.isSome and scroll.run.get.way.down * past > 0.0: scroll.run = none(Run)
+  if scroll.glide.isSome:
+    let glide = scroll.glide.get
+    if now >= glide.started + glide.seconds or (glide.top_to - glide.top_from) * past > 0.0:
+      scroll.glide = none(Glide)
+  scroll.top = place
+  place
