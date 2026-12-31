@@ -192,6 +192,10 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
       (&"{mark_word}>", &"{mark_word}>{words}"),
       (mark_label, &"{mark_label} aria-label=\"{words}\""),
     )
+    if result.count(mark_word) != result.count(&"{mark_word}>{words}"):
+      raise newException(ValueError, &"Mark `{mark_word}` should close its tag and take its words.")
+    if result.count(mark_label) != result.count(&"{mark_label} aria-label=\"{words}\""):
+      raise newException(ValueError, &"Mark `{mark_label}` should take name for who hears page.")
   result = result.replace(TOKEN_LANGUAGE, $LANGUAGE_FIRST)
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
