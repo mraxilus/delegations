@@ -1132,6 +1132,7 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ## lo jimte be lo te kancu be lo kravla poi ca'o kalri ne'i pa pagbu
     ##   .i lo kravla cu du zo lu .a zo to .a zo tu'e
     ##   .i lo kravla poi lo famvla cu fanmo ke'a cu se kancu ji'a
+    ##   .i ku'i lo kravla poi le nenri be ke'a cu fanmo pu le bavla'i jufra na se kancu
     ##   .i ki'u bo `solve` cu ka'e troci ro selci'a poi ca'o kalri
     ##   .i se ki'u bo le temci cu zenba fi'o sutra lo te kancu be ri to `PROVENANCE.md` toi
     ##   .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
@@ -3291,17 +3292,15 @@ func openersFree(
 ): seq[int] =
   ## liste ro kravla poi no famvla cu fanmo ke'a
   ##   .i ro famvla cu fanmo le romoi kravla poi mapti ke'a
-  ##   .i va'o lo nu lo te kancu be lo kravla poi ca'o kalri cu dukse kei `deep` cu dunda le pamoi
-  ##       kravla poi dukse
+  ##   .i `deep` cu dunda le pamoi kravla poi dukse va'o lo nu ro selci'a cu ponse lo famvla
+  ##   .i ki'u bo pa selci'a poi claxu ri cu ka'e fanmo pu le bavla'i kravla to `settle` toi
   var
     opened: seq[Opened]
     places: seq[int]  # le stuzi pe ro kravla poi ca'o kalri
   for i in part:
     if not opened.isTracked(terminals, i): continue
     if opened.len > places.len: places.add i
-    if opened.len > NESTS_MOST:
-      deep = some(i)
-      return
+    if opened.len > NESTS_MOST and deep.isNone: deep = some(i)
     # le famvla cu fanmo pa kravla gi'e vimcu ro kravla poi se lidne le kravla
     for k in opened.len + 1 ..< places.len: result.add places[k]
     places.setLen(opened.len)
@@ -3655,7 +3654,8 @@ func settle(
   let free = terminals.openersFree(part, result.deep)
   result.is_read = true
   result.finish = part.b
-  if free.len == 0 or result.deep.isSome: return
+  if free.len == 0: return
+  result.deep = none(int)
   var
     texts = @[Text(opener: part.a - 1, pieces: @[Piece(start: part.a, before: before)])]
     n = 0  # le romoi selci'a poi ca'o kalri
@@ -3676,6 +3676,9 @@ func settle(
         terminals.isCutAt(i, some(terminals[i - 1]))
     if not is_over and not is_cut:
       if terminals[i].isOpener:
+        if n == NESTS_MOST:
+          result.deep = some(i)
+          return
         let first = Piece(start: i + 1, before: terminals.toJoint(i))
         texts.setLen(n + 1)
         texts.add Text(opener: i, is_free: i in free, pieces: @[first])
