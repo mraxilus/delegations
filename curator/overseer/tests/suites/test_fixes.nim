@@ -43,7 +43,6 @@ const  #  Name branches, and hold sources that fixers change or keep.
     "{\n  \"items\": {},\n  \"nimbleFile\": {\n    \"filename\": \"alpha.nimble\",\n" &
     "    \"content\": []\n  }\n}\n"
     ## Hold Atlas lock with copy of nimble file `alpha.nimble`.
-  ASKS_MAX = 8  ## Bound rounds of asking parser, as `fixes.nim` takes.
 
 
 proc fixEvery(
