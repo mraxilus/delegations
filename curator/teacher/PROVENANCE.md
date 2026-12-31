@@ -510,8 +510,8 @@ five visits. Each cell gives the slowest one first, then the middle one:
 
 - **The script grew from 0.6 to 1.3 MB,** and to 1.4 MB with the kept views. The time of the
   opening goes mostly into reading it.
-- **The build works out the first file and the list of phrases.** Tailor derives that list anew for
-  each line, which took 12 of the 15 ms of a line here.
+- **The build works out the first file**, and tailor its list of words. That list took 12 of the
+  15 ms of a line, while each line made it anew.
 - **Cost:** a change on the page reads the whole text twice, once to write its value and once to
   take what the text then says. So a press on a language counts 9 times as many words of script as
   without the text. That takes 1.1 of its 2.4 ms.
@@ -539,7 +539,7 @@ line. So text and voice each reach every act of the page, as touch and the keybo
 - **A button with nothing to do is not pressed,** and the answer says so.
 - **The answer follows the language,** since the page keeps how to say it and not its words.
 - **A line that presses a button of a closed part opens that part,** so the person sees its answer.
-- Cost: `plant` alone fits each switch, motion among them, since each one takes `on`.
+- Cost: `plant` alone fits each fault, so the page asks which one.
 
 **The voice comes from the host of the page, or else from the browser** (`app/voice_page.nim`).
 Where neither hears, the page shows no button. It listens between two presses alone. Hearing
