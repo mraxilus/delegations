@@ -126,6 +126,9 @@ suite "Internal: Cores":
     house.core.film house.at, 0, 5_000_000
     house.core.film house.at + 33_000_000, 33_000, 1_000_000
     check house.want(Want.Look).is_filming and house.want(Want.Look).pictures == 2
+    house.want Want.Film, number = 1
+    house.run 1
+    check house.duties.count(Duty.Film) == 1  # One film runs at time.
     house.tell Event.Room, 499
     house.run 10
     let sight = house.want(Want.Look)
