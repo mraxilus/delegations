@@ -253,6 +253,7 @@ func assemble*(shell, title, body: string; font_faces: Table[string, DataUrl]): 
   ##   Font faces go in with one pass, since they are nearly whole weight of page.
   ##     Walk is that of shell, so long body is never searched. Token of font face that table
   ##       lacks stays as it is.
+  ##     Title holds no embed token, since walk would take that one for first of shell.
   ##     Pieces are added as open arrays, since slice of string copies byte by byte.
   let page = toAscii(
     shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_LANGUAGE, $LANGUAGE_SHOWN)

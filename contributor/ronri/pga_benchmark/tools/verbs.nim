@@ -288,7 +288,7 @@ proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: s
   var measurands = newJObject()
   for (id, work) in tally.works: measurands[id] = nodeWork(work)
   let measured = documentMachine(name, dimensions, is_conformal, nim, pga, measurands)
-  writeFile(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
+  writeKept(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
   echo "Counted ", measurands.len, " wrappers into ", BUILD / "machine_" & name & ".json"
 
 
