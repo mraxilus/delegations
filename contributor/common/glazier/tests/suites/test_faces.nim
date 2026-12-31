@@ -151,6 +151,13 @@ suite "3 Overall file structure and basic data types":
       # Words about font face and data of its author stand behind it, in this order (6, 7).
       check unpackWoff2(words) == whole and unpackWoff2(own) == whole
       check "nothing" in refusal(unpackWoff2(sized(own & "\0")))
+      for between in [repeat('x', max(padding.len, 4)), padding & "\0\0\0\0"]:
+        let at = plain.len + between.len
+        check "nothing" in refusal(unpackWoff2(
+          sized((plain & between & "words").with(28, at.long & long(5) & long(9)))
+        ))
+      if padding.len > 0:
+        check "nothing" in refusal(unpackWoff2(words.with(plain.len, repeat('x', padding.len))))
       for (place, value) in {28: at_words + 4, 28: at_words - 4, 32: 100, 40: at_words, 44: 100}:
         check "nothing" in refusal(unpackWoff2(own.with(place, value.long)))
 

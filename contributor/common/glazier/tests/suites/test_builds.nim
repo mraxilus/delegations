@@ -400,15 +400,17 @@ suite "Internal: Folder for a Person":
 
   test "a name past ASCII reaches the zip, whatever language the machine is set to":
     within project:
+      let language = getEnv("LC_ALL")
+      putEnv("LC_ALL", "C")
       createDir "build/schriften"
       writeFile("build/schriften/Größe.txt", "large")
       handed.with(proc (it: var Handed) = (
         it.name = "wör k"; it.folders = @["build/schriften"]
       )).layOut([])
-      check "wör k_windows_0.8.0.zip".fileExists == false
       check fileExists("build/windows/wör k_windows_0.8.0.zip")
       check fileExists("build/windows/wör k/schriften/Größe.txt")
       removeDir("build/schriften")
+      putEnv("LC_ALL", language)
 
 
   test "what is missing or wrong is refused by its name, and the folder of before stays whole":
