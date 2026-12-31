@@ -1,0 +1,13 @@
+<!-- Beats at equal steps, with accent between two of them, as síncopa places it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M16 104C23.8 121.4 31.3 138 40 138C57.5 138 70.5 70 88 70S118.5 138 136 138S166.5 70 184 70
+S214.5 138 232 138S262.5 70 280 70C288.7 70 296.2 86.6 304 104" fill="none" stroke="#7c2a2e"
+stroke-width="14" stroke-linecap="round"/>
+<circle cx="40" cy="138" r="17" fill="#ffefe3"/>
+<circle cx="136" cy="138" r="17" fill="#ffefe3"/>
+<circle cx="232" cy="138" r="17" fill="#ffefe3"/>
+<circle cx="88" cy="70" r="9" fill="#e28f86"/>
+<circle cx="184" cy="70" r="24" fill="#f7b953"/>
+<circle cx="280" cy="70" r="9" fill="#e28f86"/>
+</svg>

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 22a8d51ea4cdeba3b10255f084c1cca6f0ecd49d |
 
@@ -619,7 +619,7 @@ never through a shell (`runGit`, `runAside`). The fetch of a pin also runs `curl
 
 ## Classes of rules
 
-**The classes read the time of each pass on the PGA library.** A driver outside the tree imports
+**The classes read the time of each pass on the PGA library.** A program outside the tree imports
 the passes of `command.nim`, calls each in the order of `main`, and reads `getMonoTime` around
 each. The input is `knoller --check --full pga.nim pga tests` from
 `lengyel/projective_geometric_algebra_illuminated` at `7ef9f4db`, which `pga_benchmark` pins, in a
@@ -645,7 +645,7 @@ together.
 - The runs before are 7.39, 7.27, 7.62, 7.47 and 7.63 s for `resolveMarkers`, and 2.91, 2.85,
   3.07, 2.55 and 3.30 s for `resolvePures`. They are 5.24, 5.10, 4.86, 4.97 and 5.07 s for
   `planRenames`.
-- The driver calls `planRenames` with no nimble file and no lock file, where `main` gives them.
+- The program calls `planRenames` with no nimble file and no lock file, where `main` gives them.
 - The passes of `marker-used` and `func-pure` each take seconds alone, so both rules are
   expensive. The pure pass makes the same 7 calls before and after, so its difference is noise.
 - The renames serve `name-case`, `member-case`, `abbreviation` and `name-cut`. On the library they
@@ -756,9 +756,9 @@ copy goes in turn, after one run of each to warm up. The load of one minute is 1
 
 **`koch fix` takes every rule but an experimental one, and no option of rule choice (ruling
 7255124620 of #1017, and 7258512260 on #1130).** So it applies each fix that a check names
-(`STYLE.md` §5). Its fix verb passes no choice of rules to `fixes.nim` of `curator/overseer`. That
-file calls each pass of knoller whose rule `RULES_LIBRARY` takes, and `formatted` with that set (`##
-Command line`).
+(`STYLE.md` §5). Its fix subcommand passes no choice of rules to `fixes.nim` of `curator/overseer`.
+That file calls each pass of knoller whose rule `RULES_LIBRARY` takes, and `formatted` with that set
+(`## Command line`).
 
 - Rejected: the fast rules alone as the default of `koch fix`, with `--full` for every rule. A fix
   then left each finding of an expensive rule as written.
@@ -817,8 +817,7 @@ recipe.
   command.
 - `Toolchains` holds the compiler of each pin asked so far, and fetches each pin once. It holds
   a failure too, so a pin that nothing serves costs one try.
-- `fetchBin` says that its caller can wait minutes for a download or a build (V.14). `binFor`
-  forwards to it, since overseer calls that name. It goes with the last such call (#1983).
+- `fetchBin` says that its caller can wait minutes for a download or a build (V.14).
 - The cache is `~/.cache/knoller/nim/<pin>`, and `$KNOLLER_NIM_DIR` moves it (D4 of #548). Koch,
   knoller and `.claude/hooks.sh` all use it, so a machine holds one toolchain for each pin. It
   sits outside the checkout, because the audit reads untracked files.
@@ -1322,7 +1321,7 @@ the landmark aliases.
 - Git lists each project once in a run, and each pass reads that listing (`Listings`), as do both
   readers that `koch fix` calls. On the PGA library at `7ef9f4db`, the three expensive passes run 12
   listings of git, one for each project. Where each pass lists each project, as at `f269aca1`, they
-  run 26. Counted by `GIT_TRACE` over runs of the driver of `## Classes of rules`, built at
+  run 26. Counted by `GIT_TRACE` over runs of the program of `## Classes of rules`, built at
   `b43f85e9` and at `f269aca1`, 2026-11-30. Verified by `suites/test_command.nim`, which counts each
   listing that git traces over four passes.
 - The command line names no define for either pass, as D2 a of #886 rules. So each file compiles
@@ -1390,12 +1389,12 @@ wait (the profile on #1001).
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 `knoller --check pga.nim pga tests`, built at `bca6a142`, reports `func-pure` at
 `pga/algebra.nim:172`. It reports `marker-used` at `pga/operators.nim:10` and `tests/suites.nim:11`.
-The counts below come from a driver outside the tree. It calls the resolvers of the command line,
+The counts below come from a program outside the tree. It calls the resolvers of the command line,
 then the fix of one rule alone, on a copy of the library.
 
 - Sibling markers: 2 reports, and the fix writes +2 −2 lines. Each drops an `{.all.}` that reaches
   no private symbol, as the ruling counts.
-- Pure routines: 1 report from the driver at `bca6a142`, `generateUpTo`, and the fix writes +1 −1
+- Pure routines: 1 report from the program at `bca6a142`, `generateUpTo`, and the fix writes +1 −1
   lines, as the ruling counts. That build reads no `func` that takes a `ref` or `ptr` parameter.
 - `knoller --check .`, built at `d0d4e976`, also reports `func-pure` at lines 9 and 28 of
   `pga/emitters.nim`, 2026-11-21. There `emitFunc` and `emitTypeDef` are each a `func` that takes
@@ -1408,13 +1407,13 @@ then the fix of one rule alone, on a copy of the library.
   failed and 5 skipped, and the loop of `generateUpTo` runs there.
 - Cost: the time of each pass is in `## Classes of rules`.
 
-**Verified by run over the projects of the repository at `16a573cc`.** A driver with the code of
+**Verified by run over the projects of the repository at `16a573cc`.** A program with the code of
 knoller at `bca6a142` read each project as one package, by `git ls-files` (2026-11-20). It read
 them with the checkouts of each lock and the engine of `dance_ontology`. Then
 `koch fix --dry-run --branch:main` read the five projects that hold a routine of this rule, over
 the same tree.
 
-- Sibling markers: 1 report from the driver, the `{.all.}` of `tests/suites/test_marker.nim:9` of
+- Sibling markers: 1 report from the program, the `{.all.}` of `tests/suites/test_marker.nim:9` of
   `pga_visualiser`, as the ruling counts.
 - Pure routines: 150 reports, by koch built at `0ca2555c` (2026-11-21). Of them, 49 make a `proc` a
   `func`: 33 in `pga_visualiser`, 13 in `dance_ontology` and 3 in `rictadni`. The ruling counts 22,
@@ -1575,8 +1574,8 @@ profiler of this repository.
 that requires knoller clones nothing more. Atlas restores the clone into `dependencies/`, and
 `nim.cfg` names the folder of tallier in it.
 
-- Origin: `https://github.com/mraxilus/delegations`, in the folder `curator/tallier`, at commit
-  `be1af8de42567af8c942fadaf449083bb44f2f61`, the merge of #1710. The licence is the Prosperity
+- Origin: `https://github.com/mraxilus/delegations`, in the folder `contributor/common/tallier`, at
+  commit `2f2e6a8b7a982cf23756e04399c4e9b9aaaa1bc1` of 2026-12-31. The licence is the Prosperity
   Public License 3.0.0, as `tallier.nimble` gives it.
 - Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
   reads the requirement of a feature that nobody asked for too. So each project that requires
@@ -2136,8 +2135,8 @@ which fixers widen, which wraps follow, and what the chain holds where none fits
 
 **Each number that bounds work or tells two cases apart has its reason in the doc of its constant.**
 Article II.11 asks it. Where the reason is a measurement, it stands here. Measured 2026-12-28, by
-drivers outside the tree, over two sets of Nim files. One is the library, the compiler and the tests
-of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
+programs outside the tree, over two sets of Nim files. One is the library, the compiler and the
+tests of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
 
 | Constant | Value | What it rests on |
 |----------|-------|------------------|
@@ -2232,7 +2231,7 @@ counts read the bullets of X.2 in this order:
   reads no run before them.
 - Verified by `suites/test_chain.nim` and `suites/test_command.nim`, which pin the output of the
   chain and the command line.
-- Verified by measurement at commit `14bab954`, 2026-11-20, with a driver that calls
+- Verified by measurement at commit `14bab954`, 2026-11-20, with a program that calls
   `checkDefinitions` and `fixDefinitions` alone on each file of the PGA library at `3d9696e`. The
   hand change of Q1 stands at `operators.nim` lines 298, 319, 365 and 393. With it, the check
   gives 23 reports, and the fix adds 16 blank lines and removes 9.
@@ -2240,7 +2239,7 @@ counts read the bullets of X.2 in this order:
   One line that it removes holds spaces alone. A second check of each fixed copy gives 0 reports.
 - Verified by the suites of the fixed copy with the hand change, under Nim 2.4.0 on 2026-11-20.
   `rga3d` gives 33 OK, 0 FAILED and 5 SKIPPED. `cga3d` gives 28 OK, 0 FAILED and 10 SKIPPED.
-- Verified by measurement over the projects of the repository at `16a573cc`, 2026-11-21. A driver
+- Verified by measurement over the projects of the repository at `16a573cc`, 2026-11-21. A program
   calls `checkDefinitions` alone on the `.nim`, `.nims` and `.nimble` files that git tracks in
   each project. Knoller at `fd3bc4b5` and knoller at `1bed07fd` give the same reports at each
   project. Knoller gives 39, audit 42, assayer 5, probe 5 and `pga_benchmark` 316.
@@ -2249,7 +2248,7 @@ counts read the bullets of X.2 in this order:
   there, so the ruling changes no report.
 - Verified by `koch fix --dry-run --branch:main` over each project of the same tree, with koch
   built at `fd3bc4b5` and at `1bed07fd`, 2026-11-21. Each gives 1,007 fixes of this rule, and the
-  two outputs are the same, byte for byte. The count differs from that of the driver, since the
+  two outputs are the same, byte for byte. The count differs from that of the program, since the
   chain runs every fixer, and leaves each file that does not settle as written.
 
 ## Configuration blocks
@@ -2292,7 +2291,7 @@ configuration that a build gets by default comes first (X.11).** The Architect r
   `curator/overseer/tests/suites/test_fixes.nim` too. They hold each bullet above, and the two costs
   below.
 - Verified by hand with knoller at `0b795b5f` on the PGA library at `3d9696e`, 2026-11-20. A
-  driver imports `knoller`, reads the defaults of the package, and runs the check and the fix on
+  program imports `knoller`, reads the defaults of the package, and runs the check and the fix on
   each file that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 1 report, at line 37
   of `pga/cayleys.nim`, which is `Formal`, the place that the ruling names. The fix swaps its
   branches in 4 lines. The ruling gives `Formal` a hand change in their place: `round` with no
@@ -2301,14 +2300,14 @@ configuration that a build gets by default comes first (X.11).** The Architect r
   and runs by `nim c -r -d:testing -d:nimUnittestAbortOnError:on` and the matrix line of its stub.
   rga3d gives 33 OK, 5 SKIPPED and 0 FAILED, and cga3d gives 28 OK, 10 SKIPPED and 0 FAILED, as
   the library as given does.
-- Verified by hand with a driver over the projects of the repository at `16a573cc`, 2026-11-21.
+- Verified by hand with a program over the projects of the repository at `16a573cc`, 2026-11-21.
   It reads the defaults of each project, and runs the check on each file that git tracks there.
   Knoller at `fd3bc4b5` and knoller at `1bed07fd` give no report, and so does
   `koch fix --dry-run --branch:main` built at each. Only `HAS_FORMS_DENSE` of `pga_benchmark`
   gives a default, and it guards one import on one line, so the rule reads no two-way branch and
   no pair. The pair of `IS_RIGID` and `IS_CONFORMAL` in `CATALOGUE` of `pga_benchmark` stands
   inside a `block:` value, and its project gives neither a default.
-- Verified by hand with that driver on a copy of the PGA library at `3d9696e`, 2026-11-21.
+- Verified by hand with that program on a copy of the PGA library at `3d9696e`, 2026-11-21.
   Knoller at `fd3bc4b5` and knoller at `1bed07fd` each give the 1 report at `Formal`.
 - Rejected: a join of every block of one configuration in a section, which takes `■` and `□` of
   `pga/operators.nim` out of their family.
@@ -2418,15 +2417,15 @@ trails a line which opens a bracket holds apart a call that the wraps would join
   It also holds cases of this repository whose value or signature runs past its first line, each
   named where it stands.
 - Verified by `suites/test_chain.nim`: a call that the wraps join takes the doc after them.
-- Verified by hand on the PGA library at `3d9696e`, 2026-10-25, with a driver that runs
+- Verified by hand on the PGA library at `3d9696e`, 2026-10-25, with a program that runs
   `fixDocsMissing` alone. It writes 43 docs where `nim doc` reads them. `nim jsondoc` of commit
   `27763495` reads 42 of those docs, in the rigid and the conformal configuration. The other one
   is the doc of a private field, which `nim doc` shows nowhere. Knoller at `9d6d168e` writes
   those 43, and a placeholder above each of the 8 values there that open `block`, verified by
-  the same driver, 2026-11-27. A second run writes nothing.
+  the same program, 2026-11-27. A second run writes nothing.
 - Verified by hand on the output of those 43 writes, 2026-10-25: the suites of `rga3d` and
   `cga4d` compile and pass, with commit `27763495`.
-- Verified by hand with that driver over each Nim file of this repository and of the library,
+- Verified by hand with that program over each Nim file of this repository and of the library,
   2026-10-25. A second fix writes nothing, and no token but a comment changes. A probe parses
   each file the fix writes with `parseStmt`, under 2.2.12 and under commit `27763495`, and
   each one parses. Each one parses under 2.4.0 too, verified by hand, 2026-10-29.
@@ -2502,7 +2501,7 @@ stands (`target`). So each doc that the fixer of one writes, the check of the ot
   line that continues an expression declares nothing.
 - Verified by `suites/test_declarations.nim`, for each shape and for each doc that stays. The cases
   of `type Order` and `lut_grade_by_basis` quote the PGA library at `3d9696e`.
-- Verified by hand with knoller at `9d6d168e` on the PGA library at `3d9696e`, 2026-11-27. A driver
+- Verified by hand with knoller at `9d6d168e` on the PGA library at `3d9696e`, 2026-11-27. A program
   imports `knoller` and runs `checkDocs` and `fixDocs` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 2 reports. The fix moves the doc of
   `type Order` onto its line, and the doc of `lut_grade_by_basis` above it as `#`. A second fix
@@ -2655,7 +2654,7 @@ read that.
   `git ls-files '*.nim' '*.nims'` lists at `51d8e1aa`. Its one hit is the fixture of
   `suites/test_declared.nim`.
 - Over the tree at `51d8e1aa`, `fixDocs` and then `fixDocsMissing` keep each token of code in each
-  file that they write. A second run writes nothing. Verified by hand with a driver, 2026-11-28.
+  file that they write. A second run writes nothing. Verified by hand with a program, 2026-11-28.
 
 ## Marks of docs
 
@@ -2780,10 +2779,10 @@ its text reads as code.** The comment takes the kind `Unread` of `outlines.nim`,
 **`marked` writes each line of a doc after the mark.** The first line stands two spaces past `#`.
 Each line below it stands as many spaces deeper as it stood, so the outline keeps its steps (VI.2).
 
-- Curator code holds the mark. A driver applies the moves of doc position that give a doc its mark,
+- Curator code holds the mark. A program applies the moves of doc position that give a doc its mark,
   and nothing else. It leaves a doc of the `Join` shape, whose move joins two lines, so the hand
   gives such a doc the mark where it stands. Verified by hand with knoller at `51d8e1aa`,
-  2026-11-28: the driver finds no move left in curator code or `koch.nim`.
+  2026-11-28: the program finds no move left in curator code or `koch.nim`.
 - Cost: a `##` above a local binding stays, where no doc of a binding stands. So does a doc after
   the mark on the line below a local declaration, though the joined line fits.
 - Cost: a doc after the mark where `nim doc` reads a doc counts as no doc there, so missing doc
@@ -2822,12 +2821,12 @@ It writes only where the line fits `LINE_MAX`, and otherwise the report stays fo
 - Verified by `suites/test_stages.nim`. Its cases quote the macro `defineOperator` of
   `pga/operators.nim` and the routine `filterBases` of `pga/cayleys.nim` at `3d9696e`, and each
   case names its cut.
-- Verified by hand with knoller at `048c3c36` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `048c3c36` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `checkStages` and `fixStages` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 7 reports, and the fix writes 7 lines.
   They are lines 365, 465 and 504 of `pga/cayleys.nim`, and lines 41, 45, 94 and 98 of
   `pga/operators.nim`.
-- Verified by hand with that driver over the repository at `3a6cf5e9`, 2026-11-20. It gives 207
+- Verified by hand with that program over the repository at `3a6cf5e9`, 2026-11-20. It gives 207
   reports, which no check of `koch check` reads yet.
 - Cost: a routine reads from a line that opens with its keyword and its name. So the body of a
   lambda reads as lines of the routine that holds it, and a test reads as `test "…":` alone.
@@ -3222,7 +3221,7 @@ second argument of `assert`, `doAssert` and `newException`. It is the first of `
   macro splices there is an operand.
 - Verified by `suites/test_echoes.nim`. It quotes each message of the library at `3d9696e` that the
   rule reports, and the message of `tools/cll.nim` of `ricysoho` that a binding `error` tripped.
-- Verified by hand with knoller at `c3c34ca8` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `c3c34ca8` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `checkEchoes` and `fixEchoes` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 4 reports, and the fix changes the 3
   lines that the ruling counts. The value that opens its claim keeps its report, and a second run
@@ -3269,11 +3268,11 @@ takes one report. The fix joins it into one interpolated literal.
   `curator/overseer/tests/suites/test_fixes.nim`. Verified by hand, 2026-11-20: a copy of the code
   that drops the guard in the command line or in the audit fails its suite. So does one that drops
   a guard of a value or a literal for hand. Each copy was built alone, in its own cache.
-- Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `checkInterpolations` and `fixInterpolations` alone on each file
   that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives no report, since each wrap of
   the library would join past `LINE_MAX`, at 122 and 123 runes.
-- Verified by hand with that driver over the repository at `008ecfa1`, 2026-11-20. It gives 53
+- Verified by hand with that program over the repository at `008ecfa1`, 2026-11-20. It gives 53
   reports, and the fix joins 24, each settled, since a second run writes nothing.
 - The ruling of 2026-11-19 counts 44 reports and 21 fixes. Three wraps join here at exactly 100
   runes, which X.1 allows. They are lines 2796 and 2804 of `src/desktop/main.nim` of
@@ -3630,7 +3629,7 @@ false`), as it says the mode of articles (`chain.nim`). It holds the list of suc
 
 - A doc there still holds one summary line (VI.1), so a line at the step of the summary in its
   first paragraph is reported. Indent alone tells no nuance from a continuation, so the hand places
-  that line. A scratch driver that calls `checkOutlines` in that mode gives one report in each of
+  that line. A scratch program that calls `checkOutlines` in that mode gives one report in each of
   `live_text.nim` and `reader_prose.nim` of `ricysoho` at `bfd157dbc`, 2026-12-10.
 - Rejected: a rule that a line which opens with `.` never continues, since lojban opens each
   sentence with `.i`. The mode holds those files. Over the folders above, with knoller built at
@@ -3921,20 +3920,20 @@ writes it.
   articles reads the same lines (`linesHeld`), and both checks still report them.
 - The fixer runs after the fixer of articles, so a claim whose article goes takes its capital
   after (`chain.nim`).
-- Verified by hand with knoller at `048c3c36` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `048c3c36` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `checkClaims` and `fixClaims` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives 13 reports. The fix changes the 12
   lines of the diff on the library that D1 a of #443 accepted. A second run writes nothing, and
   `knoller --check` keeps the count of each other rule.
 - Cost: two spaces between words, outside backticks and quotes and after no closing mark, comma or
   semicolon, read as an aligned column. So a sentence with two such spaces holds no prose.
-- Verified over the tree at `e1ab8cbef` and at `6644fee7f`, 2026-12-07. A driver calls
+- Verified over the tree at `e1ab8cbef` and at `6644fee7f`, 2026-12-07. A program calls
   `checkClaims`, `checkArticles`, `fixClaims` and `fixArticles` on each of the 601 Nim files of an
   archive of each commit. It is built once with the sources of knoller at `6644fee7f`, and once
   with the sources of knoller 0.7.1. The sources of 0.7.1 give no report and no fix that the older
   ones do not. At `e1ab8cbef`, they drop 16 reports and 9 fixes, and at `6644fee7f`, 3 reports and
   2 fixes. Each one dropped is a wrap or a span that the older sources read wrongly.
-- The driver reads `ricysoho` by the full rule, though the chain reads its comments by names
+- The program reads `ricysoho` by the full rule, though the chain reads its comments by names
   alone. No report or fix that changes falls there.
 - Cost: a `#` comment of code at an odd step that reads as no code, as `# echo x`, reads as prose.
   A `#` line of prose that opens a claim and reads as code, as a call glued to a name does, takes
@@ -4475,11 +4474,11 @@ beside those of fences.
   too. Each printer gives a note in a module, a test, a script and a nimble file. A module that
   breaks no other rule exits clean with its note. A fix writes none of it, and the fix of overseer
   leaves no finding.
-- Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `warnDebug` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists, with a nimble file at the root of the
   library. It gives 1 report, at line 83 of `pga/multivectors.nim`, as the ruling counts.
-- Verified by hand with that driver over the repository at `44b16354`, 2026-11-20. It gives no
+- Verified by hand with that program over the repository at `44b16354`, 2026-11-20. It gives no
   report. The one top-level `echo` of `pga_benchmark` stands in a program that quits.
 - Cost: an echo inside a routine passes, since the text cannot tell output from debug output.
   An echo of a tree by `repr` there passes too, since `repr` prints any value.
@@ -4519,7 +4518,7 @@ no text gives the reason (`checkSkips`).
   `3d9696e`, and each case names its cut. Its cases of a gate around a suite and of a gate inside
   one quote `tests/suites/test_arenas_frame.nim` and `tests/suites/test_share.nim` of
   `pga_visualiser` at `16a573cc`.
-- Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A driver
+- Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A program
   imports `knoller` and runs `checkSkips` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists, with a nimble file at the root of the
   library. It gives 8 reports, as the ruling counts. They are lines 288, 308, 331, 346, 358, 371,
@@ -4676,7 +4675,7 @@ as a placed step takes the nimble file (`## Layout of a package`).
   Verified by `curator/overseer/tests/suites/test_fixes.nim`, over two modules of one project.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
-A driver ran `checkFamilies` and `fixFamilies`, then `checkBranches` and `fixBranches`, each
+A program ran `checkFamilies` and `fixFamilies`, then `checkBranches` and `fixBranches`, each
 alone, on a copy of the library, with the code of knoller at `8088d980`. `knoller --check` lists
 the same lines.
 
@@ -4687,7 +4686,7 @@ the same lines.
 - Each fixed copy builds with Nim 2.4.0 and passes its suites. rga3d gives 33 OK, 0 failed and
   5 skipped, and cga3d gives 28 OK, 0 failed and 10 skipped. For the branch, rga4d, where
   `DIMENSIONS != 3` holds, gives 33 OK, 0 failed and 5 skipped.
-- The driver read each project of the repository at `8088d980` as one package, by `git ls-files`
+- The program read each project of the repository at `8088d980` as one package, by `git ls-files`
   of its `.nim` files. The projects take 18 reports of the family: `ricysoho` 14,
   `dance_ontology` 3 and `pga_benchmark` 1. They take 3 reports of the branch: `pga_benchmark` 2
   and `pga_visualiser` 1.
@@ -4727,7 +4726,7 @@ the package, as it reads the constants of the staging rules (`## Staging`).
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`.** A copy of the library stood in
 the index of a fresh git repository, with no commit and no nimble file. `knoller --check .` and
-`knoller .` ran at its root with the code of `ea44619d` and Nim 2.4.0. A driver counted each check
+`knoller .` ran at its root with the code of `ea44619d` and Nim 2.4.0. A program counted each check
 on the library as given. It counted each project of the repository at `ea44619d` too, from the
 `.nim` files that git lists there. The PGA projects took the copy of the library as their library.
 
@@ -4737,11 +4736,11 @@ on the library as given. It counted each project of the repository at `ea44619d`
   2 calls of `initElement` for hand, and `knoller --check` finds no change due.
 - The fixed copy builds with Nim 2.4.0 and passes its suites. rga3d gives 33 OK, 0 failed and 5
   skipped, and cga3d gives 28 OK, 0 failed and 10 skipped.
-- The driver gives the same counts on the projects at `3a6cf5e9`. At `c8a7a413`, it gives the
+- The program gives the same counts on the projects at `3a6cf5e9`. At `c8a7a413`, it gives the
   counts of the page of #443 for rules 9 and 15. Rule 15 takes 42 reports there, and rule 9
   takes 3. That tree holds the call that the page cites at line 810 of `test_camera.nim`, and
   the trees above hold it at line 860.
-- For rule 8, the driver gives 4 in `pga_benchmark` at `c8a7a413`, where the page gives 8. The
+- For rule 8, the program gives 4 in `pga_benchmark` at `c8a7a413`, where the page gives 8. The
   cause is unmeasured.
 
 ## Landmarks

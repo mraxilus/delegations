@@ -41,7 +41,7 @@
 ##         Each body but placeholder is code or data no `tsc` checks.
 ##     Finding of project blocks branch of its role alone (CURATOR.md, duty 3).
 ##       So does each finding inside project.
-##   Verb `advisories` asks npm registry, so `npm.yml` runs it weekly and `check` never does:
+##   Subcommand `advisories` asks npm registry, so `npm.yml` runs it weekly and `check` never does:
 ##     answer moves with no commit here, as `releases.nim` holds for nim-lang.org.
 ##     `npm audit --package-lock-only --json` reads lock alone, with no install; each package it
 ##       names is finding at lock, so exit is 1.
@@ -643,7 +643,7 @@ proc readAudit*(answer: Answer): tuple[advisories: seq[Advisory], failure: strin
 
 
 func failureNamed*(project: string, directories: openArray[string]): string =
-  ## Read why verb refuses project named on command line.
+  ## Read why subcommand refuses project named on command line.
   ##   Result is empty where none is named, or where named one carries node manifest beside its
   ##       lock.
   ##   Project named with no lock asks npm nothing, so its exit 0 would read as clean lock.
@@ -674,7 +674,8 @@ proc checkAdvisories*(
 ): tuple[lines: seq[string], found: seq[Finding], failure: string] {.effectsOf: [audit, latest].} =
   ## Read advisories of each lock through `audit`.
   ##   Read latest release of each dev dependency through `latest`.
-  ##   Return lines verb prints, finding for each advisory, and failure of search that cannot stand.
+  ##   Return lines subcommand prints, finding for each advisory, and failure of search that cannot
+  ##       stand.
   ##     That failure prints no line and finds nothing.
   for project in locked:
     let
