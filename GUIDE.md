@@ -728,6 +728,9 @@ one source, and koch builds all three from it.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
    - koch reads no word of the table, so write it in the language of your records.
+   - The page of the repository and those of the domains are in English. So where your records keep
+     another language, write one row right below the first, as ``| `en` | home | `the text` |``. It
+     gives the text of the first row in English. `koch check-files` asks for it.
 2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
    the cards read as one set:
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
@@ -743,17 +746,16 @@ one source, and koch builds all three from it.
 
    | Domain | Ground | Deep | Middle | Light | Accent |
    | --- | --- | --- | --- | --- | --- |
-   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
+   | abstand | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
    | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
-   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
-   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
-   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | common | `#322d27` | `#231f1b` | `#998d7e` | `#fff0de` | `#f7b953` |
+   | ronri | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | sincopa | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
    | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
 
    One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
    hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
-   gets its row from a curator. A warm dark grey stays free for `comma_games`, if that domain comes
-   back.
+   gets its row from a curator. The blue `#264679` stays free for a later one.
 3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
@@ -794,8 +796,9 @@ one source, and koch builds all three from it.
    `repository.html` there.
    - The first address in the `README.md` of a domain is that of its page. The path of each page
      below it then links it, and the hook asks for that link.
-   - The page of the repository gives each domain one row. Its picture and its name open the page of
-     the domain. Each name in its list opens the home page of that project.
+   - The page of the repository gives each domain one row, also where the domain holds no project
+     yet. Its picture and its name open the page of the domain, once that page stands. Each name in
+     its list opens the home page of that project.
    - Each domain has one picture, `curator/overseer/pages/pictures/<domain>.svg`, which both pages
      show. Draw it by step 2, from what the projects of the domain have in common.
    - Where a project defines `shot`, copy its `shot.png` to `shots/<project>.png` beside the page of

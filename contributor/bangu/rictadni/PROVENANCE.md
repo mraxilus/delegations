@@ -58,12 +58,13 @@ new one and 32 seeded names.
 
 **The profiler `tallier` comes from the same clone, at the same commit.** Atlas takes one package
 from one repository, so two requirements on this repository find no release that suits both. So
-`nim.cfg` names the folder `curator/tallier` of the clone, and `rictadni.nimble` names the parser
-alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
+`nim.cfg` names the folder `contributor/common/tallier` of the clone, and `rictadni.nimble` names
+the parser alone. That Atlas finds no such release is verified by hand with `atlas install`,
+2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `730fcb63954d71b6435cb937d351dacb17205087` of
-  `main`, dated 2026-12-27. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `70ed18e937ce62cb7be997d6c6aec1ec6c94ac40` of
+  `main`, dated 2026-12-31. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The subcommands `lists` and `head` print one where a list is missing, and
@@ -76,7 +77,7 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
 - `tools/lists.nim` imports `tools/lists` of the parser, which stands outside its `srcDir`, so
   no search path reaches it by the name of the package. It imports that module from the clone, by
   a relative path that stays inside this project. `tools/page.nim` imports `tools/translations`
-  the same way, which reads the text of Alice (Tag page).
+  and `tools/lines` the same way, which read and lay out the text of Alice (Tag page).
 - `tools/page.nim` holds its own list of works for the menu, and the routine that reads them. An
   import may take what parses, and no code that builds a page, as D1 on #1058 ruled (#2033). Cost:
   each copy names its original, and takes its fixes by hand.
@@ -638,8 +639,7 @@ need `protobufjs`, and a second reader beside the one in Nim. Verified by hand w
 Cost: no schema checks a field of NIF, so laws of the suites hold the form. `suites/test_nif.nim`
 writes random suggestions, and `suites/test_index.nim` random indexes. Each reads them back whole,
 with each byte in a gloss or a name, and refuses each broken node at each place. Both run natively
-and compiled to JavaScript. Cost: `nif.nim` holds a copy of the rule that escapes a literal, because
-`ricyso'o` does not export its own.
+and compiled to JavaScript. `toLiteral` of `ricyso'o` writes each literal.
 
 **The plain output of `tagger` stays a line of name, tab and tags.** A shell splits it, and it holds
 no confidence. The flag `--nif` before the subcommand gives the whole resource. Verified by
@@ -788,8 +788,18 @@ Git holds no copy of the translation of Alice, as D3 a on #819 ruled. So the sub
 build prints each work that the page holds, and names a file whose digest is not that of the pin.
 Verified by `suites/test_page.nim`.
 
-`suggester` reads 64 KiB of a text, and Alice holds 149,302 characters. So it is the sample that the
-page cuts.
+A sentence of Alice starts a line, and each verse keeps its own lines, as in the four other samples.
+A sentence stays inside a line where it opens a quotation or a bracket, or where the verse has it
+there. `toText` of the parser lays the text out so, for each page that shows it.
+
+Verified by `suites/test_page.nim`, which counts the sentences that start a line and compares each
+word with the reader of the parser. It skips where nobody fetched the text, as on the runner. The
+look is verified by eye in Chromium at 390 and 1280 pixels, 2026-12-31.
+
+`suggester` reads 64 KiB of a text, and Alice holds 152,640 characters. So it is the sample that the
+page cuts, after 14,419 of its 33,174 words. Cost: a line for each sentence adds 3,082 characters to
+one line for each paragraph, so 2% fewer words reach the model. Counted by hand on the page of
+`739809e42`, 2026-12-31.
 
 The fold of the menu names the article of the Lojban Wikipedia, its revision, its authors and its
 licence, CC BY-SA 4.0. It says that the page leaves out headings and markup, as that licence asks.
@@ -1239,8 +1249,9 @@ reads the page after each test, and while a panel is open.
 
 It fails on a text in no bracket: hidden text, text of the style and attributes too. It also fails
 on a line of text that leaves its box or the window, and on text that spills over its neighbour.
-Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
-look sees only what a test reaches, so a text of any other state passes unread.
+Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. It also
+skips the title of the page, which is a path of names. Cost: the look sees only what a test reaches,
+so a text of any other state passes unread.
 
 The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25 and
 2026-12-28:
@@ -1283,11 +1294,13 @@ its own pages, as D1 a on #1058. The files of the drive take their logic from `r
 read of the pipe from `rictaigau` (#2107). Each file names its siblings, the collector of
 `pga_benchmark` among them.
 
-Cost: the page holds 6,822,013 bytes, and 151,183 more with Alice. Its script takes 3,003,705 of
-them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
-bytes of the script. The JavaScript backend writes each string of a constant list as one number for
-each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `1e7ca673`,
-2026-12-27. The limit of an Artifact is 16 MiB.
+Cost: the page holds 6,840,219 bytes, and 155,972 more with Alice. Its script takes 3,020,255 of
+them, and the `data:` sources of its font faces take 3,781,174. Measured by hand on the page that
+`nim r tools/build.nim page` built at `739809e42`, 2026-12-31. The limit of an Artifact is 16 MiB.
+
+The lists of words and their indices take about 2,000,000 bytes of the script. The JavaScript
+backend writes each string of a constant list as one number for each letter. Measured by hand at
+`1e7ca673`, 2026-12-27.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.
@@ -1321,16 +1334,21 @@ The shell keeps the empty box of text and one `</main>`, since the server writes
 **The page is the home page of the project, since the project has no other one (#2008).** So
 `README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
 as its title. The same path stands over the name in the bar, and links the page of the repository.
-`koch name-pages` prints both. The page adds `translate="no"` to the path, since names stand in no
-table of words.
 
-- The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
-  Measured by hand in Chromium 158 at 320, 360 and 390 pixels, 2026-12-28.
+`koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
+new page above this one enters the path with no edit here. The page adds `translate="no"` to the
+path, since names stand in no table of words.
+
+- The path has the look of the shared style, and the bar keeps its height of 44 pixels with it.
+  Measured by hand in Chromium at 320, 360, 390 and 1280 pixels, 2026-12-31.
+- Two rules of the page differ from the shared look. The path stays on one line, since a notice
+  stands beside it here. The link has room for a finger above it and none under it,
+  where that room would leave the box of the path. Verified by `browser/suite_page.nim`.
 - Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
   The bar then stays 12 pixels higher until the next act changes the notice. A second language can
   bring such words.
-- Cost: the path stands here by hand. The hook on a call that publishes compares the title and the
-  address of the link. Nothing compares the words of the path with those of koch.
+- Cost: each build of the page runs koch once more, and needs the whole repository around it, as the
+  font faces do.
 - Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
 - Two other forms lost, each tried on the page at 390 and at 1280 pixels:
   - The path before the name on one line takes the place of a notice on a phone.
@@ -1339,10 +1357,10 @@ table of words.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
-Verified by `suites/test_words.nim`, which holds the title, and by `suites/test_page.nim`, which
-holds the path. Verified in Chromium by `browser/suite_page.nim`, at 1280 pixels, and with long
-words at 390. It holds the height of the bar and the one line of the path. A finger reaches the link
-from the edge of the page, and the ring of its focus stays in the window.
+Verified by `suites/test_page.nim`, which holds where the build writes both. Verified in Chromium by
+`browser/suite_page.nim`, at 1280 pixels, and with long words at 390. The title is the path and the
+name in the bar. The bar keeps its height, and the path its one line. A finger reaches the link from
+the edge of the page, and the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -1663,10 +1681,9 @@ system refuses one step, `tagger` names its error and exits 1.
 - Cost: a rename cuts the other names of a file that has more than one, and drops its attributes.
 - Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
   `pga_benchmark` found that it renames symbols there.
-- Rejected for now: `glazier/saves`, which also keeps each name of a file and its attributes. The
-  clone of the parser holds it from 2026-12-28 on, and the pin is one day older. The move to the
-  next pin can take it for the index. An exchange file needs more, since it is private from its
-  start.
+- Rejected for now: `glazier/saves`, which also keeps each name of a file and its attributes. It
+  makes no file that is private from its start, as an exchange file is, and it follows a link there.
+  So this project would save in two ways. The request for that stands on #1986.
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under

@@ -5,6 +5,8 @@
 ##   Action that makes thing can name it first, as `(draw line2 22 88)`, so names outlive reload.
 ##     Cost: order of actions can count, so program writes them in order that gives its state back.
 ##   Key is node that holds action, as `(key "Alt+T" (theme flip))`, so person binds any action.
+##     Key can hold signal too, as `(key "F2" (next))`, so person who has few keys picks each one.
+##     Cost: action of program hides signal of same name.
 ##   One action changes in place, and each other byte stays, comments of person among them.
 ##   Broken node loses itself alone: list that nobody closed gives up nodes that it swallowed.
 ##     Cost: key that nobody closed and that lacks its action takes next node for it.
@@ -28,10 +30,24 @@ type  #  Define action as text gives it.
     parameters*: seq[Parameter]
     line*: int
 
-  Key*[A] = object  ## Define key that calls action.
+  Signal* {.pure.} = enum
+    ## Define signals that take nothing (`dialogues.nim`), by their names in line and key.
+    Undo = "undo"
+    Redo = "redo"
+    Take = "take"
+    Next = "next"
+    Previous = "previous"
+    Finish = "finish"
+    Leave = "leave"
+
+  Key*[A] = object
+    ## Define key that calls action, or makes signal where it names none.
+    ##   `initKey` builds one that holds one of them; key with neither does nothing.
     chord*: string  ## Name key and those held with it, as `Alt+T`.
-    action*: A
+    action*: Option[A]
     parameters*: seq[Parameter]
+    signal*: Option[Signal]
+    line*: int  ## Hold line where file holds it; 0 where code built it.
 
 
 const  #  Name nodes that are no action of program.
@@ -39,14 +55,38 @@ const  #  Name nodes that are no action of program.
   EDITION = 1  ## Hold number of form that this module writes; it rises once older reader fails.
 
 
+func initKey*[A](chord: string, action: A, parameters: openArray[Parameter]): Key[A] =
+  ## Build key that calls action.
+  Key[A](chord: chord, action: some(action), parameters: parameters.toSeq)
+
+
+func initKey*[A](chord: string, signal: Signal): Key[A] =
+  ## Build key that makes signal.
+  Key[A](chord: chord, signal: some(signal))
+
+
+func toLine*[A](key: Key[A]): string =
+  ## Write what key calls as line in brackets, so page says it to dialogue.
+  if key.action.isSome: toText($key.action.get, key.parameters)
+  elif key.signal.isSome: "(" & $key.signal.get & ")"
+  else: ""
+
+
 func toText*[A](key: Key[A]): string =
-  ## Write key with its action, as file holds it.
-  "(" & NODE_KEY & " " & key.chord.toLiteral & " " & toText($key.action, key.parameters) & ")"
+  ## Write key with what it calls, as file holds it.
+  "(" & NODE_KEY & " " & key.chord.toLiteral & " " & key.toLine & ")"
 
 
-func readAction*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
+func readAction*[A](spans: seq[Span], node: int): Result[Told[A]] =
   ## Read list as action with its parameters, or say what is wrong with it.
+  ##   Build stops where writer and this reader would take name of action for something else.
   mixin needs
+  static:
+    for action in A:
+      doAssert ($action).toWord == $action,
+        "Name of action should be one plain word, as line and file hold it; got `" & $action & "`."
+      doAssert $action != NODE_KEY,
+        "Name of action should leave `" & NODE_KEY & "` to node of key; got `" & $action & "`."
   template refuse(message: Words) =
     ## Give reason in place of action.
     result.problem = message
@@ -92,6 +132,15 @@ func readAction*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] 
   Result[Told[A]](value: some(told))
 
 
+func toSignal*[A](spans: seq[Span], node: int, action: typedesc[A]): Option[Signal] =
+  ## Read list as signal, where it holds one name and program has no action of that name.
+  let given = spans.words(node)
+  if given.len != 1 or given[0].is_list or given[0].is_literal or
+      A.toSeq.anyIt($it == given[0].word): return
+  for signal in Signal:
+    if $signal == given[0].word: return some(signal)
+
+
 func isFlat(spans: seq[Span], node: int): bool =
   ## Tell whether list holds no list.
   not spans.words(node).anyIt(it.is_list)
@@ -128,19 +177,20 @@ func nodes(spans: seq[Span], root: string): seq[int] =
   for list in spans.roots(root): result.add spans.nodes(list)
 
 
-func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
-  ## Read list as key with its action.
+func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
+  ## Read list as key with action or signal that it calls.
   let given = spans[node].children
   if given.len != 3 or not spans[given[1]].is_literal or not spans[given[2]].is_list:
     result.problem = Message.KeyUnfit.words
     return
-  let read = readAction[A](text, spans, given[2])
-  if read.value.isNone: result.problem = read.problem
-  else:
-    let told = read.value.get
-    result.value = some(Key[A](
-      chord: spans[given[1]].word, action: told.action, parameters: told.parameters
-    ))
+  let
+    chord = spans[given[1]].word
+    signal = spans.toSignal(given[2], A)
+    read = readAction[A](spans, given[2])
+  if signal.isSome: result.value = some(initKey[A](chord, signal.get))
+  elif read.value.isNone: result.problem = read.problem
+  else: result.value = some(initKey(chord, read.value.get.action, read.value.get.parameters))
+  if result.value.isSome: result.value.get.line = spans[node].line
 
 
 func readActions*[A](text, root: string): tuple[
@@ -169,13 +219,13 @@ func readActions*[A](text, root: string): tuple[
   var chords: HashSet[string]
   for node in spans.nodes(root):
     if spans.isKey(node):
-      let read = readKey[A](text, spans, node)
+      let read = readKey[A](spans, node)
       if read.value.isNone: report(node, read.problem)
       elif chords.containsOrIncl(read.value.get.chord):
         report(node, read.value.get.chord.keyTwice)
       else: result.keys.add read.value.get
       continue
-    let read = readAction[A](text, spans, node)
+    let read = readAction[A](spans, node)
     if read.value.isSome:
       result.actions.add read.value.get
       continue

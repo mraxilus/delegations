@@ -84,6 +84,11 @@ proc isShown*(element: JsObject): bool = element.getClientRects().length.to(int)
   ## Tell whether element takes place on page.
 
 
+proc standsInWindow*(element: JsObject): bool {.importjs:
+    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
+  ## Tell whether window shows whole height of element, where page stands now.
+
+
 
 #[ Acts ]#
 
