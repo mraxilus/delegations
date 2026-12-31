@@ -66,14 +66,19 @@ suite "Internal: Clocks":
     # Press of person can start tally, where that read took 4 ms and more of page.
     # Compiled, stage cost 4 to 6 times more once 63 threads had counted (review, 2026-12-31).
     var kept: seq[float]
-    for (is_counting, should_trace) in [(false, false), (true, false), (true, true)]:
+    for (is_counting, should_trace, is_timed) in [
+      (false, false, false), (true, false, false), (true, true, false), (false, false, true),
+      (true, false, true),
+    ]:
+      if is_timed and not IS_PROCESSOR_TIMED: continue
       var figures: seq[float]
       for _ in 0..STARTS_AGAIN:
-        TALLY_SUITE.start(is_counting = is_counting, should_trace = should_trace)
+        TALLY_SUITE.start(is_counting = is_counting, should_trace = should_trace,
+          should_time_processor = is_timed)
         figures.add TALLY_SUITE.instrument.ms_stage.get
         TALLY_SUITE.stop
       check (figures.min == figures.max) == defined(js)
-      check figures[0] notin kept  # Each of three takes cost of its own.
+      check figures[0] notin kept  # Each kind takes cost of its own.
       kept.add figures[0]
     when defined(js):
       TALLY_SUITE.start(is_counting = false)
