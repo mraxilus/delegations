@@ -58,7 +58,8 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
   Scancode* {.pure.} = enum
     ## Define keys by their place on keyboard, whatever layout prints on them.
     ##   Numbers are those of USB (HID Usage Tables, page `0x07`).
-    ##   Every key of ordinary keyboard stands here, since user binds which one it likes.
+    ##   Every key that keyboard writes with stands here, in any country, and each F key.
+    ##     User binds which one it likes. Keys that play sound or open mail are left out.
     Unknown = (0, "SDL_SCANCODE_UNKNOWN")  ## Stand for each key that this module does not list.
     A = (4, "SDL_SCANCODE_A")
     B = (5, "SDL_SCANCODE_B")
@@ -158,6 +159,31 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     BackslashLeft = (100, "SDL_SCANCODE_NONUSBACKSLASH")
       ## Name key between left shift and `Z`, which keyboards of Europe have.
     Menu = (101, "SDL_SCANCODE_APPLICATION")  ## Name key that opens menu of what is picked.
+    EqualsKeypad = (103, "SDL_SCANCODE_KP_EQUALS")  ## Name key that keypad of Apple has.
+    F13 = (104, "SDL_SCANCODE_F13")
+    F14 = (105, "SDL_SCANCODE_F14")
+    F15 = (106, "SDL_SCANCODE_F15")
+    F16 = (107, "SDL_SCANCODE_F16")
+    F17 = (108, "SDL_SCANCODE_F17")
+    F18 = (109, "SDL_SCANCODE_F18")
+    F19 = (110, "SDL_SCANCODE_F19")
+    F20 = (111, "SDL_SCANCODE_F20")
+    F21 = (112, "SDL_SCANCODE_F21")
+    F22 = (113, "SDL_SCANCODE_F22")
+    F23 = (114, "SDL_SCANCODE_F23")
+    F24 = (115, "SDL_SCANCODE_F24")
+    CommaKeypad = (133, "SDL_SCANCODE_KP_COMMA")  ## Name key that keypad of Brazil has.
+    International1 = (135, "SDL_SCANCODE_INTERNATIONAL1")
+      ## Name key between `Slash` and right shift, in Japan (`ろ`) and Brazil (`/`).
+    International2 = (136, "SDL_SCANCODE_INTERNATIONAL2")  ## Name key for kana, in Japan.
+    International3 = (137, "SDL_SCANCODE_INTERNATIONAL3")  ## Name key of yen, in Japan.
+    International4 = (138, "SDL_SCANCODE_INTERNATIONAL4")  ## Name key that converts, in Japan.
+    International5 = (139, "SDL_SCANCODE_INTERNATIONAL5")  ## Name key that leaves kana as it is.
+    Language1 = (144, "SDL_SCANCODE_LANG1")  ## Name key between Hangul and Latin, in Korea.
+    Language2 = (145, "SDL_SCANCODE_LANG2")  ## Name key for Hanja, in Korea.
+    Language3 = (146, "SDL_SCANCODE_LANG3")  ## Name key for katakana, in Japan.
+    Language4 = (147, "SDL_SCANCODE_LANG4")  ## Name key for hiragana, in Japan.
+    Language5 = (148, "SDL_SCANCODE_LANG5")  ## Name key for width of letters, in Japan.
     ControlLeft = (224, "SDL_SCANCODE_LCTRL")
     ShiftLeft = (225, "SDL_SCANCODE_LSHIFT")
     AltLeft = (226, "SDL_SCANCODE_LALT")
