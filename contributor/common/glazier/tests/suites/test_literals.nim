@@ -260,6 +260,7 @@ suite "Internal: Literals of Script":
           "row.$ =\n  'close it';",
           "row.$ = is_open\n? 'close it'\n: name;", "row.$ = is_open\n  ? 'close it'\n  : name;",
           "row!.$ ??= 'close it';", "row.$ ||= 'close it';", "row.$ = is_open\n  && 'close it';",
+          "row.$ = name ||\n  'close it';", "row.$ = name\n  .concat('close it');",
           "if (a) { row.$ = 'close it' }"]:
         checkpoint write.replace("$", name)
         check script(write.replace("$", name)) == @["close it"]
@@ -330,7 +331,8 @@ suite "Internal: Literals of Script":
       "throw new Error('Pool offers no sizes.');", "throw new TypeError('Pool offers none.');",
       "throw new RangeError('Pool offers none.');", "assert(a, 'Pool offers no sizes.');",
       "console.error('Reader gave no bytes.');", "console.log(`Reader gave ${a} bytes.`);",
-      "log.warn('Reader gave no bytes.');", "toast(words(Wording.NoteFull));",
+      "log.warn('Reader gave no bytes.');", "window.console.warn('Reader gave no bytes.');",
+      "toast(words(Wording.NoteFull));",
       "toast(document.querySelector('.object-row').title);", "toast(names['build']);",
       "if (kind === toast('close it')) f();",
       "toast(names['build ' + kind]);", "toast(names[kind]['build']);",
