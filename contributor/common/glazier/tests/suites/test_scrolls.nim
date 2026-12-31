@@ -4,6 +4,7 @@
 ##       Playwright sent with these times and places, 2026-12-31.
 ##   Script of page reads place of its own frame, and compositor moves part between two of them.
 ##     So start of each run is fitted, and how far frame may stand apart is own to each run.
+##   Runs where wheel or key meets finger come from window of Chromium 159, 2026-12-31.
 ##   Not covered: touch on real screen, and Windows, whose rules were read in source alone.
 
 {.experimental: "strictFuncs".}
@@ -21,11 +22,12 @@ type  #  Define what browser was told, and what it drew.
     asked: seq[(float, float)]  ## List start of each glide, in milliseconds, and its way.
     frames: seq[(float, float)]  ## List moment of each frame, and place of part in it.
 
-  Act {.pure.} = enum  ## Define what finger did.
-    Land, Move, Lift,
+  Act {.pure.} = enum  ## Define what finger, wheel or keyboard did.
+    Land, Move, Lift, Cancel, Turn, Press,
 
   Touch = tuple[moment: float, act: Act, up, across: float]
-    ## Define one touch: its moment in milliseconds, and how far finger was from where it landed.
+    ## Define one act: its moment in milliseconds, and how far finger was from where it landed.
+    ##   Turn of wheel and press of key hold instead how far each sends part.
 
   Run = object  ## Define run of finger.
     name: string
@@ -66,6 +68,16 @@ func line(
 func askew(count: int; up, across: float): seq[Touch] =
   ## Give finger that goes so many pixels up and across in each move.
   newSeqWith(count, up).drag newSeqWith(count, across)
+
+
+func veering(): seq[Touch] =
+  ## Give finger that goes up first, and then further across than up.
+  drag(@[30.0, 30.0] & newSeqWith(8, 20.0), @[0.0, 0.0] & newSeqWith(8, 50.0))
+
+
+func resting(count: int; up, rest: float): seq[Touch] =
+  ## Give finger that goes so many pixels up in each move, and rests so long before it lifts.
+  newSeqWith(count, up).drag(rest = rest)
 
 
 func hesitant(speed: float): seq[Touch] =
@@ -201,6 +213,19 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
       ],
     ),
     Run(
+      name: "finger that goes up, and then further across",
+      touches: veering(),
+      late: 16.0,
+      apart_most: 0.9,
+      frames: @[
+        (4.7, 0.0), (71.3, 75.0), (138.0, 155.0), (204.6, 229.0), (271.3, 259.0),
+        (338.0, 288.0), (404.6, 314.0), (471.3, 338.0), (538.0, 360.0), (604.6, 380.0),
+        (671.3, 399.0), (737.9, 416.0), (804.6, 431.0), (871.2, 445.0), (937.9, 458.0),
+        (1004.6, 469.0), (1071.3, 479.0), (1137.9, 487.0), (1204.6, 495.0), (1271.2, 500.0),
+        (1337.9, 505.0), (1404.6, 508.0), (1471.2, 510.0),
+      ],
+    ),
+    Run(
       name: "second finger, before part stands",
       touches: line(2000.0, 8) & line(2000.0, 8).late(282.0),
       late: 16.7,
@@ -254,10 +279,100 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
   ]
     ## List second fingers that land on part that runs from 2,000 px in second, with same way.
     ##   Way is middle of two rounds, up to 21 px apart by frame in which finger landed.
+  ENDS_MIXED = @[
+    (
+      "wheel, then finger that rests before it scrolls",
+      @[(0.0, Act.Land, 0.0, 0.0), (100.0, Act.Turn, 120.0, 0.0)] &
+      resting(10, 20.0, 440.0).late(300.0)[1..^1],
+      false,
+      (315.0, 315.0),
+      0.1
+    ),
+    (
+      "wheel while finger scrolls",
+      resting(10, 20.0, 540.0)[0..^2] &
+      @[(300.0, Act.Turn, 120.0, 0.0), (700.0, Act.Lift, 200.0, 0.0)],
+      false,
+      (195.0, 195.0),
+      0.1
+    ),
+    (
+      "wheel in midst of long drag, which runs on",
+      line(1875.0, 20)[0..6] & (100.0, Act.Turn, 120.0, 0.0) & line(1875.0, 20)[7..^1],
+      false,
+      (1264.0, 1264.0),
+      0.6
+    ),
+    (
+      "wheel while part runs on",
+      line(2000.0, 8) & (400.0, Act.Turn, 120.0, 0.0),
+      false,
+      (1013.0, 1013.0),
+      0.6
+    ),
+    (
+      "arrow key while part runs on",
+      line(2000.0, 8) & (400.0, Act.Press, 40.0, 0.0),
+      false,
+      (698.0, 699.0),
+      20.0
+    ),
+    (
+      "arrow key while finger rests",
+      @[
+        (0.0, Act.Land, 0.0, 0.0), (100.0, Act.Press, 40.0, 0.0), (500.0, Act.Lift, 0.0, 0.0)
+      ],
+      true,
+      (40.0, 40.0),
+      0.1
+    ),
+    (
+      "arrow key between two halves of one drag",
+      resting(8, 20.0, 0.0)[0..^2] & (400.0, Act.Press, 40.0, 0.0) &
+      resting(16, 20.0, 372.0).late(572.0)[9..^1],
+      false,
+      (355.0, 355.0),
+      0.1
+    ),
+    (
+      "arrow key while finger scrolls",
+      resting(26, 16.0, 0.0)[0..12] & (200.0, Act.Press, 40.0, 0.0) &
+      resting(26, 16.0, 284.0)[13..^1],
+      false,
+      (273.0, 289.0),
+      0.1
+    ),
+    (
+      "finger that begins to scroll in midst of glide",
+      @[(0.0, Act.Turn, 120.0, 0.0)] & resting(10, 20.0, 300.0).late(60.0),
+      false,
+      (239.0, 243.0),
+      18.0
+    ),
+    (
+      "tap while part glides",
+      @[
+        (0.0, Act.Turn, 480.0, 0.0), (60.0, Act.Land, 0.0, 0.0), (120.0, Act.Lift, 0.0, 0.0)
+      ],
+      true,
+      (480.0, 480.0),
+      0.1
+    ),
+    (
+      "finger that system takes back",
+      line(2000.0, 8)[0..^2] & (132.0, Act.Cancel, 0.0, 0.0),
+      false,
+      (257.0, 257.0),
+      0.1
+    ),
+  ]
+    ## List runs where one act meets another, whether finger pressed, lowest and highest end of
+    ##     page, and how far ours may stand past them.
+    ##   Page gave five rounds of glide and of key while finger scrolls, and two or three of others.
+    ##   Where one act cuts what other does, end stands apart by way of one frame of it.
   PIXELS_END = 0.6  ## Let end of run stand this far apart, since page has whole pixels.
-  PIXELS_END_SECOND = 14.0
-  SECONDS_LANDED = 0.012
-    ## Let part run on so long after finger lands on it, as browser does, whose steps come late.
+  PIXELS_LANDED = 22.0  ## Let ends differ by so much, as run goes in one frame of second finger.
+  PHASES = [0.0, 0.25, 0.5, 0.75]  ## Let first frame come at these shares of one frame.
   TOP = 30_000.0  ## Let part stand here first, far from both ends.
   MOST = 60_000.0
   HEIGHT = 900.0  ## Give window height of page.
@@ -271,20 +386,34 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
     ##     200,000 glides, and part stands on whole pixels.
 
 
-proc feed(scroll: var Scroll, touch: Touch): bool =
-  ## Give touch to part, and tell whether it was tap.
+proc feed(scroll: var Scroll, touch: Touch): bool {.discardable.} =
+  ## Give act to part, and tell whether it was tap.
   let (now, x, y) = (touch.moment / 1000.0, 200.0 + touch.across, -touch.up)
   case touch.act
-  of Act.Land:
-    if scroll.isMoving: discard scroll.step(now + SECONDS_LANDED, 0.0, MOST)
-    scroll.land(1, x, y, now)
+  of Act.Land: scroll.land(1, x, y, now)
   of Act.Move: scroll.move(1, x, y, now)
   of Act.Lift: return scroll.lift(1, HEIGHT, now)
+  of Act.Cancel: return scroll.lift(1, HEIGHT, now, is_cancelled = true)
+  of Act.Turn: scroll.ask(scroll.goal + touch.up, Mover.Wheel)
+  of Act.Press: scroll.ask(scroll.goal + touch.up, Mover.Key)
 
 
-proc settle(scroll: var Scroll, now: float): float =
+proc play(scroll: var Scroll; touches: seq[Touch]; rate, phase: float): (float, bool) =
+  ## Give acts at so many frames in second, first of them at this share of frame.
+  ##   Gives moment of last frame, and whether any act was tap.
+  var i = 0
+  result[0] = phase / rate
+  while i < touches.len:
+    while i < touches.len and touches[i].moment / 1000.0 <= result[0]:
+      if scroll.feed(touches[i]): result[1] = true
+      inc i
+    discard scroll.step(result[0], 0.0, MOST)
+    result[0] += 1.0 / rate
+
+
+proc settle(scroll: var Scroll, now: float, least = 0.0, most: float = MOST): float =
   ## Draw frames until part stands, and say where; three seconds are more than any run takes.
-  for i in 1..180: result = scroll.step(now + float(i) * SECONDS_FRAME, 0.0, MOST)
+  for i in 1..180: result = scroll.step(now + float(i) * SECONDS_FRAME, least, most)
   check not scroll.isMoving
 
 
@@ -426,6 +555,72 @@ suite "Internal: Wheel and Keys":
     check scroll.step(now + 1.01 * whole, 0.0, MOST) == second + way
 
 
+  test "a turn back counts at once, though the part was sent past its end, or its end came nearer":
+    var scroll: Scroll
+    scroll.rest(1000.0)
+    for _ in 1..5: scroll.ask(scroll.goal + 120.0, Mover.Wheel)
+    check scroll.step(0.0, 0.0, 1300.0) == 1000.0 and scroll.goal == 1300.0
+    # Content becomes shorter while part glides, so part stands at new end, and no longer moves.
+    check scroll.step(0.12, 0.0, 1010.0) == 1010.0
+    check scroll.goal == 1010.0 and not scroll.isMoving
+    scroll.ask(scroll.goal - 120.0, Mover.Wheel)
+    check scroll.settle(0.2, most = 1010.0) == 890.0
+    # Two turns of one frame, one past end and one back.
+    scroll.rest(1010.0)
+    discard scroll.step(4.0, 0.0, 1010.0)
+    scroll.ask(scroll.goal + 120.0, Mover.Wheel)
+    scroll.ask(scroll.goal - 120.0, Mover.Wheel)
+    check scroll.settle(4.0, most = 1010.0) == 890.0
+
+
+  test "a part goes to a new end that the same frame gives it":
+    var scroll: Scroll
+    discard scroll.step(0.0, 0.0, 100.0)
+    scroll.ask(700.0, Mover.Key)
+    check scroll.settle(0.1, most = 700.0) == 700.0
+
+
+  test "a part that is shorter than its place stands at its first place":
+    # Such part has its last place before its first, as program works out where nothing is hidden.
+    for least in [0.0, 40.0]:
+      for mover in Mover:
+        var scroll: Scroll
+        scroll.rest(least)
+        scroll.ask(least + 120.0, mover)
+        check scroll.settle(0.0, least = least, most = least - 300.0) == least
+      var scroll: Scroll
+      scroll.rest(least)
+      for touch in line(2000.0, 8): scroll.feed(touch)
+      check scroll.settle(0.13, least = least, most = least - 300.0) == least
+
+
+  test "a part stops at its first place, wherever that is":
+    var scroll: Scroll
+    scroll.rest(500.0)
+    scroll.ask(-1000.0, Mover.Key)
+    check scroll.settle(0.0, least = 40.0) == 40.0
+
+
+  test "a part that the program set stays there, whatever moved it before":
+    for mover in Mover:
+      for count_frames in 0..3:
+        var scroll: Scroll
+        scroll.rest(1000.0)
+        scroll.ask(1480.0, mover)
+        for i in 1..count_frames: discard scroll.step(float(i) * SECONDS_FRAME, 0.0, MOST)
+        scroll.rest(300.0)
+        check not scroll.isMoving and scroll.goal == 300.0
+        check scroll.settle(0.1) == 300.0
+    # Finger moved part and lifted, or let it run on, and no frame showed that yet.
+    for rest in [4.0, 100.0]:
+      var scroll: Scroll
+      scroll.rest(1000.0)
+      for touch in resting(8, 32.0, rest): scroll.feed(touch)
+      check scroll.isMoving
+      scroll.rest(300.0)
+      check not scroll.isMoving and scroll.settle(0.3) == 300.0
+
+
   test "a run of the wheel stays with the part that it began over":
     var turns: Turns
     check turns.isOfPart(1.0, 50.0, 50.0, 0, is_taken = false)
@@ -458,6 +653,28 @@ suite "Internal: Wheel and Keys":
     for i in 6..25:
       let now = float(i) * SECONDS_FRAME
       check abs(scroll.step(now, 0.0, MOST) + 37.0 - other.step(now, 0.0, MOST)) < PIXELS_SAME
+
+
+  test "a part that rows push on goes with them, at rest, as it runs and under a finger":
+    for touches in [@[], line(2000.0, 8), line(2000.0, 8)[0..5]]:
+      var scroll, other: Scroll
+      for one in [addr scroll, addr other]:
+        one[].rest(1000.0)
+        for touch in touches: one[].feed(touch)
+        discard one[].step(0.14, 0.0, 9000.0)
+      other.shift(37.0)
+      check abs(other.goal - scroll.goal - 37.0) < PIXELS_SAME
+      for i in 1..180:
+        let now = 0.14 + float(i) * SECONDS_FRAME
+        check abs(scroll.step(now, 0.0, 9000.0) + 37.0 - other.step(now, 0.0, 9037.0)) < PIXELS_SAME
+
+
+  test "a part at its end is asked on from there after rows push it on":
+    var scroll: Scroll
+    scroll.rest(1000.0)
+    discard scroll.step(0.0, 0.0, 1000.0)
+    scroll.shift(400.0)
+    check scroll.goal == 1400.0
 
 
   test "a goal that no frame has taken up yet is shifted too":
@@ -514,18 +731,15 @@ suite "Internal: Finger":
 
   test "a second finger adds the speed of the run that it stopped, by the rules of the browser":
     for (name, touches, way) in ENDS_SECOND:
-      var
-        scroll: Scroll
-        now = 0.0
-      scroll.rest(TOP)
-      for touch in line(2000.0, 8) & touches:
-        while now + SECONDS_FRAME < touch.moment / 1000.0:
-          now += SECONDS_FRAME
-          discard scroll.step(now, 0.0, MOST)
-        check not scroll.feed(touch)
-      let found = scroll.settle(now) - TOP
-      checkpoint(&"{name}: {found:.2f} for {way}")
-      check abs(found - way) <= PIXELS_END_SECOND
+      var ends: seq[float]
+      for phase in PHASES:
+        var scroll: Scroll
+        scroll.rest(TOP)
+        let (now, _) = scroll.play(line(2000.0, 8) & touches, 60.0, phase)
+        ends.add scroll.settle(now) - TOP
+      checkpoint(&"{name}: {ends} for {way}")
+      # Browser is among ours, which differ by moment of frame in which finger landed.
+      check way in ends.min..ends.max and ends.max - ends.min < PIXELS_LANDED
 
 
   test "a stopped run is forgotten after 50 ms, or once the finger goes the other way":
@@ -534,9 +748,11 @@ suite "Internal: Finger":
       var scroll: Scroll
       scroll.rest(TOP)
       if is_second:
-        for touch in line(2000.0, 8): discard scroll.feed(touch)
-      let place = scroll.step(0.282 + SECONDS_LANDED, 0.0, MOST)
-      for touch in touches.late(282.0): discard scroll.feed(touch)
+        for touch in line(2000.0, 8): scroll.feed(touch)
+      let place = scroll.step(0.282, 0.0, MOST)
+      for touch in touches.late(282.0):
+        scroll.feed(touch)
+        if touch.act == Act.Land: check scroll.step(0.282, 0.0, MOST) == place
       scroll.settle(1.0) - place
     # First move comes at 49 ms and at 51 ms, and one that turns back comes after 16 ms.
     let
@@ -554,8 +770,9 @@ suite "Internal: Finger":
       scroll.rest(TOP)
       scroll.land(1, 0.0, 0.0, 0.0)
       for i, moment in moments: scroll.move(1, 0.0, -20.0 * float(i + 1), moment)
-      check not scroll.lift(1, HEIGHT, 0.02) and not scroll.isMoving
+      check not scroll.lift(1, HEIGHT, 0.02)
       check abs(scroll.step(0.03, 0.0, MOST) - TOP - 25.0) < PIXELS_SAME  # 40 pixels less slop.
+      check not scroll.isMoving
 
 
   test "a finger that jumps far down at once scrolls, though it went further across":
@@ -572,7 +789,7 @@ suite "Internal: Finger":
     for speed in [17_500.0, 40_000.0]:
       var scroll: Scroll
       scroll.rest(TOP)
-      for touch in line(speed, 4): discard scroll.feed(touch)
+      for touch in line(speed, 4): scroll.feed(touch)
       let place = scroll.step(0.080, -1e6, 1e6)
       tops.add scroll.step(0.5, -1e6, 1e6) - place
     check abs(tops[0] - tops[1]) < PIXELS_SAME
@@ -592,26 +809,43 @@ suite "Internal: Finger":
         check scroll.lift(4, HEIGHT, 3.0) == is_tap
 
 
-  test "a finger that lands on a part that runs stops it, and presses nothing":
-    var scroll: Scroll
-    scroll.rest(TOP)
-    for touch in line(2000.0, 8): discard scroll.feed(touch)
-    let place = scroll.step(0.3, 0.0, MOST)
-    check scroll.isMoving
-    scroll.land(1, 200.0, 0.0, 0.3)
-    check not scroll.isMoving and scroll.step(0.4, 0.0, MOST) == place
-    check not scroll.lift(1, HEIGHT, 0.4)
-    check scroll.settle(0.4) == place
-    # Next one finds part at rest, so it is tap again.
-    scroll.land(1, 200.0, 0.0, 5.0)
-    check scroll.lift(1, HEIGHT, 5.1)
+  test "a finger that lands on a part that runs stops it at the next frame, and presses nothing":
+    for is_scrolling in [true, false]:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      for touch in line(2000.0, 8): scroll.feed(touch)
+      let before = scroll.step(0.3, 0.0, MOST)
+      check scroll.isMoving
+      scroll.land(1, 200.0, 0.0, 0.31, is_scrolling)
+      # Browser too lets part go on until next frame.
+      let place = scroll.step(0.3 + SECONDS_FRAME, 0.0, MOST)
+      check place > before and not scroll.isMoving
+      check not scroll.lift(1, HEIGHT, 0.4)
+      check scroll.settle(0.4) == place
+      # Next one finds part at rest, so it is tap again.
+      scroll.land(1, 200.0, 0.0, 5.0, is_scrolling)
+      check scroll.lift(1, HEIGHT, 5.1)
+
+
+  test "a part goes where it did in the browser, where wheel, key and finger meet on it":
+    for (name, touches, is_tap, ends, apart) in ENDS_MIXED:
+      for rate in [60.0, 144.0]:
+        for phase in PHASES:
+          var scroll: Scroll
+          scroll.rest(TOP)
+          let
+            (now, found_tap) = scroll.play(touches, rate, phase)
+            found = scroll.settle(now) - TOP
+          checkpoint(&"{name}, {rate} frames, {phase}: {found:.2f} for {ends}")
+          check found in ends[0] - apart .. ends[1] + apart
+          check found_tap == is_tap
 
 
   test "a part that no finger holds stops at either end":
     for (top, speed, aim) in [(TOP, 9000.0, TOP + 500.0), (400.0, -9000.0, 0.0)]:
       var scroll: Scroll
       scroll.rest(top)
-      for touch in line(speed, 4): discard scroll.feed(touch)
+      for touch in line(speed, 4): scroll.feed(touch)
       var now = 0.1
       while scroll.step(now, 0.0, TOP + 500.0) != aim:
         now += SECONDS_FRAME
@@ -638,13 +872,84 @@ suite "Internal: Finger":
     check scroll.settle(5.03) == place
 
 
-  test "a finger that the system takes back presses nothing, and lets nothing run":
+  test "a finger that the system takes back presses nothing, and leaves the part where it is":
     for ways in [@[0.0], @[60.0, 60.0, 60.0]]:
+      for is_drawn in [false, true]:
+        var scroll: Scroll
+        scroll.rest(TOP)
+        for touch in ways.drag[0..^2]:
+          scroll.feed(touch)
+          if is_drawn: discard scroll.step(touch.moment / 1000.0, 0.0, MOST)
+        check not scroll.lift(1, HEIGHT, 0.06, is_cancelled = true)
+        let place = scroll.settle(0.06)
+        if ways.len == 1: check place == TOP
+        elif not is_drawn: check abs(place - TOP - 165.0) < PIXELS_SAME  # Way less slop.
+        else: check place - TOP in 165.0 .. 165.0 + 0.5 * 60.0  # Last frame drew it ahead.
+
+
+  test "a finger that leaves its place and comes back is no tap":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    scroll.land(1, 0.0, 100.0, 0.0)
+    scroll.move(1, 0.0, 60.0, 0.02)
+    scroll.move(1, 0.0, 100.0, 0.04)
+    check not scroll.lift(1, HEIGHT, 1.0)
+
+
+  test "two fingers press nothing, whichever lifts first":
+    for order in [[1, 2], [2, 1]]:
+      var scroll: Scroll
+      scroll.land(1, 0.0, 100.0, 0.0)
+      scroll.land(2, 100.0, 100.0, 0.03)
+      for finger in order: check not scroll.lift(finger, HEIGHT, 0.1)
+      # Next finger is alone again.
+      scroll.land(3, 0.0, 100.0, 1.0)
+      check scroll.lift(3, HEIGHT, 1.1)
+
+
+  test "a finger that presses harder where it stands moves nothing, and keeps its speed":
+    # Touch screen tells of each change of pressure as move, so such move comes at any time.
+    let plain = line(2000.0, 8) & line(2000.0, 8).late(282.0)
+    var pressing: seq[Touch]
+    for touch in plain:
+      pressing.add touch
+      if touch.act == Act.Move: pressing.add (touch.moment + 4.0, Act.Move, touch.up, touch.across)
+    pressing.add (0.0, Act.Land, 0.0, 0.0)
+    discard pressing.pop
+    var ends: seq[float]
+    for touches in [plain, pressing]:
       var scroll: Scroll
       scroll.rest(TOP)
-      for touch in ways.drag[0..^2]: discard scroll.feed(touch)
-      check not scroll.lift(1, HEIGHT, 0.06, is_cancelled = true)
-      check not scroll.isMoving
+      let (now, _) = scroll.play(touches, 60.0, 0.0)
+      ends.add scroll.settle(now)
+    check abs(ends[0] - ends[1]) < PIXELS_SAME
+
+
+  test "a part past which a finger went on follows it back at once":
+    var scroll: Scroll
+    scroll.rest(200.0)
+    let
+      touches = drag(newSeqWith(20, -30.0) & newSeqWith(10, 30.0), rest = 420.0)
+      (now, _) = scroll.play(touches, 60.0, 0.0)
+    check abs(scroll.settle(now) - 330.0) <= PIXELS_END  # As in browser.
+
+
+  test "a window has to draw while a finger moves the part, and once more after it lifts":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    scroll.land(1, 0.0, 100.0, 0.0)
+    check not scroll.isMoving
+    scroll.move(1, 0.0, 90.0, 0.01)
+    check not scroll.isMoving  # It is no scroll yet.
+    scroll.move(1, 0.0, 0.0, 0.02)
+    check scroll.isMoving
+    check abs(scroll.step(0.03, 0.0, MOST) - TOP - 85.0) < PIXELS_SAME
+    check not scroll.isMoving
+    scroll.move(1, 0.0, -10.0, 0.2)
+    check not scroll.lift(1, HEIGHT, 0.4)
+    check scroll.isMoving and abs(scroll.goal - TOP - 95.0) < PIXELS_SAME
+    check abs(scroll.step(0.4, 0.0, MOST) - TOP - 95.0) < PIXELS_SAME
+    check not scroll.isMoving
 
 
   test "a part runs no further than three heights of the window, and no longer than two seconds":
@@ -656,7 +961,7 @@ suite "Internal: Finger":
       let speed = random.rand(-20_000.0..20_000.0)
       for _ in 1..random.rand(2..20): ways.add speed * 0.016 * random.rand(0.5..1.5)
       scroll.rest(TOP)
-      for touch in ways.drag: discard scroll.feed(touch)
+      for touch in ways.drag: scroll.feed(touch)
       let
         now = 16.0 * float(ways.len) / 1000.0
         place = scroll.step(now + 0.004, -1e6, 1e6)
@@ -665,14 +970,22 @@ suite "Internal: Finger":
       if ways[^1] != 0.0 and last != place: check (last - place) * ways.sum > 0.0
 
 
-  test "wheel and finger take a part over from each other where it is":
+  test "a key counts from where a part that runs is, and not from where it would end":
     var scroll: Scroll
     scroll.rest(TOP)
-    for touch in line(2000.0, 8): discard scroll.feed(touch)
+    for touch in line(2000.0, 8): scroll.feed(touch)
     let place = scroll.step(0.3, 0.0, MOST)
-    scroll.ask(place + 100.0, Mover.Wheel)
-    check scroll.step(0.3, 0.0, MOST) == place
-    let glided = scroll.step(0.4, 0.0, MOST)
-    check glided > place and glided < place + 100.0
-    scroll.land(1, 0.0, 0.0, 0.4)
-    check scroll.step(0.5, 0.0, MOST) == glided
+    check scroll.isMoving and scroll.goal == place
+
+
+  test "a finger that lifts while a key has the part lets nothing run":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    let touches = line(2000.0, 8)
+    for touch in touches[0..^2]:
+      discard scroll.step(touch.moment / 1000.0, 0.0, MOST)
+      scroll.feed(touch)
+    let place = scroll.step(0.13, 0.0, MOST)
+    scroll.ask(scroll.goal + 40.0, Mover.Key)
+    check not scroll.lift(1, HEIGHT, 0.132)
+    check scroll.settle(0.13) == place + 40.0
