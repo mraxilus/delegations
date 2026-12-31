@@ -571,9 +571,8 @@ The shell is the committed file `pages/app/index.html`, copied out by `tools/pag
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It takes
 its title, and the path above its heading, from `tools/title.nim`.
 
-**Each published page opens with the links of its path.** `tools/title.nim` reads the address of the
-home page off the table of `README.md` while it compiles, so no second copy of it can go stale.
-Cost: that table names the home page on a line of its own, and a build without that line fails.
+**The published page opens with the links of its path** (Pages and build), which the shell lacks. So
+a page that somebody serves from their own machine keeps its plain name, and stands alone.
 
 ## Costs of the Explorer
 
@@ -5758,18 +5757,30 @@ belongs. `GUIDE.md`, How to build home pages, gives the form.
 
 **The same path stands above the heading, and its steps are links.** The first one leads to the page
 of the repository, and the last one to the home page of this project. The domain has no page, so it
-is a word alone. The heading itself is short, and holds the name of the page.
+is a word alone. The heading itself is short, and holds the name of the page. The home page has the
+first link alone, since its own path ends there.
 
-The three pages that the project builds are the Explorer, the Reference and the Simulation. Inside
-the project the third one is the rig viewer, because simulation already names the body simulation.
+**`tools/title.nim` gives both to three pages:** the Explorer, the Reference and the Simulation.
+Inside the project the third one is the rig viewer, because simulation already names the body
+simulation. koch makes the home page, and a probe outside the tree makes the page of turns. The page
+of the recorder opens from disk, so it has a plain title and no path.
 
-`tools/title.nim` holds the path once. `design/page.nim` and `tools/bundle.nim` take it from there.
-`tests/suites/test_marks.nim` holds each page of the workbench to it: the title, the two links, and
-the short heading below them.
+- `tests/suites/test_marks.nim` holds the path whole, in the words and the order that
+  `koch name-pages` prints, with both addresses. It holds the title of each of the three pages, and
+  the short heading of two. Red on 2026-12-31, on each of six faults planted in a copy.
+- The heading of the Explorer comes from its script. So the drive holds the heading of each page to
+  the last step of its title (`tools/drive/headings.ts`).
+- The hook on each publish refuses another title, and a page that lacks one of the two addresses. It
+  reads neither the words of the path nor its place.
+- Both addresses are read while the module compiles. Cost: a build stops where the `README.md` of
+  the root no longer names the page of the repository as `[Delegations](…)`.
 
-- Cost: the address of the page of the repository stands in that module, and nothing in the project
-  holds it to that page. The hook on each publish refuses a page whose path is not the one that
-  `koch name-pages` prints.
+**A picture stands for each page on its card** (`pages/pictures/`). `curator/overseer` drew the five
+of them, and `GUIDE.md`, How to build home pages, gives their size, their colours and their style.
+The Reference and the Explorer show holds as their pages draw them, and the home page shows the
+crossed one. Where two arms cross, a mask cuts the gap out of the lower arm alone. A stroke in the
+colour of the ground cut the ring of the dancer behind it too. Each one was looked at as a card, on
+2026-12-31.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of
