@@ -105,8 +105,8 @@ that are not built (Article XIII.1, XIII.7 and XIII.8):
 **The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
 and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
 word. The notation stands outside the catalogue, because every language spells it alike. So do the
-basis names, and the names of the file formats. Each unit stands inside, in the routine that writes
-its figure.
+basis names, the names of the file formats, and the names of folders in the path above the name.
+Each unit stands inside, in the routine that writes its figure.
 
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
 TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
@@ -119,7 +119,8 @@ token that names a key the catalogue does not carry stops the build.
 **The page names its language in `lang`, on the root and on each outermost element of its own.** The
 Claude host writes the root element itself, so a script sets both (Article XIII.6). An element that
 holds no shown word carries `translate="no"`. That is a name that a reader gave, a label over the
-scene, and a module name in the diagnostics tree. The same mark tells the guard to pass it.
+scene, and a module name in the diagnostics tree. The path above the name carries it too. The same
+mark tells the guard to pass it.
 
 **A guard reads the source of both front-ends for words that they write** (`tools/literals.nim`).
 `checkWording` runs it in each build. A word is two letters in a row, so a sign, a figure and the
@@ -269,7 +270,7 @@ both sides:
 | Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
-| Press the path above the name | None: it is a plain link | `--drive-touch` |
+| Press the path above the name | `drivePathFollowed` | `--drive-touch`, up to the request |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -1319,18 +1320,24 @@ its first name is a link. Each published page has such a path above its heading 
 build home pages). The heading of this one is the chip that opens the drawer. The path fills the
 margin of 14 pixels over the row of chips, so no control moves for it.
 
-- The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where none opens, a
-  message says so.
+- The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where the system
+  refuses the address, a message says so. On Linux, that is only where `xdg-open` is absent: SDL
+  starts it and never reads how it ended.
+- On the page, a copy opened from a file takes a tab of its own for the link, so it keeps its scene.
+  The host opens a link outside the page, and refuses a tab that a page opens itself. So the link is
+  a plain one there.
+- Space presses a button and no link in a browser, so the window opens nothing on it either.
 - `koch name-pages` prints the line. `shell.html` spells it out, the window takes its parts from
   `wording.nim`, and the suite holds both equal.
 - Rejected: a row of its own, which moves each control of both front-ends down.
 - Rejected: a path on the page alone, since the two front-ends are one product.
 - Cost: the link is 14 pixels tall. A press just under it opens the drawer instead.
 
-*Checked.* Verified by `--drive-touch`, which taps the link and reads that the page is asked for. A
-run that nobody attends opens no browser. Verified on 2026-12-28 by a click of `xdotool` in a
-window on Linux, where a stand-in for `xdg-open` got the address. **Untested**: the browser of
-Windows, and the link inside the viewer of claude.ai.
+*Checked.* Verified by `--drive-touch`, which taps the link and presses the keys, and reads that the
+page is asked for. A run that nobody attends opens no browser. Verified by `drivePathFollowed` on
+the page, and by `drivePathHosted` on a page with a stand-in of the host. Verified on 2026-12-28 by
+a click of `xdotool` in a window on Linux, where a stand-in for `xdg-open` got the address.
+**Untested**: the browser of Windows, and the link inside the viewer of claude.ai.
 
 **The page takes no style from a host, and states what it wants instead.** The host puts a page that
 it publishes into the body of a document of its own. That document opens with a style sheet, whose
