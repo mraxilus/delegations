@@ -11,9 +11,10 @@
 ##
 ##   Number is proposal's for good, as RFC's is: allotted in order, never reused, and cited as
 ##     `P01`. Path and title both carry it, and `checkNumbers` holds them unique and gapless.
-##     So no number is freed for another proposal.
+##     So no number is freed for another proposal. P21 alone changed its number, as Architect
+##     ruled on 2026-12-31. It was P99 before, so no other proposal takes P99.
 ##   Numbers run in two blocks, as Architect ruled on 2026-11-15. Running block goes from P01 up.
-##     Other block goes from P99 down through `NUMBERS_TOP`. It serves proposal that waits on
+##     Other block goes from P98 down through `NUMBERS_TOP`. It serves proposal that waits on
 ##     release outside project when it opens.
 ##     So such proposal takes no number of running block.
 ##     Another delegate may be about to take next number of running block.
@@ -23,6 +24,11 @@
 ##   Deferred proposal waits on release outside project, as Architect ruled on 2026-11-15. It is
 ##     tested and reported when it opens, outside general evaluation. It is updated only where
 ##     Architect asks, so no run of every proposal reaches it.
+##   Proposal may name `compiler`, `nim` or `nimony`; Nim builds it where it names none.
+##     Evaluation builds with Nim alone, so proposal for Nimony is tested apart too. It is
+##     proposed as any other is, so `drive` holds its change to pin.
+##     Proposal for Nim builds on none for Nimony, since Nim reads no source of Nimony. Other
+##     way stands, since port takes in text that its bases write for Nim.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
@@ -69,6 +75,8 @@ import ./[changes, guard, markdown]
 type  # Define proposal as read from its directory, its status, and figure it embeds.
   StatusProposal* {.pure.} = enum  ## Define where proposal stands.
     Proposed, Implemented, Withdrawn, Deferred
+  Compiler* {.pure.} = enum  ## Define compiler that builds library with change of proposal.
+    Nim, Nimony
   Proposal* = object  ## Define one proposal exploration as read from its directory.
     number*: int  ## Hold number path and title carry, as `2`; zero where path gives none.
     name*: string  ## Name proposal by directory name after number, as `typed-multivectors`.
@@ -76,6 +84,7 @@ type  # Define proposal as read from its directory, its status, and figure it em
     title*: string  ## Hold heading of `proposal.md` after its citation.
     status*: StatusProposal  ## Tell where proposal stands.
     implemented_in*: string  ## Name library commit implementing it; empty unless implemented.
+    compiler*: Compiler  ## Tell which compiler builds library with its change.
     body*: seq[Block]  ## Hold blocks of `proposal.md` after title.
     change*: Change  ## Hold candidate edits; none where proposal carries no `change.md`.
     builds_on*: seq[string]  ## Name proposals whose changes apply first; empty where none.
@@ -102,9 +111,12 @@ const  # Name claim kinds, backends, sides, statuses, numbers, sections and link
   WIDTH_NUMBER = 2  ## Count digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
     ## Spell each status as `claims.json` does, in `StatusProposal` order.
-  NUMBERS_TOP* = 90..99
-    ## Reserve numbers of block that counts down from P99, for proposal that waits on outside
+  WORDS_COMPILER = ["nim", "nimony"]
+    ## Spell each compiler as `claims.json` does, in `Compiler` order.
+  NUMBERS_TOP* = 90..98
+    ## Reserve numbers of block that counts down from P98, for proposal that waits on outside
     ##   release.
+    ##   P99 stays out, since texts before 2027 cite P21 by it.
     ##   Cost: running block holds 89 proposals before it meets this block.
   LABELS_SUMMARY* = ["What it is", "What it is for", "What it costs"]
     ## List labels of three paragraphs that open `proposal.md`, each in bold, in order.
@@ -160,8 +172,13 @@ func isFrozen*(proposal: Proposal): bool =
 
 
 func isDeferred*(proposal: Proposal): bool =
-  ## Tell whether proposal waits on release outside project, tested apart from evaluation.
+  ## Tell whether proposal waits on release outside project.
   proposal.status == StatusProposal.Deferred
+
+
+func isTestedApart*(proposal: Proposal): bool =
+  ## Tell whether evaluation leaves proposal out, so its own notes hold its evidence.
+  proposal.isDeferred or proposal.compiler != Compiler.Nim
 
 
 func parseProposal*(
@@ -279,6 +296,15 @@ func parseProposal*(
     )
   else:
     proposal.status = StatusProposal(WORDS_STATUS.find(status))
+  let compiler = claims{"compiler"}
+  if not compiler.isNil:
+    if compiler.kind == JString and compiler.getStr in WORDS_COMPILER:
+      proposal.compiler = Compiler(WORDS_COMPILER.find(compiler.getStr))
+    else:
+      findings.add Finding(
+        path: directory & "/claims.json",
+        message: "Compiler must be nim or nimony; got `" & $compiler & "`.",
+      )
   proposal.implemented_in = claims{"implemented_in"}.getStr
   if proposal.status == StatusProposal.Implemented and proposal.implemented_in.len == 0:
     findings.add Finding(
@@ -401,6 +427,7 @@ func checkNumbers*(proposals: openArray[Proposal]): seq[Finding] =
 func visit(
   proposals: openArray[Proposal];
   name, directory: string;
+  compiler: Compiler;
   walk: var seq[string];
   order: var seq[Proposal];
   findings: var seq[Finding];
@@ -408,6 +435,7 @@ func visit(
   ## Add proposal `name` to `order` after every proposal it builds on, depth first.
   ##   `walk` holds names on path from root, so name met twice on it is cycle.
   ##   Implemented proposal stops walk: library holds its edits.
+  ##   `compiler` builds proposal walk starts from, so base that Nim cannot read is finding.
   if name in walk:
     findings.add Finding(
       path: directory,
@@ -430,8 +458,15 @@ func visit(
           found[0].citation & "`.",
     )
     return
+  if compiler == Compiler.Nim and found[0].compiler == Compiler.Nimony:
+    findings.add Finding(
+      path: directory,
+      message: "Proposal for Nim builds on one for Nimony; got `" & found[0].citation & "`.",
+    )
+    return
   walk.add name
-  for base in found[0].builds_on: visit(proposals, base, directory, walk, order, findings)
+  for base in found[0].builds_on:
+    visit(proposals, base, directory, compiler, walk, order, findings)
   walk.setLen(walk.len - 1)
   order.add found[0]
 
@@ -441,13 +476,14 @@ func dependencies*(
 ): (seq[Proposal], seq[Finding]) =
   ## List proposals adopting `proposal` needs first, each after those it builds on.
   ##   Order is order changes apply in; implemented ones are absent, since library holds them.
-  ##   Unknown names, withdrawn ones and cycles add findings at `proposal`'s directory.
+  ##   Unknown names, withdrawn ones, cycles, and ones for Nimony below one for Nim add findings
+  ##     at `proposal`'s directory.
   var
     walk = @[proposal.name]
     order: seq[Proposal]
     findings: seq[Finding]
   for base in proposal.builds_on:
-    visit(proposals, base, proposal.directory, walk, order, findings)
+    visit(proposals, base, proposal.directory, proposal.compiler, walk, order, findings)
   (order, findings)
 
 

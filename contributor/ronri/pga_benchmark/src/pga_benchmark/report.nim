@@ -117,15 +117,15 @@ func nodeCounts*(counts: Counts): JsonNode =
   }
 
 
-func nodeMovement*(movement: Movement): JsonNode =
-  ## Build movement model as object with one field per cause.
+func nodeBytesMoved*(bytes: BytesMoved): JsonNode =
+  ## Build bytes moved as object with one field per cause.
   %*{
-    "bytes_read": movement.bytes_read,
-    "bytes_written": movement.bytes_written,
-    "bytes_zeroed": movement.bytes_zeroed,
-    "bytes_copied": movement.bytes_copied,
-    "bytes_intermediates": movement.bytes_intermediates,
-    "bytes_moved": movement.bytes_moved,
+    "bytes_read": bytes.bytes_read,
+    "bytes_written": bytes.bytes_written,
+    "bytes_zeroed": bytes.bytes_zeroed,
+    "bytes_copied": bytes.bytes_copied,
+    "bytes_intermediates": bytes.bytes_intermediates,
+    "bytes_moved": bytes.bytes_moved,
   }
 
 
@@ -149,7 +149,8 @@ func isModuleLibrary*(module: string): bool =
 func nodeFunction*(function: FunctionC; own, total: Counts; size_multivector: int): JsonNode =
   ## Build object of one inspected function.
   ##   Object holds key parts, module tail, inline flag, and own and total counts. It holds
-  ##     movement modelled on total counts too.
+  ##     bytes moved, modelled on total counts, too.
+  ##   Key `movement` keeps name that committed baselines hold. Cost: it is not word of glossary.
   ##   Mangled name is left out. It spells checkout path and compiler hash, neither of which
   ##     is measurement.
   %*{
@@ -160,7 +161,7 @@ func nodeFunction*(function: FunctionC; own, total: Counts; size_multivector: in
     "inline": function.is_inline,
     "own": nodeCounts(own),
     "total": nodeCounts(total),
-    "movement": nodeMovement(movement(function, total, size_multivector)),
+    "movement": nodeBytesMoved(modelBytesMoved(function, total, size_multivector)),
   }
 
 
