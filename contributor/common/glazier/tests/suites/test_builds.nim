@@ -129,6 +129,19 @@ suite "Internal: Builds":
     check "".flagsLibraries.len == 0
 
 
+  test "a folder whose name holds a blank reaches the compiler as one word":
+    let
+      folder = createTempDir("glazier with blank ", "")
+      before = getCurrentDir()
+    setCurrentDir(folder)
+    for flag in flagsWindow(Host.Linux):
+      # Compiler hands words after its own mark to shell, as shell would take them.
+      let words = flag[flag.find(':')+1 .. ^1].parseCmdLine
+      check words.len == 1 and folder in words[0]
+    setCurrentDir(before)
+    removeDir(folder)
+
+
   test "a scale of the screen reaches Windows as dots to the inch":
     for (scale, density) in {"1": 96, "1.25": 120, "1.5": 144, "2": 192, "3": 288}:
       check densityScreen(scale) == density
