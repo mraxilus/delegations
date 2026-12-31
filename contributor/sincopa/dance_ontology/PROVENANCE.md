@@ -5260,7 +5260,8 @@ rest.
 | Part | What it does | Language |
 | --- | --- | --- |
 | `cores.nim` and the modules that it imports | decides everything | Nim |
-| `bridge.nim` | lets Android reach the core, and writes the disk | Nim |
+| `bridge.nim` | lets Android reach the core | Nim |
+| `disks.nim` | writes the disk, into files that the phone opened | Nim |
 | `view.nim`, `page.nim`, `talks.nim` | the page that a person sees | Nim, in the page |
 | `android/` | radio, microphone, camera, motion, place and service | Kotlin |
 
@@ -5269,13 +5270,23 @@ rest.
 - **The core asks one question of one band at a time, and waits for its answer.** Android drops a
   second question that comes while the first one is open.
 - **A band that was worn before joins by itself on its limb,** once the search hears it. The phone
-  then waits for it through each break, and nobody presses anything.
+  then waits for it through each break, and nobody presses anything. Android drops that wait as its
+  Bluetooth goes off, and says nothing. So the core gives it up itself, and starts a new one.
+  Verified by the law "try that Android dropped with its Bluetooth is made anew once Bluetooth is on
+  again".
+- **Only *Stop*, or a phone that is nearly full, ends a recording.** A person can refuse the camera
+  or the place while it runs, and it goes on without that. Verified by the law "leave that person
+  refuses is told: nothing is recorded, or recording goes on without it".
+- **The page says before the first night that the app keeps the place,** and one box turns that off.
+  Android before 12 gives an app the place together with Bluetooth, and so never asks for it alone.
+  A person who refuses the place to Android sees the box without its tick.
 - **The page asks the core how all stands, and holds nothing of its own.** Android throws a page
   away as it likes, and a new one shows the same thing at once. Cost: four asks each second.
 - Each byte crosses from the page to the core as a letter above 255. A letter of value nought ends a
   string in some code, and no phone was here to show whether it does so on that way.
 
-**The core keeps the raw data, whatever breaks.**
+**The core keeps the raw data as it came.** What an app that dies costs is the last second of its
+bands and its sound, and the last file of its film.
 
 - A packet goes into the recording as it came, with the moment at which it came.
 - The sound is FLAC, which gives back each sample (`capture/flacs.nim`). A second program,
@@ -5288,10 +5299,11 @@ rest.
 - After *Stop*, the app waits until each band has told what it held (`capture/stops.nim`). A band
   that is out of reach gets 45 s, and a person can save without it.
 
-Two laws hold most of it:
+Three laws hold what the core and the disk do of it, and none holds what Android does:
 
 - "night with four bands is recorded whole, over breaks in which bands leave";
-- "disk that refuses for while loses nothing, and one that refuses for good ends recording".
+- "disk that takes part of file gets rest of it later, in order";
+- "disk that refuses everything is told of, and recording ends once it did so for minute".
 
 `tools/drive/phone.ts` drives the built page against the core with four bands, and opens
 the page anew while the recording goes on.
@@ -5323,9 +5335,19 @@ All of it ran on 2026-12-31:
 | 80 s of film, in files of 20 s | three files, with each of the 104 pictures that were counted |
 | an app that was killed as it recorded | a file that reads whole up to then |
 | program 7 for a band that ran program 6 | the band came back as program 7 |
+| a person who refuses place and camera for good | a recording that goes on without them |
+| place and camera refused for good | a recording that goes on without them |
+| Bluetooth off for a minute as the recording ran | a new link 3 s after it was on again |
 
 - The update took some 200 s at 9 pieces a second, and readings came in all the while. The app was
   killed at 88%, and the next start of it went on from there.
+- A minute without Bluetooth lost 629 packets of the band, 52 s in all, since the band keeps some
+  half a minute.
+- Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
+  slept, so nothing shows yet that the time slept is added right. A recording keeps both stamps and
+  that time, so a reader can tell, and mend it.
+- The questions of that Android about leave stayed empty windows. So the refusals were set by hand,
+  and no person has pressed them.
 - Cost: the virtual radio takes 27 bytes at once, by its own word. A bridge of ours told the band
   251, as the radio of the board does. So these runs do not show how much a real link carries.
 - The browser of that Android died at each page, also at one of a single line. So the page is held
@@ -5336,6 +5358,8 @@ All of it ran on 2026-12-31:
 - The first of these runs led to one rule: **a link that cuts each packet is made anew after 8
   s.** A phone that did not settle on large messages cuts so, and a night of such packets would hold
   nothing. Verified by the law "link that cuts each packet is made anew, until packets come whole".
+- **A film that breaks goes from the screen,** and *Film* starts the next one. The recording goes
+  on.
 - **The library leaves the signals of the processor alone** (`phone/bridge.nim.cfg`). Nim takes
   them for itself by default, and Java needs one of them for its own checks. The first run died of
   that within a second.
@@ -5368,7 +5392,10 @@ that form for both (`capture/pieces.nim`).
   sound, its films with each picture, its place, and what it says in words. Sound and film are files
   of their own, and the recording says when they were taken.
 - **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
-  motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
+  motion and its samples of sound on one such clock. Android stamps the pictures of a film on
+  another one, which stops while the phone sleeps, so the app adds the time slept
+  (`phone/android/Film.kt`). This is expected and not measured, since no film of a real phone is
+  here yet. So three claps still show whether its pictures and its sound agree.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
 - A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
