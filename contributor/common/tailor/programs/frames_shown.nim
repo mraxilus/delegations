@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/strformat
+import std/[options, strformat, strutils]
 
 import ../src/tailor
 
@@ -100,6 +100,10 @@ const  #  Hold words that both pages show.
     Kind.Amount: ["amount", "klani"],
     Kind.Text: ["words", "valsi"],
   ]
+  NAMES_LANGUAGE: array[Language, seq[string]] = [
+    Language.English: @["english", "in english"], Language.Lojban: @["lojban", "in lojban", "lojbo"]
+  ]
+    ## List names of language that line takes beside one on its control.
 
 static:
   for framed, words in LUT_WORDS_BY_FRAMED:
@@ -109,6 +113,21 @@ static:
 
 func words*(framed: Framed): Words = LUT_WORDS_BY_FRAMED[framed]
   ## Read words of message in each language.
+
+
+func bared*(line: string): string =
+  ## Write line in small letters, without marks that end sentence.
+  ##   Dot counts as space, so `la.lojban.` and `la .lojban.` read alike.
+  line.toLowerAscii.replace(".", " ").strip(chars = Whitespace + {'!', '?'}).splitWhitespace
+    .join(" ")
+
+
+func toLanguage*(line: string): Option[Language] =
+  ## Read line that names language alone.
+  let bare = line.bared
+  for language in Language:
+    if bare in NAMES_LANGUAGE[language] or bare == LUT_NAME_BY_LANGUAGE[language].bared:
+      return some(language)
 
 
 func heardWords*(line: string): Words =

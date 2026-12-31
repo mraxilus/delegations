@@ -326,8 +326,23 @@ suite "Internal: Commands of page":
       for name in command.words:
         checkpoint name
         check name.toCommand == some(command)
-    for line in ["la .lojban.", "la lojban", "lojbo", "In Lojban."]:
+
+
+  test "each name of language turns page to it, with dots, capitals and marks or without":
+    for language in Language:
+      check LUT_NAME_BY_LANGUAGE[language].toLanguage == some(language)
+    for line in ["la .lojban.", "la.lojban.", "la  lojban", "Lojban!", "lojbo", " In Lojban. "]:
+      checkpoint line
+      check line.toLanguage == some(Language.Lojban)
       check line.toCommand == some(Command.Lojban)
+    for line in ["English", "english.", "in  English?"]:
+      checkpoint line
+      check line.toLanguage == some(Language.English)
+    check "in  English?".toCommand == some(Command.English)
+    check "English".toCommand.isNone  # Search finds setting of glosses by it.
+    for line in ["", ".", "lo.jban", "lojban size", "la"]:
+      checkpoint line
+      check line.toLanguage.isNone
 
 
 
