@@ -41,9 +41,9 @@ class Keeper : Service() {
   override fun onBind(intent: Intent): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
+    startForeground(1, notice(), kinds())  // Android wants it after each start.
     if (now != null) return START_NOT_STICKY
     now = this
-    startForeground(1, notice(), kinds())
     val millis = System.currentTimeMillis()
     Core.begin(House.now(), millis, TimeZone.getDefault().getOffset(millis).toLong())
     awake = getSystemService(PowerManager::class.java)
@@ -92,7 +92,7 @@ class Keeper : Service() {
     fact("phone", Build.MODEL)
     fact("android", Build.VERSION.RELEASE)
     fact("time zone", TimeZone.getDefault().id)
-    fact("nanoseconds slept", House.now() - System.nanoTime())
+    fact("nanoseconds slept", House.slept())
   }
 
   /** Tell what recording takes from phone. */

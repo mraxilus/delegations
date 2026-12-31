@@ -168,17 +168,25 @@ func broke*(link: var Link, now: float) =
   link.enter Step.Resting, now
 
 
+func untell(link: var Link) =
+  ## Take that last question never reached band, so that it hears of its limb or its hours again.
+  if link.asked == Thing.Limb: link.limb_told = Limb.None
+  if link.asked == Thing.Rest: link.minutes_told = 0
+  link.asked = Thing.None
+
+
 func refused*(link: var Link, now: float) =
   ## Take that phone was too busy for last question, so that it comes again.
-  link.asked = Thing.None
+  link.untell
   link.due = now + MS_AGAIN
 
 
 func answered*(link: var Link; thing: Thing; is_good: bool; bytes: openArray[uint8]; now: float) =
   ## Take answer of band to question on this thing.
   if thing != link.asked: return
-  link.asked = Thing.None
-  if not is_good:
+  if is_good: link.asked = Thing.None
+  else:
+    link.untell
     link.due = now + MS_AGAIN
     if thing == Thing.Packets: link.since = now - MS_STEP - 1.0
     return
@@ -293,7 +301,9 @@ func next*(link: var Link; wish: Wish; program: openArray[byte]; now: float): Er
     link.enter Step.Opening, now
     return Errand(order: if link.is_patient: Order.Await else: Order.Open)
   of Step.Opening:
-    if not link.is_patient and now - link.since > MS_STEP: return link.cut(now)
+    # Android drops patient try as its Bluetooth goes off, and tells nobody.
+    let is_late = not link.is_patient and now - link.since > MS_STEP
+    if is_late or not wish.is_on: return link.cut(now)
   of Step.Sizing:
     if not link.is_hurried:
       link.is_hurried = true

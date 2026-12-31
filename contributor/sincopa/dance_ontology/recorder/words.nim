@@ -41,7 +41,7 @@ type  #  Define words of page by message and language.
     # What person sets, and log for whoever mends app.
     More, BandsSleep, KeepPlace, CopyLog, StartLogAnew,
     # What went wrong.
-    NoSearch, PhoneFull, NoCamera, AppBroke, FilmBroke, SoundBroke, FileBroke,
+    NoSearch, LocationIsOff, PhoneFull, NoCamera, AppBroke, FilmBroke, SoundBroke, FileBroke,
     FileCut
 
   Words = array[Language, string]  ## Define words of one message in each language.
@@ -136,6 +136,8 @@ const
     Message.StartLogAnew: [Language.English: "Start the log anew"],
     Message.NoSearch: [Language.English: "The phone did not search for bands. Switch Bluetooth " &
         "off and on, then look again."],
+    Message.LocationIsOff: [Language.English: "This phone finds no band while its location is " &
+        "off. Switch it on, then look again."],
     Message.PhoneFull: [Language.English: "The recording stopped, since the phone is nearly full."],
     Message.NoCamera: [Language.English: "This phone has no back camera."],
     Message.AppBroke: [Language.English: "Something went wrong, and the app goes on."],
@@ -239,6 +241,14 @@ func linkShown*(language: Language; lost: int; behind: float; is_live: bool): st
       second =
         if is_live: "up to date" elif behind > 0.5: &"{behind:.1f} s behind" else: "catching up"
     &"{first}, {second}"
+
+
+func mutedShown*(language: Language, seconds: int): string =
+  ## Say for how long phone let app hear nothing, as it does while other app has microphone.
+  case language
+  of Language.English:
+    let time = if seconds == 1: "1 second" else: &"{seconds} seconds"
+    &"The phone muted the microphone for {time}."
 
 
 func filmShown*(language: Language; number, pictures: int): string =

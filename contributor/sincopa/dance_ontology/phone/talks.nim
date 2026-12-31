@@ -46,8 +46,8 @@ type
     None, Older, Sending, Refused, Whole, Failed
 
   Notice* {.pure.} = enum  ## Define what app tells person of once.
-    None, NoRadio, NoAnswer, Refused, Full, Broke, NoCamera, FilmBroke, SoundBroke, FileBroke,
-    FileCut
+    None, NoRadio, NoLocation, NoAnswer, Refused, Full, Broke, NoCamera, FilmBroke, SoundBroke,
+    FileBroke, FileCut
 
   Sent* = object  ## Define packet that page has not seen, for its picture.
     packet*: seq[byte]

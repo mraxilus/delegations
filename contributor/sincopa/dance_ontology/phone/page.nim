@@ -101,6 +101,9 @@ func document(script: string): string =
 <p class="stand" id="stand" role="status" hidden></p>
 <div class="pair" id="films"><button type="button" id="film"></button>
   <button type="button" id="wide" hidden></button></div>
+<p class="hint" id="muted" hidden></p>
+<div class="sets" id="placing">
+  <label><input type="checkbox" id="place"> {Message.KeepPlace.say}</label></div>
 <div class="kept" id="kept" hidden><p id="kept-line"></p><ul id="kept-bands"></ul></div>
 <div id="cards" class="sets"></div>
 <section class="card" id="search">
@@ -110,7 +113,6 @@ func document(script: string): string =
 </section>
 <details><summary>{Message.More.say}</summary><div class="sets">
   <label>{Message.BandsSleep.say} <select id="rest">{rests}</select></label>
-  <label><input type="checkbox" id="place"> {Message.KeepPlace.say}</label>
   <div class="pair"><button type="button" id="copy">{Message.CopyLog.say}</button>
     <button type="button" id="forget">{Message.StartLogAnew.say}</button></div>
 </div></details>

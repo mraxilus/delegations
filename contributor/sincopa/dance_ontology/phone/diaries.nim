@@ -11,23 +11,30 @@ import std/[math, strformat, strutils]
 type Diary* = object  ## Define lines that app keeps.
   text*: string
   fresh*: string  ## Hold lines that disk has not got yet.
+  night*: string  ## Hold lines since recording began, which alone go into it.
+  is_anew*: bool  ## Say that person started log anew, so that disk drops all that it has.
   origin*: int64  ## Hold milliseconds of day at moment nought of phone, in time of place.
 
 
 const LETTERS_MOST = 60_000  ## Keep so many letters: some hours of one band.
 
 
-func trim(diary: var Diary) =
+func trim(text: var string) =
   ## Drop oldest lines where text is too long.
-  if diary.text.len <= LETTERS_MOST: return
-  let cut = diary.text.find('\n', diary.text.len - LETTERS_MOST)
-  diary.text = diary.text[cut + 1 .. ^1]
+  if text.len <= LETTERS_MOST: return
+  let cut = text.find('\n', text.len - LETTERS_MOST)
+  text = text[cut + 1 .. ^1]
 
 
 func add*(diary: var Diary, lines: string) =
   ## Put lines of earlier day before all that comes.
   diary.text.add lines
-  diary.trim
+  diary.text.trim
+
+
+func forget*(diary: var Diary) =
+  ## Start log anew, on disk too.
+  (diary.text, diary.fresh, diary.is_anew) = ("", "", true)
 
 
 func note*(diary: var Diary; at: uint64; line: string) =
@@ -40,4 +47,6 @@ func note*(diary: var Diary; at: uint64; line: string) =
     whole = &"{hour:02}:{minute:02}:{second:02}.{rest:03} {line}\n"
   diary.text.add whole
   diary.fresh.add whole
-  diary.trim
+  diary.night.add whole
+  diary.text.trim
+  diary.night.trim

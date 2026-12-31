@@ -51,7 +51,7 @@ const
   SAMPLES_FILE = 10 * 60 * RATE_SOUND  ## Give file of sound so many samples.
   READINGS_PIECE = 200  ## Gather so many readings of motion: second at most.
   MICROS_PIECE = 1_000_000'u64  ## Start new piece after pause of so many microseconds.
-  KIND_RECORDING = "application/octet-stream"
+  KIND_RECORDING* = "application/octet-stream"
   KIND_SOUND = "audio/flac"
   KIND_FILM* = "video/mp4"
   LEVEL_LEAST = -150  ## Give silence so many decibels, since it has none.

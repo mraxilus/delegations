@@ -36,8 +36,10 @@ type
     Stood, Sized, Found, Broke, Busy, Answered, Weighed, Came,
     # Of search, and of radio as whole: on is one, and off nought.
     Seen, Radio,
-    # Of recording: leave that person gave or refused, and what it takes from phone.
-    Denied, Battery, Room, Fact,
+    # Of recording: leave that person refused, for all of it or for place alone.
+    Denied, Unplaced,
+    # Of what recording takes from phone, and what phone says of itself.
+    Battery, Room, Fact,
     # Of camera: whether it films, and whether it sees wider.
     Filming, Widenable,
     # Of anything that broke, by number of `Notice`.
@@ -100,6 +102,7 @@ const
   MS_DISK = 60_000.0  ## Give up disk that refuses end of recording for so long.
   ROOM_LEAST = 500  ## Stop recording where phone has fewer megabytes left.
   NEAR = -55  ## Take band as near that is heard so strongly, in decibels to milliwatt.
+  LOUD_MOST = 127  ## Bound how weak band is heard, since phone that knows nothing says anything.
   SENT_MOST = 140  ## Keep so many packets for page: ten seconds of them, as its strip shows.
   PROGRAM_LEAST = 6'u32  ## Give newer program only to bands that take one over radio.
   ADDRESS = 17  ## Count letters of address, as phone writes it.
@@ -236,6 +239,8 @@ func arrive(core: var Core; at: uint64; i: int; bytes: openArray[byte]) =
 
 func begin*(core: var Core; at, millis: uint64; name: string) =
   ## Start recording, once phone lets it run on with screen off.
+  ##   Person can have thought better of it meanwhile, and phone then lets that end again.
+  if core.phase == Phase.Idle: core.duties.add Duty.Release
   if core.phase != Phase.Starting: return
   core.night = some(initNight(name, at, millis))
   (core.phase, core.name, core.began) = (Phase.Recording, name, at.millis)
@@ -245,11 +250,14 @@ func begin*(core: var Core; at, millis: uint64; name: string) =
     (member.place, member.stop) = (none(int), Stop())
     (member.link.came, member.link.breaks, member.link.longest) = (0, 0, 0.0)
     member.link.tally.restart
+  core.diary.night = ""
   core.diary.note at, &"recording starts: {name}"
 
 
 func stop(core: var Core, at: uint64) =
   ## Stop recording, which ends once bands have told what they held.
+  ##   One that phone never let begin ends at once, so that person can always start again.
+  if core.phase == Phase.Starting: core.phase = Phase.Idle
   if core.phase != Phase.Recording: return
   (core.phase, core.stopped) = (Phase.Waiting, at.millis)
   core.duties.add Duty.Hush
@@ -269,11 +277,17 @@ func finish(core: var Core, at: uint64) =
     core.ended.add Ended(
       limb: member.limb, came: member.link.came, breaks: member.link.breaks, longest: int(silence))
   core.diary.note at, "recording ends"
-  night.say at, "log", core.diary.text
+  night.say at, "log", core.diary.night
   night.close
   core.films = night.films
   core.muted = int(night.silent div RATE_SOUND)
   (core.phase, core.closed) = (Phase.Saving, at.millis)
+
+
+func listen*(core: var Core) =
+  ## Take that microphone was opened, also anew after something took it.
+  core.night.get.listen
+  if core.notice == Notice.SoundBroke: (core.notice, core.detail) = (Notice.None, "")
 
 
 func isHeld(core: var Core, at: uint64): bool =
@@ -388,9 +402,13 @@ func tell*(core: var Core; at: uint64; event: Event; address: string; thing: Thi
     if is_on: core.search at
     else: core.is_searching = false  # Phone ended search by itself.
   of Event.Denied:
-    core.phase = Phase.Idle
+    # Leave for camera is asked for while recording runs, and its refusal ends nothing.
+    if core.phase == Phase.Starting: core.phase = Phase.Idle
     core.warn at, Notice.Refused, text
-  of Event.Battery: core.battery = number
+  of Event.Unplaced:
+    core.settings.is_unplaced = true  # Page then shows what person answered phone.
+    core.is_dirty = true
+  of Event.Battery: core.battery = clamp(number, 0, 100)  # Phone that knows none says less.
   of Event.Room:
     if number < ROOM_LEAST and core.phase == Phase.Recording:
       core.warn at, Notice.Full, $number
@@ -467,7 +485,7 @@ func toWorn(core: Core; member: Member; now: float): Worn =
   let link = member.link
   result = Worn(
     address: member.address, name: member.name, limb: member.limb, lost: link.tally.lost,
-    is_live: link.isCaughtUp(now), loud: -link.loud, came: link.came,
+    is_live: link.isCaughtUp(now), loud: clamp(-link.loud, 0, LOUD_MOST), came: link.came,
     sent: member.sent)
   result.standing =
     if link.isLinked: Standing.Linked
@@ -541,7 +559,7 @@ func ask*(core: var Core; at: uint64; ask: Ask): Sight =
     core.settings.is_unplaced = ask.number == 0
     core.is_dirty = true
   of Want.Copy: core.duties.add Duty.Copy
-  of Want.Forget: core.diary.text = ""
+  of Want.Forget: core.diary.forget
   of Want.Renew:
     if i >= 0 and core.phase == Phase.Idle: core.members[i].link.renewal.want core.head
   core.sight(at)

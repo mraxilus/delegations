@@ -3,12 +3,12 @@
 
 package dance
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.*
 import android.bluetooth.le.*
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.*
 import java.util.UUID
 
@@ -25,9 +25,9 @@ class Radio(private val context: Context) {
 
   /** Say whether radio is on, and app may use it. */
   fun look() {
-    val isAllowed = Build.VERSION.SDK_INT < 31 || listOf(
-      Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN
-    ).all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val isAllowed = House.LEAVES_RADIO.all {
+      context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+    }
     House.tell(Event.RADIO, if (isAllowed && adapter?.isEnabled == true) 1 else 0)
     House.turn()
   }
@@ -47,6 +47,10 @@ class Radio(private val context: Context) {
 
   /** Hear every device around, since filters of some phones fail. */
   fun search() {
+    // Android before 12 finds nothing while location is off, and says nothing of it.
+    if (Build.VERSION.SDK_INT < 31 &&
+        !context.getSystemService(LocationManager::class.java).isLocationEnabled)
+      House.tell(Event.TROUBLE, Notice.NO_LOCATION)
     val often = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
     adapter?.bluetoothLeScanner?.startScan(null, often, found)
   }

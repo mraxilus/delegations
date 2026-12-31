@@ -17,9 +17,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[locks, options, os, posix, strformat, times]
+import std/[locks, options, os, strformat, strutils, times]
 
-import ./cores
+import ./[cores, disks]
 import ../capture/[forms, recordings]
 import ../recorder/words
 
@@ -56,8 +56,6 @@ type
 
 const
   LANGUAGE_APP = Language.English  ## Name language of app, which has one so far.
-  FILE_SETTINGS = "settings"
-  FILE_DIARY = "diary.txt"
   LETTERS_DIARY = 400_000  ## Start file of log anew once it is so long.
 
 #  Hold app itself, which each call reaches. `LOCK` guards core, and `DISK` all that goes to disk.
@@ -65,8 +63,7 @@ const
 var
   LOCK, DISK: Lock
   CORE: Core
-  FOLDER = ""  ## Hold folder that app keeps for itself.
-  HANDLES: seq[tuple[name: string, handle: cint]]  ## Hold files of recording that are open.
+  FILES: Disk  ## Hold files of recording that are open, and folder that app keeps for itself.
 initLock LOCK
 initLock DISK
 
@@ -113,12 +110,12 @@ proc open(
 ) {.exportc: "Java_dance_Core_open", cdecl, dynlib.} =
   ## Start app: folder that it keeps for itself, program for bands, and time of day.
   guarded(uint64(at)):
-    if FOLDER.len > 0: return
-    FOLDER = env.read(folder).toText
+    if FILES.folder.len > 0: return
+    FILES.folder = env.read(folder).toText
     var settings = Settings()
     let
-      kept = FOLDER / FILE_SETTINGS
-      lines = FOLDER / FILE_DIARY
+      kept = FILES.folder / FILE_SETTINGS
+      lines = FILES.folder / FILE_DIARY
     if fileExists(kept):
       let
         text = kept.readFile
@@ -198,7 +195,7 @@ template recorded(at: int64; body: untyped) =
 
 proc listen(env: Env; class: Handle) {.exportc: "Java_dance_Core_listen", cdecl, dynlib.} =
   ## Take that microphone was opened.
-  recorded(0): CORE.night.get.listen
+  recorded(0): CORE.listen
 
 
 proc hush(env: Env; class: Handle) {.exportc: "Java_dance_Core_hush", cdecl, dynlib.} =
@@ -282,105 +279,25 @@ proc due(env: Env; class: Handle): ByteArray {.exportc: "Java_dance_Core_due", c
   ## Name file that recording needs next, and its kind on line of its own, or nothing.
   var line = ""
   stored:
-    guarded(0):
-      if CORE.night.isSome:
-        for file in CORE.night.get.files:
-          var is_open = false
-          for held in HANDLES: is_open = is_open or held.name == file.name
-          if is_open: continue
-          line = file.name & "\n" & file.kind
-          break
+    guarded(0): line = FILES.due(CORE)
   env.give line.toOpenArrayByte(0, line.high)
 
 
 proc opened(env: Env; class: Handle; name: ByteArray; handle: cint)
     {.exportc: "Java_dance_Core_opened", cdecl, dynlib.} =
   ## Take file that phone opened, as number that system gave it.
-  stored: HANDLES.add (env.read(name).toText, handle)
-
-
-proc write(handle: cint, bytes: openArray[byte]): int =
-  ## Write bytes to file, and say how many of them disk took.
-  while result < bytes.len:
-    let count = posix.write(handle, unsafeAddr bytes[result], bytes.len - result)
-    if count < 0 and errno == EINTR: continue
-    if count <= 0: return
-    result += count
-
-
-type Load = object  #  Define what goes to one file.
-  handle: cint
-  name: string
-  bytes: seq[byte]
-  taken: int  ## Count bytes that disk took.
-  is_closed: bool
-
-type Unloaded = object  #  Define all that waited for disk.
-  loads: seq[Load]
-  lines: string
-  settings: Option[seq[byte]]
-  is_refused: bool  ## Say that recording ends now, whatever disk still refuses.
-
-
-proc unload(at: uint64): Unloaded =
-  ## Take from core what waits for disk.
-  guarded(at):
-    result.is_refused = CORE.isRefused(at)
-    if CORE.night.isSome:
-      for file in CORE.night.get.files.mitems:
-        for held in HANDLES:
-          if held.name != file.name or held.handle < 0: continue
-          result.loads.add Load(handle: held.handle, name: file.name, is_closed: file.is_closed)
-          swap(result.loads[^1].bytes, file.bytes)
-    swap(result.lines, CORE.diary.fresh)
-    if CORE.is_dirty: result.settings = some(CORE.settings.toForm)
-    CORE.is_dirty = false
-
-
-proc settle(at: uint64; loads: openArray[Load]; trouble: string) =
-  ## Tell core what disk took, and whether it has all of recording now.
-  guarded(at):
-    for load in loads:
-      CORE.count load.taken
-      if load.taken < load.bytes.len:
-        CORE.giveBack load.name, load.bytes.toOpenArray(load.taken, load.bytes.high)
-    var is_whole = CORE.night.isNone or HANDLES.len == CORE.night.get.files.len
-    CORE.stored at, trouble, is_whole
-    if CORE.phase != Phase.Saving: return
-    for file in CORE.night.get.files: is_whole = is_whole and file.bytes.len == 0
-    for held in HANDLES: is_whole = is_whole and held.handle < 0
-    if not is_whole and not CORE.isRefused(at): return
-    CORE.saved at
-    HANDLES.setLen 0
+  stored: FILES.open env.read(name).toText, handle
 
 
 proc store(at: uint64): string =
   ## Put on disk what waits for it, and name each file that is whole now, line by line.
-  ##   Core is let go while disk works, so nothing waits for slow card.
-  ##   File stays open until disk has all of it, and what disk refused goes back to core.
+  ##   Core is let go while disk works.
   stored:
-    var
-      waiting = unload(at)
-      trouble = ""
-    for load in waiting.loads.mitems:
-      load.taken = load.handle.write(load.bytes)
-      let is_whole = load.taken == load.bytes.len
-      if not is_whole: trouble = $strerror(errno)
-      if not load.is_closed or not (is_whole or waiting.is_refused): continue
-      if load.handle.close != 0: trouble = $strerror(errno)
-      result.add load.name & "\n"
-      for held in HANDLES.mitems:
-        if held.name == load.name: held.handle = -1  # Name stays, so nobody opens it again.
-    try:
-      if waiting.lines.len > 0:
-        let file = open(FOLDER / FILE_DIARY, fmAppend)
-        defer: file.close
-        file.write waiting.lines
-      if waiting.settings.isSome:
-        writeFile(FOLDER / (FILE_SETTINGS & ".new"), waiting.settings.get)
-        moveFile(FOLDER / (FILE_SETTINGS & ".new"), FOLDER / FILE_SETTINGS)
-    except OSError, IOError: trouble = getCurrentExceptionMsg()
-    settle at, waiting.loads, trouble
+    var load: Load
+    guarded(at): load = FILES.unload(CORE, at)
+    FILES.write load
+    guarded(at): FILES.settle CORE, at, load
+    result = load.closed.join("\n")
 
 
 proc store(env: Env; class: Handle; at: int64): ByteArray

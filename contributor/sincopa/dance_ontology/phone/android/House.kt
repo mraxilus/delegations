@@ -4,6 +4,7 @@
 
 package dance
 
+import android.Manifest
 import android.content.*
 import android.os.*
 import java.util.TimeZone
@@ -17,9 +18,17 @@ object House {
   private var isOpen = false
   private val beat = Runnable { turn() }
   private const val MS_BEAT = 250L
+  /** Name each leave that search for bands and links to them need. */
+  val LEAVES_RADIO = if (Build.VERSION.SDK_INT >= 31)
+      listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+    else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
   /** Read clock on which phone stamps its sensors, its camera and its sound: nanoseconds. */
   fun now(): Long = SystemClock.elapsedRealtimeNanos()
+
+  /** Get how long phone slept since it started, which Java's own clock leaves out: nanoseconds.
+   *  Largest of some tries counts, since time that passes between two reads makes it smaller. */
+  fun slept(): Long = (1..9).maxOf { now() - System.nanoTime() }
 
   /** Start core once, with program that app brings for bands. */
   fun open(context: Context) {

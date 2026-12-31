@@ -3,7 +3,7 @@
 ##   Core holds everything, and page asks it few times each second how all stands (`talks`).
 ##     So page that phone throws away and opens anew shows same thing at once.
 ##   Page writes only what changed, and draws strip only after packet of its band.
-##   Phone stops timers of page that nobody sees, and core records on without it.
+##   Phone stops timers of page that nobody sees (`Screen.kt`), and core records on without it.
 ##   Hot path: each ask, four times each second while something runs.
 ##     Linear in bands, with packets that came since: some 14 each second for each band.
 
@@ -188,6 +188,7 @@ func noticeShown(sight: Sight): string =
   case sight.notice
   of Notice.None: (if sight.is_on: "" else: Message.RadioIsOff.say)
   of Notice.NoRadio: Message.NoSearch.say
+  of Notice.NoLocation: Message.LocationIsOff.say
   of Notice.NoAnswer: LANGUAGE_PAGE.answerShown(sight.detail)
   of Notice.Refused: LANGUAGE_PAGE.refusedShown(sight.detail)
   of Notice.Full: Message.PhoneFull.say
@@ -236,7 +237,7 @@ proc show(sight: Sight) =
     of Phase.Starting, Phase.Recording: Message.Stop.say
     of Phase.Waiting: Message.SaveNow.say
     of Phase.Saving: Message.ClosesFiles.say)
-  go.disabled = sight.phase in {Phase.Starting, Phase.Saving}
+  go.disabled = sight.phase == Phase.Saving
   element("elapsed").write(if is_idle: "" else: LANGUAGE_PAGE.nightShown(sight.seconds))
   element("stand").show(not is_idle)
   element("stand").write(case sight.phase
@@ -245,6 +246,8 @@ proc show(sight: Sight) =
       LANGUAGE_PAGE.standShown(sight.quiet, sight.battery, sight.megabytes) &
         (if sight.is_filming: ", " & LANGUAGE_PAGE.filmShown(sight.films, sight.pictures) else: "")
     of Phase.Idle, Phase.Starting, Phase.Saving: "")
+  element("muted").show(sight.muted > 0)
+  element("muted").write LANGUAGE_PAGE.mutedShown(sight.muted)
   element("films").show(sight.phase == Phase.Recording)
   element("film").write((if sight.is_filming: Message.EndFilm else: Message.Film).say)
   element("wide").show(sight.is_filming and sight.is_widenable)
@@ -275,7 +278,7 @@ proc show(sight: Sight) =
   # Write what person set.
   if not element("rest").isHeld: element("rest").value = cstring($sight.minutes)
   element("place").check sight.is_placed
-  element("place").disabled = not is_idle
+  element("placing").show(is_idle)  # It counts from next start on.
 
 
 proc look(ask = Ask()) =

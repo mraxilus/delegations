@@ -1,7 +1,8 @@
 // Film with back camera, and tell core when each picture was taken; not Nim because camera and
 //   encoder of Android answer by calls into classes that app gives them.
-// Camera stamps each picture as its sensor took it, and encoder hands that stamp on. So film needs
-//   no clap: recording says when each of its pictures was taken.
+// Camera stamps each picture as its sensor took it, and encoder hands that stamp on.
+//   So recording says when each picture of film was taken, on clock of bands.
+//   Android gives encoder stamps of clock that stops while phone sleeps, so time slept is added.
 // Electronic steadying is off, since it bends pictures in way that nobody can take back.
 // Sound goes to files of its own. Film goes on in new file every few minutes, at picture that needs
 //   none before it, so app that dies costs last file alone.
@@ -18,7 +19,11 @@ import android.util.Range
 import android.util.Size
 import android.view.Surface
 
-class Film(private val manager: CameraManager, private val picture: SurfaceTexture) {
+class Film(
+  private val manager: CameraManager, private val picture: SurfaceTexture,
+  /** Runs on main thread once film broke, which then has to be closed. */
+  private val over: (Film) -> Unit
+) {
   private companion object {
     val SIZE_MOST = Size(1920, 1080)
     const val MICROS_FILE = 5 * 60 * 1_000_000L
@@ -50,8 +55,21 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   private var isNew = true
   private var tries = 0
   @Volatile private var isGoing = false
+  /** Hold time that phone slept; none is added while recording keeps it awake. */
+  private val slept = House.slept()
 
   private fun trouble(what: Any?) = House.tell(Event.TROUBLE, Notice.FILM_BROKE, "$what")
+
+  /** Say what went wrong, end film, and let screen close it: film without pictures is none. */
+  private fun fail(what: Any?) {
+    trouble(what)
+    drop()
+    House.main.post { over(this) }
+  }
+
+  /** Turn stamp of clock that stops in sleep into one of `House.now`.
+   *  One that lies ahead of that clock is of `House.now` already, as some phones give it. */
+  private fun awake(at: Long): Long = if (at > System.nanoTime()) at else at + slept
 
   /** Open back camera, and show what it sees. */
   @SuppressLint("MissingPermission")
@@ -61,7 +79,11 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
         manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) ==
           CameraMetadata.LENS_FACING_BACK
       }
-      if (id == null) { House.tell(Event.TROUBLE, Notice.NO_CAMERA); return@post }
+      if (id == null) {
+        House.tell(Event.TROUBLE, Notice.NO_CAMERA)
+        House.main.post { over(this) }
+        return@post
+      }
       facts = manager.getCameraCharacteristics(id)
       House.tell(Event.WIDENABLE, if (zooms().lower < 0.95f) 1 else 0)
       manager.openCamera(id, hands, object : CameraDevice.StateCallback() {
@@ -70,14 +92,17 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
         }
         override fun onDisconnected(device: CameraDevice) = lose(device, "taken away")
         override fun onError(device: CameraDevice, error: Int) = lose(device, error)
+        /** Save what was filmed until camera went; one that was let go already is no news. */
         private fun lose(device: CameraDevice, why: Any) {
-          trouble(why)
           device.close()
           camera = null
+          if (isClosed) return
+          trouble(why)
           finish()
+          House.main.post { over(this@Film) }
         }
       })
-    } catch (error: Exception) { trouble(error) }
+    } catch (error: Exception) { fail(error) }
   }
 
   /** Give least and most zoom; below 1 stands for wide lens. */
@@ -113,12 +138,6 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
     .filter { it.width * 9 == it.height * 16 && it.width <= SIZE_MOST.width }
     .maxByOrNull { it.width } ?: SIZE_MOST
 
-  /** Say what went wrong, and end film that runs, so nobody trusts one without pictures. */
-  private fun fail(what: Any?) {
-    trouble(what)
-    if (isGoing) drop()
-  }
-
   /** Pick pace of pictures: 60 each second where light allows, and fewer in dark. */
   private fun pace(): Range<Int> {
     val its = facts ?: return Range(30, 30)
@@ -143,15 +162,17 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
       wish.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
       if (Build.VERSION.SDK_INT >= 30) wish.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom)
       its.setRepeatingRequest(wish.build(), taken, hand)
-    } catch (error: Exception) { trouble(error) }
+    } catch (error: Exception) { fail(error) }
   }
 
   private val taken = object : CameraCaptureSession.CaptureCallback() {
     override fun onCaptureCompleted(
       session: CameraCaptureSession, wish: CaptureRequest, result: TotalCaptureResult
     ) {
-      val at = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
-      if (isGoing) Core.shoot(at,
+      val stamp = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
+      val isAwake = facts?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+        CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+      if (isGoing) Core.shoot(if (isAwake) stamp else awake(stamp),
         result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0,
         result.get(CaptureResult.SENSOR_ROLLING_SHUTTER_SKEW) ?: 0,
         result.get(CaptureResult.LENS_FOCAL_LENGTH) ?: 0f,
@@ -164,7 +185,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   fun start(degrees: Int) { hand.post {
     if (isGoing || isClosed) return@post
     if (camera == null) {
-      if (tries++ < TRIES) hand.postDelayed({ start(degrees) }, 100) else trouble("not open")
+      if (tries++ < TRIES) hand.postDelayed({ start(degrees) }, 100) else fail("not open")
       return@post
     }
     try {
@@ -182,7 +203,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
       House.tell(Event.FILMING, 1)
       tell(sensor)
       begin()
-    } catch (error: Exception) { trouble(error); drop() }
+    } catch (error: Exception) { fail(error) }
   } }
 
   /** Tell what camera says of itself, which reader needs to know its lens. */
@@ -222,10 +243,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   private val written = object : MediaCodec.Callback() {
     override fun onInputBufferAvailable(codec: MediaCodec, index: Int) { }  // Camera fills surface.
     override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) { form = format }
-    override fun onError(codec: MediaCodec, error: MediaCodec.CodecException) {
-      trouble(error)
-      drop()
-    }
+    override fun onError(codec: MediaCodec, error: MediaCodec.CodecException) = fail(error)
     override fun onOutputBufferAvailable(
       codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo
     ) = try {
@@ -236,7 +254,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
         if (isKey && isDue) roll(info.presentationTimeUs)
         muxer?.let {
           val along = info.presentationTimeUs - first
-          Core.picture(info.presentationTimeUs * 1000, along, info.size)
+          Core.picture(awake(info.presentationTimeUs * 1000), along, info.size)
           info.presentationTimeUs = along
           it.writeSampleData(track, codec.getOutputBuffer(index)!!, info)
         }
@@ -244,7 +262,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
       codec.releaseOutputBuffer(index, false)
       if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) drop()
       Unit
-    } catch (error: Exception) { trouble(error); drop() }
+    } catch (error: Exception) { fail(error) }
   }
 
   /** Open next file of film. */
@@ -275,7 +293,8 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   private fun finish() {
     if (!isGoing) return
     isGoing = false
-    try { session?.stopRepeating(); encoder?.signalEndOfInputStream() }
+    try { session?.stopRepeating() } catch (error: Exception) { }  // Camera that is gone has ended.
+    try { encoder?.signalEndOfInputStream() }
     catch (error: Exception) { trouble(error); drop() }
   }
 
@@ -288,7 +307,6 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
     filmed = null
     House.tell(Event.FILMING, 0)
     House.turn()
-    if (!isClosed) begin()
   }
 
   /** Let camera go; film that runs is closed first, which core waits for. */
@@ -300,6 +318,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
 
   private fun leave(tries: Int) {
     if (encoder != null && tries > 0) { hand.postDelayed({ leave(tries - 1) }, 100); return }
+    if (encoder != null) drop()  // File that nobody ends has no index, and no player opens it.
     camera?.close()
     camera = null
     shown?.release()

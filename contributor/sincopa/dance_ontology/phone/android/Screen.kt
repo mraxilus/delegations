@@ -2,6 +2,7 @@
 //   app out of class, and asks person for leave through it.
 // Page runs in view of browser, and talks to core alone. So this holds no words, and knows nothing
 //   of what page asks.
+// Page that nobody sees asks nothing: its timers stand still until somebody looks again.
 
 package dance
 
@@ -24,7 +25,7 @@ class Screen : Activity() {
   private var page: WebView? = null
   private var film: Film? = null
   private var degrees = 0
-  /** Runs once person gave leave. */
+  /** Runs once person answered what phone asked. */
   private var then: (() -> Unit)? = null
   private lateinit var turning: OrientationEventListener
 
@@ -47,7 +48,7 @@ class Screen : Activity() {
       }
     }
     openPage()
-    allow(basics()) { House.radio.look() }
+    need(basics()) { House.radio.look() }
   }
 
   /** Open page; one that breaks is opened anew, and recording never notices. */
@@ -83,12 +84,8 @@ class Screen : Activity() {
   /** Do what core asks of screen. */
   fun serve(duty: Int, text: String) {
     when (duty) {
-      Duty.SERVE -> allow(basics()) {
-        // Person who said no once is asked no more.
-        val isAsked = Core.isPlaced() && places().none { shouldShowRequestPermissionRationale(it) }
-        if (isAsked) allow(places(), isNeeded = false) { record() } else record()
-      }
-      Duty.FILM -> allow(listOf(Manifest.permission.CAMERA)) { openFilm() }
+      Duty.SERVE -> need(basics()) { if (Core.isPlaced()) askPlace() else record() }
+      Duty.FILM -> need(listOf(Manifest.permission.CAMERA)) { openFilm() }
       Duty.CUT -> closeFilm()
       Duty.WIDEN -> film?.widen(true)
       Duty.NARROW -> film?.widen(false)
@@ -99,11 +96,21 @@ class Screen : Activity() {
 
   private fun record() { startForegroundService(Intent(this, Keeper::class.java)) }
 
+  /** Ask for place, near or exact, and record with it or without. */
+  private fun askPlace() {
+    fun isMissing() = missing(PLACES).size == PLACES.size
+    if (!isMissing()) { record(); return }
+    ask(PLACES) {
+      if (isMissing()) House.tell(Event.UNPLACED)
+      record()
+    }
+  }
+
 
   // Film.
 
   private fun openFilm() {
-    if (film != null) return
+    if (stage.childCount > 0) return
     stage.visibility = View.VISIBLE
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     setShowWhenLocked(true)  // Whoever takes phone to film needs no code.
@@ -116,7 +123,10 @@ class Screen : Activity() {
     }
     view.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
       override fun onSurfaceTextureAvailable(picture: SurfaceTexture, width: Int, height: Int) {
-        film = Film(getSystemService(CameraManager::class.java), picture).apply {
+        // Film that broke goes from screen, so that person can start next one.
+        film = Film(getSystemService(CameraManager::class.java), picture) {
+          if (film === it) closeFilm()
+        }.apply {
           open()
           start(degrees)
         }
@@ -142,36 +152,39 @@ class Screen : Activity() {
 
   // Leave of person.
 
+  private companion object {
+    val PLACES = listOf(
+      Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+  }
+
+  /** Name each leave without which nothing is recorded, and one for notice, which can lack. */
   private fun basics(): List<String> = listOf(Manifest.permission.RECORD_AUDIO) +
-    (if (Build.VERSION.SDK_INT >= 31)
-      listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-    else listOf(Manifest.permission.ACCESS_FINE_LOCATION)) +
-    (if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS)
-    else emptyList())
+    House.LEAVES_RADIO + (if (Build.VERSION.SDK_INT >= 33)
+      listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList())
 
-  private fun places() = listOf(
-    Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+  private fun missing(names: List<String>): List<String> =
+    names.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
 
-  private var isNeeded = true
-
-  /** Ask for leave that is missing, and go on once it is there, or where it is not needed. */
-  private fun allow(names: List<String>, isNeeded: Boolean = true, then: () -> Unit) {
-    val missing = names.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+  /** Ask for each leave that is missing, and go on once person answered, whatever that was. */
+  private fun ask(names: List<String>, then: () -> Unit) {
+    val missing = missing(names)
     if (missing.isEmpty()) { then(); return }
     this.then = then
-    this.isNeeded = isNeeded
     requestPermissions(missing.toTypedArray(), 1)
+  }
+
+  /** Go on once each leave is there, and tell core which one is not.
+   *  Question that Android cut short gives no answer, so only what phone holds now counts. */
+  private fun need(names: List<String>, then: () -> Unit) = ask(names) {
+    val refused = missing(names).firstOrNull { it != Manifest.permission.POST_NOTIFICATIONS }
+    if (refused == null) then()
+    else House.tell(Event.DENIED, text = refused.substringAfterLast('.'))
   }
 
   override fun onRequestPermissionsResult(code: Int, names: Array<String>, answers: IntArray) {
     val next = then
     then = null
-    val refused = names.indices.map { names[it] to answers[it] }.firstOrNull { (name, answer) ->
-      answer != PackageManager.PERMISSION_GRANTED && isNeeded &&
-        name != Manifest.permission.POST_NOTIFICATIONS  // Recording runs without notice.
-    }
-    if (refused == null) next?.invoke()
-    else House.tell(Event.DENIED, text = refused.first.substringAfterLast('.'))
+    next?.invoke()
     House.turn()
   }
 
@@ -182,13 +195,15 @@ class Screen : Activity() {
     super.onStart()
     House.screen = this
     page?.onResume()
+    page?.resumeTimers()
     turning.enable()
     House.radio.look()
   }
 
   override fun onStop() {
     super.onStop()
-    page?.onPause()  // Page that nobody sees asks for nothing, and core records on.
+    page?.onPause()
+    page?.pauseTimers()  // `onPause` alone lets page run on, and ask core all night.
     turning.disable()
     if (!isChangingConfigurations) closeFilm()  // Android lets no app film unseen.
     Thread { Core.store(House.now()) }.start()  // Settings and log go to disk, night or none.
@@ -196,6 +211,9 @@ class Screen : Activity() {
 
   override fun onDestroy() {
     if (House.screen === this) House.screen = null
+    book.removeAllViews()
+    page?.destroy()
+    page = null
     super.onDestroy()
   }
 }
