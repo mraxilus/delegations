@@ -32,7 +32,8 @@ func seconds(at: uint64): float = float(at - NOW) / 1e6
 proc filmed(rng: var Rand; swing: Swing; held: uint32): Recording =
   ## Record phone that films while hand swings it, with chip that drifts and is noisy.
   let drift = rng.way * degToRad(DRIFT)
-  result.films = @[Film(file: "other.mp4"), Film(file: "film.mp4", held: held)]
+  result.films = @[
+    Film(file: "other.mp4", held: (held + 90) mod 360), Film(file: "film.mp4", held: held)]
   for gauge in [Gauge.Turn, Gauge.Pull]:
     var motions: Motions
     for i in 0 ..< SECONDS * 1_000_000 div MICROS_READING:
@@ -64,8 +65,10 @@ suite "Internal: Phones":
         let
           swing = rng.swung
           recording = rng.filmed(swing, held)
-          (moments, looks) = (recording.moments(1), recording.looks(1))
-        check moments.len == looks.len and moments.len > SECONDS * 45
+          film = rng.rand(1)  # Look at either one, since phone was turned between them.
+          quarters = int(recording.films[film].held) div 90
+          (moments, looks) = (recording.moments(film), recording.looks(film))
+        check moments.len == looks.len and moments.len > SECONDS * [4, 45][film]
         var
           leans, headings = 0.0
           first = none(float)
@@ -74,7 +77,6 @@ suite "Internal: Phones":
           let
             phone = swing.at((moments[i] - Instant(0)).toSeconds)
             # Turn phone clockwise by quarters: its right goes down, and its up goes right.
-            quarters = int(held) div 90
             (x, y) = (phone.axes[0], phone.axes[1])
             up = [y, x * -1.0, y * -1.0, x][quarters]
             ahead = phone.axes[2] * -1.0

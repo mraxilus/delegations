@@ -210,7 +210,8 @@ suite "Internal: Transcripts":
 
   test "session holds what phone felt, each reading once and at its moment":
     # Turn stands at each moment, and pull at every third one of those and half way past it.
-    var recording = Recording(facts: @[Fact(at: uint64(NOW), name: "phone")])
+    #   It begins before anything else came, so it sets start of session.
+    var recording = Recording(facts: @[Fact(at: uint64(NOW) + 50_000, name: "phone")])
     func value(at: uint64, k: int): float32 = float32(int64(at - uint64(NOW)) mod 977 + k)
     for batch in 0..<30:
       var turn, pull: Motions
@@ -234,9 +235,12 @@ suite "Internal: Transcripts":
     for i in 0..<motion.len:
       let
         sample = motion[i]
-        at = uint64(NOW) + uint64(int64(motion.clock.toSession(sample.at)) div 1_000)
+        at = uint64(NOW) + 1_000 + uint64(int64(motion.clock.toSession(sample.at)) div 1_000)
       for instrument in Instrument:
         if sample.row[instrument].isNone: continue
         inc counts[instrument]
         check sample.row[instrument].get.value == [value(at, 0), value(at, 1), value(at, 2)]
+        # Turn is off by twentieth of radian per second, and pull by 0.4.
+        check sample.row[instrument].get.trust ==
+          toTrust(if instrument == Instrument.Turn: 0.05 else: 0.4)
     check counts == [Instrument.Pull: 30 * 14, Instrument.Turn: 30 * 20]

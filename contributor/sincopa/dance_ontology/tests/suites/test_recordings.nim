@@ -153,6 +153,18 @@ suite "Internal: Recordings":
         for i, thing in some: check thing == all[i]
 
 
+  test "field and kind that later recorder adds are stepped over, and rest reads":
+    var rng = initRand(SEED + 4)
+    let
+      thing = Arrival(band: 0, at: NOW, packet: @[1'u8, 2, 3])
+      later = [0x78'u8, 0x96, 0x01, 0x82, 0x01, 0x02, 0xAA, 0xBB]  # Fields 15 and 16.
+      whole = LINE_FORMAT & Band(name: "band").toPiece & thing.toPiece
+      message = thing.toPiece.bytes[FRAME..^1]
+      longer = @[message[0], message[1] + uint8(later.len)] & message[2..^1] & @later
+    check (LINE_FORMAT & Band(name: "band").toPiece & (@later).toPiece & longer.toPiece)
+      .bytes.readRecording == whole.bytes.readRecording
+
+
   test "what no recorder writes is refused":
     for piece in [
       Arrival(band: 1, at: NOW).toPiece,  # Band that nobody told of.

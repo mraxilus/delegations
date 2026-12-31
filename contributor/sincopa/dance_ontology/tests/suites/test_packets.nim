@@ -135,6 +135,26 @@ suite "Internal: Packets":
     check packet.pack.bytes.unpack == some(packet)
 
 
+  test "packet holds as many bytes of readings as band gathers, though all else is at its longest":
+    var
+      packet = Packet(
+        sequence: uint32.high, tick: uint64(int64.high), span: (1'u32 shl 21) - 1,
+        tick_levels: uint64(int64.high), count: READINGS_MOST, count_levels: LEVELS_MOST,
+        model: Model.high, program: (1'u32 shl 21) - 1)
+      (long, last) = (0, Reading())
+    for i in 0..<READINGS_MOST:
+      var reading: Reading
+      for k in 0..2:
+        # Let first change of five counts take three bytes, and all others two.
+        reading.turn[k] = int16(9_000 + 100 * (i mod 2))
+        reading.pull[k] = int16((if k < 2: 9_000 else: 100) + 100 * (i mod 2))
+      long += reading.size(last)
+      last = reading
+      packet.readings[i] = reading
+    check long == BYTES_READINGS
+    check packet.pack.bytes.unpack == some(packet)
+
+
   test "counts mean what chip says of its ranges":
     check abs(toTurn([int16.low, 0, 0]).x + 2000.0.degToRad) < 1e-9
     check abs(toPull([0'i16, 0, 2048]).z - 9.80665) < 1e-9  # One weight of sixteen.
