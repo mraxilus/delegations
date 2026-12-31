@@ -6,13 +6,13 @@
 ##     So page meets criterion 2.1.4 of WCAG 2.2 for keys of one letter.
 ##     Key that stays down steps on, but flips once, and all its steps are one act.
 ##   Text is work of person, so no act of page loses it.
-##     File or first text that takes its place leaves it behind one button.
+##     File or first text that takes its place leaves it behind one button, and each older one too.
 ##     File that holds none of it takes no place at all.
 ##     Two tabs share one text: each value goes as last act says, and comments and keys stay.
 ##   Module makes its own elements, so project that leaves it out changes no other file but lines
 ##       that name it.
 ##   Page gives routine that reads its settings, and one that shows them.
-##   Cost: page keeps one text for that button, and forgets it at its end.
+##   Cost: page keeps each such text for that button, and forgets all at its end.
 ##   Cost: first text stands in storage once person changes one setting, so key that later edition
 ##       adds reaches that person only by act Start over.
 
@@ -41,7 +41,7 @@ const
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
   TEXT: string  ## Hold text of person, or first one.
-  TEXT_BEFORE: string  ## Hold text that whole other one took place of.
+  TEXTS_BEFORE: seq[string]  ## Hold each text that whole other one took place of, next at end.
   KEPT_NOW: Kept  ## Hold settings that text gives, and those of browser where text is silent.
   KEYS: seq[Key[Setting]]
   PROBLEMS: seq[Saying]  ## Hold what is wrong with each line and key that page passes over.
@@ -112,9 +112,19 @@ proc follow(text: string, is_act: bool, extent = Extent.Whole) =
 
 proc replaceText(text: string) =
   ## Put whole other text in place of that of person, whose own one button then brings back.
-  if text == TEXT: return  # Second press would lose what first one left there.
-  TEXT_BEFORE = TEXT
+  if text == TEXT: return
+  TEXTS_BEFORE.add TEXT
   BUTTON_BEFORE.hidden = false
+  follow(text, is_act = true, Extent.Fresh)
+
+
+proc bringBack() =
+  ## Put text back that went last, and send one that stands there to far end.
+  ##   So presses go round over all, and lose none.
+  TEXTS_BEFORE.keepItIf(it != TEXT)  # Person can write same one by hand.
+  if TEXTS_BEFORE.len == 0: return
+  let text = TEXTS_BEFORE.pop
+  TEXTS_BEFORE.insert(TEXT, 0)
   follow(text, is_act = true, Extent.Fresh)
 
 
@@ -174,6 +184,7 @@ proc endKey() =
   ## Take steps of key as one act, once person lets it go.
   if not IS_STEPPING: return
   IS_STEPPING = false
+  keepSettings()  # Slider that person drags meanwhile stands where page shows it.
   put(KEPT_NOW)
 
 
@@ -207,9 +218,7 @@ proc prepareSettings*(
   FIELD.spellcheck = false
   FIELD.dataset.notation = cstring("")  # Text of file is no word of table.
   LINE.setAttribute("role", "status")
-  BUTTON_BEFORE = makeAct(Message.NameSettingsBefore, proc () =
-    let text = TEXT_BEFORE
-    replaceText(text))
+  BUTTON_BEFORE = makeAct(Message.NameSettingsBefore, bringBack)
   BUTTON_BEFORE.hidden = true
   acts.append(
     opening,
