@@ -6,6 +6,7 @@
 ##       page of knower shows of it.
 ##   `claims_prior.nim` rolls rows that can change no more into prior at head of log.
 ##   `sums_exact.nim` adds floats exactly, so tallies of prior and scores take no order.
+##   `writes.nim` writes each file of log whole or not at all; umbrella exports neither.
 ##   Modules read transcript through `curator/overseer/src/transcripts.nim`, by relative import.
 ##     They read other modules of overseer so too, as `checks.nim` and `tree.nim`.
 ##     `curator/overseer` and `koch.nim` reach this umbrella by relative import, so overseer and

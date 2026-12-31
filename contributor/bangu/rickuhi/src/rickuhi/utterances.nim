@@ -14,8 +14,9 @@
 ##     It begins past each address and remark that opens it, and holds those after its first word.
 ##     Address, as `coi do`, is sentence where nothing else stands between two `.i`.
 ##       So is name that opens text, as `.djan. .i mi klama`.
-##     Remark of `sei` and word of attitude never are.
-##     Words that parser marks as wrong are, since it hangs them from `free` as text of their own.
+##     Whole remark of `sei` and word of attitude never are.
+##     Words that parser marks as wrong are, even where grammar joins none of them.
+##       So remark that breaks some rule is too, as `sei` alone.
 ##       Cost: quotation that parser breaks off gives as its last sentence one before break.
 ##   Quotation of `lu` and parenthesis of `to` hold sentences on level of their own.
 ##   `di'u` past first sentence of its level repeats sentence before it there.
@@ -36,9 +37,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 
-import ricysoho
+import ricysoho except rule
 
 import ./pronouns
 
@@ -70,10 +71,11 @@ const
   WORD_UTTERANCE = "di'u"
   WORD_FACT = "la'e"  ## Name word that turns words into what they say.
   WORD_SIGN = "lu'e"  ## Name word that turns thing into its sign, so that it undoes `la'e`.
-  RULE_TEXT = "text"
-  RULES_JOINING = [RULE_TEXT, "text-1", "statement-1", "statement-2"]
+  RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
+  RULES_JOINING = ["text", "text-1", "statement-1", "statement-2"].mapIt(LUT_NUMBER_BY_RULE[it])
     ## List rules whose nodes hold words beside sentences, as joiners after `.i` (0 to 13).
   RULES_HOLDING = ["text-1", "paragraphs", "statement-2", "statement-3"]
+    .mapIt(LUT_NUMBER_BY_RULE[it])
     ## List rules of those children of such nodes that hold sentences.
   SELMAHO_LEVEL = [(Selmaho.Lu, Selmaho.Lihu), (Selmaho.To, Selmaho.Toi)]
     ## List what opens and closes each level.
@@ -167,19 +169,18 @@ func visit(walk: var Walk, node: Node) =
   let
     depth = walk.levels.len
     is_fact = walk.is_fact
-  if node.rule notin RULES_SUMTI: walk.is_fact = false
+  if not node.isRule(RULES_SUMTI): walk.is_fact = false
   node.walkChildren(k, child):
     template terminal: untyped = walk.terminals[child.at]  ## Alias leaf, as `read` does.
     template isLeaf(selmaho: Selmaho): bool = child.is_terminal and terminal.isSelmaho(selmaho)
-    template isNode(rule_child: string): bool = not child.is_terminal and child.rule == rule_child
     if SELMAHO_LEVEL.anyIt(isLeaf(it[1])): walk.leave(depth)
 
     # Read free modifier and joiner as no part of sentence, save text that hangs from it.
     let role = walk.levels[^1].role
     walk.levels[^1].role =
-      if isNode(RULE_FREE): walk.role(child)
-      elif isNode(RULE_TEXT): Role.Statement
-      elif node.rule notin RULES_JOINING or RULES_HOLDING.anyIt(isNode(it)): role
+      if child.isRule(RULE_FREE): walk.role(child)
+      elif child.isRule(RULE_TEXT): Role.Statement
+      elif not node.isRule(RULES_JOINING) or child.isRule(RULES_HOLDING): role
       elif child.is_terminal and terminal.terminal == $TERMINAL_CMENE: Role.Address
       else: Role.Remark
     walk.visit(child)

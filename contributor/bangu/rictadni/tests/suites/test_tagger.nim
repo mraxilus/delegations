@@ -299,4 +299,29 @@ suite "Internal: Tagger":
       check shown.report == path & place & ": " & problem & "\n"  # path:line: problem
       check readFile(path) == text  # malformed file never overwritten
 
+
+  test "`read` and usage errors answer beside broken index, and each other verb refuses it":
+    let (path, absent) = (directory / "broken", directory / "broken_absent")
+    writeFile(path, "no index\n")
+    for (arguments, code) in [
+      (@["read", "datnyvei"], 0), (@["read", "file", "bi"], 1),  # word is read, or refused
+      (@["read"], 2), (@["--nif", "read", "datni"], 2), (@["--nif"], 2), (@["frob"], 2),
+      (newSeq[string](), 2), (@["tag"], 2), (@["tag", "notes"], 2), (@["tag", "", "datni"], 2),
+      (@["untag", "notes"], 2), (@["find"], 2), (@["--nif", "find"], 2),
+      (@["show", "a", "b"], 2),  # usage
+    ]:
+      let answered = runTagger(binary, path, arguments)
+      checkpoint $arguments
+      check answered.code == code
+      check answered == runTagger(binary, absent, arguments)  # same answer as with no index
+    for arguments in [
+      @["show"], @["show", "notes"], @["--nif", "show"], @["find", "datni"],
+      @["tag", "notes", "vreji"], @["untag", "notes", "vreji"],
+    ]:
+      let refused = runTagger(binary, path, arguments)
+      checkpoint $arguments
+      check refused.code == 1 and refused.output == ""  # refused before verb
+      check refused.report.startsWith(path & ":1: Index should open with")  # names file and line
+    check readFile(path) == "no index\n"  # broken file never overwritten
+
   removeDir(directory)

@@ -1,0 +1,36 @@
+<!-- Three holds of page, seen from above. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#a43e41"/>
+<mask id="under"><rect width="320" height="200" fill="#fff"/>
+<path d="M189 140.6 C187.8 137.5 186.6 128.5 181.8 121.8 C176.9 115 167.2 107.2 160 100 C152.8 92.8
+143.1 85 138.2 78.2 C133.4 71.5 132.2 62.5 131 59.4" stroke="#000" stroke-width="12.8"
+fill="none"/></mask>
+<circle cx="58" cy="140.6" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<circle cx="58" cy="59.4" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<path d="M87 140.6 C87 133.8 87 113.5 87 100 C87 86.5 87 66.2 87 59.4" stroke="#ffefe3"
+stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="77.7" y="131.3" width="18.6" height="18.6" rx="2.9" fill="#ffefe3"/>
+<circle cx="87" cy="59.4" r="9.3" fill="#ffefe3"/>
+<circle cx="160" cy="140.6" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<circle cx="160" cy="59.4" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<path d="M131 140.6 C132.2 137.5 133.4 128.5 138.2 121.8 C143.1 115 152.8 107.2 160 100 C167.2 92.8
+176.9 85 181.8 78.2 C186.6 71.5 187.8 62.5 189 59.4" stroke="#f7b953" stroke-width="6.1"
+stroke-linecap="round" stroke-linejoin="round" fill="none" mask="url(#under)"/>
+<path d="M189 140.6 C187.8 137.5 186.6 128.5 181.8 121.8 C176.9 115 167.2 107.2 160 100 C152.8
+92.8 143.1 85 138.2 78.2 C133.4 71.5 132.2 62.5 131 59.4" stroke="#ffefe3" stroke-width="6.1"
+stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="121.7" y="131.3" width="18.6" height="18.6" rx="2.9" fill="#f7b953"/>
+<circle cx="189" cy="59.4" r="9.3" fill="#f7b953"/>
+<rect x="179.7" y="131.3" width="18.6" height="18.6" rx="2.9" fill="#ffefe3"/>
+<circle cx="131" cy="59.4" r="9.3" fill="#ffefe3"/>
+<circle cx="262" cy="140.6" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<circle cx="262" cy="59.4" r="29" fill="none" stroke="#7c2a2e" stroke-width="4.9"/>
+<path d="M291 140.6 C291 133.8 291 113.5 291 100 C291 86.5 291 66.2 291 59.4" stroke="#ffefe3"
+stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M233 140.6 C233 133.8 233 113.5 233 100 C233 86.5 233 66.2 233 59.4" stroke="#f7b953"
+stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="281.7" y="131.3" width="18.6" height="18.6" rx="2.9" fill="#ffefe3"/>
+<circle cx="291" cy="59.4" r="9.3" fill="#ffefe3"/>
+<rect x="223.7" y="131.3" width="18.6" height="18.6" rx="2.9" fill="#f7b953"/>
+<circle cx="233" cy="59.4" r="9.3" fill="#f7b953"/>
+</svg>
