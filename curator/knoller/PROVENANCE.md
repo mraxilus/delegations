@@ -2966,12 +2966,20 @@ stands uneven. The width of a symbol such as `⊖` depends on the font: one colu
 in another. So each row with a symbol passes, and reading holds it. The Architect chose this on
 #1915, and it narrows the ruling on #526.
 
-- A table is a run of whole-line comments with one prefix, where one row at least separates. Each
-  column takes the width of its cell in the first separator row.
+- A table is a run of whole-line comments with one prefix, where one row at least separates. A cell
+  of such a row holds `-` alone, with one `:` at most at either end. Each column takes the width of
+  its cell in the first separator row.
+- A row is read only where the comment is the whole line, since the fixer writes the whole line
+  back. The view of the comments blanks each string. So a line that the view shows otherwise is no
+  row, and a string before a comment stays.
 - The fixer writes a table only where each of its rows is ASCII alone. It pads or trims the end of
   a cell, and keeps the spaces at its start. A column widens only where a text does not fit.
-- Three shapes stay for hand, and the check still reports them. They are a table with a symbol, a
-  table whose row would pass 100 characters, and a row with another count of cells.
+- Three shapes stay for hand, and the check still reports each uneven row of ASCII in them. They are
+  a table with a symbol, a table whose row would pass 100 characters, and a row with another count
+  of cells.
+- A tab takes no fixed width, so a row that holds one counts as a row with a symbol.
+- A fence keeps a table from the fixer and from both checks. The static pass reads the fence only
+  where the check finds a row, since a fence costs a read of the tokens.
 - Measured with `koch check-files` at `5f677697c`, 2026-12-31: 67 uneven rows, in 26 tables of 24
   files. The fixer cleared 22 of those tables in a copy of the tree, and changed 111 lines.
 - Rejected: alignment by display width, from the East Asian Width blocks of Unicode. On the PGA
@@ -2980,7 +2988,11 @@ in another. So each row with a symbol passes, and reading holds it. The Architec
 - Cost: a cell that holds `|` splits, in backticks too. Its row then holds another count of cells,
   so the check reads the length of the row alone.
 - Cost: a table inside `#[ ]#` stays unread, since its rows open on no marker.
-- Verified by `suites/test_alignment.nim`, with a law over 400 random tables. Verified by
+- Cost: three more shapes go unread, or read otherwise than the eye does. A separator of another
+  form opens no table, as `| --- |` with spaces. A row that lost a bar at its end closes its table.
+  Two tables with no line between them read as one. The tree holds none of the three at `5f677697c`.
+- Verified by `suites/test_alignment.nim`, with a law over 400 random tables, and one over 3,000
+  random sources that mix rows with strings, code, fences and symbols. Verified by
   `suites/test_chain.nim` too: a table row that holds a glyph, padded as the hand's font shows it,
   passes the whole chain as written.
 
