@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "e2761d8ec1f1eabacbf1814035fcce9e9da5dd38",
+      "commit": "ec4937b656f7e63b862c7a9c00ca0571d954f180",
       "version": ""
     },
     "nim-faststreams": {
@@ -82,6 +82,7 @@
       "#   Library takes from it header of NIF and table of pairs that open word, so it copies neither.",
       "#   Page takes shared style of lojban pages from it (#1605).",
       "#   Suites read written leaves and text through it.",
+      "#   Same clone holds `glazier`, whose `saves` keeps what programs write, and `tallier`.",
       "#   `protobuf_serialization` reads and writes model that learns, and speech that teaches it.",
       "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
       "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
@@ -94,7 +95,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#e2761d8ec1f1eabacbf1814035fcce9e9da5dd38\"",
+      "requires \"ricysoho#ec4937b656f7e63b862c7a9c00ca0571d954f180\"",
       ""
     ]
   },
