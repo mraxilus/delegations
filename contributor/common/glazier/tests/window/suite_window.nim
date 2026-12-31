@@ -149,6 +149,14 @@ when not defined(windows):
     {.header: "<SDL3/SDL.h>", importc: "SDL_SetHintWithPriority".}
     ## Set hint though environment holds it.
 
+proc readInteger(name: Enum, value: ptr cint)
+  {.header: "<SDL3/SDL_opengl.h>", importc: "glGetIntegerv".}
+  ## Read number that OpenGL holds.
+
+proc readAttribute(attribute: uint32, value: ptr cint): bool
+  {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
+  ## Read what context of OpenGL has, off context itself.
+
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
 
@@ -170,7 +178,9 @@ proc hold() =
       check window.scale == SCALE
       check window.sizeLaid == SIZE
       check window.sizeDrawn == (int(round(640 * SCALE)), int(round(400 * SCALE)))
-      check (window.handle.getWindowFlags and WINDOW_RESIZABLE) != 0  # So person can size it.
+      let flags = window.handle.getWindowFlags
+      check (flags and WINDOW_RESIZABLE) != 0  # So person can size it.
+      check (flags and WINDOW_HIGH_PIXEL_DENSITY) != 0  # So dense screen shows each pixel of it.
 
 
     test "a window that is hidden takes a size past its screen, as a picture of it needs":
@@ -185,12 +195,19 @@ proc hold() =
       check window.scale == 1.0
       check window.sizeDrawn == SIZE and window.sizeLaid == SIZE
       check not window.followScale
+      check (window.handle.getWindowFlags and WINDOW_HIGH_PIXEL_DENSITY) == 0
 
 
     test "it draws by OpenGL 3.3 core or later, into each pixel of the screen":
       let window = open()
       check ($getString(VERSION)).split({' ', '.'})[0..1].join.parseInt >= 33
       check window.isFilled
+      # Depth is there, so solid things hide each other; frame is drawn behind one that shows.
+      var profile, depth, is_double: cint
+      readInteger(0x9126, addr profile)  # That is `GL_CONTEXT_PROFILE_MASK`; its bit 1 is core.
+      readAttribute(GL_DEPTH_SIZE, addr depth)
+      readAttribute(GL_DOUBLEBUFFER, addr is_double)
+      check profile == 1 and depth >= 24 and is_double == 1
 
 
     test "each frame fills the window, also after a new size and past its first frame":

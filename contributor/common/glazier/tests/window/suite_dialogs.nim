@@ -15,7 +15,10 @@ import std/[options, os, unittest]
 import ../../src/glazier
 
 when defined(windows): import ./hands
-else: import std/[strutils, tempfiles]
+else:
+  import std/[strutils, tempfiles]
+
+  import ../../src/glazier/sdl3
 
 
 const  #  Fix window that asks, and how long suite listens for answer.
@@ -57,6 +60,29 @@ exit "$(cat "$folder/code.txt")"
   let FOLDER = createTempDir("glazier_", "")  ## Hold folder where suite looks for Zenity.
 
 
+  # Stand in for queue of SDL3, so suite sees what program finds as answer wakes it.
+  #   Linker takes this one before that of library, which it hands each event on to.
+  {.passC: "-D_GNU_SOURCE".}
+  let NEXT {.header: "<dlfcn.h>", importc: "RTLD_NEXT".}: pointer
+    ## Name each library after this program, where search for routine begins.
+
+  var  #  Hold what wake found; global, since it comes on thread of dialog.
+    IS_WATCHING = false  ## Tell whether suite takes answer at its wake.
+    ENDING_AT_WAKE = none(Ending)  ## Hold how question had ended by then.
+
+  proc symbolOf(library: pointer, name: cstring): pointer {.header: "<dlfcn.h>", importc: "dlsym".}
+    ## Find routine that library after this program holds under name.
+
+
+  proc push(event: ptr Event): bool {.cdecl, exportc: "SDL_PushEvent".} =
+    ## Take answer before event is on its queue, as fast program could, then hand event on.
+    if IS_WATCHING and event.kind == EVENT_USER:
+      let given = answer()
+      if given.isSome: ENDING_AT_WAKE = some(given.get.ending)
+    let own = NEXT.symbolOf("SDL_PushEvent")
+    cast[proc (event: ptr Event): bool {.cdecl.}](own)(event)
+
+
   proc answerNext(words: string, code: int) =
     ## Say what script answers next, and how it ends.
     writeFile(FOLDER / "answer.txt", words)
@@ -67,19 +93,19 @@ exit "$(cat "$folder/code.txt")"
     ## Run suite inside routine, so its window closes at its end.
     suite "Internal: Dialogs":
       putEnv("SDL_FILE_DIALOG_DRIVER", "zenity")  # So portal of machine answers nothing here.
-      let window = open()
+      let (window, path_before) = (open(), getEnv("PATH"))
+      writeFile(FOLDER / "zenity", SCRIPT)
+      setFilePermissions(FOLDER / "zenity", {fpUserRead, fpUserWrite, fpUserExec})
+      putEnv("PATH", FOLDER & ":" & path_before)
 
 
       test "a system with no dialog says so, and the next question is free":
-        let path_before = getEnv("PATH")
-        putEnv("PATH", FOLDER)
+        putEnv("PATH", FOLDER / "empty")
         check window.ask(Asked.Save, "Picture", "png")
         let given = window.await
         check given.isSome and given.get.ending == Ending.Absent
         check answer().isNone  # Answer is given once.
         putEnv("PATH", FOLDER & ":" & path_before)
-        writeFile(FOLDER / "zenity", SCRIPT)
-        setFilePermissions(FOLDER / "zenity", {fpUserRead, fpUserWrite, fpUserExec})
 
 
       test "a path that a person chose comes whole, with blanks and letters past ASCII":
@@ -149,6 +175,16 @@ exit "$(cat "$folder/code.txt")"
           check window.awaitEvent(event, 60_000)
           given = answer()
         check given.get.ending == Ending.Chosen
+
+
+      test "an answer stands by the time it wakes the program, which else sleeps on":
+        answerNext("", 1)  # Dismissed one holds no text, so thread of dialog makes none.
+        IS_WATCHING = true
+        check window.ask(Asked.Open, "Picture", "png")
+        var event: Event
+        while event.kind != EVENT_USER: check window.awaitEvent(event, 60_000)
+        IS_WATCHING = false
+        check ENDING_AT_WAKE == some(Ending.Dismissed)
 
 
       test "a second question waits until the first one is answered":
