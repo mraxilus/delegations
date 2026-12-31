@@ -111,9 +111,15 @@ an event that names no window.
 - Cost: one window for each program. The events of all windows come on one queue, and `takeEvent`
   carries each one by the scale of its own window.
 
-**SDL3 3.2.30 never tells a live change of scale on X11.** `X11_XsettingsNotify` wants a setting
-that has two names at once, so it refuses each one (read in its source, 2026-12-31). A person there
-starts the program again. On Windows the change comes as a message of the system (read, not run).
+**A person can set the scale while the program runs.** On X11 the settings daemon of the desktop
+tells it, and `followScale` takes it before the next frame. A suite sets it through `xsettingsd`, a
+small daemon of that kind.
+
+- Cost: SDL3 3.4.22 hears that daemon only as a setting changes. `X11_VideoInit` asks for the scale
+  before its client of the settings stands. So a window opens at scale 1 on a desktop that tells its
+  scale by the daemon alone, until the next change. A desktop that writes `Xft.dpi` too is read at
+  once (read in its source, and the first part run, 2026-12-31).
+- On Windows the change comes as a message of the system (read, not run).
 
 ### Binding
 
@@ -138,8 +144,8 @@ needs it, so an import links it.
 later.** The answer comes on another thread, so it is copied into fixed storage there. An atomic
 flag says that it is whole. It also wakes a program that waits in `awaitEvent`.
 
-- **A cancel has two forms.** The portal and Windows give an empty list. Zenity gives a list with
-  one empty path in it (`run_zenity` of SDL3 3.2.30, and a run on 2026-12-31). Both are `Dismissed`.
+- **A cancel comes as an empty list**, from each system (read in the source of SDL3 3.4.22, and run
+  through Zenity and Wine). An empty path names no file, so it counts as `Dismissed` too.
 - **A system with no dialog answers `Absent`**, and so does a dialog that breaks. A path longer than
   4,095 bytes does too, because a cut path would name another file.
 - **The words of the dialog stand in this module until it is answered**, because SDL3 asks for that
@@ -154,16 +160,21 @@ flag says that it is whole. It also wakes a program that waits in `awaitEvent`.
 program.** Ubuntu 24.04 has no package of SDL3. A program of the project runs these steps beside its
 driver, because the driver imports no package (`CONTRIBUTOR.md`, Dependencies).
 
-- **The digest binds each byte.** The archive states the commit `f5e5f6588` in its `REVISION.txt`,
-  which is the one that `contributor/ronri/pga_visualiser` pins.
+- **The digest binds each byte.** The archive states its commit, `4efb4a0d9`, in `REVISION.txt`.
+- **The pin is 3.4.22, of 2026-12-01.** `contributor/ronri/pga_visualiser` still pins 3.2.30, whose
+  series got no release since 2026-01-01. A series that gets no fix is a fault by `GUIDE.md`, How to
+  add a dependency. So the two part until that project takes the window from here.
   - Rejected: a clone at the tag, as that project makes. It needs a second pin, since a tag can
     move, and it brings a repository that nobody reads.
   - Rejected: the library that the publisher built for Windows. It comes as a second file, and a
     person can move the program without it.
-- **A part that is missing is refused before the build.** `cmake` leaves a part out where its header
-  is absent, and exits 0. So `findingParts` reads the config that it wrote, and names the package.
-  XRandR is one of those parts. Without it, SDL3 takes all screens of a desktop for one (read in
-  `X11_InitModes_StdXlib`).
+- **A part that is missing is refused before the build.** For X11, `cmake` stops at each header that
+  is absent, and names the option that turns the part off. It leaves OpenGL out in silence, and
+  exits 0. So `findingParts` reads the config that it wrote, and names the package.
+  - Two parts of X11 are turned off, since no window here uses them. One holds back the saver of
+    the screen (`XSCRNSAVER`), and the other moves the pointer for a program (`XTEST`).
+  - XRandR stays. Without it, SDL3 takes all screens of a desktop for one (read in
+    `X11_InitModes_StdXlib`).
 - **The prefix says what it was made from**, in a file that is written last. A half-made one, or one
   of another version, is made anew.
 - **SDL3 is built whole, but for its test library.** A build without sound, cameras and gamepads
@@ -938,10 +949,10 @@ notice. A program that holds them has to pass that notice on.
 **SDL3 opens the window, and OpenGL draws in it.** Both are external concerns, which no part here
 exists to understand (Article II.8).
 
-- SDL3: `https://www.libsdl.org/release/SDL3-3.2.30.tar.gz`, with the digest that `builds.nim`
+- SDL3: `https://www.libsdl.org/release/SDL3-3.4.22.tar.gz`, with the digest that `builds.nim`
   holds. Its licence is zlib's. It is built into `build/`, and never committed.
 - OpenGL: the version of the machine, by the package `libgl-dev`.
-- A driver for tests alone: `xdotool`, whose version is whatever the machine has.
+- For tests alone: `xdotool` and `xsettingsd`, whose versions are whatever the machine has.
 
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).
