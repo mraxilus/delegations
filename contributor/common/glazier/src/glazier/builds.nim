@@ -130,8 +130,9 @@ func findingParts*(config: string): string =
   ""
 
 
-func made(host: Host): string =
+func made*(host: Host): string =
   ## Say what prefix is made from, so one that says other words is made anew.
+  ##   Suite reads it too, as `test_builds.nim`.
   result = &"SDL3 {VERSION_SDL3}, {DIGEST_SDL3}, {host}\n"
   if host == Host.Linux:
     for (name, _) in PARTS_SDL3: result.add name & "\n"
@@ -140,11 +141,17 @@ proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir() & "=."
   ## Give flag that begins each path in program at project, so it names no folder of this machine.
 
 
+proc isStanding*(host: Host): bool =
+  ## Tell whether SDL3 stands in its prefix, made from what is pinned here.
+  let path = PREFIXES_SDL3[host] / FILE_MADE
+  fileExists(path) and readFile(path) == host.made
+
+
 proc prepareSdl3*(host: Host) =
   ## Build SDL3 for system into its prefix, unless it stands there already.
   ##   Linux loads it as library, and program for Windows holds it whole.
   let (prefix, path_made) = (PREFIXES_SDL3[host], PREFIXES_SDL3[host] / FILE_MADE)
-  if fileExists(path_made) and readFile(path_made) == host.made: return
+  if host.isStanding: return
 
   # Fetch and unpack sources anew, so nothing of older build reaches this one.
   let

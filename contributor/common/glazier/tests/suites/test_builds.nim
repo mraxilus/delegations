@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, strutils, unittest]
+import std/[algorithm, os, strutils, tempfiles, unittest]
 
 import ../../src/glazier/builds
 
@@ -63,6 +63,55 @@ suite "Internal: Builds":
         check "`" & name & "`" in finding and "`" & package & "`" in finding
     check findingParts("") != ""  # So config that nobody wrote never passes.
     check findingParts(CONFIG.splitLines.reversed.join("\n")) == ""  # Longer name comes first.
+    # Finding quotes line that says so, as person then looks for it.
+    let line = "/* #undef SDL_VIDEO_OPENGL */"
+    check "`" & line & "`" in findingParts(CONFIG.replace("#define SDL_VIDEO_OPENGL 1", line))
+
+
+  test "where one missing header takes two parts along, the finding names its package":
+    # Header of XInput2 brings XFixes too, and `libxfixes-dev` can stand already.
+    var config = CONFIG
+    for part in ["XINPUT2", "XINPUT2_SUPPORTS_MULTITOUCH", "XFIXES"]:
+      config = config.replace("#define SDL_VIDEO_DRIVER_X11_" & part & " 1\n", "")
+    check "`libxi-dev`" in findingParts(config)
+
+
+  test "a file is taken only where its digest binds each byte, and else none stands there":
+    let
+      folder = createTempDir("glazier_", "")
+      (source, path) = (folder / "source", folder / "into" / "file")
+      url = "file://" & source
+    writeFile(source, "whole")
+    let digest_whole = source.digest
+    expect OSError: fetch(url, path, "0".repeat(64))
+    check not fileExists(path)  # So no later step takes it for good one.
+    fetch(url, path, digest_whole)
+    check readFile(path) == "whole"
+    # File that stands is not fetched again, and one that somebody changed is.
+    removeFile(source)
+    fetch(url, path, digest_whole)
+    writeFile(path, "changed")
+    expect OSError: fetch(url, path, digest_whole)
+    removeDir(folder)
+
+
+  test "SDL3 in its prefix is trusted only where it says that it was made from the pin":
+    let
+      folder = createTempDir("glazier_", "")
+      before = getCurrentDir()
+    setCurrentDir(folder)
+    for (host, prefix) in {Host.Linux: "build/sdl3", Host.Windows: "build/windows/sdl3"}:
+      check not host.isStanding
+      createDir prefix
+      check not host.isStanding
+      let other = if host == Host.Linux: Host.Windows else: Host.Linux
+      for words in ["", host.made[0 ..< ^1], host.made.replace(VERSION_SDL3, "3.2.30"), other.made]:
+        writeFile(prefix / "made.txt", words)
+        check not host.isStanding
+      writeFile(prefix / "made.txt", host.made)
+      check host.isStanding
+    setCurrentDir(before)
+    removeDir(folder)
 
 
   test "no other line of a config stands in for one that a window needs":
