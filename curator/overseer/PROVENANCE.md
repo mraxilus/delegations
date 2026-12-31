@@ -163,17 +163,19 @@ the hook glue of the curator: the command that Claude Code runs, and the scripts
 as hooks. It never enters a project, by the ruling of the Architect (CONTRIBUTOR.md, The
 language is Nim). Verified by `suites/test_layout.nim`.
 
-**Kotlin and Swift are the languages of a phone app, each for the part that its system calls**, as
-the Architect ruled on #2112. Android starts an app through classes that extend its own, and no Nim
-writes such a class. `.kt` has its row, and it is gated as TypeScript is. Every other part of an app
-stays Nim, as the page that it shows and the manifest that its build writes.
+**Kotlin and Swift are the languages of a phone app, each for the classes that the system itself
+calls**, as the Architect ruled on #2112. Android starts an app through a class that the app writes,
+and answers through others, as for a device that Bluetooth finds. The compiler of Nim writes no such
+class. `.kt` has its row, and it is gated as TypeScript is. Every other part of an app stays Nim, as
+the page that it shows and the manifest that its build writes.
 
 - `.swift` has no row until an iPhone app starts, since no file needs one before.
 - Rejected: a rule for each system that calls classes of its own language. The Architect named these
   two alone.
 - Rejected: Java, which needs no compiler beside the one of a Java kit. The Architect ruled for
   Kotlin.
-- Unchecked: that a file of Kotlin holds no more than its system calls. A curator reads that.
+- Rejected: Nim that writes the class files itself, which nobody can read as source.
+- Unchecked: that a file of Kotlin holds only classes that Android calls. A curator reads that.
 
 **Protocol Buffers is admitted by rule, and not by gate.** Its schema is the form of data that
 one program writes and another reads, as the Architect ruled on #761. No Nim serves a schema
@@ -194,18 +196,21 @@ Verified by `suites/test_kinds.nim`, which holds both rows, and by `suites/test_
 - YAML and protobuf text format: `#` at line start, or after whitespace, outside quotes. Inside
   double quotes, a backslash escapes the next character, as both formats read it.
 - Ignore files: a leading `#` only.
-- TypeScript, C, C++ and protobuf schemas: `//`, `/* */`, the string forms, and doc stars stripped.
-  A template `${}` holds code again, and a regex literal hides its quotes and slashes.
-- Kotlin: the same, where blocks nest, `"""` opens a raw string, and each string holds templates.
+- C, C++ and protobuf schemas: `//`, `/* */`, strings and characters, and doc stars stripped. A
+  quote inside a number of C++ parts its digits.
+- TypeScript: the same comments and strings. A template `${}` holds code again, and a regex literal
+  hides its quotes and slashes. A slash opens such a literal only where no value stands before it,
+  and only where the literal closes on its line.
+- Kotlin: the same comments, where blocks nest. `"""` opens a raw string, each string holds
+  templates, and backticks quote a name. It has no regex literal.
 - Markup: `<!-- -->`, which may span lines.
 
 Whitespace runs collapse, so texts compare stably.
 
 - Rejected: real parsers, which cost dependencies for a question that needs no syntax tree.
-- Cost: the slash of `a++ / 2` opens a regex literal, and one after `)` or `}` never does. Either
-  misreads no further than the end of its line.
-- Cost: a Kotlin string that opens with several `$` holds `${` as text, and the scanner reads code
-  there. So a quote inside those braces misreads.
+- Cost: the slash after a `}` of TypeScript opens a regex literal, though it can divide an object.
+  That misread ends with its line, unless the literal hides the opener of a block comment.
+- Cost: a raw string of C++, `R"(…)"`, reads as a plain one, so a quote inside it ends it.
 - Cost: the markup scanner reads `<!-- -->` only, so comments inside `<script>` and `<style>`
   stay unread. Markup inside a Nim string has the same blind spot.
 - Cost: no escape counts inside single quotes, as in YAML, so `\'` ends a protobuf text string.
