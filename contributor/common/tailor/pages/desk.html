@@ -55,18 +55,24 @@
   white-space: nowrap; }
 .picture .name { color: var(--ink-soft); }
 .note .face { background: var(--note); }
-.note p { --lines: none; --beside: 32px; display: -webkit-box; align-self: start;
-  justify-self: stretch; margin: 10px 12px 0; max-height: round(down, 100cqh - var(--beside), 1lh);
-  overflow: hidden; overflow-wrap: anywhere; font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif);
-  -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); }
+/* Words of note take whole lines above its name; page counts them, so that last one can end in "…".
+   `--name` is height of name and its gap below, and 2px are borders of face.
+   Card that is too low for both shows its words. */
+.note p { --name: 21px; --over: 10px; display: -webkit-box; align-self: start;
+  justify-self: stretch; margin: var(--over) 12px 0; overflow: hidden; overflow-wrap: anywhere;
+  max-height: max(1lh, round(down, 100cqh - 2px - var(--over) - var(--name), 1lh));
+  font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif); -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, none); }
 .note.long p { font-size: clamp(12px, 10cqmin, 24px); }
-@container (max-height: 160px) { .note p { --lines: 4; } }
-@container (max-height: 103px) { .note p { --lines: 3; } }
 @container (max-height: 90px) or (max-width: 80px) {
-  .note .face p { --beside: 19px; margin: 2px 8px 0; font-size: 12px; line-height: 1.2; }
+  .note .face p { --name: 17px; --over: 1px; margin-inline: 8px; font-size: 12px;
+    line-height: 1.2; }
+  .note .face .name { left: 7px; bottom: 2px; font-size: 11.5px; }
 }
-@container (max-height: 62px) { .note p { --lines: 2; } }
-@container (max-height: 47px) { .note p { --lines: 1; } }
+@container (max-height: 34px) {
+  .note .face p { --name: 0px; margin-inline: 4px; }
+  .note .face .name { display: none; }
+}
 .held .face { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .near .face { border-color: var(--accent); }
 .corner { display: none; position: absolute; right: 1px; bottom: 1px; width: 22px; height: 22px;

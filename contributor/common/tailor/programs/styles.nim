@@ -77,7 +77,9 @@ button { cursor: pointer; }
 .entry > * { grid-area: 1 / 1; min-width: 0; }
 #line { width: 100%; height: 100%; padding: 0; border: 0; outline: none; background: none; }
 #hint { visibility: hidden; color: var(--muted); text-wrap: balance; pointer-events: none; }
+/* Placeholder of one space tells that line is empty, so page keeps it. */
 #line:placeholder-shown + #hint { visibility: visible; }
+@media (forced-colors: active) { #hint { forced-color-adjust: none; color: GrayText; } }
 .ask-line:focus-within:has(#line:focus) { box-shadow: inset 0 -2px 0 var(--accent); }
 #voice { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
   border: 0; border-radius: 10px; background: none; color: var(--ink-soft); }

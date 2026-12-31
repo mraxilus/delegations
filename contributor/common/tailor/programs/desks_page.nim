@@ -16,7 +16,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[jsffi, options, sequtils, strutils]
+import std/[jsffi, math, options, sequtils, strutils]
 
 import ../src/tailor
 
@@ -158,6 +158,16 @@ proc nodeThing(name: string): JsObject =
     if $node.data("thing") == name: return node
 
 
+proc countLines(words: JsObject) =
+  ## Tell style how many lines of note fit, where some do not, so that last one ends in ellipsis.
+  ##   Style bounds height to whole lines, and ellipsis of browser wants their count.
+  ##   Cost: one layout for each note, as its card or its words change, and none at other draws.
+  discard words.style.removeProperty("--lines")
+  let (shown, whole) = (words.clientHeight.to(int), words.scrollHeight.to(int))
+  if whole <= shown + 1: return
+  discard words.style.setProperty("--lines", cstring($int(round(float(shown) / words.heightLine))))
+
+
 proc makeCard(thing: Thing): JsObject =
   ## Build card of thing, with drawing or words on its face.
   result = make("div", "thing " & $thing.look)
@@ -168,7 +178,10 @@ proc makeCard(thing: Thing): JsObject =
   of Look.Clock: face.innerHTML = cstring(DRAWN_CLOCK)
   of Look.Picture: face.innerHTML = cstring(DRAWN_PICTURE)
   of Look.Cup: face.innerHTML = cstring(DRAWN_CUP)
-  of Look.Note, Look.Line: face.add make("p")
+  of Look.Note, Look.Line:
+    let words = make("p")
+    face.add words
+    result.sized(proc () = words.countLines)
   face.add make("span", "name")
   result.add(face, make("span", "corner"))
 
@@ -192,9 +205,11 @@ proc drawThings() =
     node.marked("held", held == some(thing.name))
     node.marked("near", held != some(thing.name) and TALK.isNear(thing.name))
     node.querySelector(".name").textContent = cstring(thing.shown(LANGUAGE_PAGE))
-    if thing.look == Look.Note:
-      node.querySelector("p").textContent = cstring(thing.text)
+    let words = node.querySelector("p")
+    if thing.look == Look.Note and words.textContent.to(cstring) != cstring(thing.text):
+      words.textContent = cstring(thing.text)
       node.marked("long", thing.text.len > LETTERS_LARGE)
+      words.countLines
     if thing.look == Look.Clock:
       let angles = ($anglesClock()).splitWhitespace
       for i, hand in ["hours", "minutes"]:
