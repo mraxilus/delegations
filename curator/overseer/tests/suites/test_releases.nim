@@ -10,9 +10,9 @@ import ./fixtures
 
 
 const  #  Locate pins of fixture, and list releases that nim-lang.org served.
-  PATH_DRIVER = "curator/overseer/overseer.nimble"
-    ## Locate nimble file of driver, whose pin notice reads.
-  PATH_KNOLLER = "curator/knoller/knoller.nimble"  ## Locate curator project pinned with driver.
+  PATH_CHECKER = "curator/overseer/overseer.nimble"
+    ## Locate nimble file of checker, whose pin notice reads.
+  PATH_KNOLLER = "curator/knoller/knoller.nimble"  ## Locate curator project pinned with checker.
   PATH_RICTADNI = "contributor/bangu/rictadni/rictadni.nimble"
     ## Locate contributor project, pinned to `2.4.0` on 2026-11-26.
   SERIES_SERVED = [
@@ -69,21 +69,21 @@ proc searchLogged(
 
 
 suite "Notice":
-  test "each release pin below pin of driver takes one line, under heading naming guide":
+  test "each release pin below pin of checker takes one line, under heading naming guide":
     # Case: five contributor projects pin `2.4.0` while curators pin `2.4.2`, 2026-11-26.
     # Domain:
     #   Below by patch, and below by minor with larger patch.
     #   Equal.
     #   Above by number but below as text, and above by minor.
     let lines = noticesPin([
-      Pinned(path: PATH_DRIVER, pin: "2.4.2"),
+      Pinned(path: PATH_CHECKER, pin: "2.4.2"),
       Pinned(path: PATH_KNOLLER, pin: "2.4.2"),
       Pinned(path: PATH_RICTADNI, pin: "2.4.0"),
       Pinned(path: "contributor/ronri/old/old.nimble", pin: "2.2.12"),
       Pinned(path: "contributor/ronri/ahead/ahead.nimble", pin: "2.4.10"),
       Pinned(path: "contributor/ronri/next/next.nimble", pin: "2.6.0"),
     ])
-    check lines.len == 3  # heading, then each pin below driver's
+    check lines.len == 3  # heading, then each pin below checker's
     check lines[0].startsWith("Nim pins that lag `2.4.2`, pin of `curator/overseer`;")
     check "fail nothing" in lines[0] and lines[0].endsWith("(GUIDE.md, Toolchain):")
     check lines[1 .. ^1] == @[
@@ -94,21 +94,21 @@ suite "Notice":
 
   test "pins compare number by number, absent number as 0":
     # Domain: patch of two digits on each side, and version of two numbers against three.
-    let driver = Pinned(path: PATH_DRIVER, pin: "2.4.10")
-    check noticesPin([driver, Pinned(path: PATH_RICTADNI, pin: "2.4.9")]).len == 2  # 9 below 10
-    check noticesPin([driver, Pinned(path: PATH_RICTADNI, pin: "2.4.10")]).len == 0
-    check noticesPin([driver, Pinned(path: PATH_RICTADNI, pin: "2.4")]).len == 2
-    let short = Pinned(path: PATH_DRIVER, pin: "2.4")
+    let checker = Pinned(path: PATH_CHECKER, pin: "2.4.10")
+    check noticesPin([checker, Pinned(path: PATH_RICTADNI, pin: "2.4.9")]).len == 2  # 9 below 10
+    check noticesPin([checker, Pinned(path: PATH_RICTADNI, pin: "2.4.10")]).len == 0
+    check noticesPin([checker, Pinned(path: PATH_RICTADNI, pin: "2.4")]).len == 2
+    let short = Pinned(path: PATH_CHECKER, pin: "2.4")
     check noticesPin([short, Pinned(path: PATH_RICTADNI, pin: "2.4.0")]).len == 0  # equal
     let huge = Pinned(path: PATH_RICTADNI, pin: "2.4.99999999999999999999")
-    check noticesPin([driver, huge]).len == 0  # number past `int` reads highest, and raises none
+    check noticesPin([checker, huge]).len == 0  # number past `int` reads highest, and raises none
 
 
-  test "nothing below driver, or driver of no release pin, names nothing, heading included":
+  test "nothing below checker, or checker of no release pin, names nothing, heading included":
     check noticesPin([
-      Pinned(path: PATH_DRIVER, pin: "2.4.2"), Pinned(path: PATH_RICTADNI, pin: "2.4.2")
+      Pinned(path: PATH_CHECKER, pin: "2.4.2"), Pinned(path: PATH_RICTADNI, pin: "2.4.2")
     ]).len == 0
-    check noticesPin([Pinned(path: PATH_RICTADNI, pin: "2.4.0")]).len == 0  # driver pins commit
+    check noticesPin([Pinned(path: PATH_RICTADNI, pin: "2.4.0")]).len == 0  # checker pins commit
     check noticesPin([]).len == 0
 
 
@@ -119,7 +119,7 @@ suite "Notice":
     #     Nimble file of fixture nested in project, and second nimble file of project.
     let root = repoTemp()
     defer: removeDir(root)
-    root.writeInto(PATH_DRIVER, "requires \"nim == 2.4.2\"\n")
+    root.writeInto(PATH_CHECKER, "requires \"nim == 2.4.2\"\n")
     root.writeInto(PATH_RICTADNI, "requires \"nim == 2.4.0\"\n")
     root.writeInto(
       "contributor/bangu/ricysoho/ricysoho.nimble", "requires \"nim == " & COMMIT & "\"\n"
@@ -129,7 +129,7 @@ suite "Notice":
     root.writeInto("curator/overseer/tests/fixtures/old/old.nimble", "requires \"nim == 2.2.0\"\n")
     root.writeInto("contributor/bangu/rictadni/other.nimble", "requires \"nim == 1.0.0\"\n")
     check readPins(root) == @[
-      Pinned(path: PATH_RICTADNI, pin: "2.4.0"), Pinned(path: PATH_DRIVER, pin: "2.4.2")
+      Pinned(path: PATH_RICTADNI, pin: "2.4.0"), Pinned(path: PATH_CHECKER, pin: "2.4.2")
     ]  # path order, as git lists them
     check noticesPin(readPins(root)).len == 2  # heading, and rictadni
 
@@ -320,12 +320,12 @@ suite "Ask":
 
 
 
-suite "Verb":
-  test "verb names latest release, and each pin below it, and finds nothing where driver holds it":
+suite "Subcommand":
+  test "subcommand names latest release, and each pin below it, and none where checker has it":
     # Case: pins of 2026-11-26, on host as read that day.
     let (lines, found, failure) = checkReleases(
       [
-        Pinned(path: PATH_DRIVER, pin: "2.4.2"),
+        Pinned(path: PATH_CHECKER, pin: "2.4.2"),
         Pinned(path: PATH_KNOLLER, pin: "2.4.2"),
         Pinned(path: PATH_RICTADNI, pin: "2.4.0"),
       ],
@@ -339,25 +339,25 @@ suite "Verb":
     ]
 
 
-  test "driver that lags latest release of its series is one finding, naming both":
+  test "checker that lags latest release of its series is one finding, naming both":
     let (lines, found, failure) = checkReleases(
-      [Pinned(path: PATH_DRIVER, pin: "2.4.2"), Pinned(path: PATH_RICTADNI, pin: "2.4.0")],
+      [Pinned(path: PATH_CHECKER, pin: "2.4.2"), Pinned(path: PATH_RICTADNI, pin: "2.4.0")],
       hostServing(versionsServed() & "2.4.4"),
     )
     check found.len == 1 and failure == ""
-    check found[0].path == PATH_DRIVER and found[0].rule == "koch.driver-release"
+    check found[0].path == PATH_CHECKER and found[0].rule == "koch.checker-release"
     check "CURATOR.md, duty 8" in found[0].message
     check found[0].message.endsWith("got `2.4.2` against `2.4.4`.")
     check lines[0].endsWith("`2.4.4`.")
     check lines[2 .. ^1] == @[
-      "  " & PATH_DRIVER & ": pins `2.4.2`.", "  " & PATH_RICTADNI & ": pins `2.4.0`."
+      "  " & PATH_CHECKER & ": pins `2.4.2`.", "  " & PATH_RICTADNI & ": pins `2.4.0`."
     ]
 
 
-  test "driver that lags its series beside newer series is one finding in each run, its own":
+  test "checker that lags its series beside newer series is one finding in each run, its own":
     # Case: review of #1050; code that read lag only where no newer series opens passed suite.
     let
-      pins = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
+      pins = [Pinned(path: PATH_CHECKER, pin: "2.4.2")]
       host = hostServing(versionsServed() & @["2.4.4", "2.6.0"])
       (lines, found, failure) = checkReleases(pins, host)
     check found.len == 1 and failure == ""  # exit stays 1, so issue stays open
@@ -371,7 +371,7 @@ suite "Verb":
   test "newer series alone finds nothing by default, and one finding for each as newer":
     # Case: Architect ruled `#1311D5 a`, so newer series opens second issue of `nim.yml`.
     let
-      pins = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
+      pins = [Pinned(path: PATH_CHECKER, pin: "2.4.2")]
       host = hostServing(versionsServed() & @["2.6.0", "2.6.2", "3.0.0"])
       (lines, found, failure) = checkReleases(pins, host)
     check found.len == 0 and failure == ""  # exit stays 0
@@ -381,14 +381,14 @@ suite "Verb":
     check newer.found.len == 2  # one for each series, named by latest release
     check newer.found[0].message.endsWith("got `2.4.2` against `2.6.2`.")
     check newer.found[1].message.endsWith("got `2.4.2` against `3.0.0`.")
-    check newer.found.allIt(it.path == PATH_DRIVER and it.rule == "koch.newer-series")
+    check newer.found.allIt(it.path == PATH_CHECKER and it.rule == "koch.newer-series")
     check newer.found.allIt("CURATOR.md, duty 8" in it.message)
     check newer.found.allIt("waits on Architect" in it.message)
 
 
-  test "no newer series finds nothing as newer, though driver lags":
+  test "no newer series finds nothing as newer, though checker lags":
     let (lines, found, failure) = checkReleases(
-      [Pinned(path: PATH_DRIVER, pin: "2.4.2")],
+      [Pinned(path: PATH_CHECKER, pin: "2.4.2")],
       hostServing(versionsServed() & "2.4.4"),
       as_newer = true,
     )
@@ -397,7 +397,7 @@ suite "Verb":
 
   test "search that cannot stand is failure rather than finding, so issue names lag alone":
     # Domain: host of no tarball at all, host answering neither way.
-    let driver = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
+    let checker = [Pinned(path: PATH_CHECKER, pin: "2.4.2")]
     for (ask, tail) in [
       (hostServing([]), "got `2.4.2`."),
       (
@@ -406,12 +406,12 @@ suite "Verb":
       ),
     ]:
       for as_newer in [false, true]:
-        let (lines, found, failure) = checkReleases(driver, ask, as_newer = as_newer)
+        let (lines, found, failure) = checkReleases(checker, ask, as_newer = as_newer)
         check lines.len == 0 and found.len == 0
         check failure.endsWith(tail)
 
 
-  test "driver of no release pin is finding, failure as newer, and asks nothing":
+  test "checker of no release pin is finding, failure as newer, and asks nothing":
     # Case: review of `#1311D5 a`; finding as newer opened issue of newer series that names none.
     var count = 0
 
@@ -424,8 +424,8 @@ suite "Verb":
       pins = [Pinned(path: PATH_RICTADNI, pin: "2.4.0")]
       (lines, found, failure) = checkReleases(pins, ask)
     check lines.len == 0 and count == 0 and failure == ""
-    check found.len == 1 and found[0].message.startsWith("Driver pins no release")
-    check found[0].rule == "koch.driver-pin"
+    check found.len == 1 and found[0].message.startsWith("Checker pins no release")
+    check found[0].rule == "koch.checker-pin"
     let newer = checkReleases(pins, ask, as_newer = true)
     check newer.lines.len == 0 and newer.found.len == 0 and count == 0
-    check newer.failure == "Driver pins no release, so no newer series can be read; got none."
+    check newer.failure == "Checker pins no release, so no newer series can be read; got none."

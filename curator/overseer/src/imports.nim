@@ -1,5 +1,6 @@
 ## Read each module Nim source names, and each file it reads as it compiles.
-##   Hold each import by path inside its project, and each driver clear of package (D1 of #927).
+##   Hold each import by path inside its project, and each build script clear of package (D1 of
+##       #927).
 ##   Reader is one.
 ##     `plan.nim` reads importers of each folder and file from it (`importersByPath`).
 ##     Both checks here read same modules.
@@ -32,10 +33,11 @@
 ##   Search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is same finding.
 ##     Bare name then compiles what that folder holds, as import by path does.
 ##
-##   Driver compiles before any restore.
-##     `koch list-packages` runs its `system` verb before runner restores `dependencies/` (#934).
-##   So each import of driver is followed through modules of its own project.
-##     First package it reaches is finding at line of driver that leads there.
+##   Build script compiles before any restore.
+##     `koch list-packages` runs its `system` subcommand before runner restores `dependencies/`
+##         (#934).
+##   So each import of build script is followed through modules of its own project.
+##     First package it reaches is finding at line of build script that leads there.
 ##     Finding names package and module that names it.
 ##     Module opening `std/` is standard library, as STYLE.md §5 writes it.
 ##     Module of project is Nim file tree holds inside project, resolved from folder of module
@@ -55,7 +57,7 @@
 ##     names nothing.
 ##   Cost: standard module written without `std/` reads as package, as knoller ranks it
 ##       (`rankImport`).
-##     Each driver of tree writes `std/`, read 2026-11-15.
+##     Each build script of tree writes `std/`, read 2026-11-15.
 ##   Cost: some forms of search path are unread; none stands in tree, read 2026-12-22:
 ##       Path that opens with `$` or `/`.
 ##       Second option on one line.
@@ -97,7 +99,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
   MODULE_PROBES = DIRECTORY_TALLIER & "/src/tallier/probes"
     ## Locate mark that probes of each project put on its routines.
   LUT_REACHES_BY_PROJECT = {
-    DIRECTORY_DRIVER: @[
+    DIRECTORY_OVERSEER: @[
       DIRECTORY_CRIER & "/src/crier",
       DIRECTORY_KNOLLER & "/",
       DIRECTORY_KNOWER & "/",
@@ -107,7 +109,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     DIRECTORY_CRIER: @[],
     DIRECTORY_BOUNCER: @[],
     DIRECTORY_TALLIER: @[],
-    DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/"],
+    DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_OVERSEER & "/"],
   }.toTable
     ## Give what each project of checker reaches by path, since they build with `koch.nim` as one
     ##     program from each checkout (D1 of #927).
@@ -115,7 +117,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     ##     So umbrella alone of crier and of bouncer is reached (Article I.6).
 
 static:  # Each project of checker has its row, so one that joins them states what it reaches.
-  for project in @[DIRECTORY_DRIVER] & @PROJECTS_IMPORTED:
+  for project in @[DIRECTORY_OVERSEER] & @PROJECTS_IMPORTED:
     doAssert project in LUT_REACHES_BY_PROJECT,
       &"Project of checker lacks its reaches; got `{project}`."
   doAssert LUT_REACHES_BY_PROJECT.len == PROJECTS_IMPORTED.len + 1,
@@ -356,19 +358,19 @@ func checkImportsCurator*(tree: Tree): seq[Finding] =
       )
 
 
-func checkImportsDriver*(tree: Tree): seq[Finding] =
-  ## Report each import of driver of project that reaches package.
+func checkImportsScript*(tree: Tree): seq[Finding] =
+  ## Report each import of build script of project that reaches package.
   ##   It reaches package itself, or through modules of its project.
-  ##   Finding stands at line of driver that leads there.
+  ##   Finding stands at line of build script that leads there.
 
   func reached(
-    modules: Table[string, string]; directory, driver: string; first: Import
+    modules: Table[string, string]; directory, script: string; first: Import
   ): Option[(string, string)] =
     ## Follow import through modules of project, depth first in order source names them.
     ##   Read first package reached, and path of module naming it inside project.
     ##   None where none is.
     var
-      stack = @[(driver, first)]
+      stack = @[(script, first)]
       seen: HashSet[string]
     while stack.len > 0:
       let (path, one) = stack.pop
@@ -384,16 +386,16 @@ func checkImportsDriver*(tree: Tree): seq[Finding] =
   for e in tree:
     if e.path.endsWith(EXTENSIONS[Dialect.Module]): modules[e.path] = e.content
   for directory in tree.directoriesProject:
-    let driver = directory & "/" & FILE_DRIVER
-    if driver notin modules: continue
-    for one in modules[driver].imports:
-      let found = reached(modules, directory, driver, one)
+    let script = directory & "/" & FILE_SCRIPT
+    if script notin modules: continue
+    for one in modules[script].imports:
+      let found = reached(modules, directory, script, one)
       if found.isNone: continue
       result.add finding(
-        driver,
+        script,
         one.line,
-        Check.ImportDriver,
-        "Driver imports no package, itself or through module of its project, since `koch " &
+        Check.ImportScript,
+        "Build script imports no package, itself or through module of its project, since `koch " &
           "list-packages` runs it before any restore (CONTRIBUTOR.md, Dependencies); got `" &
           found.get[0] & "` in `" & found.get[1] & "`.",
       )

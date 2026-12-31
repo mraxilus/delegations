@@ -11,8 +11,8 @@
 ##   Line without action answers what action in making asks for.
 ##   Word that nobody knows stops line, and answer names it.
 ##     Word that is one letter off known one only leaves action ready, and waits for yes.
-##     So does line that program heard with doubt; order in doubt is asked for again, since yes and
-##         order itself cost person one word each.
+##     So does line that program heard with doubt; signal in doubt is asked for again, since yes
+##         and signal itself cost person one word each.
 ##
 ##   |---------------------------------|---------------------------------------------------------|
 ##   | Routine that program adds       | Gives                                                   |
@@ -53,11 +53,8 @@ type  #  Define what words give.
     strange*: seq[string]  ## Hold words that program knows, though they lead nowhere here.
     is_unsure*: bool
 
-  Order {.pure.} = enum  ## Define what line can ask of dialogue itself.
-    Undo, Redo, Take, Next, Previous, Finish, Leave
-
   Sign {.pure.} = enum  ## Define what item of line is.
-    Action, Parameter, Number, Step, This, Here, Side, On, From, Order
+    Action, Parameter, Number, Step, This, Here, Side, On, From, Signal
 
   Lead {.pure.} = enum  ## Define what word or mark stands right before number.
     By, Point, Pi, Minus, Plus, Dash, Comma
@@ -72,7 +69,7 @@ type  #  Define what words give.
     number: string
     leads: set[Lead]  ## Hold what stands before number.
     direction: Direction  ## Hold side of thing, or whether step goes up.
-    order: Order
+    signal: Signal
     by: Modality
     nth: int  ## Hold which word that points it is.
 
@@ -132,16 +129,18 @@ const  #  List marks between words, and words that every program shares.
     ("zenba", Direction.Up),
   ]
     ## List words that step amount.
-  ORDERS = [
-    ("back", Order.Previous), ("cancel", Order.Leave), ("cliva", Order.Leave),
-    ("done", Order.Finish), ("go back", Order.Undo), ("krefu", Order.Redo), ("leave", Order.Leave),
-    ("mulno", Order.Finish), ("never mind", Order.Leave), ("next", Order.Next), ("no", Order.Leave),
-    ("ok", Order.Take), ("okay", Order.Take), ("previous", Order.Previous), ("redo", Order.Redo),
-    ("stop", Order.Leave), ("take", Order.Take), ("take it", Order.Take), ("undo", Order.Undo),
-    ("xruti", Order.Undo), ("yes", Order.Take),
+  SIGNALS = [
+    ("back", Signal.Previous), ("cancel", Signal.Leave), ("cliva", Signal.Leave),
+    ("done", Signal.Finish), ("finish", Signal.Finish), ("go back", Signal.Undo),
+    ("krefu", Signal.Redo), ("leave", Signal.Leave), ("mulno", Signal.Finish),
+    ("never mind", Signal.Leave), ("next", Signal.Next), ("no", Signal.Leave),
+    ("ok", Signal.Take), ("okay", Signal.Take), ("previous", Signal.Previous),
+    ("redo", Signal.Redo), ("stop", Signal.Leave),
+    ("take", Signal.Take), ("take it", Signal.Take), ("undo", Signal.Undo),
+    ("xruti", Signal.Undo), ("yes", Signal.Take),
   ]
-  ORDERS_AGREEING = {Order.Take, Order.Finish}
-    ## List orders that line of action can hold, since they ask for what line says anyhow.
+  SIGNALS_AGREEING = {Signal.Take, Signal.Finish}
+    ## List signals that line of action can hold, since they ask for what line says anyhow.
   LETTERS_NEAR = 5
     ## Bound shortest word that near miss can stand for; shorter ones differ by one letter from
     ##     many others, as "size" and "side".
@@ -276,7 +275,7 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   add(WORD_FROM, Item[A](sign: Sign.From))
   for text in WORDS_THIS: add(text, Item[A](sign: Sign.This))
   for text in WORDS_HERE: add(text, Item[A](sign: Sign.Here))
-  for (text, order) in ORDERS: add(text, Item[A](sign: Sign.Order, order: order))
+  for (text, signal) in SIGNALS: add(text, Item[A](sign: Sign.Signal, signal: signal))
 
 
 func toItems[A](phrases: seq[Phrase[A]], at: int, modality: Modality): seq[Item[A]] =
@@ -640,7 +639,7 @@ func toGiven[S, A](
     let amount = slot.toAmount(numbers, steps)
     if numbers.len > 0 and amount.isNone: refuse slot.scale.amountUnfit
     if amount.isSome: given.add Given(parameter: amount.get, by: by_last)
-  elif slots.len > 0 and not isIn({Kind.Place, Kind.Stroke}):
+  elif action.isSome and not isIn({Kind.Place, Kind.Stroke}):
     if numbers.len > 0: refuse Message.NumberUnfit.words
   else: settle()
 
@@ -675,16 +674,16 @@ func toMeant[S, A](
 
 #[ Line ]#
 
-func ordered[S, A](dialogue: var Dialogue[S, A], order: Order, modality: Modality) =
-  ## Do what line asks of dialogue itself.
-  case order
-  of Order.Undo: dialogue.turnBack
-  of Order.Redo: dialogue.turnBack(is_redo = true)
-  of Order.Take: dialogue.take(modality)
-  of Order.Next: dialogue.step(Direction.Right, modality)
-  of Order.Previous: dialogue.step(Direction.Left, modality)
-  of Order.Leave: dialogue.leave
-  of Order.Finish:
+func receive*[S, A](dialogue: var Dialogue[S, A], signal: Signal, modality: Modality) =
+  ## Do what line or key asks of dialogue itself.
+  case signal
+  of Signal.Undo: dialogue.turnBack
+  of Signal.Redo: dialogue.turnBack(is_redo = true)
+  of Signal.Take: dialogue.take(modality)
+  of Signal.Next: dialogue.step(Direction.Right, modality)
+  of Signal.Previous: dialogue.step(Direction.Left, modality)
+  of Signal.Leave: dialogue.leave
+  of Signal.Finish:
     if dialogue.isWanting({Kind.Stroke, Kind.Text}): dialogue.finish(modality)
     else: dialogue.take(modality)
 
@@ -737,7 +736,7 @@ func toPlace[S, A](
 ): Option[Given] =
   ## Read tail of line as one place and nothing else.
   let scan = dialogue.toScan(tokens, phrases, modality)
-  if scan.unknown.len > 0 or scan.items.anyIt(it.sign in {Sign.Action, Sign.Order}): return
+  if scan.unknown.len > 0 or scan.items.anyIt(it.sign in {Sign.Action, Sign.Signal}): return
 
   # Refuse tail that holds two places, since first of them belongs to words before it.
   func isPlaced(item: Item[A]): bool =
@@ -827,8 +826,12 @@ func say*[S, A](
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
-      read = readAction[A](text, spans, 0)
+      read = readAction[A](spans, 0)
+      signal = spans.toSignal(0, A)
     if problems.len > 0: dialogue.told = some(problems[0].words)
+    elif signal.isSome:
+      if is_unsure: dialogue.answer(Message.SayAgain)
+      else: dialogue.receive(signal.get, modality)
     elif read.value.isNone: dialogue.told = some(read.problem)
     else:
       let
@@ -838,21 +841,21 @@ func say*[S, A](
       ask()
     return
 
-  # Take whole line as words, where action waits for them; one word can still order dialogue.
+  # Take whole line as words, where action waits for them; one word can still signal dialogue.
   #   Local named `phrases` as routine of program is crashes Nim 2.4.4, and no test can hold that.
   let
     known = dialogue.state.phrases
     tokens = text.toTokens
     scan = dialogue.toScan(tokens, known, modality)
-    is_order = scan.items.len > 0 and scan.unknown.len == 0 and
-        scan.items.allIt(it.sign == Sign.Order)
+    is_signal = scan.items.len > 0 and scan.unknown.len == 0 and
+        scan.items.allIt(it.sign == Sign.Signal)
   if tokens.len == 0: return
-  if is_order:
+  if is_signal:
     if is_unsure: dialogue.answer(Message.SayAgain)
-    else: dialogue.ordered(scan.items[0].order, modality)
+    else: dialogue.receive(scan.items[0].signal, modality)
     return
   let
-    others = scan.items.filterIt(it.sign != Sign.Order)
+    others = scan.items.filterIt(it.sign != Sign.Signal)
     is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
         scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
   if dialogue.isWanting({Kind.Text}) and not is_other:
@@ -866,7 +869,7 @@ func say*[S, A](
 
   # Ask program for words that no phrase holds, and then for ones that are near miss.
   var
-    items = scan.items.filterIt(it.sign != Sign.Order)
+    items = scan.items.filterIt(it.sign != Sign.Signal)
     is_guessed = is_unsure
     action = dialogue.state.toAction(items)
   if scan.unknown.len > 0:
@@ -897,7 +900,8 @@ func say*[S, A](
         return
 
   # Refuse line that names two actions, or that cancels what it says.
-  let is_cancelling = scan.items.anyIt(it.sign == Sign.Order and it.order notin ORDERS_AGREEING)
+  let is_cancelling = scan.items.anyIt(
+    it.sign == Sign.Signal and it.signal notin SIGNALS_AGREEING)
   if is_cancelling or items.actionsNamed.len > 1:
     dialogue.answer(Message.OneAction)
     dialogue.is_refused = true

@@ -210,14 +210,30 @@ suite "Copies":
 
 
   test "each picture of curator project takes colours of its set alone, and stands on its ground":
+    # Picture of domain bears name of its folder, and takes colours of that domain.
     var count = 0
     for path in walkFiles(ROOT / CURATOR / "*/pages/pictures/*.svg"):
       checkpoint path
-      let found = readFile(path).colours
-      check found[0] == CURATOR.ground
-      check found.allIt(it in TINTS[^1].colours)
+      let
+        name = path.splitFile.name
+        folder = if name in FOLDERS: name else: CURATOR
+        found = readFile(path).colours
+      check found[0] == folder.ground
+      check found.allIt(it in TINTS[FOLDERS.find(folder)].colours)
       inc count
     check count >= 3
+
+
+  test "each domain that holds project has picture, which page of repository shows":
+    var count = 0
+    for folder in FOLDERS:
+      checkpoint folder
+      let is_holding = folder == CURATOR or
+        toSeq(walkDir(ROOT / "contributor" / folder)).anyIt(it.kind == pcDir)
+      if not is_holding: continue
+      check fileExists(ROOT / CURATOR / "overseer/pages/pictures" / folder & ".svg")
+      inc count
+    check count >= 5
 
 
   test "style of each look names each colour of page once":

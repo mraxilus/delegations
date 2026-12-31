@@ -1,4 +1,4 @@
-## Replicate parser of command line of koch, as verbs of `koch.nim` read it.
+## Replicate parser of command line of koch, as subcommands of `koch.nim` read it.
 ##   Usage of `koch.nim` names each option, and `test_checker.nim` holds usage to dispatch.
 
 {.experimental: "strictFuncs".}
@@ -60,9 +60,9 @@ suite "Refusals":
       check named in arguments.parseOptions.failure
 
 
-  test "verb of list takes each argument past first":
-    for verb in ["fetch-assets", "fix", "merges", "roll"]:
-      let (options, failure) = [verb, "a", "b", "c"].parseOptions
+  test "subcommand of list takes each argument past first":
+    for subcommand in ["fetch-assets", "fix", "merges", "roll"]:
+      let (options, failure) = [subcommand, "a", "b", "c"].parseOptions
       check failure == "" and options.project == "a" and options.rest == @["b", "c"]
 
 
@@ -71,7 +71,7 @@ suite "Refusals":
     check newSeq[string]().parseOptions.options.command == ""
 
 
-  test "verb names each option and argument that it does not read, and nothing else":
+  test "subcommand names each option and argument that it does not read, and nothing else":
     # Domain: each set of one option against each set of one flag, then argument beside them.
     for flag in Flag:
       let options = ["check", flag.toArgument].parseOptions.options

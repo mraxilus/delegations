@@ -5,7 +5,7 @@
 #     Requirement gives address of repository, since name of package would need override in each
 #         such project (`PROVENANCE.md`, Stages of one run).
 
-version = "0.13.3"
+version = "0.14.0"
 author = "Emmanuel M. Smith"
 description = "Fixers and checks of Nim source."
 license = "Prosperity-3.0.0"
@@ -16,4 +16,4 @@ bin = @["knoller"]
 requires "nim == 2.4.4"
 
 feature "tally":
-  requires "https://github.com/mraxilus/delegations#be1af8de42567af8c942fadaf449083bb44f2f61"
+  requires "https://github.com/mraxilus/delegations#2f2e6a8b7a982cf23756e04399c4e9b9aaaa1bc1"

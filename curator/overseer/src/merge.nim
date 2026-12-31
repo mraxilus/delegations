@@ -188,7 +188,7 @@ proc keyKoch(directory: string): string =
   ##   `ls-tree` lists each path HEAD holds and skips one it lacks.
   ##     `rev-parse` instead stops at first path HEAD lacks.
   ##     So no path that exists drops out of key.
-  let paths = @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] &
+  let paths = @FILES_CHECKER & @[DIRECTORY_OVERSEER.pathNimble, DIRECTORY_CHECKER] &
     @FILES_KNOLLER & @FILES_CRIER & @FILES_BOUNCER & @FILES_KNOWER & @FILES_TALLIER
   fieldsGit(directory, @["ls-tree", "-z", "HEAD", "--"] & paths).join("\n")
 
@@ -202,11 +202,11 @@ proc runMerge*(
   ##   Form `--form` named passes on, so both kochs print alike.
   ##   None named leaves that koch to read its own terminal.
   let
-    nimble = merge.directory / DIRECTORY_DRIVER.pathNimble
+    nimble = merge.directory / DIRECTORY_OVERSEER.pathNimble
     pin = if fileExists(nimble): readFile(nimble).pinNim else: none(string)
-    bin = if pin.isSome: toolchains.binFor(pin.get) else: some("")
+    bin = if pin.isSome: toolchains.fetchBin(pin.get) else: some("")
   if bin.isNone:
-    return (1, missing(DIRECTORY_DRIVER, pin.get, binCached(toolchains.root, pin.get)))
+    return (1, missing(DIRECTORY_OVERSEER, pin.get, binCached(toolchains.root, pin.get)))
 
   # Build beside binary, then rename, so no run takes half-written file.
   #   Failed build keeps one it had, under its own key, so next run builds again.

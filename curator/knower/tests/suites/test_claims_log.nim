@@ -1364,7 +1364,7 @@ suite "Log of claims":
     removeDir(root)
 
 
-  test "driver of knower declares `protoc` that suite reads log with":
+  test "build script of knower declares `protoc` that suite reads log with":
     let (output, code) = execCmdEx(  # own folder, since checkouts share default one of `build`
       "nim r --hints:off --nimcache:nimcache/tools tools/build.nim system",
       workingDir = currentSourcePath().parentDir / "../..",
@@ -2065,7 +2065,7 @@ suite "Log of claims":
 
 
   test "claims outside work branch counts rows of its own project, and refuses where some wait":
-    # Case held: #1117, where verb gave code 1 for no row.
+    # Case held: #1117, where subcommand gave code 1 for no row.
     #   Rest branch commits nothing, so its rows wait for work branch of their project.
     #   Each checkout counts rows of its project alone (`projectBranch`), which it can move.
     #     So rows of other role, as on machine that delegates share, refuse nothing here.
