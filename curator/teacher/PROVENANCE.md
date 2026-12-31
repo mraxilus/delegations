@@ -55,7 +55,7 @@ Verified by hand, 2026-12-28.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 94 s for eight parts, on the machine of Figures. Verified by hand,
+- **Cost:** the test takes 85 to 94 s for eight parts, on the machine of Figures. Verified by hand,
   2026-12-31.
 
 ## Representation
@@ -337,7 +337,7 @@ compiler removed.
 
 **The page is one file, and loads nothing else.** `tools/page.nim` fills `pages/works.html` with
 the script, the words and the font faces. It ships each font face whole, so the file holds about
-3.8 MB, and nearly all of that is font faces.
+4.2 MB, and nearly all of that is font faces.
 
 **Each act changes state alone, and the next frame draws it.** A page that is paused draws once
 for each act, and then asks for no frame. The page opens paused where the person asked the system
@@ -403,17 +403,23 @@ language with a decimal comma, and a project that needs one adds its own branch.
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
+- **The title of the window stays English too,** and says so by its own `lang`. The build fills the
+  line for a search once, so only its English cell ever shows.
+- **Cost:** a press on a language writes three status lines again. So a screen reader can speak each
+  one, that of a file saved earlier among them.
 - **Cost:** a label can be longer than its English one. So the page gives the names of the bars more
   room, and the drive runs each window once for each language.
+- **The build refuses a page with a mark that took no words.** The script writes each word again as
+  the page opens, so no suite would see that the file itself lacks them.
 
 Verified by the suite of the page, in its mode `languages`. It makes six visits, each with another
 browser: one that asks for Lojban, one with a choice kept, and one whose storage lies or refuses. At
 each visit it reads every text of the page before a press and after it. The mode `words` holds each
 box, each contrast and each name in both languages, over five windows. `test_shown.nim` holds each
-sentence with a value.
+sentence with a value, and the modes of the poster hold its line in both languages.
 
-Twenty-eight errors were planted one at a time in the code, in the table and in the styles. Each one
-fails a suite. Verified by hand, 2026-12-31.
+Thirty-seven errors were planted one at a time in the code, in the table, in the styles and in the
+build. Each one fails a suite or the build. Verified by hand, 2026-12-31.
 
 ## Picks and undo
 
@@ -545,9 +551,11 @@ and each pick starts it twice. So a press on a fault takes 6 ms, and with the de
 takes 17 ms. Each figure is the median of three runs of 30 presses. Verified by hand in
 Chromium 153, 2026-12-31.
 
-- Cost: the frame that begins the second part takes 17 ms. So one frame comes late after each pick,
-  and no stage of the panel shows it. Most of that time is the start of tallier, which has
+- Cost: the frame that begins the second part takes 11 to 16 ms, and no stage of the panel shows it.
+  At 60 Hz it still came in time, in each of 270 presses over the three pictures. At 120 Hz it
+  cannot. Most of that time is the start of tallier, which has
   [the report](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251294264).
+  Verified by hand, 2026-12-31.
 
 **A stage that rests in some counted frame shows no steps.** A round of the lace comes once in
 1.6 s, so its count would else come and go by luck. The page leaves that cell empty, and the
@@ -737,16 +745,19 @@ in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_p
 - **The drive plants `Called` too,** and holds that the guard names it. No list of the page can.
   By hand, the guard names each planted fault but `Blurred`, 2026-12-31.
 - **Cost:** the counts are those of one Chromium, one Nim and one tallier. Guard refuses each other
-  one, and `tools/build.nim baseline` writes them again in half a minute. A commit then shows each
+  one, and `tools/build.nim recount` writes them again in half a minute. A commit then shows each
   count that moved.
+- **An act that got cheaper fails too.** Its old count would else stand too high, and hide a later
+  loss.
 - **Cost:** the drive takes 30 s more.
 - **Cost:** tallier times its own stage at each start, until its clock has moved. Here the clock
   stands still, so that work runs to its bound. It gives most of the words of a press.
 - **What it leaves out:** the load of the page, the poster in its `Worker`, and what the graphics
   process paints. The pinned tallier counts none of the three.
 
-Nine errors were planted one at a time in the page, and each one fails the guard. One makes a single
-frame in ten slow, and one draws the panel in each frame. Verified by hand, 2026-12-31.
+Ten errors were planted one at a time in the page, and each one fails the guard. One makes a single
+frame in ten slow, one draws the panel in each frame, and one makes an act cheaper. Verified by
+hand, 2026-12-31.
 
 ## Font faces
 

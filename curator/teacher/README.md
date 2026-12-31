@@ -53,14 +53,15 @@ cites CSS, since WCAG gives none.
 A project copies this one, and then deletes each part that it does not need:
 
 1. Delete the files of the part.
-2. Delete each line of a Nim, nimble or `cfg` file that holds one of its words, in capitals or not.
-   Each line that stands deeper under it goes too, and so does the bracket that closes them.
+2. Delete each line of a Nim, nimble, `cfg` or HTML file that holds one of its words, in capitals
+   or not. Each line that stands deeper under it goes too, and so does the bracket that closes them.
 3. Delete its section here. In the other sections, delete each path that is gone and each word that
    marks no line now. A section with no path left goes too. The test below reads this list.
 4. Cut the part from `PROVENANCE.md`, and run `atlas pin atlas.lock` where the nimble file changed.
+5. Where the page changed, run `nim r tools/build.nim recount`, unless Guard of the page went too.
 
-The rest then compiles, and holds nothing that served the part alone. `tests/test_parts.nim` holds
-that for each part, by steps 1 and 2 of this list.
+The rest then compiles, and holds no file and no word of the part. `tests/test_parts.nim` holds that
+for each part, by steps 1 and 2 of this list.
 
 ### Works
 
@@ -89,6 +90,8 @@ that for each part, by steps 1 and 2 of this list.
 - **Files:** `app/languages.nim`, `tests/browser/language_page.nim`.
 - **Words:** `languages`, `lojban`, `nameShown`, `NAME_BY_LANGUAGE`, `chooseLanguage`,
   `language_page`.
+- **What stays:** each module of the page keeps what it said last, so that it can say it again. A
+  page in one language reads that no more, as `COUNTS_SHOWN` and `LINE_SAID`.
 
 ### Undo
 
@@ -116,9 +119,9 @@ that for each part, by steps 1 and 2 of this list.
 ### Guard of the page
 
 - **It shows** how a project holds what a person waits for on its page, as a frame or a press. The
-  drive counts each act in Chromium, and fails where one costs more.
+  drive counts each act in Chromium, and fails where a count moved.
 - **Files:** `tests/browser/guard_page.nim`, `tests/costs_page.nim`, `tests/probes_page.nim`.
-- **Words:** `guard`, `baseline`.
+- **Words:** `guard`, `recount`.
 
 ### Inspection
 
@@ -140,7 +143,7 @@ These run in this folder:
 ```sh
 nim r tools/build.nim page       # build/page/works.html, one file that loads nothing else
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
-nim r tools/build.nim baseline   # tests/costs_page.nim, which holds what each act of page costs
+nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --help
