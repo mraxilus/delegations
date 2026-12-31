@@ -2929,6 +2929,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2977,16 +2982,26 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
@@ -3719,7 +3734,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its

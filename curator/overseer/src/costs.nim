@@ -44,6 +44,7 @@ const  #  Locate tree of base, and spell what run of probes prints and what comm
     ##   Both sides run on one machine, so library picks one code for both, and only place of each
     ##       block on heap moves it.
     ##     Changes to file of probes alone moved 2,226 bytes over 2,674 calls (2026-12-27).
+  FOLDER_START = "/"  ## Name folder that each count starts in; it stands on each machine.
   LINES_FAILURE = 40
     ## Bound lines of failed run that finding quotes, from its end.
     ##   Compiler gives its error last, and program that dies its trace, so one screen holds either.
@@ -148,9 +149,13 @@ proc countCosts*(root, directory: string): Counted =
 proc countSide(side: Side): Counted {.gcsafe.} =
   ## Count probes of project in one tree, in run of koch of its own.
   ##   Each run holds Guard of branch, so change of instrument moves all sides alike.
+  ##   Each run starts in one folder, whichever tree it reads.
+  ##     Shell writes its folder into environment, which stands above stack of each program.
+  ##     So its length moves place of stack, and that moved bytes that library reads (#2159).
   let
     (output, code) = runCaptured(
-      side.root, side.koch, ["count-costs", side.directory, "--root:" & side.root])
+      FOLDER_START, side.koch.absolutePath,
+      ["count-costs", side.directory, "--root:" & side.root.absolutePath])
     lines = output.strip.splitLines
   if code == 0: output.toCounted
   else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
