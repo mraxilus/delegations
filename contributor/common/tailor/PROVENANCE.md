@@ -450,7 +450,7 @@ is about `valsi` and `skari`, and through them about text, language and style.
 - **`rictadni` and `ricysoho` come as one clone of this repository**, in the feature `programs` of
   the nimble file. So a project that imports the module takes neither. Origin:
   `https://github.com/mraxilus/delegations`, in `contributor/bangu/`, at commit
-  `9dd01d0728a5e207d08368eacb3ed116663c007d`. Each stands under the Prosperity Public License 3.0.0.
+  `6a301be0f0c7216e59656eb8bf1d350bee86b06e`. Each stands under the Prosperity Public License 3.0.0.
 - Rejected: a copy of the gismu list, since the page is to show how real tags sort settings.
   Cost: a restore clones this repository, and holds 108 MB.
 - To pin the lock again, run `atlas pin --feature:programs`. Without the feature, Atlas writes a
@@ -664,8 +664,9 @@ row:
 
 ## Open questions
 
-- **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
-  count of nodes made for each key press is the first candidate, since both pages build rows anew.
+- **Which count holds the cost of a page?** `contributor/common/tallier` counts copies and calls in
+  a page. A count of nodes made for each key press is the first candidate, since both pages build
+  rows anew.
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
