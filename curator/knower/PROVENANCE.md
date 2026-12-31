@@ -655,19 +655,24 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
     another one short, and the good one had the lower band.
 - A thin measure gives no clear answer (section Measures of forecasts).
 - **The page holds its shape as the logs grow.** The plots of weeks mark the last 12 weeks, one
-  quarter of a year, and the text says how many came before. Each other figure still counts them.
-  - The narrowest plot is 223 px wide, on a window of 901 px. With a day under every other week, the
+  quarter of a year, and the text says so. Each other figure still counts what the logs hold of
+  earlier ones.
+  - The narrowest plot is 218 px wide, on a window of 901 px. With a day under every other week, the
     days there met at 11 weeks, so four days stand at most.
+  - The first week marked moves with each new week, so its value can meet any line. Its ground hides
+    the line under it, and marks lie over it.
   - A young week can have a band from 0 to 100. The step of the axis widens then, to two or five
     times its size, so that its values stay apart.
   - A mark stops growing at 2,200 claims on a small curve, and at 3,300 on the large one. The
-    largest mark at `5f677697c` held about 520 claims. Cost: two marks past that size look alike.
+    largest mark at `5f677697c` held about 520 claims. Cost: two marks past that size look alike. At
+    about 21 times the claims of that commit, every large mark does, and `drive` then fails.
+  - Cost: weeks stand evenly, so a week of under 30 claims leaves no gap where it has no mark.
   - Rejected: months in place of older weeks, which join claims before and after a change of a rule.
 - Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
   picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
 - Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
   a role as text. The weeks give the first and the last one, and their label gives each one to a
-  listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
+  listener, with its verdict. The label leaves out each band, since twelve of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so its path stands above the heading, and links
   the page of the repository. The path ends with the name of the project, which the line of
@@ -689,7 +694,8 @@ words stand together.
   name and marks of many claims. So a fault that new claims would bring fails before they come. A
   role with 100% of its results in range turned `drive` red on 2026-12-28, with no change of code.
 - `drive` runs Chromium with `--font-render-hinting=none`. That of the store otherwise rounds each
-  glyph to whole pixels, so `100%` took 32 px there and 33.6 px in Chrome 158.
+  glyph to whole pixels, so `100%` took 32 px there and 33.6 px in Chrome 158. `drive` fails where
+  the flag is gone. #2139 asks the other projects for it.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
   `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
   into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time. By
