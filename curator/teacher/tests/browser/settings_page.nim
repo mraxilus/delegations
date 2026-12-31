@@ -273,6 +273,9 @@ proc checkKeys() =
   for (code, marks) in {"KeyX": "", "KeyP": "ctrlKey", "KeyL": "shiftKey", "KeyB": "altKey",
       "KeyJ": "metaKey", "Digit2": "isComposing"}:
     expectThat not press(code, marks), "page leaves `" & code & "` alone with `" & marks & "`"
+  for typed in [field(), byId("line")]:  # Field of lines_page too.
+    expectThat not typed.sendKey("keydown", "KeyP", ""), "letter of field is no key"
+    expectThat not typed.pressUndo, "field keeps undo of its own"
   expectState(opening, "keys of others")
   write(text().replace("\"P\"", "\"Shift+Q\"").replace("\"L\"", "\"Ctrl+Alt+Up\""))
   expectThat not press("KeyP") and press("KeyQ", "shiftKey"), "person moves key"

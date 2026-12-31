@@ -1,6 +1,7 @@
 ## Describe each setting of page in one table, from which its file, its keys and its lines follow.
 ##   Setting is what page shows until person changes it: picture, each fault, motion, language.
 ##     Table says what setting takes, and `tailor` derives rest: reader and writer of file.
+##     Line that person types or speaks takes its words from there too (`lines_page.nim`).
 ##     Words of table are those of page (`shown.nim`), so each name that page shows is input too.
 ##   Settings stand in three forms, each for its job (Article II.3).
 ##     | Form                | Job                                                    |

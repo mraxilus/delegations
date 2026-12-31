@@ -1,0 +1,161 @@
+## Take what person types as one line, as `julia` or `plant blur`, and do it.
+##   Line reaches all that page does, and holds no list of its own (Article II.1).
+##     Button goes by words that page shows on it, so line `undo` presses that button.
+##     Setting goes by words of its table, in each language at once (`settings.nim`).
+##   Line that lacks something is asked back, and next line can answer: `picture`, then `lace`.
+##     Tailor holds that dialogue, so voice could give one half and keys other one.
+##   Answer says in form of file what line did, so person learns that form.
+##   Module makes its own elements, so project that leaves it out changes no other file but lines
+##       that name it.
+
+{.experimental: "strictFuncs".}
+
+import std/[jsffi, options, sequtils, strutils]
+
+import pkg/tailor/[amounts, dialogues, lines, parameters]
+from pkg/tailor/words as spoken import nil
+
+import ./[
+  browser,
+  searches,
+  settings,
+  settings_page,
+  shown,
+  voice_page,
+  wording,
+]
+
+
+var  #  Hold state of module; browser calls each handler with event alone, so it is global.
+  TALK: Dialogue[Kept, Setting]  ## Hold setting that person named and gave no value yet.
+  READ: proc (): Kept  ## Hold routine of page that gives settings as they stand.
+  FIELD, ANSWER: JsObject
+  ANSWER_SAID: Saying  ## Hold answer, for change of language.
+  PART: string  ## Hold words that voice wrote into field last, before they were whole.
+
+
+proc answer(saying: Saying) =
+  ## Show answer in place of last one.
+  ANSWER_SAID = saying
+  ANSWER.replaceChildren(make("span", text = saying(language())))
+
+
+proc answerForm(form: string) =
+  ## Show form of file as answer, which is no word of table and has no language.
+  let words = make("code", text = form)
+  words.dataset.notation = cstring("")
+  ANSWER_SAID = nil
+  ANSWER.replaceChildren(words)
+
+
+proc sayLine*() =
+  ## Write answer anew, in language that page shows now.
+  if not ANSWER_SAID.isNil: answer(ANSWER_SAID)
+
+
+proc buttonNamed(line: string): Option[tuple[button: JsObject, message: Message]] =
+  ## Find button that page shows with those words, in any language, and message that they are of.
+  let words = line.toWords
+  for button in all("button, summary"):
+    if button.hidden.to(bool): continue
+    for mark in [button.dataset.word, button.dataset.label]:
+      if mark.isUndefined: continue
+      let message = parseEnum[Message]($mark.to(cstring))
+      for language in Language:
+        if message.words(language, is_false = false).toWords == words:
+          return some((button, message))
+
+
+proc press(button: JsObject, message: Message) =
+  ## Press button for person, and answer by words that it shows.
+  if button.getAttribute("aria-disabled").to(cstring) == "true":
+    answer(proc (language: Language): string = language.idleShown(message.words(language)))
+    return
+  answer(message.toSaying)  # Press can change words of button.
+  discard button.click()
+
+
+func choices(setting: Setting, language: Language): seq[string] =
+  ## Name what setting takes, in language.
+  let about = setting.described
+  if about.kind == Kind.Amount: @[about.low.toText & " … " & about.high.toText]
+  else: about.values.mapIt(it.shown[language.toSpoken])
+
+
+func name(setting: Setting, language: Language): string =
+  ## Name setting in language.
+  setting.described.shown[language.toSpoken]
+
+
+proc isTelling(message: spoken.Message): bool = TALK.told == some(spoken.words(message))
+  ## Tell whether dialogue answers by this message of tailor.
+
+
+proc sayAnswer() =
+  ## Say what dialogue answers: what it did, what it asks, or why it cannot.
+  if isTelling(spoken.Message.SayWhich):
+    let between = TALK.between
+    answer(proc (language: Language): string =
+      language.whichShown(between.mapIt(it.name(language))))
+  elif TALK.told.isSome and not isTelling(spoken.Message.SayParameter):
+    let told = TALK.told.get
+    answer(proc (language: Language): string = told[language.toSpoken].answerShown)
+  elif TALK.last.isSome:
+    let setting = TALK.last.get.action
+    answerForm(toText($setting, [TALK.state.parameter(setting)]))
+  elif TALK.action.isSome:
+    let setting = TALK.action.get
+    answer(proc (language: Language): string =
+      language.choicesShown(setting.name(language), setting.choices(language)))
+
+
+proc obey(line: string, modality: Modality) =
+  ## Do what line says: press button of that name, or change setting.
+  if line.strip.len == 0: return
+  var named = line.buttonNamed
+  if named.isNone:
+    TALK.state = READ()
+    TALK.last = none(Ran[Setting])
+    TALK.say(line.toReadable, modality)
+    TALK.undone = @[]  # Page has undo of its own, over picks alone.
+    if isTelling(spoken.Message.NothingToUndo):  # More words for `NameUndo`, as `go back`.
+      named = Message.NameUndo.words(language(), is_false = false).buttonNamed
+  if named.isSome:
+    press(named.get.button, named.get.message)
+    return
+  if TALK.last.isSome: put(TALK.state)
+  sayAnswer()
+
+
+proc hear(text: string, is_whole: bool) =
+  ## Show words that voice brings while they come, and do them once they are whole.
+  ##   Field that person types into keeps what they typed.
+  if $FIELD.value.to(cstring) in ["", PART]:
+    PART = (if is_whole: "" else: text)
+    FIELD.value = cstring(PART)
+  if is_whole: obey(text, Modality.Voice)
+
+
+proc prepareLine*(read: proc (): Kept) =
+  ## Add field for one line under acts of person.
+  READ = read
+  TALK = initDialogue[Kept, Setting](read())
+  let (form, label, row) = (make("form", "line"), make("label"), make("div", "acts"))
+  FIELD = make("input", "field")
+  FIELD["type"] = cstring("text")
+  FIELD.id = cstring("line")
+  FIELD.autocomplete = cstring("off")
+  FIELD.setAttribute("enterkeyhint", "go")
+  FIELD.exemplify(Message.ExampleLine)
+  ANSWER = make("p")
+  ANSWER.setAttribute("role", "status")
+  label["for"] = FIELD.id
+  label.say(Message.NameLine)
+  row.append(FIELD)
+  form.append(label, row, ANSWER)
+  form.listen("submit", proc (event: JsObject) =
+    event.preventDefault()
+    obey($FIELD.value.to(cstring), Modality.Text)
+    FIELD.value = cstring(""))
+  byId("acts").after(form)
+  prepareVoice(row, hear, fail = proc () = answer(Message.LineVoiceFailed.toSaying))

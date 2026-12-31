@@ -37,6 +37,7 @@ import ./[
   acts,
   contrast_page,
   language_page,
+  lines_page,
   poster_page,
   report,
   settings_page,
@@ -775,6 +776,7 @@ proc checkBoxes(is_false: bool) =
     "browser keeps true width of each glyph; got `" & $widths & "`"
   for details in all("details"): details.open = true
   breakText()  # So words on lines of settings show too.
+  askWhich()  # So question of lines_page shows too.
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
@@ -945,6 +947,7 @@ proc runSuite(mode: string) =
   of "false": checkBoxes(is_false = true)
   of "languages": checkLanguages(); return
   of "settings": discard checkSettings(); return
+  of "lines", "lines_host", "lines_none": discard checkLines(mode); return
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
@@ -962,6 +965,7 @@ proc main() =
   if mode == "still": askLessMotion()
   if mode == "languages": holdLanguages()
   if mode == "settings": holdSettings()
+  if mode.startsWith("lines"): holdLines(mode)
   if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 

@@ -15,8 +15,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "HeadlessChrome/153.0.8010.12 1280x800",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 823_577, Words: 30_116_700, WordsFirst: 2_774_515,
-      WordsMiddle: 2_726_810, WordsMost: 2_741_627, Copies: 162_347, Nodes: 1_001, Styles: 11,
+      Calls: 11, CallsInside: 824_985, Words: 30_196_877, WordsFirst: 2_781_877,
+      WordsMiddle: 2_734_011, WordsMost: 2_748_989, Copies: 162_523, Nodes: 1_034, Styles: 11,
       Layouts: 11,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
@@ -42,6 +42,11 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     CostPage(name: "turnColours of probes_page", counts: [
       Calls: 11, CallsInside: 1_479_304, Words: 99_961_066, WordsFirst: 48_279_519,
       WordsMiddle: 2_603_733, WordsMost: 28_216_834, Copies: 408_062, Nodes: 1, Styles: 1,
+      Layouts: 11,
+    ]),
+    CostPage(name: "typeLine of probes_page", counts: [
+      Calls: 11, CallsInside: 10_685_298, Words: 574_820_838, WordsFirst: 52_278_688,
+      WordsMiddle: 52_252_958, WordsMost: 52_255_472, Copies: 554_157, Nodes: 77, Styles: 11,
       Layouts: 11,
     ]),
   ],

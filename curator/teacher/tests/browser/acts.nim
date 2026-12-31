@@ -61,6 +61,9 @@ proc styleOf*(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
 proc styleBefore*(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
   ## Read computed style of what style sheet puts before element.
 
+proc styleExample*(element: JsObject): JsObject {.importjs:
+    "getComputedStyle(#, '::placeholder')".}
+  ## Read computed style of example that empty field shows.
 
 proc ownText*(element: JsObject): cstring {.importjs:
     "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}

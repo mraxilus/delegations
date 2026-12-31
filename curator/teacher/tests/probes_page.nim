@@ -26,6 +26,7 @@ const  #  Fix acts of each probe, and fault that stands while they run.
 
 var
   STEP_SLIDER = 0  ## Count moves of slider, so each one takes it to other place.
+  COUNT_TYPED = 0  ## Count lines of `typeLine`, so each one changes fault again.
 
 proc slide(id: cstring, place: float) {.importjs:
     "((e, place) => { e.value = place; e.dispatchEvent(new Event('input')); })" &
@@ -67,8 +68,16 @@ proc chooseLanguage() {.apart.} =
   document.querySelector("[name=language]:not(:checked)").click()
 
 
+proc typeLine(text: cstring) {.importjs:
+    "((text) => { const field = document.getElementById('line'); field.value = text; " &
+        "field.form.requestSubmit(); })(#)".}
+  ## Send line as Enter does.
 
 
+proc typeLine() {.apart.} =
+  ## Send line that changes fault by one word of its name, so page searches names too.
+  inc COUNT_TYPED  # For `typeLine` alone.
+  typeLine(if COUNT_TYPED mod 2 == 1: "plant blur" else: "clear blur")
 
 
 proc main() =
@@ -88,6 +97,7 @@ proc main() =
   when FAULT_PLANTED.len == 0:
     for _ in 1..CALLS: plantFault()
     for _ in 1..CALLS: chooseLanguage()
+    for _ in 1..CALLS: typeLine()
 
 
 main()

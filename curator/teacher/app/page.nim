@@ -28,6 +28,7 @@ import ./[
   browser,
   costs,
   languages,
+  lines_page,
   panel,
   picks,
   poster_page,
@@ -143,6 +144,7 @@ proc sayValues() =
   showPicks()
   sayPoster()
   saySettings()
+  sayLine()
 
 
 
@@ -363,6 +365,7 @@ proc main() =
   if isMotionReduced(): switchMotion(true)
   else: ask()
   prepareSettings(settingsNow, showSettings)
+  prepareLine(settingsNow)
   prepareUndo(proc (): Picks = PICKED.now, restore)
   preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
 

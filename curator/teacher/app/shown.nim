@@ -20,6 +20,7 @@ import ../src/works/[faults, stages]
 const  #  Fix false language, and space before unit.
   IS_FALSE {.define: "works.is_false_language".} = false
     ## Tell whether script of page speaks false language; drive alone builds it so.
+  NAMES_ASKED = 4  ## Bound names that question lists, so that it fits two lines of phone.
   SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
 
 type  #  Define words of page by message and language.
@@ -59,6 +60,9 @@ type  #  Define words of page by message and language.
     NameUndo, NameRedo
     NamePoster, LinePosterDrawn, LinePosterFailed
     LineFileAsked, LineFileCrowded
+    # Line that person types or speaks (`lines_page.nim`): its name, and example of what it takes.
+    NameLine, ExampleLine
+    NameVoice, NameVoiceStop, LineVoiceFailed
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
     NameSettingsBefore, LineSettingsFailed, LineSettingsForeign, LineKeyUnknown
@@ -466,6 +470,26 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "Too many files. Try again in a moment.",
       Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
     ],
+    Message.NameLine: [
+      Language.English: "Type what to do",
+      Language.Lojban: "ko ciska lo te minde",
+    ],
+    Message.ExampleLine: [  # Whole of it is one line that page takes.
+      Language.English: "plant blur",
+      Language.Lojban: "punji tolkli",
+    ],
+    Message.NameVoice: [
+      Language.English: "Speak",
+      Language.Lojban: "tavla",
+    ],
+    Message.NameVoiceStop: [
+      Language.English: "Stop listening",
+      Language.Lojban: "ko co'u tirna",
+    ],
+    Message.LineVoiceFailed: [
+      Language.English: "This page cannot hear you. Type the same words.",
+      Language.Lojban: "le papri cu na ka'e tirna .i ko ciska lo mintu valsi",
+    ],
     Message.HeadSettings: [
       Language.English: "Settings file",
       Language.Lojban: "datnyvei be lo se cuxna",
@@ -678,12 +702,33 @@ func keyShown*(language: Language, chord, words: string): string =
   of Language.Lojban: dressed(&"batke zoi gy. {chord} .gy.: {words}", IS_FALSE)
 
 
+func idleShown*(language: Language, name: string): string =
+  ## Say that button, by words that it shows, has nothing to do now.
+  case language
+  of Language.English: dressed(&"“{name}” has nothing to do now.", IS_FALSE)
+  of Language.Lojban: dressed(&"na cumki: {name}", IS_FALSE)
 
 
+func choicesShown*(language: Language, name: string, choices: openArray[string]): string =
+  ## Name setting and what it takes, or question and what answers it.
+  let listed = choices.join(", ")
+  case language
+  of Language.English: dressed(&"{name}: {listed}", IS_FALSE)
+  of Language.Lojban: dressed(&"{name}: {listed}", IS_FALSE)
 
 
+func whichShown*(language: Language, names: openArray[string]): string =
+  ## Ask which of several settings person means, and name first few of them.
+  let
+    listed = names[0..<min(names.len, NAMES_ASKED)].join(", ")
+    rest = (if names.len > NAMES_ASKED: " …" else: "")
+  case language
+  of Language.English: dressed(&"Which one: {listed}{rest}?", IS_FALSE)
+  of Language.Lojban: dressed(&"lo mo: {listed}{rest}", IS_FALSE)
 
 
+func answerShown*(words: string): string = words.dressed(IS_FALSE)
+  ## Give answer of tailor, which holds its words in each language itself.
 
 
 func budgetShown*(language: Language, budget: float): string =

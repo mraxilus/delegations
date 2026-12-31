@@ -1,6 +1,7 @@
 ## Put words of table on elements of page, in language that page shows now.
 ##   Element holds name of its message: `data-word` for its text, `data-label` for name that person
 ##       who hears page gets.
+##       `data-example` is example that empty field shows (`lines_page.nim`).
 ##     So one walk over page says each message anew, and no list names those elements.
 ##     Shell holds same marks, and build fills their words (`tools/page.nim`).
 ##   Sentence that holds value has no message, so module that writes it also writes it anew.
@@ -40,6 +41,10 @@ proc label*(element: JsObject, message: Message) =
   element.setAttribute("aria-label", cstring(message.words(SPOKEN)))
 
 
+proc exemplify*(element: JsObject, message: Message) =
+  ## Give field words of message as example, which it shows while it is empty.
+  element.dataset.example = cstring($message)
+  element.placeholder = cstring(message.words(SPOKEN))
 
 
 proc make*(tag: string, message: Message, class_name = ""): JsObject =
@@ -57,3 +62,5 @@ proc speak*(language: Language) =
     element.say(parseEnum[Message]($element.dataset.word.to(cstring)))
   for element in all("[data-label]"):
     element.label(parseEnum[Message]($element.dataset.label.to(cstring)))
+  for element in all("[data-example]"):
+    element.exemplify(parseEnum[Message]($element.dataset.example.to(cstring)))
