@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import { findWordsLoose, report, Seat } from './pages.js';
+import { findWordsLoose, report, Seat, WIDTHS } from './pages.js';
 
 const PAGE = 'build/page/editor.html';
 const PAGE_FALSE = 'build/page/editor_false.html';
@@ -738,7 +738,7 @@ async function driveEditorWords(browser: Browser): Promise<void> {
     const other = await Desk.start(browser, {}, path);
     for (const topic of ['ciska', 'ciska-lerfu']) await other.page.click(branch(topic));
     await other.page.click(row('typeface'));
-    for (const width of [1280, 780, 390]) {
+    for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
       for (const language of ['jbo', 'en']) {
         for (const view of ['editor', 'text', 'project', 'ways']) {

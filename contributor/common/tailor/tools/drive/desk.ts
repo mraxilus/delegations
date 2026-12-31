@@ -4,7 +4,7 @@
 //       them.
 
 import { type Browser, type Page } from '@playwright/test';
-import { findWordsLoose, report, Seat } from './pages.js';
+import { findWordsLoose, report, Seat, WIDTHS } from './pages.js';
 
 const PAGE = 'build/page/desk.html';
 const PAGE_FALSE = 'build/page/desk_false.html';
@@ -15,6 +15,10 @@ const FINISH = LETTERS.length + 1;
 
 /** Actions of desk, in order of their names on page. */
 const ACTIONS = ['move', 'push', 'size', 'join', 'draw', 'write', 'remove'];
+
+/** Screens on which note is read; browser of phone of 390 by 844 leaves about 700 for page. */
+const SCREENS = [[1280, 800], [390, 844], [390, 700], [360, 700], [320, 844],
+  [320, 560]] as const;
 
 const card = (name: string): string => `[data-thing="${name}"]`;
 const choice = (index: number): string => `[data-choice="${index}"]`;
@@ -495,7 +499,7 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   for (const path of [PAGE, PAGE_FALSE]) {
     const is_dressed = path === PAGE_FALSE;
     const other = is_dressed ? await Seat.open(browser, path) : seat;
-    for (const width of [1280, 780, 390]) {
+    for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
       for (const language of ['jbo', 'en']) {
         for (const view of ['desk', 'text', 'ways']) {
@@ -511,6 +515,23 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   }
 }
 
+/** Read words of first note on desk that phone leaves between bars of its browser. */
+async function driveDeskNote(browser: Browser): Promise<void> {
+  const { page } = await Seat.open(browser, PAGE);
+  for (const [width, height] of SCREENS) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(300);
+    const [gap, hidden] = await page.locator(card('note')).evaluate((node) => {
+      const [words, name] = [node.querySelector('p'), node.querySelector('.name')];
+      if (words === null || name === null) throw new Error('Note should hold words and name.');
+      return [name.getBoundingClientRect().top - words.getBoundingClientRect().bottom,
+        words.scrollHeight - words.clientHeight];
+    });
+    report(`words of note stand above its name, ${width} by ${height}`, gap >= -1, gap);
+    if (height >= 700) report(`note shows each word, ${width} by ${height}`, hidden <= 1, hidden);
+  }
+}
+
 /** Open page with each letter that it draws in view, for judge of font faces. */
 export async function openDesk(browser: Browser): Promise<Page> {
   const seat = await Seat.open(browser, PAGE);
@@ -523,4 +544,4 @@ export async function openDesk(browser: Browser): Promise<Page> {
 /** Drives of this page, each on page of its own. */
 export const DRIVES_DESK = [driveDeskTouch, driveDeskKeys, driveDeskText, driveDeskVoice,
   driveDeskEyes, driveDeskSwipes, driveDeskButton, driveDeskHidden, driveDeskMeeting,
-  driveDeskFields, driveDeskPhone, driveDeskWords];
+  driveDeskFields, driveDeskPhone, driveDeskWords, driveDeskNote];

@@ -25,6 +25,9 @@ export function countFailed(): number { return count_failed; }
 /** Place in window, in pixels. */
 export type Spot = readonly [x: number, y: number];
 
+/** Widths at which drive reads words, down to 320 of WCAG 2.2, criterion 1.4.10. */
+export const WIDTHS = [1280, 780, 390, 360, 320] as const;
+
 /** Page under drive, with signals of person. */
 export class Seat {
   constructor(readonly page: Page) {}
@@ -187,6 +190,18 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
         loose.push(`leaves its box: “${text.slice(0, 40)}”`);
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
+
+    // Browser cuts placeholder in silence, and no text node holds it, so measure its words.
+    const pen = document.createElement('canvas').getContext('2d');
+    if (pen === null) throw new Error('Browser should draw on canvas.');
+    for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]')) {
+      const [text, style] = [box.placeholder.trim(), getComputedStyle(box)];
+      if (box.offsetParent === null || text === '') continue;
+      pen.font = style.font;
+      const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (pen.measureText(text).width > room + 1)
+        loose.push(`box cuts its example: “${text.slice(0, 40)}”`);
+    }
     return loose;
   }, is_dressed);
 }
