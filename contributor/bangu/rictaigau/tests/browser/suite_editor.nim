@@ -1889,7 +1889,8 @@ proc rowsPositioned(): seq[int] {.importjs: "(function() { var editor = " &
   ## le klani be ro valsi .e ro ri poi le selma'o .a le glico valsi be ke'a cu ponse pa dacti
   ##     gi'a stuzi ku'o .e ro pagbu poi vasru lo cmene
   ##   .i ji'a le klani be ro pagbu poi stuzi ki'u no da .e ro pagbu poi vasru gi'e stuzi
-proc drawnBeside(node: JsObject, part: cstring): cstring {.importjs: "getComputedStyle(#, #).content".}
+proc drawnBeside(node: JsObject, part: cstring): cstring
+    {.importjs: "getComputedStyle(#, #).content".}
   ## le lerpoi poi `CSS` cu pixra ke'a ne'i `part` pe pa dacti to `none` va'o lo nu ri mipri toi
   ##   .i lo datni pe pa dacti cu na jarco lo du'u `CSS` cu pixra ri
 proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
