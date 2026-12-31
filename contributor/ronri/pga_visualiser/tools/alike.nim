@@ -1322,6 +1322,92 @@ state | text-number-pressed
 key | Escape
 rest | 60
 state | text-escaped
+move | 100 340
+clicks | 2
+rest | 60
+move | 60 340
+press | middle
+key | Escape
+lift | middle
+rest | 60
+press | left
+lift | left
+rest | 60
+state | text-unpasted
+key | Control+a
+type | abc
+key | Control+a
+rest | 30
+type | xyz
+key | Control+a
+rest | 30
+key | End
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-remarked
+move | 50 340
+press | middle
+key | End
+lift | middle
+rest | 60
+state | text-pasted-end
+key | Control+a
+rest | 30
+move | 60 340
+press | middle
+move | 200 340
+lift | middle
+rest | 60
+state | text-pasted-dragged
+move | 60 454
+press | left
+lift | left
+rest | 60
+key | Escape
+rest | 90
+press | left
+lift | left
+rest | 60
+key | Shift+ArrowLeft
+rest | 30
+key | Escape
+rest | 60
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-number
+move | 60 454
+press | left
+lift | left
+rest | 90
+clicks | 2
+rest | 60
+key | Escape
+rest | 60
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-number-whole
+move | 60 340
+key | Escape
+rest | 90
+clicks | 2
+rest | 60
+key | Escape
+rest | 90
+press | left
+rest | 60
+move | 100 340
+rest | 30
+state | text-pressed-unheld
+lift | left
+rest | 60
+key | Escape
+rest | 60
 key | Escape
 rest | 60
 click | edit | 0
