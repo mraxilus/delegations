@@ -364,11 +364,13 @@ holds its own beside its actions. A refusal comes in both languages at once, so 
 - **The Lojban is the choice of a model, and no skilled reader has checked it.** The grammar of
   `ricysoho` reads each whole text, which shows form, and not sense. Verified by `test_lojban.nim`.
 - **Each name that a page shows also works as input**, in both languages. Verified by
-  `test_lines.nim`, and for the commands of the editor by `test_editors.nim`.
-- **The language names itself `la .lojban.`**, as `contributor/bangu/rictaigau` writes it. The
-  articles of the Lojban Wikipedia that `ricysoho` tests with write it so too. `lojbo` says that
-  something belongs to it, and still works as input. Cost: a line that names a command loses each
-  dot before the page compares it.
+  `test_lines.nim`, and for commands and names of languages by `test_editors.nim`.
+- **The language names itself `la .lojban.`**, as it does on the control of
+  `contributor/bangu/rictaigau`. `lojbo` says that something belongs to it, and still works as
+  input. Prose often leaves out the first dot, as `la lojban`. So a line that names a language or a
+  command reads each dot as a space.
+- **`English` alone turns the desk, and not the editor**, whose search finds the setting of the
+  glosses by it. `In English` turns both.
 
 ## Programs
 
@@ -471,9 +473,13 @@ the page in the table of pages by it.
   it found both. The narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
 - **The example of the typed line is text behind it, and no placeholder.** A browser cuts a
   placeholder in silence and never wraps it, and at 360 pixels both examples lost their end. Cost:
-  a placeholder of one space tells the style whether the line is empty.
+  a placeholder of one space tells the style whether the line is empty. At 320 pixels the example
+  takes three lines, and the desk gives 20 pixels for them.
 - Names of things on small cards, and words of a person in a row, can end in an ellipsis. So can the
   words of a note, whose card shows only the lines that fit above its name.
+- **The page counts the lines of a note**, since the ellipsis of a browser wants their count, and no
+  rule of style gives it. Rejected: a count for each height of a card, which hid lines that fit. A
+  card too low for both shows its words alone, and the file of the desk still holds its name.
 
 **The style is a copy of a few shades and rules** of `contributor/bangu/ricysoho`, so that pages
 look alike. Repository issue 1058 asks each project for as few imports as it can. Cost: a shade that
