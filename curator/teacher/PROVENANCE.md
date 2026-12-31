@@ -405,7 +405,7 @@ language with a decimal comma, and a project that needs one adds its own branch.
 **A model wrote the Lojban, and no skilled reader has checked it** (Article XIII.10).
 
 - **The grammar is checked.** The parser of `contributor/bangu/ricysoho`, at `260cc08d9`, reads each
-  of the 152 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
+  of the 156 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
@@ -453,9 +453,10 @@ reader, the writer, and the words that a line takes (Lines).
 **No act of the page loses a text that a person wrote.** It can hold comments and keys of their own,
 which no undo of picks brings back.
 
-- **One button brings the text back** after *Start over* or *Open a file*, and a second press takes
-  it away again. Rejected: a text in each step of undo, since an undo of a picture would then change
-  the language too. Cost: the page keeps one such text, until the visit ends.
+- **One button brings the text back** after *Start over* or *Open a file*, and each next press
+  brings an older one. The text that stood there goes to the far end. So the presses go round and
+  lose none. Rejected: a text in each step of undo, since an undo of a picture would then change the
+  language too. Cost: the page keeps each such text, until the visit ends.
 - **A file without a list of the page takes no place.** So a picture that somebody opens by mistake
   changes nothing, and the page says why.
 - **Two tabs share one text.** Each one takes the comments and the keys that the other one wrote,
@@ -470,7 +471,8 @@ its place on the board, and a field takes its letters for itself.
 - **The keys of undo and redo are fixed**, as each editor has them. The form of tailor binds a key
   to a setting alone, and undo is none.
 - **A key that stays down steps on, but flips once.** All its steps are one act of undo, as those of
-  the slider are. A key in the middle of a drag leaves the slider where it stands.
+  the slider are. A key in the middle of a drag leaves the slider where it stands, as the key goes
+  down and as it comes up.
 - **The page names each key that can never act.** Either no board has its name, as `p` for `P`, or
   its setting lacks its value. Tailor reads both, since it knows no board. The names are those
   that browsers give to the keys of common boards. Cost: a rarer key works, and is named still.
@@ -531,6 +533,7 @@ line. So text and voice each reach every act of the page, as touch and the keybo
   `go back` presses the button of the page.
 - **A button with nothing to do is not pressed,** and the answer says so.
 - **The answer follows the language,** since the page keeps how to say it and not its words.
+- **A line that presses a button of a closed part opens that part,** so the person sees its answer.
 - Cost: `plant` alone fits each switch, motion among them, since each one takes `on`.
 
 **The voice comes from the host of the page, or else from the browser** (`app/voice_page.nim`).
@@ -551,7 +554,7 @@ tailor show the three for programs with controls of their own.
 Verified by `test_searches.nim`: each setting takes each of its values by each word that the page
 shows, in both languages. The modes `lines`, `lines_host` and `lines_none` hold it on the page.
 
-A hundred and twenty-five errors were planted one at a time in both parts, and each one fails a
+A hundred and twenty-nine errors were planted one at a time in both parts, and each one fails a
 suite. Verified by hand, 2026-12-31.
 
 ## Views
@@ -570,20 +573,30 @@ the list on the page.
   Cost: the page names a view by its place in the list, and a place moves when a view goes.
 
 **The text is the source, as it is for the settings** (Settings). A view comes, changes and goes in
-its place, so the comments of a person stay. A view that nobody can read stays in the text, and the
-page names it with its line.
+its place, so the comments of a person stay.
 
-- **No act loses a view.** One button brings the list back from before the last change, and the
-  focus goes there as a view goes. Cost: the page keeps one such list, until the visit ends.
+- **No act loses a view.** One button takes back each act that can take views away, the last one
+  first, and the focus goes there as a view goes. A view that a person kept since then stays, and so
+  does one of another tab. Rejected: the list from before the act alone, which lost both. Cost: the
+  page keeps two texts for each such act, until the visit ends.
+- **What nobody can read stays out of the list.** A file joins with its views alone, and the page
+  names each other line of it. So the person corrects the file, and opens it again.
+- **A later edition can drop a fault or a picture,** and a kept view of it is then broken. The page
+  names it, and one button takes such views out. A view of a file with its identifier takes its
+  place.
+- **Cost:** the comments of a file come along only where the list was empty.
 - **A view that a person shows is a pick,** so undo takes it back.
 - **A line reaches each row by its number,** as `view 2` or `remove view 2`. *Remove* alone names no
-  row, so the line does not take it. A number that no row has gets an answer that names that number.
+  row, so the line does not take it. Where the list has a row, a number that none has gets an answer
+  that names it.
+- **A file is read once, however many views it holds.** One of 500 views joins in 0.09 s, and one of
+  2,000 in 0.4 s. Verified by hand in Chromium, once each, 2026-12-31. A text that each view read
+  and wrote anew took 15.9 s for 500.
 - **Two tabs show one list.** A tab keeps its picture, since a view is no state of the page.
 - **The settings and the views share one route** for storage, for files and for what is wrong:
   `app/storage_page.nim`, `app/files_page.nim` and `app/texts_page.nim`. Rejected: views as nodes of
   the settings file. That file goes to the terminal program too, which shows no list.
 - **Cost:** a voice can write `view two`, and the page takes digits alone.
-
 - **Any text takes a view,** broken ones too. A new view stands before a comment that nobody closed,
   since the reader stops there. Without that rule, the page said that it kept a view and lost it.
 
@@ -591,8 +604,8 @@ Verified by `test_views.nim`, in C and as a script. It compares 400 random chang
 list. It also gives a view to 400 random texts, whole and broken, and takes it back. The suite of
 the page holds the rest in its mode `views`, over four visits.
 
-Forty errors were planted one at a time in this part, and each one fails a suite. Verified by hand,
-2026-12-31.
+Fifty-nine errors were planted one at a time in this part, and each one fails a suite. Verified by
+hand, 2026-12-31.
 
 ## Picks and undo
 

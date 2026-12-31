@@ -120,7 +120,7 @@ for each part, by steps 1 and 2 of this list.
 - **Files:** `app/views.nim`, `app/views_page.nim`, `tests/test_views.nim`,
   `tests/browser/views_page.nim`.
 - **Words:** `views`, `bouncer`, `NameView`, `LineView`, `viewShown`, `removalShown`, `keepOne`,
-  `dataset.said`, `numberStrange`, `number.isSome`.
+  `dataset.said`, `numberStrange`, `number.isSome`, `checkRows`.
 
 ### Languages
 
