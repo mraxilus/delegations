@@ -8,10 +8,13 @@
 ##   Counts come from engine and browser themselves, so script of page stands as it ships.
 ##     Engine says how often each stretch of script ran, and `words.nim` makes words of that.
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
+##       Its trace says how many elements each pass of styles touched, and is read once at end.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
 ##         Browser holds its own time too, so time by language stands still where no program waits;
 ##     - animations of styles, which browser would else move by its own clock;
+##     - scroll, which goes to its end at once;
+##     - what browser tells of its own time, so page hears of its own marks alone;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
 ##     - garbage of calls before, which would else go while call runs, with nodes among it;
@@ -32,8 +35,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[deques, json, monotimes, options, os, osproc, posix, sequtils, strutils, tables, times,
-  uri]
+import std/[algorithm, deques, json, monotimes, options, os, osproc, posix, sequtils, strutils,
+  tables, times, uri]
+from std/unicode import validateUtf8  # Rest of it would clash with `strutils`.
 
 import ./[inspections, routines, words]
 
@@ -50,12 +54,23 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Name routine of `SCRIPT_CLOCK` that stops page before work of marked routine.
   NAME_OPEN_PAGE = "tallierOpenPage"
     ## Name one that stops it before count of page alone, where program can wait meanwhile.
-  NAME_CLOSE = "tallierClose"  ## Name one that stops it after either one.
-  NAMES_OPEN* = [NAME_OPEN, NAME_OPEN_PAGE]
-    ## List both that open count; reached by `guards_page.nim`, which finds marked routines by them.
+  NAME_OPEN_LOAD = "tallierOpenLoad"
+    ## Name one that stops it where program asks for load of page, which guard counted before.
+  NAME_CLOSE = "tallierClose"  ## Name one that stops it after either of first two.
+  NAMES_OPEN* = [NAME_OPEN, NAME_OPEN_LOAD, NAME_OPEN_PAGE]
+    ## List each that gives count its name; reached by `guards_page.nim`, which finds marked
+    ##     routines by them.
   URL_PROBES = "tallier-probes.js"  ## Name script of program, as engine tells it.
-  NAME_AWAIT = "tallierAwait("
-    ## Spell call by which program waits for page, as its script holds it (`probes.nim`).
+  SOURCE_PROBES = "\n//# sourceURL=" & URL_PROBES
+    ## Close each script that guard runs in page beside its own, so no count of page alone holds it.
+  URLS_FIRST = ["tallier-clock.js", "tallier-script.js"]
+    ## Name script of clock and that of importer, which run before those of page in this order.
+  NAME_INPUT = "tallierInput"  ## Name routine by which page hands guard input to send.
+  COMMANDS_INPUT = [
+    "Input.dispatchKeyEvent", "Input.dispatchMouseEvent", "Input.dispatchTouchEvent"]
+    ## List commands that page may ask for, since any other one could reach past page.
+  NAMES_AWAIT = ["tallierAwait(", "tallierMouse(", "tallierSend(", "tallierTouch("]
+    ## Spell calls by which program waits for page, as its script holds them (`probes.nim`).
   NAME_FOLLOW = "tallierFollow("
     ## Spell call that hands guard promise of program, as script of one that waits holds it.
   MS_CLOSING = 10_000
@@ -95,10 +110,23 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
-  const programs = [], draw = requestAnimationFrame;
-  let garbage = null, waits = 0;
+  const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
+  const hand = globalThis.""" & NAME_INPUT & """;
+  let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000;
+  const sent = new Map();
+  const requireInside = (places) => {
+    for (const { x, y } of places) {
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) continue;
+      throw new Error(`Press must hit window of ${innerWidth}x${innerHeight}; got (${x}, ${y}).`);
+    }
+  };
   const enter = () => {
-    if (depth++ === 0) { collect(); layOut(); garbage = new WeakRef({}); }
+    if (depth++ === 0) {
+      collect();
+      layOut();
+      garbage = new WeakRef({});
+      stamp("tallierOpen");
+    }
   };
   Object.assign(globalThis, {
     setTimeout: (work, ms, ...given) => wait(work, span(ms), false, given),
@@ -120,6 +148,33 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
         await settle();
       } finally { waits -= 1; }
     },
+    async tallierSend(method, params) {
+      waits += 1;
+      await new Promise((go) => {
+        sent.set(++number, go);
+        hand(JSON.stringify({ number, method, params }));
+      });
+      waits -= 1;
+      await tallierAwait(() => true);
+    },
+    tallierSent(which) { sent.get(which)(); sent.delete(which); },
+    tallierTouch(type, touchPoints) {
+      if (type === "touchStart") requireInside(touchPoints);
+      touched += 1;
+      return tallierSend("Input.dispatchTouchEvent", { type, touchPoints, timestamp: touched });
+    },
+    tallierMouse(type, x, y, given) {
+      if (type === "mousePressed") {
+        requireInside([{ x, y }]);
+        if (held !== "none") {
+          throw new Error(`One button must be released before next press; got \`${held}\` down.`);
+        }
+        held = given.button;
+      }
+      const button = held, clickCount = held === "none" ? 0 : 1;
+      if (type === "mouseReleased") held = "none";
+      return tallierSend("Input.dispatchMouseEvent", { ...given, type, x, y, button, clickCount });
+    },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
       for (const program of programs) await program;
@@ -129,8 +184,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     },
     tallierOpen() { enter(); debugger; },
     tallierOpenPage() { enter(); debugger; },
+    tallierOpenLoad() { debugger; },
     tallierClose() {
-      if (--depth === 0) layOut();
+      if (--depth === 0) { layOut(); stamp("tallierClose"); }
       debugger;
     },
     tallierPass(ms) {
@@ -156,6 +212,18 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       for (const work of drawing.values()) work(now);
     },
   });
+  const { observe } = PerformanceObserver.prototype;
+  const isOwn = (type) => type === "mark" || type === "measure";
+  Object.assign(PerformanceObserver.prototype, {
+    observe(asked = undefined) {
+      const { type, entryTypes } = asked ?? {};
+      if (type === undefined && typeof entryTypes === "object") {
+        observe.call(this, { entryTypes: [...entryTypes].filter(isOwn) });
+      } else if (type === undefined || entryTypes !== undefined || isOwn(type)) {
+        observe.call(this, asked);
+      }
+    },
+  });
   Performance.prototype.now = () => now;
   Object.defineProperty(Performance.prototype, "timeOrigin", { get: () => start });
   Object.defineProperty(Event.prototype, "timeStamp", { get: () => now });
@@ -169,6 +237,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
+    ##   Page hears of its own marks and measures alone, since each other entry of `observe` tells
+    ##       what browser did by time of machine: slow task, picture, file that came.
+    ##     Watcher of tallier itself asks for slow tasks.
+    ##     Cost: page that acts on such entry does nothing here.
     ##   Program that waits has ended once its promise did, whatever it waited for.
     ##     It can hand over more of them meanwhile, and walk over list takes in each one.
     ##     Wait that is open then is of helper that nobody follows, whose later calls would be lost.
@@ -177,6 +249,12 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##       Rejected: question after each task of least priority. Its garbage filled room of engine
     ##           in 7 s, and count that was open then lost its nodes.
     ##     It ends after one picture more, since observers of page run with that.
+    ##   Page asks guard for input, which sends it as person does, and tells page once it was taken.
+    ##     Wait then takes in next picture, since browser derives events of its own from input.
+    ##     Routine that asks was taken first, so page can put none of its own in that place.
+    ##     Each event of touch bears time that is one second past that of last one.
+    ##       So browser joins no two taps, rolls no page on, and guesses no place between two moves.
+    ##     Rejected: event that script makes, since browser lets none of them capture its pointer.
     ##   `garbage` points at object that nobody holds, so guard sees collection by its loss.
   SCRIPT_BROWSER = """
 folder=$1
@@ -204,6 +282,10 @@ type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
     chromium*: string  ## Locate binary of browser.
     page*: string  ## Locate built page, or give its address; empty one opens blank document.
+    script*: string
+      ## Locate script that runs before each other of page, as one that fills its storage.
+      ##   It counts no call and no word, since it stands for what machine gives page elsewhere.
+      ##   Baseline names its file, and empty one runs none.
     width* = 1280  ## Give width of small laptop, and page of phone wants baseline of its own.
     height* = 800
     seconds* = 120
@@ -218,8 +300,10 @@ type  #  Define browser, what one call did in it, and talk with it.
     copies*: int  ## Count calls of copy of Nim.
     nodes*: int  ## Count nodes that browser made, elements and texts.
     styles*, layouts*: int  ## Count times that browser worked out styles, and layout.
+    elements_styled*: int  ## Count elements whose styles browser worked out, in all those times.
     is_page_alone*: bool
-      ## Say that program could wait meanwhile, so no word of it counts, and no drawing of browser.
+      ## Say that no word of program counts, and no drawing of browser.
+      ##   Program could wait meanwhile, or it had not begun.
     has_collected*: bool  ## Say that engine collected garbage meanwhile, so `nodes` can be too few.
 
   RunPage* = object  ## Define what one run of script in page told.
@@ -245,6 +329,8 @@ type  #  Define browser, what one call did in it, and talk with it.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
     requests: Table[string, Request]  ## Hold each file that page waits for.
     errors: Table[int, string]  ## Hold each error that nobody caught yet, since page still can.
+    load: CallPage  ## Hold what page did as it opened, with no name until program gives one.
+    documents: int  ## Count documents that page opened, each in place of one before.
     places: Table[string, seq[int]]  ## Hold places of words in each script that was read.
 
 
@@ -265,7 +351,7 @@ proc receive(client: var Client): JsonNode =
     var waiting = TPollfd(fd: client.answers, events: POLLIN)
     if poll(addr waiting, 1, cint(1_000 * client.seconds)) == 0:
       raise newException(OSError, "Browser must tell something within `" & $client.seconds &
-        "` s; got nothing, as where script never ends, or page that is never ready.")
+        "` s; got nothing, as where script never ends, or program waits for what never comes.")
     let count = read(client.answers, addr bytes[0], bytes.len)
     if count <= 0:
       raise newException(OSError, "Browser must answer; it ended with:\n`" &
@@ -286,18 +372,22 @@ proc send(client: var Client, name: string, given = newJObject()): int {.discard
   client.number
 
 
-proc ask(client: var Client, name: string, given = newJObject()): JsonNode =
-  ## Send command, and wait for its answer; events that come first are held.
+proc answer(client: var Client, name: string, given = newJObject()): JsonNode =
+  ## Send command, and wait for its answer, refusal among them; events that come first are held.
   let number = client.send(name, given)
   while true:
-    let message = client.receive
-    if message{"id"}.getInt != number:
-      client.events.addLast message
-      continue
-    if "error" in message:
-      raise newException(OSError, "Browser must take command; got `" & $message["error"] &
-        "` for `" & name & "`.")
-    return message["result"]
+    result = client.receive
+    if result{"id"}.getInt == number: return
+    client.events.addLast result
+
+
+proc ask(client: var Client, name: string, given = newJObject()): JsonNode =
+  ## Send command, and give what browser answered; raise where it refuses.
+  let message = client.answer(name, given)
+  if "error" in message:
+    raise newException(OSError, "Browser must take command; got `" & $message["error"] &
+      "` for `" & name & "`.")
+  message["result"]
 
 
 proc nextEvent(client: var Client): JsonNode =
@@ -356,6 +446,7 @@ proc openBrowser(host: Host): Client =
         "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder,
         (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
+        "--disable-smooth-scrolling",  # Scroll by key would run on into next count.
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
         "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
     )
@@ -423,6 +514,8 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
     if given{"type"}.getStr notin TYPES_ENDLESS and given{"loaderId"}.getStr.len > 0:
       client.requests[given["requestId"].getStr] =
         (given{"frameId"}.getStr, given["request"]["url"].getStr)
+  of "Page.frameNavigated":
+    if "parentId" notin given["frame"]: inc client.documents
   of "Page.frameDetached":
     # Page of other site inside this one leaves for process of its own, and tells its end there.
     let frame = given["frameId"].getStr
@@ -451,15 +544,16 @@ proc setTime(client: var Client, policy: string) =
   )
 
 
-proc settle(client: var Client, run: var RunPage) =
+proc settle(client: var Client, run: var RunPage, promise = "tallierSettle()") =
   ## Wait until page did what it asked for by itself: its messages, and files that it opens with.
+  ##   Promise of page tells that its messages went.
   ##   File can ask for next one, so each that came gives page one turn more.
   let ending = client.bound
   while true:
     let number = client.send(
       "Runtime.evaluate",
       %*{
-        "expression": "tallierSettle()", "awaitPromise": true}
+        "expression": promise & SOURCE_PROBES, "awaitPromise": true}
     )
     var
       is_waiting = true
@@ -480,6 +574,13 @@ proc openPage(client: var Client, host: Host): RunPage =
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
   result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height
   for argument in host.arguments: result.browser.add " " & argument
+  var scripts = @[SCRIPT_CLOCK]
+  if host.script.len > 0:
+    scripts.add readFile(host.script)
+    if scripts[^1].validateUtf8 >= 0:  # Browser would take none of it, and say nothing.
+      raise newException(ValueError, "Script must be UTF-8; got other bytes in `" & host.script &
+        "`.")
+    result.browser.add " " & host.script.extractFilename
   client.session = client.ask(
     "Target.attachToTarget", %*{"targetId": client.page, "flatten": true})["sessionId"].getStr
   for domain in ["Inspector", "Page", "Runtime", "Debugger", "Profiler", "Performance",
@@ -491,7 +592,10 @@ proc openPage(client: var Client, host: Host): RunPage =
     %*{
       "width": host.width, "height": host.height, "deviceScaleFactor": 1, "mobile": false}
   )
-  discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": SCRIPT_CLOCK})
+  discard client.ask("Runtime.addBinding", %*{"name": NAME_INPUT})
+  for index, script in scripts:
+    discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{
+      "source": script & "\n//# sourceURL=" & URLS_FIRST[index]})
   discard client.ask("Profiler.startPreciseCoverage", %*{"callCount": true, "detailed": true})
 
   # Open page, and let it finish all that it does with no time passing.
@@ -509,7 +613,7 @@ proc openPage(client: var Client, host: Host): RunPage =
     let event = client.nextEvent(ending)
     if event{"method"}.getStr == "Page.loadEventFired": break
     client.note(event, result)
-  client.settle(result)
+  client.settle(result, "tallierAwait(() => true)")  # Observers of page run with first picture.
 
 
 
@@ -526,17 +630,57 @@ proc readMetrics(client: var Client): Metrics =
     else: discard
 
 
+proc readTrace(client: var Client, run: var RunPage) =
+  ## Read trace of browser, and give each call elements whose styles were worked out inside it.
+  ##   Script of clock marks trace as count opens and as it closes, in order of calls.
+  ##   Rejected: time of each count, since it stands still where no program waits.
+  ##   Rejected: `dirtyObjects` of layout, as size of its pass. It tells what asked for layout: 4,
+  ##       where new width moved 500 paragraphs (2026-12-28).
+  client.send("Tracing.end")
+  var told: seq[tuple[time: float, process: int, mark: string, elements: int]]
+  while true:
+    let event = client.nextEvent
+    case event{"method"}.getStr
+    of "Tracing.dataCollected":
+      for given in event["params"]["value"]:
+        let mark = given{"args", "data", "message"}.getStr
+        if given{"name"}.getStr == "UpdateLayoutTree" or mark in [NAME_OPEN, NAME_CLOSE]:
+          told.add (given["ts"].getFloat, given["pid"].getInt, mark,
+            given{"args", "elementCount"}.getInt)
+    of "Tracing.tracingComplete":
+      if event{"params", "dataLossOccurred"}.getBool:
+        raise newException(OSError, "Browser must keep its whole trace; it lost some, so count " &
+          "less in one program.")
+      break
+    else: client.note(event, run)
+  var
+    (opened, closed) = (0, 0)
+    process = -1  # Of page, where count is open; browser traces each process that it has.
+  for (_, teller, mark, elements) in told.sortedByIt(it.time):
+    if mark == NAME_OPEN: (opened, process) = (opened + 1, teller)
+    elif mark == NAME_CLOSE: (closed, process) = (closed + 1, -1)
+    elif teller == process and opened <= run.calls.len:
+      run.calls[opened-1].elements_styled += elements
+  if run.failures.len == 0 and (opened, closed) != (run.calls.len, run.calls.len):
+    raise newException(ValueError, "Page must leave marks `" & NAME_OPEN & "` and `" & NAME_CLOSE &
+      "` of trace alone; got `" & $opened & "` and `" & $closed & "` for `" & $run.calls.len &
+      "` counts.")
+
+
 proc readCall(client: var Client, is_page_alone: bool): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
-  ##   Script of clock counts nowhere, since page has it from tallier alone.
-  ##     Each page inside page has one too, so its text tells it apart.
+  ##   Script that runs before those of page counts nowhere, since page has it from tallier alone.
+  ##     Each page inside page has one too, so its name tells it apart.
+  ##   Browser opens page of its own for list of choices, and gives no text of its scripts.
   result.is_page_alone = is_page_alone
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
     if id notin client.places:
-      let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
-      client.places[id] = if text == SCRIPT_CLOCK: @[] else: text.placesWords
+      let told = client.answer("Debugger.getScriptSource", %*{"scriptId": id})
+      client.places[id] =
+        if "error" in told or script["url"].getStr in URLS_FIRST: @[]
+        else: told["result"]["scriptSource"].getStr.placesWords
     if client.places[id].len == 0: continue
     if is_page_alone and script["url"].getStr == URL_PROBES: continue
     var stretches: seq[Stretch]
@@ -564,8 +708,23 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
     before: Metrics
     is_page_alone = false  # Program waits inside count, so nothing of its own script counts.
     ending = client.bound
+    inputs: Table[int, int]  # Number that page gave, by number of command.
   while true:
     let event = if is_waiting: client.nextEvent(ending) else: client.nextEvent
+    if event{"method"}.getStr == "Runtime.bindingCalled":
+      let given = event["params"]["payload"].getStr.parseJson  # `tallierSend` wrote it.
+      if given["method"].getStr notin COMMANDS_INPUT:
+        raise newException(ValueError, "Page must send input alone; got `" & $given & "`.")
+      inputs[client.send(given["method"].getStr, given["params"])] = given["number"].getInt
+      continue
+    if event{"id"}.getInt in inputs:
+      let id = event["id"].getInt
+      if "error" in event:
+        run.failures.add "Browser must take input; got `" & event["error"]["message"].getStr & "`."
+      client.send("Runtime.evaluate", %*{  # It counts nowhere, as script of program does.
+        "expression": "tallierSent(" & $inputs[id] & ");" & SOURCE_PROBES})
+      inputs.del id
+      continue
     if event{"id"}.getInt == number:
       if "error" in event:
         raise newException(ValueError, "Page must stand until its program ends; got `" &
@@ -591,14 +750,20 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
       continue
     if name in NAMES_OPEN:
       let symbol = frames[1]["functionName"].getStr
-      if entered.len == 0:
-        is_page_alone = name == NAME_OPEN_PAGE
-        before = client.readMetrics
-        discard client.ask("Profiler.takePreciseCoverage")
-      elif is_page_alone or entered[0] != symbol:  # Two of one name can wait at once.
+      if entered.len > 0 and (is_page_alone or entered[0] != symbol):  # Two of one name can wait.
         raise newException(ValueError, "Marked routine must hold no other one; got `" &
           symbol.title & "` in `" & entered[0].title & "`.")
-      entered.add symbol
+      if name == NAME_OPEN_LOAD:
+        if client.load.symbol.len > 0:
+          raise newException(ValueError, "Page loads once, so program asks once; got `" &
+            symbol.title & "` after `" & client.load.symbol.title & "`.")
+        client.load.symbol = symbol
+      else:
+        if entered.len == 0:
+          is_page_alone = name == NAME_OPEN_PAGE
+          before = client.readMetrics
+          discard client.ask("Profiler.takePreciseCoverage")
+        entered.add symbol
     else:
       let symbol = entered.pop
       if entered.len == 0:
@@ -632,23 +797,38 @@ proc runInPage*(script: string, host: Host): RunPage =
     if argument.isOwn:  # Counts would move, or browser would open profile of person.
       raise newException(ValueError, "Options of tallier must stay; got `" & argument & "`.")
   let is_waiting = NAME_FOLLOW in script
-  if NAME_AWAIT in script and not is_waiting:  # It would lose each call after its first wait.
+  if NAMES_AWAIT.anyIt(it in script) and not is_waiting:  # It would lose calls after first wait.
     raise newException(ValueError, "Program that waits must be given to `followProgram`.")
+  let is_load_asked = NAME_OPEN_LOAD in script
+  if is_load_asked and host.page.len == 0:
+    raise newException(ValueError, "Program asks for load, so `page` of host must open one.")
   var client = host.openBrowser
   defer: client.close
   result = client.openPage(host)
+  if is_load_asked:
+    if client.documents != 1:  # Engine drops counts of document that is gone.
+      raise newException(ValueError, "Load counts only where page opens as one document; got `" &
+        $client.documents & "` of them.")
+    client.load = client.readCall(is_page_alone = true)
+    client.load.has_collected = true  # Browser tells nodes that live, and garbage of load can go.
 
   # Hold time of browser itself, but not where program waits, since page goes on by that time.
   if not is_waiting: client.setTime("pause")
+  discard client.ask("Tracing.start", %*{
+    "traceConfig": {"includedCategories": ["devtools.timeline"], "excludedCategories": ["*"]},
+    "transferMode": "ReportEvents"})
   try:
     client.follow(
       "(function () {\n" & script & "\n})();\n" & (if is_waiting: "tallierEnd()" else: "true") &
-        ";\n//# sourceURL=" & URL_PROBES, is_waiting, result)
+        ";" & SOURCE_PROBES, is_waiting, result)
   except OSError, ValueError:  # Page that raised can be why its answer never came.
     let error = getCurrentException()
     if result.failures.len > 0:
       error.msg.add " Page raised `" & result.failures.join("`, then `") & "` before."
     raise
+
+  client.readTrace(result)
+  if client.load.symbol.len > 0: result.calls.add client.load  # It stands in no trace.
 
   # Let page go on until each error of its last work came, as that of promise; files are no matter.
   client.requests.clear
