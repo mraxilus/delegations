@@ -64,6 +64,8 @@ const  #  Pin sources, and name where products land.
       ("cmake", "configures and builds SDL3, and unpacks its archive"),
       ("coreutils", "`sha256sum`, which holds that archive to its digest"),
       ("curl", "fetches that archive"),
+      ("gcc", "compiles SDL3 and each program"),
+      ("libc6-dev", "headers of C, which compiler only recommends"),
       ("libgl-dev", "headers of OpenGL, and library that window links"),
       ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
       ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
@@ -72,6 +74,7 @@ const  #  Pin sources, and name where products land.
       ("libxfixes-dev", "headers by which window hears of text that other program copied"),
       ("libxi-dev", "headers by which window takes fingers"),
       ("libxrandr-dev", "headers by which window tells one screen from next one"),
+      ("make", "runs build that `cmake` configured"),
       ("xvfb", "screen for run on machine that has none"),
     ],
     @[
