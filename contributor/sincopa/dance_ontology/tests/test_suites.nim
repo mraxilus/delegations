@@ -33,4 +33,5 @@ import
             test_recalls, test_record, test_recorder_words, test_recordings, test_registers,
             test_render, test_rotation, test_route, test_sessions, test_shoulder, test_sounds,
             test_spans, test_spokes, test_streams, test_strips, test_takes, test_tallies,
-            test_tilts, test_transcripts, test_transition, test_waits, test_words, test_workbook]
+            test_tilts, test_transcripts, test_transition, test_updates, test_waits, test_words,
+            test_workbook]

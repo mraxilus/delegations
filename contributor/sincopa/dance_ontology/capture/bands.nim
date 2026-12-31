@@ -11,6 +11,8 @@
 ##   | NAME_REST         | name of what minutes are written to that band stays awake       |
 ##   | NAME_HEALTH       | name of what is read to hear how band does, in words            |
 ##   | NAME_MISSING      | name of what gaps are written to that band closes               |
+##   | NAME_UPDATE       | name of what new program is written to, piece by piece          |
+##   | NAME_UPDATED      | name of what tells how far band is with it                      |
 ##   | Gaps              | packets that never came, by number of first one and mask        |
 ##   | toBytes, toGaps   | gaps as they are written to band, and back                      |
 ##   | REWIND            | how many packets band sends again after link broke              |
@@ -63,6 +65,10 @@ const
   NAME_MISSING* = "7a1c0006-5d2e-4b0f-9a57-0d64616e6365"
     ## Name what gaps are written to, which band then closes from what it still holds.
     ##   Program 6 is first one that has it.
+  NAME_UPDATE* = "7a1c0007-5d2e-4b0f-9a57-0d64616e6365"
+    ## Name what new program is written to (`updates.Act`). Small board has none.
+  NAME_UPDATED* = "7a1c0008-5d2e-4b0f-9a57-0d64616e6365"
+    ## Name what tells how far band is: `updates.Standing`, then bytes that came, lowest first.
   BYTES_GAPS* = 12  ## Count bytes in which gaps are written.
   REWIND* = 8
     ## Send so many packets again once somebody listens anew.
