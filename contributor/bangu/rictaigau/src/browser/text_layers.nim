@@ -78,6 +78,12 @@ const  # lo stodi pe le papri
   ROW = 7.0
     ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
     ##   .i ri vasru pa linji poi clani `3 px` ku'o .e pa kunti be li 2 bei le gapru .e le dizlo
+  HEIGHT_CATEGORY: array[Category, float] = [
+    Category.Bridi: 2.0, Category.Tail: 2.0, Category.Sumti: 3.0, Category.Selbri: 3.0,
+    Category.Tanru: 3.0, Category.Unit: 3.0, Category.Clause: 3.0, Category.Abstraction: 3.0,
+    Category.Linked: 3.0, Category.Tagged: 3.0, Category.Tag: 3.0, Category.Number: 3.0,
+    Category.Free: 3.0]
+    ## le ni clani be pa linji ta'i le klesi be ri to `px` .e `.cell i` pe `ricysoho/style` toi
   ROW_OPEN = 14.0
     ## lo ni gapru be pa pagbu be lo linji ca lo nu pa cmene cu zvati ke'a
     ##   .i ri zmadu le ni clani be le linji be pa cmene be'o po'u `13 px`
@@ -832,16 +838,14 @@ proc fillSet(node: JsObject, fill: Fill) {.importjs: "(#.fill = #)".}
   ## ralte le tanxe poi `node` ponse ke'a
 proc labelOf(node: JsObject): Label {.importjs: "(#.label_shown || null)".}
   ## le cmene poi `node` ponse ke'a
+proc toPixels(length: float): cstring {.importjs: "(# + 'px')".}
+  ## `length` ta'i `CSS`
 proc labelSet(node: JsObject, label: Label) {.importjs: "(#.label_shown = #)".}
   ## ralte le cmene poi `node` ponse ke'a
 proc isHeld(hosts, parents: seq[JsObject], texts: seq[cstring]): bool {.importjs:
     "(function(h, p, t) { return h.every(function(n, k) { " &
     "return n.parentNode === p[k] && n.textContent === t[k]; }); })(#, #, #)".}
   ## jdice lo du'u ro cmima be `hosts` cu zvati le mamta be vo'a gi'e vasru le selci'a be vo'a
-proc rowsStyled(node: JsObject): seq[int] {.importjs: "Array.from(#.style)" &
-    ".filter(function(n) { return n.indexOf('--h') === 0; })" &
-    ".map(function(n) { return +n.slice(3); })".}
-  ## ro ni gapru poi kalri ne'i le dacti be pa pagbu to `rowsBuilt` toi
 proc childrenSet(node: JsObject, children: seq[JsObject]) {.importjs: "(function(n, l) { " &
     "var kept = new Set(l); " &
     "Array.from(n.childNodes).forEach(function(c) { if (!kept.has(c)) c.remove(); }); " &
@@ -2004,15 +2008,6 @@ func indexed(model: Model): Lookups =
     result.lut_root_by_bar[k] = root
 
 
-func rowsAbove(row: int): cstring =
-  ## le stuzi pe le pagbu `row` ta'i `CSS`
-  ##   .i le stuzi cu sumji ro pagbu poi zvati le gapru
-  var rows = ""
-  for above in 0 ..< row: rows.add (if above > 0: " + " else: "") & "var(--h" & $above & ", 7px)"
-  cstring(if rows.len == 0: "var(--gl, 17px)"
-      else: "var(--gl, 17px) + " & rows)
-
-
 proc spanned(tag, class_name: cstring, text: cstring = ""): JsObject =
   ## zbasu pa dacti poi ponse pa klesi .e pa selci'a
   result = created(tag)
@@ -2751,18 +2746,6 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
     token.look = look
 
 
-var LUT_LOOK_BY_ROW: seq[tuple[row, height, top: cstring]]
-  ## le namcu .e le ni gapru .e le stuzi be ro ni gapru ta'i lo selci'a pe `CSS`
-  ##   .i ro selci'a cu se zbasu pa roi po'o
-
-
-proc rowsReady(count: int) =
-  ## zbasu le cmima pe `LUT_LOOK_BY_ROW` poi le pu se zbasu cu na vasru ke'a
-  for row in LUT_LOOK_BY_ROW.len..<count:
-    LUT_LOOK_BY_ROW.add (cstring($row), cstring("var(--h" & $row & ", 7px)"),
-        cstring("calc(") & rowsAbove(row) & cstring(")"))
-
-
 proc hosted(hosts: seq[HostToken], shown: Shown): seq[JsObject] =
   ## zbasu pa dacti ro stuzi pe `hosts` gi'e jmina ro dacti `shown`
   for host in hosts:
@@ -2790,10 +2773,8 @@ proc tokenBuilt(token: Token) =
     shown.nodes.add tk
     ann.attribute("data-class", token.gloss)
     ann.attribute("data-english", token.english)
-    rowsReady(token.rows.len + 1)
     col_word.styled("--n-class", cstring($token.gloss.lengthUnits))
     col_word.styled("--n-english", cstring($token.english.lengthUnits))
-    col_word.styled("--pb", LUT_LOOK_BY_ROW[token.rows.len].top)
     (shown.column, shown.drawing) = (col_word, ann)
     shown.pieces = newSeq[JsObject](token.rows.len)
 
@@ -3023,7 +3004,21 @@ proc dropped(label: Label) =
   label.host.labelSet(nil)
 
 
-proc pieceReady(shown: Shown, row, category: int): JsObject =
+func rowTops(open: seq[bool], count: int): seq[float] =
+  ## le stuzi be ro ni gapru ta'i lo klani be `px` be'o poi cnita le pamoi ni gapru
+  ##   .i `open` cu cusku lo du'u ro ni gapru cu kalri to `rowsWanted` toi
+  ##   .i le romoi cmima cu sumji ro ni gapru
+  result = @[0.0]
+  for row in 0 ..< count:
+    result.add result[^1] + (if row < open.len and open[row]: ROW_OPEN else: ROW)
+
+
+func pieceTop(tops: seq[float], row, category: int): float =
+  ## le gapru be pa linji poi zvati le midju be le ni gapru `row`
+  tops[row] + (tops[row + 1] - tops[row] - HEIGHT_CATEGORY[Category(category)]) / 2
+
+
+proc pieceReady(shown: Shown, row, category: int, top: float): JsObject =
   ## le pagbu be le linji poi zvati le ni gapru `row` be pa valsi to `filled` toi
   ##   .i ti zbasu ri va'o lo nu ri na zasti
   ##   .i le pagbu cu cfari le valsi gi'e clani le mulno tanxe be ri
@@ -3032,9 +3027,8 @@ proc pieceReady(shown: Shown, row, category: int): JsObject =
   if not result.isNil: return
   result = spanned("i", CLASS_MARK[Category(category)] & cstring(" host solo"))
   result.styled("--k", HUE_CATEGORY[Category(category)])
-  result.attribute("data-r", LUT_LOOK_BY_ROW[row].row)
-  result.styled("--h", LUT_LOOK_BY_ROW[row].height)
-  result.styled("top", LUT_LOOK_BY_ROW[row].top)
+  result.attribute("data-r", cstring($row))
+  result.styled("top", top.toPixels)
   shown.drawing.append result
   shown.pieces[row] = result
 
@@ -3116,10 +3110,15 @@ proc filled(view: View, measures: Measures) =
   ##   .i pa cmalu pagbu cu ponse lo mleca sferi gi'e ponse su'o pa sferi bu'u ro fanmo poi se katna
   ##   .i pa pagbu poi pu ponse le mintu tanxe cu jgari le tanxe gi'e cenba le stuzi po'o
   ##       to `patched` toi
+  var (tops, unit) = (@[0.0], -1)  # le stuzi be ro ni gapru pe pa pagbu
   for k in 0..<measures.stretches.len:
     template stretch: untyped = measures.stretches[k]
+    if stretch.unit != unit or stretch.row + 1 > tops.high:
+      unit = stretch.unit
+      tops = rowTops(view.rows_open[unit], max(view.rows_open[unit].len, stretch.row + 1))
     let
-      host = stretch.shown.pieceReady(stretch.row, stretch.category)
+      host = stretch.shown.pieceReady(stretch.row, stretch.category,
+          pieceTop(tops, stretch.row, stretch.category))
       right = stretch.right_column - stretch.right
       width = stretch.right - stretch.left
       ends = ord(not stretch.is_started) + ord(not stretch.is_ended)
@@ -3893,13 +3892,26 @@ proc namesRebuilt(view: View) =
   for bar in view.bars_reached: view.is_named[bar] = true
 
 
+proc rowsPlaced(view: View, u: int, element: JsObject) =
+  ## punji ro linji .e le dizlo be ro valsi pe `element` ta'i le ni gapru pe le pagbu `u`
+  ##   .i ro stuzi cu se ciska ta'i `px` le dacti be vo'a po'o to `#1489` toi
+  ##   .i ki'u bo pa namcu poi le dacti be le pagbu cu ponse ke'a da'i cu se cpacu ro dacti be ri
+  ##   .i da'i le skami cu jdice le ka se viska be ro ri
+  var tops = @[0.0]
+  for token in element.tokensOf:
+    if token.word < 0: continue
+    if token.rows.len > tops.high: tops = rowTops(view.rows_open[u], token.rows.len)
+    token.shown.column.styled("padding-bottom", tops[token.rows.len].toPixels)
+    for row, piece in token.shown.pieces:
+      if not piece.isNil:
+        piece.styled("top", pieceTop(tops, row, token.rows[row].category).toPixels)
+
+
 proc rowsBuilt(view: View, u: int, element: JsObject) =
   ## kalri ro ni gapru pe le pagbu `u` poi pa cmene pe vo'a cu zvati ke'a pu lo nu jarco `element`
   ##   .i se ki'u bo pa pagbu poi cnino cu cenba no ni clani ba lo nu jarco
-  let wanted = view.rowsWanted(u)
-  for row, is_open in wanted:
-    if is_open: element.styled(cstring("--h" & $row), cstring($ROW_OPEN & "px"))
-  view.rows_open[u] = wanted
+  view.rows_open[u] = view.rowsWanted(u)
+  view.rowsPlaced(u, element)
 
 
 proc rowsFitted(view: View, u: int): bool =
@@ -3909,12 +3921,10 @@ proc rowsFitted(view: View, u: int): bool =
     wanted = view.rowsWanted(u)
     open = view.rows_open[u].len
   for row in 0 ..< max(wanted.len, open):
-    let is_open = row < wanted.len and wanted[row]
-    if is_open == (row < open and view.rows_open[u][row]): continue
-    result = true
-    if is_open: view.elements[u].styled(cstring("--h" & $row), cstring($ROW_OPEN & "px"))
-    else: view.elements[u].unstyled(cstring("--h" & $row))
+    if (row < wanted.len and wanted[row]) != (row < open and view.rows_open[u][row]): result = true
+  if not result: return
   view.rows_open[u] = wanted
+  view.rowsPlaced(u, view.elements[u])
 
 
 proc structured()
@@ -4619,9 +4629,8 @@ proc reset(flow: Flow) =
       for token in view.elements[u].tokensOf:
         for row, piece in token.shown.pieces:
           if not piece.isNil: token.shown.pieceDropped(row)
-      for row, is_open in view.rows_open[u]:
-        if is_open: view.elements[u].unstyled(cstring("--h" & $row))
       view.rows_open[u].setLen 0
+      view.rowsPlaced(u, view.elements[u])
 
 
 proc intersections(handler: proc(entries: JsObject), margin: cstring): JsObject {.importjs:
@@ -4817,9 +4826,6 @@ proc patched(view: View, u: int) =
   element.staleSet(false)
   element.tokensSet(tokens)
   view.afterMarked(u, element)
-  let wanted = view.rowsWanted(u)
-  for row in element.rowsStyled:
-    if row >= wanted.len or not wanted[row]: element.unstyled(cstring("--h" & $row))
   view.rowsBuilt(u, element)
   (view.is_loaded[u], view.is_built[u]) = (true, false)
   caretKept(keep)

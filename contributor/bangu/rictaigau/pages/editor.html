@@ -63,7 +63,10 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-english .col { --on-english: 0; }
 .flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
     var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px));
-  height: auto; min-height: calc(1.3em + var(--pb, 0px)); }
+  box-sizing: content-box; height: auto; min-height: 1.3em; padding-bottom: 0;
+  margin-bottom: 34px; }
+.no-gloss .col, .no-english .col { margin-bottom: 17px; }
+.no-gloss.no-english .col { margin-bottom: 0; }
 .flow .col + .col { --n-class: 1; --n-english: 1; }
 
 /* ro namcu poi pa nu cuxna pa se jarco cu cenba ke'a cu na se cpacu to `#1489` toi
@@ -76,16 +79,13 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 @property --gl { syntax: "*"; inherits: false; }
 @property --gl-c { syntax: "*"; inherits: false; }
 @property --gl-g { syntax: "*"; inherits: false; }
+@property --n-class { syntax: "*"; inherits: false; }
+@property --n-english { syntax: "*"; inherits: false; }
 @property --on-class { syntax: "*"; inherits: false; }
 @property --on-english { syntax: "*"; inherits: false; }
-@property --pb { syntax: "*"; inherits: false; }
-.flow :is(.col, .cell i) { --gl: calc(var(--gl-c, 17px) + var(--gl-g, 17px)); }
-.no-gloss :is(.col, .cell i) { --gl-c: 0px; }
-.no-english :is(.col, .cell i) { --gl-g: 0px; }
 
 /* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi */
-.no-bars .col { display: inline-block; padding-bottom: var(--gl, 17px);
-  min-height: calc(1.3em + var(--gl, 17px)); }
+.no-bars .col { display: inline-block; padding-bottom: 0 !important; }
 
 /* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
    .i le dacti cu zvati le pamoi valsi gi'e clani ro valsi poi le linji cu vasru ke'a
@@ -95,17 +95,20 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i se ki'u bo pa valsi cu bilga lo nu ri na ponse lo sepli porsi be lo nu cpana
    .i da'i `isolation: isolate` cu jgari `z-index` ne'i pa valsi
    .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
-.flow .ann { bottom: 0; }
+.flow .ann { top: calc(1.3em + 34px); bottom: -34px; }
+.no-gloss .ann, .no-english .ann { top: calc(1.3em + 17px); bottom: -17px; }
+.no-gloss.no-english .ann { top: 1.3em; bottom: 0; }
 .no-bars .cell i { display: none; }
 
 /* le selma'o .e le glico valsi be pa valsi cu lerpoi po'o gi'e ponse no dacti to `#1489` toi */
 .flow .ann::before, .flow .ann::after { display: block; box-sizing: border-box; height: 17px;
   padding-top: 1px; font: 10.5px/13px var(--mono); color: var(--muted); white-space: pre;
   letter-spacing: .02em; font-variant-ligatures: common-ligatures contextual; }
-.flow .ann::before { content: attr(data-class); }
+.flow .ann::before { content: attr(data-class); margin-top: -34px; }
 .flow .ann::after { content: attr(data-english); color: var(--ink-soft); }
 .no-gloss .ann::before, .no-english .ann::after { content: none; }
-.flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
+.no-gloss .ann::after, .no-english .ann::before { margin-top: -17px; }
+.flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; margin-top: 0; }
 .flow .cell i.hl { z-index: 2; }
 .flow .cell i .more.e { right: 0; }
 
