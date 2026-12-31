@@ -51,6 +51,7 @@ type
     rng*: Rand
     program*: int  ## Hold number of program that band runs.
     slot*: Slot  ## Hold where it runs from.
+    is_flawed*: bool  ## Let each new program break, so that old one comes back.
     kept*: seq[byte]  ## Hold what came of new program.
     limb*: Limb
     minutes*: int
@@ -157,8 +158,9 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
     result.add Told(event: Event.Answered, thing: errand.thing, bytes: bytes)
     if world.progress.standing == updates.Standing.Whole:
       # Band starts anew with its new program, from other slot.
-      world.slot = world.slot.other
-      world.program = int(world.progress.head.program)
+      if not world.is_flawed:
+        world.program = int(world.progress.head.program)
+        world.slot = world.slot.other
       result.add world.wake(ms)
 
 

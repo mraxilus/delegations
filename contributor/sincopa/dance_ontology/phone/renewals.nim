@@ -9,6 +9,7 @@
 ##   | written  | take that band has last message                                      |
 ##   | told     | take what band tells of itself                                       |
 ##   | broke    | take that link broke, so next one goes on                            |
+##   | ran      | take which program band runs                                         |
 ##   |----------|----------------------------------------------------------------------|
 ##
 ##   Band takes program for two minutes after hand pressed its button, and refuses it otherwise.
@@ -16,6 +17,7 @@
 ##   Band says first which of its two slots is free, since each takes image of its own (`bundles`).
 ##   Band keeps what came, and tells where to go on, so nothing here trusts its own count.
 ##   Program that comes changed is sent anew few times, and then given up.
+##   Band goes back to its old program where new one breaks, and its next packets tell so.
 
 {.experimental: "strictFuncs".}
 
@@ -36,6 +38,7 @@ type
     slot*: Slot  ## Hold where band puts it.
     place*: uint32  ## Count bytes that band has.
     heads: array[Slot, Head]
+    is_left: bool  ## Say that band has gone to start new program.
     tries: int
 
 
@@ -105,3 +108,11 @@ func told*(renewal: var Renewal, bytes: openArray[uint8]) =
 func broke*(renewal: var Renewal) =
   ## Take that link broke: next one asks band again, and band goes on where it stands.
   if renewal.isBusy or renewal.stage == Stage.Refused: renewal.stage = Stage.Wanted
+  elif renewal.stage == Stage.Whole: renewal.is_left = true
+
+
+func ran*(renewal: var Renewal, program: uint32) =
+  ## Take which program band runs, as each of its packets tells.
+  if renewal.stage != Stage.Whole: return
+  if program == renewal.heads[renewal.slot].program: renewal = Renewal()
+  elif renewal.is_left: renewal.stage = Stage.Failed

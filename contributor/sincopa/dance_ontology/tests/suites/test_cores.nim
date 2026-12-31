@@ -279,6 +279,22 @@ suite "Internal: Cores":
     check kept[^4..^1] == @[byte(30_001 mod 251), 255, 255, 255]
 
 
+  test "band that goes back to its old program is told of, and can be given new one again":
+    var house = initHouse(1, bundle = initBundle(30_000, PROGRAM_BAND + 1))
+    house.join
+    house.worlds[0].is_flawed = true
+    house.want Want.Renew, ADDRESSES[0]
+    house.run 40
+    var worn = house.want(Want.Look).worn[0]
+    check worn.renewing == Renewing.Failed and worn.standing == Standing.Linked
+    check house.worlds[0].program == PROGRAM_BAND
+    house.worlds[0].is_flawed = false
+    house.want Want.Renew, ADDRESSES[0]
+    house.run 40
+    worn = house.want(Want.Look).worn[0]
+    check worn.renewing == Renewing.None and house.worlds[0].program == PROGRAM_BAND + 1
+
+
   test "disk that refuses for while loses nothing, and one that refuses for good ends recording":
     for is_mended in [true, false]:
       var house = initHouse(1)

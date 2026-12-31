@@ -222,8 +222,7 @@ func arrive(core: var Core; at: uint64; i: int; bytes: openArray[byte]) =
   if member.link.tally.lost > lost + 1:  # One alone is asked for again, and is no news.
     core.diary.note at, &"{member.name}: {member.link.tally.lost - lost} packets missing, " &
         &"{member.link.wait.behind(at.millis):.0f} ms behind"
-  if member.link.renewal.stage == Stage.Whole and member.link.program == core.newest:
-    member.link.renewal = Renewal()
+  member.link.renewal.ran member.link.program
   if core.night.isSome and core.phase in {Phase.Recording, Phase.Waiting}:
     if member.place.isNone: member.place = some(core.night.get.add(member.name, member.limb))
     core.night.get.arrive member.place.get, at, bytes
