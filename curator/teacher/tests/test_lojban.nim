@@ -69,6 +69,8 @@ proc textsShown(): seq[string] =
     JBO.givenShown("Lace.png"),
     JBO.idleShown(WORDS_SAID),
     JBO.keyShown("Ctrl+Z", WORDS_SAID),
+    JBO.offerShown(WORDS_SAID),
+    JBO.pressShown(WORDS_SAID),
     JBO.problemShown(2, WORDS_SAID),
     JBO.splitShown([(name: WORDS_SAID, milliseconds: 1.5)], 8.3),
     JBO.whichShown([WORDS_SAID]),
