@@ -31,6 +31,13 @@ func sizeRescaled*(size: Extent; scale_prev, scale: float): Extent =
   ##   Growing it by share of both alone would drift by one pixel for each odd size.
   size.sizeLaid(scale_prev).sizeScaled(scale)
 
+when not defined(js):
+  func rounded(value: float): float = float(float32(value))
+    ## Give value that 32 bits hold, nearest to this one.
+else:
+  func rounded(value: float): float {.importjs: "Math.fround(#)".}
+    ## Give value that 32 bits hold; Nim keeps `float32` of page in 64 bits, unrounded.
+
 
 func frameDrawn*(frame: FrameLaid, scale: float): Frame =
   ## Give pixels of screen that box of window takes, as browser does for box of page.
@@ -42,7 +49,7 @@ func frameDrawn*(frame: FrameLaid, scale: float): Frame =
   ##   Numbers must stand within 32 bits once scaled, as `draw` in `textures.nim` holds.
   const (parts, parts_least) = (64, 4)
 
-  func cut(at: float): int = int(float32(at * scale) * float32(parts))
+  func cut(at: float): int = int(rounded(at * scale) * float(parts))
     ## Give number in 64ths of pixel of screen, cut towards zero.
 
   func whole(place: int): int = floorDiv(place + parts div 2, parts)
