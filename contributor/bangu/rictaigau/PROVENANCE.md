@@ -59,6 +59,13 @@ ni'o **le mintu bakfu cu vasru `crier` ji'a noi ralte le tarmi be lo notci be lo
   .i le judri be `crier` cu zvati `nim.cfg`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `crier.nimble` toi
 
+ni'o **le mintu bakfu cu vasru `tallier` ji'a noi kancu le nu gunka be pa cipra to `#2085` toi**
+  .i le vasru cu du `curator/tallier`
+  .i `tests/probes.nim` po'o cu cpacu ri
+  .i se ki'u bo le papri cu vasru no pagbu be ri
+  .i le judri be ri cu zvati `nim.cfg` ki'u lo nu le judri be `crier` cu go'i
+  .i le crujva cu du `Prosperity Public License 3.0.0` to `tallier.nimble` toi
+
 ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
   .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
   .i `ricysoho/style` cu vasru lo javni pe `CSS` ge'u .e le skari be ro klesi be lo linji
@@ -124,9 +131,22 @@ ni'o **ro ckiku poi le papri cu ralte da ta'i ke'a cu cfari `ricysoho-`**
   .i ki'u bo le samtci poi jarco le papri cu ralte ro se ciska be le prenu ta'i le ckiku
   .i se ki'u bo pa cnino ckiku cu cirko ro le se ciska
   .i ku'i le cmene poi le papri cu jarco ke'a cu du `rictaigau` to `#2008` toi
-  .i le mulno cmene cu cfari le cmene be le selgu'a gi'e se jarco fi le samtci po'o
-      Verified by `test_editor.nim`.
+  .i lo samtci poi tcidu le papri fi le voksa cu cusku pa clani cmene
+  .i le clani cmene cu cfari le cmene be le selgu'a Verified by `test_editor.nim`.
   .i ki'u bo le linji poi gapru le se ciska na banzu ro valsi be ri bu'u pa fonxa
+
+ni'o **le samtci poi kalri le papri cu jarco le mulno pluta to `#2008` toi**
+    Verified by `suites/test_editor.nim`.
+  .i `koch name-pages` cu ciska le mulno pluta .e le linji poi zvati le gapru be le cmene
+      Verified by `browser/suite_shell.nim`.
+  .i ki'u bo le liste be ro papri cu jarco le mulno pluta po'o
+  .i le pluta cu glico ne'i ro bangu
+  .i ki'u bo ro cmene pe le pluta cu cmene pa datnyveiste .a pa papri
+  .i le linji poi vasru le pluta cu muvdu fa'a le gapru ca lo nu le papri cu muvdu
+      Verified by `browser/suite_shell.nim`.
+  .i se ki'u bo le linji poi stali cu cpacu no drata canlu
+  .i le se jdima cu du lo nu le pamoi linji be le se ciska cu muvdu le dizlo to `26.2 px` toi ca lo
+      nu le papri cu cfari
 
 ni'o le romoi linji be le sarji pe le papri cu klama le papri pe le sorcu to `#2008` toi
     Verified by `browser/suite_shell.nim`.
@@ -679,9 +699,15 @@ ni'o **pa nu kalri cu muvdu no valsi poi se cuxna to `lineWatched` toi**
     Verified by `browser/suite_editor.nim`.
   .i le papri cu muvdu le se viska ta'i le ni le valsi pu muvdu
   .i le skami cu ganra le se viska po'o ca le gunka
-  .i ro pagbu poi na se viska cu ponse le selci'a be vo'a po'o ze'a lo nu ri denpa lo nu pixra
+  .i ro pagbu poi na ba se viska cu surla ze'a lo nu ri denpa lo nu pixra to `rested` toi
   .i ro tanxe .e ro cmene cu jgari le dacti be vo'a gi'e cenba le stuzi po'o to `refitted` toi
   .i la'e di'u cu mintu pa cnino pixra Verified by `browser/suite_editor.nim`.
+  .i pa nu cuxna pa valsi ca lo nu le mlana pu kalri cu muvdu no da ji'a to `namedHeld` toi
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa cmene cu kalri ja ganlo pa ni gapru be pa pagbu
+  .i da'i le valsi poi se cuxna cu muvdu `7 px` .a `14 px`
+  .i ku'i pa valsi poi zvati le krasi be le papri cu ka'e muvdu
+  .i ki'u bo no canlu cu gapru le krasi
 
 ni'o **le mlana cu se pixra pu lo nu ro linji cu se katna bu'u ri to `placedLater` .e `#1489` toi**
     Verified by `browser/suite_editor.nim`.
@@ -714,7 +740,7 @@ ni'o **le linji poi le prenu cu catlu ke'a cu stali ca ro nu cuxna pa se jarco t
   .i la'e di'u cu mintu ba lo nu le prenu cu samcu'a lo bartu be le se ciska
       Verified by `browser/suite_editor.nim`.
   .i le papri cu tcidu le stuzi be le linji pu lo nu le se jarco cu galfi le ni clani be ro linji
-      to `redrawn` toi
+      to `reshaped` .e `redrawn` toi
   .i pa linji poi le linji pe le gapru be le papri .a le dizlo korbi cu mipri ke'a na se viska
       Verified by `browser/suite_editor.nim`.
   .i le krasi be pa valsi .e le fanmo be le prula'i valsi cu ponse pa stuzi pe le selci'a
@@ -815,6 +841,9 @@ ni'o **le karda cu zvati le pagbu be le se viska be'o poi le jbobatke be pa fonx
   .i pa valsi poi se cuxna gi'e cnita le se smadi cu klama le gapru pu lo nu le jbobatke cu kalri
       to `revealed` toi
   .i ki'u bo le drata papri cu muvdu le vi papri va'o lo nu le jbobatke cu mipri le korbi po'o
+  .i pa valsi poi klama le se viska cu stali ri ba lo nu le papri cu sisti lo nu muvdu
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo ro pagbu poi se pixra ba le nu muvdu cu galfi le ni clani be le papri
   .i va'o lo nu le prenu pu barda pixra le papri ta'i lo degji kei le karda cu muvdu kansa le papri
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo da'i pa karda poi jersi `visualViewport` cu mipri le se barda pixra
@@ -1110,6 +1139,34 @@ ni'o **le papri cu pixra ro pagbu poi jibni le se viska ku'o gi'e vimcu ro pagbu
   .i pa pagbu poi na se pixra cu vasru le selci'a be vo'a gi'e ponse no linji
       Verified by `browser/suite_editor.nim`.
 
+ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no valsi to `switched`
+    .e `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i `CSS` po'o cu galfi ro valsi
+  .i ro pagbu poi na ba se viska cu surla gi'e ralte ro dacti be vo'a to `rested` toi
+  .i se ki'u bo le skami cu ganra le se viska po'o ca le gunka be le nu danre
+  .i pa pagbu cu surla ze'a lo nu ri darno le se viska to `SCREENS_LOADED` toi
+  .i pa surla pagbu cu se mipri ze'a lo nu lo jibni be ri cu denpa lo nu ganra to `waking` toi
+  .i ki'u bo le samtci da'i cu ganra ro jibni pagbu ca pa pixra
+  .i pa pixra ba lo nu cuxna le glico valsi cu temci `74–81 ms` secau la'e di'u gi'e temci
+      `26 ms` va'o la'e di'u ne'i `headless Chromium` de'i `2026-12-31`
+  .i pa nu danre .a pa nu muvdu le papri cu fanmo le nu mipri to `restsFreed` toi
+  .i lo nu cuxna ro da .e lo nu sisku cu facki le selci'a be pa pagbu poi surla
+      Verified by `browser/suite_editor.nim`.
+  .i le papri cu smadi le ni le se ciska cu banro ta'i `GROWTH_BARS` .e `GROWTH_GLOSSES`
+  .i le se jdima cu du lo nu pa srera smadi cu jmina pa nu ganra to `viewFilled` toi
+  .i le pamoi namcu cu midju le temci be le gunka be le nu danre ta'i `ms` ca 8 nu danre
+  .i le remoi namcu cu temci le traji masno nu danre
+  .i re nu cipra cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
+  .i `Alt+M` .e `Alt+L` cu pixra le se ciska za'u re'u to `redrawn` toi
+
+| Batke | `70f7d496a` | `d521acfa4` |
+| --- | --- | --- |
+| `Alt+R` | 203 (279), 245 (274) | 48 (70), 47 (56) |
+| `Alt+G` | 225 (284), 244 (323) | 39 (75), 36 (41) |
+| `Alt+C` | 211 (496), 171 (389) | 45 (68), 39 (58) |
+| `Alt+M` | 129 (192), 105 (135) | 62 (88), 87 (132) |
+| `Alt+L` | 116 (138), 108 (140) | 71 (97), 66 (96) |
+
 ni'o **le pamoi pixra ba pa nu cuxna pa se jarco cu jarco ro pagbu poi se viska .e le xadba be le
     re jibni se viska po'o to `SCREENS_FIRST` .e `#1489` toi**
     Verified by `browser/suite_editor.nim`.
@@ -1126,24 +1183,8 @@ ni'o **le pamoi pixra ba pa nu cuxna pa se jarco cu jarco ro pagbu poi se viska 
   .i pa pagbu poi se viska gi'e ba'o denpa cu se pixra ca le mintu gunka to `viewFilled` toi
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu le sumji be le temci be ro gunka cu zenba
-  .i mu'a le nu mipri le linji cu gunka ze'a `240–272 ms` gi'e pu gunka ze'a `106–108 ms`
   .i ki'u bo le linji poi se jgari cu stali
   .i se ki'u bo za'u pagbu poi gapru ri cu nitcu lo nu pixra
-  .i ro namcu cu temci lo nu le prenu cu denpa le pamoi pixra ta'i `ms`
-  .i ri midju lo ze nu cipra ca re girzu ne'i `headless Chromium` de'i `2026-12-28`
-  .i le se ciska cu vasru 60 ju'agri
-  .i va'o ro batke poi na du `Alt+R` le traji clani be ro nu cipra ji'a cu tordu binxo
-  .i ku'i pa nu `Alt+R` cu jarco le linji za'u re'u cu temci su'e `184 ms`
-  .i ri pu temci su'e `170 ms`
-  .i ba le pamoi pixra ro bavla'i pixra cu temci `15–27 ms` ze'a su'e `0.6 s`
-
-| Batke | Cuxna ca `896e7ec6` | Cuxna ca `ed22cca8` | Xruti ca `896e7ec6` | Xruti ca `ed22cca8` |
-| --- | --- | --- | --- | --- |
-| `Alt+R` | 101–103 | 91–96 | 148–152 | 133–139 |
-| `Alt+M` | 88–89 | 61–63 | 139–146 | 90–93 |
-| `Alt+G` | 146–148 | 123–124 | 114 | 85–88 |
-| `Alt+C` | 139–142 | 111–113 | 132–137 | 101–105 |
-| `Alt+L` | 113 | 64–68 | 113 | 64–69 |
 
 ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to `#1489D7` toi**
     Verified by `browser/suite_editor.nim`.
@@ -1224,6 +1265,10 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ca la'e di'u le samtci cu benji le nu muvdu ba le nu cenba
   .i se ki'u bo le papri cu tcidu le stuzi pe le se viska pu lo nu le papri cu xruti le linji
       Verified by `browser/suite_shell.nim`.
+  .i ba lo nu le papri cu basti pa pagbu kei le samtci cu ka'e muvdu le se viska lo nu le selci'a
+      poi cnita cu stali
+  .i la'e di'u cu sisti no nu jgari to `IS_UNIT_SWAPPED` toi
+      Verified by `browser/suite_writing.nim`.
   .i ku'i pa batke poi muvdu le korbi cu cfari pa cnino nu jgari to `caretShown` .e `#1561` toi
       Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa nu klama lo darno cu jarco lo pagbu poi na pu se pixra
@@ -1408,8 +1453,6 @@ ni'o **pa nu tcidu cu basti lo valsi poi cenba po'o ne'i le pu dacti be pa pagbu
       Verified by `browser/suite_editor.nim`.
   .i le papri cu ciska le cnino stuna'u po'o ne'i pa dacti poi se jgari
   .i ki'u bo ro cnino dacti cu rinka lo nu le skami cu ganra gi'e pixra le dacti
-  .i ro dacti pe `.tk` cu sepli ro drata ca lo nu pixra to `isolation: isolate` toi
-  .i ki'u bo pa nu cenba pa valsi cu pixra no drata valsi
   .i pa jufra poi le tricu .a le klesi be ke'a cu cenba cu cnino se cmene to `treesKept` toi
   .i ro drata jufra cu jgari ro cmene be vo'a
   .i pa pagbu be le pixra poi pa linji cu vasru ke'a .e pa drata pagbu cu se cenba ji'a
@@ -1695,6 +1738,18 @@ ni'o **ro pagbu be pa linji cu pixra le linji ta'i le skari be vo'a to `#1489` t
       `fb9ca88df` de'i `2026-12-18`
   .i le skari be ro dacti cu mintu ca re nu pixra le selfi'i bu'u vo stuzi
 
+ni'o **pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `pieceReady` .e `#1489` toi**
+    Verified by `browser/suite_editor.nim` .e `browser/suite_layers.nim`.
+  .i ri cfari bu'u le pamoi valsi gi'e clani ro valsi be le linji
+  .i se ki'u bo le pevycpu cu pencu le linji bu'u ro stuzi be ri
+  .i pa valsi na ponse lo sepli porsi be lo nu cpana to `isolation` toi
+  .i ki'u bo ro drata valsi da'i cu gapru le linji poi cfari bu'u pa valsi
+  .i le papri cu tcidu re tanxe pe ro valsi gi'e kanji ro stuzi be ro linji to `measured` toi
+  .i `citri lo glibau` cu ponse 6426 dacti ca `fd9b07842` gi'e pu ponse 18601 dacti ca `70f7d496a`
+  .i ki'u bo ro valsi pu ponse pa dacti be ro linji poi cnita ri
+  .i le se jdima cu du lo nu pa linji poi cfari bu'u pa drata valsi cu cpacu pa cnino dacti ca pa nu
+      cenba le ni ganra
+
 ni'o **ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489` toi**
     Verified by `browser/suite_editor.nim`.
   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi
@@ -1861,6 +1916,31 @@ ni'o **`browser/suite_layers.nim` .e `browser/suite_editor.nim` cu cipra le papr
   .i le cipra cu fasnu pa roi ne'i pa gunka gi'e fasnu pa roi va'o lo nu le papri cu to'e curmi ro
       gunka
 
+ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `VII.14` .e `#2085`
+    toi**
+  .i `nim r koch check-costs` cu kancu le nu gunka gi'e fliba va'o lo nu ri cu zenba
+  .i le vi datnyvei cu kancu le jbezba po'o
+  .i `text_layers.nim` cu se fanva fi `JavaScript` po'o
+  .i se ki'u bo le cipra cu fukpi le porsi be lo nu gunka pe ci fancu pe ri
+  .i ro le re fukpi cu cmene le drata
+  .i jdima fa lo nu pa nu cenba be le porsi po'o cu cenba no klani
+  .i ji'a no da kancu le nu le papri cu pixra
+  .i ji'a cumki fa lo nu le ci fancu cu cliva `text_layers.nim`
+  .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
+  .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-31`
+  .i re nu kancu cu dunda le mintu namcu
+
+| Se cipra | Le se denpa | Nu gunka |
+| --- | --- | ---: |
+| `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 328 074 |
+| `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 448 457 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 157 |
+| `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 582 100 |
+| `openTree` | le tricu be pa ju'agri | 1 331 126 |
+| `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
+| `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
+| `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
+
 ni'o **`suites/test_drive.nim` cu cipra lo du'u le samtci pe `Nim` cu sisti ro pruce poi `Chromium`
     cu rinka lo nu ke'a cfari**
   .i le cipra cu pilno pa fukpi be `Chromium` be'o noi selci'a fi `shell`
@@ -1869,6 +1949,15 @@ ni'o **`suites/test_drive.nim` cu cipra lo du'u le samtci pe `Nim` cu sisti ro p
   .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
   .i le cipra cu cipra lo du'u no pruce pe le fukpi cu jmive ba lo nu `runPage` xruti kei kei .e lo
       du'u le vreji na zasti
+  .i pa nu `runPage` cu fliba cu sisti ro pruce ji'a Verified by `suites/test_drive.nim`.
+
+ni'o **`runPage` cu tcidu ro se ciska be `Chromium` gi'e vimcu ri to `drained` toi**
+    Verified by `suites/test_drive.nim`.
+  .i ki'u bo pa tubnu pe `Linux` cu vasru li 65536
+  .i `Chromium` cu ciska pa notci be ro nu lo papri cu merli lo se vasru be pa pagbu poi surla
+  .i pa tubnu poi mulno cu fanta lo nu `Chromium` cu cpedu pa cnino papri
+  .i le mintu datnyvei pe `ricysoho` ge'u .e le mintu datnyvei pe `rictadni` ge'u .e le mintu
+      datnyvei pe `tsicrepu` cu tcidu no tubnu de'i `2026-12-28`
 
 ## ni'o ni'o ni'o lo cipra ne'i `Chromium`
 
@@ -2146,9 +2235,10 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i le pamoi se spuda cu se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
   .i le pamoi se spuda cu denpa lo nu `drawnPending` cu mulno va'o lo nu ri lidne le se spuda
   .i `Architect` jdice no da
-- ny.mai **no cipra cu karbi le temci be pa danre ca ro nu cenba to `VII.14` toi**
+- ny.mai **no cipra cu karbi le nu le papri cu gunka ca ro nu cenba to `VII.14` toi**
+  .i `tests/probes.nim` cu kancu le jbezba po'o
   .i ro cipra pe le papri cu kancu po'o mu'a lo dacti poi se zbasu .e lo nu ganra
-  .i se ki'u bo pa nu cenba cu ka'e masno le nu danre gi'e fliba no cipra
+  .i se ki'u bo pa nu cenba cu ka'e masno le nu pixra gi'e fliba no cipra
   .i `curator/tallier` cu zbasu pa cipra poi kancu le nu gunka be pa papri to `#1970` .e `#2051` toi
   .i ri cu ka'e denpa le danfu be le gunka
   .i se ki'u bo le vi selgu'a cu denpa ri gi'e na zbasu pa drata
@@ -2161,6 +2251,14 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i lo cumki cu du lo nu `namedUnits` cu sisku ta'i lo liste na ku ta'i `Table`
   .i ji'a lo cumki cu du lo nu le papri cu tcidu le stuzi be lo cnino valsi po'o
   .i le se nitcu cu du le temci be lo nu tcidu .e le temci be lo nu cmene
+- ny.mai **pa nu jarco ja mipri ro linji cu temci zmadu `4 ms` to `switched` .e `#1489` toi**
+  .i le gunka be le nu danre be `Alt+R` .a `Alt+G` cu temci `33–34 ms` ca `0fb646a82`
+      de'i `2026-12-28`
+  .i le skami cu jdice le tarmi be ro dacti ze'a `18–20 ms` gi'e ganra ze'a `7–9 ms` ca ri
+  .i ji'a so'o bavla'i gunka cu temci zmadu `8.33 ms`
+  .i lo cumki cu du lo nu ro valsi cu ponse so'u dacti po'o
+  .i ji'a lo cumki cu du lo nu le papri cu cenba so'u javni pe `CSS` ca pa nu danre
+  .i le se nitcu cu du le temci be ro pagbu be le nu jdice le tarmi
 - ny.mai **pa cnino selci'a cu jarco so'u pagbu poi na se pixra**
   .i mu'a la'e di'u cu ranji ze'a `340 ms` ne'i pa korbi poi ganra `1920 px` va'o lo nu no linji cu
       jarco ca `ed22cca8` de'i `2026-12-28`

@@ -6,7 +6,7 @@
 #     Requirement gives address of repository, since name of package would need override in each
 #         such project (`PROVENANCE.md`, Dependencies).
 
-version = "0.3.1"
+version = "0.4.0"
 author = "Emmanuel M. Smith"
 description = "Parts of window, so one core serves browser page and desktop window alike."
 license = "Prosperity-3.0.0"

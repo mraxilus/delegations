@@ -58,8 +58,8 @@ const BYTES_LATTICE = 219136;
  *  Scale bar moves with it, and on frame of plane its label changes too.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 23714, copies: 1300 },
-  { kind: 'plane', calls: 80065, copies: 2293 },
+  { kind: 'point', calls: 23687, copies: 1300 },
+  { kind: 'plane', calls: 80001, copies: 2293 },
 ];
 
 /** Copies of one still page frame with nothing picked, nested and library's included.

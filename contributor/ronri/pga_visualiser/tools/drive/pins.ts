@@ -32,12 +32,15 @@ export const MILLISECONDS_PICK_HOVER = 2.6; // Fault: scene copied for each hand
 export const MILLISECONDS_PICK_HOVER_LOADED = 7.2; // Same pick, at 5,038 objects.
 const MICROSECONDS_ANCHOR = 15; // Fault: extent tuple and object copied for each lookup.
 const MILLISECONDS_MARKER_PAIR = 2.5; // Budget; counts pin outline summed by sample.
+const MILLISECONDS_GRID_MOVING_P90 = 40; // Budget, as one under it.
 const MILLISECONDS_GRID_MOVING = 26; // Budget; `counted.ts` pins fade sampled at boundary.
 const MILLISECONDS_EMITTING_MOVING = 2; // Fault: ribbon expanded on CPU.
 
 /** Batches each pin times, frame apart; odd, so median is one batch's figure. */
 const BATCHES_ANCHOR = 15;
 const BATCHES_MARKER = 9;
+/** Frames of moving grid timed; odd, so median is one frame's figure, and two stand past p90. */
+const FRAMES_GRID = 21;
 
 /** Calls in one timed batch: enough to span many ticks of page's coarsened clock. */
 const CALLS_ANCHOR = 200;
@@ -147,7 +150,7 @@ export async function drivePinMarker(page: Page): Promise<void> {
 export async function drivePinGrid(page: Page): Promise<void> {
   // Lattice lies on plane picked, so one is picked: world rules no ground of its own.
   await pickPlane(page);
-  const pinned = await page.evaluate(() => {
+  const pinned = await page.evaluate((frames) => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const aspect = canvas.width / canvas.height;
     const distance_before = nimCameraDistance();
@@ -156,7 +159,7 @@ export async function drivePinGrid(page: Page): Promise<void> {
     // Measured by hand, whatever panel shows; page's next frame asks panel again.
     nimMeasureStages(true);
     nimMeasureSides(true);
-    for (let i = 0; i < 9; i += 1) {
+    for (let i = 0; i < frames; i += 1) {
       // Turned outright, not by drag's rule: this wants view moved, and that rule
       //   looks rather than orbits wherever nothing is picked.
       nimCameraOrbit(0.005, 0);
@@ -170,8 +173,15 @@ export async function drivePinGrid(page: Page): Promise<void> {
     nimSelectClear();
     grid.sort((a, b) => a - b);
     emitting.sort((a, b) => a - b);
-    return { grid: grid[4] ?? -1, emitting: emitting[4] ?? -1 };
-  });
+    const at = (sorted: number[], share: number): number =>
+      sorted[Math.floor(share * sorted.length)] ?? -1;
+    return { grid_p90: at(grid, 0.9), grid: at(grid, 0.5), emitting: at(emitting, 0.5) };
+  }, FRAMES_GRID);
+  // Nine in ten first; see `driveMoving`.
+  reportWithin(
+    'nine frames in ten of the moving grid build inside their time budget',
+    pinned.grid_p90, 0, MILLISECONDS_GRID_MOVING_P90, 'ms',
+  );
   reportWithin(
     'the moving grid builds inside its time budget', pinned.grid, 0,
     MILLISECONDS_GRID_MOVING, 'ms median',

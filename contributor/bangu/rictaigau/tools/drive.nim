@@ -64,7 +64,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
+from std/posix import EINTR, F_SETFL, O_NONBLOCK, Pid, SIGKILL, errno, fcntl, kill, read, waitpid
 
 
 type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
@@ -97,11 +97,15 @@ const  # lo stodi pe le minde po'u `drive`
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--font-render-hinting=none",
   ]
     ## lo selcu'a poi `Chromium` jitro le papri va'o ke'a
     ##   .i no canko cu zasti
     ##   .i `sandbox` noi `root` na ka'e pilno ke'a na selpli
     ##   .i no da poi na du le papri cu selpli
+    ##   .i va'o lo nu `--font-render-hinting` na selcu'a kei le samtci poi le sorcu cu sabji ke'a
+    ##       cu mulgau le ni ganra be ro lerfu to `#2139` toi
+    ##   .i ku'i le samtci pe pa prenu na go'i
   TYPES_CONTENT = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".nif": "text/plain; charset=utf-8",
@@ -169,6 +173,15 @@ proc serve(
     except OSError: return
 
 
+proc drained(handle: FileHandle) =
+  ## tcidu gi'e vimcu ro se ciska poi denpa ne'i le tubnu po'u `handle`
+  ##   .i ki'u bo da'i pa tubnu poi mulno cu denpa ro nu cpedu pe lo papri poi cnino
+  ##   .i `Chromium` cu ciska lo notci be ro nu lo papri cu merli lo se mipri
+  ##   .i ti denpa no da ki'u lo nu `O_NONBLOCK` cu jitro le tubnu to `runPage` toi
+  var bytes: array[4096, char]
+  while read(handle, addr bytes, bytes.len) > 0: discard
+
+
 proc endGroup(process: Process) =
   ## catra ro pruce pe le girzu poi `Chromium` jatna ke'a ku'o gi'e cpacu lo fanmo be ro le pruce ba
   ##     lo nu catra
@@ -209,10 +222,15 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},
     )
     start = now()
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running: poll(20)
-  process.endGroup()
-  server.close()
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drained
+  finally:  # pa nu fliba cu sisti ro pruce pe le girzu ji'a
+    process.endGroup()
+    server.close()
   removeDir(profile)
   if not run.is_done:
     run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."

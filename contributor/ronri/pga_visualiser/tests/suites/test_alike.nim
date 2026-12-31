@@ -65,6 +65,32 @@ suite "Alike":
     check found(one, textAt(14.0, 400.0, "undo")).len == 2
 
 
+  test "a control that one front end says otherwise is named, wherever its figures move":
+    func saidAt(y: float; name: string; states = "", told = "", role = "button"): string =
+      ## Write line of log for what screen reader is told of one control.
+      &"said\t14.0\t{y:.1f}\t80.0\t30.0\t{role}\t{name}\t\t{states}\t{told}\n"
+    let page = saidAt(70.0, "grid", "pressed=true", "Rule a grid.")
+    check found(page, page).len == 0
+    check foundRows(page, page) == @["no row stands on both"]  # It reads texts apart.
+    for (window, part) in [
+      (saidAt(70.0, "grid", "pressed=false", "Rule a grid."), "states `pressed=false`"),
+      (saidAt(70.0, "grid", "", "Rule a grid."), "states ``"),
+      (saidAt(70.0, "grid", "pressed=true"), "description ``"),
+    ]:
+      check found(page, window).len == 1 and part in found(page, window)[0]
+      check foundRows(page, window).len == 2 and part in foundRows(page, window)[1]
+    # Role parts two controls at one place, and blanks that browser runs together part none.
+    check found(page, saidAt(70.0, "grid", "pressed=true", "Rule a grid.", "checkbox")).len == 2
+    check found(saidAt(70.0, "HD 95735"), saidAt(70.0, "HD  95735")).len == 0
+    # Control that neither side names is fault of both.
+    check found(saidAt(70.0, ""), saidAt(70.0, "")).len == 2
+    check found(saidAt(70.0, "", role = "status"), saidAt(70.0, "", role = "status")).len == 0
+    # Control of one side alone is named where figures move, unless script lists it.
+    let shared = saidAt(400.0, "acts")
+    check foundRows(page & shared, shared)[1].startsWith("page alone says button said `grid`")
+    check foundRows(saidAt(70.0, "vsync") & shared, shared, @["vsync"]).len == 1
+
+
   test "each press of Tab is held to the control that it reaches":
     func stopAt(index: int; x: float): string =
       ## Write line of log for one place that Tab brought keyboard to.
@@ -115,8 +141,24 @@ suite "Alike":
 
   test "the script names its states, and the words that one front end alone has":
     const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
-    check script.states == @[(name: "open", is_moving: false), ("diagnostics", true)]
+    check script.states ==
+      @[(name: "open", is_moving: false, foot: Inf), ("diagnostics", true, Inf)]
     check script.wordsAlone == @["vsync"]
+    check "state\tlist\tabove 224\n".states == @[(name: "list", is_moving: false, foot: 224.0)]
+
+
+  test "a state that stops at a height is held above it, and never to nothing":
+    let
+      page = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "two")
+      under = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "other")
+      above = textAt(14.0, 100.0, "other") & textAt(14.0, 300.0, "two")
+    proc found(window: string, foot: float): int =
+      ## Count what comparison finds between page and window down to `foot`.
+      compareState(page, window, is_moving = false, alone = @[], foot).len
+    check found(under, 224.0) == 0
+    check found(under, Inf) > 0
+    check found(above, 224.0) > 0
+    check found(page, 50.0) > 0
 
 
   test "the shape of the pointer is held, though it has no place":
