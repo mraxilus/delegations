@@ -339,6 +339,8 @@ func readSettings*[A: enum](
       result.settings.chosen.excl action
 
   # Take each value; step would give other state at each read, and row without value holds none.
+  #   Setting that stands twice takes its last value, and is named.
+  var taken: set[A]
   for told in read.actions:
     let is_step = not told.action.described.has_value or
         (told.parameters[0].kind == Kind.Amount and told.parameters[0].is_step) or
@@ -347,8 +349,13 @@ func readSettings*[A: enum](
       result.problems.add Problem(line: told.line, words: Message.StepInFile.words)
       continue
     let outcome = result.settings.ran(told.action, told.parameters)
-    if outcome.problem.isNone: result.settings = outcome.state
-    else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
+    if outcome.problem.isSome:
+      result.problems.add Problem(line: told.line, words: outcome.problem.get)
+      continue
+    result.settings = outcome.state
+    if told.action in taken:
+      result.problems.add Problem(line: told.line, words: ($told.action).settingTwice)
+    taken.incl told.action
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =

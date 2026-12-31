@@ -193,12 +193,19 @@ func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
   if result.value.isSome: result.value.get.line = spans[node].line
 
 
+func isNewer(edition: string): bool =
+  ## Tell whether digits name later edition than this one, however many they are.
+  let digits = edition.strip(trailing = false, chars = {'0'})
+  digits.len > ($EDITION).len or (digits.len == ($EDITION).len and digits > $EDITION)
+
+
 func readActions*[A](text, root: string): tuple[
   actions: seq[Told[A]], keys: seq[Key[A]], broken: seq[A], problems: seq[Problem]
 ] =
   ## Read each action and key of file whose list opens with root; broken node loses itself alone.
   ##   Node that names action and gives it no whole parameters is listed as broken, for program that
   ##       waits.
+  ##   Whatever counts for nothing is named, so that no line of person is lost in silence.
   let
     spans = text.readSpans(result.problems)
     roots = spans.roots(root)
@@ -210,10 +217,22 @@ func readActions*[A](text, root: string): tuple[
     return
 
   # Say where newer program wrote file, since it can hold actions that this one lacks.
+  #   Name also what stands bare in list, past its name and edition.
   for list in roots:
-    let given = spans.words(list)
-    if given.len > 1 and given[1].word.len in 1..6 and given[1].word.allCharsInSet(Digits) and
-        given[1].word.parseInt > EDITION: report(list, Message.EditionNewer.words)
+    for i, child in spans[list].children:
+      if i == 0 or spans[child].is_list: continue
+      let edition = if i == 1 and not spans[child].is_literal: spans[child].word else: ""
+      if edition.len == 0 or not edition.allCharsInSet(Digits):
+        report(child, Message.WordBare.words)
+      elif edition.isNewer: report(list, Message.EditionNewer.words)
+
+  # Name what stands outside each list of program, save first line of file.
+  var held = newSeq[bool](spans.len)
+  for span in spans:
+    for child in span.children: held[child] = true
+  for list in roots: held[list] = true
+  for i, span in spans:
+    if not held[i] and text[span.first ..< span.stop] != VERSION: report(i, root.nodeOutside)
 
   # Read each list there; first action of key counts.
   var chords: HashSet[string]

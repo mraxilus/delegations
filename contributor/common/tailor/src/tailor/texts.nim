@@ -1,6 +1,7 @@
 ## Read NIF as nodes that know where they stand, so that one value changes and no other byte does.
 ##   Broken node loses itself alone: each other one still counts, and each problem names its line.
 ##   Comment stands between two `#`, as this repository reads specification of NIF.
+##     One that hides list on later line is named, since `# …` to end of line is habit of shell.
 ##   Reader of `ricysoho` reads same grammar, but refuses comment and sign of number.
 ##     It also stops at first fault, and gives no place of node, so file of person needs this one.
 ##     Cost: two readers of one grammar stand in this repository.
@@ -111,6 +112,9 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
       if stop < 0:
         report(line, Message.CommentOpen)
         break
+      # Person who writes comments as shell does ends one by mark of next, and hides nodes between.
+      let next = text.find('\n', at, stop)
+      if next >= 0 and text.find('(', next, stop) >= 0: report(line, Message.CommentLong)
       at = stop + 1
     of '(':
       add Span(first: at, stop: at + 1, line: line, is_list: true)
