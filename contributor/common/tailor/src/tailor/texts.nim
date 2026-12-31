@@ -100,7 +100,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   # Read node after node.
   while at < text.len:
     case text[at]
-    of ' ', '\n', '\t', '\r': inc at
+    of Whitespace: inc at
     of '#':
       let stop = text.find('#', at + 1)
       if stop < 0:
