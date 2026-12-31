@@ -392,6 +392,7 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 | `Copies` | values that Nim copied |
 | `Nodes` | elements and texts that the browser made |
 | `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
+| `ElementsStyled` | elements whose styles it worked out then, as a wide rule asks for more |
 
 - **Each count is the same in each fresh browser**, so none takes a band. Guard counts twice before
   it writes a baseline, and refuses a page whose counts differ. Such a page draws from `crypto`,
@@ -414,13 +415,25 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **Give a program that waits to `followProgram`**, as below. Guard refuses `awaitPage` in any other
   program, and a marked routine that is `async`. A program that waits for a timer waits in vain,
   since `passTime` alone moves the clock.
+- **Give `script` of `Host`, or `--script:<path>`, what must stand before the page opens.** That
+  is a storage that is full, or an object of your own in place of `Worker`. This script counts no
+  call and no word, and the baseline names its file.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
-- **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
-  the event that your page listens for.
+- **An event of a script types no letter, captures no pointer, and opens no audio.** So a marked
+  routine writes the text itself, and sends the event that your page listens for. A program that
+  waits can send input as a person does, as below. A page that waits for its audio answers that
+  input alone. A wait after `click()` then never ends, unless `arguments` of `Host` holds
+  `--autoplay-policy=no-user-gesture-required`.
+- **Sound comes by the clock of the audio**, so each piece of it can fall into another count. Where
+  the page listens to a microphone, have your `script` open one that gives no sound.
+- **A `PerformanceObserver` hears of marks and measures alone.** Each other entry tells the time of
+  the browser, as a slow task or a first picture, and would move a count by itself.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
   `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
+- **`ElementsStyled` counts elements, and not the work for each.** On one page, 124 rules under
+  `body:has(…)` that matched nothing added 56 ms to a click. They moved no count.
 - **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
   where one `slice` copies it. Guard of a page counts no bytes.
 - **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
@@ -498,11 +511,68 @@ followProgram main()
     await awaitPage(proc (): bool = true)      # turn in which its answer can come
   ```
 
-- **Nobody counts `Styles` and `Layouts` there**, and the baseline says so by `uncounted: {Styles,
-  Layouts}`. The browser draws by its own time while the program waits, so one pass more falls into
-  some runs. A script that forces a layout still shows by its words, since `offsetWidth` is one.
+- **Nobody counts styles and layouts there**, and the baseline says so by `uncounted: {Styles,
+  Layouts, ElementsStyled}`. The browser draws by its own time while the program waits, so one pass
+  more falls into some runs. A script that forces a layout still shows by its words, since
+  `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another.
+
+**`probeLoad` counts what the page does as it opens**, in a program that waits or in one that does
+not:
+
+```nim
+probeLoad openPage                              # stands at any place in program, once
+```
+
+- **It ends one picture after the files and the messages of the page came.** So it holds the
+  scripts, the promises, and the observers that run with that picture. What the page asks of a timer
+  or a frame comes in `passTime`.
+- **Its cost names `Nodes`, `Styles`, `Layouts` and `ElementsStyled` under `uncounted`.**
+- **Some loads count otherwise in two browsers.** The answer of a `Worker` or of a database can come
+  before the count ends, or after. And an observer of size in a long page runs with each picture
+  that the browser draws meanwhile. Guard refuses such a program in most runs, and in the others its
+  baseline can move with no change of the page. So leave this line out there.
+- **Guard refuses a load that goes on to another page**, or that reloads itself.
+
+**`sendMouse`, `sendWheel`, `sendTouch` and `sendKey` give the page the input of a person.** A drag
+can capture its pointer so, two fingers go down at once, and `Tab` moves the focus:
+
+```nim
+probePage turnView:
+  await sendMouse(Press, 400, 300)              # places count from corner of window
+  for step in 1..10: await sendMouse(Move, 400 + 10 * float(step), 300)
+  await sendMouse(Release, 500, 300)
+
+probePage pinchView:
+  await sendTouch(Press, [(200.0, 300.0), (600.0, 300.0)])
+  await sendTouch(Move, [(300.0, 300.0), (500.0, 300.0)])
+  await sendTouch(Release, [])
+
+probePage zoomIn: await sendWheel(400, 300, -120)  # 120 pixels up, as one notch
+
+probePage moveFocus: await sendKey("Tab")         # down and up at once
+
+probePage flyView:
+  await sendKey(Press, "w")                     # stays down until its release
+  for _ in 1..10: passTime(16)
+  await sendKey(Release, "w")
+```
+
+- **Each one ends one picture after the page took it.** So its handlers ran, and those of what the
+  browser derives from it, as a hover or a new selection. What they ask of a frame comes in
+  `passTime`, as after each other act.
+- **Await each one**, since the browser joins moves that wait together.
+- **Close an act before the block with a wait**, as `focus()`. Else the browser can tell the page of
+  it inside the block.
+- **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
+  `is_shifted = true` types a capital, and it refuses a digit. No key of Shift goes down with it,
+  and a key that is held never repeats.
+- **Each event of a touch comes a second after the last one**, by the time that it bears. So two
+  taps never join, and a page follows the finger and never rolls on.
+- **`sendMouse(Press, x, y, Right)` holds the right button** until the next release, so moves
+  between both drag with it. Guard refuses a second button beside it, and a press outside the
+  window. No double click is there.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

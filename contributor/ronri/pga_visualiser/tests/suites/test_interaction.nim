@@ -2146,6 +2146,80 @@ suite "Interaction":
     check pointTipBeside(ScreenPosition(x: 50.0, y: 20.0), 100.0, 60.0, wide, tall).x == margin
 
 
+  test "an arrow key moves each number to the next multiple of its step, and the other one back":
+    func toRead(number: float): float = parseFloat(formatFloat(number, ffDecimal, 1))
+      ## Read number back off text of field, whose last bits are its own.
+    const
+      samples_scale = 200  # Take this many numbers of each size and step, either side of zero.
+      exponents = -3..14  # Take sizes up to `10^14` steps, last whole power under bound of them.
+    var
+      random = initRand(2063)
+      count_parted = 0  # Count numbers whose text and product part, where naive rule fails.
+    for step in [STEP_COEFFICIENT, STEP_DISTANCE, STEP_LENS]:
+      for exponent in exponents:
+        for _ in 1..samples_scale:
+          let
+            multiple = round(random.rand(-1.0..1.0) * pow(10.0, float(exponent)))
+            number = toRead(step * multiple)
+            up = number.stepped(step, is_up = true)
+          # Number on multiple goes to its neighbour, and comes back.
+          check up == step * (multiple + 1.0)
+          check number.stepped(step, is_up = false) == step * (multiple - 1.0)
+          check toRead(toRead(up).stepped(step, is_up = false)) == number
+          if number != step * multiple: inc count_parted
+          # Number between two goes to nearer end of its own gap on either side.
+          let between = step * (multiple + random.rand(0.1..0.9))
+          if exponent > 12: continue  # Tenth of step is under last bit of larger number.
+          check between.stepped(step, is_up = true) == step * (multiple + 1.0)
+          check between.stepped(step, is_up = false) == step * multiple
+    check count_parted > 500
+
+    # What reader meets: tenth over 1,000, which four figures once hid.
+    check formatFloat(stepped(1000.0, STEP_COEFFICIENT, is_up = true), ffDecimal, 1) == "1000.1"
+    check stepped(0.25, STEP_COEFFICIENT, is_up = true) =~ 0.3
+    # Number that no step moves stays, and so does what is no number.
+    for number in [1.0e14, 1.0e60, -1.0e60, Inf, -Inf]:
+      check stepped(number, STEP_COEFFICIENT, is_up = true) == number
+      check stepped(number, STEP_COEFFICIENT, is_up = false) == number
+    check stepped(NaN, STEP_COEFFICIENT, is_up = true).isNaN
+
+
+  test "text of a number stands for what its owner holds of it, and for no other number":
+    for (said, number) in [(0.0, 0.0), (1000.1, 1000.1), (45.123, 45.12300109863281),
+        (1235.5, 1235.5000000000002), (-2.5, -2.5), (1.0e60, 1.0e60)]:
+      check said.isStanding(number)
+    for (said, number) in [(1235.0, 1234.56), (0.0, 1.0e-20), (1.0e-9, 0.0), (2.5, -2.5),
+        (NaN, 0.0), (0.0, NaN), (1000.1, 1000.2), (1.0, 1.0 + 2.0e-7)]:
+      check not said.isStanding(number)
+
+
+  test "a number field takes each letter that a number can go on with, and no other":
+    func typed(text: string): string =
+      ## Give what field takes of letters typed at its end.
+      for letter in text:
+        if isLetterTaken(result, "", letter): result.add letter
+    # Whatever field shows can be typed again.
+    var random = initRand(20630)
+    for _ in 1..500:
+      let shown = formatMagnitude(random.rand(-1.0..1.0) * pow(10.0, random.rand(-300.0..300.0)))
+      check typed(shown) == shown
+    for letter in char.low..char.high:
+      check isLetterTaken("", "", letter) == (letter in {'0'..'9', '.', 'e', 'E', '+', '-'})
+    # One point, one power, and one sign beside each.
+    check typed("6-1*2/3.4.5e2e") == "6-123.45e2"
+    check typed("1e-5.5") == "1e-55"
+    check typed("1e+5-") == "1e+5"
+    check typed("---1") == "--1"
+    # Letter lands between two parts of text too.
+    for (left, right, letter) in [("", "1e5", '-'), ("1e", "5", '+'), ("1", "e5", '.'),
+        ("-", "5", '1'), ("1.5", "", 'e'), ("1e-", "5", '1'), ("", "2e-5", '.')]:
+      check isLetterTaken(left, right, letter)
+    for (left, right, letter) in [("", "1e5", '+'), ("1", "e5", '-'), ("", "-5", '1'),
+        ("", "-5", '-'), ("1e", "-5", '2'), ("", "1.5", 'e'), ("", "-5", '.'), ("1e", "5", '.'),
+        ("1.5", "2", '.'), ("1", "2e5", 'E')]:
+      check not isLetterTaken(left, right, letter)
+
+
   test "a cancelled hold snaps away rather than settling":
     # Cancelling is press that stopped being one: moved into camera gesture, or interrupted.
     #   So there is nothing left for settle to be about.

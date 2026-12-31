@@ -224,17 +224,17 @@ export async function driveMenuStands(page: Page): Promise<void> {
     await waitFrames(page, 2);
   };
 
-  // Remove object that is not picked, with menu down, then with menu up.
+  // Delete object that is not picked, with menu down, then with menu up.
   await page.evaluate(() => hideSelectionMenu());
-  await page.click(`${rowOf(other)} .object-remove`);
+  await page.click(`${rowOf(other)} .object-delete`);
   const down = await readMenu(page);
   await undo();
   await page.evaluate(() => refreshSelectionMenu(null));
-  await page.click(`${rowOf(other)} .object-remove`);
+  await page.click(`${rowOf(other)} .object-delete`);
   const up = await readMenu(page);
   await undo();
   report(
-    'removing an object by its row leaves the menu of the picks as it was, down or up',
+    'deleting an object by its row leaves the menu of the picks as it was, down or up',
     !down.is_shown && down.picked.length === 2 && up.is_shown && up.picked.length === 2,
     `menu ${down.is_shown} after it was down, ${up.is_shown} after it was up; ` +
       `${down.picked.length} and ${up.picked.length} picked`,

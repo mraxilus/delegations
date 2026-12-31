@@ -14,6 +14,7 @@
 import std/[os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/[assets, findings, font_files]
 from ../../../knoller/src/knoller import DIRECTORY_CACHE
+import ./fixtures
 
 
 const  #  Hold digests and messages of curl that suite compares with.
@@ -55,24 +56,6 @@ func toText(ranges: seq[Slice[int]]): string =
       else: bounds.a.toHexLower & "-" & bounds.b.toHexLower
     )
   tokens.join(" ")
-
-
-template withCurl(bin, script: string, body: untyped) =
-  ## Run body with fake `curl` first on `PATH`: script under `sh`, which fetches nothing.
-  ##   So fetch that fails is held as curl fails, with no network.
-  ##   Fake answers `--probe` by its full path first, so test skips where it cannot run.
-  createDir(bin)
-  writeFile(bin / "curl", "#!/bin/sh\n[ \"$1\" = --probe ] && exit 0\n" & script & "\n")
-  setFilePermissions(bin / "curl", {fpUserRead, fpUserWrite, fpUserExec})
-  if execCmdEx(quoteShellCommand([bin / "curl", "--probe"])).exitCode != 0:
-    # Gap: directory mounted `noexec` runs no fake, and shell would reach real curl and network.
-    #   So fake fetch is held where directory runs it (Article IX.9).
-    skip()
-  else:
-    let found = getEnv("PATH")
-    putEnv("PATH", bin & PathSep & found)
-    try: body
-    finally: putEnv("PATH", found)
 
 
 

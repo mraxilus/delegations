@@ -12,16 +12,19 @@
 //   Each field commits its own coefficient into live motor, which bridge settles on motion
 //   it names; see `nimSetCameraMotorAt`.
 elementById('cam-motor-name').title = nimWording(Wording.TipViewMotor);
-const fields_motor = buildGradedCoefficientGrid(elementById('cam-motor'), () => '');
+const grid_motor = elementById('cam-motor');
+grid_motor.ariaDescription = nimWording(Wording.TipViewMotor);
+const fields_motor = buildGradedCoefficientGrid(grid_motor, () => '');
 const fields_camera = {
   distance: elementById<HTMLInputElement>('cam-distance'),
   fov: elementById<HTMLInputElement>('cam-fov'),
 };
 // Readings are read off state, and never typed.
+//   Plain text, since `<output>` has screen reader tell each change while camera turns.
 const readings_camera = {
-  azimuth: elementById<HTMLOutputElement>('cam-azimuth'),
-  elevation: elementById<HTMLOutputElement>('cam-elevation'),
-  speed: elementById<HTMLOutputElement>('cam-speed'),
+  azimuth: elementById('cam-azimuth'),
+  elevation: elementById('cam-elevation'),
+  speed: elementById('cam-speed'),
 };
 // Distance shows only with selection, speed only without; see `panel.layoutView`.
 const field_distance = elementById('cam-distance-field');
@@ -32,38 +35,20 @@ readings_camera.elevation.title = nimWording(Wording.TipViewElevation);
 readings_camera.speed.title = nimWording(Wording.TipViewSpeed);
 fields_camera.distance.title = nimWording(Wording.TipViewDistance);
 fields_camera.fov.title = nimWording(Wording.TipViewLens);
-let are_fields_camera_focused = false;
-[...Object.values(fields_camera), ...fields_motor].forEach((element) => {
-  element.addEventListener('focus', () => { are_fields_camera_focused = true; });
-  element.addEventListener('blur', () => { are_fields_camera_focused = false; });
-});
-// Commit each field on change, then show at once value camera settled on.
+// Commit each field once it is left, entered or stepped, then show number camera settled on.
 //   Core holds each inside its bounds, as desktop's field does: distance at zero or below
 //   lands on near limit, and field of view stays inside 10 to 120 degrees
 //   (`camera.distanceHeld`, `camera.fieldOfViewHeld`; repository issue 632).
-//   Box left empty or unparseable changes nothing, as Dear ImGui's typed entry does.
-function commitCameraField(
-  name: keyof typeof fields_camera, apply: (value: number) => void, read: () => number,
-) {
-  fields_camera[name].addEventListener('change', () => {
-    const value = parseFloat(fields_camera[name].value);
-    if (Number.isFinite(value)) apply(value);
-    camera_written[name] = NaN;
-    writeCameraField(name, read());
-  });
-}
 fields_camera.distance.step = String(nimStepDistance());
 fields_camera.fov.step = String(nimStepLens());
-commitCameraField('distance', nimSetCameraDistance, nimCameraDistance);
-commitCameraField('fov', nimSetCameraFov, nimCameraFov);
-// Coefficient left empty reads as zero, as construct grid's own do.
-//   Field is rewritten from motor at once, so value settled on shows where typed one stood.
+followNumber(fields_camera.distance, nimCameraDistance, nimSetCameraDistance, false);
+followNumber(fields_camera.fov, nimCameraFov, nimSetCameraFov, false);
+// Motor settles on motion that it then names, so its other fields change with one typed.
 fields_motor.forEach((field, basis) => {
-  field.addEventListener('change', () => {
-    nimSetCameraMotorAt(basis, parseFloat(field.value) || 0);
-    motor_written.fill(NaN);
+  followNumber(field, () => nimCameraMotor()[basis] ?? 0, (typed) => {
+    nimSetCameraMotorAt(basis, typed);
     writeMotorFields();
-  });
+  }, false);
 });
 
 // Each field's last written value, so still camera formats and writes nothing.
@@ -72,26 +57,27 @@ fields_motor.forEach((field, basis) => {
 const camera_written = { distance: NaN, fov: NaN };
 const motor_written = new Array<number>(fields_motor.length).fill(NaN);
 const readings_written = { azimuth: '', elevation: '', speed: '' };
+// Field that takes keyboard is left to person who types there; `followNumber` writes it.
 function writeCameraField(name: keyof typeof camera_written, value: number) {
   if (camera_written[name] === value) return;
+  if (fields_camera[name] === document.activeElement) return;
   camera_written[name] = value;
-  // `nimFormatNumber`, not `toFixed` here: 1.05 should read `1.05` rather than `1.050`,
-  //   and desktop draws every one of these with same widget.
-  fields_camera[name].value = nimFormatNumber(value);
+  writeNumber(fields_camera[name], value);
 }
 function writeMotorFields() {
   const motor = nimCameraMotor();
   fields_motor.forEach((field, basis) => {
     const value = motor[basis] ?? 0;
     if (motor_written[basis] === value) return;
+    if (field === document.activeElement) return;
     motor_written[basis] = value;
-    field.value = nimFormatNumber(value);
+    writeNumber(field, value);
   });
 }
 function writeReading(name: keyof typeof readings_written, text: string) {
   if (readings_written[name] === text) return;
   readings_written[name] = text;
-  readings_camera[name].value = text;
+  rewriteText(readings_camera[name], text);
 }
 
 // Report whether figures of camera are on screen: drawer open, and section open inside it.
@@ -101,14 +87,33 @@ function isViewShown() {
     section_view.classList.contains('open');
 }
 
+// Have each field written afresh in four figures, once it leaves view: field of window keeps text
+//   that person gave it only while it is laid out.
+let was_view_shown = false;
+let was_distance_shown = false;
+function forgetGiven(is_view_shown: boolean, is_distance_shown: boolean) {
+  if (was_distance_shown && !is_distance_shown) {
+    fields_camera.distance.value = '';
+    camera_written.distance = NaN;
+  }
+  if (was_view_shown && !is_view_shown) {
+    [fields_camera.fov, ...fields_motor].forEach((field) => { field.value = ''; });
+    camera_written.fov = NaN;
+    motor_written.fill(NaN);
+  }
+  was_view_shown = is_view_shown;
+  was_distance_shown = is_distance_shown;
+}
+
 function refreshCameraFields() {
   const has_selection = nimSelectionCount() > 0;
+  const is_view_shown = isViewShown();
+  forgetGiven(is_view_shown, is_view_shown && has_selection);
   field_distance.hidden = !has_selection;
   field_speed.hidden = has_selection;
   writeReading('azimuth', nimCameraAzimuthReading());
   writeReading('elevation', nimCameraElevationReading());
   if (!has_selection) writeReading('speed', nimCameraSpeedReading());
-  if (are_fields_camera_focused) return; // Don't fight value user is mid-typing.
   writeMotorFields();
   writeCameraField('distance', nimCameraDistance());
   writeCameraField('fov', nimCameraFov());

@@ -205,9 +205,8 @@ proc branchOrDefault(options: Options): string =
 
 
 proc baseOrDefault(options: Options): string =
-  ## Read base from option, else env `BASE`, else `origin/main`.
-  if options.base.len > 0: return options.base
-  getEnv("BASE", "origin/" & MAIN)
+  ## Read base from option, else as `baseNamed` gives it.
+  options.base.baseNamed
 
 
 proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
@@ -292,7 +291,7 @@ proc runHook(root, event, input: string): int =
       if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       refuse(checkPathEditMoved(checkout, checkout.branch, path, base, tool, data{"tool_input"}), 2)
     of "bash":
       let
@@ -523,7 +522,7 @@ proc runHook(root, event, input: string): int =
       if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
       let
         (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       found.add checkScope(
         landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
       )
@@ -535,7 +534,7 @@ proc runHook(root, event, input: string): int =
     refuse(found, 1)
   of "msg":
     let
-      earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
+      earlier = subjects(root, baseNamed())
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).

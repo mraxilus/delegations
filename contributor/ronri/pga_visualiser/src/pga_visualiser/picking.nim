@@ -16,7 +16,7 @@
 ##   Meet in 3D fails cleanly (ray parallel, hit behind eye) instead of wrongly.
 ##
 ##   |------------|-------------------------------------------------------------------|
-##   | Kind      | Tested against                                                    |
+##   | Kind       | Tested against                                                    |
 ##   |------------|-------------------------------------------------------------------|
 ##   | Point      | Projected marker, by pixel distance.                              |
 ##   | Line       | Projected drawn segment, by distance to its nearest point.        |
@@ -103,8 +103,10 @@ const  #  Bound reach, depth and crowd of pick, and fill of backdrop.
     ##   At pick reach alone, star field still turned orbits into drags.
     ##   Rivals are counted here; what is picked stays at pick reach. See `PickReport`.
   HIDERS_MAX = 8
-    ## Bound how many drawn discs under cursor one pick keeps, nearest first found.
-    ##   Discs stacked under one pixel are planet and its moons at most; ninth is dropped.
+    ## Bound how many discs under cursor one pick keeps, of those wide enough to hide point.
+    ##   Discs that wide under one pixel are planet and its moons at most.
+    ##   Where more are, nearest are kept: disc hides only what stands behind it.
+    ##     Point behind farther ones alone then counts as rival; see `PickReport`.
 
 
 
@@ -156,7 +158,10 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
 
   PickReport* = object  ## Define what one pick found under cursor.
     handle*: Option[int]  ## Name nearest object of winning rank; none where nothing is in reach.
-    count_rivals*: int  ## Count how many objects of winner's rank or better stood within reach.
+    count_rivals_most*: int
+      ## Bound how many objects of winner's rank or better stood within reach.
+      ##   Exact while at most `HIDERS_MAX` discs under cursor are as wide as fingertip.
+      ##     Above that, point that only farther discs hide counts too, so drag may refuse.
       ##   Winner included; zero where nothing was picked.
       ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
       ##     Finite plane counts where ray meets its disc, and sky counts always.
@@ -168,11 +173,11 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
       ##     Plane under picked point is not, since rank already decides.
       ##   Point hidden behind drawn disc is not either; see `pickAt`.
 
-  Hider = object  ## Define one drawn disc cursor lies inside, as seen on screen.
+  Hider = object  ## Define one drawn disc cursor lies inside, wide enough to hide point.
     depth: float  ## Measure depth along sight axis, from eye.
     x, y, radius: float  ## Give centre and radius in pixels.
 
-  Hiders = object  ## Define drawn discs under cursor, in fixed storage.
+  Hiders = object  ## Define drawn discs under cursor that hide points, in fixed storage.
     ##   Fixed array rather than sequence: pick runs per pointer event.
     ##     Sequence per event was allocation per event.
     discs: array[HIDERS_MAX, Hider]
@@ -595,30 +600,29 @@ func rayPlaneHit(
 
 #[ Object Hit Testing ]#
 
-func widest(hiders: Hiders): float =
-  ## Measure widest disc under cursor, in pixels; 0 where there is none.
-  result = 0.0
-  for i in 0..<hiders.count: result = max(result, hiders.discs[i].radius)
-
-
-func cover(hiders: Hiders, depth: float, at: ScreenPosition): float =
-  ## Measure widest disc covering point at `depth` projecting to `at`, in pixels; 0 if none.
+func isHidden(hiders: Hiders, depth: float, at: ScreenPosition): bool =
+  ## Report whether disc hides point at `depth` projecting to `at`.
   ##   Disc hides point where it is nearer eye and its drawn disc covers point's centre.
   ##     Disc merely under cursor beside point hides nothing of it.
   ##   For rival counting: point behind fingertip-wide cover is not what finger could
   ##   have meant; see `pickAt`.
-  result = 0.0
   for i in 0..<hiders.count:
     let disc = hiders.discs[i]
-    if disc.depth < depth and hypot(at.x - disc.x, at.y - disc.y) <= disc.radius:
-      result = max(result, disc.radius)
+    if disc.depth < depth and hypot(at.x - disc.x, at.y - disc.y) <= disc.radius: return true
+  false
 
 
 func add(hiders: var Hiders, hider: Hider) =
-  ## Keep one more disc under cursor, dropping it where storage is full.
-  if hiders.count >= HIDERS_MAX: return
-  hiders.discs[hiders.count] = hider
-  inc hiders.count
+  ## Keep one more disc under cursor that fingertip is no wider than, and nearest ones once full.
+  if hider.radius < RADIUS_PICK_POINT: return
+  if hiders.count < HIDERS_MAX:
+    hiders.discs[hiders.count] = hider
+    inc hiders.count
+    return
+  var farthest = 0
+  for i in 1..<HIDERS_MAX:
+    if hiders.discs[i].depth > hiders.discs[farthest].depth: farthest = i
+  if hider.depth < hiders.discs[farthest].depth: hiders.discs[farthest] = hider
 
 
 func isNearDistance(depth: float; camera: Camera): bool =
@@ -646,7 +650,7 @@ proc pickWalk(
   ##   `is_points_only` skips every other kind, for second pass whose winner is already
   ##   known to be point.
   ##   `rank` says which object within reach wins; see `Rank`. `reach_eye` is how far, in
-  ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport.count_rivals` says.
+  ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport` says.
   ##     Past `RADIUS_CROWD_TOUCH` it takes only object within `FACTOR_ANCHOR_DEPTH` of
   ##         distance to pivot.
   ##       Star there is none of what reader means, and held it carried pinch in out about it.
@@ -760,7 +764,7 @@ proc pickWalk(
         is_under = distance <= radius_drawn
       if is_under: hiders.add(Hider(depth: depth, x: at.x, y: at.y, radius: radius_drawn))
       # Behind body wider than fingertip: neither winner nor rival.
-      if hiders_known.cover(depth, at) >= RADIUS_PICK_POINT: continue
+      if hiders_known.isHidden(depth, at): continue
       if distance <= reach: consider(0, distance, depth, is_under)
       if distance <= max(RADIUS_CROWD_TOUCH, radius_pick): crowd(0)
 
@@ -777,9 +781,9 @@ proc pickWalk(
         distance = pixelsFromCursor(view_projection, width, height, star, cursor)
       if distance > RADIUS_CROWD_TOUCH: continue
       # Star lies in horizon, deeper than any disc, and is dot cursor is never inside.
-      if hiders_known.cover(
+      if hiders_known.isHidden(
         scale.radiusHorizon, projectToScreen(view_projection, width, height, star)
-      ) >= RADIUS_PICK_POINT: continue
+      ): continue
       if distance <= RADIUS_PICK_POINT: consider(0, distance, scale.radiusHorizon, false)
       crowd(0)
 
@@ -905,7 +909,7 @@ proc pickWalk(
   if handle_best.isSome:
     for priority in 0..priority_best: count_rivals += counts_crowd[priority]
   PickWalk(
-    report: PickReport(handle: handle_best, count_rivals: count_rivals),
+    report: PickReport(handle: handle_best, count_rivals_most: count_rivals),
     depth_best: depth_best,
     hiders: hiders,
   )
@@ -951,7 +955,7 @@ proc pickAt*(
   ##   Rival counting follows finger, not eye.
   ##     Point covered by nearer disc narrower than fingertip is still rival.
   ##       Two dots overlapping are one blob to finger.
-  ##     Point covered by fingertip-wide body is not; see `cover`.
+  ##     Point covered by fingertip-wide body is not; see `isHidden`.
   ##       Star behind planet is no ambiguity for finger on planet.
   ##   Point covered by disc cursor is not inside is left alone.
   ##     It is reachable from beside its cover.
@@ -976,7 +980,7 @@ proc pickAt*(
     rank = rank,
     reach_eye = reach_eye,
   )
-  if first.hiders.widest < RADIUS_PICK_POINT: return first.report
+  if first.hiders.count == 0: return first.report
   pickWalk(
     scene,
     camera,
@@ -1449,9 +1453,9 @@ func isShownCentrally*(
   ## Report whether `m` is in view, in sense camera framing selection has to satisfy:
   ##
   ##   |--------|---------------------------------------------------------------------|
-  ##   | Point  | Its dot fits inside centred box.                                     |
-  ##   | Line   | It merely crosses centred box.                                       |
-  ##   | Plane  | Its disc is centred in centred box, and its rim is on screen.        |
+  ##   | Point  | Its dot fits inside centred box.                                    |
+  ##   | Line   | It merely crosses centred box.                                      |
+  ##   | Plane  | Its disc is centred in centred box, and its rim is on screen.       |
   ##   |--------|---------------------------------------------------------------------|
   ##
   ##   Three readings, following what each shape is drawn at rather than grade.

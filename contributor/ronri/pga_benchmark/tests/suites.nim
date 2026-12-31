@@ -17,7 +17,7 @@ import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `tr
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
-  bound, cells, changes, definitions, dense, gaps, guard, head, inspector, markdown,
+  bound, cells, changes, definitions, dense, files, gaps, guard, head, inspector, markdown,
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
@@ -3729,12 +3729,12 @@ suiteInProc "Internal: Edits":
 suiteInProc "Internal: Search":
   test "row shows while its words hold every word typed, case folded in ASCII":
     const words = "wedge_point_point g007 ∧ wedge point"
-    check isFound(words, "")  # nothing typed shows every row
-    check isFound(words, "  ")  # blanks alone are no word
-    check isFound(words, "WEDGE")  # case folds, as row words do
-    check isFound(words, "g00 ∧")  # each word may be part of one
-    check not isFound(words, "wedge dot")  # one word missing hides row
-    check not isFound(words, "Ⅹ")  # symbol absent hides row
+    check isFound(words, toWords(""))  # nothing typed shows every row
+    check isFound(words, toWords("  "))  # blanks alone are no word
+    check isFound(words, toWords("WEDGE"))  # case folds, as row words do
+    check isFound(words, toWords("g00 ∧"))  # each word may be part of one
+    check not isFound(words, toWords("wedge dot"))  # one word missing hides row
+    check not isFound(words, toWords("Ⅹ"))  # symbol absent hides row
 
 
 
@@ -3810,12 +3810,29 @@ suiteInProc "Internal: Pages":
         text_shell,
         "A & B",
         "<p>body</p>",
-        {"a.woff2": "xyz", "b.ttf": "uvw"}.toTable,
+        {
+          "a.woff2": "xyz".toDataUrl("a.woff2"), "b.ttf": "uvw".toDataUrl("b.ttf"),
+        }.toTable,
       )
     check fontFacesAsked(text_shell) == @["a.woff2", "b.ttf"]  # both font faces asked, in order
-    check "@" notin page and "A &amp; B" in page and "<p>body</p>" in page  # filled
-    check "data:font/woff2;base64,eHl6" in page  # WOFF2 bytes inlined as WOFF2
-    check "data:font/ttf;base64,dXZ3" in page  # TrueType bytes inlined as TrueType
+    check page == "<title>A &amp; B</title><style>src: url(data:font/woff2;base64,eHl6) " &
+        "url(data:font/ttf;base64,dXZ3)</style><p>body</p>"  # each byte, media type by extension
+
+
+  test "font face goes in at each token that names it, and token of font face unknown stays":
+    let font_faces = {"a.ttf": "xyz".toDataUrl("a.ttf")}.toTable
+    for (text_shell, page) in {
+      "@BODY@": "B",  # shell with no token
+      "@EMBED:a.ttf@": "data:font/ttf;base64,eHl6",  # token is whole shell
+      "(@EMBED:a.ttf@)(@EMBED:a.ttf@)":
+        "(data:font/ttf;base64,eHl6)(data:font/ttf;base64,eHl6)",
+      "(@EMBED:b.ttf@)(@EMBED:a.ttf@)": "(@EMBED:b.ttf@)(data:font/ttf;base64,eHl6)",
+      "(@EMBED:a.ttf": "(@EMBED:a.ttf",  # token that nothing closes
+    }:
+      check assemble(text_shell, "", "B", font_faces) == page
+    check fontFacesAsked("(@EMBED:a.ttf@)(@EMBED:a.ttf@)") == @["a.ttf"]  # named once
+    for font_face in ["a.otf", "a", ""]:
+      expect ValueError: discard "xyz".toDataUrl(font_face)  # media type that shell never names
 
 
   test "page goes up inside skeleton, and shell carries none of its own":
@@ -3840,7 +3857,7 @@ suiteInProc "Internal: Pages":
         "<script>const dot = \"·\", letter = \"𝐆\";</script>",
       "Layer · 𝐆",
       "<p title=\"·\">Layer 0 · 𝐆</p>",
-      initTable[string, string](),
+      initTable[string, DataUrl](),
     )
     check page.allIt(ord(it) < 0x80)  # host read page as Latin-1 on #1481, though it says UTF-8
     check "<title>Layer &#183; &#119814;</title>" in page  # title takes character reference
@@ -3923,6 +3940,37 @@ suiteInProc "Internal: Pages":
       if "grid-template-columns" notin body[^1]: unbounded.add body[^2].strip
     checkpoint "unbounded: " & unbounded.join(", ")
     check unbounded.len == 0  # grid child of auto width widens page at phone width
+
+
+  test "rule reads choice inside its own controls, so no click walks whole page":
+    # Case: 124 rules opened with `body:has()`, so each key and each click styled for 0.07 s.
+    const
+      shell_html = staticRead("../pages/shell.html")
+      subjects = [".controls", ".tabs", ".tiles", "header", "label"]
+        ## List small parts of page, whose elements browser walks for each such rule.
+    let
+      docket = bodyDocket([sheetDocket(81, 12, %*{})], ids_docket, [], "bd6b23c590d7", "")
+      listing = bodyListing([], 0, 0, "", "", "bd6b23c590d7")
+    var count = 0
+    for css in [shell_html, docket, listing, htmlWalker("")]:
+      var at = css.find(":has(")
+      while at >= 0:
+        let subject = css[css.rfind(Whitespace + {'}', '~', ',', '>'}, last = at)+1..<at]
+        if subject != "`":  # Comment of shell names selector between backticks.
+          check subject.replace(":not(") in subjects
+          inc count
+        at = css.find(":has(", at + 1)
+    check count > 10  # rules are read at all
+
+
+  test "each input of Performance stands before part that it rules, as rule of sibling asks":
+    let
+      docket = bodyDocket([sheetDocket(81, 12, %*{})], ids_docket, [], "bd6b23c590d7", "")
+      body = docket[0..<docket.find("<style>")] & docket[docket.find("</style>")..^1]
+      places = ["id=\"typed\"", "class=\"tabs\"", "class=\"overview\"", "class=\"controls\"",
+        "class=\"rows\""].mapIt(body.find(it))
+    check places.allIt(it >= 0) and places.isSorted  # tick, tabs, facts, dropdowns, then rows
+    check "<div class=\"rows\"" notin body[0..<places[3]]  # no rows before their dropdowns
 
 
   test "rule through class and bare tag never outranks one-class rule of element it reaches":
@@ -4158,10 +4206,12 @@ suiteInProc "Internal: Pages":
     check "type=\"radio\" name=\"sort\"" notin body and "name=\"show\"" notin body  # none left
     for key in ["bytes", "multiplies", "time", "spread", "divides", "checks"]:
       check "--o-" & key & ":" in typed  # rank under every sort
-      check "option[value=\"" & key & "\"]:checked) details.row { order: var(--o-" & key in body
+      check "option[value=\"" & key & "\"]:checked)~.algebra details.row { order: var(--o-" &
+          key in body
     for name_class in ["over-multiplies", "over-bytes", "over-time", "over", "typed"]:
       check " " & name_class & " " in typed or " " & name_class & "\"" in typed  # 81>12, ×3
-      check "value=\"" & name_class & "\"]:checked) details.row:not(." & name_class & ")" in body
+      check "value=\"" & name_class & "\"]:checked)~.algebra details.row:not(." & name_class &
+          ")" in body
     check "over-time" notin general and "at-bound" notin general  # untimed; 512 bytes > 384
     check "--o-spread:0" in typed and "--o-spread:1" in general  # runs spread; none sorts last
     check "operation-wedge operand-point" in typed and "operand-" notin general  # id split
@@ -4541,7 +4591,7 @@ suiteInProc "Internal: Shown words":
 
     func assembled(body: string): string =
       ## Assemble page of body as build does, so each mark stands as character reference.
-      assemble("@BODY@", "", body, initTable[string, string]())
+      assemble("@BODY@", "", body, initTable[string, DataUrl]())
 
     let passing = [
       "<p>" & message("Every box") & " · 4D ×1/8 &amp; " & datum("P04 Basis set forms") & "</p>",
@@ -4595,7 +4645,7 @@ suiteInProc "Internal: Shown words":
 
   test "page names its language on root, and on element that holds its body":
     const shell_html = staticRead("../pages/shell.html")
-    let document = hosted(assemble(shell_html, "T", "<p>B</p>", initTable[string, string]()))
+    let document = hosted(assemble(shell_html, "T", "<p>B</p>", initTable[string, DataUrl]()))
     check "<html lang=\"en\">" in document
     check "<div lang=\"en\"><p>B</p></div>" in document
     check document.count("lang=\"en\"") == 2
@@ -4719,7 +4769,7 @@ suiteInProc "Internal: Proposal list":
         8  # twin follows each card, so it stands over it
     check overview.count("data-pick=\"p1\" title=\"Clear selection\" style=\"--column: 0; " &
         "--row: 0\"></label>") == 1  # twin takes place of its card, in columns
-    check "body:has(#pick-p1:checked) .layers .unpick[data-pick=\"p1\"]{display:block;" &
+    check "#pick-p1:checked~section .layers .unpick[data-pick=\"p1\"]{display:block;" &
         "opacity:1}" in overview  # twin shows over selected card alone, clear of fade
     check "<style>" & STYLE_UNPICK in overview  # twin hidden at rest, clear, link of card over it
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
@@ -4740,8 +4790,8 @@ suiteInProc "Internal: Proposal list":
         "data-link=\"p2 p3\" data-solid=\"p2 p3\" data-dashed=\"p1\" style=" in overview
       # lineage of P03 holds link of P01, and lineage of P01 link of P03, dashed as #1481D1 rules
     check "data-dashed=\"p5" notin overview  # P05 alone holds no lineage
-    check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
-    check "body:has(#pick-p1:checked) .layers [data-dashed~=\"p1\"]{display:block;" &
+    check "#pick-p1:checked~section .layers [data-solid~=\"p1\"]{display:block}" in overview
+    check "#pick-p1:checked~section .layers [data-dashed~=\"p1\"]{display:block;" &
         "border-style:dashed}" in overview
     check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws own links of P01
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
@@ -4932,7 +4982,7 @@ suiteInProc "Internal: Proposal list":
         "3 * var(--step-y) + 16px)\"></i>" in bands
       # Buses of P01 and P03 at right both serve P04 and P05, which lineage of P06 alone draws.
       # So line into P04 from outer bus crosses inner one, by #1481D5.
-    check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
+    check "#pick-p6:checked~section .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
 
 
@@ -5172,13 +5222,16 @@ suiteInProc "Internal: Proposal list":
       urls,
       "bd6b23c590d7",
     )
+    check (1..5).mapIt("<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"pick-p" & $it &
+        "\">").join & "<section" in body  # radios open form, so rule of sibling reads each section
     for number in 1..5:
       let id = "pick-p" & $number
-      check "<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"" & id & "\"><article" in
-          body  # radio stands right before reading it shows
+      check "<article class=\"reading\" id=\"reading-p" & $number & "\">" in body and
+          "#" & id & ":checked~section #reading-p" & $number & "{display:grid}" in body
+        # radio shows its reading alone
       check body.count(" for=\"" & id & "\"") == 1 + (if number == 4: 0 else: 2)
         # table row, and card in each layout of layers where undecided
-      check "body:has(#" & id & ":checked) [for=\"" & id & "\"]" in body  # labels mark choice
+      check "#" & id & ":checked~section [for=\"" & id & "\"]" in body  # labels mark choice
     check "\" checked" notin body and "checked=" notin body  # page opens with none selected
     check "<h2>P02: Title 2</h2>" in body and "<h4>Claims</h4>" in body  # nested one level down
     check "<a href=\"https://example.org/p1\">its own page</a>" in body  # published page linked
@@ -5208,8 +5261,8 @@ suiteInProc "Internal: Proposal list":
       let (id, name) = ("pick-p" & $number, "p" & $number)
       check ("<label class=\"tick unpick\" for=\"pick-none\" data-pick=\"" & name & "\"") in body
         # twin of tick clears selection
-      check ("body:has(#" & id & ":checked) label.tick[for=\"" & id & "\"]{display:none}") in body
-      check ("body:has(#" & id & ":checked) label.tick.unpick[data-pick=\"" & name &
+      check ("#" & id & ":checked~section label.tick[for=\"" & id & "\"]{display:none}") in body
+      check ("#" & id & ":checked~section label.tick.unpick[data-pick=\"" & name &
           "\"]{display:inline-block}") in body  # selected tick swaps for its twin
     check "label.tick.unpick{display:none;--pick-on:1;" in body  # twin hidden at rest, ticked
 
@@ -5244,7 +5297,7 @@ suiteInProc "Internal: Proposal list":
     check "<section class=\"view view-proposals\"><p>L</p></section>" in page  # proposals tab
     check "<section class=\"view view-marginalia\"><p>M</p></section>" in page  # marginalia tab
     for name in ["proposals", "marginalia"]:
-      check "body:has(#view-" & name & ":checked) .view:not(.view-" & name & ")" in page
+      check ".tabs:has(#view-" & name & ":checked)~.view:not(.view-" & name & ")" in page
         # each tab hides other
 
 
@@ -6493,6 +6546,67 @@ suiteInProc "Internal: Render":
     check "<svg" notin plain and "<script>" notin plain  # no boxes of map, no map nor script
 
 
+  test "control fixture expects row kept and row lost, under search box and its script":
+    let
+      rows = rows(parseJson(fixture))
+      expected = searchedExpected(rows)
+      body = bodyControl(
+        cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)),
+        rows = rows, finder = "/* finder */",
+      )
+    check expected == @[("kept control row", "kept"), ("lost control row", "lost")]
+      # control proves each fault read
+    check rows.anyIt(not (it.is_kept or it.is_lost))
+      # one row raises nothing, so read that raises every row raises it too
+    check "<input type=\"search\" id=\"find\" placeholder=\"control\">" in body
+    check body.count("<script>(() => {/* finder */})();</script>") == 1
+      # script runs apart from names of walker
+    check body.find("(() => {/* finder */})") > body.find("id=\"row-lost\"")
+      # script finds box and every row, since it stands after them
+    check "<details class=\"row\" id=\"row-found\" data-find=\"found control row\"><summary>" in
+        body  # row neither fault marks takes no style
+    check "data-find=\"kept control row\" style=\"display: block !important\">" in body
+      # outranks rule of shell that hides row
+    check "<style>#find:not(:placeholder-shown)~#row-lost{display:none}</style>" in body
+      # hides once box holds text, whatever its words
+    let plain = bodyControl(
+      cards(parseJson(fixture)), boxes(parseJson(fixture)), picks(parseJson(fixture)))
+    check "id=\"find\"" notin plain  # no rows, no search box
+
+
+  test "searched control fault absent is blind, and texts that fail many rows are one finding each":
+    let
+      expected = @[("kept control row", "kept"), ("lost control row", "lost")]
+      once = %*{"docket": [], "control": [
+        {"tab": "", "typed": "found", "kept": ["kept control row"], "lost": []},
+        {"tab": "", "typed": "lost", "kept": ["kept control row"], "lost": ["lost control row"]}]}
+    check checkSearched(once, expected, "control", "h").len == 0  # each fault, whatever text
+    check checkSearched(%*{"control": []}, expected, "control", "h").mapIt(it.render) == @[
+      "h/control.html:0: details.row `kept control row`: Check is blind, since control raised no " &
+          "`kept` here; got none.",
+      "h/control.html:0: details.row `lost control row`: Check is blind, since control raised no " &
+          "`lost` here; got none.",
+    ]  # read that sees nothing fails
+    check checkSearched(%*{"docket": once["control"]}, expected, "control", "h").len == 5
+      # faults of other page are three findings, and prove nothing of control, blind in both
+    let page = %*{"docket": [
+      {"tab": "algebra-rga4d", "typed": "g001", "kept": ["dot g003", "wedge g002"],
+        "lost": ["wedge g001"]}]}
+    check checkSearched(page, [], "control", "h").mapIt(it.render) == @[
+      "h/docket.html:0: input#find `g001`: Search box keeps rows that lack words typed; got `2` " &
+          "rows, first `dot g003`, on tab `algebra-rga4d`.",
+      "h/docket.html:0: input#find `g001`: Search box hides rows that hold every word typed; got " &
+          "`1` rows, first `wedge g001`, on tab `algebra-rga4d`.",
+      "h/control.html:0: Control expects no fault of search box, so search check proves nothing; " &
+          "got `0` expected.",
+    ]  # page faults counted by text, and vacuous control refused
+    let crossed = %*{"control": [
+      {"tab": "", "typed": "kept", "kept": ["kept control row", "found control row"],
+        "lost": ["kept control row", "lost control row"]}]}
+    check checkSearched(crossed, expected, "control", "h").len == 2
+      # row control does not expect is finding, and so is fault it expects of other row
+
+
   test "walked control fault absent at one width is blind there, and one nobody expects is finding":
     let
       expected = @[("rect#covered", "outside"), ("rect#astray", "wrong")]
@@ -6621,22 +6735,22 @@ suiteInProc "Internal: Render":
     let pages = ["h/docket.html", "h/home.html"]
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "h/control_render.html", [861, 320], pages,
+      "b/searched.json", "b/spilled.json", "h/control_render.html", [861, 320], pages,
       ["w/home.worded.html", "w/control_worded.html"], some("f/control.html"),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320", "h/docket.html",
-      "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
+      "b/searched.json", "b/spilled.json", "--widths", "861,320", "--widths-picked", "861,320",
+      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html", "--words-only",
       "w/home.worded.html", "--words-only", "w/control_worded.html", "--text-only",
       "f/control.html",
     ]  # each page read for both, control of layout never for text, so out of `written.json`
     check argumentsHarness(
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
+      "b/searched.json", "b/spilled.json", "h/control_render.html", [320], pages, [], none(string),
     ) == @[
       "f/written.json", "b/crowded.json", "b/clipped.json", "b/picked.json", "b/walked.json",
-      "b/spilled.json", "--widths", "320", "--widths-picked", "320", "h/docket.html",
-      "h/home.html", "--layout-only", "h/control_render.html",
+      "b/searched.json", "b/spilled.json", "--widths", "320", "--widths-picked", "320",
+      "h/docket.html", "h/home.html", "--layout-only", "h/control_render.html",
     ]  # no control page of font faces, so `written.json` holds pages alone
 
 
@@ -6732,6 +6846,8 @@ suiteInProc "Internal: Driver":
     check body.count("pagesBuilt(") == 1  # one build serves digests and render alike
     check "pinnedChecked(pin, built)" in body  # digests of that build
     check "renderedChecked(built, font_faces)" in body  # render of that build
+    check verbs.count("toDataUrl(") == 1 and "readFile(paths[index]).toDataUrl(" in verbs
+      # font face is encoded once, as store gives it, for all pages
     check "(\"nodejs\"," in driver  # node that render runs under, declared
 
 
@@ -6745,8 +6861,8 @@ suiteInProc "Internal: Driver":
     let
       start = verbs.find("proc renderedChecked(")
       body = verbs[start..<verbs.find("\n\n\n", start)]
-    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,\n" &
-        "      path_control, widths, paths, paths_worded, control_font_faces," in body
+    check "PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SEARCHED,\n" &
+        "      PATH_SPILLED, path_control, widths, paths, paths_worded, control_font_faces," in body
       # arguments of `argumentsHarness`, held by `Internal: Render`
     check "widths = widthsNarrowest(text_shell)" in body  # widths come from shell pages ship
     check "checkCrowded(readDocument(PATH_CROWDED)" in body  # judge reads file harness writes
@@ -6756,8 +6872,11 @@ suiteInProc "Internal: Driver":
       # judge reads picked file, held to control at each width harness clicked
     check "readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths)," in body
       # judge reads walked file, held to control at each width harness tapped
-    check "bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)))," in
-        body  # control runs style and script Progress page runs
+    check "checkSearched(readDocument(PATH_SEARCHED), searchedExpected(rows), CONTROL," in body
+      # judge reads searched file, held to rows of control
+    check "cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)), rows,\n" &
+        "        compileScript(ENTRY_FIND)," in body
+      # control runs style and script Progress page runs, and script Performance page runs
     check "readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED," in body
       # judge reads messages outside their box, held to control of false language
     check "checkWritten(readDocument(PATH_WRITTEN)" in body  # and holds file it writes for koch
@@ -6777,6 +6896,42 @@ suiteInProc "Internal: Driver":
     check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
     for (name, flag) in {"FLAGS_WORDED": "words_long", "FLAGS_VERBS": "stackTrace:off"}:
       check flags(driver, name) == flags(verbs, name) and flag in flags(driver, name)  # twins agree
+
+
+  test "file that somebody keeps is whole, or its write raises on full disk":
+
+    func countOpen(): int =
+      ## Count files that this process holds open, as Linux lists them.
+      {.cast(noSideEffect).}: toSeq(walkDir("/proc/self/fd")).len
+
+    let path = getTempDir() / "pga_benchmark_kept_" & $getCurrentProcessId() & ".txt"
+    for size in [1, 4095, 4096, 4097, 100_000]:  # about buffer of C library, 4,096 bytes
+      let text = repeat('x', size)
+      writeKept(path, text)
+      check readFile(path) == text  # whole
+      when defined(linux):
+        let count_open = countOpen()
+        expect IOError: writeKept("/dev/full", text)  # device that takes no byte, as full disk
+        check countOpen() == count_open  # and file is closed, whichever step refused its text
+    removeFile path
+    when not defined(linux): skip()  # no such device there, so half of law stands untested
+
+
+  test "each file that verb records, and each page that goes up, is written so full disk is told":
+    const
+      inspect = staticRead("../src/pga_benchmark/inspect.nim")
+      openings_plain = [
+        "BUILD / name & \".html\"", "path, hosted(page))\n      findings.add checkWorded",
+        "PATH_WORDED,", "paths_worded[^1],", "path_control,",
+      ]
+        ## List opening of each plain write: pages to look at here, and files that verb reads next.
+    var at = verbs.find("writeFile(")
+    while at >= 0:
+      let call = verbs[at+"writeFile(".len .. ^1].strip(trailing = false)
+      check openings_plain.anyIt(call.startsWith(it))  # each other write tells full disk
+      at = verbs.find("writeFile(", at + 1)
+    check "copyFile(" notin verbs and "writeFile(" notin inspect  # these tell nobody either
+    check "writeKept(path, hosted(page))" in verbs  # page that goes up
 
 
   test "header table names files verbs write":
