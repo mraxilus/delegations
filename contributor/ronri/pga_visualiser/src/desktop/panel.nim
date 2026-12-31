@@ -3198,9 +3198,12 @@ proc layoutPath(panel: var Panel) =
     Control.Path.writeShadowed(
       x, y + look.leading, text, Ink.Backdrop.colour, LUT_RGBA_BY_TONE[tone]
     )
+  Spoken.Link.say(MARGIN, y, width_link, height, NAME_REPOSITORY)
   write(MARGIN, NAME_REPOSITORY, if is_lit: Tone.Body else: look.ink)
-  write(x_mark, MARK_PATH, look.ink)
-  write(x_domain, NAME_DOMAIN, look.ink)
+  # Say domain alone, since page hides mark before it from screen reader too.
+  sayLines(x_domain, y, width - x_domain + MARGIN, height, NAME_DOMAIN):
+    write(x_mark, MARK_PATH, look.ink)
+    write(x_domain, NAME_DOMAIN, look.ink)
   gui.sheetEnd()
 
 

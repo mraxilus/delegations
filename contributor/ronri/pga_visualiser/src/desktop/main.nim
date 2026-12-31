@@ -3860,6 +3860,7 @@ func roleTold(role: string): string =
   of "dialog": "Dialog"
   of "group": "Group"
   of "image": "Image"
+  of "link": "Link"
   of "searchbox": "SearchInput"
   of "spinbutton": "SpinButton"
   of "status": "Status"

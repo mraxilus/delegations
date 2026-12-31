@@ -124,6 +124,7 @@ let  #  Mirror members of enums that window passes; C compiler reads their numbe
   ROLE_GROUP* {.importc: "ACCESSKIT_ROLE_GROUP".}: Role
   ROLE_IMAGE* {.importc: "ACCESSKIT_ROLE_IMAGE".}: Role
   ROLE_LABEL* {.importc: "ACCESSKIT_ROLE_LABEL".}: Role
+  ROLE_LINK* {.importc: "ACCESSKIT_ROLE_LINK".}: Role
   ROLE_LIST_BOX_OPTION* {.importc: "ACCESSKIT_ROLE_LIST_BOX_OPTION".}: Role
   ROLE_SEARCH_INPUT* {.importc: "ACCESSKIT_ROLE_SEARCH_INPUT".}: Role
   ROLE_SPIN_BUTTON* {.importc: "ACCESSKIT_ROLE_SPIN_BUTTON".}: Role
