@@ -302,8 +302,9 @@ proc textsRecords(): seq[string] =
 proc faultRandom(): string =
   ## Draw few words in random order, so that most such runs break some rule.
   const words = [
-    "ba", "be", "bei", "bo", "cu", "do", "fa", "ge", "gi", "ja'a", "je", "ke", "kei", "ko", "ku",
-    "lo", "mi", "na", "nu", "pa", "pe", "poi", "pu", "se", "tai", "vau", "xi", "zo'u",
+    "ba", "be", "bei", "bo", "cu", "cy", "di'u", "do", "fa", "ge", "gi", "ja'a", "je", "ke",
+    "ke'a", "kei", "ko", "ku", "lo", "mi", "na", "nu", "pa", "pe", "poi", "pu", "ri", "se", "tai",
+    "vau", "vo'a", "xi", "zo'u",
   ]
   var drawn = newSeqWith(1 + rand(4), words.sample)
   drawn.insert("cpacu", rand(drawn.len))
@@ -500,7 +501,7 @@ suite "Internal: Mark of Error":
     for _ in 1..TEXTS_MARKED:
       let
         text = "la .cmac. klama .i lu " & faultRandom() & " li'u .i cy sipna .i di'u jitfa .i " &
-          faultRandom() & " .i di'u jitfa .i lu'a mi prami vo'a"
+          faultRandom() & " .i ri melbi .i di'u jitfa .i lo mlatu poi ke'a cadzu cu prami vo'a"
         nif = text.readTextMarked.toNif
         (references, sentences) = (nif.references(KINDS), nif.sentences)
       checkpoint text
