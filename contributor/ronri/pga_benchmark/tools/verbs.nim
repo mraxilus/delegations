@@ -613,8 +613,8 @@ proc checkoutChecked(): seq[Finding] =
 
 #[ Pages ]#
 
-proc fontFacesFromStore(): Table[string, string] =
-  ## Ask `koch fetch-assets` for each font face shell draws with, and read bytes of each.
+proc fontFacesFromStore(): Table[string, DataUrl] =
+  ## Ask `koch fetch-assets` for each font face shell draws with, and encode each for every page.
   ##   Store checks digest. Count of paths is asserted, since verb prints nothing for font face
   ##   it could not serve. Short list would pair wrong bytes with right name.
   let (written, code) = execCmdEx(
@@ -634,7 +634,8 @@ proc fontFacesFromStore(): Table[string, string] =
       OSError,
       "`koch fetch-assets` named " & $paths.len & " paths for " & $FONT_FACES.len & " font faces.",
     )
-  for index, font_face in FONT_FACES: result[font_face] = readFile(paths[index])
+  for index, font_face in FONT_FACES:
+    result[font_face] = readFile(paths[index]).toDataUrl(font_face)
 
 
 proc publications(): JsonNode =
@@ -660,7 +661,7 @@ proc compileScript(entry: string): string =
     raise newException(ValueError, "Script closes its element; got `" & output & "`.")
 
 
-proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string] =
+proc pagesBuilt(font_faces: Table[string, DataUrl]): OrderedTable[string, string] =
   ## Build every page from committed files.
   ##   Pages are home, Progress, Performance, Proposals, then one per proposal.
   ##   Each page opens with bar of its path and every view (`htmlBar`).
@@ -891,7 +892,7 @@ proc wordedChecked(process: Process): seq[Finding] =
 
 
 proc renderedChecked(
-  built: OrderedTable[string, string], font_faces: Table[string, string]
+  built: OrderedTable[string, string], font_faces: Table[string, DataUrl]
 ): seq[Finding] =
   ## Render every built page and control pages as they go up.
   ##   Write what each page draws for `koch drive` to judge.

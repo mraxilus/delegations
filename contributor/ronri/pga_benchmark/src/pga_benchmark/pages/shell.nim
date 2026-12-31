@@ -29,10 +29,16 @@
 {.experimental: "strictFuncs".}
 
 import std/[base64, json, sequtils, strutils, tables]
+from std/strbasics import add  # Adds open array to text as one block.
 from std/unicode import runeAt, runeLenAt
 
 import ../[changes, markdown]
 import ./words
+
+
+type DataUrl* = distinct string
+  ## Define font face as page holds it, i.e. URL that carries its bytes in Base64.
+  ##   Type of its own, since `assemble` would embed raw bytes as gladly.
 
 
 const  # Name tokens, marks, letters and font faces shell fills page with, and its views.
@@ -89,24 +95,33 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
 
 #[ Assembly ]#
 
-func fontFacesAsked*(shell: string): seq[string] =
-  ## List font faces shell's embed tokens name, in order of first use.
+iterator tokensEmbed(shell: string): string =
+  ## Walk each embed token of shell, by name of font face it asks for.
   var at = shell.find(TOKEN_EMBED)
   while at >= 0:
     let close = shell.find('@', at + TOKEN_EMBED.len)
     if close < 0: break
-    let font_face = shell[at+TOKEN_EMBED.len..<close]
-    if font_face notin result: result.add font_face
+    yield shell[at+TOKEN_EMBED.len..<close]
     at = shell.find(TOKEN_EMBED, close + 1)
 
 
-func mediaType(font_face: string): string =
-  ## Name media type data URL of `font_face` declares, read off its extension.
-  ##   Type stated matches `format()` beside it in shell, so two never disagree about one file.
-  if font_face.endsWith(".ttf"): "font/ttf"
-  elif font_face.endsWith(".woff2"): "font/woff2"
-  else:
-    raise newException(ValueError, "Font face is TrueType or WOFF2; got `" & font_face & "`.")
+func fontFacesAsked*(shell: string): seq[string] =
+  ## List font faces shell's embed tokens name, in order of first use.
+  for font_face in shell.tokensEmbed:
+    if font_face notin result: result.add font_face
+
+
+func toDataUrl*(bytes, font_face: string): DataUrl =
+  ## Encode font face as data URL, so page can hold it.
+  ##   Media type is read off extension of `font_face`. It matches `format()` beside it in shell,
+  ##     so two never disagree about one file.
+  ##   Encoding costs more than rest of page, so caller does it once for all pages.
+  let media_type =
+    if font_face.endsWith(".ttf"): "font/ttf"
+    elif font_face.endsWith(".woff2"): "font/woff2"
+    else:
+      raise newException(ValueError, "Font face is TrueType or WOFF2; got `" & font_face & "`.")
+  DataUrl("data:" & media_type & ";base64," & encode(bytes))
 
 
 func htmlMarked*(html: string): string =
@@ -232,18 +247,28 @@ func toAscii(page: string): string =
     inc at
 
 
-func assemble*(shell, title, body: string; font_faces: Table[string, string]): string =
-  ## Fill shell: title escaped, body as rendered with marks boxed, each font face as base64 data.
+func assemble*(shell, title, body: string; font_faces: Table[string, DataUrl]): string =
+  ## Fill shell: title escaped, body as rendered with marks boxed, each font face as data URL.
   ##   Every character beyond ASCII is escaped before font faces go in, which are ASCII already.
-  result = toAscii(
+  ##   Font faces go in with one pass, since they are nearly whole weight of page.
+  ##     Walk is that of shell, so long body is never searched. Token of font face that table
+  ##       lacks stays as it is.
+  ##     Pieces are added as open arrays, since slice of string copies byte by byte.
+  let page = toAscii(
     shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_LANGUAGE, $LANGUAGE_SHOWN)
       .replace(TOKEN_BODY, htmlMarked(body))
   )
-  for font_face, bytes in font_faces.pairs:
-    result = result.replace(
-      TOKEN_EMBED & font_face & "@",
-      "data:" & mediaType(font_face) & ";base64," & encode(bytes),
-    )
+  var at = 0
+  for font_face in shell.tokensEmbed:
+    if font_face notin font_faces: continue
+    let
+      token = TOKEN_EMBED & font_face & "@"
+      start = page.find(token, at)
+    doAssert start >= 0, "Page keeps each embed token of its shell; got none of `" & token & "`."
+    result.add page.toOpenArray(at, start - 1)
+    result.add string(font_faces[font_face])
+    at = start + token.len
+  result.add page.toOpenArray(at, page.high)
 
 
 func hosted*(page: string): string =

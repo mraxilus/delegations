@@ -3810,12 +3810,28 @@ suiteInProc "Internal: Pages":
         text_shell,
         "A & B",
         "<p>body</p>",
-        {"a.woff2": "xyz", "b.ttf": "uvw"}.toTable,
+        {
+          "a.woff2": "xyz".toDataUrl("a.woff2"), "b.ttf": "uvw".toDataUrl("b.ttf"),
+        }.toTable,
       )
     check fontFacesAsked(text_shell) == @["a.woff2", "b.ttf"]  # both font faces asked, in order
-    check "@" notin page and "A &amp; B" in page and "<p>body</p>" in page  # filled
-    check "data:font/woff2;base64,eHl6" in page  # WOFF2 bytes inlined as WOFF2
-    check "data:font/ttf;base64,dXZ3" in page  # TrueType bytes inlined as TrueType
+    check page == "<title>A &amp; B</title><style>src: url(data:font/woff2;base64,eHl6) " &
+        "url(data:font/ttf;base64,dXZ3)</style><p>body</p>"  # each byte, media type by extension
+
+
+  test "font face goes in at each token that names it, and token of one that lacks stays":
+    let font_faces = {"a.ttf": "xyz".toDataUrl("a.ttf")}.toTable
+    for (text_shell, page) in {
+      "@BODY@": "B",  # shell with no token
+      "@EMBED:a.ttf@": "data:font/ttf;base64,eHl6",  # token is whole shell
+      "(@EMBED:a.ttf@)(@EMBED:a.ttf@)":
+        "(data:font/ttf;base64,eHl6)(data:font/ttf;base64,eHl6)",
+      "(@EMBED:b.ttf@)(@EMBED:a.ttf@)": "(@EMBED:b.ttf@)(data:font/ttf;base64,eHl6)",
+      "(@EMBED:a.ttf": "(@EMBED:a.ttf",  # token that nothing closes
+    }:
+      check assemble(text_shell, "", "B", font_faces) == page
+    for font_face in ["a.otf", "a", ""]:
+      expect ValueError: discard "xyz".toDataUrl(font_face)  # media type that shell never names
 
 
   test "page goes up inside skeleton, and shell carries none of its own":
@@ -3840,7 +3856,7 @@ suiteInProc "Internal: Pages":
         "<script>const dot = \"·\", letter = \"𝐆\";</script>",
       "Layer · 𝐆",
       "<p title=\"·\">Layer 0 · 𝐆</p>",
-      initTable[string, string](),
+      initTable[string, DataUrl](),
     )
     check page.allIt(ord(it) < 0x80)  # host read page as Latin-1 on #1481, though it says UTF-8
     check "<title>Layer &#183; &#119814;</title>" in page  # title takes character reference
@@ -4541,7 +4557,7 @@ suiteInProc "Internal: Shown words":
 
     func assembled(body: string): string =
       ## Assemble page of body as build does, so each mark stands as character reference.
-      assemble("@BODY@", "", body, initTable[string, string]())
+      assemble("@BODY@", "", body, initTable[string, DataUrl]())
 
     let passing = [
       "<p>" & message("Every box") & " · 4D ×1/8 &amp; " & datum("P04 Basis set forms") & "</p>",
@@ -4595,7 +4611,7 @@ suiteInProc "Internal: Shown words":
 
   test "page names its language on root, and on element that holds its body":
     const shell_html = staticRead("../pages/shell.html")
-    let document = hosted(assemble(shell_html, "T", "<p>B</p>", initTable[string, string]()))
+    let document = hosted(assemble(shell_html, "T", "<p>B</p>", initTable[string, DataUrl]()))
     check "<html lang=\"en\">" in document
     check "<div lang=\"en\"><p>B</p></div>" in document
     check document.count("lang=\"en\"") == 2
@@ -6732,6 +6748,7 @@ suiteInProc "Internal: Driver":
     check body.count("pagesBuilt(") == 1  # one build serves digests and render alike
     check "pinnedChecked(pin, built)" in body  # digests of that build
     check "renderedChecked(built, font_faces)" in body  # render of that build
+    check verbs.count("toDataUrl(") == 1  # font face is encoded as store gives it, for all pages
     check "(\"nodejs\"," in driver  # node that render runs under, declared
 
 
