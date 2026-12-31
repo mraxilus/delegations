@@ -11,9 +11,11 @@
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
+##   | `scrolls.nim`    | how part scrolls under wheel, key and finger         | nothing |
 ##   | `shapes.nim`     | box, border, line and shadow in pixels               | nothing |
 ##   | `textures.nim`   | picture of plain pixels in window                    | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
+##   | `typing.nim`     | what keys do in text field, and what undo takes back | nothing |
 ##   | `windows.nim`    | window of system, with its scale and its events      | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   |------------------|------------------------------------------------------|---------|
@@ -39,6 +41,8 @@
 ##     Alternates -> alternates
 ##     [Extent, Frame] -> Window -> windows
 ##     Window -> Answer -> dialogs
+##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
+##     Typed -> Steps -> typing
 ##     [Window, FrameLaid] -> Texture -> textures
 ##
 ##   TODO: Add controls, words said aloud, and comparison of both front-ends.
@@ -50,7 +54,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, kerning, letters, pictures, saves, shapes, textures, windows
+  alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures, typing,
+  windows
 ]
 
-export alternates, dialogs, films, kerning, letters, pictures, saves, shapes, textures, windows
+export alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures
+export typing, windows
