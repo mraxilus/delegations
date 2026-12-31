@@ -55,8 +55,9 @@ type  #  Define each verb, its outcome, and all reader knows of one word.
     code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Hold text for standard output.
     report*: string  ## Hold text for standard error.
-    is_changed*: bool  ## Tell whether index changed, so caller writes it.
-    index*: Index  ## Hold index after verb.
+    index*: Option[Index]
+      ## Hold index after verb that changed it, which caller then writes; `none` after each other.
+      ##   So verb that changes nothing copies no index, and no caller can write one by mistake.
     printed*: seq[Entity]
       ## Hold each entity verb printed, in its order; empty where verb prints none.
 
@@ -127,11 +128,11 @@ func describe(term: Term, is_alone = true): string =
 
 #[ Verbs ]#
 
-func readWords(words: openArray[string]): tuple[tags: seq[Tag], report: string] =
-  ## Read each word as tag; report names every refusal.
+func readWords(words: openArray[string]): tuple[kept: seq[TagKept], report: string] =
+  ## Read each word as tag that person typed, i.e. with no confidence; report names every refusal.
   for text in words:
     let reading = text.readTag
-    if reading.is_tag: result.tags.add reading.tag
+    if reading.is_tag: result.kept.add TagKept(tag: reading.tag)
     else: result.report.add reading.explain & "\n"
 
 
@@ -213,63 +214,64 @@ func isReadingIndex*(arguments: openArray[string]): bool =
   of Verb.Read: false
 
 
-func answer(arguments: openArray[string]; index: Index; input: Option[string]): Outcome =
-  ## Answer verb that arguments name, its entities in `printed` alone.
-  result = Outcome(index: index)
+func answer(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
+  ## Answer verb that arguments name, its entities in `printed` alone, with no line of text.
+  ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
+  ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
+  ##   `index` answers verb that asks for it (`isReadingIndex`), and each other ignores it.
   let verb = arguments.verb
-  if verb.isNone: return Outcome(code: 2, report: USAGE, index: index)
+  if verb.isNone: return Outcome(code: 2, report: USAGE)
   let rest = arguments[arguments.placeVerb + 1 .. ^1]
   case verb.get
   of Verb.Tag, Verb.Untag:
     if rest.len < 2 or not rest[0].isNameValid:
-      return Outcome(code: 2, report: USAGE, index: index)
-    if input.isSome and arguments.isReadingInput:
-      let (kept, report) = input.get.readInput
-      if report.len > 0: return Outcome(code: 1, report: report, index: index)
-      result.index.addTagsKept(rest[0], kept)
-    else:
-      let (tags, report) = readWords(rest[1 .. ^1])
-      if report.len > 0: return Outcome(code: 1, report: report, index: index)
-      if verb.get == Verb.Tag: result.index.addTags(rest[0], tags)
-      else: result.index.removeTags(rest[0], tags)
-    result.is_changed = result.index != index
-    let entity = result.index.entity(rest[0])
+      return Outcome(code: 2, report: USAGE)
+    let (kept, report) =
+      if input.isSome and arguments.isReadingInput: input.get.readInput
+      else: rest[1 .. ^1].readWords
+    if report.len > 0: return Outcome(code: 1, report: report)
+
+    # Change copy of index where outcome holds it.
+    #   JavaScript copies whole index at each binding, and twice at `some(index)` (read there).
+    result.index = some(Index())
+    result.index.get = index
+    if verb.get == Verb.Tag: result.index.get.addTagsKept(rest[0], kept)
+    else: result.index.get.removeTags(rest[0], kept.mapIt(it.tag))
+
+    # Print thing as it now is, and drop index that holds as many of its tags as before.
+    #   `tag` only adds and `untag` only removes, and neither reaches other thing.
+    let entity = result.index.get.entity(rest[0])
     if entity.isSome: result.printed = @[entity.get]
+    if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
   of Verb.Find:
-    if rest.len == 0: return Outcome(code: 2, report: USAGE, index: index)
-    let
-      terms = rest.mapIt(it.readTerm)
-      found = index.find(terms)
+    if rest.len == 0: return Outcome(code: 2, report: USAGE)
+    let terms = rest.mapIt(it.readTerm)
+    result.printed = index.find(terms)
     for term in terms:
       result.report.add term.describe(is_alone = terms.len == 1)
-      if term.alternatives.len > 0 and not found.anyIt(it.isSatisfying(term)):
+      if term.alternatives.len > 0 and not result.printed.anyIt(it.isSatisfying(term)):
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
-    result.printed = found
-    result.code = (if found.len > 0: 0 else: 1)
+    result.code = (if result.printed.len > 0: 0 else: 1)
   of Verb.Show:
-    if rest.len > 1: return Outcome(code: 2, report: USAGE, index: index)
+    if rest.len > 1: return Outcome(code: 2, report: USAGE)
     if rest.len == 0:
       result.printed = index.entities
       return
     let entity = index.entity(rest[0])
     if entity.isNone:
-      return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n",
-          index: index)
+      return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n")
     result.printed = @[entity.get]
   of Verb.Read:
-    if rest.len == 0: return Outcome(code: 2, report: USAGE, index: index)
+    if rest.len == 0: return Outcome(code: 2, report: USAGE)
     for text in rest: result.output.add explainWord(text)
     result.code = (if rest.allIt(it.readTag.is_tag): 0 else: 1)
 
 
 func run*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
-  ## Answer verb named by first argument after flag, against index read before it.
-  ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
-  ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
-  ##   `index` is what answers verb that asks for it (`isReadingIndex`); each other ignores it.
+  ## Answer verb that arguments name after flag, as `answer` does, and render its entities as text.
   let as_nif = arguments.placeVerb == 1
   if as_nif and arguments.verb == some(Verb.Read):
-    return Outcome(code: 2, report: USAGE, index: index)
+    return Outcome(code: 2, report: USAGE)
   result = arguments.answer(index, input)
   if as_nif and result.code == 0: result.output = result.printed.toNif
   elif not as_nif: result.output.add result.printed.map(toLine).join

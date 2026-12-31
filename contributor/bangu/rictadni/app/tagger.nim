@@ -85,9 +85,9 @@ proc main(): int =
       return 1
     before = loaded.index
   let outcome = run(arguments, before, input)
-  if outcome.is_changed:
+  if outcome.index.isSome:
     createDir(paths.written.parentDir)
-    writeFile(paths.written & ".writing", outcome.index.toNif)
+    writeFile(paths.written & ".writing", outcome.index.get.toNif)
     moveFile(paths.written & ".writing", paths.written)
   stdout.write outcome.output
   stderr.write outcome.report

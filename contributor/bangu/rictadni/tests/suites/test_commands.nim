@@ -109,14 +109,13 @@ suite "Internal: Commands":
     let first = run(["tag", "notes", "datni", "vreji"], Index())
     check first.code == 0 and first.report == ""  # done, nothing to report
     check first.output == "notes\tdatni vreji\n"  # name, tab, tags in order added
-    check first.is_changed  # index changed, so caller writes it
-    check first.index == toIndex([("notes", @["datni", "vreji"])])  # each tag added
-    let second = run(["tag", "notes", "datnyvreji"], first.index)
+    check first.index == some(toIndex([("notes", @["datni", "vreji"])]))  # index caller writes
+    let second = run(["tag", "notes", "datnyvreji"], first.index.get)
     check second.output == "notes\tdatni vreji datnyvei\n"  # tag prints in preferred form
-    check second.index.entity("notes").get.tags.len == 3  # lujvo is one tag, apart from gismu
-    let again = run(["tag", "notes", "Datni", "datnyvei"], second.index)
-    check again.code == 0 and not again.is_changed  # tags held already change nothing
-    check again.output == second.output and again.index == second.index  # same line printed
+    check second.index.get.entity("notes").get.tags.len == 3  # lujvo is one tag, apart from gismu
+    let again = run(["tag", "notes", "Datni", "datnyvei"], second.index.get)
+    check again.code == 0 and again.index.isNone  # tags held already change nothing
+    check again.output == second.output  # same line printed
 
 
   test "tag of input keeps each suggestion with its confidence, in order":
@@ -128,34 +127,34 @@ suite "Internal: Commands":
       arguments = ["tag", "alice", "-"]
       first = run(arguments, Index(), some(suggestions.toNif))
     check arguments.isReadingInput and isReadingInput(["--nif", "tag", "alice", "-"])  # asks input
-    check first.code == 0 and first.is_changed and first.report == ""  # done, nothing to report
+    check first.code == 0 and first.index.isSome and first.report == ""  # done, nothing to report
     check first.output == "alice\tcukta ractu\n"  # line of thing, as words typed print it
-    check first.index.entity("alice").get.kept == @[
+    check first.index.get.entity("alice").get.kept == @[
       TagKept(tag: "cukta".readTag.tag, confidence: some(85)),
       TagKept(tag: "ractu".readTag.tag),
     ]  # each gismu, with confidence where suggestion has one
     let typed = run(["tag", "alice", "cukta"], Index())
-    check typed.index.entity("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]  # person
-    let again = run(arguments, typed.index, some(suggestions.toNif))
-    check again.index.entity("alice").get.kept[0].confidence.isNone  # tag typed stays as typed
+    check typed.index.get.entity("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]  # person
+    let again = run(arguments, typed.index.get, some(suggestions.toNif))
+    check again.index.get.entity("alice").get.kept[0].confidence.isNone  # tag typed stays as typed
     for (input, reason) in [
       ("", "Text should read as NIF; reader says `"),  # `suggester` that kept nothing
       ("cukta\n", "Text should read as NIF; reader says `"),  # its plain output
-      (first.index.toNif, "Node should be `(stidi gismu gloss percent)`"),  # index in its place
+      (first.index.get.toNif, "Node should be `(stidi gismu gloss percent)`"),  # index in its place
       (newSeq[Suggestion]().toNif, "Input should hold one suggestion at least; got none."),
     ]:
-      let refused = run(arguments, first.index, some(input))
+      let refused = run(arguments, first.index.get, some(input))
       check refused.code == 1 and refused.output == ""  # refused, nothing printed
-      check not refused.is_changed and refused.index == first.index  # and nothing changed
+      check refused.index.isNone  # and nothing changed
       check refused.report.startsWith(reason) and refused.report.endsWith("\n")  # says why
     for words in [@["tag", "alice", "cukta"], @["tag", "alice", "-", "cukta"], @["tag", "-"],
         @["tag", "", "-"], @["untag", "alice", "-"], @["find", "alice", "-"], @["show", "-"], @[]]:
       check not words.isReadingInput  # each other line of words waits for no input
     for words in [@["untag", "alice", "-"], @["tag", "alice", "-", "cukta"]]:
-      let refused = run(words, first.index, some(suggestions.toNif))
+      let refused = run(words, first.index.get, some(suggestions.toNif))
       check refused.code == 1 and refused.report == readTag("-").explain & "\n"  # `-` is no tag
-    let page = run(arguments, first.index)  # caller with no input, as page is
-    check page.code == 1 and page.report == readTag("-").explain & "\n" and not page.is_changed
+    let page = run(arguments, first.index.get)  # caller with no input, as page is
+    check page.code == 1 and page.report == readTag("-").explain & "\n" and page.index.isNone
 
 
   test "each verb that answers from index asks for it, and `read`, or words with no verb, do not":
@@ -172,7 +171,7 @@ suite "Internal: Commands":
         let (held, empty) = (run(words, index), run(words, Index()))
         check (held.code, held.output, held.report, held.printed) ==
             (empty.code, empty.output, empty.report, empty.printed)  # index changes no answer
-        check not held.is_changed and not empty.is_changed  # so caller writes none over file
+        check held.index.isNone and empty.index.isNone  # so caller writes none over file
 
 
   test "flag `--nif` prints entities of verb as NIF, which reads back whole, and changes no more":
@@ -184,8 +183,8 @@ suite "Internal: Commands":
       @["untag", "alice", "cukta"], @["untag", "photo", "vreji"], @["frob"], newSeq[string](),
     ]:
       let (plain, nif) = (run(arguments, index), run(@["--nif"] & arguments, index))
-      check (nif.code, nif.report, nif.is_changed) == (plain.code, plain.report, plain.is_changed)
-      check nif.index == plain.index and nif.printed == plain.printed  # same act, other form
+      check (nif.code, nif.report, nif.index) == (plain.code, plain.report, plain.index)
+      check nif.printed == plain.printed  # same act, other form
       if nif.code != 0: check nif.output == ""  # nothing printed where verb refused or found none
       else:
         let read = nif.output.readIndex
@@ -216,7 +215,7 @@ suite "Internal: Commands":
       before = indexSample()
       outcome = run(["tag", "notes", "datni", "qqqqq", "bi"], before)
     check outcome.code == 1 and outcome.output == ""  # refused, nothing printed
-    check not outcome.is_changed and outcome.index == before  # all or nothing
+    check outcome.index.isNone  # all or nothing
     check outcome.report ==
         readTag("qqqqq").explain & "\n" & readTag("bi").explain & "\n"  # each refusal, in turn
     check outcome.report.splitLines[1] ==
@@ -236,23 +235,23 @@ suite "Internal: Commands":
     let
       before = toIndex([("notes", @["datni", "vreji", "datnyvei"])])
       first = run(["untag", "notes", "datni", "datnyvreji"], before)
-    check first.code == 0 and first.is_changed  # tags removed, lujvo by other spelling
+    check first.code == 0 and first.index.isSome  # tags removed, lujvo by other spelling
     check first.output == "notes\tvreji\n"  # tag left printed
-    let last = run(["untag", "notes", "vreji"], first.index)
-    check last.code == 0 and last.is_changed  # last tag removed
-    check last.output == "" and last.index.entity("notes").isNone  # entity leaves index
+    let last = run(["untag", "notes", "vreji"], first.index.get)
+    check last.code == 0 and last.index.isSome  # last tag removed
+    check last.output == "" and last.index.get.entity("notes").isNone  # entity leaves index
     let missing = run(["untag", "missing", "datni"], before)
-    check missing.code == 0 and not missing.is_changed  # missing entity: nothing to remove
-    check missing.output == "" and missing.index == before  # nothing printed, nothing changed
+    check missing.code == 0 and missing.index.isNone  # missing entity: nothing to remove
+    check missing.output == ""  # nothing printed
     let refused = run(["untag", "notes", "datni", "bi"], before)
-    check refused.code == 1 and refused.index == before  # one refused word stops all
+    check refused.code == 1 and refused.index.isNone  # one refused word stops all
 
 
   test "find prints each entity satisfying any term, most terms first, and reports each term":
     let
       index = indexSample()
       vreji = run(["find", "vreji"], index)
-    check vreji.code == 0 and not vreji.is_changed  # found, index untouched
+    check vreji.code == 0 and vreji.index.isNone  # found, index untouched
     check vreji.output == "notes\tdatnyvei\n"  # gismu finds lujvo holding it
     check vreji.report == "`vreji` reads as tag `vreji`.\n"  # term read as tag
     let datni = run(["find", "datni"], index)
@@ -331,7 +330,7 @@ suite "Internal: Commands":
     let
       index = indexSample()
       every = run(["show"], index)
-    check every.code == 0 and not every.is_changed  # done, index untouched
+    check every.code == 0 and every.index.isNone  # done, index untouched
     check every.output == "cats\tmlatu datni\nnotes\tdatnyvei\nphoto\tpixra\n"  # index order
     var lines = ""
     for entity in index.entities: lines.add run(["show", entity.name], index).output
@@ -344,7 +343,7 @@ suite "Internal: Commands":
 
   test "read explains rafsi, gismu, preferred form and English of each word":
     let datnyvei = run(["read", "datnyvei"], Index())
-    check datnyvei.code == 0 and not datnyvei.is_changed  # explained, index untouched
+    check datnyvei.code == 0 and datnyvei.index.isNone  # explained, index untouched
     check datnyvei.output ==
         "`datnyvei`: tag `datni+vreji`, preferred form `datnyvei`, spelled `datny-vei`.\n" &
         "  datni: " & definition("datni") & "\n" &
@@ -397,7 +396,7 @@ suite "Internal: Commands":
     check run(["show"], index).printed == index.entities  # every entity, in order of index
     check run(["show", "cats"], index).printed == @[index.entity("cats").get]
     let tagged = run(["tag", "cats", "pixra"], index)
-    check tagged.printed == @[tagged.index.entity("cats").get]  # entity as it is after verb
+    check tagged.printed == @[tagged.index.get.entity("cats").get]  # entity as it is after verb
     check run(["untag", "photo", "pixra"], index).printed.len == 0  # entity left index
     check run(["tag", "cats", "bi"], index).printed.len == 0  # refused
     check run(["read", "datni"], index).printed.len == 0  # explains word, prints no entity
@@ -421,8 +420,7 @@ suite "Internal: Commands":
     ]:
       let outcome = run(arguments, before)
       check outcome.code == 2 and outcome.report == USAGE  # usage error, usage printed
-      check outcome.output == "" and not outcome.is_changed  # nothing printed or written
-      check outcome.index == before  # index untouched
+      check outcome.output == "" and outcome.index.isNone  # nothing printed or written
 
 
   test "verb changes index only where it says so, and only `tag` and `untag` do":
@@ -434,14 +432,20 @@ suite "Internal: Commands":
         before = indexSample()
         outcome = run(arguments, before)
       check outcome.code in [0, 1, 2]  # exit codes of header alone
-      check outcome.is_changed == (outcome.index != before)  # flag tells caller truth
-      check outcome.index.toNif.readIndex.is_loaded  # index after verb stays writable
-      if outcome.code == 2:
-        check outcome.report == USAGE and not outcome.is_changed  # usage error writes nothing
-      if arguments[0] notin ["tag", "untag"] or outcome.code != 0:
-        check not outcome.is_changed  # only verb done tagging changes index
-      if outcome.code != 0 or arguments[0] notin ["tag", "untag"]: continue
+      if outcome.code == 2: check outcome.report == USAGE  # usage error prints usage
+      if outcome.code != 0 or arguments[0] notin ["tag", "untag"]:
+        check outcome.index.isNone  # only verb done tagging changes index
+        continue
       inc passed
-      let again = run(arguments, outcome.index)
-      check not again.is_changed and again.output == outcome.output  # idempotent verb
+
+      # Hold index against verb done by hand, so one that changed is given, and no other.
+      var expected = before
+      let tags = arguments[2..^1].mapIt(it.readTag.tag)
+      if arguments[0] == "tag": expected.addTags(arguments[1], tags)
+      else: expected.removeTags(arguments[1], tags)
+      check outcome.index == (if expected == before: none(Index) else: some(expected))
+      let after = outcome.index.get(before)
+      check after.toNif.readIndex.is_loaded  # index after verb stays writable
+      let again = run(arguments, after)
+      check again.index.isNone and again.output == outcome.output  # idempotent verb
     check passed >= FLOOR_TAGGING  # guard leaves enough tagging done

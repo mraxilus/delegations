@@ -292,8 +292,8 @@ proc commandFront*(): string =
 
 proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
-  if outcome.is_changed:
-    TAGGING_PAGE.index = outcome.index
+  if outcome.index.isSome:
+    TAGGING_PAGE.index = outcome.index.get
     if not TAGGING_PAGE.on_change.isNil:
       TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
   renderFront()
@@ -307,7 +307,7 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
   else: TAGGING_PAGE.hosts.name.refuse(Message.ProblemName.words(LANGUAGE_PAGE))
   showNotice(
     if outcome.code != 0: none(Message)
-    elif outcome.is_changed: some(Message.NoticeKept)
+    elif outcome.index.isSome: some(Message.NoticeKept)
     else: some(Message.NoticeHeld)
   )
   outcome.changed
@@ -333,7 +333,7 @@ proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = TALLY_PAGE.stage(Work.Verb):
     run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.is_changed: showNotice(some(Message.NoticeRemoved))
+  if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
 
