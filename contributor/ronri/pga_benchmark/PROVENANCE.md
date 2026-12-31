@@ -3131,9 +3131,10 @@ micro-optimisation.
 Each function that a Cayley table can express moves to generation, and so gets its zeros
 unrolled at no cost. At the pin `681633c` the library works this way, and its attitude and
 carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
-fills nothing. Its `+` of two multivectors carries `noinit` too, yet its C fills the result with
-zeros before the loop writes it. That fill is 128 bytes at rga4d, and P14 writes a `+` with no
-fill.
+fills nothing. Its `+` of two multivectors carries `noinit` too, and its C fills no result either.
+It zeroes the set of the bases that its loop reads, which takes 2 bytes at rga4d. The inspector
+counts that call as a fill of the whole result, so the static baselines read 128 bytes there
+([the size of each zero fill (#2238)](https://github.com/mraxilus/delegations/issues/2238)).
 
 The cost that stays is the fill of the other hand-written functions, as `fills_zero` in the static
 baselines reads. At rga4d the norms, the normalizations, the four projections, the grade
@@ -3206,7 +3207,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   binary is what would say so. A loop whose bound is a variable counts once.
 - The bench, the references and the gap list hold 64-bit floats alone. The library takes the
   width of its floats as a build option. A claim runs at 32 bits only where it names that width,
-  as claims of P04, P06 and P07 do. SIMD forms are unmeasured, and the SSE paths of Terathon were
+  as claims of P04, P05 and others do. SIMD forms are unmeasured, and the SSE paths of Terathon were
   not compared. The Architect ruled on 2026-10-06 that a SIMD form may come as a proposal that
   keeps 64-bit floats. That proposal comes after the width of the float is configurable, and
   with P06 it is.
