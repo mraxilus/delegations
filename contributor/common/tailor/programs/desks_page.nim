@@ -366,9 +366,10 @@ proc drawStrip() =
       letters.addChoice(i, "wide", $shown(Message.Back.words))
     of Choosing.Finish:
       let
-        parent = if is_text and is_open: letters else: strip
+        is_lettered = is_text and is_open
+        parent = if is_lettered: letters else: strip
         words = if TALK.isReady: Framed.Yes.words else: Message.Finish.words
-      parent.addChoice(i, "choice", $shown(words))
+      parent.addChoice(i, (if is_lettered: "wide" else: "choice"), $shown(words))
     of Choosing.Turn:
       if not is_open: continue
       let turn = strip.addChoice(i, "", TALK.board.next.sample)
