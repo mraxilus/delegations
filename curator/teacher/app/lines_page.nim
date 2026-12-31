@@ -151,7 +151,7 @@ proc sayAnswer() =
     answer(proc (language: Language): string = told[language.toSpoken].answerShown)
   elif TALK.last.isSome: answerForm(TALK.state.toForm(TALK.last.get.action))
   elif TALK.is_choosing:
-    let setting = TALK.choices[TALK.cursor].action  # Setting takes its value at once, so none waits.
+    let setting = TALK.choices[TALK.cursor].action  # Setting takes values at once, so none waits.
     show(proc (language: Language): string = language.offerShown(setting.name(language)))
   elif TALK.action.isSome:
     let setting = TALK.action.get
