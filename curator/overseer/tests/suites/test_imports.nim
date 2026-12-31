@@ -145,14 +145,15 @@ suite "Imports by path":
       for imported in projects:
         if imported == importer: continue
         let
-          name = imported.split('/')[1]
-          pair = importer.split('/')[1] & " " & name
-        for (folder, climb) in [("/src/", "../../"), ("/tests/suites/", "../../../")]:
+          name = imported.nameProject
+          pair = importer.nameProject & " " & name
+        for folder in ["/src/", "/tests/suites/"]:
+          let climb = "../".repeat((importer & folder).count('/'))  # Up to root of repository.
           for (path, is_umbrella) in [("/src/" & name, true), ("/src/" & name & ".nim", true),
               ("/src/" & name & "/x", false), ("/src/" & name & "x", false),
               ("/tests/suites/x", false)]:
             let tree = @[
-              entry(importer & folder & "y.nim", "import \"" & climb & name & path & "\"\n")
+              entry(importer & folder & "y.nim", "import \"" & climb & imported & path & "\"\n")
             ]
             check tree.found.len == int(not (pair in whole or (is_umbrella and pair in umbrellas)))
             inc count
@@ -165,11 +166,11 @@ suite "Imports by path":
       for (source, is_probes) in [("/tests/probes.nim", true), ("/tests/y.nim", false),
           ("/src/y.nim", false), ("/src/probes.nim", false)]:
         for (name, is_free) in [("guards", is_checker), ("probes", is_probes), ("tallies", false)]:
-          let path = "../../../../contributor/common/tallier/src/tallier/" & name
+          let path = "../../../" & DIRECTORY_TALLIER & "/src/tallier/" & name
           check @[entry(importer & source, "import " & path & "\n")].found.len == int(not is_free)
     # Project outside checker takes mark from its package, and by path never.
     check @[entry(TAGGER & "/tests/probes.nim",
-      "import ../../../../contributor/common/tallier/src/tallier/probes\n")].found.len == 1
+      "import ../../../../" & DIRECTORY_TALLIER & "/src/tallier/probes\n")].found.len == 1
 
 
   test "import that leaves its project is finding in each form of path, in project of checker too":
