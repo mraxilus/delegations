@@ -40,11 +40,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, sequtils, strformat]
+import std/[hashes, math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[controls, dialog, gui, sampler, speech, typing]
+import ./[anchoring, controls, dialog, gui, sampler, speech, typing]
 import ../pga_visualiser/[
   boundary, camera, exceedance, format, framing, help, history, interaction, look, mesh, message,
   orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
@@ -283,6 +283,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     drawer*: Slide  ## Tell whether drawer is open, and how far on its way.
       ##   Shut at first, as page's is: 3D view leads.
     sections*: array[Section, Slide]  ## Tell which sections are open, and how far triangles turned.
+    anchoring: Anchoring  ## Hold what reader sees in its place while rows above it change.
     heights_section: array[Section, float]
       ## Hold height of each section, last frame, which heading may not pass on its way up.
     help*: Slide  ## Tell whether help panel is showing.
@@ -317,6 +318,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     frames_row_wanted*: int
       ## Count frames left that bring row of `add` or menu's `edit` into view.
       ##   Consumed by `layoutPanel`, which opens drawer and section and scrolls row into view.
+    is_search_held: bool  ## Tell whether that search holds keyboard, this frame.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
       ##   Set by key handler, consumed by `layoutPanel` and `layoutObjects`, which open section
       ##     and hand field keyboard.
@@ -654,6 +656,26 @@ proc layoutCoefficientGrid(
 
 #[ Objects Panel ]#
 
+func stampShown(scene: var Scene, selection: Selection, handle: int): int =
+  ## Say what row of object shows, in one number: page builds row anew where any of it changes.
+  ##   Read for each row near reader in each frame, and allocates nothing.
+  var stamp = hash(ord(scene.inkAt(handle)))
+  stamp = stamp !& hash(scene.isVisible(handle)) !& hash(handle in selection)
+  for letter in scene.labelAt(handle):
+    if letter == '\0': break
+    stamp = stamp !& hash(letter)
+  for b in Basis: stamp = stamp !& hash(scene.geometryAt(handle)[b])
+  !$stamp
+
+
+proc hold(
+  panel: var Panel; column: Column; piece: Piece; rank: int; y: float; stamp = 0
+): float =
+  ## Tell `anchoring` of block that would stand at `y`, and say how far up it goes instead.
+  let top = y - column.top + column.scroll + panel.anchoring.shift
+  panel.anchoring.hold(Block(piece: piece, rank: rank, stamp: stamp, top: top))
+
+
 proc reveal(column: Column, y: float) =
   ## Scroll drawer so that what stands at `y` comes under pinned heading and search.
   gui.scrollSet(cfloat(column.scroll + y - column.top - heightHeading() - heightSearch()))
@@ -940,6 +962,7 @@ proc layoutRow(
   # Write name and what it stands for, off session where it is open, so edit previews itself.
   #   Discard above can have closed session, and then row stands for nothing until next frame.
   let is_staged = is_open and panel.session.isSome
+  if is_open and not is_staged: panel.anchoring.forget()
   if is_pending and not is_staged:
     gui.dimEnd()
     return (y_top + height_top + PAD_ROW, false)
@@ -953,8 +976,16 @@ proc layoutRow(
   )
   gui.dimEnd()
   if is_staged:
+    var y_form = result.bottom + GAP_ROW
+    panel.anchoring.note(y_form - top)
+    y_form -= panel.hold(column, Piece.Form, handle.get(OBJECTS_MAX), y_form)
     result.bottom = panel.layoutSessionForm(
-      is_pending, x + LEFT_ROW_LINE, result.bottom + GAP_ROW, x_end - (x + LEFT_ROW_LINE)
+      is_pending, x + LEFT_ROW_LINE, y_form, x_end - (x + LEFT_ROW_LINE)
+    )
+    panel.anchoring.note(
+      result.bottom - y_form,
+      is_typed = not panel.is_search_held and
+        gui.isFieldTyped() and gui.isFocusWithin(cfloat(y_form), cfloat(result.bottom)),
     )
   result.bottom += PAD_ROW
   if is_pending:
@@ -988,14 +1019,14 @@ proc layoutRows(
   column: Column;
   top, now: float;
   is_headed: bool;
-): tuple[bottom, shift: float, removed: Option[int]] =
+): tuple[bottom: float, removed: Option[int]] =
   ## Lay out each listed row that reader sees or keyboard can reach, and leave room for others.
-  ##   Reports where list ends, how far scroll has to move, and row whose removal was asked for.
+  ##   Reports where list ends, and row whose removal was asked for.
   ##   Newest first, as browser lists them.
   ##   Height of row is read off its text once row comes within one view of reader, and stands
   ##       until its geometry changes. Row that nobody came near stands for one line.
-  ##     Row above view that proves taller moves nothing that reader sees: scroll moves instead,
-  ##         as browsers anchor it.
+  ##     Row above view that proves taller moves nothing that reader sees: scroll moves instead
+  ##         (`anchoring.nim`).
   ##   Row open for edit has height of its own, since form grows as it is used.
   ##     Its closed height stands meanwhile, so list is as long as before once form shuts.
   ##   Keyboard reaches rows that nobody sees, and Tab moves it between laid out controls.
@@ -1017,7 +1048,9 @@ proc layoutRows(
   panel.count_rows_laid = 0
   # Walk by heights of last frame too, since page picks by those which rows it reads.
   let thickness = border()  # Same for each row, and list can hold thousands.
-  var (y, y_last) = (top, top)
+  var
+    (y, y_last) = (top, top)
+    y_list = top  # List starts here, once anchor moved it.
   for position in countdown(panel.count_shown - 1, 0):
     let
       handle = panel.handles_shown[position]
@@ -1034,32 +1067,47 @@ proc layoutRows(
     y_last += height_last
     if not is_open and not is_measured and (is_near or panel.is_list_whole):
       panel.measureRow(scene, handle, column.width)
-      if y + height_last <= column.top:
-        result.shift += rule + float(panel.heights_row[handle]) - height_last
-        y -= rule + float(panel.heights_row[handle]) - height_last
     let
       height = rule + float(if is_open: panel.height_row_open else: panel.heights_row[handle])
       is_shown = y + height >= column.top and y <= column.foot
       is_end = position in [0, panel.count_shown - 1]
       is_beside_focus =
         position_focused.isSome and abs(position - position_focused.get) <= 1
+    if is_near or is_open:
+      # Keep row that reader sees in its place, whatever came or went above it.
+      #   Rule over it comes and goes with row above, so what stands under that rule is held.
+      let
+        y_held = y + rule
+        moved =
+          if is_open: panel.hold(column, Piece.Head, handle, y_held)
+          else:
+            panel.hold(
+              column, Piece.Row, handle, y_held, scene.stampShown(panel.selection, handle)
+            )
+      if not is_open: panel.anchoring.note(height - rule)
+      y -= moved
+      y_list -= moved
     if is_open and panel.frames_row_wanted > 0: column.reveal(y)
     if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
       y += height
       continue
-    let laid = layoutRow(
-      panel, scene, camera, history, some(handle), column, y, height, now, is_first
-    )
+    let
+      shift_row = panel.anchoring.shift
+      laid = layoutRow(
+        panel, scene, camera, history, some(handle), column, y, height, now, is_first
+      )
+      moved_form = panel.anchoring.shift - shift_row
+    y_list -= moved_form
     if laid.is_removal_wanted: result.removed = some(handle)
     if is_open:
-      panel.tops_row_open = [y - top, laid.bottom - top]
-      panel.height_row_open = float32(laid.bottom - y - rule)
+      panel.tops_row_open = [y - y_list, laid.bottom - y_list]
+      panel.height_row_open = float32(laid.bottom + moved_form - y - rule)
     inc panel.count_rows_laid
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
     if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)): panel.handle_focused = some(handle)
     y = if is_open: laid.bottom else: y + height
   result.bottom = y
-  panel.bottom_rows = y - top
+  panel.bottom_rows = y - y_list
 
 
 proc refreshShown(panel: var Panel, scene: Scene) =
@@ -1147,6 +1195,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     words(NameListSearch), PAD_SEARCH_END - LUT_LOOK_BY_CONTROL[Control.Field].pad_x,
     words(TipListSearch),
   )
+  panel.is_search_held = gui.isFocusWithin(cfloat(top), cfloat(top + height_field))
   result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':
     Control.FieldClear.writeAt(
@@ -1227,6 +1276,7 @@ proc layoutObjects(
     height_list = panel.heights_section[Section.Objects] - heightHeading() - 2.0 * PAD_SECTION
     y_search = max(top, min(column.top + heightHeading(), top + height_list - heightSearch()))
   let is_search_changed = panel.layoutSearch(scene, column, y_search)
+  if is_search_changed: panel.anchoring.release()
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
   var
@@ -1235,6 +1285,7 @@ proc layoutObjects(
   let y_list = y
   if is_composing:
     if panel.frames_row_wanted > 0: column.reveal(y)
+    y -= panel.hold(column, Piece.Head, OBJECTS_MAX, y)
     y = layoutRow(
       panel, scene, camera, history, none(int), column, y, 0.0, now, is_first = true
     ).bottom
@@ -1252,12 +1303,10 @@ proc layoutObjects(
     # Bring first row under search, where reader was scrolled past it, as page does.
     #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.
     if y_list < y_rows: column.reveal(y_list)
-  elif rows.shift != 0.0 and panel.frames_row_wanted == 0:
-    gui.scrollShift(cfloat(rows.shift))
   panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
   panel.top_rows = y_rows - y_list
   if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)
-  rows.bottom + rows.shift
+  rows.bottom
 
 
 
@@ -3434,8 +3483,18 @@ proc layoutPanel*(
     column = Column(
       x: place.x + MARGIN, width: width_column, top: place.top, foot: foot, scroll: scroll
     )
+  panel.is_search_held = false
+  panel.anchoring.begin(
+    scroll, foot - place.top, is_free = panel.frames_row_wanted > 0
+  )
   var top = place.top - scroll
   for section in Section:
+    # Hold section whole where its body shows first; list holds each of its rows instead.
+    let
+      is_held = section != Section.Objects and panel.sections[section].is_open
+    if is_held:
+      top -= panel.hold(column, Piece.Body, ord(section), top + heightHeading() + PAD_SECTION)
+    let shift_section = panel.anchoring.shift
     var bottom = top + heightHeading()
     if panel.layoutHeading(section, scene, column, top, now):
       let top_body = bottom + PAD_SECTION
@@ -3446,13 +3505,20 @@ proc layoutPanel*(
         of Section.Objects:
           layoutObjects(panel, scene, camera, history, column, top_body, now)
         of Section.View: layoutView(panel, camera, column, top_body, speed)
+      if is_held:
+        panel.anchoring.note(
+          bottom - top_body,
+          is_typed = not panel.is_search_held and
+            gui.isFieldTyped() and gui.isFocusWithin(cfloat(top_body), cfloat(bottom)),
+        )
+    elif is_held: panel.anchoring.forget()
     bottom += PAD_SECTION
-    panel.heights_section[section] = bottom - top
+    panel.heights_section[section] = bottom - top + panel.anchoring.shift - shift_section
     top = bottom
   if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
   panel.box_scroller = toBox(place.x, place.top, width, foot - place.top)
-  gui.scrollEnd(
-    cfloat(top + scroll - place.top + MARGIN), LUT_RGBA_BY_TONE[Tone.Border].channels,
-    panel.box_bar,
-  )
+  let height_whole = top + panel.anchoring.shift + scroll - place.top + MARGIN
+  panel.anchoring.finish(height_whole)
+  if panel.anchoring.shift != 0.0: gui.scrollShift(cfloat(panel.anchoring.shift))
+  gui.scrollEnd(cfloat(height_whole), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar)
   gui.sheetEnd()

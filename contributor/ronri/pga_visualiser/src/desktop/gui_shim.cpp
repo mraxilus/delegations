@@ -568,6 +568,7 @@ bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 //   Not `WantCaptureKeyboard`: navigation makes that flag true from very first frame, with
 //     nothing focused, so 3D view would answer no key at all.
 bool guiIsTyping() { return ImGui::GetIO().WantTextInput || guiIsPopupOpen(); }
+bool guiIsFieldTyped() { return ImGui::GetIO().WantTextInput && !guiIsPopupOpen(); }
 
 // Tell whether Tab has brought keyboard to control, which then answers Space and Enter.
 //   Control that pointer pressed holds it quietly, and leaves keys to 3D view.
@@ -2945,8 +2946,11 @@ void guiScrollEnd(float height, const float* rgba, float* bar) {
     const float span = height - shown;
     const float x = scrolled_until.x - 4.0f;  // Beside pills of drawer.
     const float top = scrolled_from.y + room * ImClamp(ImGui::GetScrollY() / span, 0.0f, 1.0f);
+    // Thumb is no content: it would hold scroll where rows that are gone had let it stand.
+    const ImVec2 reached = window->DC.CursorMaxPos;
     ImGui::SetCursorScreenPos(ImVec2(x - 4.0f, top));
     ImGui::InvisibleButton("##thumb", ImVec2(8.0f, length));
+    window->DC.CursorMaxPos = reached;
     if (ImGui::IsItemActive() && room > 0.0f) {
       stopGlide(window);
       ImGui::SetScrollY(ImGui::GetScrollY() + ImGui::GetIO().MouseDelta.y * span / room);

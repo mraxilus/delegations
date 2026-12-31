@@ -216,6 +216,7 @@ src/desktop/kerning.nim alternates.nim  which letters close up, and which take a
 src/desktop/font_tables.nim   numbers and lists out of the tables of a font face
 src/desktop/touch.nim         a finger on those parts: tap, scroll and run on
 src/desktop/glide.nim         where a panel stands in each frame, after the wheel or a key
+src/desktop/anchoring.nim     how far it scrolls, so that what shows stays as rows above it change
 src/desktop/speech.nim        what each control says, to a screen reader and to the log
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
 src/desktop/dialog.nim        the system's own dialog for the path of a file

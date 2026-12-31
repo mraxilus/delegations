@@ -171,6 +171,9 @@ proc isControlHeld*(): bool {.importc: "guiIsControlHeld", sideEffect.}
 proc isTyping*(): bool {.importc: "guiIsTyping", sideEffect.}
   ## Report whether every key is meant for field being typed into, or for open list of choices.
 
+proc isFieldTyped*(): bool {.importc: "guiIsFieldTyped", sideEffect.}
+  ## Report whether field of text or number is typed into; open list is none.
+
 proc isFocused*(): bool {.importc: "guiIsFocused", sideEffect.}
   ## Report whether Tab brought keyboard to control, which then answers Space and Enter.
   ##   Control that pointer pressed leaves keys to 3D view, as page's does.
