@@ -1,16 +1,15 @@
-# Align multivector to one cache line
+# Align multivector to 16 bytes
 
 At pin, a multivector aligns to 8 bytes, as its coefficients do at 64 bits. A large `seq` of them
 then starts 56 bytes into a 64-byte cache line, so each multivector touches one line more than it
-holds. A multivector holds 2^D coefficients, so this change aligns it to `min(64, size)`. From three
-dimensions up at 64 bits, and from four at 32 bits, it starts on a line. At rga2d it aligns to its
-own 32 bytes, so it never crosses a line.
+holds. This change aligns a multivector to 16 bytes. A large `seq` then starts on a line. `alloc`
+aligns each block to 16 bytes too, so raw storage of a caller stays valid. No multivector pads,
+because the smallest one holds 16 bytes, at rga2d and 32 bits.
 
 At pin, `Multivector` is the alias of `MultivectorOf` of all bases. So this change aligns that
 set alone, through a `when` in the type definition, and every other basis-set type keeps its
 alignment. P04, `basis-set-forms`, replaces the same type definition, and aligns every set by its
-count. The second of the two to land quotes the first. The rule of P04 gives the whole set
-`min(64, size)`, so once P04 lands its rule spells both.
+count, to at most the same 16 bytes. It lands after this change, so it then quotes this one.
 
 The `when` asks whether `B` holds every basis, through `<=`. A test through `==` depends on the
 `==` over `Multivector` that this module declares later, and the compiler then warns of a circular
@@ -26,8 +25,9 @@ dependency.
 ```nim
   MultivectorOf*[B: static Bases] = object  ## TODO: Document.
     when {Basis.scalar..Basis.scalarAnti} <= B:
-      elements {.align(min(64, sizeof(array[Basis, Coefficient]))).}: array[B.card, Coefficient]
-        # Align whole set to cache line, or to own size where smaller, so it touches fewest lines.
+      elements {.align(16).}: array[B.card, Coefficient]
+        # Align whole set to 16 bytes, as `alloc` does, so large `seq` starts on cache line.
+        #   No set pads, since smallest holds 16 bytes; more would break raw storage under AVX.
     else:
       elements: array[B.card, Coefficient]  ## TODO: Document.
 ```
