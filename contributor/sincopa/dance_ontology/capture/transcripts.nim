@@ -1,4 +1,4 @@
-## Turn recording of bands into session: each band as two sources, on clock of recorder.
+## Turn recording into session: each band as two sources, and phone, on clock of recorder.
 ##
 ##   |-------------|------------------------------------------------------------------------|
 ##   | Code        | Meaning                                                                |
@@ -6,6 +6,8 @@
 ##   | Wearing     | one band from when it woke until it slept, with what it read           |
 ##   | wearings    | each wearing of recording, with packets that never came                |
 ##   | tie         | clock of both streams of wearing, set by marks                         |
+##   | start       | moment of recorder from which session counts                           |
+##   | motion      | what phone itself felt, in form that motion of band has                |
 ##   | toSession   | file of session that holds each of them                                |
 ##   |-------------|------------------------------------------------------------------------|
 ##
@@ -14,7 +16,7 @@
 ##   Band that woke anew counts its packets and its ticks from nought.
 ##     So it is source of its own from there on, with clock of its own.
 ##   Band sends its last few packets again after link broke (`boards/gathering.rewind`).
-##     Same count and same tick tell them, and first of two counts.
+##     First of two copies counts, and one that radio had lost takes its place (`tallies`).
 ##   Clock comes from arrivals that waited least (`clocks.quickest`).
 ##     Cost: each reading stands late by least wait, some milliseconds. Sound of film sets that.
 ##   Count at end of its range says only that limb was faster, so that instrument saw nothing then.
@@ -23,11 +25,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/[algorithm, options, strformat]
 
 import ./motions except Limb
 import ./packets except Reading
-import ./[recordings, sessions, sounds]
+import ./[recordings, sessions, sounds, tallies]
 import ../simulation/vector
 
 
@@ -37,7 +39,7 @@ export recordings, sessions, sounds
 type
   Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
     band*: int  ## Hold its place among bands of recording.
-    lost*: int  ## Count packets that never came, by gaps in their sequence.
+    lost*: int  ## Count packets that never came.
     motion*: Stream[Instrument, 3]
     sound*: Stream[Sound, 1]
     marks*: seq[Mark]  ## Hold moments that set clock of its board.
@@ -88,13 +90,6 @@ func add(wearing: var Wearing, packet: Packet) =
 
 #[ Wearings ]#
 
-func isRepeat(packet: Packet, packets: seq[Packet]): bool =
-  ## Say whether packet came before, since band sends its last few again.
-  for i in countdown(packets.high, 0):
-    if packets[i].sequence < packet.sequence: return false
-    if packets[i].sequence == packet.sequence: return packets[i].tick == packet.tick
-
-
 func tie*(wearing: var Wearing, marks: seq[Mark]) =
   ## Set clock of what band read by moments that recorder knows too.
   let clock = marks.initClock
@@ -104,14 +99,29 @@ func tie*(wearing: var Wearing, marks: seq[Mark]) =
   wearing.sound.clock = clock.get
 
 
+func start*(recording: Recording): uint64 =
+  ## Get moment of recorder from which session counts: first one at which anything came.
+  result = uint64.high
+  for list in recording.fields:
+    for thing in list:
+      when compiles(thing.at): result = min(result, thing.at)
+  if result == uint64.high: result = 0
+
+
+func toInstant*(at, start: uint64): Instant = Instant((int64(at) - int64(start)) * NANOS_MICRO)
+  ## Get moment of session off moment of recorder, and off one from which session counts.
+
+
 func wearings*(recording: Recording): seq[Wearing] =
   ## Read each band of recording, from when it woke until it slept.
   ##   Packet that does not unpack counts as lost, since next one shows its gap.
-  let start = if recording.arrivals.len > 0: recording.arrivals[0].at else: 0
+  let start = recording.start
   for band in 0..<recording.bands.len:
     var
       packets: seq[Packet]
       arrivals: seq[Mark]
+      tally: Tally
+      lost = 0  # Hold how many packets earlier wearings lost.
     template close() =
       ## Put wearing that ends here on list, with storage for just what it read.
       if packets.len > 0:
@@ -121,33 +131,80 @@ func wearings*(recording: Recording): seq[Wearing] =
           levels += packet.count_levels
         var wearing = Wearing(
           band: band,
+          lost: tally.lost - lost,
           motion: initStream[Instrument, 3](readings, GAP_MOTION.toSpan),
           sound: initStream[Sound, 1](levels, GAP_SOUND.toSpan),
         )
         wearing.tie arrivals.quickest
-        for i, packet in packets:
-          wearing.add packet
-          if i > 0: wearing.lost += int(packet.sequence - packets[i-1].sequence) - 1
+        for packet in packets: wearing.add packet
         result.add wearing
+      lost = tally.lost
       packets.setLen 0
       arrivals.setLen 0
     for arrival in recording.arrivals:
       if arrival.band != band: continue
       let packet = arrival.packet.unpack
       if packet.isNone: continue
-      if packets.len > 0 and packet.get.sequence <= packets[^1].sequence:
-        if packet.get.isRepeat(packets): continue
-        close()
+      case tally.tell(packet.get.sequence, packet.get.tick)
+      of Coming.Next: discard
+      of Coming.Copy, Coming.Early: continue
+      of Coming.Late:
+        # Put it in its place. It waited long, so it says nothing of clock.
+        var i = packets.len
+        while i > 0 and packets[i-1].sequence > packet.get.sequence: dec i
+        packets.insert packet.get, i
+        continue
+      of Coming.Anew: close()
       # Packet is whole at its last reading, so that is moment which left for recorder.
       arrivals.add Mark(
         device: toTick(float(packet.get.tick + uint64(packet.get.span))),
-        session: Instant((int64(arrival.at) - int64(start)) * NANOS_MICRO))
+        session: arrival.at.toInstant(start))
       packets.add packet.get
     close()
 
 
+
+#[ Phone ]#
+
+func motion*(recording: Recording): Stream[Instrument, 3] =
+  ## Read turn and pull that phone felt, on clock of recorder; empty where it told neither.
+  ##   Both chips speak at moments of their own, so sample holds both only where those agree.
+  type Told = tuple[at: uint64, instrument: Instrument, value: array[3, float32]]
+  var tellings: seq[Told]
+  for motions in recording.motions:
+    let instrument = case motions.gauge
+      of Gauge.Pull: Instrument.Pull
+      of Gauge.Turn: Instrument.Turn
+      of Gauge.None, Gauge.Pressure: continue
+    var at = motions.at
+    for i in 0..motions.steps.len:
+      if i > 0: at += uint64(motions.steps[i-1])
+      let value = [motions.values[3*i], motions.values[3*i+1], motions.values[3*i+2]]
+      tellings.add (at: at, instrument: instrument, value: value)
+  tellings.sort(func(a, b: Told): int = cmp(a.at, b.at))
+
+  # Join what both told at one moment.
+  result = initStream[Instrument, 3](tellings.len, GAP_MOTION.toSpan)
+  let start = recording.start
+  var i = 0
+  while i < tellings.len:
+    let at = tellings[i].at
+    var sample = Sample[Instrument, 3](at: Tick(int64(at - start) * NANOS_MICRO))
+    while i < tellings.len and tellings[i].at == at:
+      let
+        (_, instrument, value) = tellings[i]
+        spread = if instrument == Instrument.Turn: SPREAD_TURN else: SPREAD_PULL
+      sample.row[instrument] = some(Reading[3](value: value, trust: toTrust(spread)))
+      inc i
+    discard result.add(sample)  # Reading that is no number says nothing.
+
+
+
+#[ Session ]#
+
 func toSession*(recording: Recording): string =
-  ## Write session that holds motion and loudness of each wearing, on clock of recorder.
+  ## Write session that holds motion and loudness of each wearing, and motion of phone.
+  ##   All stand on clock of recorder.
   var journal: Journal
   for wearing in recording.wearings:
     let
@@ -159,4 +216,9 @@ func toSession*(recording: Recording): string =
         doAssert journal.tell(source, mark), "Clock of recorder must be one that sessions hold."
     doAssert journal.tell(motion, wearing.motion), "Motion must be told in order."
     doAssert journal.tell(sound, wearing.sound), "Loudness must be told in order."
+  let felt = recording.motion
+  if felt.len > 0:
+    let source = journal.declare(Origin(name: "motion of phone"), felt)
+    doAssert journal.tell(source, Mark()), "Clock of recorder must be one that sessions hold."
+    doAssert journal.tell(source, felt), "Motion must be told in order."
   journal.take

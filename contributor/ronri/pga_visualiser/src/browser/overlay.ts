@@ -61,38 +61,34 @@ const ALPHA_MENU_UNOFFERED = flatAt(METRICS_MENU, 6);
 //   shell.html.
 const FLOATS_MENU_WEDGE = 3;
 
-// **Overlay reuses its own elements rather than rebuilding DOM each frame.**
-// `refreshOverlay` used to clear layer with innerHTML and create every marker,
-// pulse and wedge afresh -- element construction plus garbage per frame, roughly half
-// overlay row's cost while anything was selected. Now each frame *stages* what it
-// wants drawn: `stageElement` takes recycled element of right tag (stripping whatever
-// attributes last use left on it), and one `replaceChildren` at end swaps
-// layer's children in staged order -- so z-order still reads straight down staging
-// calls, and element unused this frame simply comes off DOM into pool.
-// Elements taken off layer this frame, by tag, ready for next frame's staging.
-const pool_overlay = new Map<string, SVGElement[]>();
-let staged_overlay: SVGElement[] = [];
+// **Overlay keeps its elements in place rather than rebuilding DOM each frame.**
+//   Each frame *stages* what it wants drawn, in order, so z-order reads straight down calls.
+//   `stageElement` takes element that stood at that place last frame, where its tag is right, and
+//     strips whatever attributes last use left on it.
+//   So frame that draws same shapes as last one writes attributes alone, and neither adds nor
+//     drops child. Chromium ends run of typed letters at each child that page adds or drops, and
+//     undo in name of picked object then took back one letter at time.
+//   Rejected: pool of elements by tag, and `replaceChildren` of whole layer, which did that.
+//     Cost: frame that draws other shapes than last one makes elements for those that moved.
+const elements_overlay: SVGElement[] = [];
+let count_staged = 0;
 function stageElement(tag: string, attrs: Record<string, string | number>): SVGElement {
-  const bin = pool_overlay.get(tag);
-  const element = bin !== undefined && bin.length > 0
-    ? bin.pop() as SVGElement
-    : document.createElementNS('http://www.w3.org/2000/svg', tag);
+  const held = elements_overlay[count_staged];
+  let element = held;
+  if (element === undefined || element.tagName !== tag) {
+    element = document.createElementNS('http://www.w3.org/2000/svg', tag) as SVGElement;
+    if (held === undefined) svg_overlay.appendChild(element);
+    else held.replaceWith(element);
+    elements_overlay[count_staged] = element;
+  }
+  count_staged += 1;
   for (let i = element.attributes.length - 1; i >= 0; i -= 1) {
     const name = element.attributes[i]?.name;
     if (name === undefined) continue;
     if (!(name in attrs)) element.removeAttribute(name);
   }
   for (const k in attrs) element.setAttribute(k, String(attrs[k]));
-  staged_overlay.push(element);
   return element;
-}
-function recycleOverlay() {
-  for (const element of Array.from(svg_overlay.children) as SVGElement[]) {
-    let bin = pool_overlay.get(element.tagName);
-    if (bin === undefined) { bin = []; pool_overlay.set(element.tagName, bin); }
-    bin.push(element);
-  }
-  staged_overlay = [];
 }
 
 // Stroke one object's marker into overlay.
@@ -123,20 +119,18 @@ function appendMarkerPulse(
 ) {
   const flat = nimSelectionPulse(handle, canvas.clientWidth, canvas.clientHeight, progress,
     is_touch === true, swell);
-  if (flat.length === 0) return;
-  const fill = 'rgba(255,255,255,' + alpha + ')';
-  let at = 1;
-  for (let run = 0; run < flatAt(flat, 0); run++) {
+  // Draw all runs as one path, and stage it with none too: count of runs moves as pulse travels.
+  let runs = '', at = 1;
+  for (let run = 0; run < (flat[0] ?? 0); run++) {
     const count = flatAt(flat, at++);
     const points: string[] = [];
     for (let i = 0; i < count; i++) {
       points.push(flatAt(flat, at + 2 * i) + ',' + flatAt(flat, at + 2 * i + 1));
     }
     at += 2 * count;
-    stageElement('polygon', {
-      points: points.join(' '), fill: fill, stroke: 'none',
-    });
+    if (count > 0) runs += 'M' + points.join(' ') + 'Z';
   }
+  stageElement('path', { d: runs, fill: 'rgba(255,255,255,' + alpha + ')', stroke: 'none' });
 }
 
 // Write selected object's name above its marker.
@@ -144,28 +138,26 @@ function appendMarkerPulse(
 //   whatever they stand over. Where it sits is `marker.Marker.label_at`'s decision,
 //   centred here on both axes; font face is `svg#overlay text`'s in shell.html.
 //   Text set on element rather than through attributes: `stageElement` strips and sets
-//   attributes only, and recycled <text> keeps last content unless overwritten.
+//   attributes only, and <text> of last frame keeps its content unless overwritten.
 //   Line's label comes as anchor on line plus direction to push it: text is measured
 //   here, where its font face is, and pushed by `nimLabelClearance` so its own box clears
 //   line at any angle; see `marker.Marker.is_label_beside`. Every label is then held
 //   wholly inside canvas by `nimLabelInView`, with same measured text.
-//   Measured on layer: `<text>` staged fresh, or recycled after frame without it, stands
-//   off document, where text has no length and hold would keep centre alone inside view.
-//   `replaceChildren` sets its order after.
+//   Measured on layer, where `stageElement` has put it: off document text has no length, and
+//   hold would keep centre alone inside view.
 function appendLabel(handle: number) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   const at = nimSelectionLabelAt(handle, width, height);
   if (flatAt(at, 2) < 0.5) return;
+  let x = flatAt(at, 0), y = flatAt(at, 1);
   const element = stageElement('text', {
-    x: flatAt(at, 0), y: flatAt(at, 1), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+    x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
     fill: COLOUR_INK_CSS[nimObjectInk(handle)] ?? '',
     stroke: COLOUR_LABEL_HALO, 'stroke-width': WIDTH_LABEL_HALO,
     'stroke-linejoin': 'round', 'paint-order': 'stroke',
   });
-  element.textContent = nimObjectLabel(handle);
-  if (!element.isConnected) svg_overlay.appendChild(element);
+  rewriteText(element, nimObjectLabel(handle));
   const half = (element as SVGTextElement).getComputedTextLength() / 2;
-  let x = flatAt(at, 0), y = flatAt(at, 1);
   if (flatAt(at, 3) > 0.5) {
     const clearance = nimLabelClearance(flatAt(at, 4), flatAt(at, 5), half);
     x += clearance * flatAt(at, 4);
@@ -244,7 +236,7 @@ function appendMarker(
 }
 
 function refreshOverlay(cursor: PointLocal | null) {
-  recycleOverlay();
+  count_staged = 0;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // One clock reading for whole overlay, before any pulse is shaped:
   //   every selected object's comet advances by that same step.
@@ -324,9 +316,8 @@ function refreshOverlay(cursor: PointLocal | null) {
     appendChoiceMenu(w, h);
   }
 
-  // One swap for whole layer, in staged order. Also what detaches whatever last.
-  //   frame drew and this one did not: those elements sit in pool, off DOM.
-  svg_overlay.replaceChildren(...staged_overlay);
+  // Take off layer what this frame did not stage.
+  while (elements_overlay.length > count_staged) elements_overlay.pop()?.remove();
 }
 
 // Draw four wedges of open choice menu.
@@ -385,7 +376,7 @@ function appendChoiceMenu(w: number, h: number) {
       'fill-opacity': is_offered ? 1 : 0.6,
       class: i === highlighted ? 'menu-wedge-label on' : 'menu-wedge-label',
     });
-    text.textContent = labels[i] ?? '';
+    rewriteText(text, labels[i] ?? '');
   }
   // Middle is where nothing is chosen, and way out of menu that opened unasked.
   stageElement('circle', {

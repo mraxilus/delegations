@@ -44,6 +44,14 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       ##   `=~` widens to absolute tolerance under one, which is every size in this scene.
       abs(a - b) <= parts * max(abs(a), abs(b))
 
+    func stored[T: object](bodies: openArray[T]): seq[T] =
+      ## Name bodies as scene stores them: catalogue writes blank of some names twice.
+      for body in bodies:
+        result.add body
+        result[^1].name = body.name.tidied
+
+    let (planets, stars) = (PLANETS.stored, STARS.stored)
+
 
     test "a turn that cannot turn, or reads no direction back, fails and names its value":
       # Fault: turn about axis with no direction kept direction in silence.
@@ -165,7 +173,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       # Catalogue carries more stars than scene has room for.
       #   So what is checked is every star that *was* placed.
       #   Below, it checks that ones placed are nearest.
-      for star in STARS:
+      for star in stars:
         if star.name notin placed: continue
         inc seen
         let
@@ -196,12 +204,12 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       check worst_turn <= 1.0e-9
       # Turn is real one:
       #   Proxima's ecliptic latitude, -44.8 degrees, is well north of its declination, -62.7.
-      let proxima = (1.0 / norm(placed[STARS[0].name] - sol)) * (placed[STARS[0].name] - sol)
-      check arcsin(proxima.z) > degToRad(STARS[0].declination) + degToRad(10.0)
+      let proxima = (1.0 / norm(placed[stars[0].name] - sol)) * (placed[stars[0].name] - sol)
+      check arcsin(proxima.z) > degToRad(stars[0].declination) + degToRad(10.0)
       check abs(radToDeg(arcsin(proxima.z)) + 44.8) < 0.5
       # And they really are ordered outward, which is what nearest-first fill relies on.
-      for index in 1..<len(STARS):
-        check STARS[index].parsecs >= STARS[index-1].parsecs
+      for index in 1..<len(stars):
+        check stars[index].parsecs >= stars[index-1].parsecs
       # **Nearest-first, and no longer strict prefix -- by bounded amount**.
       #   Walk passes over system too large for room left rather than stopping on it.
       #     That is only reason three unrelated sizes can each land on their count exactly.
@@ -209,16 +217,16 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       #   Slack is bounded and bound is derived:
       #     Once system needing `k` objects is passed over there are fewer than `k` handles left.
       #     Every star costs at least one, so at most `k - 1` stars can follow it in.
-      var missing_from = len(STARS)
-      for index, star in STARS:
+      var missing_from = len(stars)
+      for index, star in stars:
         if star.name notin placed:
           missing_from = index
           break
       var slack = 0
-      for index in missing_from..<len(STARS):
-        if STARS[index].name in placed: inc slack
+      for index in missing_from..<len(stars):
+        if stars[index].name in placed: inc slack
       var widest = 0
-      for star in STARS: widest = max(widest, countObjects(star))
+      for star in stars: widest = max(widest, countObjects(star))
       checkpoint(&"{slack} stars placed beyond the first gap; the widest system is " &
         &"{widest} objects, so at most {widest - 1} can be")
       check slack <= widest - 1
@@ -357,8 +365,8 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       # Smallest body stays above what editor accepts, so none is pinned at least dot for good.
       for moon in MOONS: check radii[moon.name] >= RADIUS_OBJECT_LEAST
       # Neighbour suns and planets claim no size, having none on record: least, and stated.
-      check radii[STARS[0].name] == RADIUS_OBJECT_LEAST
-      for planet in PLANETS:
+      check radii[stars[0].name] == RADIUS_OBJECT_LEAST
+      for planet in planets:
         if planet.name in radii: check radii[planet.name] == RADIUS_OBJECT_LEAST
 
 
@@ -505,7 +513,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
         hold(moon.name, placed[SOL[moon.parent].name], normalize(cross(up, normal)).get, normal,
           moon.kilometres_orbit / KILOMETRES_PER_ASTRONOMICAL_UNIT,
           SYSTEM_SOL.spin + 2.4 * float(index))
-      for star in STARS:
+      for star in stars:
         if star.name notin placed or countPlanetsPlaced(star) == 0: continue
         let
           sun = placed[star.name]
@@ -513,7 +521,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
           node = normalize(Direction(x: outward.x, y: outward.y, z: 0)).get
         var which_placed = 0
         for which in 0..<star.planets:
-          let planet = PLANETS[star.first+which]
+          let planet = planets[star.first+which]
           if planet.axis_semi_major <= 0.0: continue
           hold(planet.name, sun, node, up, planet.axis_semi_major,
             angleRing(systemAt(star).spin, which_placed, countPlanetsPlaced(star)))
@@ -535,10 +543,10 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       addOrrery(scene, scale)
       let placed = places(scene)
       var left_out, checked = 0
-      for star in STARS:
+      for star in stars:
         if star.name notin placed or star.planets == 0: continue
         for which in star.first ..< star.first + star.planets:
-          let planet = PLANETS[which]
+          let planet = planets[which]
           if planet.axis_semi_major <= 0.0:
             check planet.name notin placed
             inc left_out
@@ -549,14 +557,14 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
           check abs(apart.z) <= 1.0e-7
           inc checked
       var without = 0
-      for planet in PLANETS:
+      for planet in planets:
         if planet.axis_semi_major <= 0.0: inc without
       checkpoint(&"{checked} planets placed at their axes, {left_out} of {without} " &
         &"without one left out")
       check checked > 0
       check without == 49
       # Count each star comes to says same: placed planets, not archive's.
-      for star in STARS:
+      for star in stars:
         let placed = countPlanetsPlaced(star)
         check countObjects(star) == 1 + placed + (if placed >= 2: 1 else: 0)
 
@@ -575,8 +583,8 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       var roles: Table[string, Role]
       for body in SOL: roles[body.name] = body.role
       for moon in MOONS: roles[moon.name] = Role.Moon
-      for star in STARS: roles[star.name] = Role.Sun
-      for planet in PLANETS: roles[planet.name] = Role.Planet
+      for star in stars: roles[star.name] = Role.Sun
+      for planet in planets: roles[planet.name] = Role.Planet
       var bodies: array[Role, int]
       for handle in 0..<scene.bound:
         if not scene.isAlive(handle): continue
@@ -598,8 +606,8 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       var roles: Table[string, Role]
       for body in SOL: roles[body.name] = body.role
       for moon in MOONS: roles[moon.name] = Role.Moon
-      for star in STARS: roles[star.name] = Role.Sun
-      for planet in PLANETS: roles[planet.name] = Role.Planet
+      for star in stars: roles[star.name] = Role.Sun
+      for planet in planets: roles[planet.name] = Role.Planet
       var
         suns, planets: seq[Multivector] = @[]
         lines: seq[string] = @[]
@@ -671,8 +679,8 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       #   Nearest star stands thousands of that radius out.
       #   So frame fitted to our system shows one system and crossing neighbourhood is journey.
       check RADIUS_ORRERY =~ 30.05
-      var nearest = STARS[0].parsecs * ASTRONOMICAL_UNITS_PER_PARSEC
-      for star in STARS: nearest = min(nearest, star.parsecs * ASTRONOMICAL_UNITS_PER_PARSEC)
+      var nearest = stars[0].parsecs * ASTRONOMICAL_UNITS_PER_PARSEC
+      for star in stars: nearest = min(nearest, star.parsecs * ASTRONOMICAL_UNITS_PER_PARSEC)
       checkpoint(&"nearest star at {nearest:.0f} units, {nearest/RADIUS_ORRERY:.0f} " &
         &"opening radii out")
       check nearest > 1000.0 * RADIUS_ORRERY

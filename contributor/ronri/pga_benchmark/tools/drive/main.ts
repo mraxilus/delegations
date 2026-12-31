@@ -1,27 +1,28 @@
 // Render each page `drive` builds, and write as data what each draws, font faces it ships,
-//   where two blocks of card touch, where box of layers clips, and where click on card of layers
-//   moves page, draws what is not its own, or runs links of two sources along one line; not Nim
-//   because question is browser's own cascade and layout, asked through Playwright's API, which
-//   Nim reaches only through glue that would leave every expression run inside page unchecked
-//   string.
+//   where two blocks of card touch, where box of layers clips, where click on card of layers
+//   moves page, draws what is not its own, or runs links of two sources along one line, and where
+//   search box shows rows that lack words typed; not Nim because question is browser's own cascade
+//   and layout, asked through Playwright's API, which Nim reaches only through glue that would
+//   leave every expression run inside page unchecked string.
 //   Run by `nim r tools/build.nim drive`, which builds every page and control page of layout,
 //     wraps each in skeleton it goes up in as `build/hosted/<name>.html`, and names output files,
 //     then widths to read boxes at, then widths to click cards at, then each page, here as
 //     arguments (`argumentsHarness` of `render.nim`).
 //   Verdict is never here. `koch drive` resolves `written.json` and judges font faces
 //     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets), and driver judges
-//     crowded, clipped, picked and walked files (`render.nim`).
+//     crowded, clipped, picked, walked and searched files (`render.nim`).
 //   Collector (`text.ts`) reads each page, and control page `koch drive` writes, which lands as
-//     page `control`. Layout (`layout.ts`) reads each page, and control page of layout, which
-//     stays out of `written.json`: it is no page project ships, and `koch drive` would judge it
-//     as one.
+//     page `control`. Layout (`layout.ts`) and search (`search.ts`) read each page, and control
+//     page of layout, which stays out of `written.json`: it is no page project ships, and
+//     `koch drive` would judge it as one.
 //   Data alone crosses, keyed by page: in `written.json`, shape curator reads, i.e. `runs`,
 //     `declared` and `refused`; in crowded file, each pair of blocks of card that touch; in
 //     clipped file, each box of layers that clips, with width it clips at; in picked file, each
 //     card of layers whose click scrolls page, draws what is not its own, runs links that share no
 //     end along one line, jogs, or crosses with no gap, with width; in walked file, each box of
 //     map whose tap on walker leaves its target outside room above bar, or rings what was not
-//     named, with tap and width; in spilled file, each element of page in false language whose
+//     named, with tap and width; in searched file, each text typed whose rows are not those that
+//     hold its words, with tab; in spilled file, each element of page in false language whose
 //     message leaves its box, with width.
 //   Chromium is one `PGA_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first.
@@ -35,6 +36,7 @@ import {
   readClipped, readCrowded, readPicked, readSpilled, readWalked, type Clipped, type Crowded,
   type Picked, type Spilled, type Walked,
 } from './layout';
+import { readSearched, type Searched } from './search';
 import { collect, type Refused, type Run } from './text';
 
 /** Variable naming Chromium to drive in place of Playwright's own. */
@@ -66,7 +68,7 @@ const FLAG_WIDTHS_PICKED = '--widths-picked';
 
 /** Text printed on usage error. */
 const USAGE = 'Usage: node build/drive/main.js <written.json> <crowded.json> <clipped.json> ' +
-  '<picked.json> <walked.json> <spilled.json> ' +
+  '<picked.json> <walked.json> <searched.json> <spilled.json> ' +
   `${FLAG_WIDTHS} <width,...> ${FLAG_WIDTHS_PICKED} <width,...> <page.html>... ` +
   `[${FLAG_LAYOUT_ONLY} <page.html>] [${FLAG_WORDS_ONLY} <page.html>]... ` +
   `[${FLAG_TEXT_ONLY} <page.html>]`;
@@ -93,6 +95,7 @@ interface Read {
   clipped?: Clipped[];
   picked?: Picked[];
   walked?: Walked[];
+  searched?: Searched[];
   spilled?: Spilled[];
 }
 
@@ -146,11 +149,13 @@ async function pageRead(
     read.clipped = await readClipped(page, widths);
     read.picked = await readPicked(page, widths_picked);
     read.walked = await readWalked(page, widths_picked);
+    read.searched = await readSearched(page);
     said.push(
       `${read.crowded.length} crowded pairs`,
       `${read.clipped.length} clipped boxes`,
       `${read.picked.length} picked cards`,
       `${read.walked.length} walked boxes`,
+      `${read.searched.length} searched texts`,
     );
   }
 
@@ -191,16 +196,16 @@ function writeDocument(path: string, pages: Map<string, unknown>): void {
 /** Render every page command line names, write what each held, and say exit code. */
 async function main(): Promise<number> {
   const [
-    path_written, path_crowded, path_clipped, path_picked, path_walked, path_spilled, flag, list,
-    flag_picked, list_picked, ...words
+    path_written, path_crowded, path_clipped, path_picked, path_walked, path_searched, path_spilled,
+    flag, list, flag_picked, list_picked, ...words
   ] = process.argv.slice(2);
   const widths = parseWidths(FLAG_WIDTHS, flag, list);
   const widths_picked = parseWidths(FLAG_WIDTHS_PICKED, flag_picked, list_picked);
   const pages = parsePages(words);
   if (path_written === undefined || path_crowded === undefined || path_clipped === undefined ||
-      path_picked === undefined || path_walked === undefined || path_spilled === undefined ||
-      widths === undefined || widths_picked === undefined || pages === undefined ||
-      pages.length === 0) {
+      path_picked === undefined || path_walked === undefined || path_searched === undefined ||
+      path_spilled === undefined || widths === undefined || widths_picked === undefined ||
+      pages === undefined || pages.length === 0) {
     console.error(USAGE);
     return EXIT_USAGE;
   }
@@ -216,6 +221,7 @@ async function main(): Promise<number> {
   const clipped = new Map<string, Clipped[]>();
   const picked = new Map<string, Picked[]>();
   const walked = new Map<string, Walked[]>();
+  const searched = new Map<string, Searched[]>();
   const spilled = new Map<string, Spilled[]>();
   const names = new Set<string>();
   try {
@@ -229,6 +235,7 @@ async function main(): Promise<number> {
       if (read.clipped !== undefined) clipped.set(name, read.clipped);
       if (read.picked !== undefined) picked.set(name, read.picked);
       if (read.walked !== undefined) walked.set(name, read.walked);
+      if (read.searched !== undefined) searched.set(name, read.searched);
       if (read.spilled !== undefined) spilled.set(name, read.spilled);
     }
   } finally {
@@ -239,6 +246,7 @@ async function main(): Promise<number> {
   writeDocument(path_clipped, clipped);
   writeDocument(path_picked, picked);
   writeDocument(path_walked, walked);
+  writeDocument(path_searched, searched);
   writeDocument(path_spilled, spilled);
   return 0;
 }

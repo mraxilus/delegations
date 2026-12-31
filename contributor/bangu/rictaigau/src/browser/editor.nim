@@ -70,10 +70,11 @@ export terms.Language
 
 type  # lo klesi pe lo cmene .e lo batke
   Caption* {.pure.} = enum  ## pa cmene pe le papri
-    Title
-      ## le cmene be le papri
+    Heading
+      ## le cmene poi le papri cu jarco ke'a bu'u le gapru be vo'a
       ##   .i ri cfari le cmene be le selgu'a
       ##   .i ki'u bo le papri pe le sorcu cu jarco le cmene be ro selgu'a to `#2008` toi
+      ##   .i ku'i le samtci poi kalri le papri cu jarco le mulno pluta to `<title>` toi
     Menu  ## le batke poi kalri le liste be lo se zukte
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a

@@ -48,7 +48,7 @@ func constructRemainders(): array[byte, uint32] {.compileTime.} =
 const LUT_REMAINDER_BY_BYTE = constructRemainders()  ## Hold remainder of each byte.
 
 
-func checksum(message: openArray[byte]): uint32 =
+func checksum*(message: openArray[byte]): uint32 =
   ## Compute CRC-32C of message.
   result = not 0'u32
   for value in message:
