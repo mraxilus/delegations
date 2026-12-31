@@ -761,6 +761,7 @@ func say*[S, A](
   let text = line.strip
   if text.len == 0: return
   dialogue.told = none(Words)
+  dialogue.between = @[]
   dialogue.is_refused = false
 
   # Read exact form, as file holds it.
