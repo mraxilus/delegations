@@ -12,7 +12,7 @@
 ##   | lo fancu   | lo smuni                                                                      |
 ##   |------------|-------------------------------------------------------------------------------|
 ##   | `runDrive` | zbasu je pilno ro cipra .e le crepu ne'i `Chromium`                           |
-##   |            | .i li 1 va'o lo nu fliba                                                     |
+##   |            | .i li 1 va'o lo nu fliba                                                      |
 ##   |------------|-------------------------------------------------------------------------------|
 ##
 ## ni'o le cipra pe lo linji ge'u .e le cipra pe le papri cu rapfau ne'i pa papri poi lo javni pe lo

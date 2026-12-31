@@ -4,11 +4,12 @@
 ##   Rule has three steps:
 ##     Domain gives ground and accent of its pictures (`SEEDS`).
 ##       Hue of ground comes from Architect, and lightness from colour vision (below).
-##       Accent is one gold, as Architect chose, but for ochre of `ronri`.
+##       Accent is one gold, as Architect chose, but for ochre of `sincopa`.
 ##         Gold sinks into ochre, since both share hue, so that domain takes brown.
 ##     Other parts follow (`tint`).
 ##       Deep is shade of its ground. Middles share one strength, and so do lights, as nuance of
 ##           Natural Colour System is one across hues.
+##         Middle of grey ground has less, since that strength would turn grey to tan.
 ##         Rule takes that idea alone, and no colour, code or table of that system.
 ##     One warm light falls on whole set (`warmed`), i.e. daylight of mid-morning, D55 of CIE.
 ##       It warms each colour and keeps relations between them, as one light in one room does.
@@ -32,8 +33,9 @@
 ##     - Hue of each colour turned toward warm: blue and teal got loud, and harmony fell.
 ##     - Glaze of one amber over set: green and purple got muddy.
 ##     - One lightness and strength for all grounds: ochre became brown, and red lost its depth.
+##     - Grey ground lighter than 0.32: eye without green cones takes it for green of `bangu`.
 ##     - Accent of its own hue for each domain: cards stood apart, and mint was cooler than rest.
-##     - Ground of `ronri` that carries gold, as burnt orange, dark ochre or umber, and gold as that
+##     - Ochre ground that carries gold, as burnt orange, dark ochre or umber, and gold as that
 ##           ground: Architect saw all four and kept bright ochre.
 ##   Cost: change of one number moves every picture that is drawn already.
 ##     So `GUIDE.md` holds result as table, which pictures copy, and test compares both.
@@ -101,25 +103,25 @@ const  #  Hold numbers of rule. Each was tuned on ten cards by model of harmony,
     ## Hold accent on ochre before light, since gold has contrast of 2.2 to 1 there.
   SEEDS = [
     Seed(
-      folder: "abstand", ground: Colour(lightness: 0.400, strength: 0.112, hue: 259), accent: GOLD
+      folder: "abstand", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213), accent: GOLD
     ),
     Seed(
       folder: "bangu", ground: Colour(lightness: 0.362, strength: 0.058, hue: 170), accent: GOLD
     ),
     Seed(
-      folder: "common", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213), accent: GOLD
+      folder: "common", ground: Colour(lightness: 0.300, strength: 0.004, hue: 60), accent: GOLD
     ),
     Seed(
-      folder: "ronri", ground: Colour(lightness: 0.610, strength: 0.114, hue: 67), accent: BROWN
+      folder: "ronri", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17), accent: GOLD
     ),
     Seed(
-      folder: "sincopa", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17), accent: GOLD
+      folder: "sincopa", ground: Colour(lightness: 0.610, strength: 0.114, hue: 67), accent: BROWN
     ),
     Seed(
       folder: "curator", ground: Colour(lightness: 0.390, strength: 0.077, hue: 297), accent: GOLD
     ),
   ]
-    ## Hold what each domain chooses, before light: blue, green, teal, ochre, red and purple.
+    ## Hold what each domain chooses, before light: teal, green, grey, red, ochre and purple.
     ##   Domains stand in order of table in `GUIDE.md`.
   SHADES: array[Theme, array[Shade, Colour]] = [
     Theme.Light: [
@@ -141,7 +143,7 @@ const  #  Hold numbers of rule. Each was tuned on ten cards by model of harmony,
       Shade.Link: Colour(lightness: 0.765, strength: 0.105, hue: 259),
     ],
   ]
-    ## Hold colours of page before light: greys, and link in blue of `abstand`.
+    ## Hold colours of page before light: greys, and link in blue, which no domain has.
 
 
 
@@ -234,7 +236,10 @@ func tint(seed: Seed; part: Tint): Colour =
   of Tint.Deep:  # Shade of ground, so it keeps depth of that ground.
     Colour(lightness: 0.81 * ground.lightness, strength: 0.85 * ground.strength, hue: ground.hue)
   of Tint.Middle:  # Ground of more lightness lifts it by part of that, so both stay apart.
-    Colour(lightness: 0.69 + 0.40*(ground.lightness - 0.40), strength: 0.092, hue: ground.hue)
+    Colour(
+      lightness: 0.69 + 0.40*(ground.lightness - 0.40), strength: min(0.092, 2 * ground.strength),
+      hue: ground.hue
+    )
   of Tint.Light: Colour(lightness: 0.961, strength: 0.014, hue: ground.hue)
   of Tint.Accent: seed.accent
 

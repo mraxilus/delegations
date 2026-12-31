@@ -35,8 +35,8 @@ both.
 _Avoid_: floor, ceiling, target, minimum, best case
 
 **Multivector lower bound**:
-The arithmetic and movement that the algebra demands of any implementation over a dense
-multivector, derived from the axioms rather than measured.
+The arithmetic and the bytes moved that the algebra demands of any implementation over a dense
+multivector. It is derived from the axioms, and never measured.
 _Avoid_: dense floor, dense bound, representation bound
 
 **Type optimised lower bound**:
@@ -96,11 +96,11 @@ A count of the work the machine does for one measurand: instructions executed, b
 bytes written. Valgrind traces it, with the measurand in a wrapper of its own.
 _Avoid_: machine count, traced measurement, dynamic count
 
-**Movement**:
+**Bytes moved**:
 The bytes that one call moves, modelled from static measurements: operands read, result
-written, zero fills, whole-object copies, intermediates. It is named bytes, and never cache
-traffic.
-_Avoid_: traffic, footprint, memory cost
+written, zero fills, whole-object copies, intermediates. They are the bytes that the code names,
+and never cache traffic.
+_Avoid_: movement, data movement, traffic, footprint, memory cost
 
 **Intermediate**:
 A local full-width multivector that a library function declares and zero-fills

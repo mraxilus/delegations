@@ -33,7 +33,8 @@ proc makeOpening*(name: Message, take: proc (text: string)): tuple[button, field
   field.hidden = true
   field.listen("change", proc (event: JsObject) =
     field.readFile(proc (text: cstring) = take($text)))
-  (makeAct(name, proc () = discard field.click()), field)
+  result = (makeAct(name, proc () = discard field.click()), field)
+  result.button.dataset.press = cstring("")  # Browser lists files only after press of person.
 
 
 proc giveText*(text, name: string, say: proc (saying: Saying)) =

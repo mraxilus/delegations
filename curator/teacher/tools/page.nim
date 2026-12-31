@@ -339,7 +339,7 @@ proc runGuard(chromium: string): int =
 proc recount(): int =
   ## Build page, and write what its acts cost, by command of tallier.
   ##   This tool imports no old counts, so it writes new ones also where those compile no more.
-  const command = "dependencies/tallier/curator/tallier/tools/guard.nim"
+  const command = "dependencies/tallier/contributor/common/tallier/tools/guard.nim"
   if writePage() != 0: return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
