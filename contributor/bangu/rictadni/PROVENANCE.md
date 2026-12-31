@@ -1602,7 +1602,7 @@ it is read, and record mode writes none. Cost: members of a group that may write
 trusted. Verified by `suites/test_suggester.nim`.
 
 **An exchange is saved whole, or the note names why not.** It goes through `saveFile` too (Command
-line). A person pays for the reply, and each later run refuses a file that is cut, so a note must
+line). A person pays for the reply, and each later run refuses a file that is cut. So a note must
 never say that such a file was written. The save never follows a link at the path, since a member of
 the group could put one there while the service answers. Verified by `suites/test_suggester.nim`,
 which refuses the bytes of a page and of a reply.
