@@ -102,7 +102,7 @@ async function main(): Promise<number> {
       const name = basename(path, '.html');
       pages.set(name, await writtenPage(browser, path));
       if (name === PAGE_SIMULATION) await holdDrags(browser, path);
-      if (name === PAGE_REFERENCE) await holdBadges(browser, path);
+      if (name === PAGE_REFERENCE || name === PAGE_SIMULATION) await holdBadges(browser, path);
       if (name === PAGE_RECORDER) await holdRecorder(browser, path);
       if (name === PAGE_PHONE) await holdPhone(browser, path);
       if (name !== PAGE_EXPLORER) continue;
