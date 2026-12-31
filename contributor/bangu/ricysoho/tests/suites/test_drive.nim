@@ -90,6 +90,12 @@ curl -s -m 60 "${address}unreadable" > /dev/null
 exec sleep 60
 """
     ## le fukpi poi cpedu pa datnyvei poi `runPage` na ka'e tcidu ke'a
+  FAKE_ENDING = """#!/bin/sh
+# Fake of Chromium: name cause on second stream and end at once, as real one that lacks library.
+echo "lacks library" >&2
+exit 3
+"""
+    ## le fukpi poi sisti pu lo nu cpedu le papri
 
 
 
@@ -124,6 +130,15 @@ suite "Internal: Backend of driven checks":
   test "Run reads what Chromium writes, so full pipe stops no page":
     writeFake(FAKE_TALKING)
     check runPage(PATH_FAKE, "", DIRECTORY_FAKE).code == 0
+
+
+  test "Run whose Chromium ends at once reports its exit code and what it wrote":
+    writeFake(FAKE_ENDING)
+    let run = runPage(PATH_FAKE, "", DIRECTORY_FAKE)
+    check run.code == -1
+    check run.lines.len == 1
+    check "li 3 " in run.lines[0]
+    check "`lacks library`" in run.lines[0]
 
 
   test "Run whose Chromium cannot start removes profile too":
