@@ -226,28 +226,29 @@ func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] {.error:
 
 
 func isHoldingButton[A: enum](): bool =
-  ## Tell whether table holds row with no value.
+  ## Tell whether table holds row with neither value nor words.
   mixin described
   for action in A:
-    if not action.described.has_value: return true
+    if not action.described.has_value and action.described.kind != Kind.Text: return true
 
 
 func ran*[A: enum](
   settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
-  ## Set one value, or press button; action of words is pressed too, and page reads words in `last`.
+  ## Set one value, or press button; action of words changes none, and page reads words in `last`.
   mixin described, pressed
   result.state = settings
-  if parameters.len > 0:
-    let read = action.described.toValue(settings.values[action], parameters[0])
-    if read.value.isNone:
-      result.problem = some(read.problem)
-      return
-    if action.described.has_value:
-      result.state.values[action] = read.value.get
-      result.state.chosen.incl action
-      return
-  when isHoldingButton[A](): result.state = settings.pressed(action)
+  if parameters.len == 0:
+    when isHoldingButton[A]():
+      result.state = settings.pressed(action)
+      result.state.revision = settings.revision  # Button that starts all over keeps text.
+    return
+  let read = action.described.toValue(settings.values[action], parameters[0])
+  if read.value.isNone: result.problem = some(read.problem)
+  elif action.described.has_value:
+    result.state.values[action] = read.value.get
+    result.state.chosen.incl action
+  elif read.value.get.strip.len == 0: result.problem = some(Message.SayParameter.words)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)
