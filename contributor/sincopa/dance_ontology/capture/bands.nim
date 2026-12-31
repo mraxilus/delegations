@@ -61,6 +61,7 @@ const
     ## Let band sleep so long after somebody listened last, where recorder told no other time.
     ##   Dancer who comes back from break finds band awake, since only two taps wake it.
     ##   Architect set these two hours, and that person can change them (issue 2061).
+    ##     No recorder writes other time yet.
 
 
 func minutesAwake*(is_proven: bool; told: uint16): int =
