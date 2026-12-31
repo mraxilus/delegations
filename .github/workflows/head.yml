@@ -1,17 +1,17 @@
-# Run each project's `head` verb daily, and keep one issue open for each project while it fails.
+# Run each project's `head` subcommand daily, and keep one issue open for each that fails.
 #   `head` holds project's pin to outside reference that moves without commit here, such as
 #   head of library repository (CONTRIBUTOR.md, Tests are paramount). Its verdict varies with
 #   that reference, so it never runs where merge waits: `check.yml` holds code to pin alone, and
-#   this run is only place reference is read. `koch head` names verb and runs it on project's
-#   own pin; `list-projects --all --head` names projects carrying it, read from each driver.
+#   this run is only place reference is read. `koch head` names subcommand and runs it on project's
+#   own pin; `list-projects --all --head` names projects carrying it, read from each build script.
 #
 #   One issue per project, never one per day. Open issue carrying project's marker is edited
 #   to latest run, so it always says what is, and gains comment only where finding changed:
-#   subscriber hears of new head once, and never of same one again. Run finding verb clean
+#   subscriber hears of new head once, and never of same one again. Run finding subcommand clean
 #   closes open issue, so next failure opens fresh one.
-#   Finding is not red run: verb failing is what issue is for, and job stays green. Job goes
+#   Finding is not red run: subcommand failing is what issue is for, and job stays green. Job goes
 #   red only where it cannot set up or post, and `watch.yml` reads that.
-#   Finding compared from line `koch` prints before running verb (`== <project>`), so restore
+#   Finding compared from line `koch` prints before running subcommand (`== <project>`), so restore
 #   output above it never reads as change.
 #   Issue opens with role line after marker, as `watch.yml` writes it, and says workflow wrote
 #   it, so nobody reads it as delegate having judged anything. Label is project's directory,
@@ -121,7 +121,7 @@ jobs:
           path: ${{ matrix.dir }}/${{ steps.locked.outputs.folder }}
           key: atlas-${{ runner.os }}-${{ hashFiles(format('{0}/atlas.lock', matrix.dir)) }}
 
-      # Exit is read rather than obeyed: verb failing is finding for issue, never red job.
+      # Exit is read rather than obeyed: subcommand failing is finding for issue, never red job.
       - id: run
         env:
           PROJECT: ${{ matrix.dir }}
@@ -155,7 +155,7 @@ jobs:
 
           if [ "$CODE" = 0 ]; then
             if [ -n "$existing" ]; then
-              passed="The \`head\` verb passed, so this workflow closes the issue. A later"
+              passed="The \`head\` subcommand passed, so this workflow closes the issue. A later"
               passed="$passed failure opens a new one."
               closing="$(printf '**Role:** curator\n\n%s %s\n' "$at" "$passed")"
               gh issue close "$existing" --repo "$REPO" --reason completed --comment "$closing"
@@ -173,11 +173,11 @@ jobs:
           # Paragraphs appended rather than written as heredoc: issue body renders each newline
           #   as line break, so paragraph wrapped to width here would break mid-sentence there.
           said="Opened by the \`head\` workflow rather than by a delegate, so nothing here has"
-          said="$said been read or judged yet. The \`head\` verb of this project holds its pin to"
-          said="$said a reference outside this repository, and it fails (CONTRIBUTOR.md, Tests"
-          said="$said are paramount)."
-          next="Each day that the verb still fails, this issue is edited to the latest run. It"
-          next="$next gains a comment only where the finding changed. A run where the verb"
+          said="$said been read or judged yet. The \`head\` subcommand of this project"
+          said="$said holds its pin to a reference outside this repository, and it fails"
+          said="$said (CONTRIBUTOR.md, Tests are paramount)."
+          next="Each day that the subcommand still fails, this issue takes the latest run. It"
+          next="$next gains a comment only where the finding changed. A run where the subcommand"
           next="$next passes closes this issue."
           fence='````'
           body="$(printf '%s\n\n**Role:** curator\n\n%s\n\n%s\n\n%stext\n%s\n%s\n\n%s\n' \

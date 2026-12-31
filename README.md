@@ -101,7 +101,7 @@ may not edit the source of a contributor. Either way the answer is written on th
 the Architect decides.
 
 They also carry the queue of each delegate, because a delegate ends and takes its intentions
-with it. The record says what **is**, and an issue says what is **queued**. An issue links
+with it. The project record says what **is**, and an issue says what is **queued**. An issue links
 the record rather than restates it.
 
 Every delegate posts as the same account, so each issue carries a label that says whose it
@@ -123,7 +123,7 @@ project, and `curator/<name>` is rules and root work.
 Each pull request runs the checks of [`check.yml`](.github/workflows/check.yml), and branch
 protection lets it merge only when each check that runs is green. `nim r koch check` runs the
 same checks locally, against a fresh `origin/main`, before each push. The
-[checks reference of `CURATOR.md`](CURATOR.md#checks-reference) gives each verb of koch, with
+[checks reference of `CURATOR.md`](CURATOR.md#checks-reference) gives each subcommand of koch, with
 what it reads and what it does. The header of [`check.yml`](.github/workflows/check.yml)
 describes each job of that workflow.
 
@@ -133,8 +133,8 @@ opening role line and the labels to that role. It also holds the title to the gr
 commit, and the body to the form of the template.
 
 The other workflows watch the rest. `watch.yml` opens an issue labelled `curator` when a run
-on `main` concludes failure. `head.yml` runs the `head` verb of each project daily, and keeps
-one issue open for each project while that verb fails. `nim.yml` asks nim-lang.org weekly for
+on `main` concludes failure. `head.yml` runs the `head` subcommand of each project daily, and keeps
+one issue open for each project while that subcommand fails. `nim.yml` asks nim-lang.org weekly for
 each later release of Nim. It keeps one issue open while the pin of `curator/overseer` lags the
 latest release of its series.
 
@@ -155,7 +155,7 @@ GitHub records of the rules that no check reaches:
   `CURATOR.md`.
 
 `koch.nim` drives everything, as a compiled Nim program, in the shape that the repository of
-Nim itself uses. `./koch` alone lists every verb with its effect. `nim r koch list-packages`
+Nim itself uses. `./koch` alone lists every subcommand with its effect. `nim r koch list-packages`
 prints what a machine needs installed before any of it runs. That is the packages of koch
 itself and of every project, one to a line, so it pipes straight into a package manager. With the
 path of one project and `--windows`, it adds what a build for Windows needs. Any Nim that builds

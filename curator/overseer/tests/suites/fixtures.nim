@@ -33,14 +33,14 @@ const  #  Hold smallest files of tree that passes each check.
     "**Term**:\nOne thing.\n"
     ## Hold minimal glossary passing shape check.
   PIN* = "2.2.4"
-    ## Name compiler version fixture projects pin, and driver version fixture workflow states.
+    ## Name compiler version fixture projects pin, and checker version fixture workflow states.
   COMMIT* = "295bafc0d7e9a0c9a3ba0d9b39b5b0b6a4c1d2e3"
     ## Name compiler commit, forty lowercase hex, standing where test pins commit, not version.
   TEXT_NIMBLE* = "# Package description; requirements live here.\n\nversion = \"0.1.0\"\n" &
     "srcDir = \"src\"\n\nrequires \"nim == " & PIN & "\"\n"
     ## Hold minimal nimble file pinning compiler exactly and requiring no package.
   TEXT_WORKFLOW* = "# Run checks.\nname: check\n\nenv:\n  NIM_VERSION: '" & PIN & "'\n"
-    ## Hold minimal workflow stating driver version, which must equal `curator/overseer` pin.
+    ## Hold minimal workflow stating checker version, which must equal `curator/overseer` pin.
   TEXT_LOCK* = "{\n  \"items\": {\n    \"replications.example.invalid\": {\n" &
     "      \"dir\": \"$deps/replications.example.invalid\",\n" &
     "      \"commit\": \"0123456789abcdef\"\n    }\n  }\n}\n"
@@ -55,7 +55,7 @@ const  #  Hold smallest files of tree that passes each check.
     "",
     "",
     "## Read first, in this order\n\nRead.\n\n## Every delegate begins here\n\nBegin.\n\n" &
-      "## Carry the unchecked list in the open\n\nCarry.\n\n## Branch and commits\n\n" &
+      "## Carry the checklist in the open\n\nCarry.\n\n## Branch and commits\n\n" &
       "Branch.\n\n## Before you open a pull request\n\nCheck.\n",
     "",
     "## The queue and the shared allowance\n\nWait.\n\n## Work for subagents\n\nHand off.\n\n" &
@@ -78,7 +78,7 @@ const  #  Hold smallest files of tree that passes each check.
     ## Hold paragraph of record in lojban, 38 words.
     ##   `.i` opens each sentence, and no stop closes one, so English check reads one sentence.
   DIRECTORIES_GOOD* = (
-    collect(for p in PROJECTS_PROSE_OWN: p.directory) & @[DIRECTORY_ALPHA, DIRECTORY_DRIVER]
+    collect(for p in PROJECTS_PROSE_OWN: p.directory) & @[DIRECTORY_ALPHA, DIRECTORY_OVERSEER]
   ).sorted
     ## List each project of `treeGood`, in order that tree lists them.
     ##   Entry added to list of own prose adds project here, so no assertion on projects moves.
@@ -156,20 +156,20 @@ The gap list reads the baseline of each algebra.
 
 | Item | Evidence, or who acts |
 | --- | --- |
-| ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |
+| ☑️ 1. Draft since it opened, another commit intended | checklist 3, #331 draft |
 | ✅ 2. Gap list reads each baseline | `koch check` green |
-| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |
-| ⚠️ 4. Names in the tests | carried 6, #310D1 |
+| ✅ 3. A worked example shows the gap rows | checklist 5, in the pull request body |
+| ⚠️ 4. Names in the tests | checklist 6, #310D1 |
 | ⬜ 5. cga5d baseline | this delegate |
 
 **Outside a pull request.**
 
 | Item | Evidence, or who acts |
 | --- | --- |
-| ☑️ 6. The answered issue is closed | carried 1, #320 |
-| ✅ 7. The request of the curator is answered | carried 2, #330 |
+| ☑️ 6. The answered issue is closed | checklist 1, #320 |
+| ✅ 7. The request of the curator is answered | checklist 2, #330 |
 | ⛔ 8. `koch drive` red in pga_visualiser | contributor/ronri/pga_visualiser, fix on #332 |
-| ➖ 9. Not needed: page link | carried 4: no page changed |
+| ➖ 9. Not needed: page link | checklist 4: no page changed |
 
 **Summary:** The gap list is done. Row 4 waits on #310D1.
 
@@ -344,7 +344,7 @@ func treeGood*(): Tree =
       CONTRIBUTOR & "/" & d.folder & "/README.md",
       "# " & d.name & "\n\n" & d.theme & "\n",
     )
-  result.add entriesProject(DIRECTORY_DRIVER, stamp_now)
+  result.add entriesProject(DIRECTORY_OVERSEER, stamp_now)
   result.add entriesProject(DIRECTORY_ALPHA, stamp_now)
   for p in PROJECTS_PROSE_OWN:
     result.add entriesProject(p.directory, stamp_now)
