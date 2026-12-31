@@ -240,6 +240,17 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   await seat.keys('Alt+u', 'Alt+u');
   report('key that file gives undo takes back change', await seat.value('bars') === bars,
     await seat.value('bars'));
+
+  // Key that file gives next step moves setting that is open.
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Z" (undo', '"F2" (next'));
+  await page.click('#tab-editor');
+  await seat.line('size');
+  const size = Number(await seat.value('size'));
+  await page.focus('#tab-editor');
+  await seat.keys('F2', 'F2');
+  report('key that file gives next step moves open setting',
+    Number(await seat.value('size')) === size + 2, await seat.value('size'));
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {
