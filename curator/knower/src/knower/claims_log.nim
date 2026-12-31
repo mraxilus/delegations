@@ -128,7 +128,7 @@ import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
 import ../../../overseer/src/[checks, commits, domains, findings, transcripts, tree]
 import ../../../bouncer/src/bouncer
-import ./[blocks, claims_map, sums_exact]
+import ./[blocks, claims_map, sums_exact, writes]
 
 export bouncer  # Caller of `Claim` writes its TypeIDs; else `$` of object prints fields, unrefused.
 
@@ -1209,15 +1209,20 @@ proc pathWaiting*(): string =
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_CLAIMS) / FILE_WAITING
 
 
+proc warn(line: string) =
+  ## Write line to standard error, or drop it where system refuses it.
+  ##   Full disk that refuses log can hold standard error too, and hook then refuses no turn.
+  try: stderr.writeLine line
+  except IOError: discard
+
+
 proc writeLines(path, text: string) =
   ## Add lines of text at end of file at path, opening it with `HEADER_LOG` where it is new.
-  ##   Whole file goes to path at once, through file beside it.
+  ##   Whole file goes to path at once, or none of it (`writeWhole`).
   var before = (if fileExists(path): readFile(path) else: HEADER_LOG)
   if before.len > 0 and not before.endsWith("\n"): before.add "\n"
   createDir(path.parentDir)
-  let written = path & ".new"
-  writeFile(written, before & text)
-  moveFile(written, path)
+  writeWhole(path, before & text)
 
 
 proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int =
@@ -1375,7 +1380,7 @@ proc logStop*(
       claims.mapClaims(try: root.claimsTree except IOError, OSError, ValueError: @[])
     some(appendClaims(root, branch, waiting, claims))
   except IOError, OSError:
-    stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."
+    warn "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."
     none(int)
 
 
@@ -1434,6 +1439,7 @@ proc gatherRows(root, own: string; changes: openArray[tuple[path: string, is_new
   ##   Row of `claims.txtpb` that hook of earlier form wrote, and no commit holds, moves so too.
   ##   Row that `HEAD` holds in other file stays, as roll that waits for its commit writes it.
   ##   Row goes into `own` first, so stop between two steps leaves copy and loses none.
+  ##     Next run finds that copy by its key, and writes no second one.
   let held = keysHead(root, own.folderLog)
   for (path, is_new) in changes:
     if path == own or not fileExists(root / path): continue
@@ -1443,10 +1449,13 @@ proc gatherRows(root, own: string; changes: openArray[tuple[path: string, is_new
       gone = added.toHashSet
       kept = lines.filterIt(it notin gone)
     if added.len == 0: continue
-    writeLines(root / own, added.join("\n") & "\n")
+    let
+      keys_own = (if fileExists(root / own): readFile(root / own) else: "").keysIn
+      lacking = added.filterIt((it.keysIn - keys_own).len > 0)
+    if lacking.len > 0: writeLines(root / own, lacking.join("\n") & "\n")
     discard fieldsGit(root, ["reset", "--quiet", "--", path])
     if is_new and not kept.anyIt(it.startsWith(OPENING_ROW)): removeFile(root / path)
-    else: writeFile(root / path, kept.join("\n"))
+    else: writeWhole(root / path, kept.join("\n"))
 
 
 proc commitClaims*(root, branch: string): bool =
@@ -1492,7 +1501,7 @@ proc commitClaims*(root, branch: string): bool =
     )
     true
   except IOError, OSError, ValueError:
-    stderr.writeLine "Log of claims is not committed; got `" & getCurrentExceptionMsg() & "`."
+    warn "Log of claims is not committed; got `" & getCurrentExceptionMsg() & "`."
     if is_added:
       try: discard fieldsGit(root, ["reset", "--quiet", "--", relative])
       except IOError: discard
@@ -1501,7 +1510,7 @@ proc commitClaims*(root, branch: string): bool =
 
 proc removeRows(waiting: string; rows: openArray[string]) =
   ## Remove each of rows from file `waiting`, and file itself once it holds no row.
-  ##   Rest goes back through file beside it, so file is never half written.
+  ##   Rest goes back whole, or file stays as it was (`writeWhole`).
   ##   Cost: row that `stop` of other session adds between read and write is lost.
   let
     gone = rows.toHashSet
@@ -1509,9 +1518,7 @@ proc removeRows(waiting: string; rows: openArray[string]) =
   if not kept.anyIt(it.startsWith(OPENING_ROW)):
     removeFile(waiting)
     return
-  let written = waiting & ".new"
-  writeFile(written, kept.join("\n"))
-  moveFile(written, waiting)
+  writeWhole(waiting, kept.join("\n"))
 
 
 proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: string] =
@@ -1521,15 +1528,18 @@ proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: strin
   ##     Else code is 1, and line names each cause that holds commit back.
   ##     Rows of other project stay, and file goes once it holds none (`removeRows`).
   ##   Rows that log holds and `HEAD` lacks commit too, and line says so.
+  ##   File that system refuses stays as it was, so no row is lost, and line names it (#2138).
   ##   Checkout outside grammar takes none, so its line counts rows of its project that wait.
   ##     Code is 1 only where some do (#1117).
   ##     Rows of other project refuse nothing there, since that checkout cannot move them.
   ##   Line names file that `claims` reads alone.
   ##     Stop writes with branch of root checkout, which can differ from checkout that runs
   ##         `claims`.
-  let
-    path = moveClaims(root, branch, waiting).path
-    text = (if fileExists(waiting): readFile(waiting) else: "")
+  var path = ""
+  try: path = moveClaims(root, branch, waiting).path
+  except IOError, OSError:
+    return (1, "Rows of this branch wait on in `" & waiting & "`. " & getCurrentExceptionMsg())
+  let text = (if fileExists(waiting): readFile(waiting) else: "")
   if path.len == 0:
     let
       project = branch.projectBranch
@@ -1552,8 +1562,11 @@ proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: strin
   if pending > 0:
     return (1, $pending & " row(s) moved to `" & path & "` wait for its commit; run `nim r " &
       "koch claims` again once none holds: merge in progress, `test` as last commit, row lost " &
-      "from log, or error of git.")
-  waiting.removeRows(taken)
+      "from log, or error of git or of disk.")
+  try: waiting.removeRows(taken)
+  except IOError, OSError:
+    return (1, $taken.len & " row(s) stand in `" & path & "` at `HEAD`, and wait on too; run " &
+      "`nim r koch claims` again to free them. " & getCurrentExceptionMsg())
   (0, $taken.len & " row(s) that waited in `" & waiting & "` stand in `" & path & "` at `HEAD`.")
 
 
