@@ -13,10 +13,13 @@
 ##   Steps run on Linux, for Linux and for Windows.
 ##
 ##   Order: `prepareSdl3` -> `flagsWindow` -> build of program -> `prepareWine` -> `commandWindow`.
+##     `fetchFaces` stands before that build.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, os, osproc, strformat, strutils]
+
+import ./faces
 
 
 type Host* {.pure.} = enum  ## Define system that program is built for.
@@ -66,6 +69,7 @@ const  #  Pin sources, and name where products land.
       ("coreutils", "`sha256sum`, which holds that archive to its digest"),
       ("curl", "fetches that archive"),
       ("gcc", "compiles SDL3 and each program"),
+      ("libbrotli1", "unpacks font face of page into form that window reads"),
       ("libc6-dev", "headers of C, which compiler only recommends"),
       ("libgl-dev", "headers of OpenGL, and library that window links"),
       ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
@@ -80,6 +84,7 @@ const  #  Pin sources, and name where products land.
     ],
     @[
       ("g++-mingw-w64-x86-64-posix", "compiles SDL3 and program for Windows"),
+      ("libz-mingw-w64-dev", "deflate and checksum of PNG file, for program on Windows"),
       ("wine", "runs that program on this machine"),
     ],
   ]
@@ -292,3 +297,50 @@ proc commandWindow*(
       @["env", "SDL_VIDEO_X11_SCALING_FACTOR=" & scale] & @settings & borrowed & program
     of Host.Windows: @["env"] & settingsWine(scale) & @settings & borrowed & @["wine", program]
   ) & " " & arguments.quoteShellCommand
+
+
+
+#[ Font Faces ]#
+
+proc folderRepository(): string =
+  ## Find folder of repository above project, by its checker, `koch.nim`.
+  for folder in getCurrentDir().parentDirs:
+    if fileExists(folder / "koch.nim"): return folder
+  raise newException(OSError, &"Project must stand in repository; got `{getCurrentDir()}`.")
+
+
+proc writeChanged(path, bytes: string) =
+  ## Write file, unless it holds these bytes already.
+  if not fileExists(path) or readFile(path) != bytes: writeFile(path, bytes)
+
+
+proc fetchFaces*(folder: string, names: openArray[string]) =
+  ## Copy font faces from store of repository into folder, with form of each that window reads.
+  ##   `koch fetch-assets` fetches and checks them, since repository names each one with its digest.
+  ##   `.woff2` is unpacked beside itself, so page and window draw letter from one file.
+  ##     Name ends in `.otf` or `.ttf` then, as its outlines are.
+  ##   Run that finds each file right writes none.
+  ##   Folder keeps what else it holds, so give it one under `build/` that nothing else fills.
+  if names.len == 0: return  # Koch without name prints each row that it has.
+  let (written, code) = execCmdEx("nim r --hints:off --warnings:off " &
+    quoteShell(folderRepository() / "koch.nim") & " fetch-assets " & names.quoteShellCommand)
+
+  # Take lines that name file, since compiler can add its own, and trust no short list of them.
+  var paths: seq[string]
+  for line in written.splitLines:
+    if fileExists(line): paths.add line
+  if code != 0 or paths.len != names.len:
+    raise newException(OSError, &"Store must serve `{names.len}` font faces; got `{paths.len}`, " &
+      &"exit code `{code}` and `{written.strip}`.")
+
+  # Lay each one down, then form for window of one that is packed.
+  createDir folder
+  for i, name in names:
+    let bytes = readFile(paths[i])
+    writeChanged(folder / name, bytes)
+    if name.splitFile.ext != ".woff2": continue
+    let unpacked = bytes.unpackWoff2
+    writeChanged(
+      folder / name.changeFileExt(if unpacked.startsWith("OTTO"): "otf" else: "ttf"),
+      unpacked
+    )

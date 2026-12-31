@@ -3,9 +3,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, osproc, strutils, tempfiles, unittest]
+import std/[algorithm, os, osproc, strutils, tempfiles, times, unittest]
 
-import ../../src/glazier/builds
+import ../../src/glazier/[builds, faces]
+import ./leaf
 
 
 const  #  Hold what SDL3 3.4.22 wrote on 2026-12-31.
@@ -49,6 +50,48 @@ Libs: -L${libdir}  -lSDL3 -mwindows  -lm -lkernel32 -luser32 -lshell32
 Libs.private:
 Cflags: -I${includedir}
 """  ## Hold what SDL3 for Windows says of itself.
+  KOCH = """
+import std/os
+if paramStr(1) != "fetch-assets": quit "Checker must be asked for font faces."
+echo "Words of compiler."
+for i in 2..paramCount():
+  let path = currentSourcePath().parentDir / "store" / paramStr(i)
+  if fileExists(path): echo path
+if paramStr(paramCount()) == "Late.ttf": quit 1
+"""  ## Serve font faces as checker of repository does, by path of each in order asked.
+  LEAF_ROUND = LEAF_WOFF2[0..3] & "\0\1\0\0" & LEAF_WOFF2[8..^1]
+    ## Hold leaf that states outlines of TrueType, so its file has other name.
+  LONG_AGO = initTime(1_000_000_000, 0)  ## Mark file that nobody wrote since.
+
+
+proc makeRepository(): tuple[root, project: string] =
+  ## Lay out repository with checker, licence and store of font faces, and project inside it.
+  result.root = createTempDir("glazier_", "").expandFilename
+  result.project = result.root / "contributor" / "leaf"
+  createDir result.project
+  createDir result.root / "store"
+  writeFile(result.root / "koch.nim", KOCH)
+  # Compiler keeps one cache for each name of program, and that of true checker stays its own.
+  writeFile(result.root / "nim.cfg", "--nimcache:\"" & result.root / "nimcache" & "\"\n")
+  writeFile(result.root / "LICENSE.md", "Terms of repository.\n")
+  writeFile(result.root / "store" / "leaf.woff2", LEAF_WOFF2)
+  writeFile(result.root / "store" / "round.woff2", LEAF_ROUND)
+  for name in ["Plain.ttf", "Late.ttf"]: writeFile(result.root / "store" / name, "plain")
+
+
+template within(folder: string, body: untyped) =
+  ## Run code from folder, and come back.
+  let before = getCurrentDir()
+  setCurrentDir(folder)
+  try: body
+  finally: setCurrentDir(before)
+
+
+func names(folder: string): seq[string] =
+  ## List each file below folder, by its path from there.
+  {.cast(noSideEffect).}:
+    for path in walkDirRec(folder, relative = true): result.add path
+  sort result
 
 
 
@@ -165,12 +208,13 @@ suite "Internal: Builds":
       check "(\"" & package & "\", \"" & reason & "\")" in script
 
 
-  test "each program that a step runs comes with a package":
+  test "each program that a step runs, and each library that it loads, comes with a package":
     # Commands stand on one side, since package of each one has name of its own.
     for (host, package) in {
       Host.Linux: "cmake", Host.Linux: "coreutils", Host.Linux: "curl", Host.Linux: "gcc",
-      Host.Linux: "libc6-dev", Host.Linux: "make", Host.Linux: "xvfb",
-      Host.Windows: "g++-mingw-w64-x86-64-posix", Host.Windows: "wine",
+      Host.Linux: "libbrotli1", Host.Linux: "libc6-dev", Host.Linux: "make", Host.Linux: "xvfb",
+      Host.Windows: "g++-mingw-w64-x86-64-posix", Host.Windows: "libz-mingw-w64-dev",
+      Host.Windows: "wine",
     }:
       var is_found = false
       for (name, _) in PACKAGES[host]:
@@ -189,3 +233,53 @@ suite "Internal: Builds":
       for line in script[max(opening, 0) .. ^1]:
         if line.startsWith("  of \"" & subcommand & "\":"): is_found = true
       check is_found
+
+
+
+suite "Internal: Font Faces of Store":
+  test "each font face comes from the store, and a packed one also in the form of a window":
+    let (root, project) = makeRepository()
+    within project:
+      fetchFaces("build/fonts", ["leaf.woff2", "Plain.ttf", "round.woff2"])
+      check names("build/fonts") ==
+          ["Plain.ttf", "leaf.otf", "leaf.woff2", "round.ttf", "round.woff2"]
+      check readFile("build/fonts/leaf.woff2") == LEAF_WOFF2
+      check readFile("build/fonts/leaf.otf") == LEAF_WOFF2.unpackWoff2
+      check readFile("build/fonts/Plain.ttf") == "plain"
+    removeDir(root)
+
+
+  test "a later run writes only what differs from the store":
+    let (root, project) = makeRepository()
+    within project:
+      fetchFaces("fonts", ["leaf.woff2", "Plain.ttf"])
+      for name in names("fonts"): setLastModificationTime("fonts" / name, LONG_AGO)
+      fetchFaces("fonts", ["leaf.woff2", "Plain.ttf"])
+      for name in names("fonts"): check getLastModificationTime("fonts" / name) == LONG_AGO
+      # File that somebody changed comes right again, whichever form it has.
+      writeFile("fonts/leaf.otf", "changed")
+      writeFile("fonts/Plain.ttf", "changed")
+      fetchFaces("fonts", ["leaf.woff2", "Plain.ttf"])
+      check readFile("fonts/leaf.otf") == LEAF_WOFF2.unpackWoff2
+      check readFile("fonts/Plain.ttf") == "plain"
+      check getLastModificationTime("fonts/leaf.woff2") == LONG_AGO
+    removeDir(root)
+
+
+  test "a font face that the store lacks is refused, and nothing is written":
+    let (root, project) = makeRepository()
+    within project:
+      expect OSError: fetchFaces("fonts", ["leaf.woff2", "Lost.ttf", "Plain.ttf"])
+      # Checker can name each file, and still say at its end that something went wrong.
+      expect OSError: fetchFaces("fonts", ["Plain.ttf", "Late.ttf"])
+      check not dirExists("fonts")
+      fetchFaces("fonts", [])  # Checker without name would print each row that it has.
+      check not dirExists("fonts")
+    removeDir(root)
+
+
+  test "a project outside of the repository is refused":
+    let folder = createTempDir("glazier_", "")
+    within folder:
+      expect OSError: fetchFaces("fonts", ["leaf.woff2"])
+    removeDir(folder)
