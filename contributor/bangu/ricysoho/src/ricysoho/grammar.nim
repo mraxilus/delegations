@@ -4097,6 +4097,7 @@ func mark(
     opened: seq[tuple[n, least: int, before: Joint]]  # lo me zo tu'e poi ca'o kalri
     zone: tuple[n, at: int, before: Joint] = (0, 0, Joint.Empty)
       ## le krasi be ro pagbu poi lidne lo pamoi jufra
+    tried: Option[int]  # le pagbu poi le romoi nu troci za'u re'u cu krasi ke'a gi'e na snada
   while true:
     let split = terminals.toParts(at, terminals.len, ignored)
     at = split.inner
@@ -4159,14 +4160,18 @@ func mark(
       #   .i le pagbu poi jibni gi'e vasru lo kravla poi claxu lo famvla cu se troci
       #   .i va'o lo nu no jufra cu lidne kei ro pagbu poi lidne cu se troci
       #   .i ki'u bo ca la'e di'u le me zo coi ka'e curmi pa jufra to `isClash` toi
+      #   .i ro krasi cu se troci pa roi
+      #   .i ki'u bo le srera poi stali cu zvati ro bavla'i nu troci
       if is_joining and (next.isNone or marks.refused.isSome):
         let first = terminals.startAgain(result, zone.n, joint, part)
-        if first.isSome:
+        if first.isSome and first != tried:
           let
             n = first.get
             (start, outside) = (result.spans[n].a, result.joints[n])
             settled = charts.settle(terminals, outside, start .. part.b, part.a)
+          tried = first
           if settled.is_read and settled.deep.isNone:
+            tried = none(int)
             result.nodes.setLen(n)
             result.spans.setLen(n)
             result.joints.setLen(n)
