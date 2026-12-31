@@ -6659,8 +6659,9 @@ proc runSuite() {.async.} =
       "restyles nothing"
 
   # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno le valsi
+  #   .i ji'a pa nu cuxna pa se jarco cu mulno ri to `switched` toi
   #   .i ki'u bo le papri cu pixra le valsi to `#1489D7` toi
-  block:
+  for is_option in [false, true]:
     drawn(cstring(text_long).toModel(true), none((int, int, bool)))
     await settled()
     await loadsStilled()
@@ -6677,13 +6678,16 @@ proc runSuite() {.async.} =
       if k >= FRAMES_STILL and not isWaiting(): break
       await nextFrame()
     expectThat not isWordDrawn(WORD_TYPED), "word waits while caret stays at its end"
-    selected(0, 0)
+    if is_option: editor.keyed(cstring(SHORTCUTS[Action.Glosses].code), "", true, false)
+    else: selected(0, 0)
     for k in 0..<WAIT_MOST:
       if isWordDrawn(WORD_TYPED) and not isWaiting(): break
       await nextFrame()
-    expectThat isWordDrawn(WORD_TYPED), "move of caret off word draws it"
-  await settled()
-  ended "Move of caret off typed word draws word"
+    expectThat isWordDrawn(WORD_TYPED), (if is_option: "option" else: "move of caret off word") &
+        " draws it"
+    if is_option: editor.keyed(cstring(SHORTCUTS[Action.Glosses].code), "", true, false)
+    await settled()
+  ended "Move of caret off typed word draws word, and so does option"
 
 
   # pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o ji'a ca lo nu le tricu
