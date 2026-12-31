@@ -1379,7 +1379,8 @@ The shell keeps the empty box of text and one `</main>`, since the server writes
 
 **The page is the home page of the project, since the project has no other one (#2008).** So
 `README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
-as its title. The same path stands over the name in the bar, and links the page of the repository.
+as its title. The same path stands over the name in the bar, and links the page of the repository
+and that of the domain.
 
 `koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
 new page above this one enters the path with no edit here. The page adds `translate="no"` to the
@@ -1400,6 +1401,12 @@ path, since names stand in no table of words.
   - The path before the name on one line takes the place of a notice on a phone.
   - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
     of the bar.
+- **The card on the page of the domain shows the page at work,** since a person uses it as a
+  program. `nim r tools/build.nim shot` takes that screenshot from the built page, 1280 wide and 800
+  high.
+  `tools/drive/shot.nim` holds what it shows: the worked example with three gismu kept, and the card
+  of the last one. It stands beside the published page as `shot.png`, and git ignores it here. Take
+  it again where the page changes its look.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
