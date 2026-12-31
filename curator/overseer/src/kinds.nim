@@ -14,7 +14,7 @@
 ##   | Yaml          | .yml .yaml                    | HashSpaced  | yes   | no   | no    |
 ##   | GitIgnore     | .gitignore                    | HashLeading | yes   | no   | no    |
 ##   | GitAttributes | .gitattributes                | HashLeading | yes   | no   | no    |
-##   | TypeScript    | .ts                           | Slash       | yes   | yes  | no    |
+##   | TypeScript    | .ts                           | TypeScript  | yes   | yes  | no    |
 ##   | Cpp           | .cpp .hpp                     | Slash       | yes   | yes  | no    |
 ##   | C             | .c .h                         | Slash       | yes   | yes  | no    |
 ##   | Kotlin        | .kt                           | Kotlin      | yes   | yes  | no    |
@@ -49,7 +49,7 @@
 ##     Its `#` comment opens line or follows whitespace, as YAML's does.
 ##   Cpp and C carry binding shim for library no Nim import expresses.
 ##     `.hpp` is C++ header and `.h` is C one, since name alone cannot tell them apart.
-##   Kotlin carries part of Android app that Android itself calls, by class it extends (#2112).
+##   Kotlin carries classes of Android app that Android itself calls (#2112).
 ##     Swift does same for iPhone app, and its row lands with first such app.
 ##     Script of Gradle, `.kts`, stays out, since build is Nim.
 ##   Retired: Makefile, with make itself; registry admits no second build verb.
@@ -75,7 +75,8 @@ type  #  Define file kinds, and how checker reads each one.
     Hash  ## Mark comments as `#` anywhere unless escaped as `\#` (cfg).
     HashSpaced  ## Mark comments as `#` at line start or after whitespace, outside quotes (YAML).
     HashLeading  ## Mark comments as `#` as first non-blank character only (.gitignore).
-    Slash  ## Mark comments as `//` line and `/* */` block, outside string and template literals.
+    Slash  ## Mark comments as `//` line and `/* */` block, outside string and char literals.
+    TypeScript  ## Mark comments as Slash does, outside template and regex literals too.
     Kotlin  ## Mark comments as Slash does, where blocks nest and each string holds templates.
     Xml  ## Mark comments as `<!-- -->` block, spanning lines (HTML, SVG).
 
@@ -100,7 +101,7 @@ const LUT_RULE_BY_KIND: array[Kind, RuleKind] = [
   Kind.Yaml: RuleKind(syntax: Syntax.HashSpaced, is_prose: true),
   Kind.GitIgnore: RuleKind(syntax: Syntax.HashLeading, is_prose: true),
   Kind.GitAttributes: RuleKind(syntax: Syntax.HashLeading, is_prose: true),
-  Kind.TypeScript: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
+  Kind.TypeScript: RuleKind(syntax: Syntax.TypeScript, is_prose: true, is_gated: true),
   Kind.Cpp: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
   Kind.C: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
   Kind.Kotlin: RuleKind(syntax: Syntax.Kotlin, is_prose: true, is_gated: true),

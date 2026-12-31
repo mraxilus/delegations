@@ -395,6 +395,6 @@ func comments*(source: string, syntax: Syntax): seq[Comment] =
   of Syntax.Hash: source.scanHash
   of Syntax.HashSpaced: source.scanHashSpaced
   of Syntax.HashLeading: source.scanHashLeading
-  of Syntax.Slash: source.scanSlash
+  of Syntax.Slash, Syntax.TypeScript: source.scanSlash
   of Syntax.Kotlin: source.scanSlash(as_kotlin = true)
   of Syntax.Xml: source.scanXml
