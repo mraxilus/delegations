@@ -1465,7 +1465,7 @@ citation still leads to what was proposed and measured.
 
 **Numbers run in two blocks,** as the Architect ruled on 2026-11-15. The running block counts up
 from P01, and the top block counts down from P99 through P90. The top block holds each proposal
-that waits on a release outside this project when it opens, as P99 waits on Nimony. So such a
+that waits on a release outside this project when it opens, as P99 waited on Nimony. So such a
 proposal takes no number of the running block, which another delegate may be about to take.
 `drive` holds each block unique and without a gap. The cost is a bound: the running block holds 89
 proposals before it meets the top block.
@@ -1479,10 +1479,10 @@ Architect asks for each update, and the delegate then runs its evidence again. I
 list name it deferred, and show no failing chip where it has no evaluation.
 
 A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds five, each as Markdown. Two are the patches of its compiler and the faults
-of Nimony that it met. The others are the figures of its runs, the record of its deviations and its
-regression program. That program is no module, since Nimony refuses the line
-`{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module.
+P99, `nimony-port`, holds four, each as Markdown. They are the faults of Nimony that it met, the
+figures of its runs, the record of its deviations and its regression program. That program is no
+module, since Nimony refuses the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of
+every module.
 
 **The Architect reads each proposal, and rules on its adoption** on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The Architect
@@ -3159,10 +3159,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- When Nimony has a release, whether to port the library again at that release, or to update P99,
-  `nimony-port`. Its open decisions also name 20 optional changes of its review. They name the
-  defects of Nimony that wait to be reported, which
-  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists.
+- Where the port of P99, `nimony-port`, lives. Nimony has a release now, and the port builds on it
+  with no patch. It can stay a report here, become a branch of the library, or follow Nim 2 later.
+  No fault of Nimony is reported upstream yet. Each one stands on
+  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
