@@ -167,13 +167,13 @@ nothing checks that a row is true.
   your role label with it.
 - **The language is Nim.** Use TypeScript only where JavaScript is unavoidable, in a browser
   or a Node host. Use C++ or C only where no Nim import expresses the library. Use Kotlin in an
-  Android app and Swift in an iPhone app, each only for the part that its system calls. Never plain
-  JavaScript, Python or make, and never Shell, which is the glue of the curator's hooks alone.
-  The audit asks for `not Nim because <reason>` in the opening comment of each such file, and a
-  curator weighs the reason in your pull request.
+  Android app and Swift in an iPhone app, each only for the classes that the system itself calls.
+  Never plain JavaScript, Python or make, and never Shell, which is the glue of the curator's hooks
+  alone. The audit asks for `not Nim because <reason>` in the opening comment of each file in
+  another language, and a curator weighs the reason in your pull request.
 - **File kinds.** Only the kinds registered in `curator/overseer/src/kinds.nim` may exist, and
-  the audit rejects any other. Where you need a new kind, record it as an open question, and
-  leave the file out until the curator registers it.
+  the audit rejects any other. For a new kind, record an open question, and leave the file out
+  until the curator registers it.
 - **Dependencies.** Derive what the project exists to understand (Article II.8), and an
   external concern may be a dependency. Justify each one where you import it, declare it in
   your nimble file, and pin it with Atlas. Another project of this repository is a package
@@ -182,7 +182,7 @@ nothing checks that a row is true.
   steps. Vendored source stays out of the repository (Article XI.3): `dependencies/` is
   ignored, and `PROVENANCE.md` records the origin and licence of each dependency.
 - **Code comments are telegraphic** in every file kind, with no `a`, `an` or `the` in any.
-  The audit reads the comments of every kind that `curator/overseer/src/kinds.nim` registers,
+  The audit reads the comments of every kind that `kinds.nim` registers,
   which is every kind but Markdown and JSON. Markdown is prose and keeps its
   articles. A record or a README written without them is wrong in the other direction.
 - **Prose is Simplified Technical English** (Article VI.8). Every Markdown file, every issue,
