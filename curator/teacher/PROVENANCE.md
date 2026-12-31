@@ -578,6 +578,8 @@ keeps what they typed.
 walks over the settings, and the answer asks for each one, as `Picture?`. `take` opens it, and `next`
 then steps its value at once. `leave` ends that. The words `next`, `take` and `leave` do the same.
 
+- **`take` runs only what the answer names.** So the walk ends as the answer says something else, as
+  after an undo. The next step asks for the same setting again.
 - **The first file holds no such keys**, since a person who has few keys has to choose which ones.
 - **Cost:** a walk starts at the first setting again. So the last of 24 takes 24 presses, or two
   where a fourth key says `previous`.
@@ -592,7 +594,7 @@ Verified by `test_searches.nim`: each setting takes each of its values by each w
 shows, in both languages. A walk by signals alone reaches each of them too. The modes `lines`,
 `lines_host` and `lines_none` hold it on the page, and the mode `settings` holds the three keys.
 
-A hundred and twenty-nine errors were planted one at a time in both parts, and each one fails a
+A hundred and fifty-seven errors were planted one at a time in both parts, and each one fails a
 suite. Verified by hand, 2026-12-31.
 
 ## Views
