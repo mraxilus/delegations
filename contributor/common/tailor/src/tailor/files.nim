@@ -79,7 +79,14 @@ func toText*[A](key: Key[A]): string =
 
 func readAction*[A](spans: seq[Span], node: int): Result[Told[A]] =
   ## Read list as action with its parameters, or say what is wrong with it.
+  ##   Build stops where writer and this reader would take name of action for something else.
   mixin needs
+  static:
+    for action in A:
+      doAssert ($action).toWord == $action,
+        "Name of action should be one plain word, as line and file hold it; got `" & $action & "`."
+      doAssert $action != NODE_KEY,
+        "Name of action should leave `" & NODE_KEY & "` to node of key; got `" & $action & "`."
   template refuse(message: Words) =
     ## Give reason in place of action.
     result.problem = message
