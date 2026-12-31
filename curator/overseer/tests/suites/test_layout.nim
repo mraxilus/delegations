@@ -102,7 +102,7 @@ suite "Layout":
 
 
   test "project shape is complete under both roots":
-    for directory in [DIRECTORY_ALPHA, DIRECTORY_DRIVER]:  # both roots, exhaustive
+    for directory in [DIRECTORY_ALPHA, DIRECTORY_OVERSEER]:  # both roots, exhaustive
       for file in FILES_PROJECT:  # 3 files
         let path = directory & "/" & file
         check treeGood().without(path).paths == @[path]  # each missing file is one finding
@@ -126,6 +126,44 @@ suite "Layout":
     let run = treeGood() & entriesProject("curator/teacher", "x")
     check run.without("curator/teacher/tests/probes.nim").paths ==
       @["curator/teacher/tests/probes.nim"]
+
+
+  test "project with page names its languages in code, and mock-up needs none":
+    const declared = "type Language {.pure.} = enum English\n"
+    func with(tree: Tree, path, content: string): Tree = tree & @[entry(path, content)]
+    # Domain: page of project under either root, and at any depth of its folder.
+    for page in [
+      DIRECTORY_ALPHA & "/pages/view.html", DIRECTORY_ALPHA & "/pages/deep/view.html",
+      DIRECTORY_OVERSEER & "/pages/view.html",
+    ]:
+      let paged = treeGood().with(page, "<p>Text</p>\n")
+      check paged.checkLayout.mapIt((it.path, it.rule)) == @[(page, "koch.words-table")]  # XIII.1
+      check paged.with(page.replace("view", "wide"), "<p>Text</p>\n").paths == @[page]  # first
+
+    # Domain: each place that can name enum, declared or imported, and each that proves nothing.
+    let
+      page = DIRECTORY_ALPHA & "/pages/view.html"
+      paged = treeGood().with(page, "<p>Text</p>\n")
+    for (path, content, is_held) in {
+      "/app/words.nim": (declared, true),
+      "/src/tests/words.nim": (declared, true),
+      "/src/alpha/view.nim": ("import ../words\nlet shown = Language.English\n", true),
+      "/app/colour.nim": ("const INK = \"#111\"; type Language = enum English\n", true),
+      "/app/plain.nim": ("## Language of page.\ndiscard  # Language\n", false),
+      "/app/block.nim": ("#[ Hold\n  Language. ]#\ndiscard\n", false),
+      "/app/cited.nim": ("echo \"The Complete Lojban Language\"\n", false),
+      "/app/long.nim": ("echo \"\"\"\n  Language\n\"\"\"\n", false),
+      "/app/longer.nim": ("type LanguageShown = enum English\n", false),
+      "/app/words.ts": ("enum Language { English }\n", false),
+      "/tests/suites/test_words.nim": ("discard Language.English\n", false),
+    }.mapIt((it[0], it[1][0], it[1][1])):
+      check paged.with(DIRECTORY_ALPHA & path, content).paths.filterIt(it == page).len ==
+        (if is_held: 0 else: 1)
+
+    # Enum of other project holds none, not even where its name opens with name of this one.
+    for other in [DIRECTORY_OVERSEER, DIRECTORY_ALPHA & "_two"]:
+      check page in paged.with(other & "/src/words.nim", declared).paths
+    check treeGood().with(DIRECTORY_ALPHA & "/mockups/try.html", "<p>Text</p>\n").paths.len == 0
 
 
   test "project may nest source directories to any depth":
@@ -161,7 +199,7 @@ suite "Layout":
     for (path, nimble) in [
       (DIRECTORY_ALPHA & "/src/alpha.nim", DIRECTORY_ALPHA & "/alpha.nimble"),  # umbrella
       (DIRECTORY_ALPHA & "/tests/suites/test_a.nim", DIRECTORY_ALPHA & "/alpha.nimble"),
-      (DIRECTORY_DRIVER & "/src/overseer/a.nim", DIRECTORY_DRIVER & "/overseer.nimble"),
+      (DIRECTORY_OVERSEER & "/src/overseer/a.nim", DIRECTORY_OVERSEER & "/overseer.nimble"),
       ("koch.nim", ""),  # root lies in no project
       ("curator/README.md", ""),
     ]:
@@ -208,7 +246,8 @@ suite "Layout":
           DIRECTORY_ALPHA & "/" & directory_page & "/index.html",
           "<!doctype html>\n<p>x</p>\n",
         ),
-        entry(DIRECTORY_DRIVER & "/" & directory_page & "/deep/frame.svg", "<svg></svg>\n"),
+        entry(DIRECTORY_OVERSEER & "/" & directory_page & "/deep/frame.svg", "<svg></svg>\n"),
+        entry(DIRECTORY_ALPHA & "/app/words.nim", "type Language = enum English\n"),  # XIII.1
       ]
       check inside.checkLayout.len == 0  # page in its place, at any depth
     let stray = treeGood() & @[entry(DIRECTORY_ALPHA & "/design/stray.html", "<p>x</p>\n")]

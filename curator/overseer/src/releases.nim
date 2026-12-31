@@ -1,6 +1,7 @@
 ## Name each Nim pin that lags.
 ##   Pin behind pin of `curator/overseer` shows in lines that fail nothing.
-##   Pin behind latest release of its series that nim-lang.org serves shows in verb `releases`.
+##   Pin behind latest release of its series that nim-lang.org serves shows in subcommand
+##       `releases`.
 ##   Each project keeps up with patch releases of its series (GUIDE.md, Toolchain).
 ##   Nothing fails while pin lags (GUIDE.md, Toolchain).
 ##     Bump is work of project holding pin (CURATOR.md, duty 8).
@@ -12,7 +13,7 @@
 ##     Koch builds on that pin, and curators move it first.
 ##     Commit pin is skipped, since no order holds between commit and release.
 ##   `koch check` and `start` hook print it below notice of lock that lags.
-##   Verb asks nim-lang.org whether each later release exists.
+##   Subcommand asks nim-lang.org whether each later release exists.
 ##     It asks by HEAD request for tarball koch fetches (`urlRelease` of knoller).
 ##     So release reads as published once koch can serve it.
 ##     Search is pure over answer of each ask (`searchReleases`), so suites run it offline.
@@ -37,7 +38,7 @@
 ##       So each release of newer series that search asks reaches curators.
 ##       They run test of each open fault of Nim again (CURATOR.md, duty 8).
 ##     Default run prints no line of newer series, so release of one never moves issue of other.
-##     Driver of no release pin fails it, since no newer series can be read.
+##     Checker of no release pin fails it, since no newer series can be read.
 ##       Default run finds that, and opens issue of lag.
 ##   Search that cannot stand exits 2, as usage error does.
 ##     Job goes red and `watch.yml` reports it.
@@ -143,10 +144,10 @@ func isBelow*(version, other: string): bool =
   false
 
 
-func pinDriver(pins: openArray[Pinned]): Option[string] =
+func pinChecker(pins: openArray[Pinned]): Option[string] =
   ## Read release pin of `curator/overseer` among pins; none where it pins no release.
   for pinned in pins:
-    if pinned.path == DIRECTORY_DRIVER.pathNimble: return some(pinned.pin)
+    if pinned.path == DIRECTORY_OVERSEER.pathNimble: return some(pinned.pin)
   none(string)
 
 
@@ -162,14 +163,14 @@ proc readPins*(root: string): seq[Pinned] =
 func noticesPin*(pins: openArray[Pinned]): seq[string] =
   ## Render heading, then one line for each release pin below pin of `curator/overseer`.
   ##   Empty where none lags, or where that project pins no release.
-  let driver = pins.pinDriver
-  if driver.isNone: return
+  let checker = pins.pinChecker
+  if checker.isNone: return
   for pinned in pins:
-    if pinned.pin.isBelow(driver.get):
+    if pinned.pin.isBelow(checker.get):
       result.add "  " & pinned.path & ": pins `" & pinned.pin & "`."
   if result.len == 0: return
   result.insert(
-    "Nim pins that lag `" & driver.get & "`, pin of `" & DIRECTORY_DRIVER & "`; they fail " &
+    "Nim pins that lag `" & checker.get & "`, pin of `" & DIRECTORY_OVERSEER & "`; they fail " &
       "nothing, and project moves its pin once its suites pass on new one (GUIDE.md, Toolchain):",
     0,
   )
@@ -290,25 +291,25 @@ func checkReleases*(
   pins: openArray[Pinned], ask: proc(version: string): Answer, as_newer = false
 ): tuple[lines: seq[string], found: seq[Finding], failure: string] {.effectsOf: ask.} =
   ## Read latest release of series of pin of `curator/overseer`, and of each newer one, via `ask`.
-  ##   Return lines verb prints, and finding where that pin lags its series.
+  ##   Return lines subcommand prints, and finding where that pin lags its series.
   ##   `as_newer` returns finding for latest release of each newer series instead, and no line.
-  ##     Driver of no release pin is then failure, as default run finds it.
+  ##     Checker of no release pin is then failure, as default run finds it.
   ##   Return too failure of search that cannot stand, which prints no line and finds nothing.
   let
-    path_driver = DIRECTORY_DRIVER.pathNimble
-    driver = pins.pinDriver
-  if driver.isNone and as_newer:
-    result.failure = "Driver pins no release, so no newer series can be read; got none."
+    path_checker = DIRECTORY_OVERSEER.pathNimble
+    checker = pins.pinChecker
+  if checker.isNone and as_newer:
+    result.failure = "Checker pins no release, so no newer series can be read; got none."
     return
-  if driver.isNone:
+  if checker.isNone:
     result.found.add finding(
-      path_driver,
+      path_checker,
       0,
-      Check.PinDriver,
-      "Driver pins no release, so no later one can be read; got none.",
+      Check.PinChecker,
+      "Checker pins no release, so no later one can be read; got none.",
     )
     return
-  let search = searchReleases(driver.get, ask, as_newer = as_newer)
+  let search = searchReleases(checker.get, ask, as_newer = as_newer)
   if search.failure.len > 0:
     result.failure = search.failure
     return
@@ -317,17 +318,17 @@ func checkReleases*(
   if as_newer:
     for latest in search.newer:
       result.found.add finding(
-        path_driver,
+        path_checker,
         0,
         Check.SeriesNewer,
         "Nim serves newer series; run test of each open fault of Nim again on its latest " &
           "release (CURATOR.md, duty 8), and move to it waits on Architect (GUIDE.md, " &
-          "Toolchain); got `" & driver.get & "` against `" & latest & "`.",
+          "Toolchain); got `" & checker.get & "` against `" & latest & "`.",
       )
     return
 
   # Name latest release of series, then each pin below it.
-  let series = driver.get.partsVersion[0 .. 1].version
+  let series = checker.get.partsVersion[0 .. 1].version
   result.lines.add "Latest release of Nim " & series & " that nim-lang.org serves: `" &
     search.latest & "`."
   let lagging = pins.filterIt(it.pin.isBelow(search.latest))
@@ -335,12 +336,12 @@ func checkReleases*(
     result.lines.add "Pins that lag it; each moves with its project, and fails nothing " &
       "(GUIDE.md, Toolchain):"
     for pinned in lagging: result.lines.add "  " & pinned.path & ": pins `" & pinned.pin & "`."
-  if driver.get.isBelow(search.latest):
+  if checker.get.isBelow(search.latest):
     result.found.add finding(
-      path_driver,
+      path_checker,
       0,
-      Check.ReleaseDriver,
-      "Pin of driver lags latest release of its series; move curator pins and `NIM_VERSION` " &
-        "of each workflow together (CURATOR.md, duty 8); got `" & driver.get & "` against `" &
+      Check.ReleaseChecker,
+      "Pin of checker lags latest release of its series; move curator pins and `NIM_VERSION` " &
+        "of each workflow together (CURATOR.md, duty 8); got `" & checker.get & "` against `" &
         search.latest & "`.",
     )

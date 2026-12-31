@@ -314,7 +314,7 @@ suite "Tree":
     check checkoutAt(root, plain) == some(root)
 
 
-  test "each verb points git at hooks of checkout, quietly, and fails on nothing (#891)":
+  test "each subcommand points git at hooks of checkout, quietly, and fails on nothing (#891)":
     # Case: only start hook of Claude Code set `core.hooksPath`.
     #   So other harness committed and pushed past git hooks, and runner alone held them.
     #   Domain:
@@ -345,7 +345,7 @@ suite "Tree":
     root.setPathHooks
     check named() == DIRECTORY_HOOKS  # other path, so written over
 
-    # Lock of run at once fails write, and verb goes on.
+    # Lock of run at once fails write, and subcommand goes on.
     #   So do git outside any repository, and git missing from `PATH`.
     #     `startProcess` reports missing git as `OSError`, never `IOError`.
     #   Descriptors 1 and 2 go to file around those calls, since child process inherits them.
@@ -376,7 +376,7 @@ suite "Tree":
       discard close(copy_output)
       discard close(copy_error)
       streams.close
-    check not is_raised  # git missing from `PATH` fails no verb either
+    check not is_raised  # git missing from `PATH` fails no subcommand either
     check readFile(path_streams).len == 0  # neither descriptor took line
     check named() == "hooks_of_harness"
     removeFile(config & ".lock")

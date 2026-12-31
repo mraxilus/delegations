@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-19 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
@@ -237,8 +237,8 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - `protoc --encode` reads each line against the schema, and refuses a misspelt field. Then the suite
   compares each field that `protoc --decode` prints. Verified by `suites/test_claims_log.nim`, and
   by hand on 2026-11-20: a field name misspelt in `lineClaim` fails that test.
-- `tools/build.nim` declares `protobuf-compiler` through its verb `system`, so the runner installs
-  `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
+- `tools/build.nim` declares `protobuf-compiler` through its subcommand `system`, so the runner
+  installs `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
 - Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
@@ -325,7 +325,8 @@ those by `delegate` stays to the last bit. A rolled claim weighs as a new one, a
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
 - A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
   its TypeID, or of the bare UUID that an earlier row holds in `address`.
-  The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
+  The subcommand refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on
+  2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
   of `sums_exact.nim` gives its cost in time.
@@ -377,7 +378,7 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   so 100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
   apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
-  on purpose into the steps, the reader and the verb. The other three pass. The first and last
+  on purpose into the steps, the reader and the subcommand. The other three pass. The first and last
   points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
   of exactly 1 in the search, or a place of exactly 1.
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
@@ -386,12 +387,13 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
 ## Past figures at start
 
 **`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
-each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
-names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
-each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
-map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
-its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
-`curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
+each kind.** The subcommand keeps the marks of delegate and resolver apart, grouped by the fields
+that it names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a
+row, with each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119).
+Rejected: a map that corrects each level stated, as it hides the bias. Cost: a delegate can raise
+each claim to its row, which only the baseline score charges. Verified by
+`suites/test_claims_scores.nim`, and by `curator/overseer/tests/suites/test_hooks.nim` for the lines
+of `start`.
 
 - One read of the logs serves the tables of `start` (`tablesTree`), and one serves all that
   `figures` prints (#2030). A read takes most of the time of a table. With one read for each table,
@@ -474,8 +476,8 @@ the window of the map of forms, so one constant names one span of recent claims.
 - So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
   can change at a roll, since the rows that a roll keeps or drops move its cut. A kind whose rows
   hold fewer than 150 and whose prior passes the window reads its rows alone.
-- Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The verb `figures`
-  still reads each claim and each prior.
+- Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The subcommand
+  `figures` still reads each claim and each prior.
 - Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
   before the 150th judgement count in no cell, in each order. A kind of exactly 150 keeps a number
   before its first judgement. A prior counts where it fits the window, and not where it passes it.
@@ -504,7 +506,7 @@ with no result gives none. A cell under 3 calls takes `-`.
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs three times, once for each table. Over the logs of
+- Cost: `start` and the subcommand read the logs three times, once for each table. Over the logs of
   `aacb392b1`, the slowest of 81 such reads of all three took 331 ms, and the median 289 ms. It ran
   in the build of koch, `release` at `-O1`, on a four-core Xeon at 2.10 GHz on 2026-12-28.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
@@ -525,8 +527,8 @@ held 89% at a stated 70%, and those of `none` held 69% at 80%.
   themselves. A guess of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of
   `other` on 98 of 133.
   - The rule comes from the measurer of #1515. That one agreed on 1,130 of the 1,336, and its
-    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the verb, at `asks
-    for`, at `names X as a fault` and at a claim about one finding.
+    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the subcommand, at
+    `asks for`, at `names X as a fault` and at a claim about one finding.
   - Cost: the new rule was written with sight of part of those claims, so its shares read too high.
     Forty-four older claims that the old rule read as `other` were marked by hand first. The new
     rule agrees with 39 of these marks, and the old one with 23.

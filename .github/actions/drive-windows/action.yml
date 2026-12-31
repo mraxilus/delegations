@@ -1,5 +1,5 @@
 # Run program that project built for Windows through each of its scripted runs, on Windows.
-#   Folder holds `runs.txt` beside folder of program, as project's `windows` verb wrote both.
+#   Folder holds `runs.txt` beside folder of program, as project's `windows` subcommand wrote both.
 #     Each line is one run: settings as `NAME=value`, then flags of program, with blank between two.
 #     Blank always parts two words, and quote is letter as any other.
 #     Program ends with exit 0 where its run passed (GUIDE.md, How to run programs on Windows).

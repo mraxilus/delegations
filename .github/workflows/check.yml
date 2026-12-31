@@ -1,5 +1,5 @@
 # Run repository checks on pull requests, on main, and weekly over what merged that week.
-#   Each job carries name of koch verb it runs, so red job names command to run locally.
+#   Each job carries name of koch subcommand it runs, so red job names command to run locally.
 #   `list-projects` names projects one change asks to compile, and again those of them
 #   carrying driven checks. `check-files` runs whole-tree checks, which are cheap next to jobs
 #   that compile and test, and so stay unscoped; it reads branch, and holds each finding inside
@@ -374,7 +374,7 @@ jobs:
 
       # Store `koch fetch-assets` fills is repository's, and each project fetches its own part of
       #   it, so key names project and declaration. `assets.nim` says which bytes each name is;
-      #   project's driver says only which names it wants, and moves most weeks.
+      #   project's build script says only which names it wants, and moves most weeks.
       #   Rejected: one entry for every project. `actions/cache` saves key once, so first job to
       #     finish would fix which files entry holds. Each other project would fetch rest on each
       #     run, and restore files that it never asks for, as 145 MB of model of tsicrepu and its
@@ -403,8 +403,8 @@ jobs:
       #   caches). Install prefix alone is cached, never cmake build tree beside it:
       #   `versionSdl3` reads prefix's own `.pc`, so prefix is what makes `sdl3` return early,
       #   and stale build tree keeps what configure decided about machine that has changed.
-      #   Key holds driver's hash, since driver holds `COMMIT_SDL3` and `SYSTEM`; `restore-keys`
-      #   lets older prefix hit, since driver moves whenever project is worked on. Older prefix
+      #   Key holds hash of build script, which holds `COMMIT_SDL3` and `SYSTEM`; `restore-keys`
+      #   lets older prefix hit, since that script moves with most work on project. Older prefix
       #   is safe: `versionSdl3` reads restored `.pc` and rebuilds where version misses pin.
       #   Key and restore key both carry project directory, so project that builds no SDL3
       #   never restores another project's prefix. Path is made first, as for other caches, so
@@ -426,10 +426,11 @@ jobs:
           PROJECT: ${{ matrix.dir }}
         run: nim r koch drive "$PROJECT"
 
-  # Program of each project that carries `system-windows` verb, built here and driven on Windows.
+  # Program of each project that carries `system-windows` subcommand, built here and driven on
+  #     Windows.
   #   Cross compiler of Linux builds it, as project builds one that person gets.
   #     So run on Windows tests that program, and not another one that Windows built.
-  #   Cost: caches of `drive` are left out, so each run fetches what `windows` verb needs.
+  #   Cost: caches of `drive` are left out, so each run fetches what `windows` subcommand needs.
   #   Cost: project on commit of Nim has no arm here, and stops where first step asks for `nim`.
   #   Cost: where build of one project fails, GitHub skips `drive-windows` for each other too.
   build-windows:

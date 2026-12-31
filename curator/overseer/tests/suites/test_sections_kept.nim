@@ -24,7 +24,7 @@ type  #  Define where replay writes each record, and what record holds there.
 const  #  Name records and branch of case as found, and heading law follows.
   PATH_TAGGER = DIRECTORY_TAGGER & "/PROVENANCE.md"
     ## Locate record of `rictadni`, which `5ffcb104` cut.
-  PATH_RECORD = DIRECTORY_DRIVER & "/PROVENANCE.md"
+  PATH_RECORD = DIRECTORY_OVERSEER & "/PROVENANCE.md"
     ## Locate record of overseer, which `5ffcb104` cut too.
   HEADING = "## Heading"  ## Spell heading whose fate law enumerates.
   BRANCH = "curator/block-docs"  ## Name branch of case as found.
