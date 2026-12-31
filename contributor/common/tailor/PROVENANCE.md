@@ -249,6 +249,9 @@ table, with one setting of each kind. `faults` checks a table as the program com
     to note each such pick itself.
   - Cost: an undo of the first choice writes the value that stood before, so the file holds that
     value from then on.
+- **One table serves a page and a terminal**, also where one of them lacks some settings. Both read
+  one file by `readSettings`, and the terminal leaves out what it cannot show. Tried by
+  `curator/teacher` with 23 settings, on 2026-12-31.
 - **The page holds the text, and the state holds the values.** So an undo gives back values alone,
   and leaves a comment that the person wrote since then.
 - **`flip` gives the next value of a list**, so that one key turns a setting on and off.
@@ -496,27 +499,33 @@ reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
 ## Cost
 
-**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages, save
-one. The first letter of a search stands at the edge of a frame. Taken on 2026-12-28 in Chromium
-159.0.8154.112 of a cloud container, with handlers and layout together. One script sends the events,
-in five takes of each row:
+**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages. The
+first letter of a search comes nearest. Taken on 2026-12-31 in Chromium 159.0.8154.112 of a cloud
+container, with handlers and layout together. One script sends the events, in five takes of each
+row:
 
 | What the person does | Runs in a take | Slowest | Median, by take |
 | --- | --- | --- | --- |
-| types a letter in the search of the editor | 96 | 12.3 ms | 2.4 to 3.2 ms |
-| steps the size of the letters | 13 | 10.7 ms | 3.3 to 3.8 ms |
-| opens a topic | 20 | 4.5 ms | 1.4 to 1.6 ms |
-| presses a key on the desk | 40 | 5.2 ms | 2.2 to 2.3 ms |
-| types a letter in the line of the desk | 48 | 1.0 ms | 0.1 ms |
+| types a letter in the search of the editor | 96 | 12.3 ms | 1.8 to 2.1 ms |
+| steps the size of the letters | 13 | 6.1 ms | 2.6 to 2.8 ms |
+| opens a topic | 20 | 3.8 ms | 1.5 to 1.7 ms |
+| presses a key on the desk | 40 | 4.2 ms | 1.6 to 1.7 ms |
+| types a letter in the line of the desk | 48 | 0.8 ms | 0.0 to 0.1 ms |
 
-- **The first letter of a search is the slowest.** It took 11.7 to 12.3 ms in those takes. In
-  eleven takes of the builds just before, it took 10.6 to 16.5 ms. So the spread is that of the
-  machine, and the edge of a frame stays in it.
+- **The first letter of a search is the slowest.** It took 7.4 to 12.3 ms in those takes, and 9.2 to
+  14.6 ms in five takes of a build just before. So the spread is that of the machine, and the first
+  letter can still pass a frame on a slower one. Each later letter took 5.7 ms at most.
+- **A line on a table of 23 settings takes 0.65 ms**, and took 6.5 ms before the compiler made the
+  list of words. It takes 0.8 ms where a routine gives each row in place of a template. Taken on
+  2026-12-31 in Node 22.24.0, as the median of 200 lines, twice.
+- **The module adds 0.5 MB to the script of a page**, or 70 kB packed by gzip. That is a program of
+  two settings and one line, in a release build, less an empty program. `curator/teacher` saw its
+  own script grow by 0.6 MB, with the new parts of its page in it.
 - **The page searches once by itself as it opens**, since the browser compiles code at its first
   run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
-  them at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
+  them at each change. The dearest one is a word that leads by its tag alone, at 1.9 million
   instructions. Each such line builds the index of settings anew.
 - **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
   costs.
@@ -534,8 +543,6 @@ in five takes of each row:
   units. Nobody tried either on such a view.
 - **Does one action give several settings their first value?** `curator/teacher` would clear each
   planted fault at once. `replace` takes a whole state, so that project can write the action itself.
-- **How does one table serve a page and a terminal that hold different settings?** The teacher tries
-  it first.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
