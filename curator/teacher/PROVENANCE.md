@@ -141,6 +141,11 @@ also holds the panel (Panel). It moves the clock of the page by hand, so no verd
 speed of a machine. Its reference is the library itself, so a law of a picture stands in
 `suites_works.nim` alone.
 
+**The drive asks Chromium for the true width of each glyph,** by `--font-render-hinting=none`. The
+headless browser of the store else rounds each one to whole pixels. A line then breaks in the drive
+and not for a viewer, or the other way round. The suite fails where each width that it reads is a
+whole number ([the widths (#2139)](https://github.com/mraxilus/delegations/issues/2139)).
+
 **`tests/probes.nim` does once what a person waits on the teacher for, so `koch check-costs` holds
 its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
