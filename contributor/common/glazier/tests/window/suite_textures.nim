@@ -19,7 +19,7 @@ import ../suites/canvases_page
 const  #  Fix window and ground under its pictures.
   TITLE = "Glazier under test"
   GROUND = 0xFF_604020'u32  ## Hold colour of ground, with red in its lowest byte.
-  NEVER = 0x0200'u32  ## Name test of depth that nothing passes, i.e. `GL_NEVER`.
+  NEVER = 0x0200'u32  ## Name test of depth or stencil that nothing passes, i.e. `GL_NEVER`.
   LIGHT_APART_MOST = 1
     ## Bound how far smoothed light stands from that of page, of 255.
     ##   Page and Mesa cut place between two pixels to 256ths, and round each by its own way.
@@ -105,6 +105,17 @@ func countApart(
       if len(pixels) > 0 and pixel != pixels[frame.width*y+x].opaque: inc result.inside
     elif pixel != GROUND: inc result.outside
 
+proc addressed[P: proc](name: cstring, kind: typedesc[P]): P = cast[P](glGetProcAddress(name))
+  ## Give call of OpenGL that glazier does not bind, by its name.
+
+
+template refusal(body: untyped): string =
+  ## Give words by which body is refused, and none where it is not.
+  var said = ""
+  try: body
+  except AssertionDefect as failed: said = failed.msg
+  said
+
 
 proc hold() =
   ## Run suite inside routine, so each window closes at end of its test.
@@ -127,6 +138,7 @@ proc hold() =
       for (width, height, frame) in [
         (37, 23, (9, 11, 74, 46)), (37, 23, (0, 0, 111, 69)), (37, 23, (13, 5, 200, 131)),
         (37, 23, (20, 30, 18, 12)), (37, 23, (-40, -31, 222, 138)), (37, 23, (590, 380, 74, 46)),
+        (36, 22, (9, 11, 54, 33)), (36, 22, (31, 41, 18, 11)),  # Every third one is tie, or each.
         (16384, 2, (-32000, 9, 32767, 40)),  # Largest that shader counts through.
       ]:
         let
@@ -220,11 +232,32 @@ proc hold() =
       var (picture, other) = (initTexture(), initTexture())
       other.fill(3, 3, noise(9))
 
+      # Draw into canvas of program, since window has no stencil that could hide picture.
+      let drawn = window.sizeDrawn
+      var
+        canvas: Uint
+        rooms: array[2, Uint]
+      genFramebuffers(1, addr canvas)
+      genRenderbuffers(2, addr rooms[0])
+      bindFramebuffer(FRAMEBUFFER, canvas)
+      for i, (form, attachment) in [(RGB8, COLOR_ATTACHMENT0), (0x88F0'u32, 0x821A'u32)]:
+        # Second one is `GL_DEPTH24_STENCIL8`, at `GL_DEPTH_STENCIL_ATTACHMENT`.
+        bindRenderbuffer(RENDERBUFFER, rooms[i])
+        renderbufferStorageMultisample(
+          RENDERBUFFER, 0, form, Sizei(drawn.width), Sizei(drawn.height)
+        )
+        framebufferRenderbuffer(FRAMEBUFFER, attachment, RENDERBUFFER, rooms[i])
+      check checkFramebufferStatus(FRAMEBUFFER) == FRAMEBUFFER_COMPLETE
+      clear(COLOR_BUFFER_BIT or DEPTH_BUFFER_BIT)
+
       # Set what would shear picture, hide it, or colour it.
       var buffer, sampler: Uint
       genBuffers(1, addr buffer)
-      cast[proc (count: Sizei, samplers: ptr Uint) {.stdcall.}](glGetProcAddress("glGenSamplers"))(
+      addressed("glGenSamplers", proc (count: Sizei, samplers: ptr Uint) {.stdcall.})(
         1, addr sampler
+      )
+      addressed("glStencilFunc", proc (function: Enum, value: Int, mask: Uint) {.stdcall.})(
+        NEVER, 0, 1
       )
       bindBuffer(PIXEL_UNPACK_BUFFER, buffer)
       bufferData(PIXEL_UNPACK_BUFFER, 64, nil, STATIC_DRAW)
@@ -267,15 +300,19 @@ proc hold() =
 
     test "a texture gives its room back, and never that of a later window":
       let window = open()
-      var name: Uint
-      proc isTexture(name: Uint): bool =
-        ## Tell whether card knows texture of this name.
-        cast[proc (name: Uint): Boolean {.stdcall.}](glGetProcAddress("glIsTexture"))(name) != FALSE
+      type Asking = proc (name: Uint): Boolean {.stdcall.}  #  TODO: Document.
+      var names: array[3, Uint]
+      proc held(names: array[3, Uint]): array[3, bool] =
+        ## Tell which of three names card still knows.
+        for i, asking in ["glIsTexture", "glIsVertexArray", "glIsProgram"]:
+          result[i] = addressed(cstring(asking), Asking)(names[i]) != FALSE
       block:
         var picture = initTexture()
-        name = picture.texture
-        check name.isTexture
-      check not name.isTexture
+        picture.fill(2, 2, noise(4))
+        window.draw(picture, (0.0, 0.0, 9.0, 9.0))  # Card knows some names from first use on.
+        names = [picture.texture, picture.vertices, picture.program]
+        check names.held == [true, true, true]
+      check names.held == [false, false, false]
 
 
     test "a texture that outlives its window is refused, and takes nothing of the next one":
@@ -287,9 +324,9 @@ proc hold() =
         window.draw(result, (0.0, 0.0, 4.0, 4.0))
       let frame = (5, 6, 20, 20)
       var old = outlive()
-      expect AssertionDefect: old.fill(2, 2, noise(4))
+      check "Texture must belong" in refusal(old.fill(2, 2, noise(4)))
       let window = open()
-      expect AssertionDefect: window.draw(old, frame.toLaid)
+      check "Texture must belong" in refusal(window.draw(old, frame.toLaid))
       var picture = initTexture()
       picture.fill(20, 20, noise(400))
       block: discard move old  # Old one has same names on card as this one.
@@ -298,16 +335,16 @@ proc hold() =
 
 
     test "a texture before any window, a picture that lacks pixels, and a box past all are refused":
-      expect AssertionDefect: discard initTexture()
+      check "Window must stand open" in refusal((discard initTexture()))
       let window = open()
       var picture = initTexture()
       for (width, height, count) in [(3, 2, 5), (3, 2, 7), (0, 5, 0), (-2, -2, 4)]:
-        expect AssertionDefect: picture.fill(width, height, noise(count))
-      expect AssertionDefect: picture.fill(1_000_000, 1, noise(1_000_000))
+        check "one number for each pixel" in refusal(picture.fill(width, height, noise(count)))
+      check "at most on this card" in refusal(picture.fill(1_000_000, 1, noise(1_000_000)))
       picture.fill(2, 2, noise(4))
       for edge in [NaN, Inf, -40_000.0]:
-        expect AssertionDefect: window.draw(picture, (edge, 0.0, 4.0, 4.0))
-        expect AssertionDefect: window.draw(picture, (0.0, 0.0, 4.0, edge))
+        check "Box of picture must stand" in refusal(window.draw(picture, (edge, 0.0, 4.0, 4.0)))
+        check "Box of picture must stand" in refusal(window.draw(picture, (0.0, 0.0, 4.0, edge)))
 
 
 hold()
