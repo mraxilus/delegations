@@ -518,7 +518,9 @@ proc tick*(
 ): bool =
   ## Draw box that is ticked or not; report whether it was pressed.
   let state = press(id, x, y, SIDE_TICK, SIDE_TICK, is_hand = false, is_stop = is_enabled)
-  gui.tick(cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled)
+  gui.tick(
+    cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, state.is_over, state.is_held
+  )
   tip(x, y, SIDE_TICK, SIDE_TICK, told)
   Spoken.CheckBox.say(
     x, y, SIDE_TICK, SIDE_TICK, said, told, turned = some((State.Checked, is_on)),

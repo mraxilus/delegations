@@ -1244,13 +1244,17 @@ void guiWedge(float x, float y, float width, float height, float radius, const f
 // Draw box that is ticked or not, as Chromium draws page's own.
 //   Kept as picture in its colours, since row of hidden object fades all of it at once: layers
 //     that each fade alone would show through each other.
-void guiTick(float x, float y, float side, bool is_on, bool is_enabled) {
+//   Browser draws it darker or lighter under pointer and while it is held, by its own rule
+//     (`native_theme_base.cc`): edge has colour for each, and accent goes up or down in lightness.
+void guiTick(float x, float y, float side, bool is_on, bool is_enabled, bool is_over,
+             bool is_held) {
   ImDrawList* list = listDrawn();
   const float density = ImGui::GetCurrentContext()->CurrentPixelDensity;
   const float end = side * density;  // Last pixel is half bare where scale leaves half of one.
   const int pixels_side = (int)ImCeil(end);
   const int fine = (int)(end * 64.0f);  // Told apart by parts of pixel, as that bare half is.
-  const ImU64 key = (0xc2b2ae35ull << 32) | (ImU64)(fine << 2 | is_on << 1 | is_enabled);
+  const int state = !is_enabled ? 0 : is_held ? 3 : is_over ? 2 : 1;
+  const ImU64 key = (0xc2b2ae35ull << 32) | (ImU64)(fine << 3 | is_on << 2 | state);
   Letter& tick = slotOf(key);
   if (tick.key == 0) {
     tick = {key, -1, 0, 0, (short)pixels_side, (short)pixels_side};
@@ -1272,7 +1276,13 @@ void guiTick(float x, float y, float side, bool is_on, bool is_enabled) {
         const float mark[6] = {0.2f, 0.5f, 0.4f, 0.7f, 0.8f, 0.2f};
         inkBox(0.0f, 0.0f, end, end, 2.0f * density, 0.0f, 0.0f, pixels_side, pixels_side,
                inked.Data);
-        lay(accent[0], accent[1], accent[2], 1.0f);
+        // Hue and saturation stay, so channels grow as lightness does while that is under half.
+        const float lightness = 0.5f * (ImMax(accent[0], ImMax(accent[1], accent[2])) +
+                                        ImMin(accent[0], ImMin(accent[1], accent[2])));
+        const float moved = lightness + (state == 2 ? 0.11f : state == 3 ? -0.11f : 0.0f);
+        IM_ASSERT(moved > 0.0f && moved <= 0.5f && "Accent must stay dark, or its channels part.");
+        const float share = moved / lightness;
+        lay(accent[0] * share, accent[1] * share, accent[2] * share, 1.0f);
         inkLine(mark, 3, end, false, 0.16f * end, 4.0f, 0, 0, pixels_side, pixels_side,
                 inked.Data);
         lay(59.0f / 255.0f, 59.0f / 255.0f, 59.0f / 255.0f, 1.0f);
@@ -1284,7 +1294,8 @@ void guiTick(float x, float y, float side, bool is_on, bool is_enabled) {
         lay(1.0f, 1.0f, 1.0f, is_enabled ? 1.0f : 0.646f);
         inkBox(0.0f, 0.0f, end, end, 2.5f * density, density, 0.0f, pixels_side, pixels_side,
                inked.Data);
-        lay(0.463f, 0.463f, 0.463f, is_enabled ? 1.0f : 0.24f);
+        const float grey = (state == 2 ? 79.0f : state == 3 ? 141.0f : 118.0f) / 255.0f;
+        lay(grey, grey, grey, is_enabled ? 1.0f : 0.24f);
       }
       for (int i = 0; i < count; ++i) {
         const float weight = held[i].w > 0.0f ? 255.0f / held[i].w : 0.0f;

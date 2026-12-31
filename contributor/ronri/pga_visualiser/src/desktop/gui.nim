@@ -270,8 +270,10 @@ proc shade*(
 ) {.importc: "guiShade", sideEffect.}
   ## Draw shadow around box that stands over scene.
 
-proc tick*(x, y, side: cfloat; is_on, is_enabled: bool) {.importc: "guiTick", sideEffect.}
-  ## Draw box that is ticked or not.
+proc tick*(
+  x, y, side: cfloat; is_on, is_enabled, is_over, is_held: bool
+) {.importc: "guiTick", sideEffect.}
+  ## Draw box that is ticked or not, and has pointer over it or is held.
 
 proc stroke*(
   points: ptr cfloat; count: cint; is_closed: bool; thickness, miter: cfloat; colour: Channels;
