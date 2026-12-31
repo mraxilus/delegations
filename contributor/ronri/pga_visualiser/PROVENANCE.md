@@ -730,17 +730,29 @@ a key moved the caret away, the caret follows the pointer and marks nothing, as 
 
 **A press inside marked text drops the marks, and marks anew from there.** A browser would hold them
 until the button lifts, and carry the text where the person holds still first. So the page drops
-them before the browser hears the press. Rejected: a window that carries text too. It needs a mark
-for the place where the text lands, and saves nothing in a field of 39 bytes.
+them before the browser hears the press. It drops those of a field without the keyboard too, which
+keeps marks that nothing shows. Rejected: a window that carries text too. It needs a mark for the
+place where the text lands, and saves nothing in a field of 39 bytes.
 
 **A press of the right button puts the caret where it falls**, and gives the field the keyboard. It
 moves nothing where it falls inside marked text, and beside the field it takes the keyboard away.
 The menu that a browser opens for it has no twin in the window. Keys give each of its entries.
 
 **The middle button pastes on Linux what a person marked last**, here or in another program. The
-window hands each mark on, but for those that a click on a number sets, since the page sets them by
-script. On Windows a browser scrolls the panel after that button instead. The page refuses that, and
-the button does nothing on either side there.
+text goes to the caret as the button lifts, so a key that moves the caret before that moves the
+paste. A press inside marks leaves them. The caret goes there where the button lifts at the same
+pixel, and the text takes the place of the marks elsewhere. A field that lost the keyboard before
+the button lifts gets nothing.
+
+**The window hands on what a person marks, each time that they mark**, the same marks among them,
+since another program can have marked since. It leaves out what a click on a number marks, since the
+page marks that by script. A second press on that number hands it on, as in a browser.
+
+**On Windows a browser scrolls the panel after the middle button.** The page refuses that, and the
+button does nothing on either side there.
+
+**Pasted lines are joined by blanks, and breaks at their end go** (`typing.joinLines`). So a line
+that was copied whole from a terminal brings no blank with it. This holds for `ctrl+v` too.
 
 **`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
 
@@ -780,16 +792,28 @@ These differences stay:
 - a press with shift held in a second field marks in the first one on the page, up to its end. In
   the window it goes to the start of the second field;
 - a drag marks any text of a panel on the page, so a person can copy it. The window marks none
-  (**open**, repository issue 2105).
+  (**open**, repository issue 2105);
+- a press of the middle button with `ctrl` held pastes on the page. In the window Dear ImGui drops
+  each letter that comes under `ctrl`;
+- text that another program copied before the window opened stays out of its fields on Linux, until
+  some program copies again. SDL3 3.2.30 offers only what it saw copied, and a browser asks at each
+  paste.
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
 the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
-faults put in on purpose each fail it. Verified by the walk of both front-ends, in 65 states of
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 72 states of
 `SCRIPT_TEXTS`, in their logs and their pictures.
+
+Three faults put back on 2026-12-31 each fail one of those states. One is a paste that comes late,
+and one is a mark that is not handed on anew. The third leaves old marks in a field without the
+keyboard.
 
 Verified by a real mouse on Linux on 2026-12-31, in Chrome for Testing 161.0.8219.4. It pressed
 inside marks and pasted each kind of them. The scroll of Windows ran there too, by the switch
 `MiddleClickAutoscroll`, and a page that is told of Windows refuses it. Real Windows is untested.
+
+Verified on that day with text of four shapes that another program copied, by `ctrl+v` and by the
+middle button. The page and the window took the same letters in each of the eight cases.
 
 
 ## Words said aloud
@@ -842,7 +866,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 282 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 289 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -2042,12 +2066,17 @@ else, and without it cmake reports `SDL_X11 (Wanted: ON): OFF` and exits 1. The 
 is `-rpath`, derived from the checkout through `getCurrentDir()`, because a committed `/opt/...`
 builds on one machine. Rejected: `/usr/local`, which needs a root that CI is not granted.
 
-**An SDL3 without OpenGL is refused before its build.** Where the headers of `libgl-dev` are
-missing, cmake exits 0 and leaves OpenGL out. The desktop does not compile then either. Once the
-headers arrive it compiles, and each window of that SDL3 fails to open. So `sdl3` reads the build
-config that cmake wrote, through `findingOpengl` of `tools/sdl3.nim`, and names the package to
-install. It asks for the define of OpenGL and for the define of GLX, because cmake probes one header
-for each.
+**An SDL3 that lacks a part of the window is refused before its build.** Where the headers of a part
+are missing, cmake exits 0 and leaves that part out. So `sdl3` reads the build config that cmake
+wrote, through `findingParts` of `tools/sdl3.nim`, and names the package to install. It asks for one
+define of each part, because cmake probes one header for each:
+
+- **OpenGL and GLX, from `libgl-dev`.** Without them each window fails to open;
+- **XFixes, from `libxfixes-dev`.** Without it SDL3 never hears that another program copied text, so
+  `ctrl+v` pastes nothing of it. Measured on 2026-12-31: the same paste brought `copied` with it,
+  and nothing without it;
+- **XInput2 with its fingers, from `libxi-dev`.** Without it no touch screen of X11 reaches the
+  window, by the source of SDL3 (read). No touch screen was at hand to try.
 
 **A kept SDL3 is judged by the same read.** `sdl3` copies the build config into the prefix after the
 install, and `isKept` reads that copy. A prefix without the copy is built again, once. The limit is
