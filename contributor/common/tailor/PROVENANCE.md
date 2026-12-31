@@ -195,6 +195,18 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   back the brackets at the end of its line that it did not open itself. Verified by
   `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
   that lacks its action takes the next node for it.
+- **A file loses no part in silence.** Each part that counts for nothing is a problem at its line.
+  Such a part is a bare word, or a node outside the list. A setting that stands twice is named, and
+  so is a newer edition of any length. Asked by `contributor/bangu/rictadni`, where a lost model
+  would send a paid request to another one. Verified by `test_settings.nim`.
+  - **A comment that hides a list on a later line is named too.** NIF ends a comment at the next
+    `#`, and a shell ends it at the end of the line. So `# mine` on one line and `# low` on a later
+    one hide what stands between them.
+  - Rejected: the comment of a shell, since other readers of NIF would then read another file. Cost:
+    a person who hides several settings on purpose is told too.
+  - A setting that stands twice keeps its last value, as before. Only a table of settings names it,
+    since another program can repeat an action, as the desk does.
+  - Cost: a program that stops at each problem now stops at files that it took before.
 - **Any bytes come to an end, and in a time that grows with their length.** So a picture that
   somebody opens by mistake is refused as a file without the list of the program. A file of 100 kB
   whose every node is broken takes 0.23 s, and one of 100 kB of open brackets 0.62 s. Taken once on
