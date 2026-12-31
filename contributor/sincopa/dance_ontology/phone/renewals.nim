@@ -113,6 +113,8 @@ func broke*(renewal: var Renewal) =
 
 func ran*(renewal: var Renewal, program: uint32) =
   ## Take which program band runs, as each of its packets tells.
-  if renewal.stage != Stage.Whole: return
+  ##   Band that runs new one is done, whatever phone last heard of it.
+  ##     Band starts that by itself, so link can break before anybody reads that all came.
+  if renewal.stage == Stage.None: return
   if program == renewal.heads[renewal.slot].program: renewal = Renewal()
-  elif renewal.is_left: renewal.stage = Stage.Failed
+  elif renewal.stage == Stage.Whole and renewal.is_left: renewal.stage = Stage.Failed
