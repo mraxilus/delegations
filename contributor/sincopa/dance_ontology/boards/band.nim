@@ -188,11 +188,8 @@ var
 
 
 const
-  PROGRAM {.define: "band.program".} = 6
-    ## Tell this program from others; raise it with each change to what band tells, or how.
-    ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
-    ##   Programs up to 4 could freeze, and lose packets before they did.
-    ##   Programs up to 5 lost every second packet of heap, and sent none of them again.
+  PROGRAM {.define: "band.program".} = PROGRAM_BAND
+    ## Tell this program from others; test of updates builds one with other number.
   KEPT = 30 * HERTZ_CHIP div READINGS_MOST  ## Keep so many packets: 30 seconds.
     ##   Limb that whips fills packet with fewer readings, so store then holds less.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.

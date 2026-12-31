@@ -69,6 +69,12 @@ const
     ## Name what new program is written to (`updates.Act`). Small board has none.
   NAME_UPDATED* = "7a1c0008-5d2e-4b0f-9a57-0d64616e6365"
     ## Name what tells how far band is: `updates.Standing`, then bytes that came, lowest first.
+  PROGRAM_BAND* = 6
+    ## Tell program of band from others; raise it with each change to what band tells, or how.
+    ##   App gives it to each band whose number is lower.
+    ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
+    ##   Programs up to 4 could freeze, and lose packets before they did.
+    ##   Programs up to 5 lost every second packet of heap, and sent none of them again.
   BYTES_GAPS* = 12  ## Count bytes in which gaps are written.
   REWIND* = 8
     ## Send so many packets again once somebody listens anew.
