@@ -487,6 +487,9 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   await seat.line('in english');
   report('line turns language back', (await seat.text('#strip')).startsWith('Move'),
     await seat.text('#strip'));
+  await seat.line(await seat.text('[data-language="jbo"]'));
+  report('name on control of language turns page too',
+    (await seat.text('#strip')).startsWith('muvdu'), await seat.text('#strip'));
 
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {

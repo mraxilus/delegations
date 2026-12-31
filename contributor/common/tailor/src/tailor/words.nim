@@ -95,7 +95,7 @@ const  #  Hold words of each message, in order of `Message`.
     Direction.Up: ["up", "gapru"],
     Direction.Down: ["down", "cnita"],
   ]
-  LUT_NAME_BY_LANGUAGE*: array[Language, string] = ["English", "lojbo"]
+  LUT_NAME_BY_LANGUAGE*: array[Language, string] = ["English", "la .lojban."]
     ## Hold name of each language in itself.
 
 static:

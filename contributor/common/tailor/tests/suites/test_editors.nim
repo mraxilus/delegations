@@ -320,6 +320,17 @@ suite "Internal: State of editor":
     check dialogue.state == FIRST
 
 
+suite "Internal: Commands of page":
+  test "each name of command, as page shows it, calls that command":
+    for command in Command:
+      for name in command.words:
+        checkpoint name
+        check name.toCommand == some(command)
+    for line in ["la .lojban.", "la lojban", "lojbo", "In Lojban."]:
+      check line.toCommand == some(Command.Lojban)
+
+
+
 suite "Internal: Words of counts":
   test "each count takes its plural, at none, one and two":
     func english(words: Words): string = words[Language.English]

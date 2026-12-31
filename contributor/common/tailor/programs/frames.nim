@@ -111,12 +111,13 @@ proc findLanguage*() =
 
 
 func toLanguage*(line: string): Option[Language] =
-  ## Read line that names language alone.
-  let bare = line.toLowerAscii.strip(chars = Whitespace + {'.'})
-  for (names, language) in [(["lojban", "in lojban"], Language.Lojban),
-      (["english", "in english"], Language.English)]:
-    if bare in names or bare == toLowerAscii(LUT_NAME_BY_LANGUAGE[language]):
-      return some(language)
+  ## Read line that names language alone; dot counts nowhere, as in `la .lojban.`.
+  func bared(text: string): string = text.toLowerAscii.replace(".", "").strip
+    ## Write text in small letters, without dots.
+  let bare = line.bared
+  for (names, language) in [(@["lojban", "in lojban", "lojbo"], Language.Lojban),
+      (@["english", "in english"], Language.English)]:
+    if bare in names or bare == LUT_NAME_BY_LANGUAGE[language].bared: return some(language)
 
 
 
