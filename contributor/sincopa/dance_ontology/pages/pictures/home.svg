@@ -1,19 +1,20 @@
 <!-- Two dancers from above, with crossed arms, as page draws them. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
 <rect width="320" height="200" fill="#a43e41"/>
+<mask id="under"><rect width="320" height="200" fill="#fff"/>
+<path d="M88.6 151 C94.1 148.9 109.8 146.8 121.8 138.2 C133.7 129.8 147.2 112.8 160 100 C172.8 87.2
+186.3 70.2 198.2 61.8 C210.2 53.2 225.9 51.1 231.4 49" stroke="#000" stroke-width="22.5"
+fill="none"/></mask>
 <circle cx="88.6" cy="100" r="51" fill="none" stroke="#7c2a2e" stroke-width="8.7"/>
 <circle cx="231.4" cy="100" r="51" fill="none" stroke="#7c2a2e" stroke-width="8.7"/>
 <path d="M88.6 49 C94.1 51.1 109.8 53.2 121.8 61.8 C133.7 70.2 147.2 87.2 160 100 C172.8 112.8
 186.3 129.8 198.2 138.2 C210.2 146.8 225.9 148.9 231.4 151" stroke="#f7b953" stroke-width="10.7"
-stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M88.6 151 C94.1 148.9 109.8 146.8 121.8 138.2 C133.7 129.8 147.2 112.8 160 100 C172.8
-87.2 186.3 70.2 198.2 61.8 C210.2 53.2 225.9 51.1 231.4 49" stroke="#a43e41" stroke-width="22.5"
-fill="none"/>
-<path d="M88.6 151 C94.1 148.9 109.8 146.8 121.8 138.2 C133.7 129.8 147.2 112.8 160 100 C172.8
-87.2 186.3 70.2 198.2 61.8 C210.2 53.2 225.9 51.1 231.4 49" stroke="#ffefe3" stroke-width="10.7"
-stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+stroke-linecap="round" fill="none" mask="url(#under)"/>
+<path d="M88.6 151 C94.1 148.9 109.8 146.8 121.8 138.2 C133.7 129.8 147.2 112.8 160 100 C172.8 87.2
+186.3 70.2 198.2 61.8 C210.2 53.2 225.9 51.1 231.4 49" stroke="#ffefe3" stroke-width="10.7"
+stroke-linecap="round" fill="none"/>
 <rect x="72.3" y="32.7" width="32.6" height="32.6" rx="5.1" fill="#f7b953"/>
-<circle cx="231.4" cy="151" r="16.3" fill="#f7b953"/>
-<rect x="72.3" y="134.7" width="32.6" height="32.6" rx="5.1" fill="#ffefe3"/>
 <circle cx="231.4" cy="49" r="16.3" fill="#ffefe3"/>
+<rect x="72.3" y="134.7" width="32.6" height="32.6" rx="5.1" fill="#ffefe3"/>
+<circle cx="231.4" cy="151" r="16.3" fill="#f7b953"/>
 </svg>
