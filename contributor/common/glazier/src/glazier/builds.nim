@@ -17,7 +17,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, os, osproc, strformat, strutils]
+import std/[math, os, osproc, sequtils, strformat, strutils]
+from std/unicode import toLower
 
 import ./faces
 
@@ -393,49 +394,94 @@ proc licencesLinked(): seq[(string, string)] =
     result.add (part, PREFIXES_SDL3[Host.Windows] / "licences" / part & ".txt")
 
 
-proc layOut(handed: Handed, linked: openArray[(string, string)]) =
-  ## Lay out folder for person on Windows, with these licences beside its own, and zip of it.
-  let
-    licences = @linked & handed.licences
-    folder = BUILD_WINDOWS / handed.name
-    program = folder / handed.name & ".exe"
-    path_licence = folderRepository() / "LICENSE.md"
-  var version = ""
-  for path in walkFiles("*.nimble"): version = readFile(path).versionPackage
+proc versionProject(): string =
+  ## Read version of project off its one nimble file.
+  let paths = walkFiles("*.nimble").toSeq
+  if paths.len == 1: result = readFile(paths[0]).versionPackage
+  if result.len == 0:
+    raise newException(OSError, "Project must state its version in one nimble file; got `" &
+      paths.join(" ") & "`.")
 
-  # Refuse before anything is removed, so older folder stays whole.
-  if not handed.name.isValidFilename or handed.name != handed.name.extractFilename:
-    raise newException(ValueError, &"Name must be one of file; got `{handed.name}`.")
-  if dirExists(folder) and not fileExists(program):
-    raise newException(OSError, &"Folder `{folder}` must hold `{program.extractFilename}` of " &
-      "earlier run; got folder of something else.")
-  if handed.program.absolutePath.isRelativeTo(folder.absolutePath):
-    raise newException(ValueError, &"Program must stand outside `{folder}`, which is made anew; " &
-      &"got `{handed.program}`.")
-  if version.len == 0:
-    raise newException(OSError, "Nimble file of project must state version; got none.")
-  for (part, path) in licences & (handed.name, handed.program):
+
+proc checkNames(names: openArray[string]) =
+  ## Raise unless each one names one file of its own in one folder, as Windows takes names.
+  ##   Two of one name would leave one file, and licence that is lost so is told by nobody.
+  var known: seq[string]
+  for name in names:
+    if not name.isValidFilename or name != name.extractFilename:
+      raise newException(ValueError, &"Name must be one that file can have; got `{name}`.")
+    if name.toLower in known:
+      raise newException(ValueError, &"Name must stand once in its folder; got `{name}` twice.")
+    known.add name.toLower
+
+
+proc check(handed: Handed, licences: openArray[(string, string)], path_licence: string) =
+  ## Raise unless folder for person can be laid out whole, before anything is written.
+  let
+    program = handed.name & ".exe"
+    folder = BUILD_WINDOWS / handed.name
+    home = expandFilename(BUILD_WINDOWS)
+  checkNames([handed.name])
+  checkNames(@[program, "LICENSE.md", "README.txt", "licences"] &
+    handed.folders.mapIt(it.lastPathPart))
+  checkNames(licences.mapIt(it[0] & ".txt"))
+  for (part, path) in @licences & @[(program, handed.program), ("LICENSE.md", path_licence)]:
     if not fileExists(path):
       raise newException(OSError, &"File of `{part}` must stand at `{path}`; got none.")
   for other in handed.folders:
     if not dirExists(other):
       raise newException(OSError, &"Folder `{other}` must stand; got none.")
+    if home.isRelativeTo(other.expandFilename):
+      raise newException(ValueError, &"Folder must stand apart from `{BUILD_WINDOWS}`, where it " &
+        &"is copied to; got `{other}`.")
+  if dirExists(folder) and not fileExists(folder / program):
+    raise newException(OSError, &"Folder `{folder}` must hold `{program}` of earlier run; got " &
+      "folder of something else, so take it away by hand.")
 
-  # Lay down program first, which is by what next run knows folder.
-  removeDir folder
-  createDir folder
-  copyFile(handed.program, program)
-  for other in handed.folders: copyDir(other, folder / other.lastPathPart)
-  writeFile(folder / "README.txt", handed.readme.splitLines.join("\r\n"))
-  copyFile(path_licence, folder / "LICENSE.md")
+
+proc copyFiles(source, target: string) =
+  ## Copy folder with all that it holds, and with file or folder that link in it names.
+  createDir target
+  const every = {pcDir, pcFile, pcLinkToDir, pcLinkToFile}
+  for path in walkDirRec(source, every, {pcDir, pcLinkToDir}, relative = true):
+    if dirExists(source / path): createDir target / path
+    else: copyFile(source / path, target / path)
+
+
+proc layOut(handed: Handed, linked: openArray[(string, string)]) =
+  ## Lay out folder for person on Windows, with these licences beside its own, and zip of it.
+  ##   Run works in room of its own, and both take their places whole at end.
+  ##     So run that fails or is cut leaves older ones, and takes nothing that it was handed.
+  ##     Cost: run that is killed leaves its room in `build/windows/`.
+  createDir BUILD_WINDOWS
+  let
+    licences = @linked & handed.licences
+    path_licence = folderRepository() / "LICENSE.md"
+    zip = &"{handed.name}_windows_{versionProject()}.zip"
+    place = BUILD_WINDOWS / handed.name
+    room = BUILD_WINDOWS / &"{handed.name}_{getCurrentProcessId()}"
+    folder = room / handed.name
+  handed.check(licences, path_licence)
+  removeDir room  # Process of same number can have left it.
+  defer: removeDir room
+
+  # Lay out what program reads, what person reads, and licence of each part.
   createDir folder / "licences"
+  copyFile(handed.program, folder / handed.name & ".exe")
+  for other in handed.folders: copyFiles(other, folder / other.lastPathPart)
+  copyFile(path_licence, folder / "LICENSE.md")
+  writeFile(folder / "README.txt", handed.readme.splitLines.join("\r\n"))
   for (part, path) in licences: copyFile(path, folder / "licences" / part & ".txt")
 
-  # Zip by `cmake`, which build needs anyway.
-  let
-    zip = &"{handed.name}_windows_{version}.zip"
-    zipping = @["cmake", "-E", "tar", "cf", zip, "--format=zip", handed.name]
-  run("cmake", @["-E", "chdir", BUILD_WINDOWS] & zipping)
+  # Zip by `cmake`, which build needs anyway, and which reads names by language of machine.
+  run(
+    "env",
+    ["LC_ALL=C.UTF-8", "cmake", "-E", "chdir", room,
+      "cmake", "-E", "tar", "cf", zip, "--format=zip", "--", handed.name]
+  )
+  moveFile(room / zip, BUILD_WINDOWS / zip)
+  if dirExists(place): moveDir(place, room / "before")
+  moveDir(folder, place)
   echo &"Wrote `{BUILD_WINDOWS / zip}`."
 
 
