@@ -4,7 +4,7 @@
 
 import std/[random, unittest]
 
-import ../../recorder/waits
+import ../../capture/waits
 
 
 const
