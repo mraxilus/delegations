@@ -5,8 +5,8 @@
 ##   | Command  | Effect                                                                    |
 ##   |----------|---------------------------------------------------------------------------|
 ##   | page     | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`   |
-##   |          | and each font face of store into `pages/works.html`, and write            |
-##   |          | `build/page/works.html`                                                   |
+##   |          | each font face of store and each address that koch gives into             |
+##   |          | `pages/works.html`, and write `build/page/works.html`                     |
 ##   | drive    | build page, and second one in false language, run                         |
 ##   |          | `tests/browser/suite_page.nim` in each mode, collect strings that both    |
 ##   |          | draw, and write `build/font-faces/written.json` for `koch drive`          |
@@ -34,7 +34,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strformat, strutils, tables, xmltree]
+import std/[base64, json, os, osproc, strformat, strutils, tables, xmlparser, xmltree]
 
 import ../app/shown
 import ./drive
@@ -65,13 +65,15 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_WORKS = "works"  ## Name `written.json` gives page of works.
-  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store and names each page.
+  PROJECT = "curator/teacher"  ## Name folder of this project, as koch takes it.
   VARIABLE_CHROMIUM = "TEACHER_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /
       "chrome-headless-shell"
     ## Hold binary of Chromium of store, once unpacked.
+  TOKEN_ADDRESS = "@ADDRESS@"  ## Hold token of address of page that link names by its words.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
   TOKEN_WORD = "@WORD:"  ## Hold token of words that no element shows: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
@@ -176,8 +178,30 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
-proc filledPage(shell, script: string; faces: Table[string, string]; is_false: bool): string =
-  ## Fill shell: words, tag of language and font faces, then script; refuse token left unfilled.
+proc addressesAbove(): Table[string, string] =
+  ## Ask koch for address of each page that stands above this one, by its name.
+  ##   So record of each page holds its address, and nobody types one here.
+  ##   Refuse title that koch gives otherwise.
+  const title = Message.Title.words(LANGUAGE_FIRST)
+  let (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+      " name-pages " & PROJECT & " --root:" & quoteShell(PATH_KOCH.parentDir))
+  if code != 0:
+    raise newException(OSError, "`koch name-pages` should name page; got exit `" & $code & "`: `" &
+        output.strip & "`.")
+
+  # Take three lines of page: its title, its address, and path to it as links.
+  let lines = output.strip.splitLines
+  if lines.len != 3 or lines[0] != title:
+    raise newException(ValueError, "Koch should name one page, `" & title & "`; got `" &
+        output.strip & "`.")
+  for link in lines[2].strip.parseXml.findAll("a"): result[link.innerText] = link.attr("href")
+
+
+proc filledPage(
+  shell, script: string; faces, addresses: Table[string, string]; is_false: bool
+): string =
+  ## Fill shell: words, tag of language, addresses and font faces, then script.
+  ##   Refuse token left unfilled, and page above that no link of shell names.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
@@ -186,7 +210,7 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   let (opens, closes) = (shell.find("<!--"), shell.find("-->"))
   result = shell[0..<opens] & shell[closes+4..^1]
 
-  # Fill words and tag of language, then font faces.
+  # Fill words and tag of language.
   #   Mark of element stays beside its words, since script reads it (`app/wording.nim`).
   for message in Message:
     let
@@ -202,12 +226,25 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
     if result.count(mark_label) != result.count(&"{mark_label} aria-label=\"{words}\""):
       raise newException(ValueError, &"Mark `{mark_label}` should take name for who hears page.")
   result = result.replace(TOKEN_LANGUAGE, $LANGUAGE_FIRST)
+
+  # Fill address of each link by name that link shows, so that no link opens page of other name.
+  for message in Message:
+    let
+      link = &"{TOKEN_ADDRESS}\" data-word=\"{message}\""
+      name = message.words(LANGUAGE_FIRST)
+    if name in addresses:
+      result = result.replace(link, link.replace(TOKEN_ADDRESS, xmltree.escape(addresses[name])))
+  for name, address in addresses:
+    if xmltree.escape(address) notin result:
+      raise newException(ValueError, "Shell should link `" & name & "`.")
+
+  # Fill font faces, which hold most bytes of page.
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
 
   # Fill script last, so that no text of it reads as token.
-  for token in [TOKEN_EMBED, TOKEN_WORD, TOKEN_LANGUAGE]:
+  for token in [TOKEN_ADDRESS, TOKEN_EMBED, TOKEN_WORD, TOKEN_LANGUAGE]:
     if token in result: raise newException(ValueError, "Token `" & token & "` should be filled.")
   if result.count(TOKEN_SCRIPT) != 1:
     raise newException(ValueError, "Shell should hold token `" & TOKEN_SCRIPT & "` once.")
@@ -227,9 +264,9 @@ proc writePages(kinds: openArray[bool]) =
   ## Build page of each kind from its compiled script, write it, and print its path and digest.
   let
     shell = readFile(PATH_SHELL)
-    faces = shell.fontFaces
+    (faces, addresses) = (shell.fontFaces, addressesAbove())
   for is_false in kinds:
-    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, is_false)
+    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, addresses, is_false)
     writeFile(is_false.path, page)
     echo is_false.path
     echo "sha256 ", page.digestText, ", bytes ", page.len

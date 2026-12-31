@@ -18,7 +18,7 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     CostPage(name: "chooseLanguage of probes_page", counts: [
       Calls: 11, CallsInside: 782_724, Words: 28_061_078, WordsFirst: 2_605_798,
       WordsMiddle: 2_536_982, WordsMost: 2_554_074, Copies: 149_958, Nodes: 1_111, Styles: 11,
-      Layouts: 11, ElementsStyled: 3_223,
+      Layouts: 11, ElementsStyled: 3_234,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
       Calls: 11, CallsInside: 3_388_259, Words: 222_651_958, WordsFirst: 19_713_237,
