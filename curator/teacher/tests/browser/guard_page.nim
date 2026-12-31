@@ -2,7 +2,8 @@
 ##   `tools/build.nim drive` runs it over page that it built (Article IX.6).
 ##   Each count is exact, so one word of script more in one act fails it (VII.10).
 ##     Counts are those of one engine, so guard refuses baseline of other Chromium or other Nim.
-##   Where change is meant, `nim r tools/build.nim baseline` writes them again.
+##   Act that got cheaper fails too, since counts that stand too high would hide later loss.
+##   Where change is meant, `nim r tools/build.nim recount` writes them again.
 ##     Commit then holds each count that moved, and says what it buys (VII.14).
 ##   Fault planted here shows that guard names one: calls, which no engine tells page itself.
 
@@ -11,7 +12,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, sequtils, strutils, unittest]
+import std/[os, sequtils, strformat, strutils, unittest]
 
 import pkg/tallier/guards_page
 
@@ -28,10 +29,14 @@ disableParamFiltering()  # Else path of browser names no test, and none runs.
 
 
 suite "Costs of page":
-  test "each act costs no more than its baseline":
-    let found = guardPage(PATH_PROBES, HOST, COSTS).findings
+  test "each act costs what its baseline says":
+    let verdict = guardPage(PATH_PROBES, HOST, COSTS)
+    var found = verdict.findings
+    for change in verdict.cheaper:
+      found.add &"`{change.name}` got cheaper in {change.count}; got `{change.after}` for " &
+        &"`{change.before}`."
     for finding in found: checkpoint finding
-    if found.len > 0: checkpoint "Where change is meant, run `nim r tools/build.nim baseline`."
+    if found.len > 0: checkpoint "Where change is meant, run `nim r tools/build.nim recount`."
     check found.len == 0
 
 

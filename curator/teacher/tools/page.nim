@@ -11,7 +11,7 @@
 ##   |          | `tests/browser/suite_page.nim` in each mode, collect strings that both    |
 ##   |          | draw, and write `build/font-faces/written.json` for `koch drive`          |
 ##   | measure  | build page, and print median time of frame for each work and fault        |
-##   | baseline | build page, and write what its acts cost to `tests/costs_page.nim`        |
+##   | recount  | build page, and write what its acts cost to `tests/costs_page.nim`        |
 ##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
@@ -42,7 +42,7 @@ import ./drive
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive|" &
-      "baseline|" &
+      "recount|" &
       "measure>\n"
     ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
@@ -327,13 +327,13 @@ proc prepareDrive(): string =
 
 
 proc runGuard(chromium: string): int =
-  ## Hold acts of built page to their baseline; exit code of suite.
+  ## Hold acts of built page to what they cost before; exit code of suite.
   execCmd("nim r --hints:off " & [PATH_GUARD, chromium, PATH_PAGE].quoteShellCommand)
 
 
-proc writeBaseline(): int =
+proc recount(): int =
   ## Build page, and write what its acts cost, by command of tallier.
-  ##   This tool imports no baseline, so it writes one also where old one compiles no more.
+  ##   This tool imports no old counts, so it writes new ones also where those compile no more.
   const command = "dependencies/tallier/curator/tallier/tools/guard.nim"
   if writePage() != 0: return 1
   let chromium = findChromium()
@@ -414,7 +414,7 @@ proc main(): int =
   of "page": writePage()
   of "drive": runDrive()
   of "measure": runMeasure()
-  of "baseline": writeBaseline()
+  of "recount": recount()
   else:
     stderr.write USAGE
     2
