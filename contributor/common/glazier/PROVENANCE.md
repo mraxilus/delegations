@@ -309,8 +309,14 @@ a file that is missing there fails a run, before a person meets it. `tools/windo
 it for the suites of glazier itself.
 
 - **Each licence comes from where its part came from.** That is the archive of SDL3, the packages
-  of Ubuntu, the folder of Nim, and `NOTICE.md` for Skia. Those of Skia, Nim and mingw-w64 ask for
-  their text beside a program. Those of SDL3, zlib and gcc do not, and stand there for clarity.
+  of Ubuntu, the folder of Nim, and `NOTICE.md` for Skia.
+  - The terms of Skia, Nim, mingw-w64 and `yuv2rgb` ask for their text beside a program. `yuv2rgb`
+    stands inside SDL3, whose own licence does not name it.
+  - Those of SDL3, HIDAPI, zlib and gcc do not ask, and stand there for clarity. HIDAPI stands
+    inside SDL3 too, and gives a choice of three licences.
+  - On 2026-12-31 the notice of copyright was read in each file of SDL3 that its library for Windows
+    is compiled from. The rest are under the terms of zlib, or in the public domain. The routines of
+    mathematics by Sun ask only that their source keeps its notice.
   - Cost: a program that draws no letter carries the licence of Skia all the same. To ask what a
     program links would cost more than a text of 2 KB.
 - **Everything is checked before the older folder goes.** So a run with a wrong path leaves the
