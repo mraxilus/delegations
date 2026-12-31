@@ -136,28 +136,40 @@ suite "Internal: Band":
       check program.body("setup()").count("SERVICE_BAND.add " & name & "_BAND\n") == 1
 
 
-  test "band puts no program in place that it did not check, and is open once since it woke":
+  test "band starts no program that it did not check, and is open once since it woke":
     let program = readFile("boards" / "band.nim")
-    check program.count("putInPlace ") == 1 and program.count("IS_OPEN =") == 2
+    check program.count("startOther()") == 1 and program.count("IS_OPEN =") == 2
     check program.body("serve()").isInOrder([
       "IS_OPEN = IS_OPEN and isOpen(millis(), is_by_hand = ENDED == 0)",
-      "if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST:",
-      "putInPlace PROGRESS.head.length"])
+      "if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST: " &
+        "startOther()"])
     let taking = program[program.find("proc noteUpdate(") ..< program.find("proc NimMain()")]
     check taking.isInOrder([
       "of updates.Act.Begin:", "refusal = updates.Standing.Refused", "refusal = PROGRESS.begin(",
-      "is_open = IS_OPEN and isRoomy()", "of updates.Act.Piece:", "if PROGRESS.take(",
+      "is_open = IS_OPEN and isPlaced())", "if refusal != updates.Standing.Refused: stay()",
+      "of updates.Act.Piece:", "if PROGRESS.take(",
       "not keep(", "PROGRESS.standing = updates.Standing.Broken", "of updates.Act.End:",
       "if PROGRESS.isWhole:", "isReady(PROGRESS.head.length, PROGRESS.head.checksum)",
-      "if is_ready: updates.Standing.Whole else: updates.Standing.Broken", "UPDATED_BAND.write"])
+      "if is_ready: updates.Standing.Whole else: updates.Standing.Broken", "tellUpdate("])
     let memory = readFile("boards" / "programs.nim")
     check memory.body("keep*(").isInOrder([
-      "if place == 0 and MEMORY_BOARD.begin != 0: return false",
-      "for page in pages(place, count):",
-      "if MEMORY_BOARD.erase(START_NEW + page * BYTES_PAGE, BYTES_PAGE) != 0: return false",
-      "MEMORY_BOARD.write(bytes, START_NEW + place, count) == 0"])
+      "let start = STARTS[running().other]", "for page in pages(place, count):",
+      "if MEMORY_BOARD.erase(start + page * BYTES_PAGE, BYTES_PAGE) != 0: return false",
+      "MEMORY_BOARD.write(bytes, start + place, count) == 0"])
     check memory.body("isReady*(").isInOrder([
-      "isBootable(words[0], words[1], START_PROGRAM, length) and", ".checksum == checksum"])
+      "start = STARTS[running().other]", "isBootable(words[0], words[1], start, length) and",
+      ".checksum == checksum"])
+    # Sketch that was loaded without starter would write record into its own code.
+    check memory.body("make(").isInOrder([
+      "if writes.len == 0 or not isPlaced() or not reach(): return", "for write in writes:"])
+
+
+  test "band says that its program is good only once somebody listened, or replaces it":
+    let program = readFile("boards" / "band.nim")
+    check program.count("stay()") == 2
+    check program.body("serve()").isInOrder([
+      "if not is_heard: ms_listened = millis()",
+      "elif not is_good and millis() - ms_listened > MS_PROOF:", "is_good = true", "stay()"])
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":

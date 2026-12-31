@@ -44,6 +44,7 @@
 ##   |           | at one pose of each state for page to play                            |
 ##   | boards    | program of band as sketch that Arduino IDE opens and loads on board,  |
 ##   |           | one for each board, into build/boards                                 |
+##   | programs  | program of Nano that cable loads and app carries, by tools of Arduino |
 ##   | engine    | clone engine at its pinned commit, archive it into one library        |
 ##   | shot      | screenshot helper, for node and Playwright                            |
 ##   | system    | print every system package runner installs, one to line               |
@@ -105,7 +106,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|kotlin|app|drive|fixtures|confirmed|watched|modelled|rig|record|" &
-      "verdicts|answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
+      "verdicts|answers|floors|states|rises|passages|boards|programs|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -545,6 +546,12 @@ proc boards() =
     echo "Sketch in ", sketch, ", which needs core `", core, "` and ", headers.join(", "), "."
 
 
+proc programs() =
+  ## Make program of Nano for cable and for app, with tools of Arduino (`tools/programs`).
+  boards()
+  compileRun(["tools/programs.nim", BUILD / "boards" / "band_nano"])
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -712,6 +719,7 @@ proc main(): int =
     of "rises": rises()
     of "passages": passages()
     of "boards": boards()
+    of "programs": programs()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

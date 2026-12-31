@@ -23,6 +23,7 @@
 ##   Radio loses packets that it took, so recorder names those that never came (`NAME_MISSING`).
 ##     Band sends them again before any new one, from what it still holds.
 ##   Nano takes new program over radio too, for two minutes after hand started it (`programs`).
+##     Old one stays beside it, and comes back where new one never proves itself.
 ##   Band says each five seconds how it does, to phone that asks and to computer on its cable.
 ##     Cable takes some letters at time, so computer that never reads it holds nothing up.
 ##   Microphone hands over hundredth of second at time, and interrupt keeps its loudness alone.
@@ -51,6 +52,7 @@ when BOARD_BAND == Board.Nano:
   import std/options
 
   import ./[nano, programs]
+  from ../capture/slots import ROOM, other
   from ../capture/updates import begin, isWhole, take, toHead, toNumber
 else: import ./xiao
 
@@ -203,7 +205,10 @@ const
   MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
   MS_HEALTH = 5_000'u32  ## Say so often how band does.
   LETTERS_HEALTH = 220  ## Say it in so many letters at most, which one answer of radio holds.
-  MS_LAST = 2_000'u32  ## Put new program in place so long after it was found right.
+  MS_LAST = 2_000'u32  ## Start new program so long after it was found right.
+  MS_PROOF = 10_000'u32
+    ## Take program as good once somebody has listened for so long.
+    ##   Recorder that hears nothing for eight seconds makes its link anew, so packets came.
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   FROZE = 0xB007_0001'u32  ## Mark that band started anew since its loop stood still.
   BROKE = 0xB007_0002'u32  ## Mark that it did since board broke; C++ above writes it too.
@@ -395,10 +400,17 @@ when BOARD_BAND == Board.Nano:
   # Hold what recorder writes new program to, and how far that came.
   var
     UPDATE_BAND = initCharacteristic(NAME_UPDATE, WRITE, BYTES_MOST)
-    UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 5)
+    UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 6)
     PROGRESS: updates.Progress
     MS_WHOLE: uint32  ## Hold when it was all there and right.
     IS_OPEN = true  ## Say that band takes new program; it is open once since it woke.
+
+
+  proc tellUpdate(standing: updates.Standing) =
+    ## Tell recorder how band stands, how many bytes came, and which slot takes next program.
+    var told = [uint8(ord(standing)), 0, 0, 0, 0, uint8(ord(running().other))]
+    for k in 0..3: told[1+k] = uint8((PROGRESS.next shr (8 * k)) and 0xFF)
+    discard UPDATED_BAND.write(addr told[0], cint(told.len))
 
 
   proc noteUpdate(listener: Listener; characteristic: Characteristic) {.cdecl.} =
@@ -417,7 +429,10 @@ when BOARD_BAND == Board.Nano:
       refusal = updates.Standing.Refused
       if head.isSome:  # One program serves both versions of Nano.
         refusal = PROGRESS.begin(
-          head.get, Model.NanoFirst, uint32(PROGRAM), ROOM, is_open = IS_OPEN and isRoomy())
+          head.get, Model.NanoFirst, uint32(PROGRAM), ROOM,
+          is_open = IS_OPEN and isPlaced())
+      # Program that hears this can be replaced, and its old one is written over from here on.
+      if refusal != updates.Standing.Refused: stay()
     of updates.Act.Piece:
       if count > 5:
         let place = message.toNumber(1)
@@ -429,11 +444,7 @@ when BOARD_BAND == Board.Nano:
         let is_ready = isReady(PROGRESS.head.length, PROGRESS.head.checksum)
         PROGRESS.standing = if is_ready: updates.Standing.Whole else: updates.Standing.Broken
         MS_WHOLE = millis()
-    let standing =
-      if refusal == updates.Standing.Refused: refusal else: PROGRESS.standing
-    var told = [uint8(ord(standing)), 0, 0, 0, 0]
-    for k in 0..3: told[1+k] = uint8((PROGRESS.next shr (8 * k)) and 0xFF)
-    discard UPDATED_BAND.write(addr told[0], cint(told.len))
+    tellUpdate(if refusal == updates.Standing.Refused: refusal else: PROGRESS.standing)
 
 
 proc NimMain() {.importc.}
@@ -472,6 +483,7 @@ proc setup() {.exportc.} =
     SERVICE_BAND.add UPDATE_BAND
     SERVICE_BAND.add UPDATED_BAND
     UPDATE_BAND.onWritten noteUpdate
+    tellUpdate updates.Standing.None
   var woke = [uint8(ord('w')), uint8(ord('o')), uint8(ord('k')), uint8(ord('e'))]
   discard HEALTH_BAND.write(addr woke[0], cint(woke.len))  # Empty one reads as fault.
   offer(SERVICE_BAND)
@@ -497,6 +509,10 @@ proc serve() =
     ms_heard {.global.} = 0'u32  # Hold when somebody last listened, or board woke.
     is_proven {.global.} = false  # Say that somebody has listened since power came.
     minutes_told {.global.} = 0'u16  # Hold what recorder said of sleep.
+  when BOARD_BAND == Board.Nano:
+    var
+      ms_listened {.global.} = 0'u32  # Hold when somebody began to listen.
+      is_good {.global.} = false  # Say that this program proved itself.
   poll()
   if LIMB_BAND.isWritten:
     let told = LIMB_BAND.value[]
@@ -506,9 +522,7 @@ proc serve() =
     minutes_told = uint16(bytes[0]) or (uint16(bytes[1]) shl 8)
   when BOARD_BAND == Board.Nano:  # Leave recorder time to read that all is well.
     IS_OPEN = IS_OPEN and isOpen(millis(), is_by_hand = ENDED == 0)
-    if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST:
-      shine(Limb.None, is_on = true)
-      putInPlace PROGRESS.head.length
+    if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST: startOther()
   if MISSING_BAND.isWritten:
     gaps = cast[ptr array[BYTES_GAPS, uint8]](MISSING_BAND.value)[].toGaps
   let light = (limb, isLinked() or (millis() div 500) mod 2 == 0)
@@ -516,6 +530,11 @@ proc serve() =
     shown = light
     shine(light[0], is_on = light[1])
   let is_heard = PACKETS_BAND.isHeard
+  when BOARD_BAND == Board.Nano:
+    if not is_heard: ms_listened = millis()
+    elif not is_good and millis() - ms_listened > MS_PROOF:
+      is_good = true
+      stay()
   when BOARD_BAND == Board.Xiao:
     is_proven = is_proven or is_heard or ENDED != 0  # Band that freezes was in use.
     if is_heard or isPlugged(): ms_heard = millis()
