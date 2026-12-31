@@ -126,6 +126,12 @@ suite "Internal: Backend of driven checks":
     check runPage(PATH_FAKE, "", DIRECTORY_FAKE).code == 0
 
 
+  test "Run whose Chromium cannot start removes profile too":
+    writeFake(FAKE_CHROMIUM)
+    expect OSError: discard runPage(DIRECTORY_FAKE / "absent", "", DIRECTORY_FAKE)
+    check not dirExists(PATH_PROFILE)
+
+
   test "Run that raises ends Chromium and removes profile too":
     writeFake(FAKE_ASKING)
     createSymlink("/proc/self/mem", PATH_UNREADABLE)  # no da cu zvati le pamoi stuzi be ri
