@@ -65,8 +65,8 @@ exec sleep 60
 """
     ## le fukpi be `Chromium`
     ##   .i `runPage` benji lo judri be le papri le fukpi ta'i le romoi sumti
-    ##   .i le pruce poi le fukpi cu ciska le namcu be ke'a cu jatna pa girzu pe vo'a ta'i pa pruce pe
-    ##       `Chrome` noi mulno
+    ##   .i le pruce poi le fukpi cu ciska le namcu be ke'a cu jatna pa girzu pe vo'a ta'i pa pruce
+    ##       pe `Chrome` noi mulno
     ##   .i no nu denpa pe ro fukpi cu temci za'u `60 s`
     ##   .i se ki'u bo lo nu `runPage` cu denpa lo fanmo be pa fukpi cu fanmo
   FAKE_TALKING = """#!/bin/sh
