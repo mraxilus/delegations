@@ -3,15 +3,18 @@
        Page takes ground, ink and accent of picture that person picks, in both themes: each work is
        lit figure on dark ground, so light page would put glare beside it.
        Script comes from `app/page.nim`, compiled to JavaScript, and is only script of page.
-       Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, and `@LANGUAGE@` tag
-       of their language. `@EMBED:<file>@` takes font face of store, and `@SCRIPT@` takes script.
+       Shell holds no word: element that `data-word` marks takes words of that message of
+       `app/shown.nim`, and `data-label` gives it name for person who hears page. Both stand last in
+       their tag, and script changes their words with language. `@WORD:<Message>@` takes words that
+       no element shows, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font face of
+       store, and `@SCRIPT@` takes script.
        Build replaces each before page ships (`tools/page.nim`).
        List of faults stays empty here, since script makes row for each fault of `faults.nim`.
        Veil over picture blurs it and then hides blur, so fault costs paint and changes nothing. -->
 <html lang="@LANGUAGE@">
 <head>
 <meta charset="utf-8">
-<title>@WORD:Title@</title>
+<title lang="en" data-word="Title"></title>
 <meta name="claude:search" content="@WORD:Search@">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -65,29 +68,36 @@ h1, h2, p, dl, dd { margin: 0; }
 .veil.on { display: block; backdrop-filter: blur(24px) opacity(0); }
 
 .side { display: grid; gap: 28px; align-content: start; }
-h1 { font: 600 40px/1.05 var(--serif); text-wrap: balance; }
+h1 { clear: both; font: 600 40px/1.05 var(--serif); text-wrap: balance; }
 .lead { margin-top: 12px; color: var(--soft); max-width: 38em; }
 h2 { font: 600 17px/1.3 var(--serif); }
 
 /* Path of page: heading names works and no project, so path ends with its name. Who hears page
    skips mark between names. Browser that knows no text for them keeps first `content`. */
-.path { display: flex; flex-wrap: wrap; margin-bottom: 10px; color: var(--soft); font-size: 15px; }
+.path { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; margin-bottom: 10px;
+  color: var(--soft); font-size: 15px; }
 .path a { color: inherit; text-underline-offset: 3px; }
 .path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
+
+/* Choices: each is radio that looks as button. */
+.choices label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.choices label:hover { border-color: var(--accent); }
+.choices label:has(:checked) { background: var(--accent); border-color: var(--accent);
+  color: var(--on-accent); font-weight: 600; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.choices input { position: absolute; opacity: 0; pointer-events: none; }
 
 /* Pictures: one row of three, and notation of picked one under it. */
 fieldset { margin: 0; padding: 0; border: 0; }
 legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .works { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.works label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
-  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-.works label:hover { border-color: var(--accent); }
-.works label:has(:checked) { background: var(--accent); border-color: var(--accent);
-  color: var(--on-accent); font-weight: 600; }
-.works label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
-.works input { position: absolute; opacity: 0; pointer-events: none; }
 .about { margin-top: 14px; color: var(--soft); max-width: 38em; }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
+
+/* Languages: one small choice for each, on right of path, or above it where both find no room. */
+.languages { display: flex; flex-wrap: wrap; gap: 6px; float: right; margin: 0 0 10px 16px; }
+.languages label { min-height: 32px; padding: 2px 12px; font-size: 14px; }
 
 /* Cost of frame: curve of frame times, then bars and list that split frame by stage.
    Colours of stages are dark steps of palette of dataviz skill. Its validator passed each pair of
@@ -118,20 +128,20 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 #levels i { position: absolute; inset-inline: 0; border-top: 1px solid var(--raised);
   color: var(--soft); font: 400 11px/1.35 var(--mono); text-align: right; }
 .keys { display: grid; gap: 0 20px; margin-top: 8px; }
-.keys div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+.keys div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
   min-height: 24px; }
 .keys dt { color: var(--soft); font-size: 14px; }
 .keys dt::before { content: ""; display: inline-block; width: 16px; margin-right: 8px;
   border-top: 2px solid var(--ink); vertical-align: middle; }
 .keys .code dt::before { border-color: var(--accent); }
-.keys dd { font: 400 16px/1.4 var(--mono); text-align: right; }
+.keys dd { flex: none; max-width: 60%; font: 400 16px/1.4 var(--mono); text-align: right; }
 .waits { margin-top: 8px; color: var(--soft); font-size: 15px; }
 .notes { margin-top: -16px; color: var(--soft); font-size: 14px; line-height: 1.4; }
 .notes p { min-height: 1.4em; }
 
 /* List of what takes time: two bars split by stage, and one row for each stage. */
 #span { color: var(--soft); font-size: 14px; }
-#bars > div { display: grid; grid-template-columns: 96px 1fr; gap: 0 10px; align-items: center;
+#bars > div { display: grid; grid-template-columns: 104px 1fr; gap: 0 10px; align-items: center;
   min-height: 22px; }
 #bars dt { color: var(--soft); font-size: 14px; }
 #bars dd { display: grid; grid-template-columns: 1fr 72px; gap: 0 10px; align-items: center;
@@ -166,6 +176,7 @@ td { font: 400 13px/20px var(--mono); white-space: nowrap; }
    Line above them counts those that person planted, beside button that clears them. */
 .planted { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin-top: 8px; }
+.planted button { flex: none; }
 .planted p { color: var(--soft); font-size: 15px; line-height: 1.45; }
 .faults { display: grid; gap: 2px; margin-top: 8px; }
 .faults .group { margin: 12px 0 4px; color: var(--soft); font-size: 14px; }
@@ -224,9 +235,9 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
     <section id="cost" class="cost" aria-labelledby="cost-head">
       <div id="times" class="times">
         <div class="head">
-          <h2 id="cost-head">@WORD:HeadCost@</h2>
-          <button id="log" type="button" aria-pressed="false"
-            aria-label="@WORD:NameScale@">@WORD:NameLogarithmic@</button>
+          <h2 id="cost-head" data-word="HeadCost"></h2>
+          <button id="log" type="button" aria-pressed="false" data-label="NameScale"
+            data-word="NameLogarithmic"></button>
         </div>
         <div class="curve" role="img" aria-labelledby="axis slow">
           <div id="levels"></div>
@@ -236,26 +247,29 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
         </div>
         <dl class="keys">
           <div class="code"><dt id="budget"></dt><dd id="script"></dd></div>
-          <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
+          <div><dt data-word="NameInterval"></dt><dd id="interval"></dd></div>
         </dl>
-        <p id="waits" class="waits" hidden>@WORD:LineWaits@</p>
+        <p id="waits" class="waits" hidden data-word="LineWaits"></p>
         <p id="status" class="heard" role="status"></p>
       </div>
       <div class="notes">
         <p id="axis"></p>
         <p id="slow"></p>
-        <p>@WORD:LineUnseen@</p>
+        <p data-word="LineUnseen"></p>
       </div>
       <div class="spent">
         <div class="head">
-          <h2>@WORD:HeadSpent@</h2>
+          <h2 data-word="HeadSpent"></h2>
           <p id="span"></p>
         </div>
         <dl id="bars"></dl>
         <table>
-          <thead><tr><th scope="col">@WORD:ColumnStage@</th><th scope="col">@WORD:ColumnMean@</th>
-            <th scope="col">@WORD:ColumnLongest@</th><th scope="col">@WORD:ColumnSteps@</th></tr>
-          </thead>
+          <thead><tr>
+            <th scope="col" data-word="ColumnStage"></th>
+            <th scope="col" data-word="ColumnMean"></th>
+            <th scope="col" data-word="ColumnLongest"></th>
+            <th scope="col" data-word="ColumnSteps"></th>
+          </tr></thead>
           <tbody id="stages"></tbody>
         </table>
       </div>
@@ -264,40 +278,40 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
   <div class="side">
     <header>
-      <nav class="path">
-        <a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a>
-        <span>@WORD:NameDomain@</span>
-        <span>@WORD:NameProject@</span>
+      <nav class="path" lang="en">
+        <a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c" data-word="NameRepository"></a>
+        <span data-word="NameDomain"></span>
+        <span data-word="NameProject"></span>
       </nav>
-      <h1>@WORD:HeadPage@</h1>
-      <p class="lead">@WORD:Lead@</p>
+      <h1 data-word="HeadPage"></h1>
+      <p class="lead" data-word="Lead"></p>
     </header>
 
     <fieldset>
-      <legend>@WORD:HeadPicture@</legend>
-      <div id="works" class="works"></div>
+      <legend data-word="HeadPicture"></legend>
+      <div id="works" class="works choices"></div>
       <p id="about" class="about"></p>
       <p id="notation" class="notation" data-notation></p>
     </fieldset>
 
     <div id="acts" class="acts">
-      <label for="turn">@WORD:NameTurn@
+      <label for="turn"><span data-word="NameTurn"></span>
         <input id="turn" type="range" min="0" max="1" step="0.005" value="0"></label>
-      <button id="pause" type="button">@WORD:NamePause@</button>
+      <button id="pause" type="button" data-word="NamePause"></button>
     </div>
 
     <fieldset>
-      <legend>@WORD:HeadFaults@</legend>
+      <legend data-word="HeadFaults"></legend>
       <div class="planted">
         <p id="planted" role="status"></p>
-        <button id="clear" type="button">@WORD:NameClear@</button>
+        <button id="clear" type="button" data-word="NameClear"></button>
       </div>
       <div id="faults" class="faults"></div>
     </fieldset>
 
     <details id="census">
-      <summary>@WORD:HeadCensus@</summary>
-      <p id="census-line" class="about">@WORD:LineCensus@</p>
+      <summary data-word="HeadCensus"></summary>
+      <p id="census-line" class="about" data-word="LineCensus"></p>
       <canvas id="chart" role="img" aria-labelledby="census-line"></canvas>
     </details>
   </div>

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -812,6 +812,25 @@ to 16 of 18 came right.
 - One mode clears the page while the microphone hears, then stops and goes on. It also clears a
   recording that the browser still reads. Another mode takes the model away while the browser asks
   the person for the microphone.
+
+**The drive gives each text the width that a person sees.** The Chromium of the store rounds each
+glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
+text that leaves its box for a person could pass there. In each mode, the suite reads the texts of
+the path, the heading and the buttons. It fails where each one is a whole number of pixels wide.
+Measured by hand on 2026-12-31: `Open a recording` is 121 px wide without the flag, and 123.02 px
+with it.
+
+**The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
+Chromium at its next write. The page then draws nothing more, and a test fails far from the cause.
+No page fills it today: in each of the 15 starts of one drive, Chromium wrote 1,913 to 2,926 bytes.
+A pipe of Linux holds 65,536 (counted by hand, 2026-12-31). The cost is that the drive names no
+message of Chromium where a page never reports its end.
+
+**The drive ends Chromium and removes its profile on each way out.** An answer to a request can
+raise, and Chromium would go on after the drive. `suites/test_drive.nim` holds this and the pipe
+with a false Chromium, which is a program of the shell. One writes 1,000,000 bytes, one leaves
+processes behind, and one asks for a file that the drive cannot read. Each process of a false
+Chromium ends itself after 60 s. So a drive that waits for one fails its test, and never hangs it.
 
 ## Pace of the page
 

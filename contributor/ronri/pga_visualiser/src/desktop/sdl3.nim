@@ -58,16 +58,20 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     ##   USB HID usage IDs, which is what SDL scancode is.
     ##     Every one is checked against header's macro at compile time by `CHECKS_MIRROR`.
     A = 4,
+    C = 6,  ## Allow `--drive-alike` to post it, and `V` and `X`: field copies, takes and cuts.
     D = 7,
     E = 8,
     F = 9,
     Q = 20,
     S = 22,
+    V = 25,
     W = 26,
+    X = 27,
     Y = 28,
     Z = 29,
     Return = 40,
     Escape = 41,
+    Backspace = 42,  ## Let `--drive-alike` empty field, as page's walk does.
     Tab = 43,
       ## Move keyboard between 3D view and controls, and nothing else (`gui.tab`).
       ##   Binding it inside view would risk keyboard trap WCAG 2.1.2 rules out.
@@ -81,6 +85,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
     Home = 74,
+    PageUp = 75,
+    Delete = 76,
+      ## Allow `--drive-alike` to post it: field drops letter after caret.
     End = 77,
       ## Allow `--drive-list` to post one, and `PageDown`: both scroll part that holds focus.
     PageDown = 78,
@@ -195,6 +202,7 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   WINDOW_RESIZABLE* = 0x20'u64  ## Ask `createWindow` for window user may resize.
   WINDOW_HIDDEN* = 0x08'u64
     ## Ask `createWindow` for window never mapped, as headless render needs no view.
+  WINDOW_INPUT_FOCUS* = 0x200'u64  ## Tell from `getWindowFlags` that window holds keyboard.
   WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
     ## Ask `createWindow` for each pixel of screen, where system counts window in points.
   WINDOW_FULLSCREEN* = 0x01'u64  ## Tell from `getWindowFlags` that window covers its screen.
@@ -278,6 +286,10 @@ proc syncWindow*(window: Window): bool
   {.importc: "SDL_SyncWindow", header: HEADER, discardable, sideEffect.}
   ## Wait until system gave window size and place last asked for, or short while passed.
 
+proc setClipboardText*(text: cstring): bool
+  {.importc: "SDL_SetClipboardText", header: HEADER, discardable, sideEffect.}
+  ## Put text on clipboard; SDL3 keeps copy of its own.
+
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.importc: "SDL_GL_SetAttribute", header: HEADER, discardable, sideEffect.}
   ## Set OpenGL context attribute, before context is created.
@@ -302,6 +314,24 @@ proc touchDevice*(touch_id: uint64): cint
   {.importc: "(int)SDL_GetTouchDeviceType", header: HEADER, sideEffect.}
   ## Report which kind of surface device is, as ordinal of `TouchDevice`.
 
+proc showWindow*(window: Window): bool
+  {.discardable, header: HEADER, importc: "SDL_ShowWindow", sideEffect.}
+  ## Show window that was made hidden.
+
+when defined(windows):
+  proc getWindowProperties(window: Window): uint32
+    {.header: HEADER, importc: "SDL_GetWindowProperties", sideEffect.}
+    ## Name table of what SDL holds of window.
+
+  proc getPointerProperty(properties: uint32, name: cstring, missing: pointer): pointer
+    {.header: HEADER, importc: "SDL_GetPointerProperty", sideEffect.}
+    ## Read one reference of that table.
+
+  proc handleWindows*(window: Window): pointer =
+    ## Find window as Windows itself knows it.
+    getPointerProperty(getWindowProperties(window), "SDL.window.win32.hwnd", nil)
+
+
 proc windowId*(window: Window): uint32
   {.importc: "SDL_GetWindowID", header: HEADER, sideEffect.}
   ## Report number events name this window by.
@@ -309,6 +339,10 @@ proc windowId*(window: Window): uint32
 proc glSwapWindow*(window: Window): bool
   {.importc: "SDL_GL_SwapWindow", header: HEADER, discardable, sideEffect.}
   ## Present back buffer.
+
+proc openAddress*(address: cstring): bool
+  {.importc: "SDL_OpenURL", header: HEADER, sideEffect.}
+  ## Open address in browser of system; report whether it took it.
 
 proc getModState*(): uint16 {.sideEffect, header: HEADER, importc: "SDL_GetModState".}
   ## Read which modifier keys are held right now, testable against `MODIFIER_` masks.
@@ -384,7 +418,12 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(TouchDevice.IndirectRelative), "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE"),
   (int(Scancode.Escape), "SDL_SCANCODE_ESCAPE"),
   (int(Scancode.A), "SDL_SCANCODE_A"),
+  (int(Scancode.C), "SDL_SCANCODE_C"),
   (int(Scancode.D), "SDL_SCANCODE_D"),
+  (int(Scancode.V), "SDL_SCANCODE_V"),
+  (int(Scancode.X), "SDL_SCANCODE_X"),
+  (int(Scancode.PageUp), "SDL_SCANCODE_PAGEUP"),
+  (int(Scancode.Delete), "SDL_SCANCODE_DELETE"),
   (int(Scancode.E), "SDL_SCANCODE_E"),
   (int(Scancode.F), "SDL_SCANCODE_F"),
   (int(Scancode.W), "SDL_SCANCODE_W"),
@@ -424,6 +463,7 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(WINDOW_OPENGL), "SDL_WINDOW_OPENGL"),
   (int(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
+  (int(WINDOW_INPUT_FOCUS), "SDL_WINDOW_INPUT_FOCUS"),
   (int(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
   (int(WINDOW_FULLSCREEN), "SDL_WINDOW_FULLSCREEN"),
   (int(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),

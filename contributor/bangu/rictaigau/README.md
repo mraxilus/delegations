@@ -55,9 +55,10 @@ ni'o lo minde po'u `system` cu cusku ro bakfu poi lo minde .a lo cipra cu nitcu 
 
 | papri | tcini | le se jarco |
 | --- | --- | --- |
-| [rictaigau: Lojban editor][papri] | home | do ciska lo jufra gi'e viska le tricu be ri |
+| [rictaigau: Lojban editor][papri] ![][pixra] | home | do ciska gi'e viska le smuni .e le tricu |
 
 [papri]: https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn
+[pixra]: pages/pictures/rictaigau.svg
 
 ni'o le papri cu skari ro valsi ja'i le girzu be le selma'o be le valsi
   .i ri pixra lo linji pe le tricu ne'i le selci'a ji'a

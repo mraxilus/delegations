@@ -29,8 +29,6 @@ type
 
 func goTo(strip: var Strip, number: int): bool =
   ## Open columns up to this one, and say whether it still stands in strip.
-  ##   Band that woke anew counts from nought, so its strip starts anew too.
-  if number < strip.newest - 2 * COLUMNS: strip = Strip()
   if number > strip.newest:
     for late in max(strip.newest + 1, number - COLUMNS + 1)..number:
       strip.columns[late mod COLUMNS] = Column()

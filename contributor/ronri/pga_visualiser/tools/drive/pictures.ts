@@ -128,9 +128,17 @@ async function placesApart(
   return places;
 }
 
+const MARK_ABOVE = 'above '; // As in `tools/alike.nim`.
+const REACH_PICTURE = 8192; // Past edge of any picture.
+
 /** Choose limits that picture of state is held to, by how script marks it. */
 function limitsOf(state: string, scale: string, mark: string | undefined): Judged {
   if (mark === 'sliding') return JUDGED_SLIDING;
+  if (mark?.startsWith(MARK_ABOVE)) {
+    // Leave out what stands under that height, where browser draws open list itself.
+    const foot = Math.floor(Number(mark.slice(MARK_ABOVE.length)) * Number(scale));
+    return { ...JUDGED_STILL, boxes: [[0, foot, REACH_PICTURE, REACH_PICTURE]] };
+  }
   return {
     ...JUDGED_STILL,
     run_over:

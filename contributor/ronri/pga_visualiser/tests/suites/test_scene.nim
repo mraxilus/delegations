@@ -487,6 +487,19 @@ suite "Scene":
     check storage.toText == exact
 
 
+  test "name keeps no blank that nobody sees, however object is given it":
+    var scene = initScene()
+    for (given, kept) in [
+      ("  one   two ", "one two"), ("   ", ""), ("a ∧ b", "a ∧ b"), ("a\t b", "a b"),
+      ("a\u00A0 b", "a\u00A0 b"),  # Browser draws this blank wherever it stands.
+    ]:
+      let handle = scene.addObject(POINTS[0], given, Ink.Rose)
+      check scene.labelAt(handle).toText == kept
+      scene.setLabelAt(handle, "x" & given & "y")
+      check scene.labelAt(handle).toText == ("x" & given & "y").tidied
+      check kept.tidied == kept
+
+
   # Every magnitude two front-ends show has to read same in both.
   #   Values most likely to break that are exact binary ties.
   #     Such is coefficient of 10.125 or 12345, which user can simply type.
@@ -522,7 +535,6 @@ suite "Scene":
     #     Test above is what runs there, and it pins text rather than second mechanism.
     when not defined(js):
       for value in magnitudes:
-        if value == 0.0: continue  # C signs zero, this does not; pinned above.
         var
           storage: array[64, char]
           cursor = 0
@@ -626,6 +638,18 @@ suite "Scene":
       # Attitude of line is its direction, which is point lying in horizon.
       check kindSaid(⊖LINES[i]) == "horizon point"
     check kindSaid(1.0 + POINTS[0]) == "mixed grade, nothing to draw"
+
+
+  test "every basis element says a name of its own, with its digits apart":
+    # Eye reads small digits, and ear would hear two of them as one number.
+    var names: HashSet[string]
+    for b in Basis:
+      let said = basisSaid(LANGUAGE_DEFAULT, b)
+      names.incl said
+      if b notin [Basis.scalar, Basis.scalarAnti]:
+        check said.len == 1 + 2 * int(b.grade)
+        check "e" & said[1 .. ^1].replace(" ", "") == ($b).toLowerAscii
+    check names.len == ord(Basis.high) + 1
 
 
   test "a multivector prints each coefficient that is not finite, and each term beside it":
