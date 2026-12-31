@@ -1,0 +1,358 @@
+## Find marks of room again in pictures that lost them, once it is known where phone stood.
+##
+##   |----------|------------------------------------------------------------------------|
+##   | Code     | Meaning                                                                |
+##   |----------|------------------------------------------------------------------------|
+##   | joined   | marks of one film that are marks of other film, by how they look       |
+##   | refound  | each mark in each picture that should show it                          |
+##   | tied     | which moments chip alone ties to rest                                  |
+##   |----------|------------------------------------------------------------------------|
+##
+##   Film counts as two where its lens changes, and marks are found through each lens.
+##     Lens that sees twice as wide draws mark at half its size, so patch is read that much wider.
+##   Follower loses mark as soon as something hides it, and numbers it anew when it is back.
+##     So each mark is held for short time, by looks from nearly one place, and its depth is poor.
+##     Path that is known says where each mark falls in every picture, so it is looked for there.
+##   Between two films chip alone carries phone, and may put it half metre off.
+##     So films are joined by how marks look, and not by where they should fall.
+##     Look is told by slopes round mark, in sixteen squares and eight ways (Lowe's SIFT).
+##       It is read upright, since chip says which way is up, and at one size of angle.
+##   Planks and louvres look alike, so likeness of two marks joins nothing by itself.
+##     Picture is placed among marks of other film first, by marks that agree on one place.
+##     Turn of phone is known, so two marks give place, and rest vote on it.
+##     Pair joins once two pictures or more voted for it.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, math, options, random, sequtils, tables]
+
+import ./[axes, greys, rooms]
+
+
+type  #  Define how mark looks.
+  Face = array[128, float32]  ## Define slopes round mark: 16 squares, each 8 ways; one long.
+
+  Seen = object  ## Define one mark as one picture shows it.
+    mark: int
+    face: Face
+
+  Pair = object  ## Define ray of one picture, and mark of other film that looks like what it hits.
+    ray: Vector  ## Hold way in room, one long.
+    mark: int
+
+const  #  Set how looks are compared.
+  SQUARES = 4  ## Split what lies round mark into so many squares each way.
+  WAYS = 8
+  STEPS_SQUARE = 5  ## Read each square at so many places each way.
+  ANGLE = 0.105  ## Let all squares together span so many radians: 144 points of full film.
+  FACES_MOST = 4  ## Keep so many faces of each mark, from pictures that lie well apart.
+  CLEAR = 0.8  ## Ask next best mark to look less alike, by this share of distance.
+
+const  #  Set how picture is placed among marks of other film.
+  TRIES = 400  ## Try so many pairs of marks for place.
+  MISS_MOST = 0.012
+    ## Count mark as agreeing within so many radians: chip may have phone half degree off.
+  NEAR_LEAST = 0.05  ## Take no mark nearer than so many metres, or behind camera.
+  VOTES_LEAST = 15  ## Ask so many marks to agree on place of picture.
+  SHARE_LEAST = 0.3  ## Ask such share of all marks that looked alike to agree.
+  AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
+  PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
+
+const  #  Set how marks are looked for in pictures.
+  FAR = 25.0 / 1920.0  ## Look no further than this from where mark should fall.
+  EDGE = 12.0 / 1920.0  ## Look no nearer than this to edge.
+  ALIKE_LEAST = 0.85'f32  ## Ask patch to look so much like its own first picture.
+  FIT_MOST = 6.0 / 1920.0  ## Take as first picture only one whose look misses by less.
+  SIZES = 3  ## Slide through so many sizes: guess is near by now.
+
+
+
+#[ Films Joined ]#
+
+func upright(room: Room, look: Look): tuple[across, down: Spot] =
+  ## Say which way level right and down run in picture of look.
+  ##   Camera that looks straight up or down shows no upright, so its own rows serve.
+  let
+    camera = room.moments[look.moment].axes * look.camera
+    down = camera.inward((0.0, 0.0, -1.0))
+    long = hypot(down.x, down.y)
+  if long < 0.1: return (Spot(x: 1), Spot(y: 1))
+  let (x, y) = (float32(down.x / long), float32(down.y / long))
+  (Spot(x: y, y: -x), Spot(x: x, y: y))
+
+
+func face(grey: Grey; at: Spot; across, down: Spot; reach: float32): Face =
+  ## Read slopes round spot, which reach so many points to each side.
+  let step = 2'f32 * reach / float32(SQUARES * STEPS_SQUARE)
+  for i in 0..<SQUARES * STEPS_SQUARE:
+    for j in 0..<SQUARES * STEPS_SQUARE:
+      let
+        (u, v) = ((float32(j) + 0.5'f32) * step - reach, (float32(i) + 0.5'f32) * step - reach)
+        spot = at + across * u + down * v
+        slope_across = grey.shade(spot + across * step) - grey.shade(spot - across * step)
+        slope_down = grey.shade(spot + down * step) - grey.shade(spot - down * step)
+        strength = sqrt(slope_across * slope_across + slope_down * slope_down)
+      if strength < 1e-3'f32: continue
+      let
+        way = float32(arctan2(slope_down, slope_across) / TAU + 1.0) * WAYS
+        near = exp(-0.5'f32 * (u * u + v * v) / (reach * reach))
+        # Share slope between two squares each way, and between two ways.
+        (x, y) = (float32(j) / STEPS_SQUARE + 0.1'f32 - 0.5'f32,
+          float32(i) / STEPS_SQUARE + 0.1'f32 - 0.5'f32)
+        (left, top, first) = (int(floor(x)), int(floor(y)), int(floor(way)))
+      for (row, share_row) in [(top, 1'f32 - (y - float32(top))), (top + 1, y - float32(top))]:
+        if row notin 0..<SQUARES: continue
+        for (column, share_column) in
+            [(left, 1'f32 - (x - float32(left))), (left + 1, x - float32(left))]:
+          if column notin 0..<SQUARES: continue
+          let share = strength * near * share_row * share_column
+          for (turn, share_turn) in
+              [(first, 1'f32 - (way - float32(first))), (first + 1, way - float32(first))]:
+            result[(row * SQUARES + column) * WAYS + turn mod WAYS] += share * share_turn
+
+  # Take root of each share, so that few strong slopes do not outweigh all others.
+  var whole = 0'f32
+  for value in result: whole += value
+  if whole <= 0'f32: return
+  for value in result.mitems: value = sqrt(value / whole)
+
+
+func alike(a, b: Face): float32 {.inline.} =
+  ## Say how alike two faces are, from nought to one.
+  for i in 0..<a.len: result += a[i] * b[i]
+
+
+func crossing(room: Room; pairs: openArray[Pair]; held: openArray[int]): Option[Vector] =
+  ## Find place that lies nearest to lines through marks along their rays; none where all are one.
+  var
+    rows: array[3, Vector]
+    right: Vector
+  for i in held:
+    let
+      (ray, at) = (pairs[i].ray, room.marks[pairs[i].mark])
+      # Take away what lies along ray, since depth of mark is not seen.
+      across: array[3, Vector] = [
+        AXES_ROOM[0] - ray * ray.x, AXES_ROOM[1] - ray * ray.y, AXES_ROOM[2] - ray * ray.z]
+    for k in 0..2: rows[k] = rows[k] + across[k]
+    right = right + (dot(across[0], at), dot(across[1], at), dot(across[2], at))
+  let whole = dot(rows[0], cross(rows[1], rows[2]))
+  if abs(whole) < 1e-6 * float(held.len): return
+  some((cross(rows[1], rows[2]) * right.x + cross(rows[2], rows[0]) * right.y +
+    cross(rows[0], rows[1]) * right.z) * (1.0 / whole))
+
+
+func agreeing(room: Room; pairs: openArray[Pair]; place: Vector): seq[int] =
+  ## List pairs whose ray passes mark near enough from place.
+  for i, pair in pairs:
+    let
+      off = room.marks[pair.mark] - place
+      far = dot(off, pair.ray)
+    if far > NEAR_LEAST and norm(off - pair.ray * far) < MISS_MOST * far: result.add i
+
+
+func placed(room: Room; moment: int; pairs: openArray[Pair]; random: var Rand): seq[int] =
+  ## Find place on which most pairs agree, and list those; none where too few do.
+  ##   Turn of phone is taken as chip gives it, so two pairs give place.
+  if pairs.len < VOTES_LEAST: return
+  let eye = room.moments[moment].place
+  for _ in 1..TRIES:
+    let (a, b) = (random.rand(pairs.high), random.rand(pairs.high))
+    if pairs[a].mark == pairs[b].mark: continue
+    let place = room.crossing(pairs, [a, b])
+    if place.isNone or distance(place.get, eye) > AWAY_MOST: continue
+    let votes = room.agreeing(pairs, place.get)
+    if votes.len > result.len: result = votes
+  if result.len < VOTES_LEAST: return @[]
+
+  # Settle place on all that agree, and ask again.
+  let place = room.crossing(pairs, result)
+  if place.isNone or distance(place.get, eye) > AWAY_MOST: return @[]
+  result = room.agreeing(pairs, place.get)
+  if result.len < VOTES_LEAST or float(result.len) < SHARE_LEAST * float(pairs.len): return @[]
+
+
+func joined*(
+  room: Room; looks: openArray[Look]; takes: openArray[Take]; pictures: openArray[Halvings]
+): Table[int, int] =
+  ## Say which marks of films are one, by number that each has in film: later one to earlier.
+  ##   Each moment has its picture beside it.
+  # Read face of each mark in each picture that shows it.
+  var
+    seen: seq[seq[Seen]]
+    rays: seq[seq[Vector]]
+    film_by_mark = newSeq[int](room.marks.len)
+  seen.setLen room.moments.len
+  rays.setLen room.moments.len
+  for look in looks:
+    let
+      ways = room.upright(look)
+      reach = float32(0.5 * ANGLE * look.focal)
+      # Read finer picture where lens is wide, so that places lie as far apart as points do.
+      size = clamp(int(floor(log2(max(reach / 10'f32, 1'f32)))), 0,
+        pictures[look.moment].high)
+      share = 1'f32 / float32(1 shl size)
+    seen[look.moment].add Seen(mark: look.mark, face: face(
+      pictures[look.moment][size], look.spot * share, ways.across, ways.down, reach * share))
+    let camera = look.turned * look.camera * toAxes(room.glasses[look.lens].lean)
+    rays[look.moment].add room.moments[look.moment].axes.outward(camera.outward(
+      room.straightened(look.lens, look.ray))).unit.get  # Guarded: it is one ahead.
+    film_by_mark[look.mark] = takes[room.moments[look.moment].take].reel
+
+  # Keep few faces of each mark, from pictures that lie apart.
+  let films = max(film_by_mark) + 1
+  var
+    faces = newSeq[seq[Seen]](films)
+    counts = newSeq[int](room.marks.len)
+    passed = newSeq[int](room.marks.len)
+  for look in looks: inc counts[look.mark]
+  for list in seen:
+    for one in list:
+      let every = max(counts[one.mark] div FACES_MOST, 1)
+      if passed[one.mark] mod every == 0: faces[film_by_mark[one.mark]].add one
+      inc passed[one.mark]
+
+  # Place each picture among marks of each other film, and let marks that agree vote.
+  var
+    random = initRand(1)
+    votes: CountTable[(int, int)]
+  for moment, list in seen:
+    if list.len == 0: continue
+    let own = takes[room.moments[moment].take].reel
+    for film in 0..<films:
+      if film == own: continue
+      var
+        pairs: seq[Pair]
+        marks: seq[int]
+      for i, one in list:
+        var (best, next, mark) = (-1'f32, -1'f32, -1)
+        for other in faces[film]:
+          let likeness = one.face.alike(other.face)
+          if likeness > best:
+            if other.mark != mark: next = best
+            (best, mark) = (likeness, other.mark)
+          elif likeness > next and other.mark != mark: next = likeness
+        if best < 0'f32: continue
+        if sqrt(max(1'f32 - best, 0'f32)) < float32(CLEAR) * sqrt(max(1'f32 - next, 0'f32)):
+          pairs.add Pair(ray: rays[moment][i], mark: mark)
+          marks.add one.mark
+      for i in room.placed(moment, pairs, random):
+        votes.inc (min(marks[i], pairs[i].mark), max(marks[i], pairs[i].mark))
+
+  # Join pairs with most votes first. No mark is two marks of one film.
+  var
+    heads = newSeq[int](room.marks.len)
+    members = newSeq[seq[int]](room.marks.len)
+  for i in 0..heads.high:
+    heads[i] = i
+    members[i] = @[film_by_mark[i]]
+  func head(heads: seq[int], i: int): int =
+    ## Find mark that stands for all that are joined with this one.
+    result = i
+    while heads[result] != result: result = heads[result]
+  var order: seq[tuple[votes: int, pair: (int, int)]]
+  for pair, count in votes:
+    if count >= PICTURES_LEAST: order.add (-count, pair)
+  order.sort
+  for (_, pair) in order:
+    let (a, b) = (heads.head(pair[0]), heads.head(pair[1]))
+    if a == b or members[a].anyIt(it in members[b]): continue
+    let (first, last) = (min(a, b), max(a, b))
+    heads[last] = first
+    members[first].add members[last]
+  for i in 0..heads.high:
+    let first = heads.head(i)
+    if first != i: result[room.names[i]] = room.names[first]
+
+
+
+#[ Marks Found Again ]#
+
+func refound*(
+  room: Room; looks: openArray[Look]; takes: openArray[Take]; pictures: openArray[Halvings];
+  felt: Felt
+): seq[Look] =
+  ## Look for each mark in each picture that should show it, from picture that shows it best.
+  ##   That is one with least blur among those whose look fits.
+  ##   Marks keep their place in room, so looks hold for it as it stands.
+  let
+    (width, height) = (float(pictures[0][0].width), float(pictures[0][0].height))
+    edge = float32(EDGE * width)
+  var
+    best = newSeq[int](room.marks.len)
+    blurs = newSeq[float](room.marks.len)
+    spots_should = newSeq[seq[Option[Spot]]](room.moments.len)
+  for i in 0..best.high: (best[i], blurs[i]) = (-1, Inf)  # Local alone, and never handed out.
+  for i, look in looks:
+    let miss = room.missed(look)
+    if miss.isNone or hypot(miss.get.across, miss.get.down) > FIT_MOST * width: continue
+    let blur = norm(look.spin) * takes[room.moments[look.moment].take].exposure * look.focal
+    if blur < blurs[look.mark]: (best[look.mark], blurs[look.mark]) = (i, blur)
+  for moment in 0..room.moments.high:
+    spots_should[moment].setLen room.marks.len
+    for mark in 0..room.marks.high:
+      if best[mark] >= 0:
+        spots_should[moment][mark] = room.spotted(takes, felt, moment, mark, height)
+
+  # Follow each mark from its best picture into each other one.
+  for mark in 0..room.marks.high:
+    if best[mark] < 0: continue
+    let first = looks[best[mark]]
+    if spots_should[first.moment][mark].isNone: continue
+    let off = first.spot - spots_should[first.moment][mark].get
+    result.add first
+    for moment in 0..room.moments.high:
+      let should = spots_should[moment][mark]
+      if moment == first.moment or should.isNone: continue
+      template take: untyped = takes[room.moments[moment].take]
+        ## Alias take of picture that is searched.
+      let
+        larger = float32(first.focal / take.focal)
+        guess = should.get + off * (1'f32 / larger)
+      if not pictures[moment][0].isWithin(guess, edge): continue
+      let found = pictures[first.moment].followed(pictures[moment], first.spot, guess, larger)
+      if found.isNone or norm(found.get - guess) > float32(FAR * width) or
+          not pictures[moment][0].isWithin(found.get, edge): continue
+      let likeness = likeness(
+        pictures[first.moment], pictures[moment], first.spot, found.get, larger)
+      if likeness < ALIKE_LEAST: continue
+      result.add room.lookAt(takes, felt, moment, mark, found.get, height)
+
+
+func tied*(room: Room; looks: openArray[Look]; takes: openArray[Take]): Room =
+  ## Say which moments are loose: those of reels that share too few marks with largest part.
+  ##   Chip alone then says where such reel stands, and drifts for as long as it carries phone.
+  result = room
+  var reels = 0
+  for moment in room.moments: reels = max(reels, takes[moment.take].reel + 1)
+  var
+    shared = newSeq[int](reels * reels)
+    sizes = newSeq[int](reels)
+    seen_by_mark = newSeq[seq[int]](room.marks.len)
+  for look in looks:
+    let reel = takes[room.moments[look.moment].take].reel
+    inc sizes[reel]
+    if reel notin seen_by_mark[look.mark]: seen_by_mark[look.mark].add reel
+  for list in seen_by_mark:
+    for a in list:
+      for b in list: inc shared[a*reels+b]
+
+  # Grow part from each reel, and keep largest.
+  var
+    best: seq[bool]
+    most = 0
+  for first in 0..<reels:
+    var
+      part = newSeq[bool](reels)
+      queue = @[first]
+      size = 0
+    part[first] = true
+    while queue.len > 0:
+      let reel = queue.pop
+      size += sizes[reel]
+      for other in 0..<reels:
+        if part[other] or shared[reel*reels+other] < VOTES_LEAST: continue
+        part[other] = true
+        queue.add other
+    if size > most: (best, most) = (part, size)
+  result.loose.setLen 0
+  for moment in room.moments: result.loose.add not best[takes[moment.take].reel]
