@@ -76,8 +76,49 @@ suite "Internal: Settings":
     check kept.problems.len == 8
     for k, problem in kept.problems: check problem.startsWith(PATH & ":" & $(k + 2) & ": ")
     check kept.problems[0] == PATH & ":2: This takes one of these: low, medium, high, xhigh, " &
-        "max. Line is `(effort huge)`."
-    check kept.problems[2].endsWith("Line is `(port 65536)`.")
+        "max. Line holds `(effort huge)`."
+    check kept.problems[2].endsWith("Line holds `(port 65536)`.")
+
+
+  test "report quotes node of known setting alone, so it shows no key that person put in file":
+    const SECRET = "sk-ant-secret"
+    for text in [
+      toFile("(key_api \"" & SECRET & "\")"), "RICTADNI_API_KEY=" & SECRET, SECRET,
+      toFile("(effort huge) (key_api \"" & SECRET & "\")"), "(rictadni 1 (effort low) " & SECRET,
+    ]:
+      let problems = text.readKept(PATH).problems
+      check problems.len > 0
+      check SECRET notin problems.join("\n")
+    check toFile("(key_api 1) (effort huge)").readKept(PATH).problems == [
+      PATH & ":2: No action is called `key_api`. Line holds `(effort huge)`.",
+      PATH & ":2: This takes one of these: low, medium, high, xhigh, max. Line holds `(effort huge)`.",
+    ]
+
+
+  test "report shows no control byte, no long name and no long list, whatever file holds":
+    let hostile = toFile("(\e]0;x\a\e[31mred 1)", "(" & "x".repeat(100_000) & " 1)").readKept(PATH)
+    check hostile.problems.len == 2
+    for problem in hostile.problems:
+      check problem.allCharsInSet({' '..'~'} + {'\x80'..'\xFF'})
+      check problem.len < 500
+    let many = ("(rictadni 1 " & "(".repeat(60_000)).readKept(PATH)  # ends, where each was quoted
+    check many.problems.len == 21
+    check many.problems[^1] == PATH & ": 119981 more problems."
+
+
+  test "line keeps its number and its text under each form of line end":
+    for ending in ["\n", "\r\n"]:
+      check readKept(["(rictadni 1", "(effort huge)", ")"].join(ending), PATH).problems == [PATH &
+          ":2: This takes one of these: low, medium, high, xhigh, max. Line holds `(effort huge)`."]
+
+
+  test "example of `README.md` reads whole, with each value that it shows":
+    const README = staticRead("../../README.md")
+    let
+      first = README.find("(rictadni 1\n")
+      text = README[first ..< README.find("```", first)]
+    check text.values == [some("openrouter"), some("anthropic/claude-opus-5.5"), some("high"),
+        some("9000")]
 
 
   test "text with no list of rictadni, or with one that nobody closed, is refused":
