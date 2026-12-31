@@ -5220,17 +5220,36 @@ go at any moment.
 | `0x13000` | 483,328 | the first slot |
 | `0x89000` | 483,328 | the second slot |
 
-- **The line counts only once its checksum stands, and that word is written last.** Verified by the
-  law "power that goes at any moment leaves band that starts old program or new one, whole". It cuts
-  each of 2,000 updates after each write and amid it, and lets the band live on with what is left.
+- **The line counts only once its checksum fits the two words before it.** So it needs all three,
+  in whatever order they came. Verified by the law "power that goes at any moment leaves band that
+  starts old program or new one, whole". It cuts each of 2,000 updates after each write and amid it,
+  and lets the band live on with what is left.
+- **A mark that was torn counts as made.** So no word is ever written twice. Verified by the law
+  "mark that was torn counts as made, so three starts stay three and proof stays proof".
 - **A new program starts three times at most before it proves itself, and then the old one comes
-  back.** It proves itself once a phone has listened for 10 s, since only then can a next program
-  reach it. Verified by the law "program that never proves itself is started three times, and then
+  back.** It proves itself once a phone has listened for 10 s, or once somebody offers it a next
+  program. Verified by the law "program that never proves itself is started three times, and then
   old one comes back".
   - The app then says that the update did not go through. Verified by the law "band that goes back
-    to its old program is told of, and can be given new one again".
+    to its old program is told of, and can be given new one again". It says so only where the new
+    program sent no packet. One that breaks after its first packets reads as an older program.
   - Cost: a program that stands still at its start does not start anew by itself. Its button has to
     be pressed, three times at most.
+  - Cost: a program that sends well and takes no update proves itself too, and only a cable brings
+    the next one. So each program updates to another one in the emulator before a person gets it. No
+    check holds that.
+- **The band writes over its old program only once it starts the new one from then on** (`isKept`).
+  Memory can refuse the mark that keeps the new one, so the band reads the record again and refuses
+  the update otherwise. Verified by the law "old program is written over only once new one starts
+  from then on, whatever comes". No memory has refused a mark in a run.
+- **The app takes an update as done once the band runs the new program, whatever it heard before.**
+  The band starts that by itself, 2 s after the last byte, so a link that breaks there tells the app
+  nothing. Verified by the law "update that went well is told so in end, wherever link broke round
+  its last byte".
+- **An update waits while something is recorded.** The band starts anew at its end, and then loses
+  what it still holds. Verified by the law "update waits while something is recorded, and goes on
+  after it". Cost: where the last byte came just before the recording, the band still starts anew,
+  and the recording lacks its first seconds.
 - The real program did the same in the emulator, on 2026-12-31. The power went at eight moments: at
   three pieces of the new program, at each word of the line, and at both marks. The old program
   came back from the first five, and the new one from the other three. A program that broke at its
@@ -5238,7 +5257,8 @@ go at any moment.
 - There, a band went from program 7 to 8 to 9, from slot to slot, each over a link that broke. Each
   link went on where the last one had ended. It refused a program of a lower number.
 - Cost: each program is linked twice, since it runs only where the linker laid it. The app carries
-  both, 750 kB (`capture/bundles.nim`).
+  both, 750 kB, in one file that `capture/bundles.proto` lays out. The file says the number of its
+  program, and the verb `app` stops where that is not the number of this tree.
 - Cost: a program may take 483,328 bytes, half of what is left. It takes 373,000 now, and nearly all
   of that is the system and the radio of Arduino.
 - Rejected: to copy the new program over the old one, as one build before this did. That copy took
