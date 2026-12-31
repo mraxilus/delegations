@@ -276,8 +276,9 @@ when not defined(js):
     ##   Its own text stands until later one is taken, longer than text of person does.
     if window.units != 1.0: event.scalePointer(cfloat(1.0 / window.units))
     if len(TEXTS_POSTED) == 0 or event.kind.toEventKind != EventKind.TextInput: return
-    for i, text in TEXTS_POSTED:
-      if cast[pointer](cstring(text)) == cast[pointer](event.text.text):
+    for i in 0..<len(TEXTS_POSTED):
+      # Index each text, since loop over texts copies each one, and copy has address of its own.
+      if cast[pointer](cstring(TEXTS_POSTED[i])) == cast[pointer](event.text.text):
         TEXTS_POSTED.delete(0..<i)  # Moves later texts, and never their letters.
         return
 
