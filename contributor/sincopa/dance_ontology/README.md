@@ -17,8 +17,8 @@ the transitions, the audit of the source workbook, the drawings and the Explorer
 free ── collect ──> Left to left ── collect ──> Left-to-left over Right-to-right
 ```
 
-The drawings stack this as a tower. `free` is at the foot, and both hands held at the head,
-so a collect climbs and a drop falls. `free` is the frame with nothing held, four free hands,
+The drawings stack this as a Hasse diagram. `free` is at the foot, and both hands held at the
+head, so a collect climbs and a drop falls. `free` is the frame with nothing held, four free hands,
 which is where the name comes from.
 
 It is deliberately **not** called `open`. Dancers use "open position" for the hand-to-hand
