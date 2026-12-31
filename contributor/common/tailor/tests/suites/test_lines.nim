@@ -526,7 +526,7 @@ suite "Internal: Lines of settings":
           dialogue.say(line, Modality.Text, is_unsure)
           if is_unsure: dialogue.say("yes", Modality.Text)
           checkpoint asked & ", " & line & ", " & $is_unsure
-          check dialogue.state.values[setting] == value and dialogue.undone.len == 1
+          check dialogue.state.values[setting] == value and dialogue.runs == 1
     for (asked, line, bench, value) in [("harder", "heat 30", Bench.Heat, "30"),
         ("harder", "speeed 30", Bench.Speed, "30"), ("bare", "crack plant", Bench.Crack, "on"),
         ("bare", "paint red", Bench.Paint, "red")]:
@@ -535,7 +535,7 @@ suite "Internal: Lines of settings":
       dialogue.say(line, Modality.Text)
       if dialogue.isReady: dialogue.say("yes", Modality.Text)
       checkpoint asked & ", " & line
-      check dialogue.state.values[bench] == value and dialogue.undone.len == 1
+      check dialogue.state.values[bench] == value and dialogue.runs == 1
 
 
   test "word for value belongs to settings that hold it, and to no other one":
