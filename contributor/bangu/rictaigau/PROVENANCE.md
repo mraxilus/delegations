@@ -1989,6 +1989,9 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
   .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
   .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-31`
   .i re nu kancu cu dunda le mintu namcu
+  .i ku'i pa cnino stodi selci'a cu galfi `BytesReadLibrary` pe `deleteLetterLong` gi'e galfi no nu
+      gunka
+  .i le namcu cu zvati le jbini be li 222401 bei li 236817 de'i `2026-12-31`
 
 | Se cipra | Le se denpa | Nu gunka |
 | --- | --- | ---: |
@@ -1996,7 +1999,7 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
 | `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 448 457 |
 | `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 582 100 |
 | `openTree` | le tricu be pa ju'agri | 1 331 126 |
-| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 319 153 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 317 803 |
 | `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
 | `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
 | `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
