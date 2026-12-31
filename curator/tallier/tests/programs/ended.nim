@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/os
+import std/[os, posix]
 
 import ../../src/tallier/probes
 
@@ -62,6 +62,7 @@ proc main() =
     if stdin.readLine(line): quit(4)  # Nobody gives input, so it must end at once.
   of "folder":
     if getCurrentDir() != PATH: quit(4)
+  of "alone": discard kill(getppid(), SIGKILL)  # Shell that carries its trace.
   of "child": startChild()
   of "behind": leaveChild()
   of "long": turnLong()

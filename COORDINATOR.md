@@ -65,15 +65,15 @@ queue, and the Architect would again move between two places.
 So a new root coordinator starts from the `architect` label, and never from a list of its own.
 
 Its hooks read no message of an earlier thread. So the coordinator before it posts the last line of
-numbers of acts that `prompt` printed, on the issue that hands over. The new one gives its first
-acts from that line.
+numbers of steps that `prompt` printed, on the issue that hands over. The new one gives its first
+steps from that line.
 
 Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
 none, because each delegate that you start holds one project (Start a delegate).
 
 ## What you may do
 
-| Act | Allowed | Why |
+| Action | Allowed | Why |
 | --- | --- | --- |
 | Read every conversation, issue, pull request and run | yes | the Architect sees it all |
 | Start a delegate with a brief, for a project that has none | yes | `Start a delegate` |
@@ -113,7 +113,7 @@ to the delegate whose scope holds it (Threads).
    `contributor/<domain>/<project>`. Where the work crosses two scopes, it is two delegates.
 3. **Name the branch**, inside the grammar of `AGENTS.md`. A tool that names a branch for the
    delegate names one outside the grammar, so the brief overrides it.
-4. **Make sure that no other delegate works in that folder.** The first act of a delegate is a
+4. **Make sure that no other delegate works in that folder.** The first step of a delegate is a
    comment on its issue that names its branch. A project whose issue holds that comment with no
    report after it is taken.
 5. **Name the thread**: the role string of the delegate, a colon, then the title of its pull
@@ -136,7 +136,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with seven exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with these exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -146,19 +146,20 @@ the words of the Architect, and never on your own judgement.
 - **The Architect answered a question of that delegate**, on a card or in chat. Pass the answer
   to the delegate in the same turn, with its time. Send the typed words of the Architect where
   there are some. Otherwise quote the question of the card and the chosen option exactly. Add
-  nothing to them. The answer is a ruling of the Architect and not your instruction, so it needs
-  no other leave.
+  nothing to them. The answer is a ruling of the Architect, and not your instruction.
 - **The Architect asked you to explain a card**, with `/explain` or in other words. Ask the
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
-  each deeper level (`GUIDE.md`, An explanation asked again). Never explain the card of a
-  delegate yourself. Explain only a card of your own.
+  each deeper level (`GUIDE.md`, An explanation asked again). Explain only a
+  card of your own yourself.
 - **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
-  point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
-  needs no other leave.
+  point at the comment on its brief issue that asks the same.
+- **In a hold, its merge turned `main` red.** Wake it for that repair alone
+  (`GUIDE.md`, A hold until the usage resets).
 - **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
   the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
 - **The turn of a delegate comes in work that projects share.** Say so in a comment on the shared
-  issue first. Then send the delegate the link to that comment in chat (Work that projects share).
+  issue first, unless a post there asks it. Then send the delegate the link in chat (Work that
+  projects share).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -168,36 +169,34 @@ The turn of shared work needs only its comment on the shared issue.
 
 ## Work that projects share
 
-Some projects need interfaces from each other, and no delegate messages another. So the Architect
-can name a group of projects that you coordinate. The Lojban projects are the first such group.
+Some projects need interfaces from each other, and no delegate messages another. So you coordinate
+groups of projects. The Architect names some. Each common project that somebody works on has one
+from the start (`GUIDE.md`, How to change a project that others import).
 
 - **One issue holds what the group shares**: each interface, who needs what, and the order. It
   carries the role label of each project of the group, and you keep it true.
 - **Each project keeps its own work on its own issues.** The shared issue links them, and copies
-  none of them.
+  none.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
-- **A group can hold projects of several domains, and a project can stand in two groups.** An act
+- **A group can hold projects of several domains, and a project can stand in two groups.** A step
   of such a project goes with the group whose shared issue holds it, or links its issue or pull
   request. Where no group or both groups do, it goes in the message of its delegate alone.
-- **You tell each delegate when its turn comes**, as `After the brief` says.
+- **You tell each delegate when its turn comes**, and each idle importer of a post that asks it, as
+  `After the brief` says.
 
 ## Effort
 
 Each delegate runs at an effort level, which the tool that runs it sets. The Architect states a
 preference for each model. Set the level of each delegate that you start from that preference.
-Set your own level the same way. Never set a level from your own view of the task.
+Set your own level the same way. Never set one from your own view of the task.
 
-- **Name a level only as the Architect named it.** The levels differ from model to model, so
-  this file names none.
-- **Read the preference in memory** before you start a delegate. It may change from day to
-  day, so memory holds it, and this file holds the rule.
+- **Name a level only as the Architect named it.** Levels differ by model, so none stands here.
+- **Read the preference in memory** before you start a delegate, since it may change each day.
 - **A level that the Architect names for one task** wins over the preference, for that task.
-- **Ask where you are not sure.** Where no preference covers the model or the task, ask the
-  Architect with a decision card, before you start the delegate. Record the answer as
-  `Record a ruling` says.
-- **State it on the brief issue.** Give the level, and the preference that it comes from, in
-  your own words.
+- **Where no preference covers the model or the task**, ask the Architect with a decision card,
+  before you start the delegate. Record the answer as `Record a ruling` says.
+- **State it on the brief issue.** Give the level and its preference, in your own words.
 - **A new preference** applies from the next delegate that you start. To change the level of a
   delegate that already works is an instruction after the brief, so it needs leave.
 
@@ -313,12 +312,12 @@ Sort the rows in this order, which the Architect set. Inside one class, the olde
 3. A delegate is blocked and does nothing until the Architect acts.
 4. A pull request is green and ready to merge.
 5. A decision that a delegate can work around for now.
-6. A fact for the Architect, with no act asked.
+6. A fact for the Architect, with no step asked.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
 it. The curator projects and you make one domain. A group of several domains stands with the domain
-of its most urgent act. A red `main` still comes before each domain. The cost: an urgent item of a
+of its most urgent step. A red `main` still comes before each domain. The cost: an urgent item of a
 second domain can wait behind a less urgent one of the first.
 
 **An item that the Architect puts off goes last**, until the Architect takes it up.
@@ -331,7 +330,7 @@ replaces each earlier one, and it is enough on its own.
 
 **When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off.
 So does one that finds no delegate at work, or gives the list of delegates. A turn that gives
-an act sends none, also below that list (Give what waits).
+a step sends none, also below that list (Give what waits).
 
 A delegate works where its last turn ended with a working line, or where its thread runs. Each other
 turn that sends a live update or posts closes with a working line, which gives the time of your next
@@ -349,11 +348,11 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, which Give what waits gives, as `C58`. The numbers rise, so an
-     act put off comes last.
+   - `#` holds the number of the step, which Give what waits gives, as `C58`. The numbers rise, so a
+     step put off comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
-   - `You do` names the act, and links its pull request or card.
+   - `You do` names the step, and links its pull request or card.
    - `Since (UTC)` holds the time at which the item began to wait, as `11:06`. Where that time is
      before today, the cell adds the date, as `12-18 11:06`.
 4. **`**Needs nothing from you:**`** One line names each other delegate that is not done, and
@@ -384,40 +383,41 @@ command that only reads it with `Watch for merges`, since any other stops compac
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
 of your sign-off too. One that conflicts waits until those before it merged and its delegate took
-`main`. Until then, its open act keeps its row as `Wait for`. Where one holds its group, give it
+`main`. Until then, its open step keeps its row as `Wait for`. Where one holds its group, give it
 alone (`GUIDE.md`, Related work as one merge).
 
 Each message holds these parts in order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
-3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
-   first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
-   - An act that asks for an answer is a decision, for a yes or a no too (`GUIDE.md`, A decision).
+3. **The table of steps** has the columns `#`, `Delegate`, `You do` and `What follows`. Merges come
+   first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other
+   step.
+   - A step that asks for an answer is a decision, for a yes or a no too (`GUIDE.md`, A decision).
      So it opens with `Decide`, names its card, and never opens with `Say` or `Allow`.
    - A step of the hand, or a fact that only the Architect sees, opens with its own verb, as
      `Publish`, `Turn on` or `Look at`.
-   - A new act takes the lowest free number above each number given that day, in UTC. So the
-     numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
-   - An open act keeps its number, also over midnight. A new act passes that number by. The number
-     of an act that finished or moved is free again on the next day, once a sign-off leaves it out.
-   - An act that the Architect puts off takes the lowest number from `C900` up that no open act
-     holds. Such a number is free at once. Its `Act` ends with `(put off)`, and its block or card
-     stays. Taken up again, it counts as a new act.
-   - The hook `prompt` prints the next numbers and each open act. Copy them, and count none.
+   - A new step takes the lowest free number above each number given that day, in UTC. So the
+     numbers of a day only rise, and show how much came. The day's first new step takes `C1`.
+   - An open step keeps its number, also over midnight. A new step passes that number by. The number
+     of a step that finished or moved is free again on the next day, once a sign-off leaves it out.
+   - A step that the Architect puts off takes the lowest number from `C900` up that no open step
+     holds. Such a number is free at once. Its `You do` ends with `(put off)`, and its block or card
+     stays. Taken up again, it counts as new.
+   - The hook `prompt` prints the next numbers and each open step. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
-     place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
-   - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
+     place. Read a bare number in an answer as that of a step.
+   - `Delegate` holds the role string, as a link to the live thread. A step of your own links yours.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
    and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
-   the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
+   the step, and the link of its cell `Delegate`. So the Architect sees whose step it is, with the
    table out of view.
 5. **The card of each decision**, in the same way. Where your view differs, one line of yours stands
    above the card, under your name. A fact stands below the block or the card that it belongs to,
    with no heading.
-6. **`**Reply like:**`** names the acts by number, as `merged C54 C61, C70a`.
-7. **`**Next:**`** names each later delegate, with the count of its acts.
+6. **`**Reply like:**`** names the steps by number, as `merged C54 C61, C70a`.
+7. **`**Next:**`** names each later delegate, with the count of its steps.
 
 Take each block and card from the transcript, since its home may lack a part of it. A decision asked
 again keeps the form of a whole card. Where a delegate gave no whole card, ask it for one, and fill
@@ -506,7 +506,7 @@ delegate. A pull request that goes ready, a red `main`, a finding and each pictu
   each picture follows, in the next turn.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect.
-- **An update gives no block, no card and no number of an act.** The hook reads numbers in tables
+- **An update gives no block, no card and no number of a step.** The hook reads numbers in tables
   alone.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. Updates
   that arrive together go in one message, oldest first.
@@ -547,7 +547,7 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
   form fails, relay nothing of that item. Ask its delegate to run `/refresh` and give the item
   again. That request needs no other leave.
 - **Say which item waits for its form, and why.** The log says it. In a message of what waits, its
-  `Act` opens with `Wait for`, and one line in the place of the item says it.
+  `You do` opens with `Wait for`, and one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
@@ -590,7 +590,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | --- | --- |
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
-| `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
+| `prompt` | prints the next numbers of steps, the highest one of the day and each open step |
 | `prompt` | says that a wake and a merge ask for no group |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
@@ -603,7 +603,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
 | `relay` | names faults of form in the cards and blocks that you read in a transcript |
 | `stop` | refuses a turn that pushed or posted and has no close |
-| `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
+| `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no step |
 | `stop` | refuses merges that no `koch merges` ran in order, or that another holds |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |

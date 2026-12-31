@@ -73,7 +73,8 @@ proc main(): int =
   var arguments = commandLineParams()
   let
     paths = pathsIndex(arguments)
-    input = if arguments.isReadingInput: stdin.readAll else: ""  # waits, so before index is read
+    input = if arguments.isReadingInput: some(stdin.readAll) else: none(string)
+      # Reading input waits, so it comes before index is read.
   var before: Index
   if fileExists(paths.read):
     let loaded = readFile(paths.read).readIndex

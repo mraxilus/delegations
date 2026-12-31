@@ -1,7 +1,8 @@
 # teacher
 
 The domain-neutral worked example under the curator root. A teacher shows others how. So a new
-project copies this one, which carries the full project shape. It has two parts.
+project copies this one, which carries the full project shape. It has a small ring, works with a
+page, and a module that implements an authority.
 
 ## The ring
 
@@ -12,7 +13,7 @@ compile-time mechanisms that the constitution asks for:
 - a distinct type over a range;
 - a symbolic operator with a named alias, and a poisoned operator;
 - a Unicode identifier, and a section banner;
-- a test matrix over two ring sizes;
+- a test matrix over four ring sizes, with the lowest and the highest that the build takes;
 - a nimble file, provenance and glossary.
 
 It replicates no authority. The static pass reads it on every run, and `koch list-projects` names
@@ -22,24 +23,91 @@ it when its own code changes.
 
 `src/works.nim` is the part for a project with a page or a long-running program. It draws three
 pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000 short texts.
-**Each work can plant a fault in its frame.** The picture then stays the same, and the frame costs
-more.
+**Each work can plant faults in its frame, one or many at once.** The picture then stays the same,
+and the frame costs more. The faults stack, so many together can cost more than their sum.
 
 **`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
-- The terminal program prints the same figures as a table.
+- The terminal program prints the same figures as a table. `app/options.nim` holds each of its
+  options, and `app/refusals.nim` prints each wrong one as a finding, through `curator/crier`.
+- Inspect counts what each routine calls and writes, where those figures stand still. The test
+  `tests/test_works_inspected.nim` runs it on `tests/programs/frame.nim`.
 - A test fails where tallier names no fault. `PROVENANCE.md`, Planted faults, maps each fault to the
   count that names it, and gives the reason of each gap.
 
 To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
 in that order.
 
-To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`,
-`tests/browser/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. Leave out
-`nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in
-`teacher.nimble`.
+## The contrast
+
+`src/contrast.nim` tells how far two colours stand apart for the eye. It is the example of a project
+that replicates an authority, here the contrast ratio of
+[WCAG 2.2](https://www.w3.org/TR/WCAG22/). Its header maps each name to the text of the authority,
+and `tests/test_contrast.nim` cites the sentence that each check holds. For the weight of bold, it
+cites CSS, since WCAG gives none.
+
+## Parts, and how to leave one out
+
+A project copies this one, and then deletes each part that it does not need:
+
+1. Delete the files of the part.
+2. Delete each line of a Nim, nimble or `cfg` file that holds one of its words, in capitals or not.
+3. Delete its section here. In the other sections, delete each path that is gone and each word that
+   marks no line now. A section with no path left goes too. The test below reads this list.
+4. Cut the part from `PROVENANCE.md`, and run `atlas pin atlas.lock` where the nimble file changed.
+
+The rest then compiles, and holds nothing that served the part alone. `tests/test_parts.nim` holds
+that for each part, by steps 1 and 2 of this list.
+
+### Works
+
+- **It shows** a page, a terminal program, a profiler that finds a planted fault, and probes that
+  hold the cost of a frame.
+- **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
+  `tests/programs/`, `tests/command_lines.nim`, `tests/probes.nim*`, `tests/suites_works.nim`,
+  `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
+  `tests/test_refusals.nim`, `tests/test_shown.nim`, `tests/test_timeline.nim`,
+  `tests/test_works*.nim`, `nim.cfg`,
+  `atlas.config`, `atlas.lock`.
+- **Words:** `tallier`.
+
+### Refusals
+
+- **It shows** a finding for each wrong option, with its place and what to write. Without this part,
+  one line names each wrong option, and the option `--form` does nothing.
+- **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
+- **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Undo
+
+- **It shows** how a person goes back over each pick of the page, by button and by key. One routine
+  shows picks, whoever made them, and figures are keyed on a revision.
+- **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
+  `tests/test_timeline.nim`.
+- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
+
+### Poster
+
+- **It shows** work that takes longer than a frame may. The page gives it to a `Worker` and plays
+  on, and the terminal program shares it between the cores. The page then gives the person a file.
+- **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
+  `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
+- **Words:** `poster`, `knoller`.
+
+### Contrast
+
+- **It shows** a module that implements an authority, WCAG 2.2, and a suite that cites the
+  sentence of each check. The page is held to it in Chromium.
+- **Files:** `src/contrast.nim`, `tests/browser/contrast_page.nim`, `tests/test_contrast.nim`.
+- **Words:** `contrast`.
+
+### Inspection
+
+- **It shows** what one routine costs, down to its calls and the bytes that it writes.
+- **Files:** `tests/programs/`, `tests/test_works_inspected.nim`.
+- **Words:** `inspection`, `inspected`.
 
 ## Build and test
 
@@ -47,6 +115,7 @@ To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/
 nim r koch check                 # from repository root: every check a pull request runs
 nim r koch test curator/teacher  # this project alone, each stub
 nim r koch drive curator/teacher # page in Chromium, and its font faces
+nim r koch check-costs           # work of each probe, against commit that branch started from
 ```
 
 These run in this folder:
@@ -56,18 +125,48 @@ nim r tools/build.nim page       # build/page/works.html, one file that loads no
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
+binaries/works --help
 binaries/works --work:lace --picture
-binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
+binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
+binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each frame
+binaries/works --work:julia --fault:all           # every fault in each frame
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
+nim r -d:release app/poster_terminal.nim julia julia.ppm  # large picture, drawn on each core
 ```
 
-This needs the compiler that the project pins in `teacher.nimble`, and git. The tests run as
-a matrix over `-d:teacher.modulus=4` and `-d:teacher.modulus=5`. The works need the ring of five
-steps, and `app/nim.cfg` sets it for the page and the program.
+Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The
+program prepares each work and then draws one frame, so compare a run with faults and a run with
+none. Name the faults in `works.faults`, with a `+` between two:
+
+```sh
+nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
+  --flags:"-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 \
+  -d:works.texts=100 -d:works.faults=Called" tests/programs/frame.nim
+```
+
+This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
+system` lists the other packages. The tests run as a matrix over `-d:teacher.modulus=<size>`, for
+the sizes 2, 4, 5 and 16. The works need the ring of five steps, and `app/nim.cfg` sets it for the
+page and the program.
+
+## Published pages
+
+A page on claude.ai starts no download of its own. So declare the capability `downloads` for the
+page, and then publish it. Without that, and for a visitor from outside, the page shows no button to
+save the large picture.
+
+The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
+page too.
+
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
+
+[home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
+[home.svg]: pages/pictures/teacher.svg
 
 ## Status
 
-Every ring law is verified by exhaustive enumeration, in both ring sizes. The laws of the works
-hold in C and in JavaScript. Tallier names 12 of the 14 faults, and two of those miss one work each
-in C. One needs the build that counts blocks there. Nothing counts the other two. Unreviewed by a
-human.
+Every ring law is verified by exhaustive enumeration, in four ring sizes. The laws of the works
+hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect alone.
+Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.

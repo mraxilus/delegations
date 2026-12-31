@@ -283,19 +283,31 @@ func isShown*(routine: Routine): bool =
 
 #[ Callers ]#
 
-func addWork*(callers: var seq[Caller], routines: seq[Routine], count: int, bytes: Option[int]) =
-  ## Add count and bytes to caller of those routines, or add that caller.
+func compare(a, b: seq[Routine]): int =
+  ## Order chains of routines by names, nearest routine first, and shorter chain before longer one.
+  for index in 0..<min(a.len, b.len):
+    result = cmp(a[index].name, b[index].name)
+    if result == 0: result = cmp(a[index].module, b[index].module)
+    if result != 0: return
+  result = cmp(a.len, b.len)
+
+
+func joinCallers*(works: seq[Caller]): seq[Caller] =
+  ## Add up work of each caller, and put one that asked most often first.
   ##   Several stacks give one caller, as where routine copies on two lines.
-  for index in 0..<callers.len:
-    if callers[index].routines != routines: continue
-    callers[index].count += count
-    if bytes.isSome: callers[index].bytes = some(callers[index].bytes.get(0) + bytes.get)
-    return
-  callers.add Caller(routines: routines, count: count, bytes: bytes)
-
-
-func sortByCount*(callers: var seq[Caller]) =
-  ## Put caller that asked most often first, and first by name of those that asked as often.
-  callers.sort(proc(a, b: Caller): int =
+  ##     Trace can hold 100,000 stacks, so sort brings those of one caller together.
+  ##     Rejected: walk over callers for each stack. One read of 100,000 stacks took 23 s so, and
+  ##         takes 0.2 s now (2026-12-28).
+  ##     Rejected: table, whose two modules made page that asks for callers 27 kB larger.
+  ##   Those that asked as often stand by name.
+  var sorted = works
+  sorted.sort(proc(a, b: Caller): int = compare(a.routines, b.routines))
+  for work in sorted:
+    if result.len == 0 or result[^1].routines != work.routines:
+      result.add work
+      continue
+    result[^1].count += work.count
+    if work.bytes.isSome: result[^1].bytes = some(result[^1].bytes.get(0) + work.bytes.get)
+  result.sort(proc(a, b: Caller): int =
     result = cmp(b.count, a.count)
-    if result == 0: result = cmp($a.routines, $b.routines))
+    if result == 0: result = compare(a.routines, b.routines))

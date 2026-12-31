@@ -15,7 +15,7 @@ Authority replicated: none. The rules are those of `CONSTITUTION.md` and `STYLE.
 ## Use
 
 ```sh
-knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] [--skip:id,...] \
+knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] [--skip:id,...] \
   path...
 ```
 
@@ -35,6 +35,7 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   takes by name and skips is a usage error too, and its line names the rule.
 - An option that lacks its value, a value that an option does not take, and an unknown option are
   usage errors. Each one prints a line that names the option.
+- `--help`, or `-h`, prints the usage on stdout and exits 0.
 - The classes choose the default of this command line alone. `koch fix` calls knoller as a library
   and takes every rule but an experimental one. The static pass of `curator/overseer` reads the
   checks that it wires, and `koch check` runs that pass.
@@ -64,7 +65,7 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   directly under `tests` of the package, and the file can stand at any depth inside it. Testament
   reads a category the same way. A file there that opens with no header is a suite, and no rule of
   a stub reads it. The rules `stub-keys`, `stub-header` and `profiler-import` read a stub this way.
-- Knoller writes only the files that change. With `--check`, it writes no file and reports each
+- Knoller writes only the files that change. With `--dry-run`, it writes no file and reports each
   change that is due.
 - After the fix, every check reads the text that the fixers leave. Each finding there stays for
   the hand, and fails the run. A fence keeps its lines from the fixers, and from the checks of
@@ -222,7 +223,7 @@ path: unsettled: <message>
 N findings in M files: A fixed, B manual, C notes; U files unsettled.
 ```
 
-With `--check`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
+With `--dry-run`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
 
 A finding prints through the renderer of `curator/crier`, in a form of STYLE.md §3. The terminal
 form shows the line as given, and the line form takes one line for each finding. `--form:terminal`
@@ -276,7 +277,7 @@ markers included. A rule that a fixer clears and a rule that a person fixes coun
 A note changes no exit code. The exit codes are these:
 
 - 0 for a clean run;
-- 1 where a finding is left, where a file is unsettled, or where a change is due under `--check`;
+- 1 where a finding is left, where a file is unsettled, or where a change is due under `--dry-run`;
 - 2 for a usage error.
 
 ## Rules
@@ -380,7 +381,7 @@ with a row for each stage that ran.
 ```sh
 nim r koch fetch-deps curator/knoller       # from repository root, once: restores tallier
 nim c -o:binaries/tally curator/knoller/tools/tally.nim
-binaries/tally --check --full curator/knoller/src
+binaries/tally --dry-run --full curator/knoller/src
 ```
 
 Three rows of that report, of nine:
@@ -429,7 +430,7 @@ The root README, "Use a project in another repository", gives the two lines. The
 in your program, or run the command line from the clone:
 
 ```sh
-nim r --hints:off deps/delegations/curator/knoller/src/knoller.nim --check src
+nim r --hints:off deps/delegations/curator/knoller/src/knoller.nim --dry-run src
 ```
 
 It checks the files that git lists, so a new file needs `git add` first. Use the compiler that

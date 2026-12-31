@@ -1,8 +1,9 @@
 # glazier
 
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
-and a desktop window. Nobody can then tell the two apart. **Two parts are here today, which write a
-picture and a film.** The others stand in `contributor/ronri/pga_visualiser`.
+and a desktop window. Nobody can then tell the two apart. **Three parts are here today, which write
+a picture and a film, and save any file.** The others stand in
+`contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -17,7 +18,8 @@ which the other parts arrive.
 | --- | --- | --- |
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
-| `glazier` | each part of a window that is here, so both of these today | the same |
+| `glazier/saves` | any file, and the old one until the new one is whole | nothing |
+| `glazier` | each part of a window that is here, so all of these today | the same |
 
 ## How to use it
 
@@ -50,7 +52,37 @@ proc record(steps: openArray[Step]) =
   if failure.isSome: echo "Film is not saved: ", osErrorMsg(failure.get)
 ```
 
+```nim
+import std/[options, oserrors]
+import glazier/saves
+
+proc saveScene(path: string, scene: Scene) =
+  ## Write scene piece by piece; old file stands at path until end.
+  var save = initSave(path)
+  save.add "scene 1\n"
+  for one in scene: save.add one.toBytes
+  let failure = save.finish
+  if failure.isSome: echo "Scene is not saved: ", osErrorMsg(failure.get)
+```
+
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
+- **The old file stands until the new one is whole.** So it outlives a full disk, and a film that
+  nobody finishes. The new bytes stand beside it until then, as `glazier_1.part`.
+- **A program that is killed leaves one whole file.** Most often that is the old one or the new one,
+  at the path. Some old files are written over instead, so the path can hold a mix of both. The new
+  one is then whole as `glazier_1.part`.
+  - A file with a second name is written over. So is one that has another owner or group than its
+    writer, or attributes, where the system is Linux.
+  - So is each file on macOS, one behind a link on Windows, and one whose folder takes no new file.
+    In that last case, `glazier_1.part` stands among the temporary files.
+- **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way. Nor
+  can a save remove it from a folder that takes no more changes by then.
+- **A save outlives the loss of `glazier_1.part`.** Where something removes it during the save, the
+  end writes it once more, if the disk has room for that.
+- **A refused save leaves the new file where nothing else is whole.** It then stands as
+  `glazier_1.part`, and an old file at the path means that the new one is gone.
+- **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
+  is refused.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
   `uint32` does, with red in its lowest byte and an alpha that nobody reads.
 - **The program stops where the pixels do not fill the picture.** So a buffer that is too short, or
@@ -61,12 +93,13 @@ proc record(steps: openArray[Step]) =
 - **A film ends once, and holds one frame or more.** The compiler refuses a frame after `finish` in
   the routine that owns the film. Where the film is a global, a `var` parameter or part of a
   closure, write `film.move.finish`. A frame after that stops the program.
-- **`none` says that the system took each byte.** A full disk is named, however small the picture
-  is. A loss of power right after the call can still lose the file.
+- **`none` says that the disk took each byte**, where the system tells it. A full disk is named,
+  however small the file is.
 - **Read back with a pack alignment of 1** (`GL_PACK_ALIGNMENT`), so that no gap stands between
   rows.
-- **On a page, both fail the build**, because the browser writes the file there:
-  `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film.
+- **On a page, all three fail the build**, because the browser writes the file there:
+  `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film. Any other file
+  goes to a person as a `Blob`.
 
 ## Authority replicated
 
@@ -76,15 +109,16 @@ Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that 
 ## Build and test
 
 ```sh
-nim r koch check                            # from repository root: every check a pull request runs
-nim r koch test contributor/common/glazier  # this project alone, in C and as a script
-nim r tools/build.nim system                # in this folder: the packages that it needs
+nim r koch check                                   # from repository root: every check
+nim r koch test contributor/common/glazier         # this project alone, in C and as a script
+nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
+nim r tools/build.nim system                       # in this folder: the packages that it needs
 ```
 
 This project publishes no page.
 
 ## Status
 
-Both writers pass their suites in both C builds on Linux, and as a Windows program under Wine 9.0.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0.
 The page refuses them. **Unverified:** a true Windows machine, and macOS. No project imports it yet.
 Unreviewed by a human.

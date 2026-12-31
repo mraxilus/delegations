@@ -30,6 +30,8 @@ import ./[corpora, networks, readings, tensors]
 {.passL: "-fopenmp".}
 
 const  #  Fix how weights move, as trial of 2026-12-24 did.
+  # Nobody tried others, and loss still fell at end of course, so others can be better.
+  #   Greater step can lose what model learned from 17,132 h of speech, and smaller one learns less.
   RATE_LEARNING = 5e-5  ## Fix greatest step of weight.
   STEPS_WARM = 100  ## Fix steps over which rate grows from nothing.
   RATE_LAST = 0.05  ## Fix share of rate that is left at last step.
@@ -37,8 +39,9 @@ const  #  Fix how weights move, as trial of 2026-12-24 did.
   DECAY_SQUARE = 0.98  ## Fix share of mean square of slope that each step keeps.
   FLOOR_SQUARE = 1e-8  ## Fix least spread of slope that divides.
   SLOPE_MOST = 1.0  ## Bound length of slope over all weights.
-  DECAY_MEAN = 0.99  ## Fix share of mean weight that each late step keeps.
-  WEIGHT_JUDGED = 3.0  ## Fix how much more frames count that live listener judges.
+  DECAY_MEAN = 0.99  ## Fix share of mean weight that each late step keeps, i.e. mean of 100 steps.
+  WEIGHT_JUDGED = 3.0
+    ## Fix how much more frames count that live listener judges, since no other ones reach person.
   CHANCE_LEAST = 1e-6  ## Fix least chance that has logarithm.
 
 type  #  Define course and batches that it takes.

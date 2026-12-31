@@ -6,8 +6,8 @@
 ##     First part counts, over few frames: copies, arrays, elements, sizes read, runs and steps.
 ##       They are same in each frame, so few frames give them.
 ##     Second part takes times alone, for as long as picture plays.
-##     Copied value of Julia set takes 0.1 s in frame, and about three times that while it is
-##         counted; so one part alone would show cost that nobody pays.
+##     Small copy takes about three times as long while it is counted, and frame of many faults
+##         takes such copies by million; so one part alone would show cost that nobody pays.
 ##     Cost: first figures come eight frames later.
 ##   Rows and medians cover last 480 frames since pick (`READINGS`), and curves 2,048 (`TIMES`).
 ##     So slow frame stays in curve, and in `1 in 100`, after its row forgot it.

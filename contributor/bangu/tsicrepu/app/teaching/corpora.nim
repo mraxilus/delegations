@@ -28,11 +28,17 @@ const  #  Fix form of clips.
   FRAMES_JUDGED* = STEPS_BEFORE div STEPS_FRAME ..<
       (STEPS_BEFORE + STEPS_EACH + STEPS_AFTER - STEPS_AFTER_LEAST) div STEPS_FRAME
     ## Name frames of that clip that listener may judge, which count more in course.
-  STEPS_VOICES* = 800  ## Fix steps of clip of voices, which holds some sentences.
-  SECONDS_GAP = 0.75  ## Bound quiet after each sentence of voice.
-  DECIBELS_VOICE = -6.0..2.0  ## Bound height of one sentence beside others.
+  STEPS_VOICES* = 800
+    ## Fix steps of clip of voices, i.e. 8 s, which hold some sentences.
+    ##   Guess of trial: longer clip asks for more memory, and shorter one holds no whole sentence.
+  SECONDS_GAP = 0.75
+    ## Bound quiet after each sentence of voice, long enough that most gaps are pause (150 ms).
+  DECIBELS_VOICE = -6.0..2.0
+    ## Bound height of one sentence beside others, as speaker who moves changes it; guess of trial.
   FULL = 32_767  ## Fix greatest sample of 16 bits.
-  STEP_HELD* = 5  ## Fix that each fifth sentence that speaker reads teaches nothing.
+  STEP_HELD* = 5
+    ## Fix that each fifth sentence that speaker reads teaches nothing.
+    ##   So 5 of 29 test course; fewer say little, and more leave less to teach.
 
 type  #  Define prepared speech.
   Speech* = corpora_schema.Speech  ## Define one speech with what it teaches.

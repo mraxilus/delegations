@@ -41,6 +41,7 @@ suite "Internal: Markup of page":
         first = leaves[0..<count]
         at = if count > 0: first[^1].finish else: 0
       check first.toMarkup(0, 0) & leaves[count..^1].toMarkup(count, at) == leaves.toMarkup(0, 0)
+      check leaves.toMarkup(count, at, is_parted = true) == "<br>" & leaves.toMarkup(count, at)
 
 
   test "each syllable is button that gives its place, and one that is not clear says so in class":

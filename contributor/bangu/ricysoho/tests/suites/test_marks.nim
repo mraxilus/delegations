@@ -308,11 +308,11 @@ func leaves(node: Node): seq[int] =
   for child in node.children: result.add child.leaves
 
 
-func stops(node: Node): seq[Stop] =
-  ## dunda ro stistu pe le tricu ta'i le porsi pe le tricu
+func errors(node: Node): seq[Node] =
+  ## liste ro srejge ne'i le tricu
   if node.is_terminal: return
-  if node.stop.isSome: result.add node.stop.get
-  for child in node.children: result.add child.stops
+  if node.stop.isSome: result.add node
+  for child in node.children: result.add child.errors
 
 
 func isRead(marked: ReadingMarked, unit: Unit): bool =
@@ -368,20 +368,16 @@ func isMarking(marked: ReadingMarked, strict: ReadingText): bool =
   of RefusalText.Selmaho:
     refused.allIt(it.refusal == RefusalText.Selmaho) and
       refused.anyIt(marked.isHolding(it, strict.start))
-  of RefusalText.Grammar:
-    let
-      tree = marked.tree
-      at = (if tree.stop.isSome: tree.stop.get.at else: marked.units.len)
-      start =
-        if at < marked.units.len: marked.occurrences[marked.units[at].words[0]].start
-        else: marked.size
-    refused.len == 0 and tree.stop.isSome and tree.rule & " " & $tree.number == strict.rule and
-      start == strict.start
-  of RefusalText.Depth:
-    let tree = marked.tree
-    refused.len == 0 and tree.stop.isSome and tree.stop.get.expected.len == 0 and
-      tree.stop.get.wanted.len == 0 and
-      marked.occurrences[marked.units[tree.stop.get.at].words[0]].start == strict.start
+  of RefusalText.Grammar, RefusalText.Depth:
+    let errors = marked.tree.errors
+    func start(stop: Stop): int =
+      ## dunda le stuzi poi le gerna cu sisti bu'u ke'a
+      if stop.at < marked.units.len: marked.occurrences[marked.units[stop.at].words[0]].start
+      else: marked.size
+    refused.len == 0 and errors.allIt(it.stop.get.start >= strict.start) and
+      errors.anyIt(it.stop.get.start == strict.start and
+        (if strict.refusal == RefusalText.Grammar: it.rule & " " & $it.number == strict.rule
+        else: it.stop.get.expected.len == 0 and it.stop.get.wanted.len == 0))
   of RefusalText.Su, RefusalText.Erasure, RefusalText.Faho: false
     # `readText` to'e curmi no selci'a ki'u lo velru'e poi tcidu no valsi
 
@@ -690,7 +686,8 @@ suite "Internal: Marks":
     var count = 0
     for (key, text, strict, marked) in pool.refused:
       checkpoint key & ": " & text
-      for stop in marked.tree.stops:
+      for node in marked.tree.errors:
+        let stop = node.stop.get
         check stop.opened <= stop.at  # ja'i le krapinka pe `grammar.nim`
         check stop.wanted == stop.wanted.sorted.deduplicate(isSorted = true)
         for rule in stop.wanted: check rule in LUT_NUMBER_BY_RULE
@@ -742,6 +739,8 @@ suite "Internal: Marks":
         # ja'i le krapinka pe `grammar.nim` lo pagbu poi se tcidu ta'i pa mulselci'a
         #   .i le pagbu cu selkra `text`
     let open = "lu mi klama le .i do citka".readTextMarked.tree
-    check open.stop.isSome and open.children.allIt(it.is_terminal or it.stop.isNone)
-      # ja'i le krapinka pe `grammar.nim` lo selci'a poi zo lu stali lo ka kalri ne'i ke'a cu du pa
-      #     pagbu poi vasru lo jimca
+    check open.stop.isNone and open.leaves == toSeq(0 ..< 7)  # ja'i le krapinka pe `grammar.nim`
+      # le sruri be le se sitna cu se tcidu
+    let errors = open.errors
+    check errors.len == 1 and errors[0].leaves == toSeq(1 .. 3) and errors[0].stop.get.at == 4
+      # ja'i le krapinka pe `grammar.nim` lo srejge cu vasru lo jufra po'o poi se to'e curmi

@@ -16,7 +16,10 @@ import { timePage } from './timers';
 /** Width and height of phone, in CSS pixels, at which each row must fit. */
 const VIEWPORT_PHONE = { width: 390, height: 844 };
 
-/** Acts that harness makes, each by message that names its row, with control that makes it. */
+/**
+ * Acts that harness makes, each by message that names its row, with control that makes it.
+ *   Move leaves twice, since `undo` and `reset` each need one to take back.
+ */
 const ACTS: ReadonlyArray<readonly [string, string]> = [
   ['ActView', '[data-action="view"][data-value="Atlas"]'],
   ['ActFilter', '[data-action="holds"][data-value="1"]'],
@@ -25,6 +28,7 @@ const ACTS: ReadonlyArray<readonly [string, string]> = [
   ['ActLand', ''],
   ['ActUndo', '[data-action="undo"]'],
   ['ActDrawing', '[data-action="drawing"][data-value="Overview"]'],
+  ['ActLeave', '[data-action="move"]'],
   ['ActReset', '[data-action="reset"]'],
 ];
 
@@ -198,5 +202,6 @@ export async function holdCosts(browser: Browser, path: string): Promise<void> {
   await danceReduced(page);
 
   await page.close();
-  console.log(`Held costs of Explorer: ${ACTS.length} acts, ${STAGES.length} stages.`);
+  const count = new Set(ACTS.map(([name]) => name)).size;
+  console.log(`Held costs of Explorer: ${count} acts, ${STAGES.length} stages.`);
 }

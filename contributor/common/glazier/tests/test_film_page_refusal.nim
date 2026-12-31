@@ -8,6 +8,9 @@ errormsg: "Page has no file to write; record its canvas: `new MediaRecorder(canv
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import ../src/glazier
 
 

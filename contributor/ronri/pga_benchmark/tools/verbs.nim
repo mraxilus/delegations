@@ -32,7 +32,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  completion, docket, home, lineages, listing, marginalia, render, shell, words
+  completion, docket, home, lineages, listing, marginalia, render, rows, shell, words
 ]
 when IS_LONG: import ../src/pga_benchmark/pages/worded  # Serves verb of that build alone.
 import ../src/pga_benchmark/pages/proposal as page_proposal
@@ -125,6 +125,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate messages harness found outside their box in false language, page by page, as data
     ##   (`render.nim`).
   PATH_VERBS = "tools" / "verbs.nim"  ## Locate this program, which `drive` builds again there.
+  FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
+    ## List flags of each build of this program.
+    ##   Twin of `FLAGS_VERBS` in `tools/build.nim`, which imports `std/` alone and gives reason.
   FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
     ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
     ##   Twin of `FLAGS_WORDED` in `tools/build.nim`, which imports `std/` alone.
@@ -659,12 +662,7 @@ proc compileScript(entry: string): string =
 proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string] =
   ## Build every page from committed files.
   ##   Pages are home, Progress, Performance, Proposals, then one per proposal.
-  ##   Each page opens with bar linking home and every view (`htmlViews`).
-
-  func titled(name: string): string =
-    ## Give title of proposal page from its name, as `Cayley Derivation`.
-    name.split('-').mapIt(it.capitalizeAscii).join(" ")
-
+  ##   Each page opens with bar of its path and every view (`htmlBar`).
   var ignored: seq[Finding]
   let
     pin = commitPga()
@@ -677,6 +675,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     (notes, _) = parseNotes(PATH_NOTES, readFile(PATH_NOTES))
     svg = svgWorded(readFile(PATH_MAP))
     ids = readDocument(PATH_DOCKET)
+    rows = rows(readFile(PATH_README))
   var
     sheets: seq[Sheet]
     baselines: Table[string, JsonNode]
@@ -684,6 +683,17 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
     documents: seq[JsonNode]
     urls: Table[string, string]
   for name, entry in published.pairs: urls[name] = entry{"url"}.getStr
+
+  func rowProposal(proposal: Proposal): Row =
+    ## Give row of proposal; one with no row yet takes what its own record says.
+    result = rows.row(urls.getOrDefault(proposal.name))
+    if result.title.len == 0:
+      result = Row(
+        title: proposal.citation & " " & proposal.name.replace('-', ' ').capitalizeAscii,
+        state: WORDS_STATUS[ord(proposal.status)],
+        shows: proposal.title,
+      )
+
   for (name, dimensions, is_conformal) in CONFIGS:
     let path = BASELINE / "static_" & name & ".json"
     if not fileExists(path): continue
@@ -722,47 +732,54 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
       let figure = node.figure(proposal.directory)
       if figure.isSome and fileExists(figure.get.path):
         figures[figure.get.path] = readFile(figure.get.path)
+  var drawings: Table[string, string]
+  for row in rows:
+    if row.picture.len > 0 and fileExists(row.picture):
+      drawings[row.picture] = readFile(row.picture)
+
+  func card(row: Row, figure = "", measure = ""): Card =
+    ## Build card of home from row of page, with headline figure where page is view.
+    Card(
+      row: row, drawing: drawings.getOrDefault(row.picture), figure: figure, measure: measure
+    )
+
   let
     boxes = boxes(svg).filterIt(not it.is_input)
     (at_bound, bounded) = if sheets.len > 0: countAtBound(sheets[0], ids) else: (0, 0)
-    cards = [
-      Card(
-        name: "progress",
-        title: words(Message.ViewProgress),
-        url: urls.getOrDefault("progress"),
-        figure:
+    views = [
+      card(
+        rows.row(urls.getOrDefault("progress")),
+        figure =
           grouped(boxes.countIt(it.state(library) == StateBox.Tabled)) & "/" & grouped(boxes.len),
-        measure: words(Message.CardProgressMeasure),
-        text: words(Message.CardProgress),
+        measure = words(Message.CardProgressMeasure),
       ),
-      Card(
-        name: "docket",
-        title: words(Message.ViewPerformance),
-        url: urls.getOrDefault("docket"),
-        figure: grouped(at_bound) & "/" & grouped(bounded),
-        measure: textBoundedAt(if sheets.len > 0: sheets[0].title else: ""),
-        text: words(Message.CardPerformance),
+      card(
+        rows.row(urls.getOrDefault("docket")),
+        figure = grouped(at_bound) & "/" & grouped(bounded),
+        measure = textBoundedAt(if sheets.len > 0: sheets[0].title else: ""),
       ),
-      Card(
-        name: "proposals",
-        title: words(Message.ViewProposals),
-        url: urls.getOrDefault("proposals"),
-        figure:
+      card(
+        rows.row(urls.getOrDefault("proposals")),
+        figure =
           grouped(proposals.countIt(not it.isFrozen)) & "/" & grouped(proposals.len),
-        measure: words(Message.CardProposalsMeasure),
-        text: words(Message.CardProposals),
+        measure = words(Message.CardProposalsMeasure),
       ),
     ]
   result["home"] = assemble(
     text_shell,
-    words(Message.TabHome),
-    htmlViews(urls, "home") & bodyHome(cards, pin),
+    titlePath(),
+    htmlBar(urls, "home") & bodyHome(
+      card(rows.row(urls.getOrDefault("home"))),
+      views,
+      proposals.mapIt(card(rowProposal(it))),
+      pin,
+    ),
     font_faces,
   )
   result["progress"] = assemble(
     text_shell,
-    words(Message.TabProgress),
-    htmlViews(urls, "progress") &
+    titlePath(words(Message.ViewProgress)),
+    htmlBar(urls, "progress") &
         bodyCompletion(
           svgLineages(svg),
           library,
@@ -774,8 +791,8 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   )
   result["docket"] = assemble(
     text_shell,
-    words(Message.TabPerformance),
-    htmlViews(urls, "docket") & bodyDocket(
+    titlePath(words(Message.ViewPerformance)),
+    htmlBar(urls, "docket") & bodyDocket(
       sheets,
       ids,
       overlays,
@@ -786,8 +803,8 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   )
   result["proposals"] = assemble(
     text_shell,
-    words(Message.TabProposals),
-    htmlViews(urls, "proposals") & bodyListing(
+    titlePath(words(Message.ViewProposals)),
+    htmlBar(urls, "proposals") & bodyListing(
       proposals,
       changes_evaluated.len,
       notes.items.len,
@@ -800,8 +817,8 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   for proposal in proposals:
     result[proposal.name] = assemble(
       text_shell,
-      toData(proposal.citation & " " & titled(proposal.name)),
-      htmlViews(urls, "proposals", is_view = false) & bodyProposal(
+      titlePath(toData(rowProposal(proposal).title)),
+      htmlBar(urls, "proposals", is_view = false) & bodyProposal(
         proposal,
         proposals,
         evaluations.getOrDefault(proposal.name),
@@ -855,7 +872,7 @@ proc startWorded(): Process =
   removeFile PATH_WORDED
   startProcess(
     "nim",
-    args = @["r", "--hints:off"] & @FLAGS_WORDED & @[PATH_VERBS, "worded"],
+    args = @["r"] & @FLAGS_VERBS & @FLAGS_WORDED & @[PATH_VERBS, "worded"],
     options = {poUsePath, poParentStreams},
   )
 
@@ -1199,7 +1216,12 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   result.add checkNotation(svg, PATH_MAP)
   var digests: Table[string, string]
   for name, page in built.pairs: digests[name] = digestPage(page)
-  result.add checkPublished(digests, publications(), readFile(PATH_README), PATH_PUBLICATIONS)
+  let (published, readme) = (publications(), readFile(PATH_README))
+  result.add checkPublished(digests, published, readme, PATH_PUBLICATIONS)
+  var urls, states: Table[string, string]
+  for name, entry in published.pairs: urls[name] = entry{"url"}.getStr
+  for proposal in proposals: states[proposal.name] = WORDS_STATUS[ord(proposal.status)]
+  result.add checkRows(rows(readme), urls, states, PATH_README)
 
 
 proc drive() =

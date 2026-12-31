@@ -11,7 +11,7 @@
 ##       Rule 40 has both for one hold low: wrap by half turn one way, lock by whole turn other way.
 ##       Expected of every other hold and height, since bodies are same.
 ##     High lock is none of these: it folds arm at elbow, with hand on own shoulder, and goes round
-##       nothing (rule 41).  No state here has one, as its shape waits on ruling (issue 796).
+##       nothing (rules 37 and 41).  So it is no state here, and map tries it on each (`map.fold`).
 ##     Angle is measured off pose (`round`), so no picture is judged by eye.
 ##   Half turn adds half way round to every arm of dancer who turns, all of them same way.
 ##     So state it leads to follows from count alone (`turned`), and walk has only to arrive there.
@@ -68,7 +68,7 @@ const  #  Measure how far arm goes round, and bound search.
     ## Let measured angle miss by this: partner stands off straight ahead, but never beside.
     ##   Next way round lies whole turn away, so nothing is near this bound.
   HALVES_CHAIN* = 3  ## End chain at its swan, by half turns from neutral (rule 30).
-  STARTS_STAND = 40  ## Lay arms out so many ways to find state from nothing.
+  STARTS_STAND* = 40  ## Lay arms out so many ways to find state from nothing.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
   STARTS_SOUGHT = 100  ## Lay them out so many ways there before state is refused.
@@ -76,6 +76,7 @@ const  #  Measure how far arm goes round, and bound search.
   STEPS_OFF* = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
+    ##   `map.fold` walks same steps.
   APART_STANDS = 0.05  ## Take two poses as one where no point stands further apart than this.
   PIECES_ROUND = 12  ## Lay arm round body in so many straight pieces.
   PLACES_OUT: Carry = ((0.45, -0.08, 1.34), (0.69, -0.15, 1.36))
@@ -129,13 +130,21 @@ func roundAsked(arm: Arm, is_away, is_wound: bool): float =
   if is_wound: open - float(sgn(open)) else: open
 
 
+func sideBeside(state: State, arm: Arm): float =
+  ## Say on which side of own head joined hand of arm lies, where it is behind it: `hand` of side.
+  ##   Open arm keeps to own side, and arm in wrap comes round front to other one.
+  if state.is_wound[arm]: -arm.hand else: arm.hand
+
+
 func toAsk*(state: State): Ask =
   ## Say state in terms solver is asked in: turn of each dancer from Face-to-face.
   ##   Chain is wound by both turns together, so follow is given what lead leaves.
   ##     Lead who is turned goes same way as chain is wound, so neither turns further than need be.
   ##   Hands held above are over heads at each facing, since state is named by where they are.
+  ##   Hands held high keep to side of own head that arm reaches partner by.
   result = Ask(hold: state.hold, level: state.level, is_raised: true)
   for who in Dancer: result.turned[who] = PI * float(ord(state.is_away[who]))
+  for arm in Arm: result.beside[arm] = state.sideBeside(arm)
   if not (state.isAbove and state.hold.isTwo): return
   if state.crossed < 0: result.turned[Dancer.Lead] = -result.turned[Dancer.Lead]
   result.turned[Dancer.Follow] =
@@ -145,6 +154,13 @@ func toAsk*(state: State): Ask =
 func isDouble(state: State, who: Dancer): bool =
   ## Say whether one dancer has two modifiers, which rule 39 leaves out.
   state.is_wound[arm(who, Side.Left)] and state.is_wound[arm(who, Side.Right)]
+
+
+func toAskTurn*(state: State; who: Dancer; target: State): Ask =
+  ## Say state in those terms where dancer turns out of it by half turn, into target.
+  ##   Hand held high keeps to side of head that end with partner behind asks for.
+  result = state.toAsk
+  if target.is_away[who]: result.beside = target.toAsk.beside
 
 
 func turned*(state: State, who: Dancer, way: int): Option[State] =
@@ -196,14 +212,35 @@ func exchanged*(state: State): State =
 
 func rank(state: State): int =
   ## Write state as one number, so that one of four that are same question comes first.
-  func push(rank: var int, digit: int) = rank = rank * 8 + digit
-    ## Put one more digit at end: none here is over seven.
+  func push(rank: var int; digit, base: int) = rank = rank * base + digit
+    ## Put one more digit at end, in base of its own.
+    ##   One base of eight for all would pass 32 bits, which is all whole number has in browser.
   for link in Side:
-    result.push (if state.hold[link].isSome: ord(state.hold[link].get) else: 2)
-    result.push ord(state.level[link])
-  for who in Dancer: result.push ord(state.is_away[who])
-  for arm in Arm: result.push ord(state.is_wound[arm])
-  result.push HALVES_CHAIN - state.crossed
+    result.push((if state.hold[link].isSome: ord(state.hold[link].get) else: 2), base = 3)
+    result.push(ord(state.level[link]), base = Level.toSeq.len)
+  for who in Dancer: result.push(ord(state.is_away[who]), base = 2)
+  for arm in Arm: result.push(ord(state.is_wound[arm]), base = 2)
+  result.push(HALVES_CHAIN - state.crossed, base = 2 * HALVES_CHAIN + 1)
+
+
+func twins*(state: State, arms: set[Arm]): seq[set[Arm]] =
+  ## List sets of arms of state that are same question as this one, itself included, in one order.
+  ##   State that is its own mirror twin, or its own exchange, asks same of two sets or of four.
+  func mirrored(arm: Arm): Arm = arm(arm.dancer, Side(1 - ord(arm.side)))
+    ## Name same arm in mirror.
+  func exchanged(arm: Arm): Arm = arm(Dancer(1 - ord(arm.dancer)), arm.side)
+    ## Name same arm of other dancer.
+  func mapped(arms: set[Arm], change: proc (arm: Arm): Arm {.nimcall, noSideEffect.}): set[Arm] =
+    ## Change each arm of set.
+    for arm in arms: result.incl arm.change
+  func rank(arms: set[Arm]): int =
+    ## Write set as one number, so that one of four comes first.
+    for arm in arms: result += 1 shl ord(arm)
+  result.add arms
+  if state.mirrored == state: result.add arms.mapped(mirrored)
+  if state.exchanged == state: result.add arms.mapped(exchanged)
+  if state.mirrored.exchanged == state: result.add arms.mapped(mirrored).mapped(exchanged)
+  result.sort proc (a, b: set[Arm]): int = cmp(a.rank, b.rank)
 
 
 func canonical*(state: State): State =
@@ -228,6 +265,13 @@ func crossing*(state: State, signed: int): int =
   if is_straight and is_mirrored: abs(signed) elif is_straight: signed else: -signed
 
 
+func isWoundRight(state: State): bool =
+  ## Say whether chain is wound as its facing has it, and hold that is no chain is not wound.
+  let halves = state.crossed + ord(state.hold.isSame) + ord(state.is_away[Dancer.Lead]) +
+    ord(state.is_away[Dancer.Follow])
+  if state.isAbove and state.hold.isTwo: halves mod 2 == 0 else: state.crossed == 0
+
+
 func states*(): seq[State] =
   ## List each state once, by hold and then by height.
   # One loop for each axis of data: hold, two heights, two facings, arms, chain.
@@ -249,11 +293,28 @@ func states*(): seq[State] =
                   if state.isBehindNeck(arm): is_state = false
                 for who in Dancer:
                   if state.isDouble(who): is_state = false
-                let
-                  is_chain = state.isAbove and hold.isTwo
-                  halves = crossed + ord(hold.isSame) + ord(lead) + ord(follow)
-                if (if is_chain: halves mod 2 != 0 else: crossed != 0): is_state = false
+                if not state.isWoundRight: is_state = false
                 if is_state and state == state.canonical: result.add state
+
+
+func raised*(state: State, link: Side): seq[State] =
+  ## Say which states one connection leads to, held one height further up.
+  ##   Each dancer stands still, so arm keeps its way round its own body from low to high.
+  ##     Arm in lock has no state held high, where hand would climb own back (`isBehindNeck`).
+  ##       So it is asked straight over heads.
+  ##   Over heads connection goes round nobody, so arm that was wound is not.
+  ##     Two connections there are chain, and each winding that its facing allows is one to ask.
+  if state.hold[link].isNone or state.level[link] == Level.Above: return
+  let arms = [arm(Dancer.Lead, link), arm(Dancer.Follow, state.hold[link].get)]
+  var next = state
+  next.level[link] = succ(state.level[link])
+  if arms.anyIt(state.lie(it) == Lie.Lock): next.level[link] = Level.Above
+  if next.level[link] != Level.Above: return @[next]
+  for arm in arms: next.is_wound[arm] = false
+  if not (next.isAbove and next.hold.isTwo): return @[next]
+  for crossed in -HALVES_CHAIN..HALVES_CHAIN:
+    next.crossed = crossed
+    if next.isWoundRight: result.add next
 
 
 
@@ -271,8 +332,14 @@ func brief*(arm: Arm): string =
   if arm.dancer == Dancer.Lead: $letter else: $toLowerAscii(letter)
 
 
-func nameLinks(state: State): string =
+func nameLink*(state: State, link: Side): string =
+  ## Name one connection by its two hands alone, as `L–to–r`.
+  arm(Dancer.Lead, link).brief & TO & arm(Dancer.Follow, state.hold[link].get).brief
+
+
+func nameLinks(state: State, folded: set[Arm]): string =
   ## Name each connection as sheet does, with modifier and its height behind each arm that has one.
+  ##   Arm in `folded` is in high lock, which is no part of state.
   ##   Connection with no modifier shows its height at its end: list of sheet has no column for it.
   var
     names, heights: seq[string]
@@ -283,11 +350,13 @@ func nameLinks(state: State): string =
     func named(state: State, arm: Arm): string =
       ## Name one arm: `L-Lock-Low`, or `L` where it is open.
       result = arm.brief
-      if not state.is_wound[arm]: return
-      let words = &"-{state.lie(arm)}-{state.level[state.hold.link(arm).get]}"
+      if not state.is_wound[arm] and arm notin folded: return
+      let
+        lie = if arm in folded: Lie.Lock else: state.lie(arm)
+        words = &"-{lie}-{state.level[state.hold.link(arm).get]}"
       result.add (if arm.dancer == Dancer.Lead: words else: toLowerAscii(words))
     names.add state.named(lead) & TO & state.named(follow)
-    let is_open = not state.is_wound[lead] and not state.is_wound[follow]
+    let is_open = [lead, follow].allIt(not state.is_wound[it] and it notin folded)
     heights.add (if is_open: " " & toLowerAscii($state.level[link]) else: "")
     if not is_open: is_plain = false
   if is_plain and heights.deduplicate.len == 1: return names.join(" and ") & heights[0]
@@ -314,8 +383,9 @@ func nameFacing*(state: State): string =
   if state.isAbove and state.hold.isTwo: result.add &", {POSITIONS[abs(state.crossed)]}"
 
 
-func name*(state: State): string = &"{state.nameLinks}, {state.nameFacing}"
+func name*(state: State, folded: set[Arm] = {}): string =
   ## Name state as sheet of Architect does, then its facing: `L-Lock-Low–to–l, Face-to-back`.
+  &"{state.nameLinks(folded)}, {state.nameFacing}"
 
 
 
@@ -339,14 +409,27 @@ func round*(figure: Figure, arm: Arm): float =
   result /= TAU
 
 
+func isBehindHead(figure: Figure; state: State; arm: Arm; at: Vector): bool =
+  ## Decide whether joined hand held high lies behind own head, or past it.
+  ##   Dancers hold it on side that arm reaches partner by, further out than half breadth of head.
+  ##     Of 1,083 joined hands behind line of head, 97 in 100 lay so, and 3 in 1,000 past head.
+  ##       Those are 18 dancers of CoMPAS3D, with partner behind and hand held high (2026-12-27).
+  ##   Read off middle of own body, whose head looks way that chest does.
+  let own = figure.chests[arm.dancer].toOwn(at)
+  own.y < 0.0 and own.x * state.sideBeside(arm) < RADIUS_HEAD * figure.stature[arm.dancer]
+
+
 func isIn*(figure: Figure, pose: Pose, state: State): bool =
   ## Decide whether couple as placed hold this state: arms lie as it says, and hands at its levels.
+  ##   Hand held high lies beside own head, and never behind it.
   if state.isAbove and state.hold.isTwo and not figure.isState(state.toAsk): return false
   for arm in Arm:
     let link = state.hold.link(arm)
     if link.isNone: continue
     if figure.level(pose[link.get.grip+2]) != state.level[link.get]: return false
     if not state.isRound(arm): continue
+    if state.level[link.get] == Level.High:
+      if figure.isBehindHead(state, arm, pose.point(link.get.grip)): return false
     let asked = roundAsked(arm, state.is_away[arm.dancer], state.is_wound[arm])
     if abs(figure.round(arm) - asked) > ROUND_GIVE: return false
   true
@@ -436,8 +519,14 @@ func laid*(state: State, n: int): Pose =
         result.setPoint(at, chest.toRoom((place.x * arm.hand, place.y, place.z)))
 
 
-func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]): Stand =
+func initStand*(
+  figure: Figure;
+  settled: Settled;
+  turned: array[Dancer, float];
+  is_folded = default(array[Arm, bool]);
+): Stand =
   ## Read pose that couple are placed in: how near its end each joint of held arm stands.
+  ##   Elbow and wrist of arm in high lock are left out, since that shape itself folds both.
   result = Stand(
     pose: settled.pose,
     cost: settled.cost,
@@ -447,18 +536,22 @@ func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]):
   )
   for arm in Arm:
     if figure.hold.link(arm).isNone: continue
-    let (joint, room) = figure.roomJoints(settled.pose, arm).worst
+    var rooms = figure.roomJoints(settled.pose, arm)
+    if is_folded[arm]: (rooms[Joint.Bend], rooms[Joint.Wrist]) = (Inf, Inf)
+    let (joint, room) = rooms.worst
     if room < result.room: (result.room, result.joint) = (room, (arm, joint))
 
 
-func tried(
+func tried*(
   desk: var Desk; figure: var Figure; state: State; guide: Guide; start: Pose
 ): Option[Stand] =
   ## Settle from one start, and read pose where it stands and holds state.
+  ##   Map tries high locks through it too (`map.fold`).
   let settled = desk.settle(figure, guide, start, start)
   if not settled.is_standing: return
   figure.place(guide.turned, settled.pose)
-  if figure.isIn(settled.pose, state): result = some(initStand(figure, settled, guide.turned))
+  if figure.isIn(settled.pose, state):
+    result = some(initStand(figure, settled, guide.turned, guide.is_folded))
 
 
 func stands*(desk: var Desk, state: State): seq[Stand] =
@@ -512,6 +605,16 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
       is_taken[i] = true
       result.add found
   result.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
+
+
+proc standsLaid*(desk: var Desk; state: State; ways: Slice[int]): seq[Stand] =
+  ## Find pose of state from each way of laying it out, and none twice.
+  let guide = state.toAsk.guide
+  var figure = initFigure(state.hold)
+  for n in ways:
+    let stand = desk.tried(figure, state, guide, state.laid(n))
+    if stand.isNone or result.anyIt(stride(it.pose, stand.get.pose) < APART_STANDS): continue
+    result.add stand.get
 
 
 iterator facings*(state: State, ring: int): tuple[ask: Ask, off: float] =

@@ -389,7 +389,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
   TipChipRedo: [Language.English: "Step forward again; a fresh edit discards whatever was ahead."],
   TipChipAxes: [Language.English: "Toggle the red/green/blue x/y/z axis lines through the origin."],
-  TipChipGrid: [Language.English: "Rule a grid on each selected plane, or stop."],
+  TipChipGrid: [Language.English: "Rule a grid on selected planes, or stop."],
 
   # Section headings.
   NameHeadObjects: [Language.English: "objects"],

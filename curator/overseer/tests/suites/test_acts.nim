@@ -1,5 +1,5 @@
 ## Hold number of each act of coordinator to rule of #1525D30, over messages it gave before.
-##   New act takes lowest free number above each number given that day, and open act keeps its own.
+##   New step takes lowest free number above each number given that day, and open act keeps its own.
 ##   Act that Architect puts off takes number from C900 up instead (row 63 of #1525).
 
 {.experimental: "strictFuncs".}
@@ -62,14 +62,14 @@ suite "Internal: Acts":
 
     for (row, said) in [
       (act(70, "#7"), ""),
-      (act(71, "#7"), "New act takes lowest free number above each number given that day " &
+      (act(71, "#7"), "New step takes lowest free number above each number given that day " &
         "(COORDINATOR.md, Give what waits); got `C71` against `C70` for `#7`"),
       (act(55, "#7"), "got `C55` against `C70` for `#7`"),
       (act(69, "#7"), "got `C69` against `C70` for `#7`"),  # finished today, so not free today
-      (act(61, "#7"), "One number names one act (COORDINATOR.md, Give what waits); got `C61` for " &
-        "`#1525D30` and `#7`"),
-      (act(70, "#1692"), "Open act keeps its number (COORDINATOR.md, Give what waits); got `C70` " &
-        "against `C54` for `#1692`"),
+      (act(61, "#7"), "One number names one step (COORDINATOR.md, Give what waits); got `C61` " &
+        "for `#1525D30` and `#7`"),
+      (act(70, "#1692"), "Open step keeps its number (COORDINATOR.md, Give what waits); got " &
+        "`C70` against `C54` for `#1692`"),
       (act(54, "#1692"), ""),
       (act(54, "#1692", "ship"), ""),  # number tells act, so its words may change
       (act(54, ""), ""),
@@ -176,11 +176,11 @@ suite "Internal: Acts":
 
     # Each move across C900 is right at one number alone, and each move inside range is finding.
     const
-      rule_off = "Act put off takes lowest number from `C900` up that no open act holds " &
+      rule_off = "Step put off takes lowest number from `C900` up that no open step holds " &
         "(COORDINATOR.md, Give what waits); got "
-      rule_new = "New act takes lowest free number above each number given that day " &
+      rule_new = "New step takes lowest free number above each number given that day " &
         "(COORDINATOR.md, Give what waits); got "
-      rule_kept = "Open act keeps its number (COORDINATOR.md, Give what waits); got "
+      rule_kept = "Open step keeps its number (COORDINATOR.md, Give what waits); got "
     for (row, next, said) in [
       (act(1, "#919"), 2, ""),  # taken up again
       (act(5, "#919"), 6, rule_new & "`C5` against `C1` for `#919`"),
@@ -226,7 +226,7 @@ suite "Internal: Acts":
     var bare: ActsOpen
     discard bare.take(given("2026-12-26", acts((1, "")), true))
     check bare.take(given("2026-12-27", @[off(900, "")])).len == 0
-    check "open acts: `C900` merge (" in bare.lineActs("2026-12-27")
+    check "open steps: `C900` merge (" in bare.lineActs("2026-12-27")
 
     # Act that keeps number of day once it is put off is finding, on first day too.
     var kept = opened()
@@ -256,14 +256,14 @@ suite "Internal: Acts":
     let rows = acts((2, "#1692"), (4, ""), (5, "#1525D30"), (901, "#919"))
     check open.take(given("2026-12-23", rows)).len == 0  # first day judges none
     check open.take(given("2026-12-24", rows & acts((1, "#8")))).len == 0
-    check open.lineActs("2026-12-24") == "Next new acts of 2026-12-24 (UTC) take `C3`, `C6`, " &
-      "`C7`, `C8`, `C9`, `C10`, `C11`, `C12`, `C13`, `C14`; acts put off take `C900`, `C902`, " &
-      "`C903`; highest given that day: `C1`; open acts: `C1` #8, `C2` #1692, `C4` merge, `C5` " &
+    check open.lineActs("2026-12-24") == "Next new steps of 2026-12-24 (UTC) take `C3`, `C6`, " &
+      "`C7`, `C8`, `C9`, `C10`, `C11`, `C12`, `C13`, `C14`; steps put off take `C900`, `C902`, " &
+      "`C903`; highest given that day: `C1`; open steps: `C1` #8, `C2` #1692, `C4` merge, `C5` " &
       "#1525D30, `C901` #919 (COORDINATOR.md, Give what waits)."
     check "take `C3`, `C6`, `C7`, " in open.lineActs("2026-12-25")
     check "highest given that day: none" in open.lineActs("2026-12-25")
     discard open.take(given("2026-12-25", newSeq[Act](), true))
-    check "open acts: none" in open.lineActs("2026-12-25")
+    check "open steps: none" in open.lineActs("2026-12-25")
 
 
   test "coordinator that copies each number draws no finding, over random days":
@@ -301,7 +301,7 @@ suite "Internal: Acts":
         "message": {"content": [{"type": "text", "text": text}]}}) & "\n"
     func table(rows: varargs[(string, string)]): string =
       ## Compose message of what waits, with row for each number and act.
-      "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+      "## 1 of 1 · Ronri\n\n| # | Delegate | You do | What follows |\n| --- | --- | --- | --- |\n" &
         rows.mapIt("| " & it[0] & " | [ronri](" & THREAD & ") | " & it[1] & " | It ships. |")
           .join("\n") & "\n"
     func signoff(rows: varargs[(string, string)]): string =
@@ -322,15 +322,18 @@ suite "Internal: Acts":
           # Messages before row 63 of #1525 gave act put off so, and it stays open.
       put_off = entry("assistant", "2026-12-24", signoff(("C58", merge), ("C900", decide)))
     check before.contextActs("2026-12-24")
-      .startsWith("Next new acts of 2026-12-24 (UTC) take `C1`, ")
-    check "open acts: `C58` #1692, `C61` #1525D30 (" in before.contextActs("2026-12-24")
+      .startsWith("Next new steps of 2026-12-24 (UTC) take `C1`, ")
+    check "open steps: `C58` #1692, `C61` #1525D30 (" in before.contextActs("2026-12-24")
     check "take `C62`, " in before.contextActs("2026-12-23")
-    check "open acts: none" in
+    check "open steps: none" in
       (before & entry("assistant", "2026-12-24", signoff())).contextActs("2026-12-24")
-    check "open acts: `C58` #1692, `C900` #1525D30 (" in
+    check "open steps: `C58` #1692, `C900` #1525D30 (" in
       (before & put_off).contextActs("2026-12-24")
     check "take `C59`, " in entry("assistant", "2026-12-24", table(("58", merge)))
       .contextActs("2026-12-24")  # number of message before row 47 has no letter
+    check "take `C59`, " in entry("assistant", "2026-12-24",
+      table(("C58", merge)).replace("| You do |", "| Act |")).contextActs("2026-12-24")
+      # Header of message before #1967 gives its numbers still.
     check "`C58` #1692" in (before & entry("assistant", "2026-12-24",
       signoff(("C58", merge)).replace("Since (UTC)", "Since"))).contextActs("2026-12-24")
       # Table whose header breaks its form closes no act.
@@ -352,7 +355,7 @@ suite "Internal: Acts":
       (table(("C09", "Merge #7")), 0),  # no number, and other check names its form
       ("```\n" & table(("C9", "Merge #7")) & "```\n", 0),  # example inside fence
       (table(("C9", "Merge #7")).replace(" It ships. |", ""), 0),  # row out of shape
-      (table(("C9", "Merge #7")).replace("| # | Delegate | Act | What", "| # | Act | What")
+      (table(("C9", "Merge #7")).replace("| # | Delegate | You do | What", "| # | You do | What")
         .replace(" follows |", " follows | Delegate |")
         .replace("[ronri](" & THREAD & ") | Merge #7 | It ships.",
           "Merge #7 | It ships. | [ronri](" & THREAD & ")"), 0),  # columns in other order
@@ -375,7 +378,7 @@ suite "Internal: Acts":
     check moved.checkActsNumbered.anyIt(
       "got `C2` against `C1` for `Read the passage`" in it.message)
     check "take `C2`, " in (shown & put_later).contextActs("2026-12-24")
-    check "open acts: `C1` Read the passage, `C58` #1692, `C61` #1525D30, `C900` Name the " &
+    check "open steps: `C1` Read the passage, `C58` #1692, `C61` #1525D30, `C900` Name the " &
       "package (COORDINATOR.md" in (shown & named & put_later).contextActs("2026-12-24")
 
     # Wrong number of turn before this one is not named again.

@@ -14,54 +14,55 @@
 
 import std/[options, oserrors]
 
-import ./chunks
+when not defined(js):
+  import ./chunks
 
 
 type RowFirst* {.pure.} = enum  ## Define which row of picture stands first in memory.
   Top,  ## Mark picture as canvas of page holds it.
   Bottom,  ## Mark picture as OpenGL reads window back.
 
-const PIXELS_PIECE = 1024
-  ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
-
-
-func countPerPixel(element: typedesc[uint8 | uint32]): int =
-  ## Count elements that one pixel takes: three bytes, or one number.
-  when element is uint8: BYTES_PIXEL else: 1
-
-
-func toLights(pixel: uint32): array[BYTES_PIXEL, uint8] =
-  ## Leave alpha out of pixel that holds red in its lowest byte.
-  [uint8(pixel and 0xff), uint8(pixel shr 8 and 0xff), uint8(pixel shr 16 and 0xff)]
-
-
-proc checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
-  ## Stop program where pixels do not fill picture, as those with alpha in byte of its own.
-  let count = int64(width) * height * P.countPerPixel  # Program of 32 bits counts whole too.
-  doAssert pixels.len == count,
-    "Picture of `" & $width & "` by `" & $height & "` must hold `" & $count & "` of `" & $P &
-    "`; got `" & $pixels.len & "`."
-
-
-proc packRow[P: uint8 | uint32](writer: var Writer, packer: var Packer, row: openArray[P]) =
-  ## Pack one row: its filter, then red, green and blue of each pixel (7.2).
-  writer.pack(packer, FILTER)
-  when P is uint8: writer.pack(packer, row)
-  else:
-    # Leave alpha out piece by piece, so row of any width needs no memory of its own.
-    var
-      piece {.noinit.}: array[PIXELS_PIECE * BYTES_PIXEL, uint8]
-      count = 0
-    for index, pixel in row:
-      for light in pixel.toLights:
-        piece[count] = light
-        inc count
-      if count < piece.len and index < row.high: continue
-      writer.pack(packer, piece.toOpenArray(0, count - 1))
-      count = 0
-
-
 when not defined(js):
+  const PIXELS_PIECE = 1024
+    ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
+
+
+  func countPerPixel(element: typedesc[uint8|uint32]): int =
+    ## Count elements that one pixel takes: three bytes, or one number.
+    when element is uint8: BYTES_PIXEL else: 1
+
+
+  func toLights(pixel: uint32): array[BYTES_PIXEL, uint8] =
+    ## Leave alpha out of pixel that holds red in its lowest byte.
+    [uint8(pixel and 0xff), uint8(pixel shr 8 and 0xff), uint8(pixel shr 16 and 0xff)]
+
+
+  func checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
+    ## Stop program where pixels do not fill picture, as those with alpha in byte of its own.
+    let count = int64(width) * height * P.countPerPixel  # Program of 32 bits counts whole too.
+    doAssert pixels.len == count,
+      "Picture of `" & $width & "` by `" & $height & "` must hold `" & $count & "` of `" & $P &
+      "`; got `" & $pixels.len & "`."
+
+
+  proc packRow[P: uint8 | uint32](writer: var Writer, packer: var Packer, row: openArray[P]) =
+    ## Pack one row: its filter, then red, green and blue of each pixel (7.2).
+    writer.pack(packer, FILTER)
+    when P is uint8: writer.pack(packer, row)
+    else:
+      # Leave alpha out piece by piece, so row of any width needs no memory of its own.
+      var
+        piece {.noinit.}: array[PIXELS_PIECE*BYTES_PIXEL, uint8]
+        count = 0
+      for index, pixel in row:
+        for light in pixel.toLights:
+          piece[count] = light
+          inc count
+        if count < piece.len and index < row.high: continue
+        writer.pack(packer, piece.toOpenArray(0, count - 1))
+        count = 0
+
+
   proc writePng*[P: uint8 | uint32](
     path: string; width, height: int; pixels: openArray[P]; row_first = RowFirst.Top
   ): Option[OSErrorCode] {.raises: [].} =
@@ -70,18 +71,17 @@ when not defined(js):
     ##     Or it is one `uint32`, with red in its lowest byte, then green, blue and alpha.
     ##       Canvas of page holds it so on each machine that browser runs on today.
     ##   Program stops where pixels do not fill picture, or where path holds zero byte.
-    ##   Want of memory is error of system too, and file that stood at path then stays.
-    ##   File that stood at path is gone from first byte on, also where new one is cut short.
-    ##     Cut file stays, since path can name what is not writer's to remove, as device.
+    ##   Want of memory is error of system too.
+    ##   Path then keeps file that stood there, as `finish` of `saves.nim` says.
     checkPlace(path, width, height)
     checkPixels(pixels, width, height)
 
-    # Take memory of zlib first, so file that stood at path outlives want of it.
+    # Take memory of zlib before file, so want of it leaves path as it was.
     var
       packer: Packer
       writer: Writer
-    writer.failure = packer.begin(Chunk.Data)
-    if writer.failure.isSome: return writer.failure
+    let failure = packer.begin(Chunk.Data)
+    if failure.isSome: return failure
     writer.open(path, width, height)
 
     # Pack rows from top to foot, whichever stands first in memory.
@@ -93,8 +93,7 @@ when not defined(js):
     if writer.failure.isNone: writer.finish(packer)
     packer.drop
     writer.putChunk(Chunk.End, [])
-    writer.close
-    writer.failure
+    writer.finish
 
 else:
   proc writePng*[P: uint8 | uint32](
