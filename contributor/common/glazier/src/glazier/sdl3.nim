@@ -58,35 +58,37 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
   Scancode* {.pure.} = enum
     ## Define keys by their place on keyboard, whatever layout prints on them.
     ##   Numbers are those of USB (HID Usage Tables, page `0x07`).
+    ##   Names are those of W3C, as `code` of event gives them to page.
+    ##     Authority is UI Events `KeyboardEvent` code Values (22 April 2025).
     ##   Every key that keyboard writes with stands here, in any country, and each F key.
     ##     User binds which one it likes. Keys that play sound or open mail are left out.
     Unknown = (0, "SDL_SCANCODE_UNKNOWN")  ## Stand for each key that this module does not list.
-    A = (4, "SDL_SCANCODE_A")
-    B = (5, "SDL_SCANCODE_B")
-    C = (6, "SDL_SCANCODE_C")
-    D = (7, "SDL_SCANCODE_D")
-    E = (8, "SDL_SCANCODE_E")
-    F = (9, "SDL_SCANCODE_F")
-    G = (10, "SDL_SCANCODE_G")
-    H = (11, "SDL_SCANCODE_H")
-    I = (12, "SDL_SCANCODE_I")
-    J = (13, "SDL_SCANCODE_J")
-    K = (14, "SDL_SCANCODE_K")
-    L = (15, "SDL_SCANCODE_L")
-    M = (16, "SDL_SCANCODE_M")
-    N = (17, "SDL_SCANCODE_N")
-    O = (18, "SDL_SCANCODE_O")
-    P = (19, "SDL_SCANCODE_P")
-    Q = (20, "SDL_SCANCODE_Q")
-    R = (21, "SDL_SCANCODE_R")
-    S = (22, "SDL_SCANCODE_S")
-    T = (23, "SDL_SCANCODE_T")
-    U = (24, "SDL_SCANCODE_U")
-    V = (25, "SDL_SCANCODE_V")
-    W = (26, "SDL_SCANCODE_W")
-    X = (27, "SDL_SCANCODE_X")
-    Y = (28, "SDL_SCANCODE_Y")
-    Z = (29, "SDL_SCANCODE_Z")
+    KeyA = (4, "SDL_SCANCODE_A")
+    KeyB = (5, "SDL_SCANCODE_B")
+    KeyC = (6, "SDL_SCANCODE_C")
+    KeyD = (7, "SDL_SCANCODE_D")
+    KeyE = (8, "SDL_SCANCODE_E")
+    KeyF = (9, "SDL_SCANCODE_F")
+    KeyG = (10, "SDL_SCANCODE_G")
+    KeyH = (11, "SDL_SCANCODE_H")
+    KeyI = (12, "SDL_SCANCODE_I")
+    KeyJ = (13, "SDL_SCANCODE_J")
+    KeyK = (14, "SDL_SCANCODE_K")
+    KeyL = (15, "SDL_SCANCODE_L")
+    KeyM = (16, "SDL_SCANCODE_M")
+    KeyN = (17, "SDL_SCANCODE_N")
+    KeyO = (18, "SDL_SCANCODE_O")
+    KeyP = (19, "SDL_SCANCODE_P")
+    KeyQ = (20, "SDL_SCANCODE_Q")
+    KeyR = (21, "SDL_SCANCODE_R")
+    KeyS = (22, "SDL_SCANCODE_S")
+    KeyT = (23, "SDL_SCANCODE_T")
+    KeyU = (24, "SDL_SCANCODE_U")
+    KeyV = (25, "SDL_SCANCODE_V")
+    KeyW = (26, "SDL_SCANCODE_W")
+    KeyX = (27, "SDL_SCANCODE_X")
+    KeyY = (28, "SDL_SCANCODE_Y")
+    KeyZ = (29, "SDL_SCANCODE_Z")
     Digit1 = (30, "SDL_SCANCODE_1")
     Digit2 = (31, "SDL_SCANCODE_2")
     Digit3 = (32, "SDL_SCANCODE_3")
@@ -97,23 +99,23 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     Digit8 = (37, "SDL_SCANCODE_8")
     Digit9 = (38, "SDL_SCANCODE_9")
     Digit0 = (39, "SDL_SCANCODE_0")
-    Return = (40, "SDL_SCANCODE_RETURN")
+    Enter = (40, "SDL_SCANCODE_RETURN")
     Escape = (41, "SDL_SCANCODE_ESCAPE")
     Backspace = (42, "SDL_SCANCODE_BACKSPACE")
     Tab = (43, "SDL_SCANCODE_TAB")
     Space = (44, "SDL_SCANCODE_SPACE")
     Minus = (45, "SDL_SCANCODE_MINUS")
-    Equals = (46, "SDL_SCANCODE_EQUALS")
+    Equal = (46, "SDL_SCANCODE_EQUALS")
     BracketLeft = (47, "SDL_SCANCODE_LEFTBRACKET")
     BracketRight = (48, "SDL_SCANCODE_RIGHTBRACKET")
     Backslash = (49, "SDL_SCANCODE_BACKSLASH")
     Semicolon = (51, "SDL_SCANCODE_SEMICOLON")
-    Apostrophe = (52, "SDL_SCANCODE_APOSTROPHE")
-    Grave = (53, "SDL_SCANCODE_GRAVE")
+    Quote = (52, "SDL_SCANCODE_APOSTROPHE")
+    Backquote = (53, "SDL_SCANCODE_GRAVE")
     Comma = (54, "SDL_SCANCODE_COMMA")
     Period = (55, "SDL_SCANCODE_PERIOD")
     Slash = (56, "SDL_SCANCODE_SLASH")
-    LockCapitals = (57, "SDL_SCANCODE_CAPSLOCK")
+    CapsLock = (57, "SDL_SCANCODE_CAPSLOCK")
     F1 = (58, "SDL_SCANCODE_F1")
     F2 = (59, "SDL_SCANCODE_F2")
     F3 = (60, "SDL_SCANCODE_F3")
@@ -127,7 +129,7 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     F11 = (68, "SDL_SCANCODE_F11")
     F12 = (69, "SDL_SCANCODE_F12")
     PrintScreen = (70, "SDL_SCANCODE_PRINTSCREEN")
-    LockScroll = (71, "SDL_SCANCODE_SCROLLLOCK")
+    ScrollLock = (71, "SDL_SCANCODE_SCROLLLOCK")
     Pause = (72, "SDL_SCANCODE_PAUSE")
     Insert = (73, "SDL_SCANCODE_INSERT")
     Home = (74, "SDL_SCANCODE_HOME")
@@ -135,31 +137,31 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     Delete = (76, "SDL_SCANCODE_DELETE")
     End = (77, "SDL_SCANCODE_END")
     PageDown = (78, "SDL_SCANCODE_PAGEDOWN")
-    Right = (79, "SDL_SCANCODE_RIGHT")
-    Left = (80, "SDL_SCANCODE_LEFT")
-    Down = (81, "SDL_SCANCODE_DOWN")
-    Up = (82, "SDL_SCANCODE_UP")
-    LockKeypad = (83, "SDL_SCANCODE_NUMLOCKCLEAR")
-    DivideKeypad = (84, "SDL_SCANCODE_KP_DIVIDE")
-    MultiplyKeypad = (85, "SDL_SCANCODE_KP_MULTIPLY")
-    MinusKeypad = (86, "SDL_SCANCODE_KP_MINUS")
-    PlusKeypad = (87, "SDL_SCANCODE_KP_PLUS")
-    EnterKeypad = (88, "SDL_SCANCODE_KP_ENTER")
-    Digit1Keypad = (89, "SDL_SCANCODE_KP_1")
-    Digit2Keypad = (90, "SDL_SCANCODE_KP_2")
-    Digit3Keypad = (91, "SDL_SCANCODE_KP_3")
-    Digit4Keypad = (92, "SDL_SCANCODE_KP_4")
-    Digit5Keypad = (93, "SDL_SCANCODE_KP_5")
-    Digit6Keypad = (94, "SDL_SCANCODE_KP_6")
-    Digit7Keypad = (95, "SDL_SCANCODE_KP_7")
-    Digit8Keypad = (96, "SDL_SCANCODE_KP_8")
-    Digit9Keypad = (97, "SDL_SCANCODE_KP_9")
-    Digit0Keypad = (98, "SDL_SCANCODE_KP_0")
-    PeriodKeypad = (99, "SDL_SCANCODE_KP_PERIOD")
-    BackslashLeft = (100, "SDL_SCANCODE_NONUSBACKSLASH")
+    ArrowRight = (79, "SDL_SCANCODE_RIGHT")
+    ArrowLeft = (80, "SDL_SCANCODE_LEFT")
+    ArrowDown = (81, "SDL_SCANCODE_DOWN")
+    ArrowUp = (82, "SDL_SCANCODE_UP")
+    NumLock = (83, "SDL_SCANCODE_NUMLOCKCLEAR")
+    NumpadDivide = (84, "SDL_SCANCODE_KP_DIVIDE")
+    NumpadMultiply = (85, "SDL_SCANCODE_KP_MULTIPLY")
+    NumpadSubtract = (86, "SDL_SCANCODE_KP_MINUS")
+    NumpadAdd = (87, "SDL_SCANCODE_KP_PLUS")
+    NumpadEnter = (88, "SDL_SCANCODE_KP_ENTER")
+    Numpad1 = (89, "SDL_SCANCODE_KP_1")
+    Numpad2 = (90, "SDL_SCANCODE_KP_2")
+    Numpad3 = (91, "SDL_SCANCODE_KP_3")
+    Numpad4 = (92, "SDL_SCANCODE_KP_4")
+    Numpad5 = (93, "SDL_SCANCODE_KP_5")
+    Numpad6 = (94, "SDL_SCANCODE_KP_6")
+    Numpad7 = (95, "SDL_SCANCODE_KP_7")
+    Numpad8 = (96, "SDL_SCANCODE_KP_8")
+    Numpad9 = (97, "SDL_SCANCODE_KP_9")
+    Numpad0 = (98, "SDL_SCANCODE_KP_0")
+    NumpadDecimal = (99, "SDL_SCANCODE_KP_PERIOD")
+    IntlBackslash = (100, "SDL_SCANCODE_NONUSBACKSLASH")
       ## Name key between left shift and `Z`, which keyboards of Europe have.
-    Menu = (101, "SDL_SCANCODE_APPLICATION")  ## Name key that opens menu of what is picked.
-    EqualsKeypad = (103, "SDL_SCANCODE_KP_EQUALS")  ## Name key that keypad of Apple has.
+    ContextMenu = (101, "SDL_SCANCODE_APPLICATION")  ## Name key that opens menu of what is picked.
+    NumpadEqual = (103, "SDL_SCANCODE_KP_EQUALS")  ## Name key that keypad of Apple has.
     F13 = (104, "SDL_SCANCODE_F13")
     F14 = (105, "SDL_SCANCODE_F14")
     F15 = (106, "SDL_SCANCODE_F15")
@@ -172,26 +174,26 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     F22 = (113, "SDL_SCANCODE_F22")
     F23 = (114, "SDL_SCANCODE_F23")
     F24 = (115, "SDL_SCANCODE_F24")
-    CommaKeypad = (133, "SDL_SCANCODE_KP_COMMA")  ## Name key that keypad of Brazil has.
-    International1 = (135, "SDL_SCANCODE_INTERNATIONAL1")
+    NumpadComma = (133, "SDL_SCANCODE_KP_COMMA")  ## Name key that keypad of Brazil has.
+    IntlRo = (135, "SDL_SCANCODE_INTERNATIONAL1")
       ## Name key between `Slash` and right shift, in Japan (`ろ`) and Brazil (`/`).
-    International2 = (136, "SDL_SCANCODE_INTERNATIONAL2")  ## Name key for kana, in Japan.
-    International3 = (137, "SDL_SCANCODE_INTERNATIONAL3")  ## Name key of yen, in Japan.
-    International4 = (138, "SDL_SCANCODE_INTERNATIONAL4")  ## Name key that converts, in Japan.
-    International5 = (139, "SDL_SCANCODE_INTERNATIONAL5")  ## Name key that leaves kana as it is.
-    Language1 = (144, "SDL_SCANCODE_LANG1")  ## Name key between Hangul and Latin, in Korea.
-    Language2 = (145, "SDL_SCANCODE_LANG2")  ## Name key for Hanja, in Korea.
-    Language3 = (146, "SDL_SCANCODE_LANG3")  ## Name key for katakana, in Japan.
-    Language4 = (147, "SDL_SCANCODE_LANG4")  ## Name key for hiragana, in Japan.
-    Language5 = (148, "SDL_SCANCODE_LANG5")  ## Name key for width of letters, in Japan.
+    KanaMode = (136, "SDL_SCANCODE_INTERNATIONAL2")  ## Name key for kana, in Japan.
+    IntlYen = (137, "SDL_SCANCODE_INTERNATIONAL3")  ## Name key of yen, in Japan.
+    Convert = (138, "SDL_SCANCODE_INTERNATIONAL4")  ## Name key that converts, in Japan.
+    NonConvert = (139, "SDL_SCANCODE_INTERNATIONAL5")  ## Name key that leaves kana as it is.
+    Lang1 = (144, "SDL_SCANCODE_LANG1")  ## Name key between Hangul and Latin, in Korea.
+    Lang2 = (145, "SDL_SCANCODE_LANG2")  ## Name key for Hanja, in Korea.
+    Lang3 = (146, "SDL_SCANCODE_LANG3")  ## Name key for katakana, in Japan.
+    Lang4 = (147, "SDL_SCANCODE_LANG4")  ## Name key for hiragana, in Japan.
+    Lang5 = (148, "SDL_SCANCODE_LANG5")  ## Name key for width of letters, in Japan.
     ControlLeft = (224, "SDL_SCANCODE_LCTRL")
     ShiftLeft = (225, "SDL_SCANCODE_LSHIFT")
     AltLeft = (226, "SDL_SCANCODE_LALT")
-    CommandLeft = (227, "SDL_SCANCODE_LGUI")  ## Name key with mark of Windows, or of Apple.
+    MetaLeft = (227, "SDL_SCANCODE_LGUI")  ## Name key with mark of Windows, or of Apple.
     ControlRight = (228, "SDL_SCANCODE_RCTRL")
     ShiftRight = (229, "SDL_SCANCODE_RSHIFT")
     AltRight = (230, "SDL_SCANCODE_RALT")
-    CommandRight = (231, "SDL_SCANCODE_RGUI")
+    MetaRight = (231, "SDL_SCANCODE_RGUI")
 
   MouseButton* {.pure.} = enum
     Unknown = (0, "")  ## Stand for button past those that this module lists.
@@ -278,7 +280,7 @@ const  #  Mirror flags and hints that window passes to SDL3.
   MODIFIER_ALT* = 0x0300'u16  ## Match either alt key.
   MODIFIER_COMMAND* = 0x0C00'u16
     ## Match either command key, which person on macOS holds where others hold control.
-  SCANCODES_MODIFIER* = 224'u32..231'u32  ## Span `ControlLeft` to `CommandRight`.
+  SCANCODES_MODIFIER* = 224'u32..231'u32  ## Span `ControlLeft` to `MetaRight`.
   INIT_VIDEO* = 0x20'u32
   WINDOW_FULLSCREEN* = 0x01'u64
   WINDOW_OPENGL* = 0x02'u64
@@ -526,7 +528,7 @@ const LUT_NAME_BY_FLAG = [
   (int64(MODIFIER_ALT), "SDL_KMOD_ALT"),
   (int64(MODIFIER_COMMAND), "SDL_KMOD_GUI"),
   (int64(SCANCODES_MODIFIER.a), $Scancode.ControlLeft),
-  (int64(SCANCODES_MODIFIER.b), $Scancode.CommandRight),
+  (int64(SCANCODES_MODIFIER.b), $Scancode.MetaRight),
   (int64(INIT_VIDEO), "SDL_INIT_VIDEO"),
   (int64(WINDOW_FULLSCREEN), "SDL_WINDOW_FULLSCREEN"),
   (int64(WINDOW_OPENGL), "SDL_WINDOW_OPENGL"),

@@ -342,7 +342,7 @@ proc hold() =
     test "a key says its place on the keyboard, and what it prints":
       let window = openShown()
       for (hand, code, printed) in [
-        (Hand.A, Scancode.A, uint32(ord('a'))), (Hand.Enter, Scancode.Return, 13'u32),
+        (Hand.A, Scancode.KeyA, uint32(ord('a'))), (Hand.Enter, Scancode.Enter, 13'u32),
         (Hand.Escape, Scancode.Escape, 27'u32),
       ]:
         press(hand)
