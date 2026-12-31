@@ -187,7 +187,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   options.effort = cstring($EFFORT_PAGE)
   var prompt: cstring
   timed(Work.Ask, proc() =
-    TALLY_PAGE.stage(Work.Verb): prompt = cstring(text.toPassage.toPromptAlone))
+    TALLY_PAGE.stage(Work.Subcommand): prompt = cstring(text.toPassage.toPromptAlone))
   let
     wait = beginWait()
     answered = await used.value.called(prompt, options).settled
@@ -196,7 +196,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     timed(Work.Answer, proc() =
-      let shown = TALLY_PAGE.stage(Work.Verb):
+      let shown = TALLY_PAGE.stage(Work.Subcommand):
         LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
             answered.value.modelApplied.toText)
       show(shown)

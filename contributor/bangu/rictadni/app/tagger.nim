@@ -1,11 +1,11 @@
-## Run `tagger`: read index file, answer one verb, write index back where verb changed it.
+## Run `tagger`: read index file, answer one subcommand, write index back where it changed.
 ##   `nim r tools/build.nim tagger` compiles it to `binaries/tagger`.
-##   Verbs are in `commands.nim`, which this file only wires to files, environment and streams.
-##   Standard input is read for `tag <name> -` alone, so no other verb waits for it.
+##   Subcommands are in `commands.nim`; this file only wires them to files, environment and streams.
+##   Standard input is read for `tag <name> -` alone, so no other subcommand waits for it.
 ##     It is read before index, since `suggester` before pipe takes as long as its service.
 ##     So change that another run makes in that wait is kept.
 ##     Cost: index that reader refuses is refused only once input ends.
-##   Index is read only for verb that answers from it.
+##   Index is read only for subcommand that answers from it.
 ##     So broken one stops neither `read` nor usage text.
 ##
 ##   Index path is `--index:<path>` where first argument names it.
@@ -82,7 +82,7 @@ func explain(path: string, error: ref Exception): string =
 
 
 proc main(): int =
-  ## Read input and index where verb asks, answer it, write index where changed, print answer.
+  ## Read input and index where subcommand asks, answer it, write index where changed, print answer.
   var arguments = commandLineParams()
   let
     paths = pathsIndex(arguments)

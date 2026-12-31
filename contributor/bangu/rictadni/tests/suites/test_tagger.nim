@@ -101,12 +101,12 @@ suite "Internal: Tagger":
       path = directory / "tagging" / "index"  # directory made by first write
       first = runTagger(binary, path, ["tag", "notes/plan.md", "datni", "vreji"])
     check first.code == 0 and first.report == ""  # done, nothing to report
-    check first.output == "notes/plan.md\tdatni vreji\n"  # entity line printed
+    check first.output == "notes/plan.md\tdatni vreji\n"  # resource line printed
     check readFile(path) ==
         toIndex([("notes/plan.md", @["datni", "vreji"])]).toNif  # written text of index
     let second = runTagger(binary, path, ["tag", "notes/plan.md", "datnyvei"])
     check second.output == "notes/plan.md\tdatni vreji datnyvei\n"  # tag added to file read
-    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0  # second entity
+    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0  # second resource
     check readFile(path) == toIndex([
       ("notes/plan.md", @["datni", "vreji", "datnyvei"]),
       ("photo", @["pixra"]),
@@ -122,7 +122,7 @@ suite "Internal: Tagger":
     check none.code == 1 and none.output == ""  # nothing found exits 1
 
 
-  test "untag rewrites index file, and entity left with no tag leaves it":
+  test "untag rewrites index file, and resource left with no tag leaves it":
     let path = directory / "untagging"
     writeFile(path, toIndex([("notes", @["datni", "datnyvei"]), ("photo", @["pixra"])]).toNif)
     let first = runTagger(binary, path, ["untag", "notes", "datni"])
@@ -130,12 +130,12 @@ suite "Internal: Tagger":
     check readFile(path) ==
         toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tag gone from file
     let last = runTagger(binary, path, ["untag", "notes", "datnyvreji"])
-    check last.code == 0 and last.output == ""  # last tag, by other spelling, takes entity
-    check readFile(path) == toIndex([("photo", @["pixra"])]).toNif  # entity gone from file
+    check last.code == 0 and last.output == ""  # last tag, by other spelling, takes resource
+    check readFile(path) == toIndex([("photo", @["pixra"])]).toNif  # resource gone from file
     check runTagger(binary, path, ["show"]).output == "photo\tpixra\n"  # show reads file
     let missing = runTagger(binary, path, ["show", "notes"])
-    check missing.code == 1  # entity gone, so show refuses it
-    check missing.report == "Entity should be in index; got `notes`.\n"  # report names it
+    check missing.code == 1  # resource gone, so show refuses it
+    check missing.report == "Resource should be in index; got `notes`.\n"  # report names it
 
 
   test "change that disk refuses exits 1, says why, and leaves index whole":
@@ -268,7 +268,7 @@ suite "Internal: Tagger":
     check readFile(path) == toIndex([("first", @["pixra"]), ("second", @["pixra"])]).toNif
 
 
-  test "verb that changes nothing waits for no turn":
+  test "subcommand that changes nothing waits for no turn":
     let
       folder = directory / "held"
       path = folder / "index"
@@ -291,7 +291,7 @@ suite "Internal: Tagger":
     check readFile(file) == ""  # what stood there stands
 
 
-  test "refused verb leaves index file as it was":
+  test "refused subcommand leaves index file as it was":
     let path = directory / "refusing"
     writeFile(path, toIndex([("notes", @["datni"])]).toNif)
     let
@@ -313,7 +313,7 @@ suite "Internal: Tagger":
       tagged = runTagger(
         binary, path_environment, ["--index:" & path_option, "tag", "photo", "pixra"]
       )
-    check tagged.code == 0 and tagged.output == "photo\tpixra\n"  # option consumed, verb ran
+    check tagged.code == 0 and tagged.output == "photo\tpixra\n"  # option consumed, subcommand ran
     check readFile(path_option) == toIndex([("photo", @["pixra"])]).toNif  # option's file
     check readFile(path_environment) == before  # environment's file untouched
     let shown = runTagger(binary, path_environment, ["--index:" & path_option, "show"])
@@ -378,7 +378,7 @@ suite "Internal: Tagger":
     check shown.code == 0 and shown.output == "" and shown.report == ""  # empty index
     check runTagger(binary, path, ["find", "datni"]).code == 1  # empty index finds nothing
     check runTagger(binary, path, ["untag", "notes", "datni"]).code == 0  # nothing to remove
-    check not fileExists(path)  # no verb changed index, so none wrote it
+    check not fileExists(path)  # no subcommand changed index, so none wrote it
 
 
   test "suggestions of `suggester --nif` reach index file through pipe, each with its confidence":
@@ -398,7 +398,7 @@ suite "Internal: Tagger":
     check empty.report.startsWith("Text should read as NIF")  # and report says so
 
 
-  test "each verb leaves standard input unread, but `tag <name> -`, whose name index can hold":
+  test "each subcommand leaves standard input unread, but `tag <name> -` with name index can hold":
     # `cat` after `tagger` prints what is left of pipe, so no clock decides verdict.
     let path = directory / "unread"
     writeFile(path, toIndex([("notes", @["datni"])]).toNif)
@@ -445,7 +445,7 @@ suite "Internal: Tagger":
       kept = "rictadni index 1\nnotes\tdatni+vreji\n"  # file as person holds it
     writeFile(path, kept)
     check runTagger(binary, path, ["show"]).output == "notes\tdatnyvei\n"  # old form read
-    check readFile(path) == kept  # verb that changes nothing writes nothing
+    check readFile(path) == kept  # subcommand that changes nothing writes nothing
     check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0
     check readFile(path) ==
         toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tags kept, form new
@@ -464,12 +464,12 @@ suite "Internal: Tagger":
     ]:
       writeFile(path, text)
       let shown = runTagger(binary, path, ["tag", "photo", "pixra"])
-      check shown.code == 1 and shown.output == ""  # refused before verb
+      check shown.code == 1 and shown.output == ""  # refused before subcommand
       check shown.report == path & place & ": " & problem & "\n"  # path:line: problem
       check readFile(path) == text  # malformed file never overwritten
 
 
-  test "`read` and usage errors answer beside broken index, and each other verb refuses it":
+  test "`read` and usage errors answer beside broken index, and each other subcommand refuses it":
     let (path, absent) = (directory / "broken", directory / "broken_absent")
     writeFile(path, "no index\n")
     for (arguments, code) in [
@@ -489,7 +489,7 @@ suite "Internal: Tagger":
     ]:
       let refused = runTagger(binary, path, arguments)
       checkpoint $arguments
-      check refused.code == 1 and refused.output == ""  # refused before verb
+      check refused.code == 1 and refused.output == ""  # refused before subcommand
       check refused.report.startsWith(path & ":1: Index should open with")  # names file and line
     check readFile(path) == "no index\n"  # broken file never overwritten
 

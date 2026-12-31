@@ -72,8 +72,8 @@
 ##   So no line break reaches header.
 ##   Other service refuses any value.
 ##   It stays out of stamp, so exchange replays under any workspace.
-##   Second binary, not verb of `tagger`: `-d:ssl` loads libssl when program starts.
-##   So every verb of `tagger` would need it; Architect chose second binary.
+##   Second binary, not subcommand of `tagger`: `-d:ssl` loads libssl when program starts.
+##   So every subcommand of `tagger` would need it; Architect chose second binary.
 ##     Cost: second build and binary to ship, and tags from service run two programs, as
 ##       `tagger tag <name> $(suggester ...)` composes them.
 ##   Page redirects are followed here, at most `COUNT_REDIRECTS_MAX`.
@@ -241,7 +241,7 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   KEY_PAGE = "RICTADNI_PAGE"  ## Hold environment name of built page `--serve` serves.
   PATH_PAGE_DEFAULT = "build" / "page" / "tagger.html"
     ## Hold page `--serve` serves where `KEY_PAGE` is empty.
-    ##   Page stands where verb `page` writes it, in project folder.
+    ##   Page stands where subcommand `page` writes it, in project folder.
     ##   Sibling: `PATH_PAGE` of `tools/page.nim`, which app may not import (II.9).
   MARK_TEXT =
       "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>"

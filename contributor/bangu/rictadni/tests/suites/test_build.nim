@@ -1,14 +1,14 @@
-## Hold that driver runs before Atlas restores any package, as `koch list-packages` runs it.
+## Hold that build script runs before Atlas restores any package, as `koch list-packages` runs it.
 ##   Regression of CI job 132944576548, as found on 2026-11-15.
 ##   `koch list-packages` printed nothing, and stub stopped at `test_exchanges.nim:449` with
 ##       `/bin/sh: 1: protoc: not found`.
 ##   CI installs each package that `system` prints before it restores `dependencies/`
 ##       (`.github/workflows/check.yml`).
-##   Driver that does not compile there prints none.
+##   Build script that does not compile there prints none.
 ##   Copy of project without `dependencies/` stands in for that checkout.
 ##   Relative import into clone resolves wherever clone stands.
 ##   So compile in project itself proves nothing.
-##   Cost: copy, compile and run of driver took 1.30 s to 1.53 s over three runs on 2026-11-15.
+##   Cost: copy, compile and run of build script took 1.30 s to 1.53 s, three runs on 2026-11-15.
 ##   It stands against 94.72 s for whole stub.
 
 {.experimental: "strictFuncs".}
@@ -22,9 +22,9 @@ const  #  Locate project, and fix files, packages and names of laws of build.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
     ## Hold folder of this project, two above `tests/suites/`.
   PATHS_COPIED = ["app", "src", "tools", "atlas.config", "atlas.lock", "nim.cfg"]
-    ## Hold each entry of checkout that driver may read beside nimble file; `dependencies/` is none.
+    ## Hold entries of checkout build script may read beside nimble file; `dependencies/` is not.
   PATH_NIM = getCurrentCompilerExe()
-    ## Hold compiler that builds this suite, which runs driver too.
+    ## Hold compiler that builds this suite, which runs build script too.
   FLOOR_PACKAGES = 6  ## Bound from below packages `system` prints: 6 printed on 2026-11-15.
   SEED_NAMES = 939  ## Hold seed of names of project folder that copy is tried under.
   COUNT_NAMES_SEEDED = 32  ## Count seeded names tried beside old name and new one.
@@ -39,13 +39,13 @@ proc nameFolder(rng: var Rand): string =
 
 
 func pathsCopied(directory: string): seq[string] =
-  ## Read each entry that driver may read in project whose folder is `directory`.
+  ## Read each entry that build script may read in project whose folder is `directory`.
   ##   Nimble file takes name of folder, so move of folder renames it, and copy follows.
   @PATHS_COPIED & (directory.lastPathPart & ".nimble")
 
 
 proc copyProject(source, target: string) =
-  ## Copy each entry that driver may read from project in `source` into `target`.
+  ## Copy each entry that build script may read from project in `source` into `target`.
   for path in pathsCopied(source):
     if dirExists(source / path):
       copyDir(source / path, target / path)
@@ -55,8 +55,8 @@ proc copyProject(source, target: string) =
 
 
 
-suite "Driver before restore of packages":
-  test "Driver prints each system package in copy of project that holds no package":
+suite "Build script before restore of packages":
+  test "Build script prints each system package in copy of project that holds no package":
     let
       directory = getTempDir() / ("rictadni_driver_" & $getCurrentProcessId())
       cache = directory / "nimcache"
