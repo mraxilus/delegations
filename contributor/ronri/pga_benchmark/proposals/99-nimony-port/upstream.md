@@ -2,8 +2,9 @@
 
 [Faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists each
 fault of Nimony that this repository found, and the issue of each one holds its test. Each test ran
-again on Nimony 6.0.0, commit `a02d1c5c4`, on 2026-12-31. This file holds the result, and then the
-cause, a workaround and a fix for the faults where the review found one.
+again on Nimony 6.0.0, commit `a02d1c5c4`, on 2026-12-31. Each one ran on master `a86153b3` of the
+same day too, with the same result. This file holds the result. Then it gives the cause, a
+workaround and a fix for the faults where the review found one.
 
 - **Fixed.** Y7 (#1326): `export m except b` now hides a `b` that `m` re-exports. The port uses it.
 - **Fixed in part.** Y24 (#1336): the form with a conversion works, and the form with an exported
@@ -13,8 +14,8 @@ cause, a workaround and a fix for the faults where the review found one.
 - **Worse.** Y35 (#1359): the compiler now crashes, where it gave a message.
 - **The other 20 still fail,** some with other words.
 
-The port works around six of them: Y1, Y3, Y4, Y8, Y10 and Y11. Five more are new, and the port
-works around four of those.
+The port works around six of them: Y1, Y3, Y4, Y8, Y10 and Y11. Six more are new, and the port works
+around four of those.
 
 | Fault | What fails on 6.0.0 | In the port |
 | --- | --- | --- |
@@ -32,10 +33,12 @@ works around four of those.
 | Y51 | `for e in E` takes its first step apart, and the loop can run 13 times slower | L8 |
 | Y52 | A broken contract in a template names the line of the template alone | none |
 | Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
+| Y54 | `sqrt` runs in software in a build for a browser | none |
 
-**Patches.** The patches of Y1, Y3, Y4 and Y8 still apply to 6.0.0. PATCHRESULT
-The patch of Y9 no longer applies. A section names the commit that its line numbers and its patch
-belong to.
+**Patches.** Those of Y1, Y3, Y4 and Y8 apply to 6.0.0 as they stand. A build with all four passes
+the test of each one. It also passes the folders `const`, `consteval`, `templates` and `borrows` of
+the tests of Nimony, as the build without them does. The patch of Y9 no longer applies. A section
+names the commit that its line numbers and its patch belong to.
 
 ## Y1: A constant `seq` of a `distinct` type does not fold
 
@@ -486,6 +489,18 @@ where a type error adds "Trace: instantiation from here".
 for `uint64`, and for an object.
 
 **Workaround.** Use an object with one field.
+
+## Y54: `sqrt` runs in software in a browser
+
+**Test.** 20 million calls of `sqrt` take 39.4 s in Node 22.24.0, as JavaScript of a danger build.
+Nim 2 takes 0.1 s. As WebAssembly they take 0.8 s.
+
+**Cause.** `HardwareSqrt` of `lib/std/math/power.nim` leaves out a build for a browser. So `sqrt`
+calls `sqrtBits64`, which works on the 64 bits of the number. JavaScript has `Math.sqrt`, and
+WebAssembly has `f64.sqrt`.
+
+**Workaround.** As JavaScript, `func root(x: float): float {.importjs: "Math.sqrt(#)".}` takes
+0.09 s for the same calls.
 
 ## Thirteen more faults
 

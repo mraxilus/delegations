@@ -83,6 +83,39 @@ Three forms of the port were slow at first, and the table holds the repaired one
 - **Grade from the name of a basis.** It took twice the time of Nim 2. A table that the program
   fills at its start takes a fifth (L3).
 
+## In a browser
+
+Nimony also builds for a browser, as JavaScript through `nimony j`, and as WebAssembly through
+`nimony w`. The pages of this project run the JavaScript of Nim 2. The port builds for both with no
+change, and the program of `regress.md` prints the bytes of Nim 2:
+
+| Build | Algebras | Lines that differ |
+| --- | --- | ---: |
+| `nimony j` in Node | rga3d, rga4d, cga3d, cga5d | 0 |
+| `nimony w` in Node | rga3d, rga4d, cga5d | 0 |
+| `nimony n`, native with no libc | rga4d, cga5d | 0 |
+
+Each row below is one kernel at rga4d, in danger builds, in ns for each call in Node 22.24.0. The
+figure is the least of 3 runs of 2 million calls, less the start of Node. The sums are equal.
+
+| Kernel | JavaScript of Nim 2 | JavaScript of Nimony | Ratio | WebAssembly | Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `wedgeDot` | 565 | 231 | ×0.41 | 103 | ×0.18 |
+| `wedge` | 379 | 135 | ×0.36 | 51 | ×0.14 |
+| `antiwedge` | 374 | 132 | ×0.35 | 46 | ×0.12 |
+| `complement` | 288 | 84 | ×0.29 | 25 | ×0.09 |
+| `unitize` | 534 | 1906 | ×3.57 | 76 | ×0.14 |
+| `+` | 865 | 93 | ×0.11 | 41 | ×0.05 |
+| `-` | 324 | 67 | ×0.21 | 18 | ×0.06 |
+| `grade` | 284 | 325 | ×1.14 | 56 | ×0.20 |
+
+- **Why Nim 2 is slow there.** Its JavaScript copies each result and each `let` of a multivector.
+  This is likely the cause, and nobody traced it for these kernels.
+- **Why `unitize` is slow as JavaScript.** Nimony computes `sqrt` in software there (Y54 of
+  `upstream.md`).
+- **Size.** The program of one kernel takes 55 KB as JavaScript of Nim 2, 514 KB as JavaScript of
+  Nimony, and 46 KB as WebAssembly. Compressed by gzip, that is 7 KB, 47 KB and 15 KB.
+
 ## Forms of the plugin
 
 | Form | Lines | Result |
