@@ -1,4 +1,5 @@
-## Replicate Article X.1, X.2, X.9 and VIII.5: form of source as static pass reads it, in each kind.
+## Replicate Article I.4, X.1, X.2, X.9 and VIII.5: form of source as static pass reads it.
+##   Each rule holds in each kind of file that it reads.
 ##   Fixers of form are held in `curator/knoller/tests/suites/test_form.nim`.
 
 {.experimental: "strictFuncs".}
@@ -15,6 +16,24 @@ const WIDTH = "; expect `at most 100`; help: break the line by hand, or put a bl
 func messages(path, source: string; kind: Kind): seq[string] =
   ## Read finding messages of source under kind.
   checkForm(path, source, kind.rule).mapIt(it.brief)
+
+
+
+suite "Article I":
+  test "I.4 plain row of comment table reads as koch prints it, in every kind of Nim":
+    # Domain is each kind of Nim syntax, and one of other syntax, which reads none.
+    #   `test_alignment.nim` of knoller holds each shape of table.
+    const
+      uneven = "## |----|\n## | ab|\n## | a  |\n"
+      symbol = "## |----|\n## | 𝐦|\n"
+    for (path, kind) in [
+      ("a.nim", Kind.Nim), ("a.nims", Kind.NimScript), ("a.nimble", Kind.Nimble)
+    ]:
+      check messages(path, uneven, kind) ==
+        @["cell of plain row fills its column of table (I.4); got `3`; expect `4`; help: end " &
+        "cell in spaces up to bar of its column, or widen column in each row"]
+      check messages(path, symbol, kind).len == 0  # Reading holds row with symbol.
+    check messages("nim.cfg", uneven, Kind.Configuration).len == 0
 
 
 

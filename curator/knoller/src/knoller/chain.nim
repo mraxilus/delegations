@@ -15,6 +15,7 @@
 ##   - content next, since each fixer below changes width of its line:
 ##     - articles in comments;
 ##     - form and outline of each comment;
+##     - columns of each table in comment, whose cells steps before change;
 ##     - backticks of IV.4 messages;
 ##     - parentheses of X.4 conditions;
 ##     - prefix call of `to<Target>` of compound argument;
@@ -72,8 +73,8 @@
 ##       It stands there for caller to ask compiler and run chain again.
 ##     Same source and same answers give same output.
 ##     Idiom fixers stay guarded: import bracket has no wrap.
-##   No fixer aligns comment table: width reader sees depends on font.
-##     So no check reads that width, and reading holds I.4 tables.
+##   Table of comment that holds symbol stays as written: width reader sees depends on font.
+##     So check reads its plain rows alone, and reading holds rest of I.4 tables (`alignment.nim`).
 ##   Chain runs again until it changes nothing, at most `ROUNDS_MAX` times.
 ##     Round can enable fixer that ran before it, as gap widened past `LINE_MAX` moves doc to
 ##         next line.
@@ -164,10 +165,10 @@
 
 import std/[algorithm, options, sequtils, strutils]
 import ./[
-  articles, blanks, claims, commands, configurations, constructors, cuts, declarations, entry,
-  fences, form, generations, idioms, landmarks, messages, names, outlines, packages, parentheses,
-  precedence, prefixes, reports, sentences, skips, spacing, stages, staging, targets, verbs, waits,
-  wrapping,
+  alignment, articles, blanks, claims, commands, configurations, constructors, cuts, declarations,
+  entry, fences, form, generations, idioms, landmarks, messages, names, outlines, packages,
+  parentheses, precedence, prefixes, reports, sentences, skips, spacing, stages, staging, targets,
+  verbs, waits, wrapping,
 ]
 
 
@@ -218,6 +219,7 @@ func steps(
   if should_drop_articles: result.add @[guarded(fixArticles), guarded(fixClaims)]
   else: result.add guarded(fixBackticks)
   result.add guarded(if should_read_sentences: fixOutlinesSentences else: fixOutlinesIndent)
+  result.add guarded(fixAlignment)
   if not has_format_value: result.add guarded(fixInterpolations)
   result.add @[
     widening(fixMessages), widening(fixEchoes), widening(fixMixtures), guarded(fixPrefixes),
@@ -269,7 +271,7 @@ func checkFormattingUnfenced(
   ##     Sentence lines reads sentences only where caller says so too.
   ##   Name cut, landmark alias and calls of constructor read names of package.
   let
-    checks_form = [checkComments, checkBanners]
+    checks_form = [checkComments, checkBanners, checkAlignment]
     checks_before = [
       checkInterpolations, checkMessages, checkEchoes, checkMixtures, checkNegations,
       checkPrefixes, checkTargets, checkCommands,
