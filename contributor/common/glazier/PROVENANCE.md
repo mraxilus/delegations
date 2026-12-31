@@ -313,8 +313,8 @@ read off SDL3.
   of the window. The third is the copy of the words (Dialog for a file).
   - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
 - **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
-  the subcommand `windows` builds. Both suites move one pointer, so they go one after the other. On
-  2026-12-31 both passed there, with the dialog for a file and with OpenGL of Mesa 26.3.3.
+  the subcommand `windows` builds. The suites move one pointer, so they go one after the other. The
+  window and the dialog for a file passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.
   - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
     the dialog goes, as a person does. Wine never showed that.
   - Cost: its screen has scale 1. The other scales run under Wine, by hand.
