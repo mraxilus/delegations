@@ -90,11 +90,13 @@ static:
 #[ Table ]#
 
 func toSwitched(
-  name, help: Message; said: seq[string] = @[]; on: seq[string] = @[]; off: seq[string] = @[]
+  name: Message; helps = default(spoken.Words); said: seq[string] = @[]; on: seq[string] = @[];
+  off: seq[string] = @[]
 ): Described =
   ## Describe setting that is on or off, with further words for both.
+  ##   Name that says all needs no help.
   result = Described(
-    shown: name.toWords, helps: help.toWords, said: said,
+    shown: name.toWords, helps: helps, said: said,
     kind: Kind.Thing, values: VALUES_SWITCH, first: OFF,
   )
   result.values[0].said.add off
@@ -104,30 +106,29 @@ func toSwitched(
 func constructDescribed(): array[Setting, Described] {.compileTime.} =
   ## Construct row of each setting; words of page come from its table, and others stand here.
   result[Setting.Picture] = Described(
-    shown: Message.HeadPicture.toWords, helps: Message.HeadPicture.toWords,
+    shown: Message.HeadPicture.toWords,
     kind: Kind.Thing, first: toLowerAscii($WorkDrawn.low),
   )
   for work in WorkDrawn.low..WorkDrawn.high:
     let shown = LUT_NAME_BY_WORK[work].toWords
     result[Setting.Picture].values.add Value(name: toLowerAscii($work), shown: shown)
   result[Setting.Turn] = Described(
-    shown: Message.NameTurn.toWords, helps: Message.NameTurn.toWords,
+    shown: Message.NameTurn.toWords,
     said: @["color", "colors", "colour"],
     kind: Kind.Amount, low: 0, high: 1, step: 0.005, first: "0",
   )
   result[Setting.Motion] = toSwitched(
-    Message.NameMotion, Message.NameMotion,
+    Message.NameMotion,
     on = @["muvgau", "play", "run"], off = @["pause", "paused", "sisti", "still"],
   )
   result[Setting.Motion].first = ON
-  result[Setting.Scale] = toSwitched(
-    Message.NameScale, Message.NameScale, said = @["logarithmic"])
+  result[Setting.Scale] = toSwitched(Message.NameScale, said = @["logarithmic"])
   result[Setting.Census] = toSwitched(
-    Message.HeadCensus, Message.LineCensus, said = @["chart"],
+    Message.HeadCensus, Message.LineCensus.toWords, said = @["chart"],
     on = @["open"], off = @["close"],
   )
   result[Setting.Speech] = Described(  # Choice among languages.
-    shown: Message.HeadLanguages.toWords, helps: Message.HeadLanguages.toWords,
+    shown: Message.HeadLanguages.toWords,
     kind: Kind.Thing, first: $LANGUAGE_FIRST,
     values: Language.toSeq.mapIt(Value(
       name: $it, shown: [it.nameShown, it.nameShown], said: @[it.nameShown.toWords[^1]],
@@ -135,7 +136,7 @@ func constructDescribed(): array[Setting, Described] {.compileTime.} =
   )
   for fault in Fault:
     result[fault.toSetting] = toSwitched(
-      LUT_NAME_BY_FAULT[fault], LUT_LINE_BY_FAULT[fault],
+      LUT_NAME_BY_FAULT[fault], LUT_LINE_BY_FAULT[fault].toWords,
       on = @["plant", "punji"], off = @["clear", "vimcu"],
     )
 
