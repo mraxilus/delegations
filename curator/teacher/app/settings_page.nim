@@ -173,7 +173,8 @@ proc takeKey(event: JsObject) =
     event.preventDefault()
     if event.repeat.to(bool) and not key.isStep: return
     keepSettings()  # Slider that person still drags stands where page shows it.
-    let outcome = KEPT_NOW.ran(key.action, key.parameters)
+    if key.action.isNone: return
+    let outcome = KEPT_NOW.ran(key.action.get, key.parameters)
     if outcome.problem.isSome: return
     IS_STEPPING = key.isStep
     put(outcome.state, is_act = not IS_STEPPING)

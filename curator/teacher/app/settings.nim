@@ -241,7 +241,8 @@ func idle*(key: Key[Setting]): Option[spoken.Words] =
   ## Say why key can never act: board lacks its name, or its setting takes no such value.
   ##   Reader of tailor takes both, since it knows no board and reads each value later.
   if not key.chord.isOnBoard: return some(Message.LineKeyUnknown.toWords)
-  if not key.isStep: return KEPT_FIRST.ran(key.action, key.parameters).problem
+  if key.action.isSome and not key.isStep:
+    return KEPT_FIRST.ran(key.action.get, key.parameters).problem
 
 
 
@@ -250,7 +251,7 @@ func idle*(key: Key[Setting]): Option[spoken.Words] =
 const TEXT_FIRST* = KEPT_FIRST.toFile(
   ROOT,
   Setting.toSeq.filterIt(it notin SETTINGS_BROWSER and it < Fault.low.toSetting),
-  KEYS_FIRST.mapIt(Key[Setting](chord: it[0], action: it[1], parameters: @[it[2]])),
+  KEYS_FIRST.mapIt(initKey(it[0], it[1], [it[2]])),
 )
   ## Hold file of new person: each setting of page itself, and each key; build works it out.
   ##   Fault that nobody planted stands not there, so no long list comes before keys.

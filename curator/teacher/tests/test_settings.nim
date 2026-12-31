@@ -113,9 +113,9 @@ suite "Settings":
       var kept = initSettings[Setting]()
       kept.values[Setting.Turn] = "0.5"
       if key.parameters[0].kind == Kind.Thing and key.parameters[0].thing != FLIP:
-        kept.values[key.action] = key.action.described.names.filterIt(
+        kept.values[key.action.get] = key.action.get.described.names.filterIt(
           it != key.parameters[0].thing)[0]
-      let outcome = kept.ran(key.action, key.parameters)
+      let outcome = kept.ran(key.action.get, key.parameters)
       checkpoint "Key `" & key.chord & "`."
       check outcome.problem.isNone
       check outcome.state.values != kept.values
@@ -136,12 +136,10 @@ suite "Settings":
         let chord = toChord(
           code, is_control = held.testBit(0), is_alt = held.testBit(1), is_shift = held.testBit(2))
         checkpoint "Key `" & chord & "`."
-        check Key[Setting](
-          chord: chord, action: Setting.Motion, parameters: @[initThing(FLIP)]).idle.isNone
+        check initKey(chord, Setting.Motion, [initThing(FLIP)]).idle.isNone
     for chord in ["", "p", ",", "Shift+Ctrl+K", "ctrl+K", "KeyP", "F0", "F13", "Fx", "Numpad"]:
       checkpoint "Key `" & chord & "`."
-      check Key[Setting](
-        chord: chord, action: Setting.Motion, parameters: @[initThing(FLIP)]).idle.isSome
+      check initKey(chord, Setting.Motion, [initThing(FLIP)]).idle.isSome
     for (node, is_idle) in {
       "(motion fli)": true, "(motion off)": false, "(picture lase)": true, "(turn 0.3)": false,
       "(turn +=0.05)": false, "(turn -=0.05)": false,

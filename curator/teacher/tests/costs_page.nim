@@ -16,8 +16,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       "--font-render-hinting=none",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 653_564, Words: 23_791_245, WordsFirst: 2_208_015,
-      WordsMiddle: 2_149_777, WordsMost: 2_166_869, Copies: 125_389, Nodes: 1_111, Styles: 11,
+      Calls: 11, CallsInside: 699_555, Words: 25_231_442, WordsFirst: 2_338_942,
+      WordsMiddle: 2_280_704, WordsMost: 2_297_796, Copies: 134_464, Nodes: 1_111, Styles: 11,
       Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
@@ -36,13 +36,13 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 2, ElementsStyled: 45,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_167_752, Words: 609_127_416, WordsFirst: 609_127_416,
-      WordsMiddle: 609_127_416, WordsMost: 609_127_416, Copies: 376_169, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_172_041, Words: 609_261_890, WordsFirst: 609_261_890,
+      WordsMiddle: 609_261_890, WordsMost: 609_261_890, Copies: 377_016, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [
-      Calls: 11, CallsInside: 616_173, Words: 59_149_307, WordsFirst: 5_543_547,
-      WordsMiddle: 5_360_258, WordsMost: 5_360_894, Copies: 120_984, Nodes: 44, Styles: 11,
+      Calls: 11, CallsInside: 662_758, Words: 60_608_138, WordsFirst: 5_676_168,
+      WordsMiddle: 5_492_879, WordsMost: 5_493_515, Copies: 130_180, Nodes: 44, Styles: 11,
       Layouts: 11, ElementsStyled: 77,
     ]),
     CostPage(name: "turnColours of probes_page", counts: [
@@ -51,8 +51,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 11, ElementsStyled: 5,
     ]),
     CostPage(name: "typeLine of probes_page", counts: [
-      Calls: 11, CallsInside: 2_090_662, Words: 109_026_560, WordsFirst: 9_967_695,
-      WordsMiddle: 9_905_025, WordsMost: 9_906_748, Copies: 383_428, Nodes: 77, Styles: 11,
+      Calls: 11, CallsInside: 2_138_988, Words: 110_548_396, WordsFirst: 10_105_181,
+      WordsMiddle: 10_043_460, WordsMost: 10_045_183, Copies: 392_959, Nodes: 77, Styles: 11,
       Layouts: 11, ElementsStyled: 99,
     ]),
   ],

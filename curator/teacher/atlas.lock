@@ -3,7 +3,7 @@
     "tallier": {
       "dir": "$deps/tallier",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fcommon%2Ftallier",
-      "commit": "4ab2eb02d1b7c96cb8b7ad24ac162e0f12a3ff56",
+      "commit": "e178e765da2ab67b9f77ef521d3a88c62d3651da",
       "version": ""
     }
   },
@@ -61,7 +61,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"tallier#4ab2eb02d1b7c96cb8b7ad24ac162e0f12a3ff56\"",
+      "requires \"tallier#e178e765da2ab67b9f77ef521d3a88c62d3651da\"",
       ""
     ]
   },
