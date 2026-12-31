@@ -1777,6 +1777,22 @@ rest | 60
 click | undo | 0
 rest | 60
 state | hide-undone
+move | 241 254
+press | left
+lift | left
+rest | 30
+state | corner-pressed
+move | 394 62
+state | corner-heading
+move | 32 257
+rest | 60
+state | tip-edge
+click | ☰ | 0
+move | 1425 276
+press | left
+lift | left
+rest | 30
+state | corner-menu
 move | 376 222
 press | left
 lift | left
