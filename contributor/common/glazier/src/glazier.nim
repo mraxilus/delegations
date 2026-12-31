@@ -4,7 +4,8 @@
 ##   | Module           | Holds                                                | Links   |
 ##   |------------------|------------------------------------------------------|---------|
 ##   | `alternates.nim` | letter in form that suits its neighbours             | nothing |
-##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3    |
+##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `films.nim`      | film as file, i.e. animated PNG                      | zlib    |
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |

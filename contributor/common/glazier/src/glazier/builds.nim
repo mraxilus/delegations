@@ -8,7 +8,8 @@
 ##   Program of project runs these steps, as `tools/window.nim` here does.
 ##     Driver cannot, since it runs before any package is restored (CONTRIBUTOR.md, Dependencies).
 ##     Cost: `system` of driver names packages itself; `PACKAGES` here says which ones and why.
-##   Cost: cold tree fetches 16 MB, and takes 38 s for each system, on 4 cores (2026-12-31).
+##   Cost: cold tree fetches 16 MB, and takes about 40 s for Linux and 57 s for Windows, on 4 cores
+##       (2026-12-31).
 ##   Steps run on Linux, for Linux and for Windows.
 ##
 ##   Order: `prepareSdl3` -> `flagsWindow` -> build of program -> `prepareWine` -> `commandWindow`.
