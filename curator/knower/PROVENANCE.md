@@ -252,6 +252,36 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
 Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
 
+## Write of the log
+
+**Each file of a log is written whole, or stays as it was (#2138).** `writeWhole` (`writes.nim`)
+gives the text to a second file beside the log. That file takes the name of the log only once
+`fwrite`, `fflush` and `fclose` each answered that the system took it. `writeFile` drops the last of
+these answers (STYLE.md §7). So a full disk cut up to 4,095 bytes off the end, and no error said so.
+
+- By hand on 2026-12-31, at `5f677697c`: ten rows went to a log of eight, on a disk of 64 KB with
+  two free blocks. `appendClaims` counted ten. The log kept 14 of 18, with the last one cut, so the
+  reader refused it. With `writeWhole`, the same run raises an `IOError` and the log keeps its
+  eight.
+- Four places write so. New rows take `writeLines`, and a roll takes `rollLog`. The rest of a file
+  whose rows move takes `gatherRows`, and the rest of the waiting file takes `removeRows`.
+- A log that the system refuses still refuses no turn, and neither does an error that standard error
+  refuses too (`warn`). `koch claims` exits 1 and names the file, and `koch roll` does as well.
+- Rejected: `writeFiles` of knoller, which writes over a file in place. It keeps the links and the
+  rights of a source. A log has neither to keep, since `git ls-files -s` gives mode 100644 for each
+  file of a log on `main`. A process that stops in the middle leaves a part of both texts there.
+- Rejected: `saves.nim` of glazier, which keeps both in over 700 lines, for the file of a person.
+- Cost: the disk needs room for both files at once. Nothing asks it to keep the text (`fsync`), so
+  power that fails can still lose the last write.
+- Cost: the rows of a turn whose log is refused reach no log, since a later stop reads its own turn
+  alone. The error names the log, and the transcript still holds the reflection.
+- Verified by `suites/test_writes.nim`, whose linker wraps `fflush` and `fclose` to refuse each one
+  alone, as the library of Wine 9.0 needs. `suites/test_claims_log.nim` and
+  `suites/test_claims_prior.nim` hold the four places, under a limit on the size of a file
+  (`fixtures_limits.nim`).
+- No test reaches the head that a roll leaves in the file of its branch. Each limit that refuses the
+  head refuses the longer log before it.
+
 ## Roll of the log
 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
