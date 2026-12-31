@@ -20,12 +20,20 @@ what two test pages showed.
 **For settings, write one table, as a constant.** Each row names a setting in both languages, and
 says what it takes. The text of its enum member is one plain word, as `glow`, since the file holds
 it bare. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its
-actions, its words and its file. A row with no value is a button, and the program says in `pressed`
-what it does. Such a row can take words too, as "find", and `dialogue.last` then holds them.
+actions, its words and its file.
 
-A program that keeps a text of its own numbers each version of it, in `settings.revision`. Pass the
-new number to `replace` after each change of the text. One undo then gives back the settings or the
-text, whichever changed last.
+A row with no value is a button, and the program says in `pressed` what it does. A row can also take
+words and hold none, as "find". `dialogue.last` then holds the words, and `dialogue.runs` rises with
+each run, since two equal runs look alike.
+
+**One undo takes back one thing that a person did.** For a slider, write a name into
+`dialogue.group_undo` before each step, and empty it after. All steps of one name are then one undo.
+Give a new name once the person pauses, as `grouped` in `programs/frames.nim` does.
+
+A program that keeps a text of its own numbers its versions, in `settings.revision`. As a person
+starts to write, put a new version into your list, and pass its number to `replace`. Each letter
+after that changes that version in place, and passes nothing, until the person pauses. One undo then
+gives back the settings or the text, whichever changed last.
 
 A page shows `dialogue.choices[dialogue.cursor]` while `dialogue.is_choosing` holds. A person who
 only steps and takes then sees what `take` would run.

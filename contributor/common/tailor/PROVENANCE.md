@@ -142,14 +142,21 @@ it. So eyes aim and a key takes, and no code joins those two. Verified by `test_
 - **An action can last**, as each setting does. It then stays open once it ran, and each step takes
   the next value at once. Words are whole, so they end their action. Cost: each step is one action
   to undo.
-- **An action that changes nothing leaves no step of undo**, as a copy. So each undo takes back what
-  a person can see. Two importers met an "Undone." after which nothing had changed. Verified by
-  `test_dialogues.nim`, over 300 random runs of eight actions.
+- **An action that shows no change leaves no step of undo**, as a copy, or the choice of a value
+  that shows already. So each undo takes back what a person can see. Two importers met an "Undone."
+  after which nothing had changed. Verified by `test_dialogues.nim`, over 300 random runs of eight
+  actions.
+  - A program whose state holds more than it shows says in `isAlike` what counts, as settings do.
   - Cost: the dialogue compares two states for each action. So the state of a program needs `==`.
-  - Limit: the first choice of a value that already shows changes the file alone (Settings).
+- **Quick steps of one slider or field are one step of undo.** The page names their group in
+  `group_undo`, and gives a new name after a pause, since the module has no clock. A group that
+  comes back to its start leaves no step. Verified by `test_dialogues.nim`, at the bound of 200 too,
+  and by the drive.
+  - Rejected: a page that cuts the list of states itself, as both did. One undo then took back the
+    action before the slider too.
 - **Words go letter by letter over a board, and one choice turns it**, from small letters to
-  capitals, and then to digits and signs. So the name of a model or of a file needs no keys. Each
-  board has four rows of eight, with a step back over one letter and the end of the words.
+  capitals, and then to digits and signs. So the name of a model or of a file needs no keys. A board
+  has 30 letters, in rows of eight. A step back over one letter and the end of the words come next.
   - Rejected: one board of six rows. It left the desk 60 pixels high on a phone.
   - Rejected: both choices before the digits. Two steps back then no longer reached the end.
   - Cost: a letter that no board holds, as `é`, needs keys, voice or the file. A program that draws
@@ -330,16 +337,24 @@ table, with one setting of each kind. `faults` checks a table as the program com
   - Verified by `test_settings.nim`, by touch, keys, text, voice, one button and eyes that activate.
     Nobody tried swipes.
 - **A row that takes words and holds none is an action**, as "find" or "write". The file refuses it,
-  and an undo passes over it. The page reads its words in `dialogue.last`. Asked by
-  `contributor/bangu/rictadni` and `contributor/bangu/rictaigau`, which plan ten such rows. As a
-  setting, such a row wrote its words into the file of the person.
+  and an undo passes over it. The page reads its words in `dialogue.last`, and tells a new run from
+  an equal one by `dialogue.runs`. Asked by `contributor/bangu/rictadni` and
+  `contributor/bangu/rictaigau`, which plan ten such rows. As a setting, such a row wrote its words
+  into the file of the person.
+  - The longest name that fits starts the row, so "find a book" waits for words, and searches for no
+    "a book". Two rows that share a name ask which, and a near miss waits for a yes.
+  - It refuses a line with no words, so a program never gets an empty search.
 - **A program can have a `ran` of its own**, which refuses what no table can say, as a port that is
   taken. The reader of the file asks it too, so a file sets nothing that a line cannot. Trap: it
   names its type to reach the routine of the module, as `ran[Row](…)`, and else calls itself.
+  - Limit: it judges each value alone. A rule over two settings, as a low bound under a high one,
+    would refuse one order of the file and take the other.
 - **One undo serves the settings and a text that the program keeps itself.** The state carries
-  `revision`, the number of that text, and the program lists each text once. Asked by
+  `revision`, the number of a version of that text, and the program lists the versions. Asked by
   `contributor/bangu/rictaigau`, whose text holds up to 10,000 words. Verified by
   `test_settings.nim`, over 300 random runs.
+  - A new version starts as a person begins to write, and each letter then changes it in place. A
+    version for each letter would fill the 200 steps with letters, and push the settings out.
   - Rejected: two words for two histories, since a person then has to know which part they changed
     last. Rejected: the text in the state, since each step would copy it.
   - Cost: the browser keeps an undo of its own in a field of text, and the page has to take its key.
@@ -586,9 +601,9 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
   each of them wrote a capital or a digit, by a turn of the board.
 - **A line opens a file, and a voice is led to the button.** The browser counts a voice as no press.
   So the page moves the focus of the keyboard to the button, and one Enter there lists the files.
-  Verified by the drive with a voice, where the page is told that nobody pressed. Eyes that rest on
-  the button take the same routine, and nobody drove them there. `curator/teacher` built this form
-  first.
+  Eyes that rest on the button get the same answer, and reach each other button of the file too.
+  Verified by the drive with a voice and with eyes, where the page is told that nobody pressed.
+  `curator/teacher` built this form first.
 - **Two settings show amounts that are not whole.** The spacing goes by quarters of a letter, and
   the slant goes below zero.
 - Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
@@ -602,8 +617,9 @@ the page in the table of pages by it.
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
   reads both builds in each view, five widths and two languages. It fails on a word without
   brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
-  it found both. It opens the board of letters too, whose buttons are the narrowest boxes. The
-  narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
+  it found both. The narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
+- The drive opens the board of letters at each of those widths too, since its buttons are the
+  narrowest boxes. It fails there on a word that breaks inside, as "Lett-er" did on a phone.
 - **The example of the typed line is text behind it, and no placeholder.** A browser cuts a
   placeholder in silence and never wraps it, and at 360 pixels both examples lost their end. Cost:
   a placeholder of one space tells the style whether the line is empty. At 320 pixels the example
