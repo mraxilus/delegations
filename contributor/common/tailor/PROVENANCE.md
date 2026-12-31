@@ -233,6 +233,15 @@ table, with one setting of each kind. `faults` checks a table as the program com
   `faults` takes that set, and an empty cell gives no word to a line. Rejected: an enum of languages
   that each program gives, since each routine would carry one type more. Verified by
   `test_settings.nim`, with a lamp in English alone.
+- **The table is a constant, so the compiler makes the list of its words once.** Each line made it
+  anew before, as `curator/teacher` measured. A program names a row by a template, since Nim copies
+  a whole row out of a routine in the browser. Rejected: a list that the state holds, since each
+  undo would copy it.
+  - Cost: a table that a program builds as it runs does not compile. The compiler then says that it
+    cannot evaluate it, and does not name this rule.
+  - Cost: the list adds about 2 kB to the script of a page for each switch.
+- **A row needs no help where its name says all.** `faults` names a row that has it in one shown
+  language and lacks it in another. Cost: a help that somebody forgot in each language passes.
 - **A change rewrites one value where it stands, and each other byte stays**, comments of the person
   among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes, of which
   one in ten at least lost its list. In each, the change reads back, and a write of the same values
@@ -281,8 +290,19 @@ table, with one setting of each kind. `faults` checks a table as the program com
   - Cost: past 1e14 steps, a smooth amount goes to the double nearest to the sum. By 0.1, that
     leaves a tail, and from about 1e15 on a step can move nothing. The page then says between
     which amounts it goes, and not that a double ends there.
-- **A word that several settings take waits**, as `off`. The page asks which one, and the name of
-  one setting then runs it.
+- **A line that several settings take waits**, as `off`. The page asks which one, and the name of
+  one setting then runs the whole line there. So "harder by 5" keeps its number, and a word can mean
+  `off` to one setting and `none` to another.
+  - A word for a value belongs to the settings whose rows hold it, and to no other one. One that
+    lacks it refuses it, and says which values it takes. `curator/teacher` found the fault: a word
+    of its planted faults turned motion on too.
+  - One list holds what the line gives each setting. Each new line, touch, undo and leave empties
+    it, so no older value comes back. A line with a value of its own goes first.
+  - A line that no one setting takes whole is refused, as "dark bigger". Rejected: to run the first
+    part, since the person then hears nothing of the rest.
+  - Verified by `test_lines.nim`. On 2026-12-31, 21,008 lines of three programs went to the reader
+    of before and of now. No line runs another setting, or another value of it, except where a word
+    now steps by the row of its own setting.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
 
 **What other editors do with that file.** I read extracts of a search on 2026-12-28, and opened no
@@ -515,12 +535,14 @@ row:
 - **The first letter of a search is the slowest.** It took 7.4 to 12.3 ms in those takes, and 9.2 to
   14.6 ms in five takes of a build just before. So the spread is that of the machine, and the first
   letter can still pass a frame on a slower one. Each later letter took 5.7 ms at most.
-- **A line on a table of 23 settings takes 0.65 ms**, and took 6.5 ms before the compiler made the
-  list of words. It takes 0.8 ms where a routine gives each row in place of a template. Taken on
-  2026-12-31 in Node 22.24.0, as the median of 200 lines, twice.
+- **A line on a table of 23 settings took 6.5 ms, and takes 0.8 ms.** It took 1.6 ms once each value
+  named its setting, and the constant list gave the rest. A template for each row brings it to
+  0.65 ms. Taken on 2026-12-31 in Node 22.24.0, as the median of 200 lines, twice. The bench of a
+  reviewer gave 8.8, 1.3 and 1.1 ms, and 1.0 ms with the template.
 - **The module adds 0.5 MB to the script of a page**, or 70 kB packed by gzip. That is a program of
-  two settings and one line, in a release build, less an empty program. `curator/teacher` saw its
-  own script grow by 0.6 MB, with the new parts of its page in it.
+  two settings and one line, in a release build, less an empty program. A larger table adds its rows
+  and its list of words. `curator/teacher` saw its own script grow by 0.6 MB, with the new parts of
+  its page in it.
 - **The page searches once by itself as it opens**, since the browser compiles code at its first
   run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
