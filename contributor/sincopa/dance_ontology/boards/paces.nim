@@ -67,3 +67,4 @@ func isOpen*(awake: uint32; is_by_hand: bool): bool = is_by_hand and awake <= MS
   ## Say whether band takes new program after it was awake for so long.
   ##   Hand gave it power or pressed its button then; band that fault started anew takes none.
   ##   Start after update counts as one by hand, so band is open for two minutes more.
+  ##   Caller takes no for answer once: clock comes round after 49 days, and would open band anew.

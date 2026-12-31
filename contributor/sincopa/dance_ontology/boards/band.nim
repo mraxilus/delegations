@@ -401,6 +401,7 @@ when BOARD_BAND == Board.Nano:
     UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 5)
     PROGRESS: updates.Progress
     MS_WHOLE: uint32  ## Hold when it was all there and right.
+    IS_OPEN = true  ## Say that band takes new program; it is open once since it woke.
 
 
   proc noteUpdate(listener: Listener; characteristic: Characteristic) {.cdecl.} =
@@ -410,16 +411,16 @@ when BOARD_BAND == Board.Nano:
       count = UPDATE_BAND.length
       bytes = cast[ptr UncheckedArray[uint8]](UPDATE_BAND.value)
     template message: untyped = bytes.toOpenArray(0, count - 1)
+    var refusal = updates.Standing.None
     case (if count > 0 and bytes[0] <= uint8(ord(updates.Act.high)): updates.Act(bytes[0])
       else: updates.Act.None)
     of updates.Act.None: discard
     of updates.Act.Begin:
       let head = bytes.toOpenArray(1, count - 1).toHead
-      if head.isNone: PROGRESS = updates.Progress(standing: updates.Standing.Refused)
-      else:
-        PROGRESS.begin(  # One program serves both versions of Nano.
-          head.get, Model.NanoFirst, uint32(PROGRAM), ROOM,
-          is_open = isOpen(millis(), is_by_hand = ENDED == 0))
+      refusal = updates.Standing.Refused
+      if head.isSome:  # One program serves both versions of Nano.
+        refusal = PROGRESS.begin(
+          head.get, Model.NanoFirst, uint32(PROGRAM), ROOM, is_open = IS_OPEN and isRoomy())
     of updates.Act.Piece:
       if count > 5:
         let place = message.toNumber(1)
@@ -428,10 +429,12 @@ when BOARD_BAND == Board.Nano:
           PROGRESS.standing = updates.Standing.Broken
     of updates.Act.End:
       if PROGRESS.isWhole:
-        let is_same = isSame(PROGRESS.head.length, PROGRESS.head.checksum)
-        PROGRESS.standing = if is_same: updates.Standing.Whole else: updates.Standing.Broken
+        let is_ready = isReady(PROGRESS.head.length, PROGRESS.head.checksum)
+        PROGRESS.standing = if is_ready: updates.Standing.Whole else: updates.Standing.Broken
         MS_WHOLE = millis()
-    var told = [uint8(ord(PROGRESS.standing)), 0, 0, 0, 0]
+    let standing =
+      if refusal == updates.Standing.Refused: refusal else: PROGRESS.standing
+    var told = [uint8(ord(standing)), 0, 0, 0, 0]
     for k in 0..3: told[1+k] = uint8((PROGRESS.next shr (8 * k)) and 0xFF)
     discard UPDATED_BAND.write(addr told[0], cint(told.len))
 
@@ -505,7 +508,9 @@ proc serve() =
     let bytes = cast[ptr array[2, uint8]](REST_BAND.value)
     minutes_told = uint16(bytes[0]) or (uint16(bytes[1]) shl 8)
   when BOARD_BAND == Board.Nano:  # Leave recorder time to read that all is well.
+    IS_OPEN = IS_OPEN and isOpen(millis(), is_by_hand = ENDED == 0)
     if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST:
+      shine(Limb.None, is_on = true)
       putInPlace PROGRESS.head.length
   if MISSING_BAND.isWritten:
     gaps = cast[ptr array[BYTES_GAPS, uint8]](MISSING_BAND.value)[].toGaps

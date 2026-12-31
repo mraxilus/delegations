@@ -1,17 +1,20 @@
 ## Lay out new program of band as recorder sends it over radio, and follow how far it came.
 ##
-##   |----------|------------------------------------------------------------------------|
-##   | Code     | Meaning                                                                |
-##   |----------|------------------------------------------------------------------------|
-##   | Head     | which board program is for, its number, its length and its checksum    |
-##   | Act      | what recorder writes: head, piece of program, or that all came         |
-##   | toBytes  | head as recorder writes it                                             |
-##   | toHead   | head of those bytes, or none where no board has such number            |
-##   | Standing | how far band is with it                                                |
-##   | Progress | head that band took, and how many bytes came                           |
-##   | begin    | take head, or refuse it                                                |
-##   | take     | whether piece is next one, which then counts as come                   |
-##   |----------|------------------------------------------------------------------------|
+##   |------------|------------------------------------------------------------------------|
+##   | Code       | Meaning                                                                |
+##   |------------|------------------------------------------------------------------------|
+##   | Head       | which board program is for, its number, its length and its checksum    |
+##   | Act        | what recorder writes: head, piece of program, or that all came         |
+##   | toBytes    | head as recorder writes it                                             |
+##   | toHead     | head of those bytes, or none where no board has such number            |
+##   | Standing   | how far band is with it                                                |
+##   | Progress   | head that band took, and how many bytes came                           |
+##   | begin      | take head or refuse it, and give what to answer                        |
+##   | take       | whether piece is next one, which then counts as come                   |
+##   | isWhole    | whether each byte came                                                 |
+##   | pages      | pages of memory that piece opens, each erased before it                |
+##   | isBootable | whether bytes can start board at all                                   |
+##   |------------|------------------------------------------------------------------------|
 ##
 ##   Recorder writes each piece and waits for its answer, so pieces come in order and none is lost.
 ##     Cost: some 90 seconds for program of 370 KB, expected; radio could take several at once.
@@ -31,6 +34,10 @@ const
   BYTES_HEAD* = 13  ## Count bytes of head.
   BYTES_PIECE* = 232  ## Send so many bytes of program at once: whole words in one message.
   BYTES_WORD = 4  ## Write program by words, as memory of board takes it.
+  BYTES_PAGE* = 0x1000'u32  ## Erase memory by so many bytes, as board takes no less.
+  BYTES_LEAST = 0x100'u32  ## Take no program that is shorter than its own list of interrupts.
+  MEMORY = 0x2000_0000'u32 .. 0x2004_0000'u32
+    ## Hold where working memory of either board lies, whose end stack may start at.
 
 
 type
@@ -86,13 +93,17 @@ func begin*(
   model: Model;
   program, room: uint32;
   is_open: bool
-) =
+): Standing =
   ## Take head on band of this board and with this program, which has room for so many bytes.
   ##   Same head again keeps what came already, also once band is open to no other one.
-  if progress.standing == Standing.Taking and progress.head == head: return
+  ##   Refused one changes nothing, so stranger cannot end update that hand let in.
+  if progress.standing in {Standing.Taking, Standing.Whole} and progress.head == head:
+    return progress.standing
   let is_fit = is_open and head.model == model and head.program > program and
-    head.length > 0 and head.length mod BYTES_WORD == 0 and head.length <= room
-  progress = Progress(head: head, standing: if is_fit: Standing.Taking else: Standing.Refused)
+    head.length >= BYTES_LEAST and head.length mod BYTES_WORD == 0 and head.length <= room
+  if not is_fit: return Standing.Refused
+  progress = Progress(head: head, standing: Standing.Taking)
+  progress.standing
 
 
 func take*(progress: var Progress; place, count: uint32): bool =
@@ -107,3 +118,17 @@ func take*(progress: var Progress; place, count: uint32): bool =
 func isWhole*(progress: Progress): bool =
   ## Say whether each byte of program came.
   progress.standing == Standing.Taking and progress.next == progress.head.length
+
+
+iterator pages*(place, count: uint32): uint32 =
+  ## Walk pages of memory whose first byte this piece writes.
+  ##   Pieces come in order, so each page is erased once, just before anything goes there.
+  for page in (place + BYTES_PAGE - 1) div BYTES_PAGE .. (place + count - 1) div BYTES_PAGE:
+    yield page
+
+
+func isBootable*(stack, entry, start, length: uint32): bool =
+  ## Say whether first two words of program can start board, where program lies at this place.
+  ##   Processor takes its stack from first one, and jumps to second one, whose lowest bit is set.
+  ##   So file of other board, text, and file with bootloader before it are refused.
+  stack in MEMORY and stack mod 8 == 0 and entry mod 2 == 1 and entry in start ..< start + length

@@ -5,14 +5,16 @@
 ##   |------------|---------------------------------------------------------------------|
 ##   | ROOM       | bytes that new program may take                                     |
 ##   | keep       | write piece of it into upper half of memory                         |
-##   | isSame     | whether all that was kept has checksum of its head                  |
+##   | isReady    | whether all that was kept is as it was sent, and can start board    |
+##   | isRoomy    | whether running program leaves room for new one                     |
 ##   | putInPlace | copy it over running program, and start board anew                  |
 ##   |------------|---------------------------------------------------------------------|
 ##
-##   Memory of board holds both, since program takes less than half of it.
+##   Memory of board holds both while program takes less than half of it (`isRoomy`).
 ##   Running program stays whole until new one is checked, so link that breaks costs nothing.
-##     Cost: copy itself takes some 12 seconds, expected. Board that loses its power in them has no
-##       program, and only cable brings one back.
+##     Cost: copy itself takes some 12 seconds, expected. Board that loses its power in them, or
+##       whose button somebody presses, has no program, and only cable brings one back.
+##       Light stands white meanwhile.
 ##   Copy runs from working memory with all else stopped, since it writes over its own caller.
 ##   Small board is left out: its bootloader checks program by sum of its own, and nobody tried.
 ##   Nothing proves who sent program. So band takes one only for two minutes after hand gave it
@@ -23,14 +25,17 @@
 
 {.experimental: "strictFuncs".}
 
-import ../capture/pieces
+import ../capture/[pieces, updates]
 
 
 const
   START_PROGRAM = 0x1_0000'u32  ## Hold where bootloader looks for program.
   ROOM* = 0x7_8000'u32  ## Give new program so many bytes: half of what bootloader leaves.
   START_NEW = START_PROGRAM + ROOM
-  BYTES_PAGE = 0x1000'u32  ## Erase memory by so many bytes, as it takes no less.
+  END_MEMORY = 0x10_0000'u32  ## Hold where memory of board ends.
+
+static: doAssert START_NEW + ROOM == END_MEMORY, "New program fills upper half; got `" &
+  $(START_NEW + ROOM) & "` as its end."
 
 
 {.push header: "<mbed.h>".}
@@ -80,23 +85,35 @@ proc copyOver(to, source: ptr uint32; words: uint32) {.importcpp: "COPY_OVER(@)"
 
 var MEMORY_BOARD: Flash  ## Reach memory that keeps program without power.
 
+#  Name what linker puts at end of code, and round values that follow it.
+var
+  END_CODE {.importc: "__etext", codegenDecl: "extern $# $#".}: uint32
+  START_DATA {.importc: "__data_start__", codegenDecl: "extern $# $#".}: uint32
+  END_DATA {.importc: "__data_end__", codegenDecl: "extern $# $#".}: uint32
+
 
 proc keep*(place: uint32; bytes: ptr uint8; count: uint32): bool =
   ## Write piece of new program at its place, and say whether memory took it.
-  ##   Pieces come in order, so each page is erased as first byte of it comes.
   if place == 0 and MEMORY_BOARD.begin != 0: return false
-  let
-    first = (place + BYTES_PAGE - 1) div BYTES_PAGE
-    last = (place + count - 1) div BYTES_PAGE
-  for page in countup(first, last):
+  for page in pages(place, count):
     if MEMORY_BOARD.erase(START_NEW + page * BYTES_PAGE, BYTES_PAGE) != 0: return false
   MEMORY_BOARD.write(bytes, START_NEW + place, count) == 0
 
 
-proc isSame*(length, checksum: uint32): bool =
-  ## Say whether so many bytes that were kept have this checksum.
-  let bytes = cast[ptr UncheckedArray[byte]](START_NEW)
-  bytes.toOpenArray(0, int(length) - 1).checksum == checksum
+proc isReady*(length, checksum: uint32): bool =
+  ## Say whether so many bytes that were kept have this checksum, and can start board.
+  let
+    bytes = cast[ptr UncheckedArray[byte]](START_NEW)
+    words = cast[ptr array[2, uint32]](START_NEW)
+  isBootable(words[0], words[1], START_PROGRAM, length) and
+    bytes.toOpenArray(0, int(length) - 1).checksum == checksum
+
+
+proc isRoomy*(): bool =
+  ## Say whether running program ends below place of new one, whose pages are erased.
+  template place(value: uint32): uint32 = cast[uint32](addr value)
+    ## Read where linker put this.
+  END_CODE.place + END_DATA.place - START_DATA.place <= START_NEW
 
 
 proc putInPlace*(length: uint32) =
