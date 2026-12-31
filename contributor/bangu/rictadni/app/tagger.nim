@@ -19,9 +19,7 @@
 ##   Absent file reads as empty index, so first `tag` makes it.
 ##   File is NIF (`nif.nim`). File of form before it reads too, and first change writes it as NIF.
 ##     Cost: `tagger` of version before 0.2.0 refuses file once it is NIF.
-##   Write goes to sibling file, then renames over index.
-##   So interrupted write never leaves half index.
-##   Rename within one directory is atomic on POSIX.
+##   Index is saved whole or stays as it was (`saves.nim`), and refused save or answer exits 1.
 ##   Cost: concurrent `tagger` runs race; last rename wins and other change is lost.
 
 {.experimental: "strictFuncs".}
@@ -32,6 +30,7 @@ when compileOption("profiler"):
 import std/[options, os, strutils]
 
 import ../src/rictadni
+import ./saves
 
 
 type  #  Define where index is read and written.
@@ -87,12 +86,16 @@ proc main(): int =
     before = loaded.index
   let outcome = run(arguments, before, input)
   if outcome.index.isSome:
-    createDir(paths.written.parentDir)
-    writeFile(paths.written & ".writing", outcome.index.get.toNif)
-    moveFile(paths.written & ".writing", paths.written)
-  stdout.write outcome.output
+    try:
+      createDir(paths.written.parentDir)
+      saveFile(paths.written, outcome.index.get.toNif)
+    except OSError as error:
+      stderr.writeLine paths.written & ": Index should take its change whole; got `" &
+          error.msg.splitLines[0] & "`. It stays as it was."
+      return 1
+  let is_printed = outcome.output.isPrinted
   stderr.write outcome.report
-  outcome.code
+  if is_printed: outcome.code else: 1
 
 
 when isMainModule:
