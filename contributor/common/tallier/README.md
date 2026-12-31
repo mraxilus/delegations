@@ -149,6 +149,9 @@ These hold for each type of project:
   each later start.
 - **Without that call,** a tally keeps 480 frames with their rows, 64 of each other unit, and 2,048
   times of each. With 10 stages, a row takes 2.4 kB, and a time takes 8 bytes.
+- **A press of a person can start a tally.** On a page, the first start of each kind takes 5 to
+  16 ms, as one with counts or one with times alone. Each later one of that kind takes about 2 ms
+  at most.
 - **Give both the same reach where one picture takes both.** Else a curve of `shares` can hold a
   slow act that `most` or `slowest` lost, and its axis ends too soon.
 
