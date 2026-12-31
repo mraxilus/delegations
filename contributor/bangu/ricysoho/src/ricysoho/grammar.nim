@@ -1071,10 +1071,8 @@ type Hold {.pure.} = enum
   Text  ## lo selci'a
 
 
-func constructHolds(): tuple[
-  by_head: array[COUNT_HEADS, Hold], by_terminal: array[int(TERMINAL_FRAGMENT) + 1, Hold]
-] {.compileTime.} =
-  ## zbasu le klesi be ro jvasni be'o .e le klesi poi na mulno pu ro genvla
+func constructHoldsHead(): array[COUNT_HEADS, Hold] {.compileTime.} =
+  ## zbasu le klesi be ro jvasni
   ##   .i lo namcu .e lo lerfu porsi cu na mulno pu lo valsi pe `PA` .a lo lerfu valsi to
   ##       `CLL 17.9` .e `CLL 18.6` toi
   ##   .i se ki'u bo ro porsi be lo valsi pe `PA` cu du pa namcu
@@ -1084,14 +1082,19 @@ func constructHolds(): tuple[
   ##   .i `Architect` jdice lo du'u lo namcu cu na mulno bu'u `#991` ta'i `D3 a`
   ##   .i ji'a `Architect` jdice lo du'u lo lerfu porsi cu na mulno bu'u `#992` ta'i `D1 a`
   ##   .i lo selci'a cu na mulno pu lo genvla poi basti lo jufra be ri to `toContext` toi
-  for head in [HEAD_NUMBER, HEAD_LERFU_STRING]: result.by_head[head] = Hold.Number
-  for head in [HEAD_TEXT_1, GRAMMAR_EBNF.start]: result.by_head[head] = Hold.Text
-  for terminal in TERMINALS_JOINING: result.by_terminal[int(terminal)] = Hold.Number
-  for terminal in [TERMINAL_STATEMENT, TERMINAL_FRAGMENT]:
-    result.by_terminal[int(terminal)] = Hold.Text
+  for head in [HEAD_NUMBER, HEAD_LERFU_STRING]: result[head] = Hold.Number
+  for head in [HEAD_TEXT_1, GRAMMAR_EBNF.start]: result[head] = Hold.Text
 
 
-const (LUT_HOLD_BY_HEAD, LUT_HOLD_BY_TERMINAL) = constructHolds()
+func constructHoldsTerminal(): array[int(TERMINAL_FRAGMENT) + 1, Hold] {.compileTime.} =
+  ## zbasu le klesi be lo jvasni poi na mulno pu ro genvla
+  for terminal in TERMINALS_JOINING: result[int(terminal)] = Hold.Number
+  for terminal in [TERMINAL_STATEMENT, TERMINAL_FRAGMENT]: result[int(terminal)] = Hold.Text
+
+
+const
+  LUT_HOLD_BY_HEAD = constructHoldsHead()  ## le jalge pe `constructHoldsHead`
+  LUT_HOLD_BY_TERMINAL = constructHoldsTerminal()  ## le jalge pe `constructHoldsTerminal`
 
 
 func holdAt(terminals: openArray[Terminal], at: int): Hold =
