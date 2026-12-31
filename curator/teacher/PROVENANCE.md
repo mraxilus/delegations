@@ -46,15 +46,17 @@ Eight errors were planted one at a time in that list and in the code, and the te
 Three parts were left out by hand as `README.md` says, and the test passed in what was left.
 Verified by hand, 2026-12-28.
 
-- **So each use of a part in a shared file stands on a line of its own.** Therefore the import list
+- **So each use of a part in a shared file opens a line of its own.** Therefore the import list
   of `app/terminal.nim` takes one module to a line.
+- **Each line that stands deeper goes with its line,** and so does the bracket that closes them. So
+  one word takes out a whole branch of a `case`, or a whole cell of the table of words.
 - Rejected: a build flag for each part. The code of a part that is out would then stay in the copy,
   and a reader would learn it for nothing.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 39 to 54 s for six parts, on the machine of Figures. Verified by hand,
-  2026-12-28.
+- **Cost:** the test takes 94 s for eight parts, on the machine of Figures. Verified by hand,
+  2026-12-31.
 
 ## Representation
 
@@ -149,7 +151,7 @@ its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 - `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
   million instructions in a second, and a frame of the page takes far more.
 - Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
-  side. The page itself waits for a guard of pages (#1951).
+  side. The guard of the page counts that one (Guard of the page).
 
 ## Works
 
@@ -303,7 +305,8 @@ least their own bytes.
 
 It also counts the calls of `Repeated`, and those of `Searched` in a picture. Their steps would stay
 where their work went, since no loop of their own counts them. The cost is that neither the panel
-nor the terminal report shows `Called`. So a person runs Inspect by hand (`README.md`).
+nor the terminal report shows `Called`. So a person runs Inspect by hand (`README.md`). On the page,
+the guard names it (Guard of the page).
 
 **No count names `Blurred`.** It stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
@@ -345,10 +348,9 @@ the page.
 frame. The suites run the same code with them on. The cost is that a wrong index on the page reads
 `undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
 
-**One table holds each shown word** (Article XIII): `app/shown.nim`, in English alone. The drive
-also builds the page in a false language, which puts each message in brackets and makes it longer.
-A word with no brackets, or one that leaves its box, fails the drive. The page has no control for
-the language, since it has one language.
+**One table holds each shown word** (Article XIII): `app/shown.nim`, in English and in Lojban. The
+drive also builds the page in a false language, which puts each message in brackets and makes it
+longer. A word with no brackets, or one that leaves its box, fails the drive.
 
 **The path of the page stands above its heading,** and links the page of the repository (#2008).
 
@@ -368,6 +370,50 @@ dependency), and each project drives its own pages. The originals do not name th
 
 **The page shows its picture by this command:** `nim r tools/build.nim page` in this folder, and
 then a browser that opens `build/page/works.html`.
+
+## Languages
+
+**The page speaks English and Lojban, and one press changes each word of it at once.** The Architect
+chose Lojban (#1985D1), since the other pages with a second language here have it.
+`app/languages.nim` holds the control and the choice, and `app/wording.nim` puts the words on the
+page.
+
+- **The page opens in the language that the person chose before.** Else it takes the first one that
+  the browser asks for and the table holds, and else English. The first subtag alone counts, so
+  `en-GB` gets `en`.
+- **Each element names its message,** in `data-word`, or in `data-label` for a name that a person
+  hears. So one walk finds them all, those that a fault built again too. Rejected: a list of
+  elements beside the table, since a new element can miss it.
+- **A sentence that holds a value names no message,** so its module writes it again. The page calls
+  one routine for all of them, at its opening and after each press.
+- **The browser keeps the choice only where a person made it.** Storage that refuses costs the next
+  visit alone.
+- **The language is no pick,** so undo leaves it, and each figure stays.
+- **The names in the path stay English,** since they are the names of pages. The path has a `lang`
+  of its own, and the check of shared cells names those four rows.
+
+**Lojban has no plural, so a count stands as `Topic: number`.** Such a line fits each number. Both
+languages write the same digits, with a point and with commas in groups. So this page shows no
+language with a decimal comma, and a project that needs one adds its own branch.
+
+**A model wrote the Lojban, and no skilled reader has checked it** (Article XIII.10).
+
+- **The grammar is checked.** The parser of `contributor/bangu/ricysoho`, at `260cc08d9`, reads each
+  of the 105 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
+- **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
+  `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
+  `jongau` and `samtci`, stand in the pages of the Lojban projects too.
+- **Cost:** a label can be longer than its English one. So the page gives the names of the bars more
+  room, and the drive runs each window once for each language.
+
+Verified by the suite of the page, in its mode `languages`. It makes six visits, each with another
+browser: one that asks for Lojban, one with a choice kept, and one whose storage lies or refuses. At
+each visit it reads every text of the page before a press and after it. The mode `words` holds each
+box, each contrast and each name in both languages, over five windows. `test_shown.nim` holds each
+sentence with a value.
+
+Twenty-eight errors were planted one at a time in the code, in the table and in the styles. Each one
+fails a suite. Verified by hand, 2026-12-31.
 
 ## Picks and undo
 
@@ -493,6 +539,15 @@ the stage that holds it.
 three times its time while it counts. So one tally for both would show a cost that nobody pays. A
 part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
 the slider, and where the census opens or closes, since the frame then does other work.
+
+**Each part keeps the frames that it reads, and no more.** Tallier takes its memory at each start,
+and each pick starts it twice. So a press on a fault takes 6 ms, and with the defaults of tallier it
+takes 17 ms. Each figure is the median of three runs of 30 presses. Verified by hand in
+Chromium 153, 2026-12-31.
+
+- Cost: the frame that begins the second part takes 17 ms. So one frame comes late after each pick,
+  and no stage of the panel shows it. Most of that time is the start of tallier, which has
+  [the report](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251294264).
 
 **A stage that rests in some counted frame shows no steps.** A round of the lace comes once in
 1.6 s, so its count would else come and go by luck. The page leaves that cell empty, and the
@@ -663,6 +718,36 @@ The counts of both builds are verified by `test_works.nim` and `test_works_block
 under the report of the program that ships is verified by `test_refusals.nim`. The refusal of the
 flag is verified by hand, 2026-12-25.
 
+## Guard of the page
+
+**The drive fails where an act of a person costs more on the page than before** (Article VII.14).
+`tests/probes_page.nim` presses the controls and draws frames, and Guard of tallier counts each act
+in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_page.nim` compares.
+
+- **Six acts stand there:** a frame of each picture, a press on a fault, a drag of the slider, and a
+  change of language. Guard reads the first call of each, the middle one and the dearest one apart.
+- **The clock of the page stands still**, and the program moves it by one frame at a time. So each
+  count is the same in each run, and none takes a band.
+- **The program waits for one picture before its first act.** The browser tells the page of its own
+  opening, sooner or later. Without the wait, the first frame held that answer in 3 of 48 browsers,
+  and its count was another one. With it, 60 browsers counted alike. Verified by hand, four browsers
+  at once, 2026-12-31.
+- **The frames reach past the first eight,** which the panel counts. So the dearest frame holds the
+  start of its second part. The lace runs for 45 frames, since the panel then draws twice.
+- **The drive plants `Called` too,** and holds that the guard names it. No list of the page can.
+  By hand, the guard names each planted fault but `Blurred`, 2026-12-31.
+- **Cost:** the counts are those of one Chromium, one Nim and one tallier. Guard refuses each other
+  one, and `tools/build.nim baseline` writes them again in half a minute. A commit then shows each
+  count that moved.
+- **Cost:** the drive takes 30 s more.
+- **Cost:** tallier times its own stage at each start, until its clock has moved. Here the clock
+  stands still, so that work runs to its bound. It gives most of the words of a press.
+- **What it leaves out:** the load of the page, the poster in its `Worker`, and what the graphics
+  process paints. The pinned tallier counts none of the three.
+
+Nine errors were planted one at a time in the page, and each one fails the guard. One makes a single
+frame in ten slow, and one draws the panel in each frame. Verified by hand, 2026-12-31.
+
 ## Font faces
 
 The store of the repository holds each font face, with its address and its digest
@@ -800,8 +885,12 @@ here (Article XI.2).
 
 ## Open questions
 
-- **Which count would name `Called` in the panel and in the report?** Inspect names it in a run of
-  its own. No import counts the calls of a routine while a person watches.
+- **How can a test of this project run the parser of Lojban?** Article XIII.10 asks for such a test.
+  A curator project imports no contributor project outside `contributor/common/`, and the parser
+  stands in `contributor/bangu/` (`GUIDE.md`, How to add a dependency).
+- **Which count would name `Called` in the panel and in the report?** Inspect and the guard of the
+  page name it, each in a run of its own. No import counts the calls of a routine while a person
+  watches.
 - **Which figure would name `Blurred`?** The graphics process paints, and no page can count there.
   The panel shows only that frames come later while the code stays as fast.
 - **Can the share of the browser cover each frame?** It stands in a whole reading alone, which takes

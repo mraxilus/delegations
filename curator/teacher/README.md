@@ -54,6 +54,7 @@ A project copies this one, and then deletes each part that it does not need:
 
 1. Delete the files of the part.
 2. Delete each line of a Nim, nimble or `cfg` file that holds one of its words, in capitals or not.
+   Each line that stands deeper under it goes too, and so does the bracket that closes them.
 3. Delete its section here. In the other sections, delete each path that is gone and each word that
    marks no line now. A section with no path left goes too. The test below reads this list.
 4. Cut the part from `PROVENANCE.md`, and run `atlas pin atlas.lock` where the nimble file changed.
@@ -66,7 +67,8 @@ that for each part, by steps 1 and 2 of this list.
 - **It shows** a page, a terminal program, a profiler that finds a planted fault, and probes that
   hold the cost of a frame.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/programs/`, `tests/command_lines.nim`, `tests/probes.nim*`, `tests/suites_works.nim`,
+  `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
+  `tests/probes_page.nim`, `tests/suites_works.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
   `tests/test_refusals.nim`, `tests/test_shown.nim`, `tests/test_timeline.nim`,
   `tests/test_works*.nim`, `nim.cfg`,
@@ -79,6 +81,14 @@ that for each part, by steps 1 and 2 of this list.
   one line names each wrong option, and the option `--form` does nothing.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Languages
+
+- **It shows** a page in two languages. The person chooses one, and the browser keeps the choice.
+  The table of words has a second column, and each sentence that counts has a second form.
+- **Files:** `app/languages.nim`, `tests/browser/language_page.nim`.
+- **Words:** `languages`, `lojban`, `nameShown`, `NAME_BY_LANGUAGE`, `chooseLanguage`,
+  `language_page`.
 
 ### Undo
 
@@ -103,6 +113,13 @@ that for each part, by steps 1 and 2 of this list.
 - **Files:** `src/contrast.nim`, `tests/browser/contrast_page.nim`, `tests/test_contrast.nim`.
 - **Words:** `contrast`.
 
+### Guard of the page
+
+- **It shows** how a project holds what a person waits for on its page, as a frame or a press. The
+  drive counts each act in Chromium, and fails where one costs more.
+- **Files:** `tests/browser/guard_page.nim`, `tests/costs_page.nim`, `tests/probes_page.nim`.
+- **Words:** `guard`, `baseline`.
+
 ### Inspection
 
 - **It shows** what one routine costs, down to its calls and the bytes that it writes.
@@ -123,6 +140,7 @@ These run in this folder:
 ```sh
 nim r tools/build.nim page       # build/page/works.html, one file that loads nothing else
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
+nim r tools/build.nim baseline   # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --help
@@ -140,8 +158,8 @@ none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
 nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
-  --flags:"-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 \
-  -d:works.texts=100 -d:works.faults=Called" tests/programs/frame.nim
+  --flags:"-d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 -d:works.texts=100 \
+  -d:works.faults=Called" tests/programs/frame.nim
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
@@ -168,5 +186,6 @@ page too.
 ## Status
 
 Every ring law is verified by exhaustive enumeration, in four ring sizes. The laws of the works
-hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect alone.
-Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.
+hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect or by
+the guard of the page alone. Nothing counts the last one, a blur that nobody sees. Unreviewed by a
+human.
