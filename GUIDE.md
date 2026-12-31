@@ -785,6 +785,21 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 both forms of an address as one page. It also reports a row without one of its three cells, and a
 picture that the project lacks. Nothing finds a page that no record links.
 
+### How to keep a print file
+
+**A file for a 3D printer joins the repository, since a person prints it with no program of the
+repository at hand** (#2123). They print it on trust, so the file may never lag the program that
+writes it. Its format is `.3mf`, which ISO/IEC 25422 standardizes.
+
+1. **Write the file from a Nim program of your project that has its name.** So `housing.nim` writes
+   `housing.3mf`. koch refuses a file with no such program.
+2. **Write the same bytes at each run.** A `.3mf` is a ZIP archive, which stores a time for each of
+   its parts. So give each part one fixed time.
+3. **Hold those bytes in a suite.** It runs the program, and compares what it wrote with the file.
+   koch refuses a file that no suite names, and a curator reads the comparison.
+4. **Keep the file at 1 MB or less.** The history keeps each version for good, so koch refuses a
+   larger one.
+
 ### How to profile code
 
 Article VII says which figures count. The steps below find the cause of a cost. The profiler
