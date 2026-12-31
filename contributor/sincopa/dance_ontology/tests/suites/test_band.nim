@@ -79,16 +79,18 @@ suite "Internal: Band":
       "MS_PASS = max(millis(), 1)", "serve()", "MS_PASS = 0", "if IS_BEHIND:", "IS_BEHIND = false",
       "THREAD_LOOP.rank BEFORE_RADIO", "rest MS_REST"])
     check program.body("noteLost(").isInOrder(["PACKETS_HELD = 0"])
-    check program.body("give(").isInOrder(["handing(", "of Handing.Give:",
-      "PACKETS_BAND.write", "of Handing.Break:", "if IS_BROKEN: startStuck()",
-      "IS_BROKEN = true", "unlink()"])
+    check program.body("give(").isInOrder([
+      "PACKETS_HELD >= heldMost(IS_WHOLE, millis() - MS_AGAIN): return", "PACKETS_BAND.write"])
     check program.body("serve()").isInOrder([
       "if is_heard or isPlugged(): ms_heard = millis()", "FLAGS_CHIP.set SLEEPY",
-      "if not isLinked():", "PACKETS_HELD = 0", "IS_BROKEN = false",
+      "if not isLinked(): PACKETS_HELD = 0",
+      "case WATCH.way(isLinked(), is_heard, PACKETS_HELD, millis())", "of Way.Call:\n    callOut()",
+      "of Way.Break:\n    unlink()\n    return", "of Way.StartAnew: startStuck()",
       "if is_heard and not is_heard_before:",
       "STORE_BAND.rewind REWIND", "is_heard_before = is_heard",
-      "if PACKETS_HELD == 0 or PACKETS_HELD < HELD_BEFORE or not is_heard: MS_FREE = millis()",
-      "if not is_heard: return", "give waiting", "HELD_BEFORE = PACKETS_HELD"])
+      "if not is_heard: return", "give waiting", "WATCH.held = PACKETS_HELD"])
+    check program.body("startStuck()").isInOrder(["ENDED_BAND = STUCK", "startAnew()"])
+    check "if ENDED_BAND in [FROZE, BROKE, STUCK]: ENDED = ENDED_BAND" in program.body("setup()")
     check program.count("PACKETS_BAND.write") == 1  # Library waits for ever where radio is full.
 
 
@@ -107,13 +109,59 @@ suite "Internal: Band":
     for now in [0'u32, 1, 1'u32 shl 31, uint32.high]: check pace(now + 1, now) == Pace.Usual
 
 
-  test "radio gets no more packets than it may hold, and link that brings none through is broken":
-    for most in 1'u8..2:
-      for held in 0'u8..8:
-        for (ms_since, expected) in [
-          (0'u32, Handing.Hold), (5_000'u32, Handing.Hold), (5_001'u32, Handing.Break),
-        ]:
-          check handing(held, most, ms_since) == (if held < most: Handing.Give else: expected)
+  test "band breaks link that brings nothing through, and starts anew where even that fails":
+    check (MS_STUCK, MS_UNHEARD, MS_CALL) == (5_000'u32, 60_000'u32, 10_000'u32)
+    # Pass comes each millisecond or two, and one start stands near turn of 32 bits of clock.
+    for start in [0'u32, 77_000, uint32.high - 3_000]:
+      for is_heard in [true, false]:  # Link can die before phone asks for packets, and stand on.
+        var
+          watch = Watch()
+          ways: seq[(Way, uint32)]
+        discard watch.way(is_linked = false, is_heard = false, held = 0, start)
+        for ms in countup(1'u32, 200_000, 2):
+          let way = watch.way(is_linked = true, is_heard, held = 1, start + ms)
+          watch.held = 1
+          if way != Way.Stay: ways.add (way, ms)
+          if way == Way.StartAnew: break
+        checkpoint $start & ", " & $is_heard & ", " & $ways
+        let most = if is_heard: MS_STUCK else: MS_UNHEARD
+        check ways.len == 2 and ways[0][0] == Way.Break and ways[1][0] == Way.StartAnew
+        check ways[0][1] in most..most + 5 and ways[1][1] - ways[0][1] in MS_STUCK..MS_STUCK + 5
+
+
+  test "link that moves is never broken, and one that came back to life counts from new":
+    var watch = Watch()
+    # Radio holds one or two packets all time, and lets one go each second.
+    for ms in countup(0'u32, 3_600_000, 2):
+      let held = if ms mod 1_000 < 500: 1'u8 else: 2'u8
+      check watch.way(is_linked = true, is_heard = true, held, ms) == Way.Stay
+      watch.held = held
+    # Break that failed is forgotten once packets go again.
+    var last = Way.Stay
+    for ms in countup(3_600_002'u32, 3_606_000, 2):
+      last = max(last, watch.way(is_linked = true, is_heard = true, held = 2, ms))
+      watch.held = 2
+    check last == Way.Break
+    check watch.way(is_linked = true, is_heard = true, held = 0, 3_606_002) == Way.Stay
+    watch.held = 2
+    last = Way.Stay
+    for ms in countup(3_606_004'u32, 3_612_000, 2):
+      last = max(last, watch.way(is_linked = true, is_heard = true, held = 2, ms))
+      watch.held = 2
+    check last == Way.Break
+
+
+  test "band that is alone calls out anew each ten seconds, and never beside link":
+    var
+      watch = Watch()
+      calls: seq[uint32]
+    for ms in countup(0'u32, 100_000, 2):
+      if watch.way(is_linked = false, is_heard = false, held = 0, ms) == Way.Call: calls.add ms
+    check calls.len == 9 and calls[0] in MS_CALL..MS_CALL + 5
+    for i in 1..calls.high: check calls[i] - calls[i-1] in MS_CALL..MS_CALL + 5
+    for ms in countup(100_002'u32, 150_000, 2):
+      check watch.way(is_linked = true, is_heard = true, held = 0, ms) == Way.Stay
+    check watch.way(is_linked = false, is_heard = false, held = 0, 150_002) == Way.Stay
 
 
   test "radio gets two packets at time only where it sends them whole and lost none of late":
@@ -123,9 +171,8 @@ suite "Internal: Band":
       check heldMost(is_whole = true, ms_since) == 2 and heldMost(is_whole = false, ms_since) == 1
 
 
-  test "band asks radio for packets in one piece before first link, and calls out while alone":
-    # Radio cut each packet into ten pieces, and phone granted one piece for each meeting on some
-    #   links. First real band then brought three packets each second of sixteen.
+  test "band asks radio for packets in one piece before first link":
+    # Radio cut each packet into ten pieces, and first real band fell behind on six links of eight.
     let program = readFile("boards" / "band.nim")
     check program.body("setup()").isInOrder([
       "beginRadio()", "IS_WHOLE = askWhole()", "callOut()"])
@@ -134,9 +181,6 @@ suite "Internal: Band":
       "DEFAULT_PIECE = 0x2024'u16", "BYTES_WHOLE = 251'u16", "MICROS_WHOLE = 2120'u16"])
     check program.body("askWhole()").isInOrder([
       "[BYTES_WHOLE, MICROS_WHOLE]", "command(DEFAULT_PIECE, uint8(sizeof(wish))", "== 0"])
-    check program.body("serve()").isInOrder([
-      "if not isLinked():", "if millis() - ms_called > MS_CALL:", "ms_called = millis()",
-      "callOut()", "else: ms_called = millis()"])
     # Packet that goes again was lost, so radio holds one at time from then on.
     check program.body("serve()").isInOrder([
       "waiting = STORE_BAND.close(gaps)", "inc HEALTH.again", "MS_AGAIN = millis()"])
