@@ -646,8 +646,9 @@ They come from `contributor/ronri/pga_visualiser`, whose names of its own helper
 itself. Here each project gives its names as `Conventions`.
 
 **The source is read as text, and no compiler runs.** So a build asks before it compiles, whichever
-compiler it has, and one read of 155 KB takes 3 ms. Measured with `-d:release` on 2026-12-31, on
-`src/browser/bridge.nim` of that project.
+compiler it has. One read of 157 KB takes 2 to 5 ms, and one text of 1.6 MB, as a font face in
+base64, takes 30 ms. Measured with `-d:release` on 2026-12-31. The first is `src/browser/bridge.nim`
+of that project.
 
 - Rejected: the parser of Nim and that of TypeScript. They read code exactly, and each build would
   then need both. They serve as judges below instead.
@@ -664,8 +665,13 @@ compiler it has, and one read of 155 KB takes 3 ms. Measured with `-d:release` o
 - **A call counts at the arguments that a person reads.** Most projects have a helper such as
   `make("span", "row", words)`, whose first two arguments are names. So each entry of
   `calls_showing` gives its arguments, and a list of bare names was rejected.
-- **A whole sentence counts anywhere, and so does text between two tags.** Such a text is found
-  before it reaches a call. A label in a variable is not, because a class name reads alike.
+  - A conversion as `cstring("alt")` shows its text only where the call around it does not name a
+    thing by it.
+- **A whole sentence counts in the place of a name too, and so does text between two tags.** Such a
+  text is found before it reaches a call. A label in a variable is not, because a class name reads
+  alike. A sentence passes where code compares it, where the project keeps it, and where a person
+  who works on the code reads it.
+- **What an event of a page runs is read as a script**, as `onclick` holds.
 - **Texts that code joins are read as one.** So a sentence that goes over two lines counts. An
   attribute that opens in one text and ends in the next is read as an attribute.
 - **A word is two letters in a row, in any script.** Letters of formulas are none, such as `𝐦𝐧`.
@@ -689,32 +695,39 @@ cuts a long word passes.
 *Checked.* Verified by `suites/test_literals.nim` and `suites/test_words.nim`, in C and as a script.
 They hold each name of each list, and the examples of the suite of `pga_visualiser`.
 
+By hand on 2026-12-31, 400 small faults were planted at random, one at a time. 8 did not build, and
+a test noticed 341. The other 51 were read one by one. Four showed a gap, and the suites now hold
+each of those. The other 47 change no finding in a source that somebody would write.
+
 **Four other programs read the same sources, and each difference is explained.** By hand on
 2026-12-31, with scripts that `nim r koch check` does not run:
 
 | Judge | Read | Where they part |
 | --- | --- | --- |
-| Lexer of Nim 2.4.4 | 412,762 texts of 6,843 files | nowhere |
-| Parser of TypeScript 5.9 | 352,050 texts of 3,959 files | nowhere |
+| Lexer of Nim 2.4.4 | 415,949 texts of 6,883 files | nowhere |
+| Parser of TypeScript 5.9 | 352,282 texts of 3,959 files | nowhere |
 | Chromium 159.0.8154.112 | 10,000 made pages and three real ones | two texts, both real |
-| Syntax tree of TypeScript | the same texts as its parser | 89 texts, none of them shown |
-| Syntax tree of Nim | 412,457 texts of 6,814 files | 1,404 texts, named below |
+| Syntax tree of TypeScript | the same texts as its parser | 96 texts, none of them shown |
+| Syntax tree of Nim | 415,644 texts of 6,854 files | 1,297 texts, named below |
 
 - **The first two tell where each text stands, and whether it holds a word.** Chromium tells which
   words of a page a person reads, and which are data. The two trees tell what a call or a write does
   with each text.
 - **One file is left out of the first row.** It belongs to the tests of Nim, and is broken on
   purpose.
-- **The tree of TypeScript finds 837 texts that code hands over**, and the rules here find the same
-  837.
-- **1,400 of the 1,404 stand in a comparison or beside `in`.** The two draw the line at another
-  place there, as in `check name == "a" & rest`. In 1,218 of them the rules here let the text pass
-  and the tree does not, and in 182 it is the other way round. Of all these, 28 drawn at random were
-  read by hand, and none was a shown word.
-- **The other four stand in code that a macro quotes**, which the tree takes as an argument.
+- **The tree of TypeScript finds 859 texts that code hands over**, and the rules here find the same
+  859.
+- **1,265 of the 1,297 stand in a comparison, beside `in`, or in a branch `of`.** The two draw the
+  line at another place there, as in `check name == "a" & rest`. In 1,087 of them the rules here let
+  the text pass and the tree does not, and in 178 it is the other way round. Of all these, 30 drawn
+  at random were read by hand, and none was a shown word.
+- **The other 32 have no reader either:**
+  - 21 are the default of a parameter or of a field;
+  - 7 go on into a method, as `"key".cstring`, which the script that asks the tree does not follow;
+  - 4 stand in code that a macro quotes, which the tree takes as an argument.
 - **Both texts of the real pages are words.** One is Arabic and one comes from a style sheet, and
   the script that asks Chromium looks for neither.
-- 60,000 pieces of real sources, cut and broken at random, stopped no routine.
+- 40,000 pieces of real sources, cut and broken at random, stopped no routine.
 
 **On real pages, the check finds what stands beside a table.** On `pga_visualiser` it finds no word,
 as the check of that project does. On its mock-up of a panel it finds three words more and two
@@ -732,6 +745,9 @@ and shape one line of figures. They read three sources for shown words, and make
 - **A build waits for the check of shown words, so each of its kinds of source has a probe.** Each
   one reads one short part 60 times over, as long as a real file. The parts hold comments, quotes
   in patterns, joined texts and data, which the rules read most.
+  - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
+    anew at each place takes time by the square of either one. Two such forms were planted. One made
+    ten times the instructions, and one read 95 MB more.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
   by a copy.
