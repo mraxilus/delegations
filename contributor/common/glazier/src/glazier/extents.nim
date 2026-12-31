@@ -34,21 +34,27 @@ func sizeRescaled*(size: Extent; scale_prev, scale: float): Extent =
 
 func frameDrawn*(frame: FrameLaid, scale: float): Frame =
   ## Give pixels of screen that box of window takes, as browser does for box of page.
-  ##   Browser cuts each number to 64ths of pixel (`LayoutUnit`), then rounds each edge by itself.
-  ##     Half goes up. So box shares its edge with neighbour, and its size can vary by one.
-  ##   Rule agrees with Chromium 159 on 500 boxes over five scales, and exact edges miss four.
-  const parts = 64.0
+  ##   Browser holds each number in 32 bits and cuts it to 64ths of pixel (`LayoutUnit`).
+  ##   Each edge is then rounded by itself, with half going up (`SnapSizeToPixel`).
+  ##     So box shares its edge with neighbour, and its size can vary by one.
+  ##   Size that comes to nothing so is one where it holds more than 4 of 64, as thin line does.
+  ##     Size below zero stays below, and nobody draws it.
+  ##   Numbers must stand within 32 bits once scaled, as `draw` in `textures.nim` holds.
+  const (parts, parts_least) = (64, 4)
 
-  func cut(at: float): float = trunc(at * scale * parts) / parts
-    ## Give place in pixels of screen, cut to its last whole part.
+  func cut(at: float): int = int(float32(at * scale) * float32(parts))
+    ## Give number in 64ths of pixel of screen, cut towards zero.
 
-  func whole(at: float): int = int(floor(at + 0.5))
-    ## Round place to pixel, with half of one going up below zero too.
+  func whole(place: int): int = floorDiv(place + parts div 2, parts)
+    ## Round place to pixel.
+
+  func size(place, length: int): int =
+    ## Give pixels between edge at place and other one.
+    result = whole(place + length) - place.whole
+    if result == 0 and abs(length) > parts_least: result = length.sgn
 
   let (x, y) = (frame.x.cut, frame.y.cut)
-  (result.x, result.y) = (x.whole, y.whole)
-  (result.width, result.height) =
-    (whole(x + frame.width.cut) - result.x, whole(y + frame.height.cut) - result.y)
+  (x.whole, y.whole, x.size(frame.width.cut), y.size(frame.height.cut))
 
 
 func middle*(frame: Frame): tuple[x, y: int] =
