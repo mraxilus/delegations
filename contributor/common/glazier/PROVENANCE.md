@@ -58,8 +58,8 @@ with any version.
   and `walks.nim`. They hold an outline, draw a line around it, and fill it.
 - `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
-
 - `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
+- `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
 
 **The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
 no umbrella, so the header of `src/glazier.nim` says where they are.
@@ -277,6 +277,52 @@ build script, because that one imports no package (`CONTRIBUTOR.md`, Dependencie
 folder to the screen of the first one. A window of the next one, on a screen of its own, then stops
 its program as it closes, with `BadWindow`. Verified by six runs on 2026-12-31, each on a new
 folder. Right after the set-up 3 of 3 failed, and after the wait none of 3.
+
+### Font faces
+
+**`fetchFaces` gives page and window one file for each font face.** The store of the repository
+names each one with its digest, and `koch fetch-assets` checks it. A window reads its outlines by
+`stb_truetype`, which opens no `.woff2`. So `faces.nim` unpacks that form, and the letters stay the
+same.
+
+- **Rejected: the `.otf` that the author of Commit Mono publishes.** It is of another version, and
+  its figure 1 has another shape (`contributor/ronri/pga_visualiser/PROVENANCE.md`, Font faces).
+- **`faces.nim` refuses the tables that WOFF2 transforms**, as those of outlines in TrueType. Each
+  such font face of the store is there as `.ttf` too. Cost: one that a page ships in that form alone
+  reaches no window from here.
+- **The reader writes each sum of the file anew**, as the format asks (WOFF2, 5). fontTools 4 then
+  reads Commit Mono with no complaint at its strictest, and finds each table equal to its own
+  reading. Fontconfig opens the file too, and so does Wine 9.0. Verified by hand on 2026-12-31.
+- **A length over 64 MB is refused before anything takes room for it.** A file of a few bytes can
+  ask for 4 GB.
+- **The suite writes small broken files from one font face of its own**, of one leaf. fontTools
+  packed it, so its reader and this one share no code.
+- **Verified by 57 faults planted one at a time on 2026-12-31**, in both steps and in the reader.
+  Each one fails a test.
+- Cost: a machine that never ran `koch` compiles it at the first call. That took 23 and 25 s on
+  2026-12-31, and a call after it took 6 s.
+
+### Folder for a person on Windows
+
+**`handWindows` lays out what a person gets, and the runner starts that same folder on Windows.** So
+a file that is missing there fails a run, before a person meets it. `tools/window.nim windows` calls
+it for the suites of glazier itself.
+
+- **Each licence comes from where its part came from.** That is the archive of SDL3, the packages
+  of Ubuntu, the folder of Nim, and `NOTICE.md` for Skia. Those of Skia, Nim and mingw-w64 ask for
+  their text beside a program. Those of SDL3, zlib and gcc do not, and stand there for clarity.
+  - Cost: a program that draws no letter carries the licence of Skia all the same. To ask what a
+    program links would cost more than a text of 2 KB.
+- **Everything is checked before the older folder goes.** So a run with a wrong path leaves the
+  older one whole.
+- **A folder that holds no program of that name is refused.** Such a folder is of something else, as
+  the prefix of SDL3 beside it.
+- **The text for a person is that of the user**, since glazier holds no words that a person reads.
+- **A font face of a page goes along with that of the window**, since folders are copied whole.
+  Cost: 48 KB for Commit Mono.
+- **Rejected: an installer.** A folder needs no rights of the machine and leaves nothing behind.
+- Not signed. That takes a certificate, which nobody here has. So Windows warns before the first
+  run.
 
 ## Suites of the window
 
@@ -1058,6 +1104,13 @@ exists to understand (Article II.8).
   holds. Its licence is zlib's. It is built into `build/`, and never committed.
 - OpenGL: the version of the machine, by the package `libgl-dev`.
 - For tests alone: `xdotool` and `xsettingsd`, whose versions are whatever the machine has.
+
+**The Brotli library of the system unpacks a `.woff2`** (`libbrotlidec`, MIT licence), in a build
+and never in a window. It is a codec too. `faces.nim` loads it as it runs, so a program that unpacks
+nothing needs none. Its package is `libbrotli1`, and its version is whatever the machine has.
+
+**The suites on Windows carry one font face, Commit Mono** 5.3.0 of Fontsource, under the SIL Open
+Font License 1.1. Its file names that licence, and its bytes come from the store of the repository.
 
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).

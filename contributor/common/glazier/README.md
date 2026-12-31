@@ -31,7 +31,7 @@ which the other parts arrive.
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
 | `glazier` | each part above, all of which a running window takes | the same |
 | `glazier/sdl3`, `glazier/opengl` | a library one to one, for the rest of it | itself |
-| `glazier/builds` | SDL3 at its digest, and the flags for a program with a window | nothing |
+| `glazier/builds` | SDL3, font faces, flags, and the folder of a person on Windows | nothing |
 | `glazier/literals` | each word that a source writes itself, with its line | nothing |
 | `glazier/words` | a shown word made longer, for a test of its box | nothing |
 
@@ -69,7 +69,17 @@ proc main() =
 import glazier/builds  # In program of its own, since build script imports no package.
 
 prepareSdl3(Host.Linux)
+fetchFaces("build/fonts", ["NotoSans-Regular.ttf", "commit-mono-latin-400-normal.woff2"])
 run("nim", @["c", "-o:binaries/works"] & flagsWindow(Host.Linux) & "app/works.nim")
+
+# Folder for person on Windows, once program for `Host.Windows` stands.
+handWindows(Handed(
+  name: "works",
+  program: "build/works.exe",
+  folders: @["build/fonts"],  # Each one stands beside program, by its last name.
+  readme: "How to start it, and where its source stands.\n",
+  licences: @[("dear_imgui", "build/imgui/LICENSE.txt")]  # Of parts that glazier does not bring.
+))
 ```
 
 ```nim
@@ -196,6 +206,15 @@ proc saveScene(path: string, scene: Scene) =
 - **On a page, both fail the build**, because its browser has the window and the dialog.
 - **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
   names into `system` of your build script, which imports no package.
+- **`fetchFaces` takes font faces from the store of the repository.** A `.woff2` also lands as
+  `.otf` or `.ttf`, since a window reads no packed one.
+  - The bold and the slanted form are files of their own, so name each that you draw.
+  - One that packs its outlines in the way of TrueType is refused. The store has that one as `.ttf`.
+- **`handWindows` writes `build/windows/<name>/`, and a zip of it beside.** The runner starts the
+  program from that folder on real Windows (`GUIDE.md`, How to run programs on Windows).
+  - Glazier adds the licence of each part that it brings, and that of the repository.
+  - The version of the zip is that of your nimble file.
+  - The program is not signed, so Windows warns a person before its first run.
 
 ### Letters and shapes
 
@@ -330,6 +349,8 @@ func shown(message: Message): string =
 - **Kerning and alternates:** the [OpenType Specification
   1.9.1](https://learn.microsoft.com/en-us/typography/opentype/spec/), for the forms that the
   headers of both modules name.
+- **Packed font faces:** the [WOFF File Format
+  2.0](https://www.w3.org/TR/2024/REC-WOFF2-20240808/), but for tables that it transforms.
 - **Pictures and films:** the [Portable Network Graphics Specification, Third
   Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
 - **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and
@@ -347,7 +368,7 @@ nim r koch test contributor/common/glazier         # this project alone, in C an
 nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
 nim r koch drive contributor/common/glazier        # each suite that opens a window
 nim r tools/build.nim system                       # in this folder: the packages that it needs
-nim r tools/build.nim windows                      # in this folder: these suites, as one `.exe`
+nim r tools/build.nim windows                      # in this folder: suites, as a person gets them
 nim r tools/build.nim wine                         # in this folder: the same windows under Wine
 ```
 
