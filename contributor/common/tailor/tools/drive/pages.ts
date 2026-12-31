@@ -208,6 +208,12 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
 
+    // Button grows with its words, so its own box says nothing of board under it.
+    const edge = document.querySelector('#letters')?.getBoundingClientRect().right ?? innerWidth;
+    for (const button of document.querySelectorAll('#letters button'))
+      if (button.getBoundingClientRect().right > edge + 0.5)
+        loose.push(`leaves board: “${button.textContent ?? ''}”`);
+
     // Browser cuts placeholder in silence and never wraps it, so none holds words.
     for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]'))
       if (box.placeholder.trim() !== '') loose.push(`placeholder holds “${box.placeholder}”`);
