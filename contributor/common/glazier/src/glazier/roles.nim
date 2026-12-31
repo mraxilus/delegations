@@ -406,7 +406,7 @@ func role(frame: Frame, dialect: Dialect, conventions: Conventions): Role =
   let is_error = dialect == Dialect.Script and name.endsWith("Error") and
       name[name.rfind('.')+1] in {'A'..'Z'}
   if name.isNamed(conventions.calls_naming): Role.Named
-  elif is_error or name in CALLS_AUTHOR[dialect] or name.startsWith(REPORTS_BROWSER) or
+  elif is_error or name in CALLS_AUTHOR[dialect] or name.isNamed([REPORTS_BROWSER]) or
       name.isNamed(conventions.calls_author): Role.Exempt
   elif name.isNamed(CALLS_NAMING): Role.Named
   elif name.isNamed(["setAttribute"]):
