@@ -117,10 +117,10 @@ const  #  Fix timings, slops, wheel notch and reach of menu, for pointer and tou
     ## Scale distance to pivot by this for each notch of wheel, on both front-ends.
     ##   See `factorWheel`.
   PIXELS_NOTCH* = 100.0
-    ## Count this much of page's wheel travel as one notch, so page zooms as desktop does.
-    ##   Desktop reads whole notches from SDL; page reads pixels.
-    ##   Expected, not measured: browsers report about this much for one notch of mouse wheel.
-    ##     No real wheel reaches this container.
+    ## Count this much of wheel's travel as one notch.
+    ##   Page reads pixels. Window reads turns from SDL, and takes for each as many pixels as
+    ##     browser of same system reports; see `controls.notchesTurn`.
+    ##   So both zoom by one step for turn on Windows, and by 1.2 on Linux.
   LINES_NOTCH* = 3.0
     ## Count this many lines of page's wheel travel as one notch, for browser counting lines.
     ##   Expected, not measured, as `PIXELS_NOTCH` is: three lines is usual scroll of one notch.
@@ -1161,8 +1161,8 @@ func yieldOrHalt*(tween: var CameraTween, has_selection: bool) =
 
 func factorWheel*(notches: float): float =
   ## Scale distance to pivot for `notches` turned away from reader, i.e. `FACTOR_DOLLY_NOTCH⁻ⁿ`.
-  ##   One rule for both front-ends, so one notch zooms same on page as on desktop.
-  ##     Desktop passes SDL's notches; page passes what `bridge.nimNotchesWheel` counts.
+  ##   One rule for both front-ends, so one turn zooms same on page as on desktop.
+  ##     Each counts pixels that wheel gives, over `PIXELS_NOTCH`; see `bridge.nimNotchesWheel`.
   pow(FACTOR_DOLLY_NOTCH, -notches)
 
 

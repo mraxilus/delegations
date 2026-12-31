@@ -664,6 +664,12 @@ proc pixelsTurn(height: cfloat): cfloat {.cdecl, exportc: "pixelsTurn".} =
   ## Give shim way of one turn of wheel, over part of this height.
   cfloat(linesTurn().pixelsTurn(float(height)))
 
+proc notchesTurn*(): float =
+  ## Say how many notches of zoom one turn of wheel counts.
+  ##   Page counts pixels that browser gives it, and whole page as one notch.
+  let lines = linesTurn()
+  if lines == some(LINES_PAGE): 1.0 else: lines.pixelsTurn(0.0) / PIXELS_NOTCH
+
 
 proc typedPiece(
   text: cstring; place, is_pressed: cint; first, last: var cint

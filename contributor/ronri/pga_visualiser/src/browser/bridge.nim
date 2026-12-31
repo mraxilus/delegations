@@ -1625,7 +1625,7 @@ proc nimNotchesWheel(travel: cfloat, mode: cint): cfloat {.exportc.} =
   ## Count one wheel event's travel as notches turned away from reader, by core's notch.
   ##   `mode` is event's `deltaMode`; page counts one page as one notch.
   ##   Page counts travel toward reader, so sign turns.
-  ##   Sibling of desktop's wheel in `main.handleEvent`, which reads SDL's notches as they are.
+  ##   Sibling of desktop's wheel in `main.handleEvent`, which counts pixels for each turn of SDL.
   ##     Change both together, and see `interaction.factorWheel`.
   let per_notch =
     if int(mode) == MODE_WHEEL_LINE: LINES_NOTCH

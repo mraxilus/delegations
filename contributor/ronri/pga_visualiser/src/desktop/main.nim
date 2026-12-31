@@ -2217,12 +2217,13 @@ proc handleEvent(
     # Zoom toward whatever cursor is over; see `interaction.dollyAtCursor`.
     #   Frame's size is passed because sight ray needs it before frame reports it again.
     #   Pick reads last frame's placements, as hover does, with any edit since placed first.
-    #   Each of SDL's notches scales by core's rule, as page's `bridge.nimNotchesWheel` counts.
+    #   Each of SDL's turns counts pixels that browser gives page for it, by core's rule.
+    #     Sibling of page's `bridge.nimNotchesWheel`.
     placeEdited(scene)
     interaction.dollyAtCursor(
       camera,
       scene,
-      factorWheel(float(event.wheel.y)),
+      factorWheel(float(event.wheel.y) * notchesTurn()),
       camera.drawExtentFor(height_frame, REACH_SCENE),
       camera.initMatrixViewProjection(float(width_frame) / float(height_frame)),
       width_frame,
