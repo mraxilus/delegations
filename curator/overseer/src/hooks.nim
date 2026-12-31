@@ -4483,7 +4483,7 @@ func unitsClosing(lines: openArray[string]): seq[string] =
 
 
 func checkQuestionBare*(message: string): seq[Finding] =
-  ## Report question that closes message with no card, and names no decision (row 48 of #1525).
+  ## Report question that closes message with no card (rows 48 and 74 of #1525).
   ##   Question that waits on Architect is decision, for yes or no too (GUIDE.md, section
   ##       `A decision`).
   ##     Bare one shows one answer and no cost, and its answer goes into other chat.
@@ -4491,15 +4491,25 @@ func checkQuestionBare*(message: string): seq[Finding] =
   ##     So `May I load it? I recommend yes.` reports, and question that message answers itself in
   ##         later unit passes. One inside fence passes too.
   ##   Card is decision that asks for ruling, and fact asks for none.
-  ##   Question for fact, or for step of hand, passes by its first word (`WORDS_FREE`).
+  ##   Question that names decision needs card of that one, since name alone sends reader to look.
+  ##   Question for fact, or for step of hand, passes by its first word (`WORDS_FREE`), unless it
+  ##       names decision.
   ##   Costs, logged and refusing nothing:
   ##     Question for leave that opens with such word passes, as `What shall I do?`.
   ##     Question for fact that opens with other word reports, as `Does it publish?`, and so does
-  ##         one on what words of Architect mean, or one that its own unit answers.
+  ##         one that its own unit answers.
+  ##     Question on what words of Architect mean reports too, where it names decision.
   ##     Request with no mark of question passes, as `Tell me whether I may load it.`.
   ##     Question above list of options passes, and so does one with card of other question beside.
-  let lines: seq[string] = message.fencedOut.splitLines
-  if lines.decisionsIn.anyIt(it.classQueue != some(ClassDecision.Fact)): return
+  let
+    lines: seq[string] = message.fencedOut.splitLines
+    cards = lines.decisionsIn.filterIt(it.classQueue != some(ClassDecision.Fact))
+
+  func isHeld(name: string): bool =
+    ## Decide whether message holds card of decision that name gives; bare `D<n>` names no home.
+    let named = name.nameAt(0)
+    cards.anyIt(it.number == named.number and (0 in [it.home, named.home] or it.home == named.home))
+
   for unit in lines.unitsClosing:
     # Clear marks that hide first word, mark of question or name of decision.
     var text = unit.multiReplace(("*", ""), ("\"", ""), ("`", ""), ("(", ""), (")", ""))
@@ -4507,20 +4517,21 @@ func checkQuestionBare*(message: string): seq[Finding] =
     for label in LABELS_STEP:
       text.removePrefix(label)
       text = text.strip
-    if text.multiReplace(("?", " "), ("/", " "), ("'", " ")).namesDecision.len > 0: continue
 
-    # Report each question that waits for ruling.
+    # Report each question that waits for ruling, and whose card message lacks.
     for sentence in text.sentences:
       if not sentence.endsWith("?"): continue
-      if sentence.splitWhitespace[0].toLowerAscii in WORDS_FREE: continue
+      let named = sentence.multiReplace(("?", " "), ("/", " "), ("'", " ")).namesDecision
+      if named.len > 0:
+        if named.allIt(it.isHeld): continue
+      elif cards.len > 0 or sentence.splitWhitespace[0].toLowerAscii in WORDS_FREE: continue
       result.add finding(
         "",
         0,
         Check.QuestionBare,
-        "Question that waits on Architect takes card, for yes or no too, or names its decision " &
-          "(GUIDE.md, A decision); got `" & sentence.shortened & "`.",
-        help = "give card on home of work and in sign-off, or name decision that question asks " &
-          "about",
+        "Question that waits on Architect stands beside whole card of its decision, for yes or " &
+          "no too (GUIDE.md, A decision); got `" & sentence.shortened & "`.",
+        help = "give card whole in this message, or ask nothing where its last one still stands",
       )
 
 

@@ -2586,8 +2586,9 @@ suite "Hooks":
     check act("decide the name").anyIt("names its decision" in it)
 
 
-  test "last question with no card and no name of decision is reported (row 48 of #1525)":
+  test "last question is reported where message lacks its card (rows 48 and 74 of #1525)":
     # Cases as found on 2026-12-20 to 2026-12-24, in last messages of three delegates.
+    #   Row 74, of 2026-12-31: question named decision, whose card stood in earlier message.
     const
       leave = "The mod is repaired.\n\nMay I load the repaired copy of the mod?\n"
       name = "Which do you want for #918D9: a, b, c or d?\n"
@@ -2616,17 +2617,25 @@ suite "Hooks":
       "May I load it?\n## Sign-off\n\n**State:** waiting\n",  # no blank line above block
       "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
       sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
+      name,
+      name.replace("#918D9", "D9"),
+      name.replace("#918D9:", "**#918D9**:"),
+      name & "\n" & sign_off,  # card below is one of other decision
+      name.replace("#918D9", "#918D1") & "\n" & sign_off,  # same number at other home
+      "What do you take for #918D9?\n",  # name asks for ruling, whatever word opens question
+      "Do you choose **a** or **b** for #1531D1?\n",
+      "It waits: does the table leave them out ([#1531D2](https://x/issues/1531))?\n",
+      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
+      "Do you choose #310D1/#1531D2?\n\n" & sign_off,  # one of two has card
+      "May #1531D1's option b go?\n",
     ]:
       checkpoint asked
       let found = checkQuestionBare(asked)
       check found.len == 1
       if found.len == 1: check found[0].rule == "koch.bare-question"
     for kept in [
-      name,
-      name.replace("#918D9", "D9"),
-      name.replace("#918D9:", "**#918D9**:"),
-      "Do you choose **a** or **b** for #1531D1?\n",
-      "It waits: does the table leave them out ([#1531D2](https://x/issues/1531))?\n",
+      name.replace("#918D9", "#310D1") & "\n" & sign_off,  # card of that name stands below
+      name.replace("#918D9", "D1") & "\n" & sign_off,  # bare name gives no home
       leave & "\n" & sign_off,  # card stands below
       "What does GitHub say when you select it?\n",  # fact that Architect alone sees
       "Did the box take the file?\n",
@@ -2636,8 +2645,6 @@ suite "Hooks":
       "- What do you see?\n",
       "It loads. What do you see? The box stands on the left.\n",
       "**Next step:** Architect: will you merge #7?\n",  # step of hand takes no card
-      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
-      "May #1531D1's option b go?\n",
     ]:
       checkpoint kept
       check checkQuestionBare(kept).len == 0
