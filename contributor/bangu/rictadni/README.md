@@ -105,6 +105,10 @@ characters of a name, so `Alice's` reads `Alice\27s` in the file. The tagger sti
 file of the form before NIF, and the first change writes it as NIF. A tagger before version 0.2.0
 cannot read the file after that.
 
+If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
+then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
+the others.
+
 The flag `--nif` before the verb prints the things in that same form, as `tagger --nif find vreji`.
 What `find` prints is no index file, since it puts the best match first, and the file holds names in
 order. Without the flag, `tagger` prints a line for each thing, with a tab after the name and no

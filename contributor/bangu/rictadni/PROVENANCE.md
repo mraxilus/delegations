@@ -1573,11 +1573,17 @@ reads every exchange from files, and needs no key and no network. Verified by
 `suites/test_suggester.nim`.
 
 **Exchange files stay private and bounded.** An exchange file holds the text and the reply, so
-record mode makes its directory with mode 0700 and writes each file with mode 0600. Both modes
+record mode makes its directory with mode 0700 and saves each file with mode 0600. Both modes
 refuse a link at the path of an exchange file, and a directory that every user may write, where
 others could put one. A file larger than its request, its cap and 65,536 bytes is refused before
 it is read, and record mode writes none. Cost: members of a group that may write the directory are
 trusted. Verified by `suites/test_suggester.nim`.
+
+**An exchange is saved whole, or the note names why not.** It goes through `saveFile` too (Command
+line). Before, a full disk left an empty file, and the note said that the reply was written. A
+person pays for that reply, and each later run refused the file. The save never follows a link at
+the path, since a member of the group could put one there while the service answers. Verified by
+`suites/test_suggester.nim`, which refuses the bytes of a page and of a reply.
 
 **The worked examples are documented shapes, not live replies.** The verb `examples` of
 `tools/build.nim` writes them, and each label says so. Record mode replays them, because each
@@ -1593,10 +1599,50 @@ Verified by `suites/test_suggester.nim`.
 
 **The verbs are pure functions, and one thin program wires them to a file.** `commands.nim`
 answers each verb from its arguments and the index read before it. `app/tagger.nim` reads the
-file, calls `run`, and writes the file back where the index changed. The write goes to a sibling
-file that is then renamed over the index, so an interrupted write leaves no half index. Cost: two
-runs that read the index at one time race, and the last rename wins. Verified by
+file, calls `run`, and saves the file where the index changed. Verified by
 `suites/test_commands.nim`, and by `suites/test_tagger.nim`, which builds the binary and drives it.
+
+**A change is saved whole, or the old index stays and the run says so.** `writeFile` and the end of
+a program drop the last answer of the system. So a full disk once emptied the index, and `tag`
+printed its line and exited 0. `saveFile` in `app/saves.nim` gives the text to a second file beside
+the index, reads each answer, and then renames that file over the index. Where the system refuses
+one step, `tagger` names its error and exits 1.
+
+- Both programs also read whether their own output arrived, and exit 1 where it did not. So
+  `tagger show > copy` never leaves a cut copy with no word of it.
+- The new file takes the rights of the old one, so an index that nobody else may read stays so. A
+  link stays a link, and the file that it names is saved.
+- A pipe, a device or a folder at the path is refused. A rename puts a file in its place, as it
+  would for `/dev/null`.
+- Cost: a save waits for the disk itself, about 0.5 ms for an index of 200 things (Figures).
+- Cost: a program that is killed in a save leaves the second file, as
+  `rictadni_<letters>.writing`.
+- Cost: a rename gives the file to the person who runs it, and cuts a second name of the old file.
+- Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
+  `pga_benchmark` found that it renames symbols there.
+- Rejected for now: `glazier/saves`, which also keeps the owner and each name of a file. The clone
+  of the parser holds it from 2026-12-28 on, and the pin is one day older. The move to the next pin
+  can take it for the index. An exchange file needs more, since it is private from its start.
+
+Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
+refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
+such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. **Unverified:**
+a disk over a network, a loss of power, and Windows, for which `nim check` alone ran.
+
+**Runs that change one index take turns, so each keeps what the others changed.** A turn is a lock
+on the folder of the index, from before the read until the program ends. It is on the folder, since
+each save puts a new file at the path. `find`, `show` and `read` change nothing, so they never wait.
+
+- Before that, the last rename won. Of 8 runs at once, 1 in 6 was refused, and in 1 of 100 rounds
+  the index was left broken. The wait for the disk then made a lost change more likely (Figures).
+- A run waits 10 s at most, and then says that another run holds the index. So a run that somebody
+  stopped, and did not end, blocks the others for no longer.
+- Rejected: a file that marks the turn, since a run that is killed leaves it behind.
+- Cost: a file system without locks gives no turn, and the last rename wins there. It is so too on
+  Windows, and in a folder that its writer may not read.
+- Cost: `tag` and `untag` make the folder of the index before they read a word that they refuse.
+
+Verified by `suites/test_tagger.nim`, with 8 runs at once, and by `suites/test_saves.nim`.
 
 **The index path comes from the user, never from this machine.** The option `--index:<path>`
 wins, then the variable `RICTADNI_INDEX`, then `rictadni/index` under the data directory of XDG.
@@ -1916,6 +1962,19 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 | tree of nodes, `730fcb63` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
 | tree of nodes, `5e1ba01` | 2026-12-24 | 53.4 to 53.6 | 57.5 to 59.7 | 132.3 to 133.7 |
 | form before NIF, `56d94f1` | 2026-12-24 | 22.8 to 22.9 | 27.1 to 27.7 | 56.1 to 58.9 |
+
+- **The save of the index, and runs at once.** Each program ran in release on Nim 2.4.4 on
+  2026-12-31, in turn with the other. `tag` took 2.7 ms at `34a8176a` and 3.2 ms with the save and
+  the turn, over an index of 200 things. For 10,000 things, both took 12.5 ms to 14.4 ms. Each is
+  the middle one of 40 runs.
+- The next table gives the tags that stayed, of those that the runs said they kept. Each row is 50
+  rounds from an absent index, with one tag for each run.
+
+| Program | 2 runs at once | 4 runs | 8 runs | Runs refused, of 800 in rounds of 8 |
+| --- | ---: | ---: | ---: | ---: |
+| before both, `34a8176a` | 98 of 99 | 165 of 175 | 315 of 348 | 129 and 144 |
+| save alone, `aa25541c` | 57 of 100 | 90 of 200 | 193 of 400 | 0 |
+| save and turn, `a4c06af4` | 100 of 100 | 200 of 200 | 400 of 400 | 0 |
 
 ## Open questions
 
