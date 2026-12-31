@@ -9,15 +9,22 @@
 ##     First row is home page itself, and its title and text open that page.
 ##       Project of one page has one row, and that page is its home.
 ##     So koch reads no word of table, and project writes it in its own language.
-##   Page of repository takes first row of each project: curator, then common, then each other
-##       domain in order of `DOMAINS`, which is that of alphabet.
+##   Page of repository shows one row for each domain: picture beside list of its projects.
+##     Picture and name open page of domain, and name of project opens its home page.
+##     Order is curator, then common, then each other domain in order of `DOMAINS`, which is that
+##         of alphabet.
 ##     Architect set that order: what serves every project stands first.
-##     Card there takes name of project, since each one is delegate, and no title of page.
-##     Project with no page stands on line below cards, with link to its folder.
+##     Project with no page stands on line below list, with link to its folder.
 ##     Its own address is first one that root README.md links.
-##   Page of domain shows same cards for its projects alone, each with screenshot as picture.
+##   Page of domain shows one card for each of its projects, from first row of its table.
+##     Card takes name of project, since each one is delegate, and no title of page.
 ##     Its own address is first one that README.md of domain links.
-##     Screenshot is file beside page, `shots/<project>.png`, and stands nowhere in repository.
+##     Its picture, on both pages, is file of overseer named as folder of domain (`pathDrawing`).
+##   Picture of card is drawing that row names, or screenshot where person uses page as program.
+##     Project says so by definition `[shot]: shot.png` in its README.md (`LABEL_SHOT`).
+##       GitHub shows no definition that nothing uses, so table stays as it was.
+##     Screenshot is file beside page of domain, `shots/<project>.png`, and stands nowhere in
+##         repository.
 ##       Project publishes it beside its home page, and server copies it from there.
 ##     Cost: builder never sees it, so card whose screenshot is missing shows bare ground.
 ##   Picture goes into page as `img` with its file as data, never as markup of page itself.
@@ -61,7 +68,8 @@ type  #  Define published pages, and words that builder itself shows.
   Group* = object  ## Define pages of one domain, as page of repository heads them.
     directory*: string  ## Name folder of domain, as `contributor/ronri`.
     address*: string  ## Name its own page; empty where README.md of domain links none.
-    name*, theme*: string
+    theme*: string
+    drawing*: string  ## Hold its picture as address of `img`, once it is read (`drawn`).
     homes*: seq[Home]
     quiet*: seq[string]  ## List folder of each project that names no page.
 
@@ -69,6 +77,7 @@ type  #  Define published pages, and words that builder itself shows.
     directory*: string
     page*: Page  ## Hold first row of its table.
     count*: int  ## Count pages that table names.
+    has_shot*: bool  ## Tell whether project publishes screenshot, which its card then shows.
 
   LanguageRecords {.pure.} = enum English = "en", Lojban = "jbo"
     ## Define language that records of project keep, by tag that `lang` takes.
@@ -97,12 +106,13 @@ const  #  Name address, files and words that pages take.
   NAME_REPOSITORY = "repository"  ## Name built page of repository, where others take domain.
   FOLDER_BUILD = "curator/overseer/build/"
     ## Hold built page of repository and those of domains, apart from home page of overseer.
+  FOLDER_DRAWINGS = "curator/overseer/pages/pictures/"  ## Hold picture of each domain.
   FOLDER_SHOTS = "shots/"  ## Hold screenshot of each project beside published page of its domain.
+  LABEL_SHOT = "shot"  ## Name definition by which project says that it publishes screenshot.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
   SEPARATOR = " › "  ## Separate names in title of page, where slash reads as path of files.
   SEPARATOR_SHOWN = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
     ## Separate links of path on page; screen reader leaves it out.
-  WIDTH_MAX = 4  ## Count columns of page of repository where it is widest, as template lays out.
   FOLDERS = "https://github.com/mraxilus/delegations/tree/main/"
     ## Open address of folder of project on GitHub.
   LUT_KIND_BY_EXTENSION = {
@@ -116,7 +126,7 @@ const  #  Name address, files and words that pages take.
   LUT_WORDS_BY_MESSAGE: array[Message, Words] = [
     Message.TitleRepository: [Language.English: "Delegations"],
     Message.IntroductionRepository: [
-      Language.English: "Each project has one delegate. Its card opens its home page.",
+      Language.English: "Each project has one delegate, and its name opens its home page.",
     ],
     Message.ThemeCurator: [Language.English: "Tools and rules of this repository."],
     Message.Quiet: [Language.English: "No page yet"],
@@ -232,21 +242,28 @@ func addressFirst(tree: Tree, path: string): string =
 func groups*(tree: Tree): seq[Group] =
   ## Read projects by domain, each by its home page or as quiet: curator, common, then others.
   ##   Domain with no project gives no group.
-  func group(name, theme, folder: string): Group =
+  func group(theme, folder: string): Group =
     ## Read projects under folder.
-    result = Group(
-      directory: folder, address: tree.addressFirst(folder & README), name: name, theme: theme)
+    result = Group(directory: folder, address: tree.addressFirst(folder & README), theme: theme)
     for directory in tree.directoriesProject:
       if directory.parentDir != folder: continue
       let pages = tree.pagesProject(directory)
-      if pages.len == 0: result.quiet.add directory
-      else: result.homes.add Home(directory: directory, page: pages[0], count: pages.len)
+      if pages.len == 0:
+        result.quiet.add directory
+        continue
+      result.homes.add Home(
+        directory: directory,
+        page: pages[0],
+        count: pages.len,
+        has_shot: tree.anyIt(
+          it.path == directory & README and LABEL_SHOT in it.content.fencedOut.definitions),
+      )
 
-  result.add group(CURATOR, Message.ThemeCurator.said, CURATOR)
+  result.add group(Message.ThemeCurator.said, CURATOR)
   for is_common in [true, false]:
     for domain in DOMAINS:
       if (domain.folder == COMMON) == is_common:
-        result.add group(domain.name, domain.theme, CONTRIBUTOR & "/" & domain.folder)
+        result.add group(domain.theme, CONTRIBUTOR & "/" & domain.folder)
   result.keepItIf(it.homes.len + it.quiet.len > 0)
 
 
@@ -513,14 +530,14 @@ func names*(directory: string; pages: openArray[Page]; above: Above): string =
       (if above.repository.len > 0: directory.bar(pages, i, above) else: "") & "\n"
 
 
-func plate(page: Page): string =
-  ## Render picture of page, or bare ground where row names none.
+func plate(drawing: string): string =
+  ## Render picture of page or of domain, or bare ground where there is none.
   ##   Text for screen reader is empty, since title and text of page stand beside picture.
   ##   File beside page is ground of plate, so missing one shows bare ground and no broken image.
-  if page.drawing.len == 0: "<div class=\"plate\"></div>"
-  elif page.drawing.startsWith(FOLDER_SHOTS):
-    "<div class=\"plate\" style=\"background-image: url(" & page.drawing & ")\"></div>"
-  else: "<img class=\"plate\" alt=\"\" width=\"320\" height=\"200\" src=\"" & page.drawing & "\">"
+  if drawing.len == 0: "<div class=\"plate\"></div>"
+  elif drawing.startsWith(FOLDER_SHOTS):
+    "<div class=\"plate\" style=\"background-image: url(" & drawing & ")\"></div>"
+  else: "<img class=\"plate\" alt=\"\" width=\"320\" height=\"200\" src=\"" & drawing & "\">"
 
 
 func tile(page: Page; heading, line: string; language, language_page: LanguageRecords): string =
@@ -528,8 +545,8 @@ func tile(page: Page; heading, line: string; language, language_page: LanguageRe
   ##   `heading` and `line` come as markup.
   ##   Words of project carry `lang` where page around them has other one (Article XIII.6).
   let lang = if language == language_page: "" else: " lang=\"" & $language & "\""
-  "<li><a href=\"" & page.address.escaped & "\">" & page.plate & heading & "<p class=\"shows\"" &
-    lang & ">" & page.shows.plain.escaped & "</p>" & line & "</a></li>\n"
+  "<li><a href=\"" & page.address.escaped & "\">" & page.drawing.plate & heading &
+    "<p class=\"shows\"" & lang & ">" & page.shows.plain.escaped & "</p>" & line & "</a></li>\n"
 
 
 func pagesCounted(language: Language, count: int): string =
@@ -571,8 +588,9 @@ func pageProject*(
     (title, shows) = (pages[0].title.plain, pages[0].shows.plain)
   var body = ""
   if above.repository.len > 0: body.add directory.bar(pages, 0, above) & "\n"
-  body.add "<header class=\"project\"><div><h1>" & title.escaped & "</h1><p class=\"shows\">" &
-    shows.escaped & "</p></div>" & pages[0].plate & "</header>\n<main><ul class=\"pages\">\n"
+  body.add "<header class=\"plated\"><div><h1>" & title.escaped & "</h1><p class=\"shows\">" &
+    shows.escaped & "</p></div>" & pages[0].drawing.plate &
+    "</header>\n<main><ul class=\"pages\">\n"
   for page in pages[1 .. ^1]:
     let
       heading = "<h2>" & page.titleShort(pages[0].nameProject).escaped & "</h2>"
@@ -583,64 +601,77 @@ func pageProject*(
   language.filled(directory.titlePath(pages, 0), search, body)
 
 
-func cards(group: Group, heading: string): string =
-  ## Render card of each project with page, then line of those with none.
-  ##   `heading` names element of name of project, which follows level of page around it.
-  ##   Name of project belongs to no language, so page asks that nobody translates it.
-  for home in group.homes:
-    let
-      name = home.directory.lastPathPart
-      named = "<" & heading & " translate=\"no\">" & name & "</" & heading & ">"
-      counted = LANGUAGE_PAGE.pagesCounted(home.count)
-      line = if counted.len == 0: "" else: "<p class=\"figure\">" & counted & "</p>"
-    result.add home.page.tile(
-      named, line, home.directory.language, language_page = LanguageRecords.English
-    )
-  result.add "</ul>"
+func linkProject(address, directory: string): string =
+  ## Render name of project as link.
+  ##   Name belongs to no language, so page asks that nobody translates it.
+  "<a href=\"" & address.escaped & "\" translate=\"no\">" & directory.lastPathPart & "</a>"
+
+
+func quieted(group: Group): string =
+  ## Render line of projects with no page, each with link to its folder; empty where none is.
   if group.quiet.len == 0: return
-  let links = group.quiet.mapIt(
-    "<a href=\"" & FOLDERS & it & "\" translate=\"no\">" & it.lastPathPart & "</a>"
+  let links = group.quiet.mapIt(linkProject(FOLDERS & it, it))
+  "<p class=\"quiet\">" & Message.Quiet.said & ": " & links.join(", ") & "</p>"
+
+
+func card(home: Home): string =
+  ## Render card of project on page of its domain, by its screenshot where it publishes one.
+  let
+    name = home.directory.lastPathPart
+    counted = LANGUAGE_PAGE.pagesCounted(home.count)
+    line = if counted.len == 0: "" else: "<p class=\"figure\">" & counted & "</p>"
+  var page = home.page
+  if home.has_shot: page.drawing = FOLDER_SHOTS & name & ".png"
+  page.tile(
+    "<h2 translate=\"no\">" & name & "</h2>", line, home.directory.language,
+    language_page = LanguageRecords.English,
   )
-  result.add "<p class=\"quiet\">" & Message.Quiet.said & ": " & links.join(", ") & "</p>"
-
-
-func shot(home: Home): Home =
-  ## Take screenshot of project as picture of its card, from file beside page.
-  result = home
-  result.page.drawing = FOLDER_SHOTS & home.directory.lastPathPart & ".png"
 
 
 func pageDomain*(group: Group; repository, commit, day: string): string =
-  ## Render page of domain: one card for each of its projects with page, by its screenshot.
+  ## Render page of domain: its picture, then one card for each of its projects with page.
   let name = group.directory.nameDomain
-  var
-    body = ""
-    shown = group
-  for home in shown.homes.mitems: home = home.shot
+  var body = ""
   if repository.len > 0: body.add "<nav>" & repository.linkRepository & "</nav>\n"
-  body.add "<header><h1>" & name.escaped & "</h1><p>" & group.theme.escaped &
-    "</p></header>\n<main><ul class=\"shots\">\n" & shown.cards("h2") & "</main>\n" &
-    footer(commit, day)
+  body.add "<header class=\"plated\"><div><h1>" & name.escaped & "</h1><p>" & group.theme.escaped &
+    "</p></div>" & group.drawing.plate & "</header>\n<main><ul class=\"cards\">\n" &
+    group.homes.map(card).join & "</ul>" & group.quieted & "</main>\n" & footer(commit, day)
   let names = group.homes.mapIt(it.directory.lastPathPart).join(", ")
   LanguageRecords.English.filled(
     group.directory.titleDomain, name & ": " & group.theme & " " & names & ".", body
   )
 
 
+func row(group: Group): string =
+  ## Render row of domain: its picture, then its name and list of its projects.
+  ##   Picture and name open page of domain, where README.md of domain names one.
+  ##     Keyboard and screen reader skip picture, since name beside it opens same page.
+  ##   Words of project carry `lang` where page around them has other one (Article XIII.6).
+  let name = group.directory.nameDomain.escaped
+  var (plate, heading) = (group.drawing.plate, name)
+  if group.address.len > 0:
+    let opening = "<a href=\"" & group.address.escaped & "\""
+    plate = opening & " aria-hidden=\"true\" tabindex=\"-1\">" & plate & "</a>"
+    heading = opening & ">" & name & "</a>"
+  result = "<section>" & plate & "<div><h2>" & heading & "</h2><p>" & group.theme.escaped &
+    "</p>\n<ul class=\"names\">\n"
+  for home in group.homes:
+    let
+      language = home.directory.language
+      lang = if language == LanguageRecords.English: "" else: " lang=\"" & $language & "\""
+    result.add "<li>" & linkProject(home.page.address, home.directory) & "<span class=\"shows\"" &
+      lang & ">" & home.page.shows.plain.escaped & "</span></li>\n"
+  result.add "</ul>" & group.quieted & "</div></section>\n"
+
+
 func pageRepository*(groups: openArray[Group]; commit, day: string): string =
-  ## Render page of repository: one part for each domain, one card for each project with page.
-  ##   Name of domain links its page, where README.md of domain names one.
+  ## Render page of repository: one row for each domain.
   var
     body = "<header><h1>" & Message.TitleRepository.said & "</h1><p>" &
       Message.IntroductionRepository.said & "</p></header>\n<main>\n"
     names: seq[string]
   for group in groups:
-    let name =
-      if group.address.len == 0: group.name.escaped
-      else: "<a href=\"" & group.address.escaped & "\">" & group.name.escaped & "</a>"
-    body.add "<section class=\"wide-" & $group.homes.len.clamp(1, WIDTH_MAX) & "\"><header><h2>" &
-      name & "</h2><p>" & group.theme.escaped & "</p></header><ul>\n"
-    body.add group.cards("h3") & "</section>\n"
+    body.add group.row
     names.add group.homes.mapIt(it.directory.lastPathPart)
   body.add "</main>\n" & footer(commit, day)
   LanguageRecords.English.filled(
@@ -667,13 +698,18 @@ func checkCovered*(pages: openArray[Page], held: IntSet): seq[Finding] =
         )
 
 
+proc drawn(path: string): string =
+  ## Read picture at path into address of `img`; empty where no page shows its kind, or it lacks.
+  if not path.fileExists: return
+  let kind = LUT_KIND_BY_EXTENSION.getOrDefault(path.splitFile.ext)
+  if kind.len > 0: result = "data:" & kind & ";base64," & path.readFile.encode
+
+
 proc drawn(page: Page, root: string): Page =
   ## Read picture of page into address of `img`; empty where row names none, or file is missing.
   result = page
-  let path = root / page.path.parentDir / page.picture
-  if page.picture.len == 0 or not path.fileExists: return
-  let kind = LUT_KIND_BY_EXTENSION.getOrDefault(path.splitFile.ext)
-  if kind.len > 0: result.drawing = "data:" & kind & ";base64," & path.readFile.encode
+  if page.picture.len > 0:
+    result.drawing = drawn(root / page.path.parentDir / page.picture)
 
 
 func fillFirst(drawing: string): string =
@@ -687,6 +723,33 @@ func fillFirst(drawing: string): string =
   const opening = " fill=\""
   let fill = markup.find(opening, at, stop)
   if fill >= 0: result = markup[fill + opening.len ..< stop].split('"')[0]
+
+
+func checkDrawing(drawing, picture, folder, path: string, line: int): seq[Finding] =
+  ## Report picture that no page can show, or whose ground is not that of its domain, in `folder`.
+  ##   `drawing` is address of `img` that picture was read into, and `path` and `line` hold row.
+  let ground = folder.ground
+  if drawing.len == 0:
+    result.add finding(
+      path, line, Check.RowPage,
+      "Picture of page is file of kind that page can show; got `" & picture & "`.",
+      help = "write path from folder of file that holds row, to file in `.svg`",
+    )
+    return
+  let fill = if picture.endsWith(".svg"): drawing.fillFirst else: ground
+  if fill.toLowerAscii != ground:
+    result.add finding(
+      path, line, Check.RowPage,
+      "First rectangle of picture is ground of its domain, `" & ground & "`; got `" & fill &
+        "` in `" & picture & "`.",
+      help = "take five colours of `" & folder & "` from table in GUIDE.md, How to build home " &
+        "pages",
+    )
+
+
+func pathDrawing(directory: string): string =
+  ## Name picture of domain at folder.
+  FOLDER_DRAWINGS & directory.lastPathPart & ".svg"
 
 
 proc held*(paths: openArray[string]): IntSet =
@@ -719,14 +782,20 @@ proc buildHome*(
   let  # Folder of domain gives group, and that of project gives none.
     is_domain = directory.len > 0 and groups.len > 0
     is_project = directory.len > 0 and groups.len == 0
-  if directory.len == 0:
-    for group in groups.mitems:
-      for home in group.homes.mitems: home.page = home.page.drawn(root)
+  for group in groups.mitems:
+    group.drawing = drawn(root / group.directory.pathDrawing)
+    if not is_domain: continue  # Page of repository shows no picture of project.
+    for home in group.homes.mitems:
+      if not home.has_shot: home.page = home.page.drawn(root)
   let
     own = tree.pagesProject(directory)
     shown =
       if not is_project: groups.mapIt(it.homes.mapIt(it.page)).concat
       else: own.mapIt(it.drawn(root)) & extra.mapIt(it.drawn(""))
+    pictured =
+      if is_project: shown
+      elif is_domain: groups.mapIt(it.homes.filterIt(not it.has_shot).mapIt(it.page)).concat
+      else: @[]
 
   # Refuse page that would hold no card.
   if shown.len == 0:
@@ -751,27 +820,19 @@ proc buildHome*(
     )])
     faces.add path
   result.found = shown.checkCovered(faces.held)
-  for page in shown:
-    if is_domain: break  # Its cards show screenshots, and no drawing.
-    if page.picture.len > 0 and page.drawing.len == 0:
-      result.found.add finding(
-        page.path, page.line, Check.RowPage,
-        "Picture of page is file of kind that page can show; got `" & page.picture & "`.",
-        help = "write path from folder of file that holds row, to file in `.svg`",
-      )
+  for group in groups:
+    let path = group.directory.pathDrawing
+    if group.drawing.len > 0:
+      result.found.add checkDrawing(group.drawing, path, group.directory.lastPathPart, path, 0)
       continue
-    let
-      folder = (if is_project: directory else: page.path.parentDir).parentDir.lastPathPart
-      ground = folder.ground
-      fill = if page.picture.endsWith(".svg"): page.drawing.fillFirst else: ground
-    if fill.toLowerAscii != ground:
-      result.found.add finding(
-        page.path, page.line, Check.RowPage,
-        "First rectangle of picture is ground of its domain, `" & ground & "`; got `" & fill &
-          "` in `" & page.picture & "`.",
-        help = "take five colours of `" & folder & "` from table in GUIDE.md, How to build home " &
-          "pages",
-      )
+    result.found.add finding(
+      path, 0, Check.RowPage, "Each domain has picture; got none at `" & path & "`.",
+      help = "draw one by GUIDE.md, How to build home pages",
+    )
+  for page in pictured:
+    if page.picture.len == 0: continue  # Card of row that names none shows bare ground.
+    let folder = (if is_project: directory else: page.path.parentDir).parentDir.lastPathPart
+    result.found.add checkDrawing(page.drawing, page.picture, folder, page.path, page.line)
   if is_project: result.found.add shown.checkRows
   if result.found.len > 0: return
 
