@@ -30,6 +30,7 @@ const
   TEXTS_RANDOM = 400  ## Count texts of random bytes.
   STEPS_TURN = 200  ## Count steps of slider in one turn of colours.
   VIEWS_HELD = 100  ## Hold fewest views that random texts should hold, so that each law meets some.
+  VIEWS_MANY = 1000  ## Count views of large file, past what person keeps by hand.
   VIEW_WHOLE = "(view view_01h455vb4pex5vsknk084sn02q lace 0.25 copied built)"
   PIECES = [
     "(views 1 ", "(views 1\n", "\n", " ", ")", "(", "(view ", "# mine #", "#", "\"open", "\"shut\"",
@@ -84,7 +85,7 @@ suite "Views":
       else:
         if listed.len == 0: continue
         let at = rand(listed.high)
-        text = text.withoutView(listed[at].id)
+        text = text.withoutViews([listed[at].id])
         listed.delete at
       let read = text.readViews
       check read.views == listed
@@ -96,11 +97,11 @@ suite "Views":
     let
       text = "# mine #\n(views 1   # these #\n  " & VIEW_WHOLE & " # best #\n)\n"
       view = viewRandom()
-    check text.withView(view).withoutView(view.id) == text
+    check text.withView(view).withoutViews([view.id]) == text
     check text.withView(view) == text.replace("\n)\n", "\n  " & view.toText & "\n)\n")
     check "(views 1)".withView(view) == "(views 1\n  " & view.toText & ")"
     check "(views 1".withView(view).readViews.views == @[view]
-    check text.withoutView(view.id) == text
+    check text.withoutViews([view.id]) == text
 
 
   test "view reads as its node says":
@@ -142,6 +143,50 @@ suite "Views":
     check ("(views 1 " & VIEW_WHOLE[0..^2] & "\n" & other.toText & ")").readViews.views == @[other]
 
 
+  test "view of file takes place of broken one that has its identifier, and moves no byte in vain":
+    let
+      mended = ("(views 1 " & VIEW_WHOLE & ")").readViews.views[0]
+      broken = "(views 1\n  " & VIEW_WHOLE.replace("lace", "lase") & " # best #\n)\n"
+      noted = "(views 1 " & VIEW_WHOLE.replace(" lace", " # for talk # lace") & ")"
+    check broken.withView(mended) == broken.replace("lase", "lace")
+    check noted.withView(mended) == noted
+    check broken.withoutBroken == "(views 1\n  # best #\n)\n".replace("  #", " #")
+    check noted.withoutBroken == noted
+    let swallowed = "(views 1 " & VIEW_WHOLE[0..^2] & "\n" & viewRandom().toText & ")"
+    check swallowed.withoutBroken == swallowed
+
+
+  test "list inside list counts once":
+    let read = ("(views 1 (views 1 " & VIEW_WHOLE & "))").readViews
+    check read.views.len == 1
+    check read.problems.mapIt(it.words[spoken.Language.English]) ==
+      @[Message.LineViewNode.words(Language.English)]
+
+
+  test "change goes out of text, and views that came past it stay":
+    for _ in 0..<CHANGES:
+      let
+        given = newSeqWith(rand(1..4), viewRandom())
+        before = "(views 1 # mine #\n)\n".withViews(given)
+        file = newSeqWith(rand(3), viewRandom())
+      var twin = viewRandom()  # File can hold other view of identifier that list has.
+      twin.id = given[0].id
+      let after = before.withoutViews([given[^1].id]).withViews(file & twin)
+      check after.withoutChange(before, after) == before
+      let
+        late = viewRandom()
+        gone = rand(given.high)
+        text = after.withView(late).withoutViews([given[gone].id])
+        expected = given.filterIt(it.id != given[gone].id or it.id == given[^1].id and
+          given.len > 1) & late
+      check text.withoutChange(before, after).readViews.views == expected
+
+
+  test "file of many views joins with one read of each text":
+    let views = newSeqWith(VIEWS_MANY, viewRandom())
+    check "(views 1)".withViews(views).readViews.views == views
+
+
   test "identifier of other type builds no view":
     check not compiles(View(id: initTypeId(User)))
     check compiles(View(id: initTypeId(View)))
@@ -150,7 +195,7 @@ suite "Views":
   test "any text takes view and gives it back, and keeps each other one":
     var held = 0
     for _ in 0..<TEXTS_RANDOM:
-      var text = ""
+      var text = sample(["", "(views 1 "])  # Half of texts open list first, so that views count.
       for _ in 0..rand(9): text.add sample(PIECES)
       if rand(1) == 0: text.add viewRandom().toText & sample(PIECES)
       checkpoint "Text `" & text & "`."
@@ -158,9 +203,9 @@ suite "Views":
       held += before.len
       let kept = text.withView(view)
       check kept.readViews.views.filterIt(it.id == view.id) == @[view]
-      check kept.withoutView(view.id).readViews.views == before
+      check kept.withoutViews([view.id]).readViews.views == before
       for each in before:
-        check text.withoutView(each.id).readViews.views == before.filterIt(it.id != each.id)
+        check text.withoutViews([each.id]).readViews.views == before.filterIt(it.id != each.id)
     check held >= VIEWS_HELD
 
 

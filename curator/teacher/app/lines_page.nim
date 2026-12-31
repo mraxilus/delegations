@@ -63,8 +63,8 @@ proc buttonNamed(line: string): Option[tuple[button: JsObject, name: Saying]] =
     if not button.dataset.said.isUndefined:
       for said in ($button.dataset.said.to(cstring)).split('|'):
         if said.toWords != words: continue
-        let name = $button.textContent.to(cstring)
-        return some((button, (proc (language: Language): string = name)))
+        if not button.saying.isUndefined: return some((button, button.saying.to(Saying)))
+        return some((button, parseEnum[Message]($button.dataset.word.to(cstring)).toSaying))
       continue  # Words that it shows stand in each row, and so name none.
     for mark in [button.dataset.word, button.dataset.label]:
       if mark.isUndefined: continue
@@ -91,6 +91,9 @@ proc press(button: JsObject, name: Saying) =
     answer(proc (language: Language): string = language.idleShown(name(language)))
     return
   answer(name)  # Press can change words of button.
+  let part = button.closest("details")
+  if button.tagName.to(cstring) != "SUMMARY" and not part.isNull:
+    part.open = true  # So person sees what button says there.
   discard button.click()
 
 

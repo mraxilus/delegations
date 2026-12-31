@@ -15,8 +15,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "HeadlessChrome/153.0.8010.12 1280x800",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 731_581, Words: 26_516_215, WordsFirst: 2_455_615,
-      WordsMiddle: 2_397_651, WordsMost: 2_414_469, Copies: 143_594, Nodes: 1_100, Styles: 11,
+      Calls: 11, CallsInside: 732_516, Words: 26_576_783, WordsFirst: 2_461_163,
+      WordsMiddle: 2_403_107, WordsMost: 2_420_017, Copies: 143_737, Nodes: 1_111, Styles: 11,
       Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
@@ -35,8 +35,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 2, ElementsStyled: 45,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_912_735, Words: 650_306_855, WordsFirst: 650_306_855,
-      WordsMiddle: 650_306_855, WordsMost: 650_306_855, Copies: 391_734, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_912_999, Words: 650_320_622, WordsFirst: 650_320_622,
+      WordsMiddle: 650_320_622, WordsMost: 650_320_622, Copies: 391_768, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [
@@ -50,8 +50,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 11, ElementsStyled: 5,
     ]),
     CostPage(name: "typeLine of probes_page", counts: [
-      Calls: 11, CallsInside: 10_640_656, Words: 572_678_350, WordsFirst: 52_091_680,
-      WordsMiddle: 52_057_410, WordsMost: 52_059_924, Copies: 541_324, Nodes: 77, Styles: 11,
+      Calls: 11, CallsInside: 10_640_711, Words: 572_680_275, WordsFirst: 52_091_855,
+      WordsMiddle: 52_057_585, WordsMost: 52_060_099, Copies: 541_335, Nodes: 77, Styles: 11,
       Layouts: 11, ElementsStyled: 99,
     ]),
   ],

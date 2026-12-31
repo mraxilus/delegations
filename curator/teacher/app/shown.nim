@@ -68,7 +68,8 @@ type  #  Define words of page by message and language.
     NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
     # Views that person keeps: list, acts on it, and what is wrong with view of file.
     HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
-    NameViewsSave, NameViewsOpen, LineViewKept, LineViewHeld, LineViewsForeign
+    NameViewsSave, NameViewsOpen, NameViewsOut, NameViewsBroken
+    LineViewKept, LineViewHeld, LineViewsForeign, LineViewsJoined, LineViewsPassed
     LineViewNode, LineViewIdentifier, LineViewPicture, LineViewTurn, LineViewFault, LineViewTwin
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
@@ -561,6 +562,14 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "Open views",
       Language.Lojban: "tcidu lo datnyvei be lo se catlu",
     ],
+    Message.NameViewsOut: [
+      Language.English: "Take the views of the file out",
+      Language.Lojban: "vimcu le se catlu pe le datnyvei",
+    ],
+    Message.NameViewsBroken: [
+      Language.English: "Remove broken views",
+      Language.Lojban: "vimcu lo spofu se catlu",
+    ],
     Message.LineViewKept: [
       Language.English: "The page keeps this view now.",
       Language.Lojban: "le papri ca ralte le vi se catlu",
@@ -572,6 +581,14 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.LineViewsForeign: [
       Language.English: "That file holds no views of this page.",
       Language.Lojban: "le datnyvei cu vasru no se catlu",
+    ],
+    Message.LineViewsJoined: [
+      Language.English: "The page keeps the views of that file now.",
+      Language.Lojban: "le papri ca ralte le se catlu pe le datnyvei",
+    ],
+    Message.LineViewsPassed: [
+      Language.English: "The page passes over these lines of the file:",
+      Language.Lojban: "le papri na tcidu le vi linji pe le datnyvei",
     ],
     Message.LineViewNode: [
       Language.English: "This is no view, as (view view_… lace 0.25 copied).",
