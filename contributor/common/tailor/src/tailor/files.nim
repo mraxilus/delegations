@@ -103,23 +103,18 @@ func isKey(spans: seq[Span], node: int): bool =
   given.len > 0 and not given[0].is_literal and given[0].word == NODE_KEY
 
 
-func nodes(spans: seq[Span], list: int, first = 0): seq[int] =
-  ## List nodes of list from one on, and those that broken node swallowed, in order of text.
-  let children = spans[list].children
-  for node in children[min(first, children.len) .. ^1]:
-    if not spans[node].is_list: continue
+func nodes(spans: seq[Span], list: int): seq[int] =
+  ## List each node of list, and those that broken node swallowed, in order of text.
+  ##   Act of key is no node of file, but what it or its key swallowed is.
+  ##   One loop goes over all, since routine that calls itself fails on some thousand open lists.
+  var act_key = -1  # Act of last key, which stands before each node past it.
+  for node in list + 1 .. spans.high:
+    if spans[node].first >= spans[list].stop: break
+    if not spans[node].is_list or node == act_key: continue
     result.add node
-    if spans.isFlat(node): continue
-    if not spans.isKey(node):
-      result.add spans.nodes(node)
-      continue
-
-    # Act of key is no node of file, but what it or its key swallowed is.
     let given = spans[node].children
-    if spans[given[1]].is_list: result.add spans.nodes(node, first = 1)
-    else:
-      if spans[given[2]].is_list: result.add spans.nodes(given[2])
-      result.add spans.nodes(node, first = 3)
+    if given.len > 2 and spans.isKey(node) and not spans[given[1]].is_list and
+        spans[given[2]].is_list: act_key = given[2]
 
 
 func roots(spans: seq[Span], root: string): seq[int] =

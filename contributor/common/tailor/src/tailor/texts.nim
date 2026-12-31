@@ -128,6 +128,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
     else:
       var stop = at
       while stop < text.len and text[stop] notin Whitespace + {'(', ')', '"', '#'}: inc stop
+      doAssert stop > at, "Some branch should take each byte; got `" & text[at] & "`."
       add Span(first: at, stop: stop, word: text[at ..< stop])
       at = stop
 
