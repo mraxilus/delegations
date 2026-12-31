@@ -20,8 +20,9 @@ type  #  Define words of page by message and language.
     is_dressed*: bool  ## Tell whether each message stands in brackets, and longer.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Head of page: its title, text that search of claude.ai reads, and path above its heading.
-    Title, Search, NameRepository, NameDomain, NameProject
+    # Head of page: its title, and text that search of claude.ai reads.
+    #   `koch name-pages` gives names of path above heading, so they stand in no table.
+    Title, Search
     # Curve of all delegates: how to read it, its name for who hears it, and names of its axes.
     LineCurve, LineColours, NameAll, AxisSaid, AxisHeld
     # Four figures beside it: what each one counts, and mark to read it against.
@@ -54,9 +55,6 @@ const  #  Hold language of page, and its words.
           "row for each role, a small curve for each, and the weeks. A calibration dashboard " &
           "with blue dots, orange diamonds and grey rings."
     ],
-    Message.NameRepository: [Language.English: "Delegations"],
-    Message.NameDomain: [Language.English: "Curator"],
-    Message.NameProject: [Language.English: "Knower"],
     Message.LineCurve: [
       Language.English: "Before each piece of work, a delegate says how sure it is of each " &
           "claim. Each mark joins claims of about the same figure, and a larger one holds more. " &

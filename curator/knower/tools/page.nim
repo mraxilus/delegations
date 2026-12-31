@@ -4,9 +4,9 @@
 ##   |---------|----------------------------------------------------------------------------|
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
-##   | page    | read logs of claims of tree, fill their figures, words of `app/shown.nim`  |
-##   |         | and each font face of store into `pages/forecasts.html`, and write         |
-##   |         | `build/page/forecasts.html`                                                |
+##   | page    | read logs of claims of tree, fill their figures, words of `app/shown.nim`, |
+##   |         | path of `koch name-pages` and each font face of store into                 |
+##   |         | `pages/forecasts.html`, and write `build/page/forecasts.html`              |
 ##   | drive   | build page, one in false voice and one of figures at their ends, run       |
 ##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that page     |
 ##   |         | draws, and write `build/font-faces/written.json` for `koch drive`          |
@@ -41,6 +41,11 @@ type
   Kind {.pure.} = enum  ## Define pages of build: one that ships, and two that drive alone reads.
     Shipped, False, Extreme
 
+  Place = object
+    ## Define place of page among pages of repository, as `koch name-pages` prints it.
+    path: string  ## Hold path over its name as HTML, with link to each page above it.
+    name: string  ## Hold its own name, which closes its title.
+
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
   ROOT_TREE = ".." / ".."  ## Hold root of repository, whose logs page reads.
@@ -65,7 +70,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_FORECASTS = "forecasts"  ## Name `written.json` gives page of forecasts.
-  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store and names pages.
+  SEPARATOR = " › "  ## Hold mark between two names of path, as `koch name-pages` writes it.
   VARIABLE_CHROMIUM = "KNOWER_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
@@ -76,6 +82,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_WORD = "@WORD:"  ## Hold token of words in shell: `@WORD:<Message>@`.
   TOKEN_PART = "@PART:"  ## Hold token of part that `app/drawing.nim` draws: `@PART:<Part>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
+  TOKEN_PATH = "@PATH@"  ## Hold token of path over name of page in shell (`Place`).
+  TOKEN_NAME = "@NAME@"  ## Hold token of name of page in shell.
   RUNS_SUITE = [
     (mode: "words", kind: Kind.Shipped, width: 360, height: 780),
     (mode: "words", kind: Kind.Shipped, width: 720, height: 900),
@@ -151,19 +159,38 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
+proc placePage(): Place =
+  ## Ask `koch name-pages` for path over name of page, and for that name, which closes its title.
+  ##   It prints title, address and path of each page, and project has one.
+  ##   Sibling: `placePage` of `contributor/bangu/rictadni/tools/page.nim` (II.9).
+  let
+    root = ROOT_TREE.absolutePath.normalizedPath
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+        " name-pages " & quoteShell(getCurrentDir().relativePath(root)) & " " &
+        quoteShell("--root:" & root))
+    lines = output.strip.splitLines.mapIt(it.strip)
+  if code != 0 or lines.len != 3 or lines.anyIt(it.len == 0):
+    raise newException(OSError, "`koch name-pages` should print title, address and path of one " &
+        "page; got exit `" & $code & "`: `" & output.strip & "`.")
+  Place(path: lines[2], name: lines[0].split(SEPARATOR)[^1])
+
+
 proc filledPage(
   shell: string;
+  place: Place;
   page: FiguresPage;
   voice: Voice;
   commit: string;
   faces: Table[string, string]
 ): string =
-  ## Fill shell: words, parts, tag of language and font faces; refuse token left unfilled.
+  ## Fill shell: place of page, words, parts, tag of language and font faces; refuse token left
+  ##     unfilled.
   # Drop comment that opens shell, since it spells tokens and ships to nobody.
   let (opens, closes) = (shell.find("<!--"), shell.find("-->"))
   result = shell[0..<opens] & shell[closes+4..^1]
 
-  # Fill words, parts and tag of language.
+  # Fill place of page, words, parts and tag of language.
+  result = result.multiReplace((TOKEN_PATH, place.path), (TOKEN_NAME, escape(place.name)))
   for name in result.tokensAsked(TOKEN_WORD):
     let words = voice.words(parseEnum[Message](name))
     result = result.replace(TOKEN_WORD & name & "@", escape(words))
@@ -173,7 +200,7 @@ proc filledPage(
   result = result.replace(TOKEN_LANGUAGE, $voice.language)
 
   # Fill font faces last, so that no search reads their bytes.
-  for token in [TOKEN_WORD, TOKEN_PART, TOKEN_LANGUAGE]:
+  for token in [TOKEN_WORD, TOKEN_PART, TOKEN_LANGUAGE, TOKEN_PATH, TOKEN_NAME]:
     if token in result: raise newException(ValueError, "Token `" & token & "` should be filled.")
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
@@ -188,6 +215,7 @@ proc writePages(kinds: openArray[Kind]) =
   if page.isNone: raise newException(ValueError, "Logs of tree should hold one judgement.")
   let
     shell = readFile(PATH_SHELL)
+    place = placePage()
     faces = shell.fontFaces
     commit = commitLogs()
   createDir(DIRECTORY_PAGE)
@@ -195,7 +223,7 @@ proc writePages(kinds: openArray[Kind]) =
     let
       voice = Voice(language: LANGUAGE_PAGE, is_dressed: kind == Kind.False)
       figures = (if kind == Kind.Extreme: figuresExtreme() else: page.get)
-      text = shell.filledPage(figures, voice, commit, faces)
+      text = shell.filledPage(place, figures, voice, commit, faces)
       path = LUT_PATH_BY_KIND[kind]
     if (voice.countShown(CLAIMS_MOST) in text) != (kind == Kind.Extreme):
       raise newException(ValueError, "Page `" & $kind & "` should show figures of its own kind.")
