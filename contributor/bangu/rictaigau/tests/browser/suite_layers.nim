@@ -679,7 +679,7 @@ proc runSuite() {.async.} =
       if word.sign_s < 0:
         let column = nodeWhole(cstring("[data-w=\"" & $i & "\"]")).closest(
             cstring(".col"))
-        expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
+        expectThat $column.querySelector(".ann").getAttribute("data-english").to(cstring) ==
             expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
             "glosses of its parts: " & $word.text
         inc glosses_read

@@ -651,7 +651,7 @@ proc runSuite() {.async.} =
   expectThat controlsShown() == @[NAME_REPOSITORY, "palette-open"],
       "one control shows beside text, and link of path; got `" & $controlsShown() & "`"
   # pa samtci poi mulgau le ni ganra be ro lerfu cu mipri pa selci'a poi cliva le tanxe be vo'a
-  expectThat countParted("#editor .tx") > 0, "browser gives letters their true widths"
+  expectThat countParted("#editor .w") > 0, "browser gives letters their true widths"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
       $".bar".height & "`"
   expectThat wordsShown().len <= 1, "one hint alone stands at foot of view; got `" &

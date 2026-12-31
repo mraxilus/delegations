@@ -218,6 +218,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
   COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
+  ELEMENTS_WORD = 6
+    ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
+    ##   .i ro dacti be lo linji cu na se kancu
   FRAMES_LOOKED = 60
     ## le traji klani be lo pixra poi ro pagbu poi se viska cu cenba pu le fanmo be ke'a
     ##   .i pa pagbu cu cenba ca pa pixra
@@ -1900,12 +1903,22 @@ proc piecesLayered(): seq[int] {.importjs: "(function() { var n = 0, out = 0; " 
 proc rowsPositioned(): seq[int] {.importjs: "(function() { var editor = " &
   "document.getElementById('editor'), r = [0, 0, 0, 0, 0]; " &
   "var placed = function(e) { return getComputedStyle(e).position !== 'static'; }; " &
-  "editor.querySelectorAll('.ann > span').forEach(function(e) { r[0]++; if (placed(e)) r[1]++; " &
-  "}); editor.querySelectorAll('.cell i').forEach(function(e) { var is_host = " &
+  "editor.querySelectorAll('.ann').forEach(function(e) { r[0]++; " &
+  "if (Array.from(e.children).some(function(n) { return n.tagName !== 'I'; }) || " &
+  "['::before', '::after'].some(function(n) { var s = getComputedStyle(e, n); " &
+  "return s.content !== 'none' && s.position !== 'static'; })) r[1]++; }); " &
+  "editor.querySelectorAll('.cell i').forEach(function(e) { var is_host = " &
   "!!e.querySelector(':scope > .fill, :scope > .more, :scope > b'); if (is_host) r[2]++; " &
   "if (placed(e) !== is_host) r[3]++; if (is_host && placed(e)) r[4]++; }); return r; })()".}
-  ## le klani be ro linji be le pixra .e ro ri poi stuzi .e ro pagbu poi vasru lo cmene
+  ## le klani be ro valsi .e ro ri poi le selma'o .a le glico valsi be ke'a cu ponse pa dacti
+  ##     gi'a stuzi ku'o .e ro pagbu poi vasru lo cmene
   ##   .i ji'a le klani be ro pagbu poi stuzi ki'u no da .e ro pagbu poi vasru gi'e stuzi
+proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
+  "document.querySelectorAll('[id=editor] .tk:has(> .col > .w)')).map(function(n) { " &
+  "return 1 + Array.from(n.querySelectorAll('*')).filter(function(e) { " &
+  "return !e.closest('[data-b]'); }).length; }))".}
+  ## le traji klani be lo dacti be pa valsi .e le kunti stuzi poi bavla'i ri
+  ##   .i lo dacti be lo linji cu na se kancu
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -2317,21 +2330,21 @@ func isPlace(label: string): bool =
 
 proc rowsAmiss(node: JsObject): cstring {.importjs:
     "(function(node) { var open = {}, named = {}; " &
-    "node.querySelectorAll('.cell[data-r]').forEach(function(c) { var r = " &
+    "node.querySelectorAll('.ann [data-r]').forEach(function(c) { var r = " &
     "c.getAttribute('data-r'); open[r] = (open[r] || false) || " &
-    "c.getBoundingClientRect().height >= 13; }); " &
+    "parseFloat(getComputedStyle(c).getPropertyValue('--h')) >= 13; }); " &
     "node.querySelectorAll('.cell i b').forEach(function(b) { if (Array.from(" &
     "b.querySelectorAll('span[data-c]')).some(function(s) { " &
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
-    "named[b.closest('.cell').getAttribute('data-r')] = true; }); var out = []; " &
+    "named[b.closest('[data-r]').getAttribute('data-r')] = true; }); var out = []; " &
     "for (var r in open) if (open[r] !== !!named[r]) " &
     "out.push(r + (open[r] ? ' open' : ' shut')); " &
     "return out.join(', '); })(#)".}
   ## facki ro pagbu be lo ni gapru ne'i `node` poi kalri gi'e vasru no cmene
   ##   .i ji'a facki ro pagbu be lo ni gapru poi ganlo gi'e vasru pa cmene
 proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.querySelectorAll(#))" &
-    ".map(function(n) { return n.matches('.cell') ? " &
-    "n.getBoundingClientRect().height.toFixed(1) : n.matches('.fill') ? n.style.left : " &
+    ".map(function(n) { return n.matches('[data-r]') ? " &
+    "getComputedStyle(n).getPropertyValue('--h') : n.matches('.fill') ? n.style.left : " &
     "getComputedStyle(n).opacity; }).join(' ')".}
   ## dunda lo ni gapru be ro pagbu be lo linji .e lo stuzi be ro tanxe .e lo ni klina be ro lerfu
 proc barsNamed(selector: cstring): cstring {.importjs:
@@ -2393,7 +2406,7 @@ proc englishAt(word: int): string =
   ## le glico selci'a be le valsi `word` poi le papri cu ciska ke'a to `#1256` toi
   let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).closest(
       cstring(".col"))
-  $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring)
+  $column.querySelector(".ann").getAttribute("data-english").to(cstring)
 proc barsWrapped(selector: cstring): cstring {.importjs:
     "(function(sel) { var tops = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
@@ -2590,7 +2603,7 @@ proc rowsStilled() {.async.} =
   var (last, same) = (cstring(""), 0)
   for k in 0..<WAIT_MOST:
     await nextFrame()
-    let state = stateBars("#editor .cell, #editor .cell i .fill, #editor .cell i b span[data-c]")
+    let state = stateBars("#editor [data-r], #editor .cell i .fill, #editor .cell i b span[data-c]")
     if state == last: inc same else: (last, same) = (state, 0)
     if same >= 5: return
 
@@ -3564,7 +3577,7 @@ proc runSuite() {.async.} =
   let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
       cstring(".col"))
   expectThat not cstring("no-english").isLayerHidden and
-      $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == "market",
+      $column.querySelector(".ann").getAttribute("data-english").to(cstring) == "market",
       "switch of glosses shows English gloss under word"
   discard DOCUMENT.getElementById("show-english").click()
   ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
@@ -8295,19 +8308,26 @@ proc runSuite() {.async.} =
       "background; got `" & $layered & "` of `" & $pieces & "` with positioned pseudo-element"
   ended "Each piece of bar draws its line as its own background, and adds no positioned layer"
 
-  # ro linji be le pixra cu zvati le porsi be le pixra to `#1489` toi
+  # le selma'o .e le glico valsi be pa valsi cu zvati le porsi be le pixra to `#1489` toi
   #   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi
   let
     counts_rows = rowsPositioned()
     (rows_drawn, rows_placed, hosts, pieces_amiss, hosts_placed) =
       (counts_rows[0], counts_rows[1], counts_rows[2], counts_rows[3], counts_rows[4])
-  expectThat rows_drawn > 0 and rows_placed == 0, "each row of glosses and bars lies in flow; " &
-      "got `" & $rows_placed & "` of `" & $rows_drawn & "` positioned"
+  expectThat rows_drawn > 0 and rows_placed == 0, "glosses of each word lie in flow and take no " &
+      "element; got `" & $rows_placed & "` of `" & $rows_drawn & "` amiss"
   expectThat hosts > 0 and hosts_placed == hosts and pieces_amiss == 0, "only a piece that " &
       "holds fill, dots or label is positioned; got `" & $pieces_amiss & "` amiss, `" &
       $hosts_placed & "` of `" & $hosts & "` holders positioned"
-  ended "Rows of glosses and bars lie in flow, and only a piece that holds fill, dots or label " &
-      "is positioned"
+  ended "Glosses lie in flow and take no element, and only a piece that holds fill, dots or " &
+      "label is positioned"
+
+  # pa pixra .e pa nu cuxna pa se jarco cu gunka ro dacti poi se viska to `#1489` toi
+  #   .i se ki'u bo pa valsi cu ponse le nitcu dacti po'o
+  let elements = elementsWord()
+  expectThat elements == ELEMENTS_WORD, "word and gap after it take `" & $ELEMENTS_WORD &
+      "` elements beside its bars; got `" & $elements & "`"
+  ended "Each word and gap after it take 6 elements beside its bars"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
