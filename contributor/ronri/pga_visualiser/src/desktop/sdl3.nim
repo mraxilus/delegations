@@ -62,6 +62,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     D = 7,
     E = 8,
     F = 9,
+    O = 18,  ## Allow `--drive-alike` to post it: it finds entry of list.
     Q = 20,
     S = 22,
     V = 25,
@@ -84,6 +85,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Slash = 56,
       ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
+    F4 = 61,  ## Allow `--drive-alike` to post it: it opens list.
     Home = 74,
     PageUp = 75,
     Delete = 76,
@@ -426,6 +428,8 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(Scancode.Delete), "SDL_SCANCODE_DELETE"),
   (int(Scancode.E), "SDL_SCANCODE_E"),
   (int(Scancode.F), "SDL_SCANCODE_F"),
+  (int(Scancode.F4), "SDL_SCANCODE_F4"),
+  (int(Scancode.O), "SDL_SCANCODE_O"),
   (int(Scancode.W), "SDL_SCANCODE_W"),
   (int(Scancode.ShiftLeft), "SDL_SCANCODE_LSHIFT"),
   (int(Scancode.AltLeft), "SDL_SCANCODE_LALT"),

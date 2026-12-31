@@ -12,9 +12,10 @@
 ##     | ring    | colour                                  |
 ##     | stop    | which press of Tab brought ring here    |
 ##     | pointer | shape, as style sheets name it          |
+##     | missed  | act of chance that found nothing        |
 ##     | said    | role, name, value, states, description  |
 ##     |---------|-----------------------------------------|
-##   Pointer has no place, so its four figures are zero.
+##   Pointer and missed act have no place, so their four figures are zero.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
 ##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
@@ -32,6 +33,7 @@ type
   Kind* {.pure.} = enum  ## Define what one line of log stands for.
     Box = "box"
     Mark = "mark"
+    Missed = "missed"
     Pointer = "pointer"
     Ring = "ring"
     Said = "said"
@@ -59,8 +61,8 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Mark: 2, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1,
-    Kind.Text: 4, Kind.Tick: 1,
+    Kind.Box: 4, Kind.Mark: 2, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1,
+    Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1,
   ]
 
 
@@ -115,6 +117,8 @@ func apart(a, b: Drawn): seq[string] =
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
     if isColourApart(a.cells[1], b.cells[1]): result.add &"colour {b.cells[1]} for {a.cells[1]}"
+  of Kind.Missed:
+    if a.cells[0] != b.cells[0]: result.add &"act `{b.cells[0]}` for `{a.cells[0]}`"
   of Kind.Text:
     if a.cells[0] != b.cells[0]: result.add &"font face {b.cells[0]} for {a.cells[0]}"
     if abs(a.cells[1].parseFloat - b.cells[1].parseFloat) > SIZE_APART_MOST:
@@ -141,6 +145,7 @@ func named(one: Drawn): string =
   elif one.kind == Kind.Said: &"{one.cells[0]} said `{one.cells[1]}` at {place}"
   elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
   elif one.kind == Kind.Pointer: "pointer"
+  elif one.kind == Kind.Missed: &"missed act `{one.cells[0]}`"
   else: &"{one.kind} at {place}"
 
 
@@ -311,9 +316,15 @@ func findingsUnnamed(frame: seq[Drawn], side: string): seq[string] =
 
 #[ Script of States ]#
 
+type WalkAlike* = tuple[name, scale, script: string]
+  ## Define walk of both sides: its name, scale of screen that they walk it at, and its script.
+
 const
   MARK_ABOVE = "above "  ## Open mark of state that is compared down to height it gives.
   MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
+  MARK_CHANCE* = "chance"
+    ## Open script that `wander.nim` wrote: act that finds nothing goes to log there, and is no
+    ##     fault by itself. Page marks no words outside fields then, as window marks none.
   SCRIPT_ALIKE* = """
 alone | pga
 alone | algebra

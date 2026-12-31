@@ -230,10 +230,11 @@ src/mockup/measure.ts         the panel's measure, which the drive harness check
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, stretched,
                               mockup, drive, desktop, driven, windows, wine, alike, assets,
-                              head, system, endian, clean
+                              head, system, endian, clean, wander
 tools/catalogue.nim           the catalogue of shown words, read as text
 tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/alike.nim               the states both front-ends walk, and what differs between them
+tools/wander.nim              a walk of both that chance writes from a seed
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure

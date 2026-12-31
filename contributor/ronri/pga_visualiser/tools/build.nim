@@ -66,7 +66,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
 import ./[
-  alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, windows, woff2
+  alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, wander, windows, woff2
 ]
 
 
@@ -144,6 +144,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DIRECTORY_LOGS = BUILD / "logs"  ## Name directory where each of runs that go at once writes log.
   DIRECTORY_ALIKE = BUILD / "alike"
     ## Name directory that both front ends log scripts of states into, by scale of screen and side.
+  STATES_WANDER = 30  ## Walk chance through so many states, for four minutes or so.
   FRAMES_ALIKE = 40000  ## Bound window's walk of one, which ends by itself once script does.
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
@@ -364,7 +365,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|stretched|mockup|drive|desktop|driven|windows|wine|alike|assets|head|" &
-      "system|endian|clean>\n"
+      "system|endian|clean|wander <seed>>\n"
     ## Hold text printed on usage error.
 
 
@@ -1285,14 +1286,14 @@ proc compareAlike(name, scale, script: string) =
       directoryAlike(name) & "`.")
 
 
-proc walkAlike(host: Host) =
-  ## Walk page and window of host through script of each scale of screen, and compare them.
+proc walkAlike(host: Host, walks: openArray[WalkAlike]) =
+  ## Walk page and window of host through each script at its scale of screen, and compare them.
   ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
   ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
   removeDir DIRECTORY_ALIKE
   var names, commands: seq[string]
-  for (name, scale, script) in WALKS_ALIKE:
+  for (name, scale, script) in walks:
     createDir directoryAlike(name) / "window"
     writeFile(directoryAlike(name) / "script.txt", script)
     names.add "page in walk `" & name & "`"
@@ -1307,16 +1308,25 @@ proc walkAlike(host: Host) =
   let failed = runAtOnce(names, commands)
   if failed.len > 0:
     raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
-  for (name, scale, script) in WALKS_ALIKE: compareAlike(name, scale, script)
+  for (name, scale, script) in walks: compareAlike(name, scale, script)
 
 
-proc alikeAlone() =
+proc alikeAlone(walks: openArray[WalkAlike]) =
   ## Build both front ends, walk them and compare; for person at work on look of either.
   assets()
   web()
   browser()
   desktop()
-  walkAlike(Host.Linux)
+  walkAlike(Host.Linux, walks)
+
+
+proc wanderAlone(seed: string) =
+  ## Walk both through script that chance wrote from seed; for person who seeks what no state holds.
+  ##   No check runs it: each seed that shows fault gives state to `tools/alike.nim` instead.
+  let count = if seed.len in 1..9 and seed.allCharsInSet(Digits): seed.parseInt else: 0
+  if count == 0:
+    raise newException(ValueError, "Seed must be whole number from 1; got `" & seed & "`.")
+  alikeAlone([(name: "wander_" & seed, scale: "1", script: wander(count, STATES_WANDER))])
 
 
 proc drive() =
@@ -1358,7 +1368,7 @@ proc drive() =
   browser()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
-  walkAlike(Host.Linux)
+  walkAlike(Host.Linux, WALKS_ALIKE)
 
 
 proc clean() =
@@ -1494,7 +1504,7 @@ proc wine() =
   browser()
   for (_, scale, _) in WALKS_ALIKE: prepareWine(scale)
   driveAll(Host.Windows)
-  walkAlike(Host.Windows)
+  walkAlike(Host.Windows, WALKS_ALIKE)
 
 
 
@@ -1601,7 +1611,7 @@ proc head() =
 
 proc main(): int =
   ## Run verb named on command line; exit code, 2 on usage error and 1 on failure.
-  if paramCount() != 1:
+  if paramCount() != (if paramStr(1) == "wander": 2 else: 1):
     stderr.write USAGE
     return 2
   try:
@@ -1616,7 +1626,8 @@ proc main(): int =
     of "driven": driven()
     of "windows": windows()
     of "wine": wine()
-    of "alike": alikeAlone()
+    of "alike": alikeAlone(WALKS_ALIKE)
+    of "wander": wanderAlone(paramStr(2))
     of "assets": assets()
     of "head": head()
     of "system": system()

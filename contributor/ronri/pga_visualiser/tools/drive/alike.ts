@@ -33,6 +33,8 @@ const FRAMES_BEFORE_EVENT = -1;
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
 const ATTRIBUTE_FRAME = 'frameAligned';
+/** Keys that turn or slow view while they are held, unless control takes them. */
+const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 /** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
@@ -50,6 +52,26 @@ const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2
 
 /** Name of place on page where `logPage` leaves controls that it met, for `sayControls`. */
 const HELD_CONTROLS = 'controlsLogged';
+
+/** Bring keyboard back into page where Tab left it at either end, and go on from other end.
+ *
+ *  Browser of person stops at controls of its own on that way, and this one has none, so keyboard
+ *    would never come back. Window has none either, and goes round at once.
+ */
+async function comeAround(page: Page, key: string): Promise<void> {
+  if (await page.evaluate(() => document.hasFocus())) return;
+  await page.evaluate((is_back) => {
+    // Browser goes on from where element stood that held keyboard and is gone.
+    const end = document.createElement('span');
+    end.tabIndex = -1;
+    if (is_back) document.body.append(end);
+    else document.body.prepend(end);
+    window.focus();
+    end.focus();
+    end.remove();
+  }, key.startsWith('Shift'));
+  await page.keyboard.press(key);
+}
 
 /** Log each text, box, tick, mark and control that page draws now, one line each. */
 function logPage(reach_by_face: readonly (readonly number[])[]): string {
@@ -155,8 +177,10 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
         return;
       }
       // Triangle that is turned wears its box turned, and stands about its middle.
+      const mark = new DOMRect(box.left + width / 2 - 4, box.top + height / 2 - 4, 8, 8);
+      if (isCut(element, mark)) return;
       put(
-        'mark', [box.left + width / 2 - 4, box.top + height / 2 - 4, 8, 8],
+        'mark', [mark.left, mark.top, mark.width, mark.height],
         width > height ? '1.00' : '0.00',
         written(getComputedStyle(element).color, opacityOf(element)),
       );
@@ -261,12 +285,13 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     const size = parseFloat(style.fontSize) * scale;
     const height = (Math.round(up * size) + Math.round(down * size)) / scale;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const box = new DOMRect(
+      own.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      own.top + (own.height - height) / 2, pen.measureText(text).width, height,
+    );
+    if (isCut(field, box)) return;
     putText(
-      field,
-      [
-        own.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
-        own.top + (own.height - height) / 2, pen.measureText(text).width, height,
-      ],
+      field, [box.left, box.top, box.width, box.height],
       text.trim(), is_hint ? getComputedStyle(field, '::placeholder').color : undefined,
     );
   };
@@ -485,6 +510,16 @@ export async function driveAlike(
   );
 
   const missed: string[] = [];
+  let is_chance = false; // Whether chance wrote script, whose acts can find nothing.
+  const miss = async (act: string, text: string, index: string): Promise<void> => {
+    if (!is_chance) {
+      missed.push([act, text, index].join(' '));
+      return;
+    }
+    stops.push(`missed\t0\t0\t0\t0\t${act} ${text} ${index}\n`);
+    // Take as long as act that finds something, as window does, so both clocks stay together.
+    await advance(page, MILLISECONDS_ACT);
+  };
   // Hold span of act that shows slide under way; none where each act runs past every slide.
   let milliseconds_paced: number | undefined;
   let count_states = 0;
@@ -512,6 +547,12 @@ export async function driveAlike(
         ).map((one) => one.ariaLabel ?? one.id))) fields_corrected.add(field);
       continue;
     }
+    if (act === 'chance') {
+      // Mark no words of panel, since window marks those of fields alone.
+      is_chance = true;
+      await page.addStyleTag({ content: 'body :not(input) { user-select: none !important; }' });
+      continue;
+    }
     if (act === 'pace') {
       const span = Number(text) * MILLISECONDS_FRAME_WINDOW;
       milliseconds_paced = span < MILLISECONDS_ACT ? span : undefined;
@@ -531,7 +572,7 @@ export async function driveAlike(
     } else if (['click', 'over', 'tick'].includes(act)) {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
-        missed.push(line);
+        await miss(act, text, index);
         continue;
       }
       await reach(place.x, place.y);
@@ -545,7 +586,7 @@ export async function driveAlike(
     } else if (act === 'tap') {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
-        missed.push(line);
+        await miss(act, text, index);
         continue;
       }
       await touchAt(devtools, 'touchStart', [place]);
@@ -561,7 +602,22 @@ export async function driveAlike(
     } else if (act === 'type') {
       await page.keyboard.type(text);
     } else if (act === 'key') {
+      // Keep key that turns view from it, where chance presses one: window holds it for one frame.
+      if (is_chance && KEYS_TURNING.test(text) && await page.evaluate(
+        () => ['BODY', 'CANVAS'].includes(document.activeElement?.tagName ?? 'BODY'))) {
+        await miss(act, text, index);
+        continue;
+      }
       await page.keyboard.press(text);
+      if (text.endsWith('Tab')) await comeAround(page, text);
+    } else if (act === 'shut') {
+      // Browser draws open list itself, where neither log nor picture of page holds it.
+      if (await page.evaluate(() => document.querySelector('select:open') !== null)) {
+        await page.keyboard.press('Escape');
+      } else {
+        await miss(act, text, index);
+        continue;
+      }
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
@@ -587,14 +643,12 @@ export async function driveAlike(
       if (modifier === 'shift') await page.keyboard.up('Shift');
     } else if (act === 'travel') {
       for (let stop = 0; stop < Math.abs(Number(text)); stop += 1) {
-        // Press once more past end of page, where browser stops at controls of its own.
-        let ring: string[] | undefined;
-        for (let press = 0; press < 2 && ring === undefined; press += 1) {
-          await page.keyboard.press(Number(text) < 0 ? 'Shift+Tab' : 'Tab');
-          await advance(page, MILLISECONDS_TAB);
-          ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
-            .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
-        }
+        const key = Number(text) < 0 ? 'Shift+Tab' : 'Tab';
+        await page.keyboard.press(key);
+        await comeAround(page, key);
+        await advance(page, MILLISECONDS_TAB);
+        const ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
+          .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
         const box = ring?.slice(1, 5) ?? [0, 0, 0, 0];
         stops.push(['stop', ...box, stops.length].join('\t') + '\n');
       }

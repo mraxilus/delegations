@@ -725,6 +725,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Press = "press"  ## Hold button down where pointer is, by its name; `shift` after it holds that.
     Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
+    Shut = "shut"  ## Shut list of choices where one stands open, by Escape.
     Size = "size"  ## Make window this wide and this tall, as `width height`.
     Slide = "slide"  ## Move those fingers, each to place in window, as `x y`, then next one's.
     State = "state"  ## Write log of each text and box that this frame draws, under this name.
@@ -746,9 +747,11 @@ type  #  Define options of command line, and state of each scripted drive.
     frame: int  ## Mark frame that step began.
     frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
+    is_kept: bool  ## Tell whether its key is kept from view.
     box_aimed: array[4, cfloat]  ## Keep where that stood as pointer was moved over it.
     button: MouseButton  ## Hold which button is held.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
+    is_chance: bool  ## Tell whether chance wrote script, so such step is no fault, and is logged.
     apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
     fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
@@ -2422,7 +2425,9 @@ const  #  Name keycodes that scripted key runs send.
   KEYCODE_UP = 1073741906'u32
   KEYCODE_CONTROL = 1073742048'u32
   KEYCODE_SHIFT = 1073742049'u32
-    ## Name SDL's keycodes for four non-ASCII keys script sends.
+  KEYCODE_ALT = 1073742050'u32
+  KEYCODE_F4 = 1073741885'u32
+    ## Name SDL's keycodes for keys that script sends and no letter names.
     ##   See `driveKeys` on why synthesised event needs one.
 
 const KEYS_DRIVEN = [
@@ -4229,17 +4234,19 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
     ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
     ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
-    ("Delete", Scancode.Delete, 127'u32),
+    ("Delete", Scancode.Delete, 127'u32), ("F4", Scancode.F4, KEYCODE_F4),
     ("PageDown", Scancode.PageDown, 1073741902'u32), ("PageUp", Scancode.PageUp, 1073741899'u32),
     ("a", Scancode.A, uint32(ord('a'))), ("c", Scancode.C, uint32(ord('c'))),
-    ("v", Scancode.V, uint32(ord('v'))), ("x", Scancode.X, uint32(ord('x'))),
+    ("o", Scancode.O, uint32(ord('o'))), ("v", Scancode.V, uint32(ord('v'))),
+    ("x", Scancode.X, uint32(ord('x'))),
     ("y", Scancode.Y, uint32(ord('y'))), ("z", Scancode.Z, uint32(ord('z'))),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
-    ##   Letter goes with modifier: `Type` writes text.
+    ##   Letter goes with modifier, or finds entry of list: `Type` writes text into field.
   MODIFIERS_ALIKE = [
     ("Control+", Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL),
     ("Shift+", Scancode.ShiftLeft, KEYCODE_SHIFT, MODIFIER_SHIFT_LEFT),
+    ("Alt+", Scancode.AltLeft, KEYCODE_ALT, MODIFIER_ALT),
   ]
     ## List what opens name of key that is pressed while modifier is held, in their order.
     ##   Modifier goes down before its key and up after it, as hand presses it.
@@ -4295,6 +4302,19 @@ proc stopKept(index: int): string =
     if cells[0] == "ring": result = "stop\t" & cells[1..4].join("\t") & &"\t{index}\n"
 
 
+func miss(drive: var AlikeDrive, step: StepAlike) =
+  ## Note step that found nothing: in log where chance wrote script, and as fault elsewhere.
+  if drive.is_chance:
+    drive.stops.add &"missed\t0\t0\t0\t0\t{step.act} {step.text} {step.index}\n"
+  else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+
+
+func isTurning(step: StepAlike): bool =
+  ## Tell whether step presses key that turns or slows view while it is held.
+  const openings = ["Arrow", "Control", "Shift+Arrow", "Shift+Home"]
+  step.act == ActAlike.Key and openings.anyIt(step.text.startsWith(it))
+
+
 proc pushAway(window: Window) =
   ## Bring pointer to rest where nothing lights up, as page's walk does.
   let width = gui.viewportWidth()
@@ -4310,7 +4330,9 @@ proc driveAlike(
   ##   Step ends once its slides are over and camera has arrived.
   const frame_first = 4  # Past startup, so first frame's layout has settled.
   if count_drawn == 0:
-    drive.steps = readFile(directory / FILE_SCRIPT_ALIKE).toSteps
+    let script = readFile(directory / FILE_SCRIPT_ALIKE)
+    drive.steps = script.toSteps
+    drive.is_chance = script.startsWith("chance\t")  # `MARK_CHANCE` of `tools/alike.nim`.
     drive.frames_act = FRAMES_ACT_ALIKE
     gui.restSeconds(0.0)
     gui.caretBlinks(false)
@@ -4323,12 +4345,17 @@ proc driveAlike(
     gui.lookKeep(true)
     return
   let step = drive.steps[drive.index]
-  case step.act
+  # Keep key that turns view from it, where chance presses one: page holds it for no time.
+  if phase == 0:
+    drive.is_kept = drive.is_chance and step.isTurning and not gui.isTyping() and
+      not gui.isFocused()
+    if drive.is_kept: drive.miss(step)
+  case (if drive.is_kept: ActAlike.Rest else: step.act)
   of ActAlike.Tap:
     if phase == 0:
       let box = boxOfStep(step)
       drive.is_met = box.isSome
-      if box.isNone: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      if box.isNone: drive.miss(step)
       else: drive.fingers = @[ScreenPosition(
         x: float(box.get[0] + 0.5 * box.get[2]), y: float(box.get[1] + 0.5 * box.get[3])
       )]
@@ -4354,7 +4381,7 @@ proc driveAlike(
     of 0:
       let box = boxOfStep(step)
       if box.isSome: window.pointAt(box.get)
-      else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      else: drive.miss(step)
       drive.is_met = box.isSome
       drive.box_aimed = box.get(default(array[4, cfloat]))
     of 2, 3:
@@ -4366,6 +4393,12 @@ proc driveAlike(
     of 5:
       if drive.is_met and step.act != ActAlike.Over: window.pushAway()
     else: discard
+  of ActAlike.Shut:
+    if phase == 0:
+      drive.is_met = gui.isPopupOpen()
+      if not drive.is_met: drive.miss(step)
+    if drive.is_met and phase in 0..1:
+      pushKey(window, Scancode.Escape, 27'u32, 0, is_down = phase == 0)
   of ActAlike.Copy:
     if phase == 0: setClipboardText(cstring(step.text.replace("\\n", "\n")))
   of ActAlike.Key:
@@ -4387,8 +4420,14 @@ proc driveAlike(
         pushKey(window, scancode, keycode, modifiers, is_down = false)
   of ActAlike.Type:
     # Type one letter in each frame, as page's walk and hand do; all at once where act is shorter.
+    #   Field that opens list hears key, and one that takes text hears text.
     let count = step.text.runeLen
-    if count > drive.frames_act:
+    if gui.isPopupOpen() or not gui.isTyping():
+      let rank = if phase < count: KEYS_ALIKE.mapIt(it[0]).find($step.text[phase]) else: -1
+      if rank >= 0:
+        let (_, scancode, keycode) = KEYS_ALIKE[rank]
+        for is_down in [true, false]: pushKey(window, scancode, keycode, 0, is_down = is_down)
+    elif count > drive.frames_act:
       if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
     elif phase < count:
       drive.letter = step.text.runeStrAtPos(phase)
@@ -4615,7 +4654,6 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
   FRAMES_HELD_CHORDS = 60
     ## Hold each key `--drive-chords` holds this many frames, from rest.
     ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
-  KEYCODE_ALT = 1073742050'u32  ## Name SDL's keycode for left alt, as script sends it.
 
 
 func lettersStanding(panel: Panel, interaction: Interaction): string =
