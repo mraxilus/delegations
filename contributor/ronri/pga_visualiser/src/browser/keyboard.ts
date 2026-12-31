@@ -47,6 +47,22 @@ document.addEventListener('change', (e) => {
   if (is_pointed && e.target instanceof HTMLSelectElement) e.target.blur();
 });
 
+// **Press inside marked text marks anew from there at once**, as in window.
+//   Browser would hold marks until button lifts, and carry text where reader holds still first.
+//   Second press at one place marks word, and third one all, so both keep what first one left.
+document.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || e.detail !== 1 || e.shiftKey) return;
+  if (e.target instanceof HTMLInputElement && e.target === document.activeElement)
+    getSelection()?.removeAllRanges();
+});
+
+// Refuse pan that middle button starts on Windows, since window has none and wheel scrolls.
+//   On Linux that button pastes what was marked last, and window does so too.
+const IS_WINDOWS = navigator.userAgent.includes('Windows');
+document.addEventListener('mousedown', (e) => {
+  if (e.button === 1 && IS_WINDOWS) e.preventDefault();
+});
+
 // **Tab goes on from pressed control, or from where it stood.** Browser would set out from inside
 //   it, so Tab with shift would land on it again, and from start of row that its press built anew.
 //   Window goes on from nearest control before it that still stands, and back from nearest one
@@ -101,6 +117,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const is_typed = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox';
     if (!is_typed && !e.repeat) askImage();
+    return;
+  }
+  // Mark nothing outside field: browser would mark every word of page, and window marks none.
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+    if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox') e.preventDefault();
     return;
   }
   // Typing in field is not shortcut: coefficient or label is edited with very.
