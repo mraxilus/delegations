@@ -158,7 +158,7 @@ when compileOption("profiler"):
 
 import std/[asyncdispatch, asynchttpserver, net, options, os, osproc, sequtils, streams, strutils,
     times, uri]
-from std/posix import mkdir
+from std/posix import ENOENT, ENOTDIR, mkdir
 
 import ricysoho
 
@@ -254,6 +254,8 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   KEY_SETTINGS = "RICTADNI_SETTINGS"  ## Hold environment name of path of file of settings.
   FILE_SETTINGS = "settings.nif"
     ## Hold name of file of settings, in folder of project under configuration of user.
+  BYTES_SETTINGS_MAX = 65_536
+    ## Bound file of settings; project cap, some hundred times example of `README.md`.
   KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name of service.
   KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name overriding endpoint.
   KEY_MODEL = "RICTADNI_MODEL"  ## Hold environment name overriding model.
@@ -388,16 +390,34 @@ proc readVariable(name: string): Variable =
   else: Variable(name: name, value: getEnv(name))
 
 
+proc folderUser(): string =
+  ## Give folder that holds files of settings of user, by XDG Base Directory Specification 0.81.
+  ##   Folder that is empty or relative counts as none there, and `~/.config` stands in for it.
+  ##   So file of folder where run starts, which other person may have written, never counts.
+  let named = getEnv("XDG_CONFIG_HOME")
+  if named.isAbsolute: named else: getHomeDir() / ".config"
+
+
 proc readFileKept(): tuple[path: string, kept: Kept] =
   ## Read file of settings: one that `KEY_SETTINGS` names, else that of user, which can be absent.
-  ##   File named that cannot be read is problem, since person who named it expects its settings.
+  ##   All else that stands at path is problem, since person who put it there expects its settings.
+  ##     Pipe or device would keep run waiting, or give no end, so only file within cap is opened.
   let named = getEnv(KEY_SETTINGS)
-  result.path = if named.len > 0: named else: getConfigDir() / "rictadni" / FILE_SETTINGS
-  if named.len == 0 and not result.path.fileExists: return
-  try: result.kept = result.path.readFile.readKept(result.path)
-  except IOError as error:
-    result.kept.problems = @["File of settings should be readable; got `" &
-        error.msg.splitLines[0].toPrintable(RUNES_SHOWN) & "`."]
+  result.path = if named.len > 0: named else: folderUser() / "rictadni" / FILE_SETTINGS
+  var is_read = false
+  try:
+    let about = result.path.getFileInfo
+    if about.kind == pcFile and not about.isSpecial and about.size <= BYTES_SETTINGS_MAX:
+      result.kept = result.path.readFile.readKept(result.path)
+      is_read = true
+  except OSError as error:
+    let is_absent = error.errorCode in [int32(ENOENT), int32(ENOTDIR)]
+    if named.len == 0 and is_absent and not result.path.symlinkExists: return
+  except IOError: discard
+  if not is_read:
+    result.kept.problems = @["File of settings should be one file of at most " &
+        $BYTES_SETTINGS_MAX & " bytes that you can read; got `" &
+        result.path.toPrintable(RUNES_SHOWN) & "`."]
 
 
 func readSettings(service, endpoint, model, effort, workspace: Variable): Configured =
