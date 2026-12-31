@@ -370,9 +370,9 @@ suite "Fixes":
     #   Domain: `tests/` and `tools/` of project, its `src/`, and file at root.
     let fenced = "## Do.\n\n" & STRICT_FUNCS & "\n\n" & FENCE_OFF & "\nsleep(1)\n" & FENCE_ON & "\n"
     for (path, is_drive) in [
-      (DIRECTORY_DRIVER & "/tests/suites/test_a.nim", true),
-      (DIRECTORY_DRIVER & "/tools/a.nim", true),
-      (DIRECTORY_DRIVER & "/src/a.nim", false),
+      (DIRECTORY_OVERSEER & "/tests/suites/test_a.nim", true),
+      (DIRECTORY_OVERSEER & "/tools/a.nim", true),
+      (DIRECTORY_OVERSEER & "/src/a.nim", false),
       ("tools/a.nim", false),  # root holds no project
     ]:
       let warned = fixEntries(BRANCH_CURATOR, [entry(path, fenced)]).warned
@@ -573,7 +573,8 @@ suite "Fixes":
       bare = "## Do.\n\n" & STRICT_FUNCS & "\n\nlet VECTOR = Grade(1)  ## Grade of vectors.\n"
       aliased = bare.replace("Grade(1)", "Grade.vector")
       tree = @[
-        entry(DIRECTORY_DRIVER & "/src/a.nim", alias), entry(DIRECTORY_DRIVER & "/src/b.nim", bare)
+        entry(DIRECTORY_OVERSEER & "/src/a.nim", alias),
+        entry(DIRECTORY_OVERSEER & "/src/b.nim", bare)
       ]
       plan = fixEntries(BRANCH_CURATOR, [tree[1]], context = initContext(tree))
     check plan.written.mapIt(it.content) == @[aliased]  # V.8
@@ -581,7 +582,7 @@ suite "Fixes":
     let again = @[tree[0]] & plan.written
     check fixEntries(BRANCH_CURATOR, plan.written, context = initContext(again)).written.len == 0
     let
-      libraries = {DIRECTORY_DRIVER & "/overseer.nimble": @[alias]}.toTable
+      libraries = {DIRECTORY_OVERSEER & "/overseer.nimble": @[alias]}.toTable
       library = initContext(tree[1..1], libraries = libraries)
     check fixEntries(BRANCH_CURATOR, [tree[1]], context = library).written.mapIt(it.content) ==
         @[aliased]  # library of project alone names alias
@@ -605,14 +606,14 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
-        DIRECTORY_DRIVER & "/src/a.nim",
+        DIRECTORY_OVERSEER & "/src/a.nim",
         head & "func initPoint*(x: int): int = x\n  ## Point.\n\n" &
         "template one*(t: typedesc[Grade]): Grade = Grade(1)\n  ## One.\n\n" &
         "template first*(t: typedesc[Grade]): Grade = Grade(1)\n  ## First.\n\n" &
         "template second*(t: typedesc[Grade]): Grade = Grade(2)\n  ## Second.\n",
       )
       calling = entry(
-        DIRECTORY_DRIVER & "/src/b.nim",
+        DIRECTORY_OVERSEER & "/src/b.nim",
         head & "let  #  Points.\n  NORTH* = X.initPoint  ## North.\n" &
         "  SOUTH* = Y.initPoint  ## South.\n" &
         "  WEST* = initPoint(Z)  ## West.\n  FIRST* = Grade(1)  ## First.\n\n" & FENCE_OFF &
@@ -643,10 +644,10 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
-        DIRECTORY_DRIVER & "/src/a.nim", head & "func initPoint*(x: int): int = x\n  ## Point.\n"
+        DIRECTORY_OVERSEER & "/src/a.nim", head & "func initPoint*(x: int): int = x\n  ## Point.\n"
       )
       calling = entry(
-        DIRECTORY_DRIVER & "/src/b.nim",
+        DIRECTORY_OVERSEER & "/src/b.nim",
         head & "let\n  NORTH* = X.initPoint  ## North.\n  SOUTH* = Y.initPoint  ## South.\n\n" &
         FENCE_OFF & "\nlet WEST* = initPoint(Z)  ## Mark west.\n" & FENCE_ON & "\n",
       )
@@ -667,7 +668,7 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
-        DIRECTORY_DRIVER & "/src/a.nim",
+        DIRECTORY_OVERSEER & "/src/a.nim",
         head & "template vector*(t: typedesc[Grade]): Grade = Grade(1)\n  ## Vector.\n\n" &
         "template two*(t: typedesc[Grade]): Grade = Grade(2)\n  ## Two.\n\n" &
         "template pair*(t: typedesc[Grade]): Grade = Grade(2)\n  ## Pair.\n",
@@ -675,7 +676,7 @@ suite "Fixes":
     for order in ["[Grade(1), Grade(2)]", "[Grade(2), Grade(1)]"]:
       let
         given = head & "let PAIR* = " & order & "  ## Pair.\n"
-        calling = entry(DIRECTORY_DRIVER & "/src/b.nim", given)
+        calling = entry(DIRECTORY_OVERSEER & "/src/b.nim", given)
         plan = fixEntries(BRANCH_CURATOR, [calling], context = initContext(@[declaring, calling]))
       check plan.written.mapIt(it.content) == @[given.replace("Grade(1)", "Grade.vector")]
       check plan.left.mapIt((it.line, it.brief)) == @[(5, "landmark index stands as one of " &
@@ -732,16 +733,16 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       module = entry(
-        DIRECTORY_DRIVER & "/src/a.nim",
+        DIRECTORY_OVERSEER & "/src/a.nim",
         head & "const LIMIT = 3  ## Limit.\n\nfunc other(x: int): int = x  # Plain.\n" &
         "  ## Same.\n\nlet SUM* = 1+2  ## Sum.\n",
       )
       reaching = entry(
-        DIRECTORY_DRIVER & "/src/b.nim",
+        DIRECTORY_OVERSEER & "/src/b.nim",
         head & "import ./a {.all.}\n\nlet COPY* = LIMIT  ## Copy.\n",
       )
-      reaching_none = entry(DIRECTORY_DRIVER & "/src/c.nim", head & "import ./a {.all.}\n")
-      unresolved = entry(DIRECTORY_DRIVER & "/src/d.nim", head & "import ./a {.all.}\n")
+      reaching_none = entry(DIRECTORY_OVERSEER & "/src/c.nim", head & "import ./a {.all.}\n")
+      unresolved = entry(DIRECTORY_OVERSEER & "/src/d.nim", head & "import ./a {.all.}\n")
       tree = @[module, reaching, reaching_none, unresolved]
     var uses = initTable[string, Uses]()
     uses[module.path] = Uses()
@@ -794,12 +795,12 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       proven = entry(
-        DIRECTORY_DRIVER & "/src/a.nim",
+        DIRECTORY_OVERSEER & "/src/a.nim",
         head & "proc twice*(x: int): int = x * 2\n  ## Double.\n\n" & FENCE_OFF &
         "\nproc thrice*(x: int): int = x * 3\n  ## Triple.\n" & FENCE_ON & "\n",
       )
       unproven = entry(
-        DIRECTORY_DRIVER & "/src/b.nim", head & "proc half*(x: int): int = x div 2\n  ## Halve.\n"
+        DIRECTORY_OVERSEER & "/src/b.nim", head & "proc half*(x: int): int = x div 2\n  ## Halve.\n"
       )
       tree = @[proven, unproven]
     var pures = initTable[string, Pures]()
@@ -829,7 +830,7 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/json\n\n"
       pointing = entry(
-        DIRECTORY_DRIVER & "/src/c.nim",
+        DIRECTORY_OVERSEER & "/src/c.nim",
         head & "func size*(n: JsonNode): int = n.len\n  ## Count.\n",
       )
       tree = @[pointing]
@@ -906,10 +907,11 @@ suite "Fixes":
     #   Test of facts above holds uses and pures.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
-      words = entry(DIRECTORY_DRIVER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
-      glued = entry(DIRECTORY_DRIVER & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
-      cased = entry(DIRECTORY_DRIVER & "/src/c.nim", head & "let Count* = 3  ## Three.\n")
-      short = entry(DIRECTORY_DRIVER & "/src/d.nim", head & "let CTX* = 4  ## Four.\n")
+      words = entry(
+        DIRECTORY_OVERSEER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(DIRECTORY_OVERSEER & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
+      cased = entry(DIRECTORY_OVERSEER & "/src/c.nim", head & "let Count* = 3  ## Three.\n")
+      short = entry(DIRECTORY_OVERSEER & "/src/d.nim", head & "let CTX* = 4  ## Four.\n")
       tree = @[words, glued, cased, short]
       names = tree.namesEntries(tree)
     for (rule, named) in [
@@ -925,7 +927,7 @@ suite "Fixes":
       })
     check checked.warned.len == 1  # project pins no compiler, so pass warns
     check unchecked.found.len == 0 and unchecked.warned.len == 0  # pass never runs
-    let path = DIRECTORY_DRIVER & "/src/a.nim"
+    let path = DIRECTORY_OVERSEER & "/src/a.nim"
     var answer = Answer(path: path)
     answer.symbols[(5, 10)] = Symbol(kind: "skType")
     answer.symbols[(5, 8)] = Symbol(kind: "skLet")
@@ -940,7 +942,7 @@ suite "Fixes":
           "  ## Alias grade.\n"
       landmarks = @[
         entry(path, alias),
-        entry(DIRECTORY_DRIVER & "/src/b.nim", head & "let VECTOR = Grade(1)  ## Grade.\n"),
+        entry(DIRECTORY_OVERSEER & "/src/b.nim", head & "let VECTOR = Grade(1)  ## Grade.\n"),
       ]
       aliased = fixEntries(BRANCH_CURATOR, [landmarks[1]], context = initContext(landmarks))
       bare = fixEntries(
@@ -1105,14 +1107,14 @@ suite "Fixes":
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(
-        DIRECTORY_DRIVER & "/src/a.nim",
+        DIRECTORY_OVERSEER & "/src/a.nim",
         head & "func scalar*(): int = 1\n  ## One.\n\nfunc basis*(): int = 2\n  ## Two.\n",
       )
       glued = entry(
-        DIRECTORY_DRIVER & "/src/b.nim",
+        DIRECTORY_OVERSEER & "/src/b.nim",
         head & "const ANTISCALAR* = 2  ## Two.\n\nlet COUNT* = ANTISCALAR + 1  ## Three.\n",
       )
-      cased = entry(DIRECTORY_DRIVER & "/src/c.nim", head & "let Antibasis* = 3  ## Odd.\n")
+      cased = entry(DIRECTORY_OVERSEER & "/src/c.nim", head & "let Antibasis* = 3  ## Odd.\n")
       tree = @[words, glued, cased]
     check queriesSemantic(tree, [glued, cased]).mapIt((it.path, it.sites, it.names)) == @[
       (glued.path, @[(5, 6), (7, 13)], @["SCALAR_ANTI"]),
@@ -1152,8 +1154,9 @@ suite "Fixes":
     #     Library, whose word cut reads none of, since library adds landmarks alone.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
-      words = entry(DIRECTORY_DRIVER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
-      glued = entry(DIRECTORY_DRIVER & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
+      words = entry(
+        DIRECTORY_OVERSEER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(DIRECTORY_OVERSEER & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
       other = entry("curator/teacher/src/c.nim", head & "func basis*(): int = 2\n  ## Two.\n")
       tree = @[words, glued, other]
       names = tree.namesEntries([glued])
@@ -1163,7 +1166,8 @@ suite "Fixes":
     check queriesSemantic(tree, [glued], [], renamed) == queriesSemantic(tree, [glued])
     check queriesSemantic(tree, [glued], [], renamed).mapIt(it.names) == @[@["SCALAR_ANTI"]]
     let
-      vectored = entry(DIRECTORY_DRIVER & "/src/d.nim", head & "const ANTIVECTOR* = 3  ## Three.\n")
+      vectored = entry(
+        DIRECTORY_OVERSEER & "/src/d.nim", head & "const ANTIVECTOR* = 3  ## Three.\n")
       library = {toSeq(names.keys)[0]: @[head & "func vector*(): int = 3\n  ## Three.\n"]}.toTable
     check tree.renames([vectored], [], tree.namesEntries([vectored], library)).len == 0  # no word
     var answers = @[Answer(path: glued.path)]
@@ -1185,9 +1189,11 @@ suite "Fixes":
     #   Domain: glossary of project, and none.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
-      words = entry(DIRECTORY_DRIVER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
-      glued = entry(DIRECTORY_DRIVER & "/src/b.nim", head & "const ANTISCALAR_TMP* = 2  ## Two.\n")
-      glossary = entry(DIRECTORY_DRIVER & "/" & GLOSSARY_ROOT,
+      words = entry(
+        DIRECTORY_OVERSEER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(
+        DIRECTORY_OVERSEER & "/src/b.nim", head & "const ANTISCALAR_TMP* = 2  ## Two.\n")
+      glossary = entry(DIRECTORY_OVERSEER & "/" & GLOSSARY_ROOT,
         "# Glossary\n\n" & HEADING_STANDARDS & "\n\n- `tmp`: temporary.\n")
     check queriesSemantic(@[words, glued, glossary], [glued]).mapIt(it.names) ==
         @[@["SCALAR_ANTI_TMP"]]  # V.2, word glossary lists stays
@@ -1223,9 +1229,10 @@ suite "Fixes":
     #   Rename refused before pass is held above.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
-      words = entry(DIRECTORY_DRIVER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      words = entry(
+        DIRECTORY_OVERSEER & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
       glued = entry(
-        DIRECTORY_DRIVER & "/src/b.nim",
+        DIRECTORY_OVERSEER & "/src/b.nim",
         head & "type ScalarAnti* = int  ## One.\n\nconst ANTISCALAR* = 2  ## Two.\n",
       )
       tree = @[words, glued]
@@ -1325,8 +1332,8 @@ suite "Fixes":
       other = GROUPED.replace("@(x) + @(x[0])", "@(y) + @(y[0])")
       tree = treeGood().with(
         entry("curator/beta/beta.nimble", TEXT_NIMBLE.replace(PIN, COMMIT)),
-        entry(DIRECTORY_DRIVER & "/src/a.nim", GROUPED),
-        entry(DIRECTORY_DRIVER & "/src/b.nim", other),
+        entry(DIRECTORY_OVERSEER & "/src/a.nim", GROUPED),
+        entry(DIRECTORY_OVERSEER & "/src/b.nim", other),
         entry("curator/beta/src/a.nim", GROUPED),
       )
       entries = tree[^3 .. ^1]
@@ -1360,8 +1367,8 @@ suite "Fixes":
     let (fix, failures) = fixProven(BRANCH_CURATOR, tree, [tree[^1]], [], initContext(tree), broken)
     check fix.written.len == 0 and fix.fixed.len == 0
     check failures.mapIt((it.rule, it.brief)) ==
-      @[("needless-parentheses", "compiler failed; got `x`")]  # driver pin asked
-    let unpinned = treeGood().without(DIRECTORY_DRIVER & "/overseer.nimble").with(
+      @[("needless-parentheses", "compiler failed; got `x`")]  # checker pin asked
+    let unpinned = treeGood().without(DIRECTORY_OVERSEER & "/overseer.nimble").with(
       entry("koch2.nim", GROUPED),
     )
     let alone =
@@ -1393,8 +1400,8 @@ suite "Fixes":
       fenced = "## Do.\n\n" & STRICT_FUNCS & "\n\n#!fix off\nlet b = @(x) + 1\n#!fix on\n"
       tree = treeGood().with(
         entry("curator/beta/beta.nimble", TEXT_NIMBLE.replace(PIN, COMMIT)),
-        entry(DIRECTORY_DRIVER & "/src/a.nim", GROUPED),
-        entry(DIRECTORY_DRIVER & "/src/b.nim", DIRTY),
+        entry(DIRECTORY_OVERSEER & "/src/a.nim", GROUPED),
+        entry(DIRECTORY_OVERSEER & "/src/b.nim", DIRTY),
         entry("curator/beta/src/c.nim", other & "let t = a+b\n"),
         entry("curator/beta/src/d.nim", fenced),
         entry("curator/beta/src/e.nim", "## Do.\n\n" & STRICT_FUNCS & "\n\nlet z = 1\n"),
@@ -1403,7 +1410,7 @@ suite "Fixes":
       entries = tree[^6 .. ^1]
       asking = entries.filterIt(fixEntries(BRANCH_CURATOR, [it]).asked.len > 0)
     check asking.mapIt(it.path) == @[
-      DIRECTORY_DRIVER & "/src/a.nim", "curator/beta/src/c.nim", "curator/beta/src/d.nim",
+      DIRECTORY_OVERSEER & "/src/a.nim", "curator/beta/src/c.nim", "curator/beta/src/d.nim",
     ]  # some entries ask, and some do not
     var calls = 0
     let

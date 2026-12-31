@@ -1,0 +1,11 @@
+<!-- Three niches with one exhibit each, as curator keeps many works in one order. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#4d3b60"/>
+<path d="M40 164V84a36 36 0 0 1 72 0V164Z" fill="#382a48"/>
+<path d="M124 164V84a36 36 0 0 1 72 0V164Z" fill="#382a48"/>
+<path d="M208 164V84a36 36 0 0 1 72 0V164Z" fill="#382a48"/>
+<path d="M28 164H292" stroke="#a78dbc" stroke-width="6" stroke-linecap="round"/>
+<circle cx="76" cy="137" r="24" fill="#feefe6"/>
+<path d="M160 104L188 161H132Z" fill="#f7b953"/>
+<rect x="222" y="115" width="44" height="46" rx="4" fill="#a78dbc"/>
+</svg>

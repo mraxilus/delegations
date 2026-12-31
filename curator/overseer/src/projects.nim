@@ -4,7 +4,7 @@
 ##     Output of each file prints whole as it ends; failure becomes finding at that file.
 ##   Rejected: per-project build file (make, `config.nims`), which repeats one line per project.
 ##     It adds second toolchain or compiler-VM glue.
-##     Koch holds verb once.
+##     Koch holds subcommand once.
 ##
 ##   Each project carries `Target`, i.e. its directory and `bin` of toolchain serving its
 ##       pin.
@@ -33,33 +33,34 @@ from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
 
 
-const  #  Name verbs that build driver of project answers and packages of koch, and bound runs.
-  FILE_DRIVER* = "tools/build.nim"
-    ## Name build driver project carries, holding verbs koch has none of.
-  VERB_TYPES = "types"
-    ## Name verb type-checking project's own scripts, before anything needing browser.
+const  #  Name subcommands of build script of project, and packages of koch, and bound runs.
+  FILE_SCRIPT* = "tools/build.nim"
+    ## Name build script project carries, holding subcommands koch has none of.
+  SUBCOMMAND_TYPES = "types"
+    ## Name subcommand type-checking project's own scripts, before anything needing browser.
     ##   It derives what scripts read first. Named here and in CONTRIBUTOR.md.
-  VERB_DRIVEN* = "drive"
-    ## Name verb building project's page and driving it through real events.
-    ##   Project gains driven checks by carrying this verb and nothing else (`plan.nim`,
-    ##   `directoriesVerb`).
-  VERB_HEAD* = "head"
-    ## Name verb holding project's pin to outside reference that moves without commit here.
+  SUBCOMMAND_DRIVEN* = "drive"
+    ## Name subcommand building project's page and driving it through real events.
+    ##   Project gains driven checks by carrying this subcommand and nothing else (`plan.nim`,
+    ##   `directoriesSubcommand`).
+  SUBCOMMAND_HEAD* = "head"
+    ## Name subcommand holding project's pin to outside reference that moves without commit here.
     ##   One such reference is head of library repository.
     ##   Its verdict varies with that reference.
     ##     So it runs daily in `head.yml` and never where merge waits (CONTRIBUTOR.md, Tests are
     ##         paramount).
-  VERB_SYSTEM* = "system"
-    ## Name verb printing system packages project needs, one bare name per line.
+  SUBCOMMAND_SYSTEM* = "system"
+    ## Name subcommand printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
-  VERB_SYSTEM_WINDOWS* = "system-windows"
-    ## Name verb printing what project's `windows` verb needs beside packages of `VERB_SYSTEM`.
+  SUBCOMMAND_SYSTEM_WINDOWS* = "system-windows"
+    ## Name subcommand printing what project's `windows` subcommand needs beside packages of
+    ##     `SUBCOMMAND_SYSTEM`.
     ##   Project that carries it is built for Windows and driven there at each change of it.
-    ##     Verb `windows` alone selects nothing, since runner then lacks its cross compiler.
+    ##     Subcommand `windows` alone selects nothing, since runner then lacks its cross compiler.
     ##   Packages stand apart since they weigh 450 MB, which no other job of project needs.
   DEVICE_EMPTY = "/dev/null"  ## Locate device that reads as empty.
-  ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
-    ## Compile driver into folder of its own project, then run it; verb follows.
+  ARGUMENTS_SCRIPT = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_SCRIPT]
+    ## Compile build script into folder of its own project, then run it; subcommand follows.
     ##   Nim names default folder `build_d` after file, and every checkout then shares it.
     ##   Two compiles at once mix their objects there, and one fails to link.
   SYSTEM_KOCH* = [
@@ -72,7 +73,7 @@ const  #  Name verbs that build driver of project answers and packages of koch, 
     ("libbrotli1", "`drive` reads `cmap` of `woff2` font face page ships, in one Brotli stream"),
   ]
     ## List system packages koch itself needs, whatever any project declares.
-    ##   Same shape rule asks of every project, kept by driver that enforces it.
+    ##   Same shape rule asks of every project, kept by checker that enforces it.
     ##     Declaration is data carrying its reason, and `koch list-packages` prints it.
     ##   Nim is not here: it is toolchain koch runs under rather than package machine installs.
     ##     `compilers.nim` of knoller resolves each pin itself.
@@ -193,12 +194,12 @@ proc linesIn*(
   ## Run program with arguments in directory.
   ##   Read its stdout as lines, empty on non-zero exit, its exit code, and last line of its stderr.
   ##   Streaming variant above is for checks, whose product is their verdict.
-  ##   This is for verb whose product is its output.
+  ##   This is for subcommand whose product is its output.
   ##   Line carrying whitespace is dropped: contract is one bare name per line.
   ##     Only thing else reaching this stream is compiler complaining.
   ##     Compiler always spells position before its message.
   ##   Stderr is read once stdout ends, and its last line kept.
-  ##     Compiler says there why driver failed, so caller names it.
+  ##     Compiler says there why build script failed, so caller names it.
   ##     Cost: program writing pipe's worth to stderr before it closes stdout waits on that pipe.
   ##       That pipe is read after.
   let process = startProcess(
@@ -221,53 +222,56 @@ proc linesIn*(
     if s.len > 0 and not s.contains({' ', '\t'}): result.lines.add s
 
 
-proc runVerb*(root: string; targets: openArray[Target]; verb, failed: string): seq[Finding] =
-  ## Run one verb of each project's driver, on toolchain its pin names.
+proc runSubcommand*(
+  root: string; targets: openArray[Target]; subcommand, failed: string
+): seq[Finding] =
+  ## Run one subcommand of each project's build script, on toolchain its pin names.
   ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
-  ##   Exit other than 0 is finding against driver, carrying that code.
+  ##   Exit other than 0 is finding against build script, carrying that code.
   for target in targets:
     echo "== " & target.directory
     let code = runIn(
       root / target.directory,
       target.bin.pathNim,
-      @ARGUMENTS_DRIVER & verb,
+      @ARGUMENTS_SCRIPT & subcommand,
       target.bin,
     )
     if code != 0:
       result.add finding(
-        target.directory & "/" & FILE_DRIVER,
+        target.directory & "/" & FILE_SCRIPT,
         0,
-        Check.VerbProject,
+        Check.SubcommandProject,
         failed & "; got exit `" & $code & "`.",
       )
 
 
 proc runTypes*(root: string, targets: openArray[Target]): seq[Finding] =
-  ## Type-check each project's own scripts, through build driver that project carries.
-  ##   Verb is project's, never koch's: what type-checking needs differs per project.
-  ##     Driver already derives its declarations first.
-  ##     Koch names verb and nothing else.
-  runVerb(root, targets, VERB_TYPES, "Type check failed")
+  ## Type-check each project's own scripts, through build script that project carries.
+  ##   Subcommand is project's, never koch's: what type-checking needs differs per project.
+  ##     Build script already derives its declarations first.
+  ##     Koch names subcommand and nothing else.
+  runSubcommand(root, targets, SUBCOMMAND_TYPES, "Type check failed")
 
 
 proc runHead*(root: string, targets: openArray[Target]): seq[Finding] =
-  ## Hold each project's pin to its outside reference, through driver that project carries.
-  ##   Verb prints its own finding.
+  ## Hold each project's pin to its outside reference, through build script that project carries.
+  ##   Subcommand prints its own finding.
   ##   Koch adds exit code alone, so workflow posting output posts what project said.
-  runVerb(root, targets, VERB_HEAD, "Head check failed")
+  runSubcommand(root, targets, SUBCOMMAND_HEAD, "Head check failed")
 
 
 proc packagesSystem*(
-  root: string, targets: openArray[Target], verb = VERB_SYSTEM
+  root: string, targets: openArray[Target], subcommand = SUBCOMMAND_SYSTEM
 ): tuple[packages: seq[string], failed: seq[Finding]] =
-  ## Read system packages every project declares, through verb of each project's own driver.
-  ##   Also read finding naming each driver that fails.
+  ## Read system packages every project declares, through subcommand of each project's own build
+  ##     script.
+  ##   Also read finding naming each build script that fails.
   ##   Read rather than listed: workflow installing these names no project.
   ##     That is exactly as it names none for compiler matrix.
   ##     So package arrives by being declared.
-  ##   Driver that fails gives no package and one finding, with its exit code and last line of
+  ##   Build script that fails gives no package and one finding, with its exit code and last line of
   ##       its stderr.
-  ##     Nothing raises, since caller installs what each other driver declares.
+  ##     Nothing raises, since caller installs what each other build script declares.
   ##     Rejected: failure giving nothing and no finding.
   ##       `koch list-packages` then prints nothing and exits 0.
   ##       So run installs none and stops at tool it lacks (#934).
@@ -275,16 +279,16 @@ proc packagesSystem*(
     let (lines, code, failure) = linesIn(
       root / target.directory,
       target.bin.pathNim,
-      @ARGUMENTS_DRIVER & verb,
+      @ARGUMENTS_SCRIPT & subcommand,
       target.bin,
     )
     if code != 0:
       let said = if failure.len > 0: " and `" & failure & "`" else: ""
       result.failed.add finding(
-        target.directory & "/" & FILE_DRIVER,
+        target.directory & "/" & FILE_SCRIPT,
         0,
         Check.PackagesSystem,
-        "System packages unread, since driver failed; got exit `" & $code & "`" & said & ".",
+        "System packages unread, since build script failed; got exit `" & $code & "`" & said & ".",
       )
     for package in lines:
       if package notin result.packages: result.packages.add package

@@ -1,4 +1,4 @@
-## Replicate per-project pin and driver version rules of CURATOR.md duty 8.
+## Replicate per-project pin and checker version rules of CURATOR.md duty 8.
 
 {.experimental: "strictFuncs".}
 
@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const PATH_OTHER = ".github/workflows/role.yml"
-  ## Locate second workflow installing compiler; driver's own is `PATH_WORKFLOW`.
+  ## Locate second workflow installing compiler; checker's own is `PATH_WORKFLOW`.
 
 
 
@@ -30,34 +30,34 @@ suite "Toolchain":
     check checkPin("p/p.nimble", "requires \"Nim#" & COMMIT & "\"\n").len == 1  # any case
 
 
-  test "driver version is read from workflow, quotes either way":
+  test "checker version is read from workflow, quotes either way":
     check TEXT_WORKFLOW.versionWorkflow == some(PIN)  # single quotes
     check versionWorkflow("  NIM_VERSION: \"2.2.6\"\n") == some("2.2.6")  # double quotes
     check versionWorkflow("  NIM_VERSION: 2.2.6\n") == some("2.2.6")  # bare
     check versionWorkflow("name: check\n").isNone  # absent
 
 
-  test "driver pins version, never commit":
-    let found = checkDriver(PATH_WORKFLOW, TEXT_WORKFLOW, COMMIT)
-    check found.len == 1  # setup action installs releases; every job waits on driver
+  test "checker pins version, never commit":
+    let found = checkVersionChecker(PATH_WORKFLOW, TEXT_WORKFLOW, COMMIT)
+    check found.len == 1  # setup action installs releases; every job waits on checker
     check found[0].brief.endsWith("got `" & COMMIT & "`")
-    check found.anyIt(it.rule == "koch.driver-pin")
-    check checkDriver(PATH_OTHER, TEXT_WORKFLOW, COMMIT).len == 0  # named once, not per file
+    check found.anyIt(it.rule == "koch.checker-pin")
+    check checkVersionChecker(PATH_OTHER, TEXT_WORKFLOW, COMMIT).len == 0  # named once
 
 
-  test "every workflow stating version must equal driver project pin":
-    for path in [PATH_WORKFLOW, PATH_OTHER]:  # driver's own, and second installing compiler
-      check checkDriver(path, TEXT_WORKFLOW, PIN).len == 0  # agreement
-      let drifted = checkDriver(path, TEXT_WORKFLOW, "2.2.6")
+  test "every workflow stating version must equal checker project pin":
+    for path in [PATH_WORKFLOW, PATH_OTHER]:  # checker's own, and second installing compiler
+      check checkVersionChecker(path, TEXT_WORKFLOW, PIN).len == 0  # agreement
+      let drifted = checkVersionChecker(path, TEXT_WORKFLOW, "2.2.6")
       check drifted.len == 1  # drift
       check drifted[0].path == path  # points at file that drifted
-      check drifted[0].rule == "koch.driver-version"
-    # Absent key: driver's own must state version; workflow installing no compiler states none.
-    check checkDriver(PATH_WORKFLOW, "name: check\n", PIN).len == 1  # unstated
-    check checkDriver(PATH_OTHER, "name: role\n", PIN).len == 0  # left alone
+      check drifted[0].rule == "koch.checker-version"
+    # Absent key: checker's own must state version; workflow installing no compiler states none.
+    check checkVersionChecker(PATH_WORKFLOW, "name: check\n", PIN).len == 1  # unstated
+    check checkVersionChecker(PATH_OTHER, "name: role\n", PIN).len == 0  # left alone
 
 
-  test "each project that koch compiles by path pins driver version":
+  test "each project that koch compiles by path pins checker version":
     check PROJECTS_IMPORTED == [
       DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_TALLIER
     ]
@@ -75,4 +75,4 @@ suite "Toolchain":
       check drifted[0].brief.endsWith("got `2.2.6`; expect `" & PIN & "`")  # IV.4 echoes value
       check drifted.anyIt(it.rule == "koch.imported-pin")
       check checkPinImported(path, none(string), some(PIN)).len == 0  # absent is layout's finding
-      check checkPinImported(path, some(PIN), none(string)).len == 0  # driver unpinned, same
+      check checkPinImported(path, some(PIN), none(string)).len == 0  # checker unpinned, same

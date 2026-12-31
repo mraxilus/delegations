@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -42,7 +42,7 @@ The choice of NIF for data between programs stays out. NIF is the native format 
 style file here is for Nim 3.
 
 The core keeps the tests, the record, the commits, the toolchain, the steps of a profile, the data
-and the prose. It drops the roles, the labels, the carried list and the sign-off tables. It also
+and the prose. It drops the roles, the labels, the checklist and the sign-off tables. It also
 drops the subagents, the stamps, the drift check, the asset store and the log of claims. None of
 these exists in one isolated repository, with one delegate. The steps of a profile name no profiler
 and no fault of this repository, for the same reason. They name `callgrind` and three names of the
@@ -265,9 +265,9 @@ of `styles/STYLE_PYTHON.md` into an empty folder, so the files are the blocks, b
 cache of uv held each package, `.venv` was absent, and each request to the network was refused.
 Each command of the Worked example then passed.
 
-- The manifest turns off INP001, S603 and T201 for `tools/`, so the driver that the style asks for
-  passes `ruff check`. Verified on 2026-12-07 with ruff 0.17.6: a minimal driver gave those three
-  findings, and none once the manifest turned them off.
+- The manifest turns off INP001, S603 and T201 for `tools/`, so the build script that the style asks
+  for passes `ruff check`. Verified on 2026-12-07 with ruff 0.17.6: a minimal build script gave
+  those three findings, and none once the manifest turned them off.
 - The ring size fails with a message for each reason. Its text must be decimal digits, since `int`
   also reads a sign, spaces and `_`. Verified on 2026-12-08: an empty size, `+4` and `1_0` each
   gave the message of an integer, which shows the text. `1` gave the message of the range.
@@ -343,8 +343,8 @@ refused. Each command of the Worked example then passed, and `node --test` repor
 either size. Two faults put in on purpose each failed the suite at both sizes, on 2026-12-05. They
 were a guard that skipped each draw, and a `Step` without `valueOf`.
 
-- `tsc` reads `tools/`, so a type error in the driver fails the gate. Verified on 2026-12-07 with
-  `tsc` 7.0.2: a driver that gave a string to a number failed with TS2322.
+- `tsc` reads `tools/`, so a type error in the build script fails the gate. Verified on 2026-12-07
+  with `tsc` 7.0.2: a build script that gave a string to a number failed with TS2322.
 - The ring size fails with a message for each reason. Its text must be decimal digits, since
   `Number` reads empty text as 0 and `1e1` as 10. Verified on 2026-12-08: an empty size, `0x10`
   and `1e1` each threw a `TypeError` that shows the text. `1` threw a `RangeError` that names the
