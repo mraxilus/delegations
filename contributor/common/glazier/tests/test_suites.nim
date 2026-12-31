@@ -12,4 +12,4 @@ matrix: "--stackTrace:on; -d:release"
 when compileOption("profiler"):
   import std/nimprof
 
-import ./suites/[test_films, test_pictures, test_saves, test_words]
+import ./suites/[test_films, test_literals, test_pictures, test_saves, test_words]

@@ -1,0 +1,170 @@
+## Find each word that source of page or window writes itself, instead of naming row of its table.
+##   Table of shown words is only useful while it is whole (Article XIII.9).
+##     Word left beside it is copy that drifts, and that second language never reaches.
+##   Four routines, since four kinds of source put words in front of reader.
+##     `wordsMarkup`: each text, and each attribute that standard calls translatable.
+##       So does text that style sheet adds, and what script in markup hands over.
+##     `wordsScript` and `wordsNim`: each literal that code hands to reader, by call or by write.
+##       Source is full of selectors, names and reports, so other literals pass, but for two.
+##         Whole sentence counts wherever it stands, and so does text between two tags.
+##     `wordsNimWhole`: each literal of module whose words all reach reader.
+##   What page hands text over by is known here; `Conventions` name what project itself does.
+##   |---------------------|----------------------------------------------------------------------|
+##   | Passes              | Because                                                              |
+##   |---------------------|----------------------------------------------------------------------|
+##   | `translate="no"`    | element holds data, notation or name that code declares              |
+##   | `@WORD:Save@`       | token, which build fills from table                                  |
+##   | `toast(words)`      | variable; literal that it was given earlier is not seen as handed    |
+##   | `raise`, `assert`   | words are for person who works on code (Article XIII.2)              |
+##   | `byId("close")`     | literal names thing that code looks up, or compares                  |
+##   | `"##close"`         | id of Dear ImGui, which that library never shows                     |
+##   |---------------------|----------------------------------------------------------------------|
+##   Cost: label that travels through variable, named argument or key of object passes, where it is
+##       no sentence and holds no markup.
+##     Test that reads page or window with longer words sees it (`words.nim`).
+##   Source is read as text (`markup.nim`, `roles.nim`), and never compiled.
+##     Cost: code that builds text in ways not known there is passed over in silence.
+##   Pure, so suite holds each rule on both backends.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[algorithm, sequtils, strutils]
+
+import ./[markup, roles]
+
+export ARGUMENTS_ALL, Call, Conventions
+
+
+type Finding* = tuple[line: int, text: string]
+  ## Define one word found: its line, and its text, with `…` where code puts value.
+
+
+
+#[ Texts of Code ]#
+
+func endJoined(code: string; last: int; dialect: Dialect): int =
+  ## Find first quote of literal that code joins behind one that ends at index, or -1.
+  ##   Only values and signs that join stand between two, outside every bracket.
+  let sign = if dialect == Dialect.Nim: '&' else: '+'
+  var
+    depth = 0
+    i = code.after(last)
+    is_after = false  # Sign that joins is what stands last.
+  if i >= code.len or code[i] != sign: return -1
+  while i < code.len:
+    let c = code[i]
+    case c
+    of BRACKETS_OPENING: inc depth
+    of BRACKETS_CLOSING:
+      if depth == 0: return -1
+      dec depth
+    of '"':
+      if depth == 0: return if is_after: i else: -1
+    of ',', ':', ';', '=', '?':
+      if depth == 0: return -1
+    of '\n':
+      if depth == 0 and dialect == Dialect.Nim and not is_after: return -1
+    else: discard
+    if c notin Whitespace: is_after = c == sign
+    inc i
+  -1
+
+
+func wordsCode(source: string; start: int; dialect: Dialect; conventions: Conventions;
+    is_whole: bool): seq[Found] =
+  ## List words that code writes itself, by index in what holds it, which starts at `start`.
+  ##   Texts that code joins are read as one, so sentence or tag may go from one into next.
+  let scan = source.readLiterals(dialect, conventions)
+  var is_read = newSeq[bool](scan.literals.len)
+  for one in 0..scan.literals.high:
+    if is_read[one]: continue
+
+    # Join texts, and remember where each one opens.
+    var
+      text = ""
+      pieces: seq[tuple[at, slot: int]]
+      is_shown, is_loose = false
+      slot = one
+    while true:
+      let literal = scan.literals[slot]
+      is_read[slot] = true
+      pieces.add (text.len, slot)
+      case literal.role
+      of Role.Named, Role.Author: text.add VALUE
+      of Role.Loose, Role.Shown:
+        is_shown = is_shown or literal.role == Role.Shown
+        is_loose = true
+        var shown = literal.text
+        if dialect == Dialect.Nim:  # Dear ImGui shows no text from `##` on.
+          let mark = shown.find("##")
+          if mark >= 0 and mark + 2 < shown.len and shown[mark+2] notin Whitespace:
+            shown.setLen mark
+        text.add shown
+      let joined = scan.code.endJoined(literal.last, dialect)
+      if joined < 0: break
+      text.add VALUE
+      while scan.literals[slot].first < joined: inc slot
+    let is_inside = text.isInsideTag
+    if not (is_loose and (is_shown or is_whole or is_inside or text.isSentence or
+        text.isMarkup(is_closing = true))): continue
+
+    # Find line of each word, since text and its literal break into lines at same places.
+    var found: seq[Found]
+    if is_inside or text.isMarkup(is_closing = false):
+      let
+        opening = if is_inside: "<x " else: ""  # Tag of any name takes attributes that go on.
+        page = readPage(opening & text)
+      for (at, words) in page.found: found.add (at - opening.len, words)
+      for (at, script) in page.scripts:
+        found.add script.wordsCode(at - opening.len, Dialect.Script, conventions, is_whole = false)
+    elif text.isShown: found = @[(text.opening, text.told)]
+    for (at, words) in found:
+      var piece = 0
+      while piece < pieces.high and pieces[piece+1].at <= at: inc piece
+      var place = scan.literals[pieces[piece].slot].first
+      for i in pieces[piece].at..<at:
+        if text[i] == '\n': place = source.findOrEnd("\n", place) + 1
+      result.add (start + place, words)
+
+
+
+#[ Findings ]#
+
+func toFindings(found: seq[Found], source: string): seq[Finding] =
+  ## Give each word with line that it stands on, in order of source and once each.
+  let ordered = found.sorted.deduplicate(isSorted = true)
+  var (line, i) = (1, 0)
+  for (at, text) in ordered:
+    while i < min(at, source.len):
+      if source[i] == '\n': inc line
+      inc i
+    result.add (line, text)
+
+
+func wordsMarkup*(source: string, conventions = Conventions()): seq[Finding] =
+  ## List words that markup writes itself: in text, and in each attribute that reader meets.
+  ##   Style sheet in it is read for `content`, and script as `wordsScript` reads one.
+  let page = source.readPage
+  var found = page.found
+  for (at, script) in page.scripts:
+    found.add script.wordsCode(at, Dialect.Script, conventions, is_whole = false)
+  found.toFindings(source)
+
+
+func wordsScript*(source: string, conventions = Conventions()): seq[Finding] =
+  ## List words that script or TypeScript hands to reader itself.
+  source.wordsCode(0, Dialect.Script, conventions, is_whole = false).toFindings(source)
+
+
+func wordsNim*(source: string, conventions = Conventions()): seq[Finding] =
+  ## List words that Nim hands to reader itself, in page or in window.
+  source.wordsCode(0, Dialect.Nim, conventions, is_whole = false).toFindings(source)
+
+
+func wordsNimWhole*(source: string, conventions = Conventions()): seq[Finding] =
+  ## List words of Nim whose every literal reaches reader, as module that draws panels.
+  ##   Passed over: text for person who works on code, and literal that names thing.
+  source.wordsCode(0, Dialect.Nim, conventions, is_whole = true).toFindings(source)
