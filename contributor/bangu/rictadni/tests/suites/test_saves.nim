@@ -48,6 +48,21 @@ proc problem(path, text: string, is_private = false): string =
   except OSError as error: result = error.msg.splitLines[0]
 
 
+template inside(folder: string, body: untyped) =
+  ## Run body in folder, as user that is not root, who may not pass each folder above it.
+  ##   Suite of other user than root runs body as that user.
+  block:
+    let
+      before = getCurrentDir()
+      is_root = geteuid() == 0
+    setCurrentDir(folder)
+    if is_root: doAssert seteuid(ID_OTHER) == 0
+    try: body
+    finally:
+      if is_root: doAssert seteuid(Uid(0)) == 0
+      setCurrentDir(before)
+
+
 proc rights(path: string): int =
   ## Read rights of file at path.
   var stat: Stat
@@ -137,9 +152,8 @@ suite "Internal: Saves":
 
       # Save as user who may give file neither to root nor to that group.
       check chown(cstring(path), Uid(0), GROUP_OTHER) == 0
-      check seteuid(ID_OTHER) == 0
-      let said = path.problem("newer")
-      check seteuid(Uid(0)) == 0
+      var said: string
+      inside(folder): said = path.extractFilename.problem("newer")
       check said == "" and readFile(path) == "newer"
       check path.owned == (ID_OTHER, getegid(), 0o600)  # no right for group of writer
       removeDir(folder)
@@ -265,14 +279,12 @@ suite "Internal: Saves":
     createDir(folder)
     if geteuid() == 0: check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
     check chmod(cstring(folder), Mode(0o300)) == 0
-    let is_root = geteuid() == 0
-    if is_root: check seteuid(ID_OTHER) == 0
     var said: string
-    try:
-      for _ in 1..2: discard waitTurn(folder / "file", ms_most = 0)  # neither holds other up
-      said = (folder / "file").problem("new")
-    except OSError as error: said = error.msg
-    if is_root: check seteuid(Uid(0)) == 0
+    inside(folder):
+      try:
+        for _ in 1..2: discard waitTurn("file", ms_most = 0)  # neither holds other up
+        said = "file".problem("new")
+      except OSError as error: said = error.msg
     check said == ""
     check chmod(cstring(folder), Mode(0o700)) == 0
     check readFile(folder / "file") == "new"
