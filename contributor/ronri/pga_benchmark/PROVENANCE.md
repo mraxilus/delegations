@@ -1161,9 +1161,8 @@ reader waits on a key press in the search box of the docket, and on a tap on the
 - Cost: the time that a compiler, valgrind or the browser takes inside a verb has no probe. That is
   nearly all the time of `restamp` and `show`.
 - Cost: no probe counts a page in the browser. So `pressKey` and `tapMap` hold rules alone, and a
-  click on a card of the layers has no probe (Render of layers). In Chromium 159 on 2026-12-28, the
-  script of a key press took 1 to 5 ms. The styles and the layout after it took up to 76 ms. All
-  three acts wait for a guard that reads a page,
+  click on a card of the layers has no probe. Costs of pages gives the time of each. All three wait
+  for a guard that reads a page,
   [the counts of a page (#1951)](https://github.com/mraxilus/delegations/issues/1951).
 
 ## Changes, proposals and evaluations
@@ -1242,7 +1241,8 @@ their layout.
 **The proposals tab shows the selected proposal in place,** as the Architect asked. Each card of
 the layers and the tick of each row of the table is a label of one radio for each proposal. The
 checked proposal shows whole under the table, as its own page renders it, one heading level down.
-One rule for each proposal ties its labels to its radio, so the page runs no script.
+The radios open the form. So rules of siblings tie the labels of a proposal and its reading to its
+radio. The page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
@@ -1520,9 +1520,9 @@ piece of a link until a rule of selection shows it. A screenshot in Chromium 158
 each link on a path through it, up to its bases and down to its dependents. Its own links, which
 touch it, are solid, and the rest of its lineage is dashed. It marks with a dashed border each
 proposal that it needs, washes each one that it blocks, and fades every other card. One set of
-rules for each proposal does this through `:has()`, so the page runs no script. Each stretch of line
-lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw it
-dashed.
+rules for each proposal reads its radio as a sibling, so the page runs no script. Each stretch of
+line lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw
+it dashed.
 
 **Each selection draws each stretch of line once,** as the Architect found on #1481. So the dashes
 of links along one line keep one phase. For each selection, the pieces along one line that overlap
@@ -1737,8 +1737,8 @@ hand-written. The body is rendered in Nim from committed files, so a page says o
 say. The words that the project itself shows come from one table (Shown words, below).
 
 The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
-and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that `:has()` rules
-read.
+and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that rules read (Costs
+of pages).
 
 **Each font face is encoded once for all pages.** `toDataUrl` turns its bytes into a `DataUrl`, the
 one type that `assemble` takes. That routine puts all six in place in one walk of the shell. An
@@ -1929,6 +1929,46 @@ Suite `Internal: Figures` covers the path a figure resolves, the SVG a page embe
 on the map. It also covers the summary above the claims. Suite `Internal: Edits` covers the diff
 with its numbers and folds, a new file, and the class of the sign column. It also covers the
 signatures an edit defines or sits in, and a header that closes at its own indent.
+
+## Costs of pages
+
+**Each act of a reader takes one frame of 16 ms or less, but for the first tap on the map.** Each
+figure is a median of 21 acts, in Chromium 159.0.8154.112 at 1280 x 800, on
+`linux amd64, 4 cores` on 2026-12-31. It holds the script, the styles and the layout, and no paint.
+The opening is a median of 11, up to the second picture.
+
+| Act | Before, `5f677697c` | Now, `8378564e5` |
+| --- | ---: | ---: |
+| A key in the search box that hides most rows | 76.1 ms | 12.6 ms |
+| A key that shows each row again | 78.2 ms | 14.9 ms |
+| A click on a card of the layers | 75.4 ms | 14.5 ms |
+| A second click, which clears it | 66.0 ms | 4.8 ms |
+| A tap on the library map | 35.3 ms | 10.3 ms |
+| The first tap on that map | 89 ms | 58 ms |
+| The opening of Performance | 519 ms | 268 ms |
+| The opening of Proposals | 685 ms | 252 ms |
+| The opening of Progress | 216 ms | 202 ms |
+
+**A rule reads an input as a sibling, or by `:has()` on the small part that holds it.** Performance
+held 124 rules under `body:has()` over 41,896 elements, and Proposals held 214. A trace of one key
+gave about 1 ms of styles for each such rule that found nothing. So the browser likely walks the
+whole page for each one, and the times above fell once no rule asked `body`. Now `.tabs` and
+`.controls` stand before the sections that they rule, and the radios of the proposals open their
+form.
+
+- Rejected: a script that marks the chosen part with a class. The page then needs that script for
+  each filter, and a page whose script fails shows every row.
+- Cost: the order of the parts now carries meaning. A part that moves before its controls would
+  follow them no more.
+- The labels lost a rule for a radio with focus. Those radios draw no box, so none ever had focus.
+
+Verified by hand on 2026-12-31. Two builds drew alike in 992 states of Performance at two widths,
+and in 159 states of Proposals at three. Each part had the same box, order, colour and mark. The map
+held the same elements after 3,110 taps and walks. A planted fault in one rule of each page showed.
+
+Verified by `test_rga4d.nim`, suite `Internal: Pages`: each `:has()` stands on one of six small
+parts. **No check counts these acts yet** (Costs of probes). The elements whose styles an act works
+out are as many as before, so a count of them does not show such a rule.
 
 ## Shown words
 
@@ -2271,11 +2311,6 @@ widths it added about 55 s: a run took 79.1 to 81.7 s with it, and 24.4 to 24.9 
 alternating runs of each read the same pages, by the wall clock, on 2026-12-18. They ran in Chromium
 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads and the clicks
 of #1544D1 add work, so the cost at `adb774c27` is unmeasured.
-
-A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
-profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
-likely cause is that each rule of selection is `body:has()`, so a change of one box restyles the
-whole page (expected, unmeasured). The cost of a click to a reader is unmeasured.
 
 The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
 of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
@@ -2673,10 +2708,20 @@ grew. Verified by `test_rga4d.nim`, suite `Internal: Lineages`, over each span o
 
 **The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
 the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
-202,648 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
-tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
-`build/find.js` at `9d0462a3f`, under `-d:release`, read on 2026-12-22. A frame holds its element,
+224,549 bytes, against 28,935 bytes for the search box of the docket. Tables of type information
+take the largest part, most of them for types of the DOM. The figures are `build/walker.js` and
+`build/find.js` at `8378564e5`, under `-d:release`, read on 2026-12-31. A frame holds its element,
 and a handle into one list of elements might cut those tables (unmeasured).
+
+**The first tap reads the map, and no later one searches it.** `readMap` lists what lights with each
+box, cell and line. So a tap marks elements, and compares no places and no names. At load, that read
+would delay the opening by about 10 ms.
+
+**A tap lays the page out twice.** The width of a tag follows its text, and only a layout gives it.
+So `drawTags` draws every tag, then measures every tag, then places every tag.
+
+Rejected: each tag measured as it is drawn. One tap on the box with the longest lineage then laid
+the page out 135 times. The guard of tallier counted both, in Chromium 159 on 2026-12-31.
 
 **`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it
 reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
