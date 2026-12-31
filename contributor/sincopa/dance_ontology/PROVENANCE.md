@@ -5206,9 +5206,9 @@ one, and starts anew.
 
 - In the emulator, program 6 took program 7 whole, and came back as program 7. It did so again over
   two links that broke, and went on where each one had ended. Ran on 2026-12-31.
-- **It takes one only in the two minutes after a hand gave it power or pressed its button.** Nothing
-  proves who sent the program. Cost: whoever stands by in those minutes, with a tool of their own,
-  can load what they like.
+- **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
+  that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
+  Cost: whoever stands by in those minutes, with a tool of their own, can load what they like.
   - Rejected: a signature. Somebody would keep its key for ever, and a key that is lost ends each
     update over the radio.
 - Three laws hold what the band takes:
