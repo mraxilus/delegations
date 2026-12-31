@@ -325,7 +325,7 @@ suite "Internal: State of editor":
 
 suite "Internal: Commands of page":
   test "each name of command, as page shows it, calls that command":
-    for command in Command:
+    for command in CommandPage:
       for name in command.words:
         checkpoint name
         check name.toCommand == some(command)
@@ -337,11 +337,11 @@ suite "Internal: Commands of page":
     for line in ["la .lojban.", "la.lojban.", "la  lojban", "Lojban!", "lojbo", " In Lojban. "]:
       checkpoint line
       check line.toLanguage == some(Language.Lojban)
-      check line.toCommand == some(Command.Lojban)
+      check line.toCommand == some(CommandPage.Lojban)
     for line in ["English", "english.", "in  English?"]:
       checkpoint line
       check line.toLanguage == some(Language.English)
-    check "in  English?".toCommand == some(Command.English)
+    check "in  English?".toCommand == some(CommandPage.English)
     check "English".toCommand.isNone  # Search finds setting of glosses by it.
     for line in ["", ".", "lo.jban", "lojban size", "la"]:
       checkpoint line

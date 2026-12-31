@@ -28,6 +28,16 @@ type  #  Define action as text gives it.
     parameters*: seq[Parameter]
     line*: int
 
+  Command* {.pure.} = enum
+    ## Define what line or key can ask of dialogue itself, by its name in text.
+    Undo = "undo"
+    Redo = "redo"
+    Take = "take"
+    Next = "next"
+    Previous = "previous"
+    Finish = "finish"
+    Leave = "leave"
+
   Key*[A] = object  ## Define key that calls action.
     chord*: string  ## Name key and those held with it, as `Alt+T`.
     action*: A
