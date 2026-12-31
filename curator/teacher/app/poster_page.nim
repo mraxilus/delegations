@@ -24,14 +24,16 @@
 import std/jsffi
 
 import ../src/works/posters
-import ./[browser, shown]
+import ./[browser, shown, wording]
 
-const LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
+type  #  Define what save waits for, and what line says of it.
+  Phase {.pure.} = enum  ## Define what save waits for; button takes press at rest alone.
+    Rest
+    Drawing  ## Wait for worker.
+    Asking  ## Wait for person, whom host asks whether to keep file.
 
-type Phase {.pure.} = enum  ## Define what save waits for; button takes press at rest alone.
-  Rest
-  Drawing  ## Wait for worker.
-  Asking  ## Wait for person, whom host asks whether to keep file.
+  Saying = proc (language: Language): string
+    ## Define what line under acts says, in language that page shows when it says so.
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
   SCENE_SHOWN: proc (): Scene  ## Hold routine of page that gives picture as it stands.
@@ -40,6 +42,7 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   HOST: JsObject  ## Hold `downloads` of host, where page stands in its frame.
   ADDRESS: cstring  ## Hold address of last file, since browser reads it after click.
   BUTTON, LINE: JsObject
+  LINE_SAID: Saying  ## Hold what line says, for change of language.
   PHASE_SAVE = Phase.Rest
 
 let SELF {.nodecl, importc: "self".}: JsObject  ## Hold worker itself, as its port to page.
@@ -81,26 +84,42 @@ proc dropAddress(address: cstring) {.importjs: "URL.revokeObjectURL(#)".}
 
 #[ Showing ]#
 
-proc enter(phase: Phase, line: string) =
+func toSaying(message: Message): Saying =
+  ## Give what line says where it says message.
+  proc (language: Language): string = message.words(language)
+
+
+proc offered(language: Language): string = language.imageShown(SIDE_POSTER)
+  ## Say what file button saves.
+
+
+proc sayPoster*() =
+  ## Write line under acts anew, in language that page shows now.
+  if not LINE.isNil: LINE.textContent = cstring(LINE_SAID(language()))
+
+
+proc enter(phase: Phase, saying: Saying) =
   ## Go to phase of save, and show line under acts and whether button takes press.
   PHASE_SAVE = phase
-  LINE.textContent = cstring(line)
+  LINE_SAID = saying
+  sayPoster()
   BUTTON.setAttribute("aria-disabled", cstring($(phase != Phase.Rest)))
 
-proc rest(line: string) = enter(Phase.Rest, line)
+proc rest(saying: Saying) = enter(Phase.Rest, saying)
   ## End save with line that says what came of it.
 
 
 proc give(file: JsObject, name: string) =
   ## Give file to person, by route of page.
+  let given: Saying = proc (language: Language): string = language.givenShown(name)
   if not HOST.isUndefined:
-    enter(Phase.Asking, Message.LinePosterAsked.words(LANGUAGE))
+    enter(Phase.Asking, Message.LinePosterAsked.toSaying)
     HOST.save(cstring(name), file, proc (code: cstring) =
       case $code
-      of "": rest(LANGUAGE.givenShown(name))
-      of "declined": rest(LANGUAGE.imageShown(SIDE_POSTER))  # Person knows what they chose.
-      of "rate_limited": rest(Message.LinePosterCrowded.words(LANGUAGE))
-      else: rest(Message.LinePosterFailed.words(LANGUAGE)))
+      of "": rest(given)
+      of "declined": rest(offered)  # Person knows what they chose.
+      of "rate_limited": rest(Message.LinePosterCrowded.toSaying)
+      else: rest(Message.LinePosterFailed.toSaying))
     return
   if not ADDRESS.isNil: dropAddress(ADDRESS)
   ADDRESS = file.toAddress
@@ -108,7 +127,7 @@ proc give(file: JsObject, name: string) =
   link.href = ADDRESS
   link.download = cstring(name)
   discard link.click()
-  rest(LANGUAGE.givenShown(name))
+  rest(given)
 
 
 
@@ -120,19 +139,19 @@ proc drawPoster() =
   if ADDRESS_SCRIPT.isNil: ADDRESS_SCRIPT = SCRIPT.textContent.to(cstring).toFile.toAddress
   let
     scene = SCENE_SHOWN()
-    name = LANGUAGE.fileShown(LUT_NAME_BY_WORK[scene.work])
+    name = language().fileShown(LUT_NAME_BY_WORK[scene.work])
     worker = startWorker(ADDRESS_SCRIPT)
 
   proc finish(file: JsObject) =
     ## End worker, and give what it drew.
     if not worker.isNull: discard worker.terminate()
-    if file.isNull: rest(Message.LinePosterFailed.words(LANGUAGE))
+    if file.isNull: rest(Message.LinePosterFailed.toSaying)
     else: file.give(name)
 
   if worker.isNull:
     finish(worker)
     return
-  enter(Phase.Drawing, Message.LinePosterDrawn.words(LANGUAGE))
+  enter(Phase.Drawing, Message.LinePosterDrawn.toSaying)
   worker.onmessage = proc (event: JsObject) = finish(event.data)
   worker.onerror = proc (event: JsObject) =
     event.preventDefault()  # Line on page tells of it, so browser need not.
@@ -157,10 +176,10 @@ proc preparePoster*(scene: proc (): Scene) =
   askHost(proc (host: JsObject) =
     if host.isNull: return
     HOST = host
-    BUTTON = make("button", text = Message.NamePoster.words(LANGUAGE))
+    BUTTON = make("button", Message.NamePoster)
     BUTTON["type"] = cstring("button")
     BUTTON.listen("click", proc (event: JsObject) = drawPoster())
     LINE = make("p")
     LINE.setAttribute("role", "status")
     byId("acts").append(BUTTON, LINE)
-    rest(LANGUAGE.imageShown(SIDE_POSTER)))
+    rest(offered))

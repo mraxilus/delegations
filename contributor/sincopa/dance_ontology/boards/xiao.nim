@@ -16,15 +16,6 @@
 import ./[gathering, pins, registers]
 
 
-{.push header: "<Wire.h>".}
-proc begin(wire: var Wire) {.importcpp: "#.begin()".}
-proc call(wire: var Wire, address: uint8) {.importcpp: "#.beginTransmission(#)".}
-proc write(wire: var Wire, value: uint8) {.importcpp: "#.write(#)".}
-proc finish(wire: var Wire, is_last: bool): uint8 {.importcpp: "#.endTransmission(#)".}
-proc ask(wire: var Wire; address: uint8; count: csize_t): csize_t {.importcpp: "#.requestFrom(@)".}
-proc read(wire: var Wire): cint {.importcpp: "#.read()".}
-{.pop.}
-
 {.push header: "<Arduino.h>".}
 proc delay(ms: uint32) {.importcpp: "delay(#)".}
 var
@@ -32,6 +23,11 @@ var
   POWER_OFF {.importcpp: "NRF_POWER->SYSTEMOFF".}: uint32
 {.pop.}
 
+
+const HERTZ_CHIP* = 208  ## Read motion so many times each second.
+
+func model*(): Model = Model.XiaoPlus
+  ## Name board, as packet tells it.
 
 let
   PIN_READY* {.importcpp: "P0_11", nodecl.}: Pin  ## Name pin that chip raises as reading is ready.
@@ -45,26 +41,6 @@ let
 
 #[ Chip ]#
 
-proc set(settings: openArray[Setting]): bool =
-  ## Set registers in order, and say whether chip took each one.
-  for setting in settings:
-    WIRE_INSIDE.call ADDRESS
-    WIRE_INSIDE.write setting.register
-    WIRE_INSIDE.write setting.value
-    if WIRE_INSIDE.finish(is_last = true) != 0: return false
-  true
-
-
-proc read(register: uint8; bytes: var openArray[uint8]): bool =
-  ## Read so many bytes from register on, and say whether chip gave them all.
-  WIRE_INSIDE.call ADDRESS
-  WIRE_INSIDE.write register
-  if WIRE_INSIDE.finish(is_last = false) != 0: return false
-  if WIRE_INSIDE.ask(ADDRESS, csize_t(bytes.len)) != csize_t(bytes.len): return false
-  for value in bytes.mitems: value = uint8(WIRE_INSIDE.read)
-  true
-
-
 proc beginChip*(): bool =
   ## Give chip its power and start it, and say whether it answered as it should.
   PIN_CHARGE.drive
@@ -74,17 +50,26 @@ proc beginChip*(): bool =
   delay 20  # Chip takes 15 ms to wake.
   WIRE_INSIDE.begin
   WIRE_INSIDE.setClock CLOCK_WIRE
-  if not set([FORGETS]): return false
+  if not ADDRESS.set([FORGETS]): return false
   delay 1
   var identity: array[1, uint8]
-  read(IDENTITY.register, identity) and identity[0] == IDENTITY.value and set(READS)
+  ADDRESS.read(IDENTITY.register, identity) and identity[0] == IDENTITY.value and
+    ADDRESS.set(READS)
+
+
+proc isTelling*(): bool = true
+  ## Say that chip raises its pin as reading is ready, as one of each Nano does not.
+
+
+proc isReady*(): bool = false
+  ## Say that nobody has to ask this chip.
 
 
 proc fetch*(reading: var Reading): bool =
   ## Fetch reading that is ready, and say whether chip gave it.
   ##   Hot path: runs 208 times each second, and allocates nothing.
   var bytes: array[BYTES_READING, uint8]
-  if not read(FIRST_COUNT, bytes): return false
+  if not ADDRESS.read(FIRST_COUNT, bytes): return false
   reading = bytes.toReading
   true
 
@@ -101,7 +86,7 @@ proc sleep*() =
   ##   Chip that takes no setting feels no taps, and then last two alone wake board.
   ##   Thread that talks to chip calls this, since no other one may use its wire meanwhile.
   for _ in 1..3:
-    if set(FEELS): break
+    if ADDRESS.set(FEELS): break
   for light in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]: light.leave
   PIN_READY.wakeOn
   while true: POWER_OFF = 1

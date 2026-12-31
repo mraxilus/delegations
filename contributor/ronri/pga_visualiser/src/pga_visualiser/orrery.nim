@@ -36,7 +36,7 @@
 ##     Neighbour systems lie flat.
 ##
 ##   |------------------|-------------------------------------|--------------------------|
-##   | Object             | Built from                          | Present when             |
+##   | Object           | Built from                          | Present when             |
 ##   |------------------|-------------------------------------|--------------------------|
 ##   | star             | placed at its real position         | always                   |
 ##   | planets          | placed, ringing it at real radii    | axis is on record        |

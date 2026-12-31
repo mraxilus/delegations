@@ -59,6 +59,11 @@ proc write*(characteristic: Characteristic, value: uint8): Future[void] {.
 .}
   ## Tell band one byte.
 
+proc write*(characteristic: Characteristic, bytes: seq[uint8]): Future[void] {.
+  importjs: "#.writeValueWithResponse(Uint8Array.from(#))"
+.}
+  ## Tell band some bytes.
+
 proc onValue*(characteristic: Characteristic, does: proc(data: Data)) {.importjs: """
 #.addEventListener('characteristicvaluechanged', ({ target: { value } }) =>
   (#)(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)))""".}

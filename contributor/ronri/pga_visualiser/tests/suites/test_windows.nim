@@ -23,7 +23,7 @@ suite "Windows":
 
   test "each scale of screen that the walks ask for is one that Windows offers":
     # Windows offers steps of 25%, and its registry holds each in dots to inch.
-    for (scale, _) in WALKS_ALIKE: check densityScreen(scale) mod 24 == 0
+    for (_, scale, _) in WALKS_ALIKE: check densityScreen(scale) mod 24 == 0
     check densityScreen("1") == 96
     check densityScreen("1.5") == 144
 

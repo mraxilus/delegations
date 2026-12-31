@@ -8,7 +8,7 @@
 ##         over 153 calls (2026-12-27).
 ##   Work of script is counted in words, since engine tells no instruction and no byte.
 ##     Cost: work inside browser counts as word that asks for it, as `slice` of long list.
-##       Styles, layouts and nodes are counted beside it, and paint nowhere.
+##       Styles with their elements, layouts and nodes are counted beside it, and paint nowhere.
 ##   Engine runs its interpreter alone, so counted build is not one that runs for person (VII.11).
 ##   Baseline names engine, browser and window, and is compared with no other build.
 ##     Cost: new browser asks for new baseline, as new gcc does.
@@ -34,7 +34,8 @@ type  #  Define counts of page, and types of `guards.nim` that hold them.
     WordsMiddle, WordsMost,  # of middle call and of dearest one, first left out
     Copies,  # of values that Nim copied
     Nodes,  # that browser made, elements and texts
-    Styles, Layouts  # that browser worked out, one that call leaves to do among them
+    Styles, Layouts,  # that browser worked out, one that call leaves to do among them
+    ElementsStyled  # by all those passes of styles
 
   CostPage* = CostOf[CountPage]  ## Define what one routine costs in page.
   BaselinePage* = BaselineOf[CountPage]  ## Define counts of one program in page.
@@ -74,7 +75,8 @@ func toCost(calls: seq[CallPage], title: string): CostPage =
     result.counts[CountPage.Nodes] += call.nodes
     result.counts[CountPage.Styles] += call.styles
     result.counts[CountPage.Layouts] += call.layouts
-    if call.is_page_alone: result.uncounted.incl {CountPage.Styles, CountPage.Layouts}
+    result.counts[CountPage.ElementsStyled] += call.elements_styled
+    if call.is_page_alone: result.uncounted.incl {CountPage.Styles..CountPage.ElementsStyled}
     if call.has_collected: result.uncounted.incl CountPage.Nodes
   result.counts[CountPage.Calls] = calls.len
   let (first, middle, most) = words.splitCalls

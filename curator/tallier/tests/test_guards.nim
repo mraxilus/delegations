@@ -164,7 +164,7 @@ suite "Internal: Guards":
     check text.readBack == baseline
 
 
-  test "command writes baseline, and guard of same program finds nothing, with its flags":
+  test "command writes baseline whole or fails, and guard of same program then finds nothing":
     let
       command = FOLDER / "guard"
       path = FOLDER / "costs.nim"
@@ -179,6 +179,9 @@ suite "Internal: Guards":
     for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
       let (output, code) = execCmdEx(quoteShellCommand(arguments))
       check code == 2 and output.startsWith("Usage:")
+    # Tell of baseline that full disk lost, which `writeFile` of Nim does not.
+    let (output, code) = execCmdEx(quoteShellCommand([command, PATH_PROGRAM, "/dev/full"]))
+    check code == 1 and "for `/dev/full`" in output and "Wrote" notin output
 
 
   test "guard tells routine that got dearer, and what got cheaper, over program that runs":

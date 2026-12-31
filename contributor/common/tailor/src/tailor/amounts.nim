@@ -24,7 +24,7 @@ when compileOption("profiler"):
 import std/[math, options, parseutils, strutils]
 
 
-type Scale* = object  ## Define which amounts one part takes.
+type Scale* = object  ## Define which amounts one parameter takes.
   low*, high*: float
   step*: float = 1
   is_smooth*: bool

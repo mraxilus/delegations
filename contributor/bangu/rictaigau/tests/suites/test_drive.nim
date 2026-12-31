@@ -62,6 +62,26 @@ exec sleep infinity
 """
     ## le fukpi be `Chromium`
     ##   .i `runPage` benji lo judri be le papri le fukpi ta'i le romoi sumti
+  FAKE_TALKING = """#!/bin/sh
+# Fake of Chromium: write more than pipe of system holds, then report whether write ended.
+for argument; do address=$argument; done
+if timeout 10 head -c 1000000 /dev/zero; then code=0; else code=1; fi
+curl -s -X POST --data $code "${address}done" > /dev/null
+exec sleep infinity
+"""
+    ## le fukpi poi ciska li 1000000
+    ##   .i pa tubnu pe `Linux` cu vasru li 65536
+    ##   .i `timeout` cu fanmo le nu ciska va'o lo nu no da cu tcidu le tubnu
+    ##   .i se ki'u bo pa srera cu fliba gi'e na denpa `TIMEOUT_PAGE`
+  FAKE_FAILING = """#!/bin/sh
+# Fake of Chromium: record own id, then ask for file that no one can read.
+for argument; do address=$argument; done
+echo $$ > "$(dirname "$0")/descendant"
+curl -s "${address}memory" > /dev/null
+exec sleep infinity
+"""
+    ## le fukpi poi rinka lo nu `runPage` fliba
+    ##   .i no da ka'e tcidu le krasi be `/proc/self/mem`
 
 
 
@@ -86,3 +106,25 @@ suite "Internal: Backend of driven checks":
     check run.code == 0
     check not is_alive
     check not dirExists(DIRECTORY_FAKE / "profile")
+
+
+  test "Run reads what Chromium writes, so full pipe stops no page":
+    removeDir(DIRECTORY_FAKE)
+    createDir(DIRECTORY_FAKE)
+    let fake = DIRECTORY_FAKE / "chromium"
+    writeFile(fake, FAKE_TALKING)
+    setFilePermissions(fake, {fpUserRead, fpUserWrite, fpUserExec})
+    check runPage(fake, "", DIRECTORY_FAKE).code == 0
+
+
+  test "Run that fails still ends process of Chromium":
+    removeDir(DIRECTORY_FAKE)
+    createDir(DIRECTORY_FAKE)
+    let fake = DIRECTORY_FAKE / "chromium"
+    writeFile(fake, FAKE_FAILING)
+    setFilePermissions(fake, {fpUserRead, fpUserWrite, fpUserExec})
+    createSymlink("/proc/self/mem", DIRECTORY_FAKE / "memory")
+    expect IOError: discard runPage(fake, "", DIRECTORY_FAKE)
+    let process = Pid(PATH_RECORD.readFile.strip.parseInt)
+    check kill(process, 0) != 0
+    discard kill(process, SIGKILL)

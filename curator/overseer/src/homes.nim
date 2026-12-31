@@ -95,6 +95,8 @@ const  #  Name address, files and words that pages take.
   }.toTable
     ## Map extension of picture to kind that `img` reads.
     ##   Repository holds pictures as `.svg` alone; others serve file of rows outside it.
+  TOOLS_PUBLISH* = ["create_from_type", "edit_version", "publish_files", "publish_version"]
+    ## List tools of connector that publish page, as `checkPublished` and settings name them.
   WORDS: array[Message, string] = [
     Message.TitleRepository: "Delegations",
     Message.IntroductionRepository: "Each project has one delegate. Its card opens its home page.",
@@ -387,6 +389,8 @@ func checkPublished*(
   tree: Tree; tool: string; input: JsonNode; page: string
 ): seq[Finding] =
   ## Report call that publishes page under title other than its path, or page without that path.
+  ##   Tool of connector that publishes none passes, since harness sends it here too.
+  ##     Case as found: `guide`, which matcher of settings leaves out (#2119).
   ##   `page` is markup that call publishes; empty where it sends none, so its links go unread.
   ##   Page that table names takes its path whole; other one takes any path of right form.
   ##     So page made from film is held too, with no row of its own in repository.
@@ -403,6 +407,7 @@ func checkPublished*(
     given_address = if input{"slug"} != nil: input{"slug"}.getStr else: input{"url"}.getStr
     address = (given_address.addresses & @[given_address])[0]  # Pasted link can carry tail.
     help = "`nim r koch name-pages <project>` prints title and path of each page of table"
+  if is_connector and not TOOLS_PUBLISH.anyIt(tool.endsWith("__" & it)): return
   if tool.endsWith("edit_version") and title.len == 0: return
   if not is_connector and input{"file_path"} == nil: return
 
