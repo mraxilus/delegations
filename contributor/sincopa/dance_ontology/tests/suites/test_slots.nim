@@ -45,13 +45,13 @@ proc tear(board: var Board; write: Write; rng: var Rand) =
   ## Change memory only in part, since power goes meanwhile: some words, and some bits of others.
   let first = int(write.place - START_RECORD) div 4
   if not write.is_erasing:
-    board.words[first] = board.words[first] and (write.value or rng.next.uint32)
+    board.words[first] = board.words[first] and (write.value or uint32(rng.next))
     return
   for i in 0 ..< int(BYTES_PAGE) div 4:
     case rng.rand(3)
     of 0: discard
     of 1: board.words[first+i] = BLANK
-    else: board.words[first+i] = board.words[first+i] or (rng.next.uint32 and rng.next.uint32)
+    else: board.words[first+i] = board.words[first+i] or (uint32(rng.next) and uint32(rng.next))
 
 
 proc start(board: var Board): Slot =
