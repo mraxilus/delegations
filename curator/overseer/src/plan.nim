@@ -402,8 +402,10 @@ func jobsAll*(tree: Tree): seq[Job] =
 
 proc baseNamed*(given = ""): string =
   ## Name base that change is read against: one given, else env `BASE`, else `origin/main`.
+  ##   Empty one counts as none, since weekly run gives `BASE` with no push before it.
   if given.len > 0: return given
-  getEnv("BASE", "origin/" & MAIN)
+  let stated = getEnv("BASE")
+  if stated.len > 0: stated else: "origin/" & MAIN
 
 
 proc pathsPlanned*(root, base: string; tip = "HEAD"): seq[string] =
