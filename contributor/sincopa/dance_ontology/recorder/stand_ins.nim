@@ -14,7 +14,7 @@
 ##   Boards gather and keep by code that real ones run (`boards/gathering`).
 ##     So page gets very bytes that board sends, and only radio and chips are made up here.
 ##   Radio is made as reader of `ArduinoBLE` and of Chromium finds it, and nobody measured it yet.
-##     It holds each packet for while, and loses what it holds as link breaks.
+##     It holds each packet for while, and loses every second one that it holds as link breaks.
 ##     It takes one write at time, and refuses second one.
 ##     Each link gives page new things to listen to.
 ##   Time goes by only as `run` says, so test waits for none (Article IX.12).
@@ -213,6 +213,10 @@ when defined(js):
       proc(band: int): bool = BANDS[band].is_near,
       proc(band: int; is_near: bool) =
         BANDS[band].is_near = is_near
+        # Lose every second packet that radio holds, as real one did while band caught up.
+        for i, held in BANDS[band].air:
+          let sent = held.packet
+          if i mod 2 == 1: BANDS[band].tell(@(sent.data.toOpenArray(0, sent.len - 1)))
         BANDS[band].air = @[]
         if not is_near:
           BANDS[band].is_linked = false

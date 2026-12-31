@@ -157,6 +157,34 @@ suite "Internal: Transcripts":
     check wearings[0].marks == whole[0].marks
 
 
+  test "packet that radio lost as link broke takes its place once band sends it again":
+    var
+      rng = initRand(SEED + 4)
+      recording = Recording(bands: @[Band(name: "Dance band 00E5", limb: Limb.LeadWristLeft)])
+    rng.record(recording, 0, Board(woke: NOW), 1e6, 9e6)
+    let
+      whole = recording.wearings[0]
+      at = recording.arrivals.len div 2
+    for missing in 0 ..< 1 shl REWIND:  # Let each choice of last few be what radio lost.
+      var (heard, copies) = (recording, recording.arrivals[at-REWIND..<at])
+      heard.arrivals.setLen 0
+      for i, arrival in recording.arrivals:
+        if i == at: heard.arrivals.add copies.mapIt(
+          Arrival(band: it.band, at: arrival.at, packet: it.packet))
+        let back = at - 1 - i
+        if back in 0..<REWIND and (missing shr back and 1) == 1: continue
+        heard.arrivals.add arrival
+      let wearings = heard.wearings
+      check wearings.len == 1 and wearings[0].lost == 0
+      check wearings[0].motion.len == whole.motion.len
+      check wearings[0].sound.len == whole.sound.len
+      if wearings[0].motion.len != whole.motion.len: break  # One choice that fails says enough.
+      check toSeq(0..<whole.motion.len).allIt(wearings[0].motion[it] == whole.motion[it])
+      for i in [0, whole.motion.len - 1]:
+        let (tick, clocks) = (whole.motion[i].at, [wearings[0].motion.clock, whole.motion.clock])
+        check abs((clocks[0].toSession(tick) - clocks[1].toSession(tick)).toSeconds) < 0.03
+
+
   test "count at either end of its range is no reading":
     for ends in [int16.high, int16.low]:
       var
