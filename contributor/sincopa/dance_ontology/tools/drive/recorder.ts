@@ -183,6 +183,7 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await says(page, `card-${GONE}-behind`, /^\d+\.\d s behind$/);
   await run(page, SECONDS - COMES - 1);
   await says(page, `card-${GONE}-behind`, /^up to date$/);
+  await says(page, `card-${GONE}-lost`, /^nothing lost$/);  // Radio lost two that came again.
   check(await page.isDisabled('#wearing') && await page.isDisabled('#card-0-move') &&
     await page.isDisabled('#card-0-remove'), 'no band moves while it records', 'enabled');
   check(await page.evaluate(() => window.bands.locks()) === 1, 'screen stays on', 'none');

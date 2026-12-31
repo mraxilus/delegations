@@ -32,11 +32,7 @@ import ../capture/packets
 export packets
 
 
-const
-  RATE* = 200  ## Read motion so many times each second.
-  REWIND* = 8
-    ## Send so many packets again once somebody listens anew.
-    ##   Radio of board holds four at most, and program holds one more; rest is margin.
+const RATE* = 200  ## Read motion so many times each second.
 
 
 func toLate(rate: int): uint64 = uint64(1_000_000 * 3 div (2 * rate))

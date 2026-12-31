@@ -130,11 +130,13 @@ suite "Internal: Transcripts":
     let whole = recording.arrivals.len
     for _ in 0..<5: recording.arrivals.delete 20  # Store of board ran over.
     recording.arrivals[40].packet.setLen 9  # Packet that says nothing is lost too.
-    rng.record(recording, 0, Board(woke: NOW + 15e6), 1e6, 11e6)
+    let heard = recording.arrivals.len
+    rng.record(recording, 0, Board(woke: NOW + 15e6), 1.0007e6, 11e6)  # Ticks never come twice.
     let wearings = recording.wearings
     check wearings.len == 2
     check wearings[0].lost == 6 and wearings[1].lost == 0
     check wearings[0].motion.len == (whole - 6) * READINGS_MOST
+    check wearings[1].motion.len == (recording.arrivals.len - heard) * READINGS_MOST
     check wearings[1].marks.len == 2
     check recording.toSession.bytes.readSession.fault == Fault.None
 

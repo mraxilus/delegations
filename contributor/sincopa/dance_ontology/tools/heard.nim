@@ -15,7 +15,7 @@ when compileOption("profiler"):
 import std/[options, os, strutils, tables]
 
 import ../boards/gathering
-import ../capture/[clocks, recordings, transcripts]
+import ../capture/[bands, clocks, recordings, transcripts]
 import ../recorder/stand_ins
 
 

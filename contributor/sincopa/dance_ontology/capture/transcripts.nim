@@ -16,7 +16,7 @@
 ##   Band that woke anew counts its packets and its ticks from nought.
 ##     So it is source of its own from there on, with clock of its own.
 ##   Band sends its last few packets again after link broke (`boards/gathering.rewind`).
-##     Same count and same tick tell them, and first of two counts.
+##     First of two copies counts, and one that radio had lost takes its place (`tallies`).
 ##   Clock comes from arrivals that waited least (`clocks.quickest`).
 ##     Cost: each reading stands late by least wait, some milliseconds. Sound of film sets that.
 ##   Count at end of its range says only that limb was faster, so that instrument saw nothing then.
@@ -29,7 +29,7 @@ import std/[algorithm, options, strformat]
 
 import ./motions except Limb
 import ./packets except Reading
-import ./[recordings, sessions, sounds]
+import ./[recordings, sessions, sounds, tallies]
 import ../simulation/vector
 
 
@@ -39,7 +39,7 @@ export recordings, sessions, sounds
 type
   Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
     band*: int  ## Hold its place among bands of recording.
-    lost*: int  ## Count packets that never came, by gaps in their sequence.
+    lost*: int  ## Count packets that never came.
     motion*: Stream[Instrument, 3]
     sound*: Stream[Sound, 1]
     marks*: seq[Mark]  ## Hold moments that set clock of its board.
@@ -90,13 +90,6 @@ func add(wearing: var Wearing, packet: Packet) =
 
 #[ Wearings ]#
 
-func isRepeat(packet: Packet, packets: seq[Packet]): bool =
-  ## Say whether packet came before, since band sends its last few again.
-  for i in countdown(packets.high, 0):
-    if packets[i].sequence < packet.sequence: return false
-    if packets[i].sequence == packet.sequence: return packets[i].tick == packet.tick
-
-
 func tie*(wearing: var Wearing, marks: seq[Mark]) =
   ## Set clock of what band read by moments that recorder knows too.
   let clock = marks.initClock
@@ -127,6 +120,8 @@ func wearings*(recording: Recording): seq[Wearing] =
     var
       packets: seq[Packet]
       arrivals: seq[Mark]
+      tally: Tally
+      lost = 0  # Hold how many packets earlier wearings lost.
     template close() =
       ## Put wearing that ends here on list, with storage for just what it read.
       if packets.len > 0:
@@ -136,23 +131,30 @@ func wearings*(recording: Recording): seq[Wearing] =
           levels += packet.count_levels
         var wearing = Wearing(
           band: band,
+          lost: tally.lost - lost,
           motion: initStream[Instrument, 3](readings, GAP_MOTION.toSpan),
           sound: initStream[Sound, 1](levels, GAP_SOUND.toSpan),
         )
         wearing.tie arrivals.quickest
-        for i, packet in packets:
-          wearing.add packet
-          if i > 0: wearing.lost += int(packet.sequence - packets[i-1].sequence) - 1
+        for packet in packets: wearing.add packet
         result.add wearing
+      lost = tally.lost
       packets.setLen 0
       arrivals.setLen 0
     for arrival in recording.arrivals:
       if arrival.band != band: continue
       let packet = arrival.packet.unpack
       if packet.isNone: continue
-      if packets.len > 0 and packet.get.sequence <= packets[^1].sequence:
-        if packet.get.isRepeat(packets): continue
-        close()
+      case tally.tell(packet.get.sequence, packet.get.tick)
+      of Coming.Next: discard
+      of Coming.Copy: continue
+      of Coming.Late:
+        # Put it in its place. It waited long, so it says nothing of clock.
+        var i = packets.len
+        while i > 0 and packets[i-1].sequence > packet.get.sequence: dec i
+        packets.insert packet.get, i
+        continue
+      of Coming.Anew: close()
       # Packet is whole at its last reading, so that is moment which left for recorder.
       arrivals.add Mark(
         device: toTick(float(packet.get.tick + uint64(packet.get.span))),

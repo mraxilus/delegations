@@ -10,6 +10,7 @@
 ##   | NAME_LIMB         | name of what limb is written to, and read from                  |
 ##   | NAME_REST         | name of what minutes are written to that band stays awake       |
 ##   | NAME_HEALTH       | name of what is read to hear how band does, in words            |
+##   | REWIND            | how many packets band sends again after link broke              |
 ##   | minutesAwake      | minutes after which band that nobody listens to may sleep       |
 ##   |-------------------|-----------------------------------------------------------------|
 ##
@@ -52,6 +53,9 @@ const
     ## Name what minutes are written to, as 16 bits, lowest byte first.
   NAME_HEALTH* = "7a1c0005-5d2e-4b0f-9a57-0d64616e6365"
     ## Name what tells how band does, in words for whoever mends it. No program reads them.
+  REWIND* = 8
+    ## Send so many packets again once somebody listens anew.
+    ##   Radio of board holds four at most, and program holds one more; rest is margin.
   MINUTES_NEW* = 5  ## Let band sleep so soon where nobody listened since it woke.
   MINUTES_AWAKE* = 120
     ## Let band sleep so long after somebody listened last, where recorder told no other time.

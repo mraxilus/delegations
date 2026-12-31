@@ -21,10 +21,7 @@
 import std/[asyncjs, dom, math, options, strutils, times]
 
 import ./[bluetooth, places, strips, waits, words]
-import ../capture/[bands, packets, recordings]
-
-
-const TICKS = 16  ## Keep ticks of so many packets: band sends fewer again (`gathering.REWIND`).
+import ../capture/[bands, packets, recordings, tallies]
 
 
 type  #  Define cards, and recording that they fill.
@@ -42,9 +39,7 @@ type  #  Define cards, and recording that they fill.
     told: Limb  ## Hold limb that band was last told.
     trouble: Option[Message]  ## Say why last band did not come on card.
     strip: Strip
-    last: Option[uint32]  ## Hold sequence of last packet.
-    ticks: array[TICKS, uint64]  ## Hold ticks of last packets, by sequence, to tell repeats.
-    lost: int  ## Count packets that never came.
+    tally: Tally  ## Hold what came, to tell copies and to count what never came.
     count: int  ## Count readings since figures were last written.
     readings: int  ## Hold how many came each second between last two writings.
     wait: Wait  ## Hold how long radio held its packets.
@@ -211,19 +206,19 @@ proc writeCard(place: Place) =
   ## Write how band of card stands.
   template card: untyped = CARDS[place]
     ## Alias card, since `let` of object copies it.
-  let is_linked = card.standing == Standing.Linked and card.last.isSome
+  let is_linked = card.standing == Standing.Linked and not card.tally.isBlank
   place.element("card").setAttribute("data-standing", cstring($card.standing))
   place.element("name").write(if card.device.isNil: "" else: $card.device.name)
   place.element("state").write(case card.standing
     of Standing.Empty: (if card.trouble.isSome: card.trouble.get else: Message.NoBand).say
     of Standing.Joining: Message.Joining.say
     of Standing.Broken: Message.Broken.say
-    of Standing.Linked: (if card.last.isSome: "" else: Message.WaitsForPackets.say))
+    of Standing.Linked: (if is_linked: "" else: Message.WaitsForPackets.say))
   place.element("facts").show(is_linked)
   if is_linked:
     place.element("readings").write LANGUAGE_PAGE.readingsShown(card.readings)
-    place.element("lost").write LANGUAGE_PAGE.lostShown(card.lost)
-    place.element("lost").setAttribute("data-is-wrong", cstring($(card.lost > 0)))
+    place.element("lost").write LANGUAGE_PAGE.lostShown(card.tally.lost)
+    place.element("lost").setAttribute("data-is-wrong", cstring($(card.tally.lost > 0)))
     let behind = card.wait.behind(msNow())
     place.element("behind").write(
       if behind > BEHIND_MOST: LANGUAGE_PAGE.behindShown(behind / MS_SECOND)
@@ -346,23 +341,15 @@ proc arrive(place: Place, data: Data) =
   # Read what packet tells, unless band sent it before.
   let packet = bytes.unpack
   if packet.isNone: return
-  let
-    sequence = packet.get.sequence
-    is_old = held.last.isSome and sequence <= held.last.get
-  template tickKept: untyped = CARDS[place].ticks[int(sequence mod TICKS)]
-    ## Alias tick kept under this sequence, which packet may replace.
-  if is_old and held.last.get - sequence < TICKS and tickKept == packet.get.tick: return
-  tickKept = packet.get.tick
+  let coming = held.tally.tell(packet.get.sequence, packet.get.tick)
+  if coming == Coming.Copy: return
 
   # Read how long radio held it, against packet that it held least.
-  let
-    is_anew = held.last.isNone or is_old
-    ms_tick = float(packet.get.tick + uint64(packet.get.span)) / 1000.0
-  if is_anew: held.wait = initWait(ms, ms_tick)
-  else:
-    held.wait.add ms, ms_tick
-    held.lost += int(sequence - held.last.get) - 1
-  held.last = some(sequence)
+  let ms_tick = float(packet.get.tick + uint64(packet.get.span)) / 1000.0
+  case coming
+  of Coming.Next: held.wait.add ms, ms_tick
+  of Coming.Anew: held.wait = initWait(ms, ms_tick)
+  of Coming.Late, Coming.Copy: discard  # Late one says nothing of newest reading.
   held.count += packet.get.count
   held.strip.add packet.get
   place.askFrame
@@ -519,7 +506,7 @@ proc toggle() =
     keep LINE_FORMAT
     for card in CARDS.mitems:
       card.place = none(int)
-      card.lost = 0
+      card.tally.lost = 0
     RECORDER_NOW = Recorder.Recording
     keepAwake(true)
   of Recorder.Recording:
