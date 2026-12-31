@@ -568,7 +568,11 @@ async function main(): Promise<void> {
     args: [
       ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
       '--no-sandbox', ARGUMENT_HINTING,
-      ...(is_alike ? [`--force-device-scale-factor=${scale}`] : []),
+      // Give screen size of window: browser lays list that `select` opens out over whole screen.
+      ...(is_alike ? [
+        `--force-device-scale-factor=${scale}`,
+        `--screen-info={${SIZE_VIEW.width * Number(scale)}x${SIZE_VIEW.height * Number(scale)}}`,
+      ] : []),
     ],
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],

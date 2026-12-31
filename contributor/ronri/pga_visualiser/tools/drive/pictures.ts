@@ -35,14 +35,24 @@ interface Judged {
   run_length: number;
   /** Boxes that are left out, each by its left, top, right and foot. */
   boxes: readonly (readonly number[])[];
+  /** Boxes that are judged by mean of each small square and by long runs alone, likewise. */
+  boxes_coarse: readonly (readonly number[])[];
 }
+/** Limits of list that `select` opens: widest mean measured 36, and longest run 25, on 2026-12-31.
+ *
+ *  Browser draws it as window of its own. So it colours edges of letters where system asks for
+ *    that, and places them on whole pixels. Row that stands 3 pixels off reads 66, and edge of
+ *    box or of lit row that stands one off makes run as long as list is wide.
+ */
+const MEAN_COARSE = 42;
+const RUN_COARSE = 40;
 
 /** Limits of still picture: widest blot measured 7 pixels, and longest run 4, on 2026-12-25.
  *
  *  Straight side of smallest button is 10 pixels long, so run is shorter than that.
  */
 const JUDGED_STILL: Judged = {
-  blot_over: 24, blot_count: 11, run_over: 20, run_length: 8, boxes: [],
+  blot_over: 24, blot_count: 11, run_over: 20, run_length: 8, boxes: [], boxes_coarse: [],
 };
 /** Limits of picture taken while something slides.
  *
@@ -50,7 +60,7 @@ const JUDGED_STILL: Judged = {
  *    pixels. So only thing that is missing or misplaced by more than pixel is told.
  */
 const JUDGED_SLIDING: Judged = {
-  blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [],
+  blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [], boxes_coarse: [],
 };
 
 /** State with outline that crosses view, by scale of screen. Browser seems to round corners of such
@@ -62,7 +72,8 @@ const RUN_OVER_OUTLINED = 32;
 
 /** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */
 async function placesApart(
-  [picture, other, judged, side]: readonly [string, string, Judged, number],
+  [picture, other, judged, side, mean_coarse, run_coarse]:
+  readonly [string, string, Judged, number, number, number],
 ): Promise<string[]> {
   const read = async (encoded: string): Promise<ImageData> => {
     const image = new Image();
@@ -92,14 +103,32 @@ async function placesApart(
     for (let y = top; y < foot; y += 1) apart.fill(0, y * width + left, y * width + right);
   }
 
-  // Count pixels of each square, half square apart, so blot that lies astride two is whole in one.
   const places: string[] = [];
+  // Judge coarse boxes by mean of each square, then take their pixels out of all but long runs.
+  const is_coarse = new Uint8Array(width * height);
+  for (const [left = 0, top = 0, right = 0, foot = 0] of judged.boxes_coarse) {
+    for (let y = top; y + side <= foot; y += side / 2) {
+      for (let x = left; x + side <= right; x += side / 2) {
+        const sums = [0, 0, 0];
+        for (let row = y; row < y + side; row += 1) {
+          for (let at = 4 * (row * width + x); at < 4 * (row * width + x + side); at += 1) {
+            if (at % 4 < 3) sums[at % 4]! += (one.data[at] ?? 0) - (two.data[at] ?? 0);
+          }
+        }
+        const mean = Math.max(...sums.map(Math.abs)) / (side * side);
+        if (mean > mean_coarse) places.push(`mean of ${mean.toFixed(0)} at ${x}, ${y}`);
+      }
+    }
+    for (let y = top; y < foot; y += 1) is_coarse.fill(1, y * width + left, y * width + right);
+  }
+
+  // Count pixels of each square, half square apart, so blot that lies astride two is whole in one.
   for (let y = 0; y + side <= height; y += side / 2) {
     for (let x = 0; x + side <= width; x += side / 2) {
       let count = 0;
       for (let row = y; row < y + side; row += 1) {
         for (let at = row * width + x; at < row * width + x + side; at += 1) {
-          if ((apart[at] ?? 0) > judged.blot_over) count += 1;
+          if (is_coarse[at] === 0 && (apart[at] ?? 0) > judged.blot_over) count += 1;
         }
       }
       if (count >= judged.blot_count) places.push(`blot of ${count} at ${x}, ${y}`);
@@ -120,7 +149,8 @@ async function placesApart(
           continue;
         }
         const [x, y] = way === 'across' ? [step - reach, line] : [line, step - reach];
-        if (reach >= judged.run_length) places.push(`run of ${reach} ${way} from ${x}, ${y}`);
+        const least = is_coarse[y * width + x] === 1 ? run_coarse : judged.run_length;
+        if (reach >= least) places.push(`run of ${reach} ${way} from ${x}, ${y}`);
         reach = 0;
       }
     }
@@ -128,23 +158,33 @@ async function placesApart(
   return places;
 }
 
-const MARK_ABOVE = 'above '; // As in `tools/alike.nim`.
-const REACH_PICTURE = 8192; // Past edge of any picture.
-
 /** Choose limits that picture of state is held to, by how script marks it. */
 function limitsOf(state: string, scale: string, mark: string | undefined): Judged {
   if (mark === 'sliding') return JUDGED_SLIDING;
-  if (mark?.startsWith(MARK_ABOVE)) {
-    // Leave out what stands under that height, where browser draws open list itself.
-    const foot = Math.floor(Number(mark.slice(MARK_ABOVE.length)) * Number(scale));
-    return { ...JUDGED_STILL, boxes: [[0, foot, REACH_PICTURE, REACH_PICTURE]] };
-  }
   return {
     ...JUDGED_STILL,
     run_over:
       STATE_OUTLINED_BY_SCALE[scale] === state ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
     boxes: mark === 'moving' ? BOXES_MOVING : [],
   };
+}
+
+/** Read where log of window says that open list and its field stand, in pixels of screen. */
+function boxesListed(log: string, scale: string): number[][] {
+  return log.split('\n').map((line) => line.split('\t')).filter(([kind]) => kind === 'list')
+    .map(([, ...cells]) => {
+      const [x = 0, y = 0, width = 0, height = 0] =
+        cells.slice(0, 4).map((cell) => Number(cell) * Number(scale));
+      return [Math.floor(x), Math.floor(y), Math.ceil(x + width), Math.ceil(y + height)];
+    });
+}
+
+/** Give right edge of list that is left out: none, but where scale ends list between two pixels.
+ *
+ *  Browser rounds width of its list there, and leaves white column of its own page beside it.
+ */
+function edgeListed([, top = 0, right = 0, foot = 0]: number[], scale: string): number[] {
+  return [Number.isInteger(2 * Number(scale)) ? right : right - 4, top, right, foot];
 }
 
 /** Compare both pictures of each state in `directory`, whole or around figures that move.
@@ -162,10 +202,17 @@ export async function comparePictures(
     const is_moving = mark === 'moving';
     const [picture = '', other = ''] = ['page', 'window'].map(
       (side) => readFileSync(join(directory, side, `${state}.png`)).toString('base64'));
-    const judged = limitsOf(state, scale, mark);
+    const log = readFileSync(join(directory, 'window', `${state}.txt`), 'utf8');
+    const [limits_state, listed] = [limitsOf(state, scale, mark), boxesListed(log, scale)];
+    const edges = listed.map((box) => edgeListed(box, scale));
+    const judged = {
+      ...limits_state, boxes: [...limits_state.boxes, ...edges],
+      boxes_coarse: listed.map(
+        ([left = 0, top = 0, , foot = 0], index) => [left, top, edges[index]?.[0] ?? left, foot]),
+    };
     const compare = async (what: string, limits: Judged): Promise<void> => {
       const places = await page.evaluate(
-        placesApart, [picture, other, limits, PIXELS_SQUARE] as const);
+        placesApart, [picture, other, limits, PIXELS_SQUARE, MEAN_COARSE, RUN_COARSE] as const);
       report(
         what, places.length === 0,
         places.length === 0 ? 'no place apart'

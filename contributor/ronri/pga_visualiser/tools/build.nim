@@ -1264,11 +1264,10 @@ proc compareAlike(name, scale, script: string) =
   ## Compare what both front ends drew in each state; raise where reader would see difference.
   ##   Page and window are one product, so difference is fault of one of them (issue 1760).
   var count = 0
-  for (state, is_moving, foot) in script.states:
+  for (state, is_moving) in script.states:
     let findings = compareState(
       readFile(directoryAlike(name) / "page" / state & ".txt"),
       readFile(directoryAlike(name) / "window" / state & ".txt"), is_moving, script.wordsAlone,
-      foot,
     )
     echo (if findings.len == 0: "  ok   " else: " FAIL  "),
       "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,

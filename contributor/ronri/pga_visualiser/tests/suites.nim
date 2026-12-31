@@ -33,6 +33,7 @@ import ./suites/[
   test_arenas_frame,
   test_camera,
   test_camera_aim,
+  test_choosing,
   test_declarations,
   test_exceedance,
   test_extent,

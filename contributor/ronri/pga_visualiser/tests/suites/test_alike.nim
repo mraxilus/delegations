@@ -142,23 +142,20 @@ suite "Alike":
   test "the script names its states, and the words that one front end alone has":
     const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
     check script.states ==
-      @[(name: "open", is_moving: false, foot: Inf), ("diagnostics", true, Inf)]
+      @[(name: "open", is_moving: false), ("diagnostics", true)]
     check script.wordsAlone == @["vsync"]
-    check "state\tlist\tabove 224\n".states == @[(name: "list", is_moving: false, foot: 224.0)]
 
 
-  test "a state that stops at a height is held above it, and never to nothing":
+  test "texts on an open list and on its field are left to the pictures, and no others":
+    const list = "list\t10.0\t90.0\t200.0\t60.0\t1\n"  # Field is 20 high, and list 40.
     let
-      page = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "two")
-      under = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "other")
-      above = textAt(14.0, 100.0, "other") & textAt(14.0, 300.0, "two")
-    proc found(window: string, foot: float): int =
-      ## Count what comparison finds between page and window down to `foot`.
-      compareState(page, window, is_moving = false, alone = @[], foot).len
-    check found(under, 224.0) == 0
-    check found(under, Inf) > 0
-    check found(above, 224.0) > 0
-    check found(page, 50.0) > 0
+      page = textAt(14.0, 95.0, "one") & textAt(14.0, 300.0, "under")
+      moved = textAt(14.0, 95.0, "two") & textAt(14.0, 115.0, "one") & textAt(14.0, 130.0, "two")
+    check found(page, moved & textAt(14.0, 300.0, "under") & list).len == 0
+    check found(page, moved & textAt(14.0, 300.0, "under")).len > 0  # No list says that it stands.
+    check found(page, moved & textAt(14.0, 300.0, "other") & list).len > 0
+    check found(page, moved & list) ==
+      @["page alone draws text `under` at 14.0, 300.0, 30.0 by 15.0"]
 
 
   test "the shape of the pointer is held, though it has no place":

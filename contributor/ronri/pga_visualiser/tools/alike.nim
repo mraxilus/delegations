@@ -32,6 +32,7 @@ import std/[algorithm, math, options, sequtils, strformat, strutils]
 type
   Kind* {.pure.} = enum  ## Define what one line of log stands for.
     Box = "box"
+    List = "list"
     Mark = "mark"
     Missed = "missed"
     Pointer = "pointer"
@@ -61,7 +62,7 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Mark: 2, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1,
+    Kind.Box: 4, Kind.List: 1, Kind.Mark: 2, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1,
     Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1,
   ]
 
@@ -113,6 +114,7 @@ func apart(a, b: Drawn): seq[string] =
     if isColourApart(a.cells[2], b.cells[2]): result.add &"fill {b.cells[2]} for {a.cells[2]}"
     if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
       result.add &"border {b.cells[3]} for {a.cells[3]}"
+  of Kind.List: discard  # Window alone logs it; see `withoutListed`.
   of Kind.Mark:
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
@@ -320,7 +322,6 @@ type WalkAlike* = tuple[name, scale, script: string]
   ## Define walk of both sides: its name, scale of screen that they walk it at, and its script.
 
 const
-  MARK_ABOVE = "above "  ## Open mark of state that is compared down to height it gives.
   MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
   MARK_CHANCE* = "chance"
     ## Open script that `wander.nim` wrote: act that finds nothing goes to log there, and is no
@@ -1173,7 +1174,7 @@ move | 140 202
 press | left
 lift | left
 rest | 60
-state | list-open | above 224
+state | list-open
 key | Escape
 rest | 60
 state | list-escaped
@@ -1664,6 +1665,14 @@ click | view | 0
 rest | 60
 state | sections
 click | view | 0
+move | 140 202
+press | left
+lift | left
+key | ArrowDown
+rest | 30
+state | list
+key | Escape
+move | 1200 120
 click | apply | 0
 click | objects | 0
 rest | 60
@@ -1704,10 +1713,99 @@ state | demo
 """.replace(" | ", "\t")
     ## Hold script for other scales of screen: each kind of box, field and mark once, since both
     ##     sides walk it again at each.
-  WALKS_ALIKE*: array[5, tuple[name, scale, script: string]] = [
+  SCRIPT_LISTS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 376 222
+press | left
+lift | left
+rest | 60
+state | search-end
+type | 42
+click | add | 0
+rest | 60
+click | save | 0
+rest | 60
+travel | 1
+state | tab-after-save-sought
+click | ✕ | 0
+rest | 60
+click | apply | 0
+click | binary | 0
+rest | 60
+move | 140 202
+press | left
+rest | 30
+state | list-pressed
+lift | left
+key | PageDown
+rest | 30
+state | list-paged
+key | Home
+key | ArrowDown
+rest | 30
+state | list-moved
+key | Escape
+rest | 60
+state | list-left
+travel | 1
+state | tab-after-list-left
+move | 140 202
+press | left
+lift | left
+key | ArrowDown
+key | ArrowUp
+key | Enter
+rest | 60
+state | list-kept
+travel | 1
+key | Alt+ArrowDown
+key | End
+rest | 30
+state | list-alted
+type | c
+rest | 30
+state | list-lettered
+key | Enter
+rest | 60
+state | list-lettered-taken
+key | F4
+key | ArrowUp
+key | Alt+ArrowUp
+rest | 60
+state | list-shut-alted
+move | 1200 120
+click | view | 0
+rest | 60
+key | End
+rest | 120
+state | panel-ended
+key | PageUp
+rest | 120
+state | panel-paged
+click | view | 0
+rest | 60
+click | edit | 1
+rest | 60
+click | 0.08 | 0
+key | Control+a
+type | x
+rest | 60
+state | number-refused
+type | 0.2
+key | Control+a
+type | xx
+key | Control+z
+rest | 60
+state | number-refused-undone
+""".replace(" | ", "\t")
+    ## Hold script of lists that fields open, by press, by keys and by letters, and of keys that
+    ##     scroll panel after press in it.
+  WALKS_ALIKE*: array[6, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
-    ("texts", "1", SCRIPT_TEXTS), ("scale_1.25", "1.25", SCRIPT_SCALED),
-    ("scale_1.5", "1.5", SCRIPT_SCALED),
+    ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS),
+    ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
     ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
@@ -1721,31 +1819,35 @@ func wordsAlone*(script: string): seq[string] =
     if cells[0] == MARK_ALONE: result.add cells[1]
 
 
-func states*(script: string): seq[tuple[name: string, is_moving: bool, foot: float]] =
-  ## Read each state that script names, whether its figures move from run to run, and how far down
-  ##     it is compared: browser draws open list itself, so state `above` that stops there.
+func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
+  ## Read each state that script names, and whether its figures move from run to run.
   for line in script.splitLines:
-    let
-      cells = line.split('\t')
-      mark = if cells.len > 2: cells[2] else: ""
-    if cells[0] != "state": continue
-    let foot = if mark.startsWith(MARK_ABOVE): mark[MARK_ABOVE.len..^1].parseFloat else: Inf
-    result.add (cells[1], mark == "moving", foot)
+    let cells = line.split('\t')
+    if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
+
+
+func withoutListed(drawn, lists: seq[Drawn]): seq[Drawn] =
+  ## Leave out what is written on open list and on its field, and list itself.
+  ##   Browser draws its list itself, and page hears of neither its entries nor one that keys reach,
+  ##     which field shows. So pictures alone hold those, and what is said of field its choice.
+  func isListed(one: Drawn): bool =
+    ## Tell whether middle of text stands on list or on its field.
+    let (x, y) = (one.x + 0.5 * one.width, one.y + 0.5 * one.height)
+    one.kind == Kind.Text and
+      lists.anyIt(x >= it.x and x < it.x + it.width and y >= it.y and y < it.y + it.height)
+  drawn.filterIt(it.kind != Kind.List and not it.isListed)
 
 
 func compareState*(
-  page, window: string; is_moving: bool; alone: seq[string]; foot = Inf
+  page, window: string; is_moving: bool; alone: seq[string]
 ): seq[string] =
   ## Compare logs of one state, by place where frame is still, and row by row where figures move.
-  ##   What stands under `foot` is left out.
   let
-    page_drawn = page.toDrawn.filterIt(it.y < foot)
-    window_drawn = window.toDrawn.filterIt(it.y < foot)
+    lists = window.toDrawn.filterIt(it.kind == Kind.List)  # Window alone can tell where.
+    page_drawn = page.toDrawn.withoutListed(lists)
+    window_drawn = window.toDrawn.withoutListed(lists)
   result =
     if is_moving:
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)
     else: compare(page_drawn, window_drawn)
-  # Height that leaves nothing would hold state to nothing.
-  if foot < Inf and (page_drawn.len == 0 or window_drawn.len == 0):
-    result.add "no line of both stands above height"
   result.add findingsUnnamed(page_drawn, "page") & findingsUnnamed(window_drawn, "window")
