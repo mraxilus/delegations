@@ -158,6 +158,23 @@ suite "Internal: Commands":
     check page.code == 1 and page.report == readTag("-").explain & "\n" and not page.is_changed
 
 
+  test "each verb that answers from index asks for it, and `read`, or words with no verb, do not":
+    let index = indexSample()
+    for words in [
+      @["tag", "alice", "cukta"], @["tag", "alice", "-"], @["untag", "photo", "pixra"],
+      @["find", "datni"], @["show"], @["show", "photo"], @["read", "datni"], @["read", "file", "bi"],
+      @["read"], @["frob"], @["-"], newSeq[string](),
+    ]:
+      checkpoint $words
+      let has_verb = words.len > 0 and words[0] in ["tag", "untag", "find", "show"]
+      check words.isReadingIndex == has_verb and isReadingIndex(@["--nif"] & words) == has_verb
+      if not has_verb:
+        let (held, empty) = (run(words, index), run(words, Index()))
+        check (held.code, held.output, held.report, held.printed) ==
+            (empty.code, empty.output, empty.report, empty.printed)  # index changes no answer
+        check not held.is_changed and not empty.is_changed  # so caller writes none over file
+
+
   test "flag `--nif` prints entities of verb as NIF, which reads back whole, and changes no more":
     var index = indexSample()
     index.addTagsKept("alice", [TagKept(tag: "cukta".readTag.tag, confidence: some(85))])
