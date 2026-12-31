@@ -59,7 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
-from ../../src/ricysoho/grammar {.all.} import Chart, PartsKept, assembleText
+from ../../src/ricysoho/grammar {.all.} import Chart, NESTS_MOST, PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -155,8 +155,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
     ## lo selci'a poi lidne `TEXT_DEEP`
     ##   .i le te kancu be le valsi pe ri na jdice lo stuzi be le srera
-  TEXT_DEEP = "to gy o to gy ni'o to to to to to gy zo o .i"
-    ## pa selci'a poi lo nu facki lo fanmo be ro nenri selci'a cu dukse fi `TRIES_MOST`
+  TEXT_DEEP = "lu ".repeat(NESTS_MOST + 1) & "mi klama"
+    ## pa selci'a poi lo te kancu be lo kravla pe ke'a cu dukse
   TEXTS_JUDGED = [
     ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
@@ -215,13 +215,15 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ("mi cusku lu ", ""), ("mi cusku lu ", " li'u"), ("mi klama to ", " toi"), ("tu'e ", ""),
     ("tu'e ", " tu'u"), ("lu to tu'e ", ""), ("lo'u ", ""), ("zoi gy. ", ""),
   ]  ## lo krasi be pa selci'a poi vasru pa clani nenri selci'a be'o .e lo fanmo be ri
-  PARTS_TYPED_MOST = 2
-    ## lo jimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
+  PARTS_TYPED_MOST = [false: 2, true: 8]
+    ## lo jimte be lo te kancu be lo pagbu poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
     ##   .i pa cnino jufra cu jalge pa lerfu
     ##   .i zo si .a lo na'e mulno valsi cu ka'e fendi le jufra
-  WORDS_TYPED_MOST = 20
+    ##   .i va'o lo nu no famvla cu fanmo le nenri selci'a kei `solve` cu sisku ji'a lo drata fanmo
+    ##   .i lo zmadu cu jalge zo su poi vimcu lo mulno selci'a
+  WORDS_TYPED_MOST = [false: 20, true: 70]
     ## lo jimte be lo te kancu be lo genvla poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
-    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 14
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 21 .e li 63
   PARTS_TYPED_LEAST = 5
     ## lo dzijimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu `LETTERS_TYPED` cu
     ##     se ciska to `Article IX.3` toi
@@ -838,6 +840,19 @@ func textTyped(count: int): string =
   for k in 0 ..< count: result.add (if k > 0: " .i " else: "") & textCost(SENTENCES_COST)
 
 
+func textQuoted(count: int): string =
+  ## jmina lo jufra pe `Tatoeba` fo pa selci'a poi le gerna cu curmi ke'a
+  ##   .i se ki'u bo lo nenri selci'a poi vasru le selci'a cu fanmo pu no ri
+  ##   .i ki'u bo lo jufra poi se to'e curmi cu ka'e fanmo lo nenri selci'a poi no famvla cu fanmo
+  ##       ke'a to `solve` pe `grammar.nim` toi
+  var texts: seq[string]
+  for sentence in SENTENCES_TATOEBA:
+    if texts.len == count: break
+    texts.add sentence.text
+    if not texts.join(" .i ").readText.is_read: texts.setLen(texts.high)
+  texts.join(" .i ")
+
+
 
 suite "Internal: Live text":
   let pool = readPool()
@@ -1038,8 +1053,8 @@ suite "Internal: Live text":
         text = start & TEXT_DEEP
         nif = text.nifEnded
       checkpoint text
-      check " text (nitcu) " in nif  # `Depth`
-      check text.readEnded.toNif == nif  # `initSettling`
+      check " text (nitcu) " in nif  # `NESTS_MOST` pe `grammar.nim`
+      check text.readEnded.toNif == nif  # `openersFree` pe `grammar.nim`
 
 
   test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":
@@ -1167,11 +1182,13 @@ suite "Internal: Live text":
     privateAccess(Chart)
     privateAccess(PartsKept)
     for n, (start, ending) in QUOTES_TYPED.cycle(2):
-      let letters = (if n < QUOTES_TYPED.len: LETTERS_TYPED else: LETTERS_BROKEN)
+      let
+        letters = (if n < QUOTES_TYPED.len: LETTERS_TYPED else: LETTERS_BROKEN)
+        is_open = ending == ""  # no famvla cu fanmo le nenri selci'a
       checkpoint "`" & start & "` `" & letters & "` `" & ending & "`"
       var
         # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
-        text = start & textTyped(COUNTS_TYPED[0]) & " .i mi klama" & ending
+        text = start & textQuoted(SENTENCES_COST) & " .i mi klama" & ending
         at = text.find(" .i ", text.len div 2) + 4
         live = text.readEnded
       let count = live.charts.parts.parts.len
@@ -1185,10 +1202,11 @@ suite "Internal: Live text":
         if change.finish < text.len:
           discard live.push(text[change.finish .. ^1])
           discard live.finish
-        check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST  # `readKept`
-        check live.charts.parts.count_terminals - words_before in 0 .. WORDS_TYPED_MOST
+        check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST[is_open]
+          # `readKept`
+        check live.charts.parts.count_terminals - words_before in 0 .. WORDS_TYPED_MOST[is_open]
           # `buildText` le gerna na raptcidu le drata jufra
-        check live.charts.whole.terminals.len <= WORDS_TYPED_MOST  # `markPart`
+        check live.charts.whole.terminals.len <= WORDS_TYPED_MOST[false]  # `markPart`
       check live.isSame(text.readEnded)  # `replace` pe `live.nim`
       check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
 
@@ -1200,7 +1218,7 @@ suite "Internal: Live text":
     for (start, ending) in QUOTES_TYPED[0 .. 2]:
       checkpoint "`" & start & "` `" & ending & "`"
       var
-        text = "mi citka .i " & start & textTyped(COUNTS_TYPED[0]) & ending
+        text = "mi citka .i " & start & textQuoted(SENTENCES_COST) & ending
         at = text.find(" .i ", text.len div 2) + 4
         live = text.readEnded
       for letter in "do klama ":
@@ -1288,7 +1306,7 @@ suite "Internal: Live text":
 
   test "Edit that opens a parenthesis stops on its way, and one that takes it back reads all once":
     var live = initReaderLive()
-    let text = textTyped(COUNTS_TYPED[^1])
+    let text = textQuoted(SENTENCES_COST * COUNTS_TYPED[^1])
     discard live.push(text)
     discard live.finish
     let
