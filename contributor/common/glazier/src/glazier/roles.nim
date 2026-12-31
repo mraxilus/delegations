@@ -154,7 +154,7 @@ func after*(code: string, at: int): int =
   while result < code.len and code[result] in Whitespace: inc result
 
 
-func endComment(source: string; at: int; dialect: Dialect): int =
+func endComment(source: string, at: int, dialect: Dialect): int =
   ## Find last character of comment that opens at index, or `at - 1` where none does.
   let is_line = source.continuesWith(if dialect == Dialect.Nim: "#" else: "//", at)
   if dialect == Dialect.Script and source.continuesWith("/*", at):
@@ -204,7 +204,7 @@ func endPattern(code, source: string; at: int): int =
   at - 1
 
 
-func readEscape(source: string; at: int; dialect: Dialect): tuple[last: int, text: string] =
+func readEscape(source: string, at: int, dialect: Dialect): tuple[last: int, text: string] =
   ## Read escape that backslash at index opens: its last character, and what it spells.
   ##   Code point is written as `\u{1D7CF}`, `\u2026` or `\x0B`, and in Nim as `\11` too.
   ##   Each escape of control gives blank, and line that goes on gives nothing.
@@ -232,14 +232,13 @@ func readEscape(source: string; at: int; dialect: Dialect): tuple[last: int, tex
     # Nim writes bytes with `\x` and `\11`, where script writes code points.
     if dialect == Dialect.Nim and kind notin {'u', 'U'}:
       result.text = if code in 0x20..0xFF: $char(code) else: " "
-    elif code >= 0x20: result.text = ("&#" & $code & ";").toShown
+    elif code >= 0x20: result.text = toShown("&#" & $code & ";")
     else: result.text = " "
     return
   let controls = if dialect == Dialect.Nim: Letters else: {'0', 'b', 'f', 'n', 'r', 't', 'v'}
   (at + 1, if kind in controls: " " else: $kind)
 
-
-func scanCode(scan: var Scan; source: string; start: int; dialect: Dialect; is_nested: bool): int
+func scanCode(scan: var Scan, source: string, start: int, dialect: Dialect, is_nested: bool): int
   ## Declare scan of code, since text holds code and code holds text.
 
 
@@ -254,7 +253,7 @@ func endValue(source: string, opened: int): int =
     inc result
 
 
-func scanLiteral(scan: var Scan; source: string; first: int; dialect: Dialect): int =
+func scanLiteral(scan: var Scan, source: string, first: int, dialect: Dialect): int =
   ## Read literal that opens at index into scan, and give index of its last character.
   ##   Code of value that text takes in stays, in template of script and long text of Nim.
   ##     Elsewhere value is blanked, since its quotes are escaped; no literal is read there.
@@ -323,7 +322,7 @@ func scanLiteral(scan: var Scan; source: string; first: int; dialect: Dialect): 
   last
 
 
-func scanCode(scan: var Scan; source: string; start: int; dialect: Dialect; is_nested: bool): int =
+func scanCode(scan: var Scan, source: string, start: int, dialect: Dialect, is_nested: bool): int =
   ## Clear comments and texts of code from index on, and read each literal.
   ##   Nested code ends at bracket that closes value of text; its index comes back.
   ##     It holds no comment in Nim, whose `#` there is part of format, as in `{count:#x}`.
@@ -349,7 +348,7 @@ func scanCode(scan: var Scan; source: string; start: int; dialect: Dialect; is_n
     if c == '\'' and dialect == Dialect.Nim:
       if i == 0 or source[i-1] notin LETTERS_NAME[Dialect.Nim]:
         let closed = source.find('\'', i + (if source.continuesWith("\\", i + 1): 3 else: 2))
-        if closed in i+2..i+12:
+        if closed in i + 2 .. i + 12:
           scan.code.blank(i + 1, closed - 1)  # Quotes stay, since character is operand.
           i = closed
       inc i
@@ -379,7 +378,7 @@ func isNamed(path: string, names: openArray[string]): bool =
   false
 
 
-func role(frame: Frame; dialect: Dialect; conventions: Conventions): Role =
+func role(frame: Frame, dialect: Dialect, conventions: Conventions): Role =
   ## Tell what call does with literal of its present argument; project's own word goes first.
   let name = frame.name
   if name.len == 0: return Role.Loose
@@ -430,7 +429,7 @@ func isOperand(code: string, at: int): bool =
   last > at and last < code.len and code[last] notin Whitespace and code[at..<last] != "="
 
 
-func isEnded(code: string; at: int; frame: Frame; dialect: Dialect): bool =
+func isEnded(code: string, at: int, frame: Frame, dialect: Dialect): bool =
   ## Tell whether line break at index ends statement that frame opens in.
   ##   Nim goes on while next line stands deeper than line that frame opens on.
   ##   Script goes on where operator stands on either side of break.
@@ -453,7 +452,7 @@ func popMembership(frames: var seq[Frame]) =
 
 
 func takeLiteral(
-  walk: var Walk; code: string; literal: Literal; dialect: Dialect; conventions: Conventions
+  walk: var Walk, code: string, literal: Literal, dialect: Dialect, conventions: Conventions
 ): Role =
   ## Tell what code does with literal at place of walk: innermost frame that says so decides.
   let is_glued = walk.end_path == literal.first
@@ -469,9 +468,7 @@ func takeLiteral(
     walk.frames[^1].opening = literal.text
 
 
-func takeCommand(
-  walk: var Walk; code: string; dialect: Dialect; conventions: Conventions
-) =
+func takeCommand(walk: var Walk, code: string, dialect: Dialect, conventions: Conventions) =
   ## Open command of Nim, where path read last is one that rules know and takes argument.
   ##   Word that joins or branches changes what stands open instead.
   case walk.path
@@ -500,7 +497,7 @@ func takeCommand(
 
 
 func takePath(
-  walk: var Walk; code: string; at: int; dialect: Dialect; conventions: Conventions
+  walk: var Walk, code: string, at: int, dialect: Dialect, conventions: Conventions
 ): int =
   ## Read path that opens at index, open write or command that it begins, and give index behind.
   let
@@ -527,7 +524,7 @@ func takePath(
   if dialect == Dialect.Nim: walk.takeCommand(code, dialect, conventions)
 
 
-func takeBracket(walk: var Walk; code: string; at: int; dialect: Dialect) =
+func takeBracket(walk: var Walk, code: string, at: int, dialect: Dialect) =
   ## Open bracket at index: that of call, of keys, of pragma, or one that says nothing.
   let
     is_glued = walk.end_path == at
@@ -543,8 +540,9 @@ func takeBracket(walk: var Walk; code: string; at: int; dialect: Dialect) =
   walk.frames.add Frame(bracket: code[at], name: name, indent: walk.indent)
 
 
-func takeSign(walk: var Walk; code: string; at: int; dialect: Dialect) =
+func takeSign(walk: var Walk, code: string, at: int, dialect: Dialect) =
   ## Close what sign at index ends: bracket, statement, argument or line.
+
   template frames: untyped = walk.frames
     ## Alias frames of walk.
 
@@ -570,7 +568,7 @@ func takeSign(walk: var Walk; code: string; at: int; dialect: Dialect) =
   else: discard
 
 
-func giveRoles(scan: var Scan; dialect: Dialect; conventions: Conventions) =
+func giveRoles(scan: var Scan, dialect: Dialect, conventions: Conventions) =
   ## Find what code does with each literal: call, write or command that takes it, innermost first.
   let letters = LETTERS_NAME[dialect]
   var
@@ -591,7 +589,7 @@ func giveRoles(scan: var Scan; dialect: Dialect; conventions: Conventions) =
     inc i
 
 
-func readLiterals*(source: string; dialect: Dialect; conventions: Conventions): Scan =
+func readLiterals*(source: string, dialect: Dialect, conventions: Conventions): Scan =
   ## Read code for its literals, each with what code does with it.
   result.code = source
   discard result.scanCode(source, 0, dialect, is_nested = false)

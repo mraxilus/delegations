@@ -37,7 +37,6 @@ import ./[markup, roles]
 
 export ARGUMENTS_ALL, Call, Conventions
 
-
 type Finding* = tuple[line: int, text: string]
   ## Define one word found: its line, and its text, with `…` where code puts value.
 
@@ -45,7 +44,7 @@ type Finding* = tuple[line: int, text: string]
 
 #[ Texts of Code ]#
 
-func endJoined(code: string; last: int; dialect: Dialect): int =
+func endJoined(code: string, last: int, dialect: Dialect): int =
   ## Find first quote of literal that code joins behind one that ends at index, or -1.
   ##   Only values and signs that join stand between two, outside every bracket.
   let sign = if dialect == Dialect.Nim: '&' else: '+'
@@ -73,8 +72,9 @@ func endJoined(code: string; last: int; dialect: Dialect): int =
   -1
 
 
-func wordsCode(source: string; start: int; dialect: Dialect; conventions: Conventions;
-    is_whole: bool): seq[Found] =
+func wordsCode(
+  source: string, start: int, dialect: Dialect, conventions: Conventions, is_whole: bool
+): seq[Found] =
   ## List words that code writes itself, by index in what holds it, which starts at `start`.
   ##   Texts that code joins are read as one, so sentence or tag may go from one into next.
   let scan = source.readLiterals(dialect, conventions)

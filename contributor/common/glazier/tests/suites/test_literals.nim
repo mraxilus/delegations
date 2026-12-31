@@ -21,13 +21,15 @@ const CONVENTIONS = Conventions(
 )
   ## Hold conventions of project that names its helpers.
 
-
 func script(source: string): seq[string] = source.wordsScript(CONVENTIONS).mapIt(it.text)
   ## List words that script hands over.
+
 func nim(source: string): seq[string] = source.wordsNim(CONVENTIONS).mapIt(it.text)
   ## List words that Nim hands over.
+
 func whole(source: string): seq[string] = source.wordsNimWhole(CONVENTIONS).mapIt(it.text)
   ## List each word of Nim that reader can meet.
+
 func markup(source: string): seq[string] = source.wordsMarkup.mapIt(it.text)
   ## List words of markup.
 

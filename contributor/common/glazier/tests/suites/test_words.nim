@@ -7,7 +7,6 @@ import std/[random, strutils, unicode, unittest]
 
 import ../../src/glazier/words
 
-
 const SAMPLES_LEAST = 400  ## Hold random texts that carry word, so law is tried often.
 
 
@@ -68,11 +67,11 @@ suite "Internal: Words":
       "aring", "oslash", "dstrok", "ntilde", "uuml", "OElig",
     ]:  # HTML 13.5
       checkpoint name
-      check ("&" & name & ";").toShown == $name[0]
+      check toShown("&" & name & ";") == $name[0]
     for name in ["amp", "nbsp", "mdash", "acute", "grave", "alpha", "#", "#x", "#0", "#xD800",
         "#xDFFF", "#x110000", "#99999999999999999999"]:  # HTML 13.2.5.80 for each number.
       checkpoint name
-      check ("&" & name & ";").toShown == " "
+      check toShown("&" & name & ";") == " "
     check "&#xD7FF;".toShown.runeAt(0) == Rune(0xD7FF)
     check "&#xE000;".toShown.runeAt(0) == Rune(0xE000)
     check "&#x10FFFF;".toShown.runeAt(0) == Rune(0x10FFFF)
@@ -82,7 +81,7 @@ suite "Internal: Words":
   test "markup without a tag or a reference grows as plain text does":
     randomize(0)
     var count = 0
-    for _ in 1..2 * SAMPLES_LEAST:
+    for _ in 1 .. 2 * SAMPLES_LEAST:
       var text = ""
       for _ in 0..rand(40): text.add sample(["a", "e", "n", "é", " ", "3", ".", "𝐦", "s"])
       let grown = text.lengthen

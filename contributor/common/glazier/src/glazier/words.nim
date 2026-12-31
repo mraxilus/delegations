@@ -20,7 +20,6 @@ when compileOption("profiler"):
 
 import std/[strutils, unicode]
 
-
 type Character = tuple[source, shown: string]
   ## Define one character that reader sees: how text spells it, and what it shows.
 
@@ -82,7 +81,7 @@ func toShown*(reference: string): string =
     except ValueError: discard
     return " "
   for accent in ACCENTS:
-    if name.len in accent.len+1..accent.len+2 and name.endsWith(accent): return $name[0]
+    if name.len in accent.len + 1 .. accent.len + 2 and name.endsWith(accent): return $name[0]
   " "
 
 
@@ -98,7 +97,7 @@ func characters(text: string, is_markup: bool): seq[Character] =
     let last = (if is_markup: text.endReference(i) else: i)
     if last > i: result.add (text[i..last], text[i..last].toShown)
     else:
-      let one = text[i ..< i + text.graphemeLen(i)]
+      let one = text[i..<i+text.graphemeLen(i)]
       result.add (one, one)
     inc i, result[^1].source.len
 

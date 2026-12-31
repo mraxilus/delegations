@@ -39,7 +39,6 @@ type  #  Define words found, and what markup is taken apart into.
     is_closing, is_whole: bool  ## Tell whether it closes element, or opens and closes it at once.
     last: int  ## Hold index of its last character.
 
-
 const  #  Name where markup puts words in front of reader, and how its elements end.
   VALUE* = '\0'  ## Stand for value that code or build puts in text; no text of page holds it.
 
@@ -113,10 +112,8 @@ func readable(text: string): string =
     else: result.add text[i]
     i = closed + 1
 
-
 func isShown*(text: string): bool = text.readable.isWords
   ## Tell whether text puts word in front of reader.
-
 
 func told*(text: string): string = text.replace($VALUE, "…").splitWhitespace.join(" ")
   ## Give text as finding tells it, on one line.
@@ -141,7 +138,7 @@ func isTag(text: string, at: int): bool =
       (text[next] in Letters or (text[next] in {'!', '?'} and next == at + 1))
 
 
-func isMarkup*(text: string; is_closing: bool): bool =
+func isMarkup*(text: string, is_closing: bool): bool =
   ## Tell whether text holds tag, or tag that closes element.
   for i in 0..text.high:
     if text.isTag(i) and (not is_closing or text[i+1] == '/'): return true
@@ -266,7 +263,7 @@ func wordsStyle(style: string, start: int): seq[Found] =
               var digits = 0
               while digits < 6 and i + 1 + digits < plain.len and
                   plain[i+1+digits] in HexDigits: inc digits
-              if digits > 0: text.add ("&#x" & plain[i+1..i+digits] & ";").toShown
+              if digits > 0: text.add toShown("&#x" & plain[i+1..i+digits] & ";")
               else: text.add plain[i+1]
               i += max(digits, 1)
               if digits > 0 and i < plain.high and plain[i+1] == ' ': inc i
@@ -340,7 +337,7 @@ func readPage*(source: string): Page =
       open.add (tag.name, is_kept_here)
 
     # Read what holds no element: style sheet, script, and text of title or of field.
-    if tag.name notin ["script", "style", "textarea", "title"] or tag.is_whole and is_foreign:
+    if tag.name notin ["script", "style", "textarea", "title"] or (tag.is_whole and is_foreign):
       continue
     var last = i
     while last < source.len and not (
