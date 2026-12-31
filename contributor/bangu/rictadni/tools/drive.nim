@@ -40,14 +40,14 @@ type  #  Define what page posted during one run.
     is_done*: bool  ## Tell whether page posted its end.
 
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
-  TIMEOUT_PAGE = initDuration(seconds = 300)
+  TIMEOUT_PAGE* = initDuration(seconds = 300)
     ## Bound length of run of one page: far above page that loads, far below run that hangs
     ##   for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.
   BYTES_BODY_MAX = 1 shl 26
     ## Bound size of body page may post, i.e. 64 MiB.
     ##   Collector posts largest, about 58 kB on 2026-12-28, so bound stops only post with no end.
-  FLAGS_CHROMIUM* = [
+  FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
     "--font-render-hinting=none",

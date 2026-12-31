@@ -72,7 +72,7 @@ type  #  Define what build compiles, and what it puts in menu.
     ## Define place of page among pages of repository, as `koch name-pages` prints it; suite builds
     ##   one (`test_page`).
     title*: string  ## Hold its whole path in words, which tab of browser shows.
-    path*: string  ## Hold path over its name as HTML, with link to page above it.
+    path*: string  ## Hold path over its name as HTML, with link to each page above it.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|translations|drive|recount|shot>\n"
@@ -501,6 +501,9 @@ proc recount(): int =
 
 proc takeShot(): int =
   ## Build page, and write screenshot of it once person tagged thing there; exit code.
+  ##   Drive runs Chromium (`runPage`), so profile is fresh, run is bounded and no process stays.
+  ##     Tags of profile that stayed would turn each click of `shot.nim` into removal.
+  ##   Cost: drive drops what Chromium prints, so failure names no reason.
   if writePage() != 0: return 1
   let acts = DIRECTORY_DRIVE / "shot.js"
   if not compileJs([Job(source: PATH_ACTS_SHOT, output: acts)]): return 1
@@ -508,21 +511,17 @@ proc takeShot(): int =
   if chromium.len == 0: return 1
 
   # Add acts in function of their own, as suite of page is added, since both declare same names.
-  let
-    path = (DIRECTORY_DRIVE / "page_shot.html").absolutePath
-    profile = (DIRECTORY_DRIVE / "profile_shot").absolutePath
-  writeFile(path, SKELETON_HOSTED[0] & readFile(PATH_PAGE) & "<script>(function () {\n" &
-      readFile(acts) & "\n})();</script>" & SKELETON_HOSTED[1])
+  #   Host of published page gives runtime, so empty one makes page name who answers it there.
+  let page = SKELETON_HOSTED[0] & "<script>window.claude = {};</script>" & readFile(PATH_PAGE) &
+      "<script>(function () {\n" & readFile(acts) & "\n})();</script>" & SKELETON_HOSTED[1]
   removeFile(PATH_SHOT)
-  let (output, code) = execCmdEx((@[chromium.absolutePath] & @FLAGS_CHROMIUM & @[
-    "--user-data-dir=" & profile, "--window-size=" & SIZE_SHOT, "--hide-scrollbars",
-    "--virtual-time-budget=" & $MS_SHOT, "--screenshot=" & PATH_SHOT.absolutePath,
-    "file://" & path,
-  ]).quoteShellCommand)
-  removeDir(profile)
-  if code != 0 or not PATH_SHOT.fileExists:
-    stderr.writeLine "Chromium should write screenshot; got exit `" & $code & "` and `" &
-        output.strip & "`."
+  discard chromium.runPage(page, DIRECTORY_DRIVE, flags = [
+    "--window-size=" & SIZE_SHOT, "--hide-scrollbars", "--virtual-time-budget=" & $MS_SHOT,
+    "--screenshot=" & PATH_SHOT.absolutePath,
+  ])
+  if not PATH_SHOT.fileExists:
+    stderr.writeLine "Chromium should write screenshot before " & $TIMEOUT_PAGE &
+        "; got none at `" & PATH_SHOT & "`."
     return 1
   echo PATH_SHOT
 

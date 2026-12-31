@@ -10,18 +10,12 @@ import std/dom
 
 const  #  Fix what person did before picture was taken; text is worked example, which page opens on.
   NAME = "books/alice.txt"  ## Hold name of thing in front.
-  GISMU_KEPT = ["cukta", "nixli", "ractu"]
-    ## Hold gismu kept of those suggested for text; card shows last one.
-
-
-proc keep(gismu: string) =
-  ## Click toggle of gismu suggested.
-  for tile in document.querySelectorAll("#tiles .tile"):
-    if tile.querySelector("b").textContent == cstring(gismu): tile.click()
+  COUNT_KEPT = 3
+    ## Hold count of gismu kept, likeliest first: enough for row of tags, and most stay to choose.
 
 
 window.addEventListener("load", proc(event: Event) =
   let name = document.getElementById("name")
   name.value = cstring(NAME)
   name.dispatchEvent(newEvent("input"))
-  for gismu in GISMU_KEPT: keep(gismu))
+  for k in 0..<COUNT_KEPT: document.querySelectorAll("#tiles .tile")[k].click())
