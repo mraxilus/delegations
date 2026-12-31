@@ -147,6 +147,8 @@ it. So eyes aim and a key takes, and no code joins those two. Verified by `test_
   after which nothing had changed. Verified by `test_dialogues.nim`, over 300 random runs of eight
   actions.
   - A program whose state holds more than it shows says in `isAlike` what counts, as settings do.
+    Trap: a state that wraps settings gives its own, or that choice takes a step again. The drive
+    holds it for the page of the editor.
   - Cost: the dialogue compares two states for each action. So the state of a program needs `==`.
 - **Quick steps of one slider or field are one step of undo.** The page names their group in
   `group_undo`, and gives a new name after a pause, since the module has no clock. A group that
@@ -196,16 +198,21 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
   that lacks its action takes the next node for it.
 - **A file loses no part in silence.** Each part that counts for nothing is a problem at its line.
-  Such a part is a bare word, or a node outside the list. A setting that stands twice is named, and
-  so is a newer edition of any length. Asked by `contributor/bangu/rictadni`, where a lost model
-  would send a paid request to another one. Verified by `test_settings.nim`.
-  - **A comment that hides a list on a later line is named too.** NIF ends a comment at the next
+  Such a part is a bare word, or a node outside the list. A setting that stands more than once is
+  named, and so is a newer edition of any length. Asked by `contributor/bangu/rictadni`, where a
+  lost model would send a paid request to another one. Verified by `test_settings.nim`.
+  - **A comment that hides a node on a later line is named too.** NIF ends a comment at the next
     `#`, and a shell ends it at the end of the line. So `# mine` on one line and `# low` on a later
     one hide what stands between them.
-  - Rejected: the comment of a shell, since other readers of NIF would then read another file. Cost:
-    a person who hides several settings on purpose is told too.
-  - A setting that stands twice keeps its last value, as before. Only a table of settings names it,
-    since another program can repeat an action, as the desk does.
+  - Only a line of the comment that opens with a bracket counts, so a bracket inside prose is no
+    loss. Cost: a person who hides several settings on purpose is told too.
+  - Rejected: the comment of a shell, since other readers of NIF would then read another file.
+  - A line gets one notice of a kind, however many words of a comment it leaves bare. The problems
+    come in the order of their lines.
+  - A setting that stands more than once keeps its last value that counts, and the notice stands
+    there. Only a table of settings names it, since another program can repeat an action, as the
+    desk does.
+  - A mark of byte order before the first byte passes, since some editors of Windows write one.
   - Cost: a program that stops at each problem now stops at files that it took before.
 - **Any bytes come to an end, and in a time that grows with their length.** So a picture that
   somebody opens by mistake is refused as a file without the list of the program. A file of 100 kB
@@ -354,8 +361,12 @@ table, with one setting of each kind. `faults` checks a table as the program com
   `contributor/bangu/rictaigau`, which plan ten such rows. As a setting, such a row wrote its words
   into the file of the person.
   - The longest name that fits starts the row, so "find a book" waits for words, and searches for no
-    "a book". Two rows that share a name ask which, and a near miss waits for a yes.
-  - It refuses a line with no words, so a program never gets an empty search.
+    "a book". The longer name of a button or of a setting goes before it, as "find mode" before
+    "find". So a program can name rows as its page does.
+  - Two rows that share a name ask which. A near miss with words waits for a yes, and one alone
+    opens the row. A word that the program itself knows goes before each near miss.
+  - It refuses a line with no words, so a program never gets an empty search. A board that ends with
+    no letter leaves the row open.
 - **A program can have a `ran` of its own**, which refuses what no table can say, as a port that is
   taken. The reader of the file asks it too, so a file sets nothing that a line cannot. Trap: it
   names its type to reach the routine of the module, as `ran[Row](…)`, and else calls itself.
@@ -367,6 +378,8 @@ table, with one setting of each kind. `faults` checks a table as the program com
   `test_settings.nim`, over 300 random runs.
   - A new version starts as a person begins to write, and each letter then changes it in place. A
     version for each letter would fill the 200 steps with letters, and push the settings out.
+  - Trap: a change of a setting, an undo and a redo end the version too. Else an undo takes back the
+    setting although the text changed last, or a letter changes an older version.
   - Rejected: two words for two histories, since a person then has to know which part they changed
     last. Rejected: the text in the state, since each step would copy it.
   - Cost: the browser keeps an undo of its own in a field of text, and the page has to take its key.

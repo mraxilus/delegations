@@ -159,6 +159,16 @@ async function driveDeskText(browser: Browser): Promise<void> {
   await page.fill('#file', text);
   await seat.line('(move cup 88)');
   report('line in brackets works', await seat.holds('move cup 88)'), await seat.file());
+
+  // Letters that follow in quick turn are one step of undo, and no more than that.
+  await seat.pass(1000);
+  const [stood, written] = [await page.locator(card('cup')).getAttribute('style'),
+    await seat.file()];
+  for (const digits of ['33', '44'])
+    await page.fill('#file', written.replace('(move cup 88)', `(move cup ${digits})`));
+  await page.click('#undo');
+  const back = await page.locator(card('cup')).getAttribute('style');
+  report('typing in file is one step of undo', back === stood, `${stood}, then ${back}`);
   await page.setInputFiles('#pick', { name: 'other.nif', mimeType: 'text/plain',
     buffer: Buffer.from('(.nif27)\n(desk 1\n  (size cup 4)\n  (move cup 55)\n  (fly cup)\n)\n') });
   await page.waitForFunction(() =>
@@ -228,6 +238,15 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.restOn(action('remove'));
   await seat.restOn(card('picture'));
   await seat.checkAlone('Eyes', ACTIONS.length);
+
+  // Eyes reach buttons of file, and are led to one that wants press.
+  await seat.restOn('#tab-text');
+  await seat.unpressed(true);
+  await seat.restOn('#open');
+  report('eyes are led to button that lists files', await page.isVisible('#open:focus-visible') &&
+    /after a press/.test(await seat.told()), await seat.told());
+  await seat.unpressed(false);
+  await seat.restOn('#tab-desk');
 
   // Eyes aim, and key takes: two keys move thing.
   await seat.look(await seat.spot('88'));

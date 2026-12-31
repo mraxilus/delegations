@@ -35,11 +35,16 @@ type  #  Define tables of one button, whose name alone differs.
   Whole {.pure.} = enum Reset = "reset_view"
   Parted {.pure.} = enum Reset = "reset view"
   Keyed {.pure.} = enum Reset = "key"
+  Worded {.pure.} = enum Find = "find"
 
 
 func described(button: Whole | Parted | Keyed): Described =
   ## Give button that sets lamp back.
   Described(shown: ["set back", "krefu"], has_value: false)
+
+
+func described(worded: Worded): Described = Shelf.Find.described
+  ## Give row that takes words, in table that holds no button.
 
 
 func valuesAll(setting: Setting): seq[string] =
@@ -371,12 +376,32 @@ suite "Internal: Action that takes words":
       else: check dialogue.last.get.given.mapIt(it.parameter.text) == @[words]
 
 
+  test "longer name of button or setting goes before name of row of words":
+    for (line, action) in [("find a book again", Shelf.Again), ("sisku krefu", Shelf.Again),
+        ("please find a book again", Shelf.Again), ("find mode on", Shelf.Mode),
+        ("sisku tadji jarco", Shelf.Mode), ("find a book against", Shelf.Find)]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say(line, Modality.Voice)
+      checkpoint line
+      check dialogue.last.get.action == action and dialogue.told.isNone
+
+
+  test "word that program knows goes before near miss of row of words":
+    for (line, value) in [("starch", none(string)), ("starch off", some("off"))]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.action == some(Shelf.Order)
+      if value.isSome: check dialogue.state.values[Shelf.Order] == value.get
+
+
   test "name that two rows share asks which, and named one takes words of line":
     for shelf in [Shelf.Lend, Shelf.Return]:
       var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say("order", Modality.Text)
       dialogue.say("book red one", Modality.Text)
       check dialogue.last.isNone and dialogue.between == @[Shelf.Lend, Shelf.Return]
-      check dialogue.told == some(Message.SayWhich.words)
+      check dialogue.told == some(Message.SayWhich.words) and dialogue.action.isNone
       dialogue.say($shelf, Modality.Text)
       check dialogue.last.get.action == shelf
       check dialogue.last.get.given.mapIt(it.parameter.text) == @["red one"]
@@ -407,10 +432,15 @@ suite "Internal: Action that takes words":
     check dialogue.told == some(lettersUnfit(12)) and dialogue.last.isNone
     for line in ["(find \"\")", "(find \" \")"]:
       dialogue.say(line, Modality.Keys)
-      check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
+      check dialogue.told == some(Message.WordsMissing.words) and dialogue.last.isNone
+
+    # Board that ends with no letter keeps row open, so next line gives its words.
     dialogue.say("find", Modality.Swipes)
     dialogue.finish(Modality.Swipes)
-    check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
+    check dialogue.told == some(Message.WordsMissing.words) and dialogue.last.isNone
+    check dialogue.action == some(Shelf.Find)
+    dialogue.say("a book", Modality.Voice)
+    check dialogue.last.get.given.mapIt(it.parameter.text) == @["a book"]
     for change in 0..4:
       var row = Shelf.Find.described
       case change
@@ -427,7 +457,7 @@ suite "Internal: Action that takes words":
     let
       text = ordered.toFile("shelf", Shelf.toSeq)
       after = ordered.ran(Shelf.Find, [initText("red")]).state
-    check "find" notin text and text.readSettings("shelf", ordered).settings == ordered
+    check "find" notin text and text.readSettings("shelf", ordered).settings.isAlike(ordered)
     let read = text.replace("(order on)", "(order on)\n  (find \"red book\")")
       .readSettings("shelf", initSettings[Shelf]())
     check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
@@ -638,6 +668,8 @@ suite "Internal: File of settings":
       bare = Message.WordBare.words
       outside = "lamp".nodeOutside
       unfit = Setting.Light.needs.slots[0].scale.amountUnfit
+      twice = "light".settingTwice
+      newer = Message.EditionNewer.words
     for (text, light, problems) in [
       # One mark opens comment and next one ends it, so shell style hides line between them, and
       #   leaves words of second comment bare.
@@ -645,28 +677,56 @@ suite "Internal: File of settings":
       ("(lamp 1\n # mine\n (light 35)\n # low\n)", "20", @[(2, long), (4, bare)]),
       ("(lamp 1\n # two lines\n   of words #\n (light 35)\n)", "35", newSeq[(int, Words)]()),
       ("(lamp 1\n # mine (first)\n   of two #\n (light 35)\n)", "35", newSeq[(int, Words)]()),
+      ("(lamp 1\n # all else is\n   out (see manual) #\n (light 35)\n)", "35",
+        newSeq[(int, Words)]()),
       ("(lamp 1\n #(light 35)# #(glow off)#\n)", "20", newSeq[(int, Words)]()),
       # Word without brackets.
-      ("(lamp 1\n light 35\n)", "20", @[(2, bare), (2, bare)]),
+      ("(lamp 1\n light 35\n)", "20", @[(2, bare)]),
+      ("(lamp 1\n (glow off) # how it glows at night\n (light 35) # and how bright\n)", "20",
+        @[(2, long), (3, bare)]),
+      ("(lamp 1\n light\n 35\n)", "20", @[(2, bare), (3, bare)]),
       ("(lamp 1\n \"light\"\n (light 35)\n)", "35", @[(2, bare)]),
       ("(lamp one (light 35))", "35", @[(1, bare)]),
       ("(lamp (light 35))", "35", newSeq[(int, Words)]()),
       # Node past end of list, or before its start.
       ("(.nif27)\n(lamp 1)\n(light 35)\n", "20", @[(3, outside)]),
       ("light\n(lamp 1 (light 35))\n(fan (glow off))", "35", @[(1, outside), (3, outside)]),
+      ("my own lamp\n(lamp 1 (light 35))", "35", @[(1, outside)]),
+      ("(.nif26)\n(lamp 1 (light 35))", "35", @[(1, outside)]),
+      ("(.nif27\n(lamp 1 (light 35))", "35", @[(1, Message.ListOpen.words)]),
+      # Mark that some editors of Windows write before first byte.
+      ("\xEF\xBB\xBF(.nif27)\n(lamp 1 (light 35))", "35", newSeq[(int, Words)]()),
       ("(.nif27)\n(lamp 1 (light 35))\n(lamp 1 (glow off))", "35", newSeq[(int, Words)]()),
       # Setting that stands twice.
-      ("(lamp 1\n (light 30)\n (light 35)\n)", "35", @[(3, "light".settingTwice)]),
-      ("(lamp 1 (light 30))\n(lamp 1 (light 35))", "35", @[(2, "light".settingTwice)]),
+      ("(lamp 1\n (light 30)\n (light 35)\n)", "35", @[(3, twice)]),
+      ("(lamp 1 (light 30))\n(lamp 1 (light 35))", "35", @[(2, twice)]),
       ("(lamp 1\n (light 35)\n (light 99)\n)", "35", @[(3, unfit)]),
+      ("(lamp 1\n (light 99)\n (light 35)\n)", "35", @[(2, unfit)]),
+      ("(lamp 1\n (light 25)\n (light 30)\n (light 35)\n)", "35", @[(4, twice)]),
+      ("(lamp 1\n (light 30)\n (light 35)\n (light 99)\n)", "35", @[(3, twice), (4, unfit)]),
       # Edition of any length.
-      ("(lamp 99999999999 (light 35))", "35", @[(1, Message.EditionNewer.words)]),
+      ("(lamp 99999999999 (light 35))", "35", @[(1, newer)]),
+      ("(lamp 10 (light 35))", "35", @[(1, newer)]),
+      ("(lamp 1 (glow on))\n(lamp 2 (light 35))", "35", @[(2, newer)]),
+      ("(lamp \"1\" (light 35))", "35", @[(1, bare)]),
       ("(lamp 0000000001 (light 35))", "35", newSeq[(int, Words)]()),
     ]:
       checkpoint text
       let read = text.read
       check read.settings.values[Setting.Light] == light
       check read.problems.mapIt((it.line, it.words)) == problems
+
+
+  test "problems of file come in order of its lines":
+    let read = ("(lamp 1\n (light 30)\n (light 35)\n (glow maybe)\n word\n (light 99)\n" &
+        " # mine\n (glow on)\n # low\n)\n(fan)").read
+    let lines = read.problems.mapIt(it.line)
+    check lines == @[3, 4, 5, 6, 7, 9, 11]
+
+
+  test "table with row of words and no button builds with no `pressed`":
+    check compiles(initSettings[Worded]().ran(Worded.Find, [initText("x")]))
+    check not compiles(initSettings[Whole]().ran(Whole.Reset, []))
 
 
   test "action whose name file cannot hold stops build":

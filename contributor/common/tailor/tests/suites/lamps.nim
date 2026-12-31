@@ -44,12 +44,14 @@ type  #  Define lamp by its settings.
     Port = "port"
     Door = "door"
 
-  Shelf* {.pure.} = enum  ## Define one setting of shelf, three actions of words, and button.
+  Shelf* {.pure.} = enum  ## Define settings of shelf, three actions of words, and two buttons.
     Order = "order"
     Find = "find"
     Lend = "lend"
     Return = "return"
     Clear = "clear"
+    Again = "again"
+    Mode = "mode"
 
 
 const WORDS_TAKEN*: Words = ["That port is taken.", "se pilno"]  ## Say why gate refuses port.
@@ -159,11 +161,23 @@ func described*(shelf: Shelf): Described =
   of Shelf.Lend, Shelf.Return: Described(shown: [$shelf & " it", "jbera"], said: @["book"],
       has_value: false, kind: Kind.Text, high: 12)
   of Shelf.Clear: Bench.Clear.described
+  of Shelf.Again: Described(shown: ["Find a book again", "sisku krefu"], has_value: false)
+  of Shelf.Mode: Described(shown: ["Find mode", "sisku tadji"], helps: ["mode", "tadji"],
+      kind: Kind.Thing, first: "off", values: VALUES_SWITCH)
 
 
 func pressed*(settings: Settings[Shelf], action: Shelf): Settings[Shelf] =
   ## Clear order, as program does that knows no more than how to start.
-  initSettings[Shelf]()
+  if action == Shelf.Clear: initSettings[Shelf]() else: settings
+
+
+func sought*(
+  settings: Settings[Shelf], action: Option[Shelf], words: seq[string]
+): Sought[Shelf] =
+  ## Lead word `starch` to order, though it is one letter off `search`.
+  for word in words:
+    if word == "starch": result.action = some(Shelf.Order)
+    else: result.missed.add word
 
 
 func ran*(

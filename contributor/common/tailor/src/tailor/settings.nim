@@ -254,7 +254,7 @@ func ran*[A: enum](
   elif action.described.has_value:
     result.state.values[action] = read.value.get
     result.state.chosen.incl action
-  elif read.value.get.strip.len == 0: result.problem = some(Message.SayParameter.words)
+  elif read.value.get.strip.len == 0: result.problem = some(Message.WordsMissing.words)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)
@@ -339,8 +339,10 @@ func readSettings*[A: enum](
       result.settings.chosen.excl action
 
   # Take each value; step would give other state at each read, and row without value holds none.
-  #   Setting that stands twice takes its last value, and is named.
-  var taken: set[A]
+  #   Setting that stands more than once takes its last value that counts, and is named there.
+  var
+    counts: array[A, int]
+    lines: array[A, int]
   for told in read.actions:
     let is_step = not told.action.described.has_value or
         (told.parameters[0].kind == Kind.Amount and told.parameters[0].is_step) or
@@ -353,9 +355,12 @@ func readSettings*[A: enum](
       result.problems.add Problem(line: told.line, words: outcome.problem.get)
       continue
     result.settings = outcome.state
-    if told.action in taken:
-      result.problems.add Problem(line: told.line, words: ($told.action).settingTwice)
-    taken.incl told.action
+    inc counts[told.action]
+    lines[told.action] = told.line
+  for action in A:
+    if counts[action] > 1:
+      result.problems.add Problem(line: lines[action], words: ($action).settingTwice)
+  result.problems = result.problems.inOrder
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =

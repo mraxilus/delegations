@@ -217,22 +217,32 @@ func readActions*[A](text, root: string): tuple[
     return
 
   # Say where newer program wrote file, since it can hold actions that this one lacks.
-  #   Name also what stands bare in list, past its name and edition.
+  #   Name also what stands bare in list, past its name and edition: once for each line, since
+  #       comment of shell leaves each of its words so.
+  var line_bare = 0
   for list in roots:
     for i, child in spans[list].children:
       if i == 0 or spans[child].is_list: continue
       let edition = if i == 1 and not spans[child].is_literal: spans[child].word else: ""
-      if edition.len == 0 or not edition.allCharsInSet(Digits):
+      if edition.len > 0 and edition.allCharsInSet(Digits):
+        if edition.isNewer: report(list, Message.EditionNewer.words)
+      elif spans[child].line != line_bare:
         report(child, Message.WordBare.words)
-      elif edition.isNewer: report(list, Message.EditionNewer.words)
+        line_bare = spans[child].line
 
-  # Name what stands outside each list of program, save first line of file.
-  var held = newSeq[bool](spans.len)
+  # Name what stands outside each list of program, save first line of file; list without end has
+  #     its own problem.
+  var
+    held = newSeq[bool](spans.len)
+    line_outside = 0
   for span in spans:
     for child in span.children: held[child] = true
   for list in roots: held[list] = true
   for i, span in spans:
-    if not held[i] and text[span.first ..< span.stop] != VERSION: report(i, root.nodeOutside)
+    if held[i] or span.is_open or span.line == line_outside or
+        text[span.first ..< span.stop] == VERSION: continue
+    report(i, root.nodeOutside)
+    line_outside = span.line
 
   # Read each list there; first action of key counts.
   var chords: HashSet[string]
@@ -252,6 +262,7 @@ func readActions*[A](text, root: string): tuple[
     for action in A:
       if spans[node].children.len > 0 and spans.words(node)[0].word == $action:
         result.broken.add action
+  result.problems = result.problems.inOrder
 
 
 func toFile*(root: string, lines: openArray[string]): string =

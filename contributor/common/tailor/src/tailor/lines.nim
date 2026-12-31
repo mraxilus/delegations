@@ -822,8 +822,10 @@ func isWritten[S, A](
   is_activating: bool,
 ): bool =
   ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
-  ##   Name that is one letter off waits for yes, and name that several share asks which.
-  mixin needs
+  ##   Longer name of any other row goes first, as button `Find again` beside row `find`.
+  ##   Name that is one letter off waits for yes, once program itself knows no such word.
+  ##   Name that several rows share asks which.
+  mixin needs, sought
   # Find name of action of words, past fillers alone.
   var
     at = 0
@@ -831,7 +833,11 @@ func isWritten[S, A](
   while found.count == 0 and at < tokens.high and tokens[at].word in FILLERS:
     inc at
     found = phrases.named(tokens[at .. ^1])
-  let is_near = found.count == 0
+  let
+    is_near = found.count == 0
+    rest = tokens[at .. ^1]
+  if not is_near and phrases.anyIt(it.words.len > found.count and rest.isOpening(it.words)):
+    return false
   if is_near:
     if phrases.anyIt(tokens[at].word in it.words): return false
     for item in phrases.nearest(tokens[at].word, modality):
@@ -839,6 +845,7 @@ func isWritten[S, A](
         found.actions.add item.action.get
     found.actions = found.actions.deduplicate
     if found.actions.len == 0: return false
+    if dialogue.state.sought(dialogue.action, @[tokens[at].word]).missed.len == 0: return false
     found.count = 1
   at += found.count
 

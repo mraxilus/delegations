@@ -26,7 +26,8 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction, ParameterUnfit,
+    LineGoesOn, WordsMissing, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction,
+    ParameterUnfit,
     NumberUnfit, PlaceNumber,
     # What file lacks.
     CommentOpen, CommentLong, WordBare, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested,
@@ -49,6 +50,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NothingToTake: ["Nothing to take stands there.", "no da se cuxna"],
     Message.LineNeedsPlaces: ["A line needs two places.", "lo linji cu nitcu re stuzi"],
     Message.LineGoesOn: ["Now choose where the line goes.", "ko cuxna lo stuzi be lo linji"],
+    Message.WordsMissing: ["This takes words, and got none.", "lo minde cu nitcu lo valsi"],
     Message.GiveDirection: ["Give a direction: left, right, up or down.", "ko cuxna lo farna"],
     Message.SayParameter: ["Say what the action still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
@@ -65,7 +67,8 @@ const  #  Hold words of each message, in order of `Message`.
       "lo pinka cu mipri lo liste"
     ],
     Message.WordBare: [
-      "This word stands alone, and means nothing here.", "lo valsi cu claxu lo smuni"
+      "This stands in no brackets, so it counts for nothing. A comment takes a `#` at each end.",
+      "lo valsi cu claxu lo smuni .i lo pinka cu nitcu re sinxa"
     ],
     Message.ListClosed: ["This `)` closes nothing.", "lo fanmo cu claxu lo krasi"],
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
@@ -161,8 +164,8 @@ func keyTwice*(chord: string): Words =
 
 func settingTwice*(name: string): Words =
   ## Name setting that file gives more than once.
-  [&"`{name}` stands twice, and the last one counts.",
-      &"zoi gy. {name} .gy. cu se ciska re roi .i lo ro moi cu se pilno"]
+  [&"`{name}` stands more than once, and this one counts.",
+      &"zoi gy. {name} .gy. cu se ciska za'u re'u .i ti po'o cu se pilno"]
 
 
 func wordUnknown*(word: string): Words =
