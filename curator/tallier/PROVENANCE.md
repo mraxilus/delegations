@@ -711,8 +711,33 @@ compiles leaves the folder.
 - **Each walk of a stage ends at what is open and at what is taken.** With times alone, that loop
   takes 2.5 to 2.7 ms in Node. Rejected: a walk over all 8 places for units and all measures, which
   took 5.4 to 6.8 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
-- Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
-  cost of tallier from the cost of the program.
+- The first start of each choice takes the cost of a stage, and gives it as `ms_stage`. So a reader
+  can tell the cost of tallier from the cost of the program.
+
+**A later start makes nothing again, since a press of a person can start a tally.**
+`curator/teacher` found that such a press took 17 ms, in
+[its report (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251294264).
+
+| One start, with the lengths of the default | Before | After |
+| --- | ---: | ---: |
+| Later, with counts, in Chromium | 11.0 to 11.4 ms | 0.3 ms |
+| Later, with times alone, in Chromium | 6.0 to 6.1 ms | under 0.1 ms |
+| First, with counts, in Chromium | 28 to 31 ms | 13 to 16 ms |
+| Later, compiled | 6,324,657 instructions | 1,185 instructions |
+
+- The times are medians of 41 starts, and one first start, in four pages (Chromium 159, 2026-12-31).
+  The instructions are those of `startAgain` in `tests/probes.nim`, with times alone.
+- **A ring keeps each list whose length stays**, and only forgets its readings. Where `keep`
+  changed, it makes the list in its place: 1.4 to 2.3 ms, where that took 6.7 to 7.0 ms.
+- Rejected: a new list in an assignment. The script of Nim then copies each value once or twice.
+  `test_pages.nim` counts those copies from outside.
+- **The cost of a stage is kept for each choice of a start**, as counts, trace and the time of the
+  processor. Cost: a figure from cold code. Over 41 starts it read 0.8 to 1.3 µs at the first one,
+  and 0.7 to 1.4 µs later, so no later figure is surer.
+- Where the clock stands still, no start looks for that cost, since none can show.
+- Rejected: lists that only grow, so that a change of `keep` makes none. Somebody who keeps fewer
+  readings would then get no memory back.
+- Unmeasured: Firefox, whose clock steps 1 ms.
 - **A stage copies nothing on a page.** Rejected: a walk over the open units by the item of a `for`,
   which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
   so `test_pages.nim` counts copies from outside.
@@ -915,6 +940,11 @@ reads it once at the end.
   loads of 18 (review, 2026-12-28). Cost: a page that acts on such an entry does nothing here.
 - **A scroll, which goes to its end at once.** The browser moves one by key over many pictures. It
   stood at 40 pixels as its count ended, and at 700 later. Those events fell into the next count.
+- **Each letter has the width that a viewer gets**, by `--font-render-hinting=none`. Chromium 153 of
+  the store rounds it to whole pixels, so text wraps elsewhere. A line of Noto Sans read 140 px
+  there, and 137.94 px with the flag (2026-12-31). [The widths
+  (#2139)](https://github.com/mraxilus/delegations/issues/2139) asked for it. No test holds it,
+  since Chromium 159 of the drive rounds nothing.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped.
 - **The start of random numbers**, the language, the zone of time and the window. The language comes
