@@ -868,11 +868,14 @@ flag is verified by hand, 2026-12-25.
 `tests/probes_page.nim` presses the controls and draws frames, and Guard of tallier counts each act
 in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_page.nim` compares.
 
-- **Seven acts stand there.** They are a frame of each picture, a press on a fault, a drag of the
-  slider, a change of language, and a typed line. Guard reads the first call of each, the middle one
-  and the dearest one apart.
+- **Eight acts stand there.** The first two kinds are the opening of the page, and a frame of each
+  picture. The others are a press on a fault, a drag of the slider, a change of language, and a
+  typed line. Guard reads the first call of each, the middle one and the dearest one apart.
 - **The clock of the page stands still**, and the program moves it by one frame at a time. So each
   count is the same in each run, and none takes a band.
+- **The opening ends one picture after the files came.** It counts the script and its first drawing.
+  It names no elements, styles or layouts, since a browser draws by its own time there. 24 browsers,
+  four at once, counted alike. Verified by hand, 2026-12-31.
 - **The probes begin with a pick that the page did not open on,** since each pick starts the tally
   anew. The tally of the opening hears of each task over 50 ms, in real time. So a first frame under
   that tally counted 37 calls more in 6 of 208 browsers. After such a pick, 240 first frames and 60
@@ -889,11 +892,12 @@ in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_p
 - **Cost:** the drive takes 30 s more.
 - **Cost:** tallier times its own stage at each start, until its clock has moved. Here the clock
   stands still, so that work runs to its bound. It gives most of the words of a press.
-- **What it leaves out:** the load of the page, the poster in its `Worker`, and what the graphics
-  process paints. The pinned tallier counts none of the three.
+- **What it leaves out:** the poster in its `Worker`, and what the graphics process paints. The
+  pinned tallier counts neither.
 
-Ten errors were planted one at a time in the page, and each one fails the guard. One makes a single
-frame in ten slow, one draws the panel in each frame, and one makes an act cheaper. Verified by
+Twelve errors were planted one at a time in the page, and each one fails the guard. One makes a
+single frame in ten slow, one draws the panel in each frame, and one makes an act cheaper. One says
+each sentence of the opening twice, which adds 42,000 words of script to 649 million. Verified by
 hand, 2026-12-31.
 
 ## Font faces
