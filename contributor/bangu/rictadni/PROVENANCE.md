@@ -56,14 +56,15 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
-**The profiler `tallier` comes from the same clone, at the same commit.** Atlas takes one package
-from one repository, so two requirements on this repository find no release that suits both. So
-`nim.cfg` names the folder `contributor/common/tallier` of the clone, and `rictadni.nimble` names
-the parser alone. That Atlas finds no such release is verified by hand with `atlas install`,
-2026-12-25. Cost: the pin of one moves the other.
+**The profiler `tallier` and the module of settings `tailor` come from the same clone, at the same
+commit.** Atlas takes one package from one repository, so two requirements on this repository find
+no release that suits both. So `nim.cfg` names the folders `contributor/common/tallier` and
+`contributor/common/tailor` of the clone, and `rictadni.nimble` names the parser alone. That Atlas
+finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one
+moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `70ed18e937ce62cb7be997d6c6aec1ec6c94ac40` of
+  `contributor/bangu/ricysoho`. The commit is `6a301be0f0c7216e59656eb8bf1d350bee86b06e` of
   `main`, dated 2026-12-31. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
@@ -536,9 +537,9 @@ Cost: the fallback of Sonnet 5.5 goes to Sonnet 5, and it retries a refusal of `
 a refusal. Verified by reading the reference of the Claude API in the skill `claude-api`, section
 Migrating to Claude Sonnet 5.5, Safeguards and fallback, on 2026-11-26.
 
-The settings come from the environment on each run, as the index path does for `tagger`.
-Verified by `suites/test_suggestions.nim` against documented shapes. One live reply of `claude`
-agrees (Live replies).
+The settings come from the environment and from a file on each run (Command line). Verified by
+`suites/test_suggestions.nim` against documented shapes. One live reply of `claude` agrees (Live
+replies).
 
 **JSON appears only on the wire of each service, which forces it.** An exchange file holds those
 bytes unchanged. The rule of data keeps JSON on the wire of an outside service that speaks it alone
@@ -1798,6 +1799,32 @@ exit 0 prints one gismu or more.
 A blank passage exits 2 before any setting is read, and so does a URL whose host or port RFC 3986
 refuses. The argument `-` reads the text from standard input, up to 4 MiB, so the text stays out
 of the list of processes. Verified by `suites/test_suggester.nim`.
+
+**A person can keep service, model, effort and port in a file, as a text in NIF.** The Architect
+asked for that on each project with settings (#1935). `tailor` reads the file by one table of
+`app/settings.nim`, as it does for the other projects. So a person learns one form, with comments.
+
+- **A variable goes before the file,** since a person sets it for one run. The model of the file
+  belongs to the service of the file. So it stays out where a variable names another service, which
+  would not know it.
+- **The file names no key, no endpoint, no workspace and no path.** A person can give the file away,
+  and take one of somebody else. An endpoint in it could send the key to the host of its writer.
+- **One line that nobody can read stops the run** with exit 2, and each such line is named. The page
+  of `curator/teacher` passes over such a line, since a person corrects it there. A run here can
+  cost money with the wrong model.
+- The variable `RICTADNI_SETTINGS` names another file. A file named there that is absent stops the
+  run too, and the usual one can be absent.
+- **An exchange replays under any file that gives the same settings,** since its stamp holds the
+  request alone.
+- Cost: `tagger` reads no file of settings, since the path of its index is its one setting.
+- Cost: the words of `tailor` for a wrong line name no setting, as "This goes from 1 to 65535". So
+  the report quotes the line beside them.
+- Rejected: a flag that writes a first file. The example of `README.md` does the same, and each line
+  of it is optional.
+
+Verified by `suites/test_settings.nim`, over each value of service and effort, and by
+`suites/test_suggester.nim`, through the built program. Verified by hand, 2026-12-31: three breaks
+of the order and of the refusal each fail there.
 
 **The key comes from the environment alone.** `RICTADNI_API_KEY` is read first, then its name
 before the rename, `LOJBAN_TAGGER_API_KEY`. Where both are unset, `claude` reads
