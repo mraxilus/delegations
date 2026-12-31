@@ -56,6 +56,15 @@ const  #  Pin sources, and name where products land.
     ## Give run screen that holds each window it asks for, since Wine cuts window to its screen.
     ##   Screen that last window leaves starts itself anew else, and next window can find none.
 
+  LICENCES_SDL3 = [
+    ("sdl3", "LICENSE.txt"),
+    ("sdl3_hidapi", "src/hidapi/LICENSE-orig.txt"),
+    ("sdl3_yuv2rgb", "src/video/yuv2rgb/LICENSE"),
+  ]
+    ## List licence of SDL3, and of each part of others that it holds under one of its own.
+    ##   Path is that in archive. Terms of `yuv2rgb` ask for their text beside program.
+    ##   HIDAPI gives choice of three, and this one asks least.
+
   PARTS_SDL3 = [
     ("SDL_VIDEO_OPENGL", "libgl-dev"),
     ("SDL_VIDEO_OPENGL_GLX", "libgl-dev"),
@@ -155,8 +164,11 @@ func made*(host: Host): string =
   ## Say what prefix is made from, so one that says other words is made anew.
   ##   Suite reads it too, as `test_builds.nim`.
   result = &"SDL3 {VERSION_SDL3}, {DIGEST_SDL3}, {host}\n"
-  if host == Host.Linux:
+  case host
+  of Host.Linux:
     for (name, _) in PARTS_SDL3: result.add name & "\n"
+  of Host.Windows:
+    for (part, _) in LICENCES_SDL3: result.add part & "\n"
 
 proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir().quoteShell & "=."
   ## Give flag that begins each path in program at project, so it names no folder of this machine.
@@ -206,7 +218,8 @@ proc prepareSdl3*(host: Host) =
   # Build and install in folder of run, with what says how it was made.
   run("cmake", ["--build", root / "made", "-j", $countProcessors()])
   run("cmake", ["--install", root / "made", "--prefix", prefix])
-  copyFile(sources / "LICENSE.txt", prefix / "LICENSE.txt")
+  createDir prefix / "licences"
+  for (part, path) in LICENCES_SDL3: copyFile(sources / path, prefix / "licences" / part & ".txt")
   writeFile(prefix / FILE_MADE, host.made)
 
   # Take place of older one, whose words go first, so half of it is trusted by nobody.
@@ -369,14 +382,15 @@ proc licencesLinked(): seq[(string, string)] =
   ## List licence of each part that glazier brings into program for Windows, by name of part.
   ##   That of Skia stands in this source, and that of Nim beside its compiler.
   ##   Those of compiler and of zlib come with their packages.
-  @[
+  result = @[
     ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
     ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
     ("nim", findExe("nim").expandFilename.parentDir.parentDir / "copying.txt"),
-    ("sdl3", PREFIXES_SDL3[Host.Windows] / "LICENSE.txt"),
     ("skia", currentSourcePath().parentDir / "NOTICE.md"),
     ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
   ]
+  for (part, _) in LICENCES_SDL3:
+    result.add (part, PREFIXES_SDL3[Host.Windows] / "licences" / part & ".txt")
 
 
 proc layOut(handed: Handed, linked: openArray[(string, string)]) =
