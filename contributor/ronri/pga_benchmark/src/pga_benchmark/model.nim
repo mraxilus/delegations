@@ -1,14 +1,14 @@
 ## Derive bytes one call moves, from counts read out of C and sizes of what it reads and writes.
-##   Movement is what memory sees: operands read and result written. Memory also sees
+##   Bytes moved are what memory sees: operands read and result written. Memory also sees
 ##   whole-object zero fills, whole-object copies and intermediates materialised.
 ##   Sizes come from type stems C names:
 ##     - library's dense multivector is 8 × 2^dimensions, and its typed motor half that;
 ##     - typed reference objects are their Nim sizes;
 ##     - scalars are eight bytes.
 ##
-##   Cost: model counts bytes named by code, not cache lines touched. It ranks data
-##     movement between forms, and is not measurement of traffic. Article VIII.1 holds it
-##     modelled, never promoted to measured.
+##   Cost: model counts bytes named by code, not cache lines touched. It ranks forms
+##     by bytes moved, and is not measurement of traffic. Article VIII.1 holds it modelled,
+##     never promoted to measured.
 
 {.experimental: "strictFuncs".}
 
@@ -18,7 +18,7 @@ import ./inspector
 import ./reference/[conformal2, conformal3, rigid2, rigid3]
 
 
-type Movement* = object  ## Define bytes one call moves, by cause.
+type BytesMoved* = object  ## Define bytes one call moves, by cause.
   bytes_read*: int  ## Count bytes of operands read, i.e. sum of parameter sizes.
   bytes_written*: int  ## Count bytes of result written once.
   bytes_zeroed*: int
@@ -73,12 +73,12 @@ func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
       else: 0
 
 
-func movement*(function: FunctionC, counts: Counts, size_multivector: int): Movement =
+func modelBytesMoved*(function: FunctionC, counts: Counts, size_multivector: int): BytesMoved =
   ## Derive bytes one call of function moves, given its counts.
   var read = 0
   for stem in function.parameters: read += sizeOfStem(stem, size_multivector, function.module)
   let written = sizeOfStem(function.stem_result, size_multivector, function.module)
-  result = Movement(
+  result = BytesMoved(
     bytes_read: read,
     bytes_written: written,
     bytes_zeroed: counts.fills_zero * written,

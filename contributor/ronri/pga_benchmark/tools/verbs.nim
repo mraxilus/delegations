@@ -1483,7 +1483,7 @@ proc showFunction(symbol, algebra: string) =
       inc seen
       let
         counts = function.body.count
-        movement_modelled = movement(function, counts, size)
+        moved = modelBytesMoved(function, counts, size)
       echo ""
       echo "── ", function.symbol, "(", function.parameters.join(","), ") → ", function.stem_result,
         "   ", algebra, ", ", size, "-byte multivector"
@@ -1501,12 +1501,12 @@ proc showFunction(symbol, algebra: string) =
       echo ""
       echo "   bytes moved = operands read + result written"
       echo "               + (zero fills + intermediates + copies) × width"
-      echo "     operands read     ", movement_modelled.bytes_read
-      echo "     result written    ", movement_modelled.bytes_written
-      echo "     zero fills        ", movement_modelled.bytes_zeroed
-      echo "     intermediates     ", movement_modelled.bytes_intermediates
-      echo "     copies            ", movement_modelled.bytes_copied
-      echo "     ───────────────── ", movement_modelled.bytes_moved
+      echo "     operands read     ", moved.bytes_read
+      echo "     result written    ", moved.bytes_written
+      echo "     zero fills        ", moved.bytes_zeroed
+      echo "     intermediates     ", moved.bytes_intermediates
+      echo "     copies            ", moved.bytes_copied
+      echo "     ───────────────── ", moved.bytes_moved
       echo ""
       echo "   emitted C"
       var printed = 0
