@@ -83,6 +83,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ImportProject = "project import"
     ## Ask that import of other project goes through package lock pins.
   ImportDriver = "driver import"  ## Ask that driver imports no package.
+  ImportCurator = "curator import"
+    ## Ask that curator project imports contributor project outside `common` in suites alone.
   TablePages = "pages table"
     ## Ask that table of project names each published page that its records link (#2008).
   RowPage = "page row"  ## Ask that row of page gives its title, its state and what it shows.
@@ -95,6 +97,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   PlacePage = "page place"  ## Ask that page stands under folder of pages.
   BuildTracked = "tracked build"  ## Ask that build output and vendored source stay untracked.
   PlaceShell = "shell place"  ## Ask that shell lives in folder of hook glue alone.
+  SizePrint = "print size"  ## Ask that print file takes no more bytes than its limit (#2123).
+  ProgramPrint = "print program"  ## Ask that program of project has name of print file it writes.
+  SuitePrint = "print suite"  ## Ask that suite of project names print file, as it repeats bytes.
   KindFile = "file kind"  ## Ask that kind of each file is one checker reads.
   LayoutRoot = "root layout"  ## Ask that root holds files and folders of layout alone.
   RegistryDomain = "domain registry"  ## Ask that domain folder stands in registry.

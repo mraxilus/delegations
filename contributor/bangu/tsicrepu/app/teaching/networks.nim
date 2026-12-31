@@ -13,10 +13,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, os, sequtils, sets, strutils, tables]
+import std/[algorithm, math, sequtils, sets, strutils, tables]
 
 import protobuf_serialization
 
+import ../saves
 import ./[halves, marks, tensors]
 from ./networks_schema as schema import nil
 
@@ -335,6 +336,4 @@ proc write*(network: Network, path: string, is_of_speaker = false) =
     if tensor.name notin numbers: continue
     tensor.raw_data =
       numbers[tensor.name].toOpenArray.toBytes(is_half = tensor.data_type == KIND_HALF)
-  let part = path & ".part"
-  writeFile(part, Protobuf.encode(file))
-  moveFile(part, path)
+  path.save Protobuf.encode(file)

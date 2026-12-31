@@ -32,6 +32,7 @@ type  #  Define options that verbs of koch read.
     Head = "head"
     Costs = "costs"
     Node = "node"
+    Windows = "windows"
     Newer = "newer"
     Write = "write"
     DryRun = "dry-run"
@@ -50,6 +51,7 @@ type  #  Define options that verbs of koch read.
     is_head*: bool
     is_costs*: bool
     is_node*: bool
+    is_windows*: bool
     is_newer*: bool
     is_write*: bool
     is_dry_run*: bool
@@ -87,6 +89,7 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
       of $Head: result.options.is_head = true
       of $Costs: result.options.is_costs = true
       of $Node: result.options.is_node = true
+      of $Windows: result.options.is_windows = true
       of $Newer: result.options.is_newer = true
       of $Write: result.options.is_write = true
       of $DryRun: result.options.is_dry_run = true
@@ -113,6 +116,7 @@ func given*(options: Options): set[Flag] =
   if options.is_head: result.incl Head
   if options.is_costs: result.incl Costs
   if options.is_node: result.incl Node
+  if options.is_windows: result.incl Windows
   if options.is_newer: result.incl Newer
   if options.is_write: result.incl Write
   if options.is_dry_run: result.incl DryRun
@@ -130,5 +134,7 @@ func flagsPackages*(options: Options): set[Flag] =
   ## List options that `list-packages` reads, by what it is asked for.
   ##   Options of plan choose among projects, so they count only beside `--costs`.
   ##     Project named, or no option, asks for packages of that project or of every one.
+  ##   `--windows` asks for what build for Windows needs too, so it counts beside project alone.
   result = {Root, FormFinding}
+  if options.project.len > 0: result.incl Windows
   if options.is_costs and options.project.len == 0: result.incl {Base, All, Costs}

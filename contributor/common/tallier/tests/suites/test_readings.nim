@@ -69,6 +69,11 @@ func painted(times: openArray[float]): seq[float] =
     if ms.paint.isSome: result.add ms.paint.get
 
 
+func readyRing(): Ring[Stage] =
+  ## Make ring that holds no reading yet.
+  discard result.prepare(CAPACITY, CAPACITY_TIMES, COVERAGE)
+
+
 func asked(stage: int, count = high(int), ms_least = 0.0, as_ran = false): Asked =
   ## Ask for time.
   ask(stage, Measure.Time, true, as_ran, count, ms_least)
@@ -78,7 +83,7 @@ suite "Internal: Readings":
   test "ring keeps newest readings, and gives each by age":
     randomize(0)
     var
-      ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+      ring = readyRing()
       times: seq[float]
     check ring.reading(Unit.Frame, 0).isNone
     check ring.slowest(Unit.Frame).isNone
@@ -117,7 +122,7 @@ suite "Internal: Readings":
 
     randomize(1)
     var
-      ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+      ring = readyRing()
       times: seq[float]
     let marks = toSeq(0..60).mapIt(float(it))
     for _ in 0..<READINGS_PUSHED:
@@ -156,14 +161,31 @@ suite "Internal: Readings":
         check shares[index] == float(long.countIt(it >= mark)) / float(long.len)
 
 
+  test "ring that is prepared again holds nothing, and makes lists only where lengths change":
+    var ring: Ring[Stage]
+    for (rows, times, blocks) in [
+      (3, 5, 4), (3, 5, 0), (4, 5, 3), (4, 9, 1), (2, 2, 4), (2, 2, 0)
+    ]:
+      check ring.prepare(rows, times, COVERAGE) == blocks
+      check ring.len == 0 and ring.lenTimes == 0 and ring.count == 0
+      check ring.reading(Unit.Frame, 0).isNone and ring.mean(asked(-1)).isNone
+      for number in 1..times + 1:
+        ring.pushTime(float(number))
+        check ring.name(0).len == 0  # name that last start left here is gone
+        ring.putName(0, "task")
+      check ring.len == rows and ring.lenTimes == times
+      check ring.mean(asked(-1)) == some(float(times + 1) - float(rows - 1) / 2.0)
+      check ring.median(asked(-1, count = 1)) == some(float(times + 1))  # Leaves other length.
+
+
   test "newest of slowest readings wins, where several took as long":
-    var ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+    var ring = readyRing()
     for ms in [5.0, 9.0, 3.0, 9.0, 1.0]: ring.pushTime(ms)
     check ring.slowest(Unit.Frame).get.number == 3
 
 
   test "sum of absent measure, or of no reading, is absent":
-    var ring = initRing[Stage](CAPACITY, CAPACITY_TIMES, COVERAGE)
+    var ring = readyRing()
     check ring.mean(asked(-1)).isNone
     check ring.median(asked(-1)).isNone
     check ring.most(asked(-1)).isNone

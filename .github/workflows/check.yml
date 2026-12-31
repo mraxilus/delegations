@@ -23,9 +23,9 @@
 #   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
 #   with options its testament header names. `summarize` reads verdicts of `list-projects`,
 #   `check-files`, `check-package`, `check-costs`, `test`, `test-windows`, `drive`,
-#   `check-types`, `check-drift` and `check-schemas`, and is gate branch protection requires,
-#   since matrix job names vary; `check-scope` and `check-commits` are required by name
-#   (CURATOR.md, repository settings section).
+#   `build-windows`, `drive-windows`, `check-types`, `check-drift` and `check-schemas`, and is
+#   gate branch protection requires, since matrix job names vary; `check-scope` and
+#   `check-commits` are required by name (CURATOR.md, repository settings section).
 #
 #   `drive` is matrix where `check-types` is one job, and difference is what each compiles.
 #   Type check derives declarations by reading source as text, so koch's compiler serves it;
@@ -37,11 +37,12 @@
 #   `nim r koch check` runs same checks locally before pull request opens; runner confirms,
 #   never discovers.
 #
-#   `test`, `drive` and `check-costs` run on `ubuntu-24.04`, never `ubuntu-latest`: they build
-#   and run project code, so their toolchain is measured. Machine baselines of pga_benchmark
-#   name gcc 13.3.0 and valgrind 3.22.0 of that release, and delegate containers run it too.
-#   `ubuntu-latest` moved to 26.04, with gcc 15.2.0, in 2026-11 (repository issue 848). Every
-#   other job runs koch alone on its own pin, so image moves nothing it reads.
+#   `test`, `drive`, `check-costs` and `build-windows` run on `ubuntu-24.04`, never
+#   `ubuntu-latest`: they build project code, and all but last run it, so toolchain is measured.
+#   Machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of that release, and
+#   delegate containers run it too. `ubuntu-latest` moved to 26.04, with gcc 15.2.0, in 2026-11
+#   (repository issue 848). Every other job on Linux runs koch alone on its own pin, so image
+#   moves nothing it reads.
 #
 #   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/overseer`'s pin, never
 #   second pin, and `toolchain.nim` fails audit when any workflow disagrees with it. Every
@@ -100,6 +101,7 @@ jobs:
       projects: ${{ steps.select.outputs.projects }}
       drive: ${{ steps.select.outputs.drive }}
       costs: ${{ steps.select.outputs.costs }}
+      windows: ${{ steps.select.outputs.windows }}
     env:
       BASE: >-
         ${{ github.event_name == 'pull_request'
@@ -120,9 +122,11 @@ jobs:
           projects="$(nim r koch list-projects $RECENT)"
           drive="$(nim r koch list-projects $RECENT --drive)"
           costs="$(nim r koch list-projects $RECENT --costs)"
+          windows="$(nim r koch list-projects $RECENT --windows)"
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
           echo "drive=$drive" >> "$GITHUB_OUTPUT"
           echo "costs=$costs" >> "$GITHUB_OUTPUT"
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
 
   check-files:
     runs-on: ubuntu-latest
@@ -422,6 +426,68 @@ jobs:
           PROJECT: ${{ matrix.dir }}
         run: nim r koch drive "$PROJECT"
 
+  # Program of each project that carries `system-windows` verb, built here and driven on Windows.
+  #   Cross compiler of Linux builds it, as project builds one that person gets.
+  #     So run on Windows tests that program, and not another one that Windows built.
+  #   Cost: caches of `drive` are left out, so each run fetches what `windows` verb needs.
+  #   Cost: project on commit of Nim has no arm here, and stops where first step asks for `nim`.
+  #   Cost: where build of one project fails, GitHub skips `drive-windows` for each other too.
+  build-windows:
+    needs: list-projects
+    if: needs.list-projects.outputs.windows != '[]'
+    runs-on: ubuntu-24.04
+    # Trial took 214 s, 2026-12-28.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list-projects.outputs.windows) }}
+    env:
+      PROJECT: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.kind == 'version'
+        uses: ./.github/actions/setup-nim
+        with:
+          nim-version: ${{ matrix.nim }}
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
+        with:
+          of: ${{ matrix.dir }} --windows
+      - run: nim r koch fetch-deps "$PROJECT"
+      - run: |
+          cd "$PROJECT"
+          nim r tools/build.nim windows
+          echo "NAME=$(basename "$PROJECT")" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-${{ strategy.job-index }}
+          if-no-files-found: error
+          path: |
+            ${{ matrix.dir }}/build/windows/runs.txt
+            ${{ matrix.dir }}/build/windows/${{ env.NAME }}
+
+  drive-windows:
+    needs: [list-projects, build-windows]
+    if: needs.list-projects.outputs.windows != '[]'
+    runs-on: windows-latest
+    # Two trials took 199 and 228 s for 26 runs, 2026-12-28.
+    #   Were each run to hang, they would take 35 min.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list-projects.outputs.windows) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-${{ strategy.job-index }}
+          path: handed
+      - uses: ./.github/actions/drive-windows
+        with:
+          folder: handed
+
   check-types:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -531,6 +597,8 @@ jobs:
       - test
       - test-windows
       - drive
+      - build-windows
+      - drive-windows
       - check-types
       - check-drift
       - check-schemas
@@ -548,6 +616,8 @@ jobs:
             test=${{ needs.test.result }}
             test-windows=${{ needs.test-windows.result }}
             drive=${{ needs.drive.result }}
+            build-windows=${{ needs.build-windows.result }}
+            drive-windows=${{ needs.drive-windows.result }}
             check-types=${{ needs.check-types.result }}
             check-drift=${{ needs.check-drift.result }}
             check-schemas=${{ needs.check-schemas.result }}

@@ -20,7 +20,9 @@ description: Install system packages that project declares and runner lacks.
 
 inputs:
   of:
-    description: Project directory, or `--costs` for each project whose probes branch counts.
+    description: >-
+      Project directory, with `--windows` after it for what its Windows build needs too, or
+      `--costs` for each project whose probes branch counts.
     required: true
 
 runs:
@@ -31,7 +33,8 @@ runs:
         OF: ${{ inputs.of }}
       # Assigned before read, so koch that exits 1 fails step (`koch list-packages`, #934).
       run: |
-        packages="$(nim r koch list-packages "$OF")"
+        read -ra words <<< "$OF"
+        packages="$(nim r koch list-packages "${words[@]}")"
         missing=""
         for package in $packages; do
           status="$(dpkg-query --show --showformat='${db:Status-Status}' "$package" 2>&1 || true)"

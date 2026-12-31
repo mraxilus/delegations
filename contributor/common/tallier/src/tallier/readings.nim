@@ -108,19 +108,29 @@ func stride*[S: enum](t: typedesc[S]): int = HEADS + (ord(S.high) + 1) * COLUMNS
   ## Count columns of one reading.
 
 
-const BLOCKS_RING* = 4  ## Count blocks of memory that ring makes, one for each list it holds.
+func remake*[T](list: var seq[T], count: Natural): int =
+  ## Make list of so many empty cells where it holds another count, and give blocks made.
+  ##   List that holds that count already keeps its cells, so caller writes each one it reads.
+  ##   Rejected: `list = newSeq[T](count)`, which copies whole list once more on page (read in JS).
+  if list.len == count: return 0
+  when not defined(js): list.reset  # Else Nim keeps old block: none counts, and none goes back.
+  newSeq(list, count)
+  1
 
 
-func initRing*[S: enum](capacity, capacity_times: int; coverage: Coverages): Ring[S] =
-  ## Make ring that keeps so many readings, and times of so many, so none allocates later.
-  Ring[S](
-    capacity: capacity,
-    cells: newSeq[float](capacity * stride(S)),
-    times: newSeq[float](capacity_times),
-    names: newSeq[string](capacity),
-    scratch: newSeq[float](capacity),  # Median takes readings with rows alone.
-    coverage: coverage,
-  )
+func prepare*[S: enum](
+  ring: var Ring[S]; capacity, capacity_times: int; coverage: Coverages
+): int =
+  ## Clear ring for so many readings and times of so many, and give blocks made.
+  ##   Lists stand from here on, so no reading allocates later.
+  ##   Press of person can start tally and so run this, so it copies no list.
+  result = ring.cells.remake(capacity * stride(S)) + ring.times.remake(capacity_times) +
+    ring.names.remake(capacity)
+  if ring.capacity != capacity:  # Median takes readings with rows alone, and leaves any length.
+    result += ring.scratch.remake(capacity)
+  ring.capacity = capacity
+  ring.count = 0
+  ring.coverage = coverage
 
 
 func len*[S](ring: Ring[S]): int = min(ring.count, ring.capacity)
