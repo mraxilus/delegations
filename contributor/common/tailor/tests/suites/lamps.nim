@@ -35,6 +35,7 @@ type  #  Define lamp by its settings.
     Paint = "paint"
     Heat = "heat"
     Speed = "speed"
+    Clear = "clear"
 
   Turn* {.pure.} = enum  ## Define setting that takes name of command.
     Take = "take"
@@ -115,6 +116,13 @@ func described*(bench: Bench): Described =
     shown: [$bench, $bench], helps: [$bench, $bench], kind: Kind.Amount, low: 0, high: 60,
     steps: @[("harder", if bench == Bench.Heat: 2.0 else: 5.0)], first: "20"
   )
+  of Bench.Clear:
+    Described(shown: ["Clear each fault", "vimcu"], said: @["mend"], has_value: false)
+
+
+func pressed*(settings: Settings[Bench], action: Bench): Settings[Bench] =
+  ## Give each fault of bench its first value, which is all that its one button does.
+  settings.withFirst({Bench.Crack, Bench.Leak})
 
 
 func described*(turn: Turn): Described = Bench.Motion.described

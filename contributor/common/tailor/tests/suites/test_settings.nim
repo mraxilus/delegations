@@ -190,6 +190,58 @@ suite "Internal: Settings":
           check dialogue.told.isNone and dialogue.state.values[setting] == value.name
 
 
+suite "Internal: Button":
+  let faulty = initSettings[Bench]().ran(Bench.Leak, [initThing("on")]).state
+    .ran(Bench.Paint, [initThing("none")]).state
+
+
+  test "row with no value runs by each modality, and one undo takes it back":
+    proc touched(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.begin(Bench.Clear, Modality.Touch)
+    proc keyed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say(initKey("F2", Bench.Clear, []).toLine, Modality.Keys)
+    proc typed(dialogue: var Dialogue[Settings[Bench], Bench]) = dialogue.say("mend", Modality.Text)
+    proc spoken(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("please clear each fault", Modality.Voice)
+    proc walked(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.pick(dialogue.choices.filterIt(
+        it.kind == Choosing.Action and it.action == Bench.Clear)[0], Modality.Button)
+    for i, run in [touched, keyed, typed, spoken, walked]:
+      var dialogue = initDialogue[Settings[Bench], Bench](faulty)
+      dialogue.run
+      checkpoint $i
+      check dialogue.last.isSome and dialogue.last.get.action == Bench.Clear
+      check dialogue.action.isNone and dialogue.told.isNone and dialogue.undone.len == 1
+      check dialogue.state.values[Bench.Leak] == "off"
+      check dialogue.state.values[Bench.Paint] == "none"
+      dialogue.turnBack
+      check dialogue.state == faulty
+
+
+  test "button takes no value, and line that gives one is refused":
+    for line in ["clear on", "clear 5", "clear harder"]:
+      var dialogue = initDialogue[Settings[Bench], Bench](faulty)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.state == faulty and dialogue.told.isSome
+    var row = Bench.Clear.described
+    row.first = "on"
+    check row.faults.len == 1
+
+
+  test "file holds no button, and names one that stands there":
+    let text = faulty.toFile("bench", Bench.toSeq)
+    check "clear" notin text and text.readSettings("bench", faulty).settings.values == faulty.values
+    let read = text.replace("(paint none)", "(paint none)\n  (clear)")
+      .readSettings("bench", initSettings[Bench]())
+    check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
+    check read.settings.values == faulty.values
+
+    # Change that button makes goes to file, value by value.
+    let after = faulty.ran(Bench.Clear, []).state
+    check text.withSettings("bench", faulty, after) == text.replace("(leak on)", "(leak off)")
+
+
 suite "Internal: File of settings":
   test "every state goes out and comes back whole, with its keys":
     var generator = initRand(0)

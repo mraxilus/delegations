@@ -7,7 +7,7 @@
 ##   |---------|-----------------------------------------------------|--------------------------|
 ##   | Signal  | Says                                                | Runs action              |
 ##   |---------|-----------------------------------------------------|--------------------------|
-##   | `begin` | which action, for value given before, if any        | where value is last      |
+##   | `begin` | which action, for value given before, if any        | where it then lacks none |
 ##   | `give`  | one parameter, whole                                | where parameter was last |
 ##   | `aim`   | where input focus stands                            | never                    |
 ##   | `step`  | next thing, action, amount, letter or cell          | as direction alone       |
@@ -310,6 +310,7 @@ func begin*[S, A](
   let is_taking = action.needs.slots.anyIt(it.kind == Kind.Thing)
   if held.len > 0 and is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
   else: dialogue.restarted
+  if is_activating and action.needs.slots.len == 0: dialogue.activate(modality)
 
 
 func beginNear*[S, A](dialogue: var Dialogue[S, A], action: A, modality: Modality) =
