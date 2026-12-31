@@ -262,13 +262,15 @@ definitions, which lead `book` to `papri` and to every place structure that ment
 Verified by `suites/test_english.nim`.
 
 **What an English word leads to is a meaning, and not a sense.** The Architect ruled so on #2108
-(D3). A sense belongs to one word, and most lines of the lists give a phrase. So `dog` leads to the
-line `howl [of dog]`, which says nothing of what a dog is.
+(D3). Rejected: *sense*, the word of WordNet. A sense belongs to one word, and a line of the lists
+often holds that word inside a phrase. So `dog` leads to the line `howl [of dog]` too, which says
+nothing of what a dog is. Cost: *meaning* is also an everyday word, and it heads the columns of some
+tables here.
 
-An English word stands alone in 3,878 of its 10,112 pairs with a line that holds it, which is 38%.
-It stands alone where it is a whole part of the English of that line, once brackets and a first `to`
-are dropped. A comma, a semicolon or a slash ends a part. Counted once with a program outside the
-tree over `MEANINGS`, 2026-12-31.
+The lists give 10,112 pairs of an English word and a line that holds it. In 3,878 of them, which is
+38%, the word stands alone, as one whole part of the English of that line. A comma, a semicolon or a
+slash ends a part. The text in brackets is dropped first, and then a first `to` of each part.
+Counted with a program outside the tree over `MEANINGS`, 2026-12-31.
 
 **Seventeen lines of the lujvo list disagree with their own spelling.** Thirteen name the earlier
 owner of a rafsi, as `mumcte` names `re` where the list now gives `mum` to `mu`. Four name a
@@ -284,9 +286,12 @@ a standard, and a word that it holds cannot be searched alone.
 ## Index and search
 
 **What carries tags is a resource, and the page and the README call it a thing.** The Architect
-ruled the word on #2108 (D3), since papers on tags, Amazon Web Services and RFC 3986 use it so. A
-visitor of the page knows *thing* already, and needs no term. Cost: one concept has two words, one
-for those who read the code and one for those who read the page.
+ruled the word on #2108 (D3), where the card links each source. Papers on tags and Amazon Web
+Services call what carries a tag a resource. RFC 3986 (1.1) takes the word for whatever a URI can
+identify. Rejected: *entity*, which DataHub says.
+
+A visitor of the page knows *thing* already, and needs no term. Cost: one concept has two words,
+since the page, its sections here, the probes and some tests say *thing*.
 
 **The index is one text file of NIF, as the Architect ruled in #1673D2.** Each line after the
 header is one resource: its name, then each tag as a tanru, as `datni+vreji`. Confidence and form
@@ -323,7 +328,7 @@ length or a checksum in the file would refuse that cut, and each edit by hand to
 
 **A term becomes sets of gismu, and a resource meets the term where it holds one set whole.** A
 lojban term gives one set, the gismu of its tanru. An English term gives one set for each meaning
-that it leads to. So `vreji` finds a thing tagged `datnyvei`, and `datnyvei` finds what `datni`
+that it leads to. So `vreji` finds a resource tagged `datnyvei`, and `datnyvei` finds what `datni`
 and `vreji` tag together.
 
 Cost: order and relation are lost, so the tanru `patfu mamta` and the lujvo `mampa'u` find each
@@ -348,8 +353,8 @@ at the first term that it fails (Figures).
 English term. On the page, that fold would take 3.2 of the 4.6 million words of a search over 200
 things. `tools/guard.nim` of `tallier` counted both at `d4de0b70`, 2026-12-31.
 
-The words of a thing stand in one list that serves each thing in turn. Rejected: no list, with each
-gismu sought in the tags. An English word of 107 meanings then takes 7.13 million instructions,
+The words of a resource stand in one list that serves each resource in turn. Rejected: no list, with
+each gismu sought in the tags. An English word of 107 meanings then takes 7.13 million instructions,
 against 5.18 million with the list, over 200 things. One lujvo takes 3.45 million, against 3.51
 million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
@@ -359,9 +364,9 @@ output line of a resource does not say how many terms it meets, so its form stay
 other tools. Verified by `suites/test_commands.nim`.
 
 **A lojban term that holds a cmavo ranks first each resource with a tag that holds its tanru units
-unbroken.** The Architect ruled that a search for `selci'a` lists first each thing with a tag that
-holds `se` right before `ciska`, wherever the pair stands. The net result of the cmavo around the
-pair decides, and a longer term ranks by an unbroken run too. A search for `ciska` gives no
+unbroken.** The Architect ruled that a search for `selci'a` lists first each resource with a tag
+that holds `se` right before `ciska`, wherever the pair stands. The net result of the cmavo around
+the pair decides, and a longer term ranks by an unbroken run too. A search for `ciska` gives no
 priority. So the search finds what the gismu find. Then it puts first each resource with a tag whose
 tanru units hold those of the term in order, with nothing between them.
 
