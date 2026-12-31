@@ -27,6 +27,7 @@
 ##       So Architect skims whole of what merges.
 ##     `body` hook holds same rules before post lands by calling `checkBodyPull`.
 ##       Hook holds no rule of its own (`hooks.nim`).
+##       It holds form of title by calling `checkTitleForm`, and leaves scope to `check-role`.
 ##   Every open body is read by same rules at its next event, as Architect ruled on #845.
 ##     No cutoff by date or number.
 ##   `ledger.yml` reads same two facts daily over open items, which samples rather than gates:
