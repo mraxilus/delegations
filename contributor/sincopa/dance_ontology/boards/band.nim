@@ -39,18 +39,20 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
-
 import ./[gathering, paces, pins]
 import ../capture/bands
-from ../capture/updates import begin, isWhole, take, toHead, toNumber
 
 
 type Board {.pure.} = enum Nano, Xiao  ## Define boards that band can be made of.
 
 const BOARD_BAND {.define: "band.board".} = Board.Nano  ## Name board that this build is for.
 
-when BOARD_BAND == Board.Nano: import ./[nano, programs] else: import ./xiao
+when BOARD_BAND == Board.Nano:
+  import std/options
+
+  import ./[nano, programs]
+  from ../capture/updates import begin, isWhole, take, toHead, toNumber
+else: import ./xiao
 
 
 # Take microphone, radio and system of board from Arduino.
@@ -229,10 +231,6 @@ var
   REST_BAND = initCharacteristic(NAME_REST, READ_WRITE, 2)
   HEALTH_BAND = initCharacteristic(NAME_HEALTH, READ, LETTERS_HEALTH)
   MISSING_BAND = initCharacteristic(NAME_MISSING, READ_WRITE, BYTES_GAPS)
-  UPDATE_BAND = initCharacteristic(NAME_UPDATE, WRITE, BYTES_MOST)
-  UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 5)
-  PROGRESS: updates.Progress  ## Hold how far new program came.
-  MS_WHOLE: uint32  ## Hold when it was all there and right.
   THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
   MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
   IS_BEHIND: bool  ## Say that loop was put behind radio.
@@ -397,6 +395,14 @@ proc sayHealth(is_heard: bool) =
 
 
 when BOARD_BAND == Board.Nano:
+  # Hold what recorder writes new program to, and how far that came.
+  var
+    UPDATE_BAND = initCharacteristic(NAME_UPDATE, WRITE, BYTES_MOST)
+    UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 5)
+    PROGRESS: updates.Progress
+    MS_WHOLE: uint32  ## Hold when it was all there and right.
+
+
   proc noteUpdate(listener: Listener; characteristic: Characteristic) {.cdecl.} =
     ## Take what recorder writes of new program, and tell how far it came.
     ##   Library calls this as message comes, and answers recorder only after, so none is missed.
