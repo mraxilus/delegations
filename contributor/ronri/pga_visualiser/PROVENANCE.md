@@ -727,6 +727,8 @@ that `title` away while the tooltip shows, so it writes the words as `aria-descr
   demo. So a coefficient alone says its basis element.
 - A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
   on a `<label>` moves the focus to its field, and the window has no such press.
+- The path above the name says a link, `Delegations`, and then its domain. The mark between the two
+  is said on neither side.
 
 *Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
 suite holds the comparison to a role, a name, a state and a description that part.
@@ -760,7 +762,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 268 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 272 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
