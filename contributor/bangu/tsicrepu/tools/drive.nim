@@ -162,16 +162,19 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},  # `poDaemon` gives process group of its own.
     )
     start = now()
-  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
 
   # Answer page until it ends, Chromium exits, or time runs out; then end group, then profile.
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
-    poll(20)
-    process.outputHandle.drain
-  process.endGroup()
-  server.close()
-  removeDir(profile)
+  #   `poll` raises what answer to request raises, so Chromium ends on that way too.
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drain
+  finally:
+    process.endGroup()
+    server.close()
+    removeDir(profile)
   if not run.is_done:
     run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
   run[]
