@@ -72,19 +72,23 @@ func stampRules*(tree: Tree): string =
   tree.documentsRules.stampRules
 
 
-proc writeRowsRules*(root: string, tree: Tree): seq[string] =
-  ## Rewrite every project record's `Rules` row to tree's stamp; return paths that changed.
+proc writeRowsRules*(root: string, tree: Tree): tuple[paths: seq[string], refusal: string] =
+  ## Rewrite every project record's `Rules` row to tree's stamp, and list paths that changed.
   ##   Record is read from tree, as checks read it, and written back only when row moves.
   ##     So diff is that row alone, and duty 1's hand step is one verb.
+  ##   Records are written together, whole or not at all (`writeFiles` of knoller).
+  ##     Refusal says why system refuses one, and is empty where it takes each.
   let stamp_now = tree.stampRules
+  var records: seq[(string, string)]
   for directory in tree.directoriesProject:
     let path = directory & "/PROVENANCE.md"
     for e in tree:
       if e.path != path: continue
       let written = e.content.rewriteRowRules(stamp_now)
       if written != e.content:
-        writeFile(root / path, written)
-        result.add path
+        records.add (root / path, written)
+        result.paths.add path
+  result.refusal = writeFiles(records)
 
 
 proc findingsPruned*(

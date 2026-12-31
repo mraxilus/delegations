@@ -8,6 +8,7 @@
 ##   | loudness  | how loud hundredth of second was, in one byte                        |
 ##   | pack      | bytes of packet, as `packets.proto` has them                         |
 ##   | unpack    | packet of bytes, or none where they are cut or wrong                 |
+##   | sequence  | number of packet, off its bytes                                      |
 ##   | toTurn    | what counts of gyroscope mean, in radians per second                 |
 ##   | toPull    | what counts of accelerometer mean, in metres per second squared      |
 ##   |-----------|---------------------------------------------------------------------|
@@ -40,9 +41,9 @@ const
   COUNTS_HALF = 32768.0  ## Count so far either way over whole range.
   WEIGHT_CHIP = 9.80665  ## Take one weight of chip as so many metres per second squared.
   STEPS_BEL* = 20.0  ## Step loudness by half decibel.
-  BYTES_READINGS* = BYTES_MOST - 50
-    ## Leave readings so many bytes: heads and all other fields take up to 50.
-    ##   Sequence takes 6 of them, each tick 10, span 4, two lengths 6, and levels 12.
+  BYTES_READINGS* = BYTES_MOST - 54
+    ## Leave readings so many bytes: heads and all other fields take up to 54.
+    ##   Sequence takes 6 of them, each tick 10, span 4, two lengths 6, levels 12, and maker 6.
     ##     Tick of 63 bits takes nine, and board reaches it after 292,000 years.
 
 
@@ -51,6 +52,10 @@ type  #  Define what band reads, and packet that carries it.
 
   Reading* = object  ## Define what motion chip reads at one moment.
     turn*, pull*: Counts
+
+  Model* {.pure.} = enum
+    ## Define board that band is made of; new one joins at end alone, since file holds its number.
+    None, NanoFirst, NanoSecond, XiaoPlus
 
   Packet* = object  ## Define some readings on end, and loudness heard meanwhile.
     sequence*: uint32  ## Hold how many packets went before it since board woke.
@@ -61,6 +66,8 @@ type  #  Define what band reads, and packet that carries it.
     tick_levels*: uint64  ## Hold microseconds on clock of board at end of first level.
     count_levels*: int
     levels*: array[LEVELS_MOST, byte]  ## Hold loudness of each hundredth of second.
+    model*: Model
+    program*: uint32  ## Hold number of program that made packet; nought is older than numbers.
 
   Bytes* = object  ## Define packet as radio carries it.
     len*: int
@@ -68,7 +75,7 @@ type  #  Define what band reads, and packet that carries it.
     is_over: bool  ## Say whether more was put than fits.
 
   Field {.pure.} = enum  ## Define numbers of fields, as schema has them.
-    None, Sequence, Tick, Span, Turns, Pulls, TickLevels, Levels
+    None, Sequence, Tick, Span, Turns, Pulls, TickLevels, Levels, Model, Program
 
 
 
@@ -169,7 +176,17 @@ func pack*(packet: Packet): Bytes =
     result.put Field.Levels, Wire.Length
     result.put uint64(packet.count_levels)
     for i in 0..<packet.count_levels: result.put packet.levels[i]
+  result.put Field.Model, uint64(ord(packet.model))
+  result.put Field.Program, uint64(packet.program)
   if result.is_over: result = Bytes()
+
+
+func sequence*(packed: Bytes): uint32 =
+  ## Read number of packet that `pack` wrote, which stands first in it.
+  ##   Nought is not written, so packet that opens with other field has that number.
+  var cursor = Cursor(stop: packed.len)
+  if cursor.takeNumber(packed.data) != Field.Sequence.head(Wire.Varint): return 0
+  uint32(cursor.takeNumber(packed.data))
 
 
 func takeCounts(cursor: var Cursor; bytes: openArray[byte]; packet: var Packet; field: Field) =
@@ -217,6 +234,9 @@ func unpack*(bytes: openArray[byte]): Option[Packet] =
       of Field.Tick: packet.tick = value
       of Field.Span: packet.span = uint32(value and 0xFFFF_FFFF'u64)
       of Field.TickLevels: packet.tick_levels = value
+      of Field.Model:  # Board that this reader does not know stays unnamed.
+        packet.model = if value <= uint64(ord(Model.high)): Model(int(value)) else: Model.None
+      of Field.Program: packet.program = uint32(value and 0xFFFF_FFFF'u64)
       of Field.None: discard
       of Field.Turns, Field.Pulls, Field.Levels: cursor.is_wrong = true
     of ord(Wire.Length):

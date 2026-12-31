@@ -21,4 +21,6 @@ message Packet {
   repeated sint32 pulls = 5;  // Counts of accelerometer, in same form.
   uint64 tick_levels = 6;  // Microseconds on clock of board at end of first level.
   bytes levels = 7;  // Loudness of each hundredth of second, in half decibels over nought.
+  uint32 model = 8;  // Board that band is made of: its number in `packets.nim`, nought if untold.
+  uint32 program = 9;  // Number of program that ran on it, nought where older one told none.
 }

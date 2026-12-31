@@ -5,9 +5,31 @@
 //   Concatenated into page in order `tools/build.nim` names; see its `SCRIPTS`.
 
 /* ---------------------------------------------------------------------- */
-/* Objects panel: list, show/hide, remove, rename, recolour, edit         */
+/* Objects panel: list, show/hide, delete, rename, recolour, edit         */
 /* coefficients -- mirrors panel.layoutObjects / layoutObject exactly.      */
 /* ---------------------------------------------------------------------- */
+
+/** Refuse letters that name has no room for, as field of window does.
+ *    Name holds bytes (`scene.LABEL_MAX`), which `maxLength` cannot count.
+ *    Cost: letters that input method composes come unasked, and name marks its cut with `…`.
+ */
+function boundName(field: HTMLInputElement): void {
+  field.addEventListener('beforeinput', (event) => {
+    const given = event.data ?? '';
+    const from = field.selectionStart ?? 0, until = field.selectionEnd ?? 0;
+    const fitting = nimLetterFitting(field.value.slice(0, from) + field.value.slice(until), given);
+    if (event.isComposing || fitting === given) return;
+    event.preventDefault();
+    if (fitting === '') return;
+    // Give rest to browser as typing, since value that script writes would drop its undo.
+    //   Move caret and back first: paste is step of its own, and typing would join run before it.
+    if (event.inputType !== 'insertText') {
+      field.setSelectionRange(0, 0);
+      field.setSelectionRange(from, until);
+    }
+    document.execCommand('insertText', false, fitting);
+  });
+}
 
 const list_objects = elementById('objects-list');
 const count_objects = elementById('objects-count');
@@ -282,7 +304,7 @@ function refreshObjectsUI() {
   if (is_opening) nimBeginAct(Act.List, performance.now());
 
   // **Keys rebuilt only when scene or session moved.** Revision moves on every edit, count on.
-  //   every add and remove, and composing row is only other row there is; refresh on selection
+  //   every add and delete, and composing row is only other row there is; refresh on selection
   //   alone, which is most of them, keeps five thousand keys and their heights as they stand.
   // **Ordered by bridge, not by comparator that calls it.** `nimSceneHandlesCreated` walks by.
   //   creation ordinal, and replayed load stamps `born` in creation order, so reversing it is
@@ -328,7 +350,9 @@ function refreshObjectsUI() {
     writeDisabled(button_select_search, handles_shown.length === 0);
   }
   renderObjectWindow();
-  if (is_opening) nimFinishAct(Act.List);
+  if (!is_opening) return;
+  list_objects.querySelectorAll('input').forEach((one) => one.dispatchEvent(new Event('afresh')));
+  nimFinishAct(Act.List);
 }
 
 function revealListTop() {
@@ -361,6 +385,7 @@ if (heading_objects !== null) {
   if (typeof ResizeObserver === 'function') new ResizeObserver(pinSearch).observe(heading_objects);
 }
 
+boundName(field_search); // Search finds names, so it takes as much as name does.
 const button_clear_search = elementById<HTMLButtonElement>('objects-search-clear');
 field_search.addEventListener('input', () => {
   button_clear_search.hidden = field_search.value === '';
@@ -473,30 +498,50 @@ function renderObjectWindow() {
 //   its window, or as it is built again, and browser then forgets it. So control that held focus is
 //   remembered, and takes it back once its row stands.
 //   Window keeps rows that Tab can reach laid out instead (`panel.nim`, `layoutRows`).
-let focus_dropped: { key: string; at: number } | null = null;
+interface Dropped { control: HTMLElement; key: string | undefined; at: number }
+let focus_dropped: Dropped | null = null;
 
-function controlsOf(row: HTMLElement): HTMLElement[] {
-  return Array.from(row.querySelectorAll<HTMLElement>('button, input, select'));
+// What pointer presses: name of object is among them, though it takes no focus.
+const SELECTOR_PRESSED = 'button, input, select, .object-label';
+
+function controlsOf(within: HTMLElement): HTMLElement[] {
+  return Array.from(within.querySelectorAll<HTMLElement>(SELECTOR_PRESSED));
+}
+
+function toDropped(control: HTMLElement): Dropped {
+  const row = control.closest<HTMLElement>('[data-key]');
+  const at = row === null ? -1 : controlsOf(row).indexOf(control);
+  return { control, key: row?.dataset.key, at };
+}
+
+function rebuilt({ control, key, at }: Dropped): HTMLElement | undefined {
+  // Find control that took its place as row was built anew: button by its class, and field, which
+  //   has none, by its place alone. Name follows label of object, so it finds neither.
+  const row = key === undefined ? null
+    : list_objects.querySelector<HTMLElement>('[data-key="' + key + '"]');
+  const controls = row === null ? [] : controlsOf(row);
+  if (controls[at]?.className === control.className) return controls[at];
+  return controls.find((one) => one.className !== '' && one.className === control.className);
 }
 
 function restoreFocus() {
   if (focus_dropped === null || document.activeElement !== document.body) return;
-  const row = list_objects.querySelector<HTMLElement>('[data-key="' + focus_dropped.key + '"]');
-  if (row !== null) controlsOf(row)[focus_dropped.at]?.focus({ preventScroll: true });
+  rebuilt(focus_dropped)?.focus({ preventScroll: true });
 }
 
 document.addEventListener('focusin', () => { focus_dropped = null; });
 document.addEventListener('pointerdown', () => { focus_dropped = null; }, { capture: true });
 document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+  resumeLeft(e.shiftKey);
   // Bring row that Tab is about to land in back, and leave move itself to browser.
   //   List is entered at its first row from search, and at its last one from heading under it.
-  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !isDrawerObjectsOpen()) return;
+  if (!isDrawerObjectsOpen()) return;
   const last_above = button_select_search.hidden || button_select_search.disabled
     ? field_search : button_select_search;
   const heading_below = document.querySelector('.section[data-section="view"] .section-header');
   const held = document.activeElement;
-  const key = focus_dropped !== null ? focus_dropped.key
-    : held === last_above && !e.shiftKey ? keys_list[0]
+  const key = held === last_above && !e.shiftKey ? keys_list[0]
     : held === heading_below && e.shiftKey ? keys_list[keys_list.length - 1] : undefined;
   if (key !== undefined && !isRowStanding(key)) revealObjectRow(key);
 }, { capture: true });
@@ -508,7 +553,7 @@ function isRowStanding(key: string): boolean {
 function dropRow(node: HTMLElement, key: string) {
   const held = document.activeElement;
   if (held instanceof HTMLElement && node.contains(held)) {
-    focus_dropped = { key, at: controlsOf(node).indexOf(held) };
+    focus_dropped = toDropped(held);
   }
   measurer_rows?.unobserve(node);
   node.remove();
@@ -561,7 +606,7 @@ function refreshAddButton() {
 function buildObjectRow(handle: number | null) {
   // `handle === null` builds composing row: same layout, but nothing backs it in.
   //   scene, so everything it displays comes from `session_edit` and buttons that act
-  //   on real object (hide, remove) are left out entirely.
+  //   on real object (hide, delete) are left out entirely.
   const is_pending = handle === null;
   const is_open = is_pending || isEditing(handle);
 
@@ -598,6 +643,9 @@ function buildObjectRow(handle: number | null) {
 
   const label = document.createElement('span');
   label.className = 'object-label';
+  // Checkbox is named by this very element, so its words are data to translator there too.
+  label.id = 'object-label-' + (handle ?? 'new');
+  check_select.setAttribute('aria-labelledby', label.id);
   label.translate = false; // Name that reader gave.
   label.textContent = labelOf();
   label.style.color = rgbToCss(nimInkColor(inkOf()));
@@ -643,6 +691,14 @@ function buildObjectRow(handle: number | null) {
     refreshUndoRedoButtons();
   });
   top.appendChild(toggle_edit);
+  // Name controls of row by its object, since ear meets each one apart from its row.
+  //   Reader can type another label while row is open, so each names itself again on that.
+  const namers: (() => void)[] = [
+    () => {
+      toggle_edit.ariaLabel =
+        nimActSaid(is_open ? Wording.NameRowCommit : Wording.NameRowEdit, labelOf());
+    },
+  ];
 
   if (is_open) {
     // Abandon: composing row vanishes with nothing added, editing row reverts. In.
@@ -657,51 +713,55 @@ function buildObjectRow(handle: number | null) {
       refreshObjectsUI();
     });
     top.appendChild(cancel);
+    namers.push(() => { cancel.ariaLabel = nimActSaid(Wording.SayRowDiscard, labelOf()); });
   }
 
   if (!is_open) {
-    // Hide/show and remove act on object as scene holds it, which is exactly what.
+    // Hide/show and delete act on object as scene holds it, which is exactly what.
     //   open session is staging replacement for -- offering them mid-edit invites
     //   acting on one version while looking at another. Composing row has no object at
     //   all yet, so both are left out rather than shown disabled either way.
     const visibility = document.createElement('button');
     visibility.className = 'button object-visibility';
     visibility.type = 'button';
-    visibility.textContent = visibilityLabel(
-      nimObjectVisible(handle), Wording.NameRowHide, Wording.NameRowShow,
-    );
+    const nameVisibility = (is_visible: boolean): void => {
+      const key = visibilityLabel(is_visible, Wording.NameRowHide, Wording.NameRowShow);
+      visibility.textContent = nimWording(key);
+      visibility.ariaLabel = nimActSaid(key, labelOf());
+    };
+    nameVisibility(nimObjectVisible(handle));
     visibility.title = nimWording(Wording.TipRowVisible);
     visibility.addEventListener('click', () => {
       const was_visible = nimObjectVisible(handle);
       nimSetVisible(handle, !was_visible);
-      // Local flip, no full rebuild.
-      visibility.textContent = visibilityLabel(
-        !was_visible, Wording.NameRowHide, Wording.NameRowShow,
-      );
+      nameVisibility(!was_visible); // Local flip, no full rebuild.
       row.classList.toggle('hidden-object', was_visible);
       relabelSelectionMenu();
       refreshUndoRedoButtons();
     });
     top.appendChild(visibility);
 
-    const remove = document.createElement('button');
-    remove.className = 'button object-remove';
-    remove.type = 'button';
-    remove.textContent = nimWording(Wording.NameRowRemove);
-    remove.title = nimWording(Wording.TipRowRemove);
-    remove.addEventListener('click', () => {
+    const act_delete = document.createElement('button');
+    act_delete.className = 'button object-delete';
+    act_delete.type = 'button';
+    act_delete.textContent = nimWording(Wording.NameRowDelete);
+    act_delete.title = nimWording(Wording.TipRowDelete);
+    act_delete.addEventListener('click', () => {
       nimRemoveObject(handle); // Drops handle from selection itself, so stale pick
         // cannot linger and read as "selected" once future add reuses freed handle.
       if (isEditing(handle)) endEditSession(); // Its session has nothing left to commit to.
       // Shut menu's picker where one of its operands went, as window does.
       if (handles_selection.includes(handle)) closeSelectionMenuOperation();
-      toast(nimRemovedMessage(label.textContent ?? ''));
+      toast(nimDeletedMessageLabel(label.textContent ?? ''));
       refreshSelectionSnapshot();
       relabelSelectionMenu();
       refreshObjectsUI();
     });
-    top.appendChild(remove);
+    top.appendChild(act_delete);
+    act_delete.ariaLabel = nimActSaid(Wording.NameRowDelete, labelOf());
   }
+  const nameRow = (): void => namers.forEach((name) => name());
+  nameRow();
 
   row.appendChild(top);
 
@@ -736,11 +796,17 @@ function buildObjectRow(handle: number | null) {
     //   geometry, and only `save` above reaches `SCENE_PAGE`.
     const input_label = document.createElement('input');
     input_label.type = 'text';
+    input_label.ariaLabel = nimWording(Wording.NameRowLabel);
     input_label.value = labelOf();
-    input_label.maxLength = 39;
+    // Name is no prose, so browser marks, completes and capitalises none of it, as window does not.
+    input_label.spellcheck = false;
+    input_label.autocomplete = 'off';
+    input_label.autocapitalize = 'off';
+    boundName(input_label);
     input_label.addEventListener('input', () => {
       openSession().label = input_label.value;
-      label.textContent = input_label.value;
+      rewriteText(label, input_label.value);
+      nameRow();
     });
     field_label.appendChild(input_label);
     box_edit.appendChild(field_label);
@@ -749,6 +815,7 @@ function buildObjectRow(handle: number | null) {
     field_ink.className = 'field';
     field_ink.appendChild(labelElement(Wording.NameRowInk));
     const picker_ink = document.createElement('select');
+    picker_ink.ariaLabel = nimWording(Wording.NameRowInk);
     // Only categorical inks are offerable; `nimInkIndicesChoosable` decides which those.
     //   are, so no palette rule lives out here. Its entries stay whole-palette ordinals,
     //   same ones `nimObjectInk` reports and `nimInkName`/`nimInkColor` accept.
@@ -777,20 +844,17 @@ function buildObjectRow(handle: number | null) {
     field_radius.appendChild(labelElement(Wording.NameRowSize));
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
-    input_radius.min = String(nimRadiusHeld(0));
+    input_radius.ariaLabel = nimWording(Wording.NameRowSize);
+    // Browser counts steps from `min`, so least size, 1e-9, would part each step from tenths.
+    input_radius.min = '0';
     input_radius.step = String(nimStepCoefficient());
     input_radius.value = nimFormatNumber(openSession().radius);
     input_radius.title = nimWording(Wording.TipRowRadius);
-    input_radius.addEventListener('input', () => {
-      const typed = parseFloat(input_radius.value);
-      if (Number.isNaN(typed)) return;
+    followNumber(input_radius, () => openSession().radius, (typed) => {
       openSession().radius = nimRadiusHeld(typed);
       // Preview shows staged size too, not just staged place.
       nimSetPreviewStaged(openSession().coefficients, openSession().radius);
-    });
-    input_radius.addEventListener('change', () => {
-      input_radius.value = nimFormatNumber(openSession().radius);
-    });
+    }, true);
     field_radius.appendChild(input_radius);
     box_edit.appendChild(field_radius);
 
@@ -811,6 +875,8 @@ function buildObjectRow(handle: number | null) {
 
     const grid = document.createElement('div');
     grid.className = 'coefficient-grid';
+    grid.ariaLabel = nimWording(Wording.NameRowCoefficients);
+    grid.ariaDescription = note_coefficient.textContent;
     // `nimFormatNumber`, not `toFixed` here: how many digits coefficient is worth.
     //   is decision about this project's numbers, and desktop's own cells make it
     //   same way.
@@ -822,13 +888,12 @@ function buildObjectRow(handle: number | null) {
           : nimObjectCoefficients(handle)[b] ?? 0),
     );
     inputs_coefficient.forEach((input, b) => {
-      // `input`, not `change`: preview tracks keystroke rather than waiting for.
-      //   field to blur, which is what makes preview feel live.
-      input.addEventListener('input', () => {
-        openSession().coefficients[b] = parseFloat(input.value) || 0;
+      // Live, so preview tracks each key rather than waits for field to be left.
+      followNumber(input, () => openSession().coefficients[b] ?? 0, (typed) => {
+        openSession().coefficients[b] = typed;
         nimSetPreviewStaged(openSession().coefficients, openSession().radius);
-        line_coefficient.textContent = describeStaged();
-      });
+        rewriteText(line_coefficient, describeStaged());
+      }, true);
     });
     box_edit.appendChild(grid);
 

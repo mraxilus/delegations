@@ -1060,6 +1060,41 @@ suite "Internal: Command Line":
       check calls(["--full", "--skip:marker-used,func-pure,name-cut"]).len == 0
 
 
+  test "run whose file system refuses writes none, says so, and exits 2":
+    # Case held (2026-12-31): fix of file of 4,092 bytes took 4,594, on disk with no block free.
+    #   Run kept first 4,096, said `422 findings in 1 file: 422 fixed.`, and exited 0.
+    # Limit on size of file stands in for full disk, since system refuses bytes past either.
+    # Run built from this source drives that wiring (Article IX.6).
+    when defined(windows): skip()  # Gap: shell of Windows holds no limit on size of file.
+    else:
+      let
+        root = createTempDir("knoller_", "_refused")
+        binary = root / "knoller"
+        source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
+        head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n"
+        breach = "\n\nfunc add(a:int,b:int):int =\n  ## Add.\n  a+b\n"
+        small = head & breach
+        grown = head & breach.repeat(82)  # Under 4,096 bytes, and past them once each space stands.
+      defer: removeDir(root)
+      root.writeTree([("a.nim", small), ("b.nim", grown)])
+      let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
+      check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
+
+      # Shell counts limit in blocks of 512 bytes, and signal of that limit would end run.
+      let
+        run = "./knoller --form:line --nim:" & NIM.quoteShell & " a.nim b.nim"
+        limited = "trap '' XFSZ; ulimit -f 8; exec " & run
+        (refusal, code) = execCmdEx("sh -c " & limited.quoteShell, workingDir = root)
+      check refusal.startsWith("System refuses file, so run writes none (")
+      check refusal.endsWith("; got `b.nim`.\n")
+      check code == 2
+      check grown.len < 4096
+      check readFile(root / "a.nim") == small and readFile(root / "b.nim") == grown
+      let (output, _) = execCmdEx(run, workingDir = root)
+      check output.splitLines[^2].endsWith(" fixed.")
+      check readFile(root / "b.nim").len > 4096
+
+
   test "rename of rule run skips is never planned, so it asks semantic pass nothing":
     # Domain: glued `anti` that words of package decide, under each set of rules that skips cut.
     #   Rename planned, refused or not, would stand as plan.

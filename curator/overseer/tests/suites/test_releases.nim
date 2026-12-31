@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, sets, strutils, unittest]
+import std/[os, osproc, sequtils, sets, strutils, tempfiles, unittest]
 import ../../src/releases
 import ./fixtures
 
@@ -295,6 +295,18 @@ suite "Ask":
       check presence(0, status) == Presence.Unread
     check presence(6, "000") == Presence.Unread  # host not resolved
     check presence(28, "200") == Presence.Unread  # time out after status
+
+
+  test "ask follows host that sends each tarball on to other host, and reads its answer":
+    # Fake `curl` answers 302 unless it is told to follow, as nim-lang.org does (#2124).
+    let directory = createTempDir("test_releases_", "_curl")
+    defer: removeDir(directory)
+    for (status, presence) in {"200": Presence.Published, "404": Presence.Missing}:
+      withCurl(
+        directory / status,
+        "case \" $* \" in *\" -L \"*) printf " & status & " ;; *) printf 302 ;; esac",
+      ):
+        check askRelease("2.4.4") == Answer(presence: presence, reply: status)
 
 
   test "answer names status host gave, or exit of curl that failed, beside what it reads":

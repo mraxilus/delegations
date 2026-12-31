@@ -153,10 +153,11 @@ capture/                           each source of a dance as a stream or as span
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
                                    what a camera and a motion sensor must read off a pose,
-                                   how a sensor stands in the room, where a body lies on
+                                   how a sensor stands in the room, which way a phone looked at
+                                   each picture of its film, where a body lies on
                                    its sights, the one pose that all sources together say,
                                    which hands stay joined, the packets that a band sends,
-                                   and the recording that keeps them
+                                   and the recording that keeps all that came, just as it came
 boards/                            the program of the band that a dancer wears on a limb
 recorder/                          the page that records up to four bands, opened from disk
 tools/audit.nim                    the same audit, printed

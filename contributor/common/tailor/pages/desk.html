@@ -2,7 +2,7 @@
 <!-- Shell of page of desk; `tools/page.nim` fills title, style, font faces, script and path.
      Words come from `programs/desks_shown.nim` and `programs/frames_shown.nim` as page opens:
      `data-shown` names each message.
-     Desk holds nine rows of nine cells, whose numbers show only while act wants place. -->
+     Desk holds nine rows of nine cells, whose numbers show only while action wants place. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -48,8 +48,6 @@
 .face svg.whole { padding: 6px; }
 @container (max-height: 62px) {
   .face svg.whole { padding: 3px 4px 3px 34px; }
-  .note p { padding: 3px 8px; font-size: 12px !important; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; }
 }
 @container (max-aspect-ratio: 5/4) { .face svg.whole { padding: 6px 6px 20px; } }
 .name { position: absolute; left: 10px; right: 10px; bottom: 4px; overflow: hidden;
@@ -57,20 +55,35 @@
   white-space: nowrap; }
 .picture .name { color: var(--ink-soft); }
 .note .face { background: var(--note); }
-.note p { align-self: start; justify-self: stretch; margin: 0; padding: 10px 12px 22px;
-  font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif); overflow-wrap: anywhere; }
+/* Words of note take whole lines above its name; page counts them, so that last one can end in "…".
+   `--name` is height of name and its gap below, and 2px are borders of face.
+   Card that is too low for both shows its words. */
+.note p { --name: 21px; --over: 10px; display: -webkit-box; align-self: start;
+  justify-self: stretch; margin: var(--over) 12px 0; overflow: hidden; overflow-wrap: anywhere;
+  max-height: max(1lh, round(down, 100cqh - 2px - var(--over) - var(--name), 1lh));
+  font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif); -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, none); }
 .note.long p { font-size: clamp(12px, 10cqmin, 24px); }
+@container (max-height: 90px) or (max-width: 80px) {
+  .note .face p { --name: 17px; --over: 1px; margin-inline: 8px; font-size: 12px;
+    line-height: 1.2; }
+  .note .face .name { left: 7px; bottom: 2px; font-size: 11.5px; }
+}
+@container (max-height: 34px) {
+  .note .face p { --name: 0px; margin-inline: 4px; }
+  .note .face .name { display: none; }
+}
 .held .face { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .near .face { border-color: var(--accent); }
 .corner { display: none; position: absolute; right: 1px; bottom: 1px; width: 22px; height: 22px;
   border: 2px solid var(--surface); border-radius: 50%; background: var(--accent);
   cursor: nwse-resize; }
 .held .corner { display: block; }
-#ghost, #hand { position: absolute; z-index: 4; transform: translate(-50%, -50%);
+#ghost, #focus { position: absolute; z-index: 4; transform: translate(-50%, -50%);
   pointer-events: none; }
 #ghost { border: 2px dashed var(--accent); border-radius: 14px;
   background: color-mix(in oklab, var(--accent) 9%, transparent); }
-#hand { width: 18px; height: 18px; border: 2px solid var(--surface); border-radius: 50%;
+#focus { width: 18px; height: 18px; border: 2px solid var(--surface); border-radius: 50%;
   background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #here { position: absolute; z-index: 6; min-height: 44px; padding: 6px 18px; border: 0;
   border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -86,9 +99,9 @@
   border: 1px solid transparent; border-radius: 8px; background: none; font-size: 15px; }
 #strip button:hover { background: var(--wash); }
 #strip button.stepped { border-color: var(--accent); background: var(--accent-wash); }
-#strip .part { max-width: 100%; padding: 5px 10px; border-radius: 8px;
+#strip .parameter { max-width: 100%; padding: 5px 10px; border-radius: 8px;
   background: var(--accent-wash); font-weight: 600; overflow-wrap: anywhere; }
-#strip .part small { margin-left: 6px; font-size: 12.5px; font-weight: 400;
+#strip .parameter small { margin-left: 6px; font-size: 12.5px; font-weight: 400;
   color: var(--muted); }
 #strip .wanted { padding: 5px 8px; color: var(--accent-ink); }
 #strip .choice { border-color: var(--rule); }
@@ -124,14 +137,13 @@
   .foot { padding-block: 10px 12px; }
   #strip { gap: 0; min-height: 50px; padding: 5px 6px; }
   #strip button { min-width: 0; padding: 6px 4px; font-size: 14.5px; }
-  #strip:not(:has(.part)) { justify-content: space-between; }
+  #strip:not(:has(.parameter)) { justify-content: space-between; }
   #strip .choice { min-width: 44px; margin-right: 4px; }
-  #strip .part { margin-right: 4px; }
+  #strip .parameter { margin-right: 4px; }
   #letters button { padding: 2px; }
   #told { min-height: 44px; }
   .page:has(#view-text:not([hidden])) .after, .sheet > p { display: none; }
   .name { left: 7px; bottom: 2px; font-size: 11.5px; }
-  .note p { padding: 6px 8px 18px; }
   .thing { padding: 4px; }
 }
 @media (hover: none) and (pointer: coarse) { #strip button { min-height: 44px; } }
@@ -169,7 +181,7 @@
     <svg id="lines" viewBox="0 0 729 729" preserveAspectRatio="none" aria-hidden="true"></svg>
     <div id="cells" aria-hidden="true"></div>
     <div id="ghost" hidden></div>
-    <div id="hand" hidden></div>
+    <div id="focus" hidden></div>
     <button id="here" type="button" hidden></button>
   </div>
   <p id="desk-help" class="unseen" data-shown="HelpDesk"></p>
@@ -193,8 +205,11 @@
     <div id="strip"></div>
     <div class="ask-line">
       <label for="line" class="unseen" data-shown="LineLabel"></label>
-      <input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-        maxlength="200">
+      <div class="entry">
+        <input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+          maxlength="200" placeholder=" " aria-describedby="hint">
+        <span id="hint" data-shown="Example"></span>
+      </div>
       <button id="voice" type="button" aria-pressed="false"><svg width="14" height="18"
         viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" aria-hidden="true"><rect x="4.2" y="1" width="5.6" height="9.4"

@@ -28,6 +28,10 @@
 ##     It writes each box tap leaves outside room above walker, with px it stands outside.
 ##     It writes each tap that rings other box than one tapped or named, or that `Escape` leaves.
 ##     Each tap keeps its box in view (#1514D10), since mock-up's taps left box under walker.
+##   Harness also types in search box of page that has one, with keys (`tools/drive/search.ts`).
+##     It writes each text whose rows are not those that hold its words, with words of each row.
+##     Suites hold rule of search natively. Script keeps words of rows by place alone, so only
+##       page itself shows whether word finds its own row.
 ##   Harness also reads each page in false language, whose messages run longer (`words.nim`), at
 ##     narrowest width of each band. It writes each element whose message leaves its box (XIII.9).
 ##     Control page of its own proves that read sees. Message marked spilling stands in box
@@ -68,6 +72,9 @@
 ##       Progress page. Box marked covered stands at foot, so no scroll lifts it over walker.
 ##     Box marked astray names other box as cell does, so tap on it rings that box.
 ##     Each must raise its fault at each width read. Box marked neither must raise nothing.
+##     Rows of control stand under its cards, with box and script of Performance page. Row marked
+##       kept outranks rule of shell that hides row. Row marked lost hides once anything is typed.
+##       Each must raise its fault. Row marked neither must raise nothing.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
 ##     instead, since read that misses it is blind. Finding control does not expect is one too.
 ##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
@@ -121,6 +128,10 @@ type  # Define cards, boxes and cards of layers of control page.
     id*: string  ## Name box by id, as harness selects it: `rect#<id>`.
     is_covered*: bool  ## Tell whether box stands at foot of page, under walker at any scroll.
     is_astray*: bool  ## Tell whether box names first plain box as cell does, so tap rings that.
+  RowControl* = object  ## Define one row of control page, which search box shows or hides.
+    id*: string  ## Name row by its first word, as harness names it by its words.
+    is_kept*: bool  ## Tell whether row stands though its words lack what is typed.
+    is_lost*: bool  ## Tell whether row hides once anything is typed, though its words hold it.
   MessageControl* = object  ## Define one message of control page of false language, in box.
     id*: string  ## Name box by id, as harness selects it: `p#<id>`.
     is_spilling*: bool  ## Tell whether box is narrower than its one line, so it must raise.
@@ -221,6 +232,14 @@ func walks*(control: JsonNode): seq[WalkControl] =
     )
 
 
+func rows*(control: JsonNode): seq[RowControl] =
+  ## Read rows of control fixture, in order written.
+  for row in control{"rows"}.getElems:
+    result.add RowControl(
+      id: row{"id"}.getStr, is_kept: row{"is_kept"}.getBool, is_lost: row{"is_lost"}.getBool
+    )
+
+
 func messages*(control: JsonNode): seq[MessageControl] =
   ## Read messages of control fixture, in order written.
   for message in control{"messages"}.getElems:
@@ -281,12 +300,34 @@ func svgControl(walks: openArray[WalkControl]): string =
       "\" style=\"position: absolute; left: 0; top: " & $TOP_MAP & "px\">" & rectangles & "</svg>"
 
 
+func words(row: RowControl): string = row.id & " control row"
+  ## Spell words of control's row, which name it: one of its own, then two that each row holds.
+
+
+func htmlRows(rows: openArray[RowControl]; script: string): string =
+  ## Render control's search box and its rows, then `script` of Performance page (`find.nim`).
+  ##   Kept row sets `display` past rule of shell that hides row. Lost row hides under style of its
+  ##     own once box holds text. So neither fault needs change to script that page ships.
+  ##   Script runs in function of its own, since walker of control brings runtime under same names.
+  result = "<input type=\"search\" id=\"find\" placeholder=\"control\">"
+  for row in rows:
+    let style = if row.is_kept: " style=\"display: block !important\"" else: ""
+    if row.is_lost:
+      result.add "<style>#find:not(:placeholder-shown)~#row-" & escapeHtml(row.id) &
+          "{display:none}</style>"
+    result.add "<details class=\"row\" id=\"row-" & escapeHtml(row.id) & "\" data-find=\"" &
+        escapeHtml(row.words) & "\"" & style & "><summary>Control</summary></details>"
+  result.add "<script>(() => {" & script & "})();</script>"
+
+
 func bodyControl*(
   cards: openArray[CardControl];
   boxes: openArray[BoxControl];
   picks: openArray[PickControl];
   walks: openArray[WalkControl] = [];
   walker = "";
+  rows: openArray[RowControl] = [];
+  finder = "";
 ): string =
   ## Render control's body: one open card each, of two blocks, second set on first where card is
   ##   crowded. Then boxes of layers, in flow, one stood lower than it holds where box is clipped.
@@ -309,11 +350,14 @@ func bodyControl*(
   ##     Sticking card takes no twin, so second click on it keeps it selected.
   ##   Then map of boxes walker walks, with `walker`, style and script of Progress page
   ##     (`htmlWalker`), where control has boxes of map.
+  ##   Rows stand after cards, with search box and `finder`, script of Performance page, where
+  ##     control has rows.
   for card in cards:
     let style = if card.is_crowded: " style=\"margin-top: 0 !important\"" else: ""
     result.add "<details class=\"card\" id=\"" & escapeHtml(card.id) & "\" open>" &
         "<summary><h3>Card</h3></summary><p>First block.</p><p" & style &
         ">Second block.</p></details>"
+  if rows.len > 0: result.add htmlRows(rows, finder)
   result.add "<div class=\"layers\">"
   for box in boxes:
     let height = if box.is_clipped: "height: " & $HEIGHT_CLIPPED & "px" else: "height: auto"
@@ -443,6 +487,14 @@ func walkedExpected*(walks: openArray[WalkControl]): seq[(string, string)] =
     if walk.is_astray: result.add (element, "wrong")
 
 
+func searchedExpected*(rows: openArray[RowControl]): seq[(string, string)] =
+  ## List rows control must raise, each by its words, with fault it must raise.
+  ##   Fault names list harness writes, as field of `Searched` of `tools/drive/search.ts`.
+  for row in rows:
+    if row.is_kept: result.add (row.words, "kept")
+    if row.is_lost: result.add (row.words, "lost")
+
+
 func spilledExpected*(messages: openArray[MessageControl]): seq[string] =
   ## List messages control must raise as leaving their box, at each width read, as harness names
   ##   their elements.
@@ -480,13 +532,14 @@ func widthsNarrowest*(shell: string): seq[int] =
 #[ Harness ]#
 
 func argumentsHarness*(
-  written, crowded, clipped, picked, walked, spilled, control: string;
+  written, crowded, clipped, picked, walked, searched, spilled, control: string;
   widths: openArray[int];
   pages, pages_worded: openArray[string];
   control_font_faces: Option[string];
 ): seq[string] =
   ## List command line of harness: files it writes, then widths it reads at, then pages.
-  ##   Files are `written`, `crowded`, `clipped`, `picked`, `walked` and `spilled`, in that order.
+  ##   Files are `written`, `crowded`, `clipped`, `picked`, `walked`, `searched` and `spilled`, in
+  ##     that order.
   ##   Widths are those it reads boxes at, then those it clicks cards and taps map at
   ##     (`widthsPicked`).
   ##   Each page is for both reads; `control` follows, for layout alone.
@@ -495,7 +548,7 @@ func argumentsHarness*(
   ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
   result = @[
-    written, crowded, clipped, picked, walked, spilled, FLAG_WIDTHS,
+    written, crowded, clipped, picked, walked, searched, spilled, FLAG_WIDTHS,
     widths.mapIt($it).join(","), FLAG_WIDTHS_PICKED, widthsPicked(widths).mapIt($it).join(","),
   ]
   result.add pages
@@ -723,6 +776,49 @@ func checkWalked*(
         message: element & ": Check is blind at `" & $width & " px`, since control raised no `" &
             fault & "` there; got none.",
       )
+
+
+func checkSearched*(
+  searched: JsonNode; expected: openArray[(string, string)]; control, directory: string
+): seq[Finding] =
+  ## Turn each text typed whose rows are not those that hold its words into finding at its page.
+  ##   Text that fails many rows is one finding for each fault, with their count and first of them,
+  ##     since script that fails keeps hundreds.
+  ##   Hold control to exactly faults it expects of each row, over every text typed.
+  ##   Document maps page name to its texts: tab, typed, then words of rows `kept` and `lost`.
+  ##     Control absent from it raised nothing, so each expected is blind.
+  const faults = [
+    ("kept", "Search box keeps rows that lack words typed; got `"),
+    ("lost", "Search box hides rows that hold every word typed; got `"),
+  ]
+  var seen: HashSet[(string, string)]
+  for page, entries in searched.pairs:
+    for entry in entries.getElems:
+      for (fault, message) in faults:
+        var unexpected: seq[string]
+        for row in entry{fault}.getElems:
+          if page == control and (row.getStr, fault) in expected: seen.incl (row.getStr, fault)
+          else: unexpected.add row.getStr
+        if unexpected.len == 0: continue
+        result.add Finding(
+          path: directory / page & ".html",
+          message: "input#find `" & entry{"typed"}.getStr & "`: " & message & $unexpected.len &
+              "` rows, first `" & unexpected[0] & "`, on tab `" & entry{"tab"}.getStr & "`.",
+        )
+  let path_control = directory / control & ".html"
+  if expected.len == 0:
+    result.add Finding(
+      path: path_control,
+      message: "Control expects no fault of search box, so search check proves nothing; got `0` " &
+          "expected.",
+    )
+  for (row, fault) in expected:
+    if (row, fault) in seen: continue
+    result.add Finding(
+      path: path_control,
+      message: "details.row `" & row & "`: Check is blind, since control raised no `" & fault &
+          "` here; got none.",
+    )
 
 
 func checkWritten*(
