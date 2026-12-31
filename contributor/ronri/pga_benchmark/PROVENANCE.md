@@ -521,7 +521,7 @@ hold whatever order the C emits them in. Emission order moves when a module is r
 key by position would swap.
 
 The model turns counts and type sizes into bytes read, written, zeroed, copied and materialised for
-each call. Their sum is the bytes moved. It names the bytes that the code moves, and is not a
+each call. Their sum is the bytes moved. It counts the bytes that the code names, and is not a
 measurement of cache traffic (Article VIII.1). The report writes them under the key `movement`,
 since each committed baseline holds that key.
 
