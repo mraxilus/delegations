@@ -1141,6 +1141,23 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
+**The drive gives each text the width that a person sees.** The Chromium of the store rounds each
+glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
+text that leaves its box for a person could pass here. In each mode, the suite reads the texts of
+the bar, and fails where each one is a whole number of pixels wide. Verified by hand, 2026-12-31:
+the name of the page is 105 px wide without the flag, and 104.58 px with it. No other test of the
+suite changed its result with the flag.
+
+**The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
+Chromium at its next write. Then the page draws nothing more, and a test fails far from the cause.
+Chromium writes 1,913 bytes in each of the 20 starts of one drive, and a pipe of Linux holds 65,536
+(counted by hand, 2026-12-31). So no page fills it today. Cost: where the page never reports its
+end, the drive names no message of Chromium.
+
+`suites/test_drive.nim` runs the drive on a false Chromium, which is a program of the shell. One
+writes 1,000,000 bytes, and the page still ends. One leaves processes behind, and the drive ends
+each of them before it removes the profile.
+
 **The drive also reads the page in a false language.** The flag `rictadni.stretched` gives each
 message longer and in brackets, by the lengths of `GUIDE.md`, How to show words. The suite runs on
 that page in each mode, in a window of 1280 px and in one of 390 px. `tests/browser/looks.nim` then
@@ -1180,7 +1197,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 64 s, once, on a Linux machine of four cores, 2026-12-25.
+took 123 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -1615,7 +1632,7 @@ shows where the authority stops.
 
 The stub compiles with `-d:ssl`, because the transport suite drives TLS against a test root that
 `openssl` makes for each run. The stub also needs `protoc` to compile, because the suite of
-exchanges encodes the worked example with it.
+exchanges encodes the worked example with it. The suite of the drive posts through `curl`.
 
 **A second stub runs the suites that the page reaches, compiled to JavaScript.**
 `tests/test_javascript.nim` imports each suite that the page reaches, and testament runs it in Node
