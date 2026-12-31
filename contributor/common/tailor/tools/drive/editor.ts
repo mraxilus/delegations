@@ -287,6 +287,44 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
     'it opened first setting');
 }
 
+/** Quick steps of one field, which are one action to undo, and nothing of action before them. */
+async function driveEditorUndo(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const undone = async (setting: string): Promise<string> => {
+    await page.click('#undo');
+    return `${await seat.value(setting)} ${await seat.value('theme')}`;
+  };
+  const press = (selector: string): Promise<void> => page.click(selector);
+  await seat.line('dark');
+  await seat.pass(1000);
+
+  // Field that starts with letter that stood there already makes no step, and words after it do.
+  await seat.reach('heading', press);
+  for (const text of ['three sentences', 'three sentencesX', 'three sentencesXY'])
+    await page.fill('#field-heading', text);
+  const heading = await undone('heading');
+  report('undo of field leaves action before it', heading === 'three sentences dark', heading);
+
+  // Node is broken between two amounts, so first letter of new one changes nothing yet.
+  await seat.pass(1000);
+  await page.click('#tab-text');
+  const text = await seat.file();
+  for (const size of ['', '3', '33'])
+    await page.fill('#file', text.replace(/\(size \d+\)|\n\)\s*$/, `\n  (size ${size})\n)\n`));
+  const size = await undone('size');
+  report('undo of file leaves action before it', size.endsWith(' dark'), size);
+
+  // Slider that comes back to its start leaves nothing to undo, so theme is next.
+  await seat.pass(1000);
+  await page.click('#tab-editor');
+  await seat.reach('size', press);
+  for (const amount of ['40', await seat.value('size') || '26'])
+    await page.fill('#field-size', amount);
+  const theme = await undone('theme');
+  report('slider that comes back leaves no step', theme.startsWith('auto'), theme);
+}
+
 /** Three keys of file alone, for person who reaches no more of them. */
 async function driveEditorSteps(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
@@ -952,7 +990,7 @@ export async function openEditor(browser: Browser): Promise<Page> {
 }
 
 /** Drives of this page, each on page of its own. */
-export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorSteps, driveEditorText,
-  driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
-  driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews, driveEditorPhone,
-  driveEditorWords];
+export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorUndo, driveEditorSteps,
+  driveEditorText, driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes,
+  driveEditorButton, driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews,
+  driveEditorPhone, driveEditorWords];
