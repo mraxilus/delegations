@@ -469,3 +469,18 @@ suite "Internal: Typing":
     let text = 'x'.repeat(BYTES_TYPED + 5)
     check text.toTyped(0, text.len).toText == 'x'.repeat(BYTES_TYPED - 1)
     check text.toTyped(0, text.len).caret == BYTES_TYPED - 1
+
+
+  test "a longer text is cut between two letters, and never within one":
+    # Letters of one to four bytes, each moved on by up to four bytes before them.
+    for letter in ["x", "é", "字", "🙂"]:
+      for count_before in 0..4:
+        let
+          text = 'a'.repeat(count_before) & letter.repeat(BYTES_TYPED)
+          typed = text.toTyped(0, text.len)
+          count = (BYTES_TYPED - 1 - count_before) div letter.len
+        check typed.toText == 'a'.repeat(count_before) & letter.repeat(count)
+        check typed.caret == typed.len
+    # Text that ends just there is whole.
+    let whole = "é".repeat((BYTES_TYPED - 1) div 2) & 'a'.repeat((BYTES_TYPED - 1) mod 2)
+    check whole.toTyped(0, 0).toText == whole
