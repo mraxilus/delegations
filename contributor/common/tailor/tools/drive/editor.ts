@@ -305,6 +305,12 @@ async function driveEditorUndo(browser: Browser): Promise<void> {
     await page.fill('#field-heading', text);
   const heading = await undone('heading');
   report('undo of field leaves action before it', heading === 'three sentences dark', heading);
+  await page.fill('#field-heading', 'three sentencesX');
+  await seat.pass(1000);
+  await page.fill('#field-heading', 'three sentencesXY');
+  const paused = await undone('heading');
+  report('pause ends step of field', paused === 'three sentencesX dark', paused);
+  await page.click('#undo');
 
   // Node is broken between two amounts, so first letter of new one changes nothing yet.
   await seat.pass(1000);

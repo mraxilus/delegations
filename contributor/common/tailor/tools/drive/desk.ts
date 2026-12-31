@@ -294,7 +294,8 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   await begin('write');
   await seat.swipe(0, 1, 2);
   await tap();
-  for (const at of [LETTERS.indexOf('h'), LETTERS.indexOf('i'), TURN, LETTERS.indexOf('h'), FINISH]) {
+  const [first_h, first_i] = [LETTERS.indexOf('h'), LETTERS.indexOf('i')];
+  for (const at of [first_h, first_i, TURN, first_h, FINISH]) {
     await reach(at);
     await tap();
   }
