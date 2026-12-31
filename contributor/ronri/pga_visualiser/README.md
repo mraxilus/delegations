@@ -53,10 +53,10 @@ nim r tools/build.nim system | xargs sudo apt-get install -y
 ```
 
 The browser front-end needs nothing beyond that compiler and Node. The **desktop** front-end links
-against SDL3, OpenGL and zlib. Its headless runs need Xvfb and a software GL.
+against SDL3, OpenGL, zlib and AccessKit. Its headless runs need Xvfb and a software GL.
 
-Two of its dependencies arrive as no package. So the build fetches both itself, and refuses either
-one when its pin misses.
+Three of its dependencies arrive as no package. So the build fetches each itself, and refuses one
+whose pin misses.
 
 **SDL3** has no `libsdl3-dev` on Ubuntu 24.04, because that release carries SDL2 only. So `desktop`
 clones `release-3.2.30` into `dependencies/sdl3`, and holds it at the commit that the tag names. It
@@ -66,7 +66,10 @@ builds it into `build/sdl3`, which is a prefix inside the tree that needs no roo
 `dependencies/imgui` at its pinned commit. Both are held at a commit rather than at a name that
 could move. Both are kept locally and never committed, as the Atlas checkouts are.
 
-Nothing has to be run by hand for either one. Where a machine already carries SDL3 at the pinned
+**AccessKit** tells the screen reader of the system what each control is. It arrives as archives
+that its own project built, held by SHA-256, and serves x86-64 alone.
+
+Nothing has to be run by hand for any of them. Where a machine already carries SDL3 at the pinned
 version, that one is used and nothing is built:
 
 ```sh
@@ -212,6 +215,9 @@ src/desktop/ink_letters.nim ink_shapes.nim  letters, and boxes, rings and lines,
 src/desktop/kerning.nim alternates.nim  which letters close up, and which take another form
 src/desktop/font_tables.nim   numbers and lists out of the tables of a font face
 src/desktop/touch.nim         a finger on those parts: tap, scroll and run on
+src/desktop/glide.nim         where a panel stands in each frame, after the wheel or a key
+src/desktop/speech.nim        what each control says, to a screen reader and to the log
+src/desktop/accesskit.nim     bindings to the library that answers a screen reader
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
@@ -249,11 +255,16 @@ The browser front-end is published, so it can be opened rather than rebuilt. Pub
 `build/pga_visualiser.html` after any change that alters what the page shows. Put the URL in the
 pull request, and in the message that says the work is ready.
 
-| built file, under `build/` | published at |
-| --- | --- |
-| pga_visualiser.html | https://claude.ai/code/artifact/a523f27b-d74e-4987-9b6e-7b1680e469a6 |
+| Page | State | What it shows |
+| --- | --- | --- |
+| [PGA Visualiser][home] ![][home.svg] | home | points, lines and planes in 3D, built by algebra |
 
-The URL lives here, so that a reader of this repository finds where the page is published.
+[home]: https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf
+[home.svg]: pages/pictures/pga_visualiser.svg
+
+The URL lives here, so that a reader of this repository finds where the page is published. The first
+row is the home page of the project, and this is its one page. `koch build-home` shows its picture
+and its text on the card of this project, on the page of the repository.
 
 The desktop front-end has no entry. It is a binary, and Article XI.3 keeps binaries out of the tree,
 so it is shown as a screenshot instead.
@@ -274,7 +285,7 @@ driven headless under Xvfb, and all pass. One of them is driven with no font fac
 and one with the scene filled to capacity. SDL3 arrives as a source build rather than a package, and
 `drive` fetches and builds it rather than skips the runs that need it.
 
-Unreviewed by a human. Nothing here has been read line by line. No human has driven either
-front-end, or seen it on real graphics hardware.
+Unreviewed by a human. Nothing here has been read line by line. One person has run the window on
+Windows 11 with a real graphics card, and the page on one phone.
 
 [replications]: https://gitlab.com/mraxilus/replications

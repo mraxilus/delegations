@@ -30,6 +30,8 @@ const  # lo stodi pe le cipra
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   PARAGRAPHS_NEAR = 4  ## le klani be lo ju'agri pe le cmalu selci'a
   PARAGRAPHS_FAR = 16  ## le klani be lo ju'agri pe le barda selci'a
+  PARAGRAPH_DEEP = 6
+    ## le ju'agri poi le korbi cu zvati ke'a gi'e darno le krasi .e le fanmo be le papri
   WORDS_HELD = ["coi", "ui", "ue", "oi"]
     ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le selci'a poi barda
     ##   .i ro ju'agri cu cnino le gunka ki'u le valsi
@@ -59,6 +61,8 @@ const  # lo stodi pe le cipra
   TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
+  SHARE_CLEAR = 0.5
+    ## le pagbu be le ni ganra be le se ciska be'o poi le mlana na gapru ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
@@ -76,9 +80,10 @@ proc lengthUnits(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
 proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
   ## le ni clani be le papri
-proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
-  "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
-  ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
+proc isCaretDrawn(): bool {.importjs: "(function() { var n = getSelection().focusNode; " &
+  "var u = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "return !u.classList.contains('off'); })()".}
+  ## jdice lo du'u le pagbu be le korbi cu se pixra
 proc heightShown(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
@@ -572,12 +577,15 @@ proc runSuite() {.async.} =
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
   #   .i le se ciska cu cnita le mlana ca le vi cipra
   #   .i ki'u bo pa mlana poi katna le se ciska cu muvdu ro valsi to `suite_editor.nim` toi
+  #   .i ro valsi poi se cuxna cu zvati le zunle xadba
+  #   .i ki'u bo pa valsi poi cnita le mlana cu muvdu ji'a to `asided` .e `suite_editor.nim` toi
   block:
     DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
     var counts: array[2, seq[(string, seq[int])]]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
       await textWritten(paragraphsPlain(count))
-      let words = wordsIn(1)
+      let words = wordsIn(1).filterIt(it.getBoundingClientRect().right.to(float) <
+          SHARE_CLEAR * editor.getBoundingClientRect().right.to(float))
       expectThat words.len >= LINES_LEAST, "paragraph holds words to choose; got `" & $words.len &
           "`"
       # pa valsi poi pu se kalri cu ponse le klesi `seen` ne'i ro pagbu gi'e na cenba ro roi
@@ -644,13 +652,18 @@ proc runSuite() {.async.} =
   #   .i ku'i le prenu cu ka'e ciska ne'i ri
   #   .i le papri cu basti le dacti be ri ca lo nu le se tcidu be ri cu klama
   #   .i le korbi cu nitcu lo nu stali le lerfu be vo'a to `#1561` toi
+  #   .i ji'a pa korbi poi darno le krasi be le papri cu se cipra
+  #   .i ki'u bo le papri na ka'e muvdu fi le gapru be le krasi be vo'a gi'e mipri pa srera
   block:
-    await textWritten(paragraphsPlain(PARAGRAPHS_FAR))
-    for at in [0, 3]:
+    let
+      text_far = paragraphsPlain(PARAGRAPHS_FAR)
+      text_above = text_far.split("\n\n")[0..PARAGRAPH_DEEP].join("\n\n")
+    await textWritten(text_far)
+    for at in [0, 3, cstring(text_above).len]:
       selected(at, at)
       scrolledTo(heightPage())
       await settled()
-      expectThat not isUnitDrawn("#editor .unit"), "paragraph of caret is plain while view is far"
+      expectThat not isCaretDrawn(), "paragraph of caret is plain while view is far"
       editor.inputted("insertText", " ")
       let top = caretTop()
       expectThat top >= 0 and top < heightShown(), "key brings line of caret to view; got top `" &
@@ -660,7 +673,7 @@ proc runSuite() {.async.} =
           "got `" & $caretOffset() & "` for `" & $(at + 1) & "`"
       expectThat abs(caretTop() - top) < TOLERANCE_LINE, "read of plain paragraph moves line of " &
           "caret nowhere; got top `" & $caretTop() & "` after `" & $top & "`"
-      expectThat isUnitDrawn("#editor .unit"), "paragraph of caret is drawn once its read comes"
+      expectThat isCaretDrawn(), "paragraph of caret is drawn once its read comes"
   ended "Key in plain paragraph far from view keeps caret on its letter and its line in view"
 
   # pa nu punji cu basti ro valsi pu lo nu le cnino selci'a cu se tcidu

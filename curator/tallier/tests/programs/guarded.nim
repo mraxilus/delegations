@@ -1,8 +1,9 @@
 ## Hold probes that guard counts, with flags that change program in one way each.
 ##   `-d:is_crowded` adds routines that call same large one and take memory before others do.
 ##   `-d:is_many` adds twelve routines of one name.
-##   `-d:is_dearer` adds work, `-d:is_idle` leaves marked routine uncalled, and rest name how
-##       program fails: `-d:is_failing` by its code, and `-d:is_threaded` by second thread.
+##   `-d:is_dearer` adds work, and `-d:is_unsteady` adds it to one call of ten alone.
+##   `-d:is_idle` leaves marked routine uncalled.
+##   Rest name how program fails: `-d:is_failing` by its code, `-d:is_threaded` by second thread.
 ##   `test_guards.nim` counts it.
 
 {.experimental: "strictFuncs".}
@@ -28,6 +29,9 @@ var
   LIST, LIST_INTO, LIST_GROWN: seq[int]
   LIST_OTHER: seq[seq[int]]
   STEPS {.volatile.} = 0
+  KEYS {.volatile.} = 0  ## Count keys answered.
+  KEY_SLOW {.volatile.} = when defined(is_unsteady): 7 else: 99
+    ## Name key that takes more steps; both builds run same code, so other calls stay as they were.
 
 
 macro unrolled(turns: static int; index, body: untyped): untyped =
@@ -72,6 +76,21 @@ proc countDown() {.apart, exportc: "count_down".} =
   A.floats[0] -= 1.0
 
 
+proc answerKey() {.apart.} =
+  ## Take ten steps for one key, and more for first one, as code that fills its table once does.
+  let steps =
+    if KEYS == 0: 30
+    elif KEYS == KEY_SLOW: 25
+    else: 10
+  for _ in 0..<steps: inc STEPS
+  inc KEYS
+
+
+proc walkFar(bound: int) {.apart.} =
+  ## Take so many steps, each of same work.
+  for _ in 0..<bound: inc STEPS
+
+
 when defined(is_crowded):
   func mixSame(a: Many): Many {.apart.} = mix(a, a)
     ## Mix value with itself, as neighbour that calls large routine too.
@@ -108,6 +127,8 @@ proc main() =
   copyList()
   for bound in [10, 11]: copyList(bound)
   growList()
+  for _ in 0..<11: answerKey()
+  for bound in [3, 9, 5, 11, 7]: walkFar(bound)
   discard squareUnread(5)
   countDown()
   probe countUp:

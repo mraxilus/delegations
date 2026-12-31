@@ -13,10 +13,8 @@ import std/[json, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
-from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
-  Work, works
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson
+from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
@@ -170,6 +168,16 @@ suite "Internal: Build of tag page":
 
   test "shell names address of source of meanings, as Logical Language Group asks":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
+
+
+  test "path of page stands above its heading, as `koch name-pages` prints it, marked as names":
+    let
+      shell = readFile(PATH_SHELL).splitWhitespace.join(" ")  # Shell breaks long line.
+      path = "<nav translate=\"no\">" &  # Names stand in no table of words.
+          "<a href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" lang=\"en\">" &
+          "Delegations</a><span aria-hidden=\"true\"> › </span>Bangu</nav>"
+    check shell.count(path) == 1
+    check shell.find(path) < shell.find("<h1 ")
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":

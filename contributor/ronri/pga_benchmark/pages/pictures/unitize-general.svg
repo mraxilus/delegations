@@ -1,0 +1,20 @@
+<!-- Elements of any size, each brought to unit circle. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<circle cx="160" cy="100" r="62" fill="none" stroke="#e4a969" stroke-width="4"/>
+<path d="M181.2 20.9L176 40.1M186.2 90.5L218.3 78.8M230.8 155.3L208.9 138.2M154.8 136.8L151.4
+161.4M87.5 141.8L106.3 131M129.9 84L105.3 70.9" stroke="#fff0dd" stroke-width="5"
+stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="181.2" cy="20.9" r="7" fill="#632300"/>
+<circle cx="186.2" cy="90.5" r="7" fill="#632300"/>
+<circle cx="230.8" cy="155.3" r="7" fill="#632300"/>
+<circle cx="154.8" cy="136.8" r="7" fill="#632300"/>
+<circle cx="87.5" cy="141.8" r="7" fill="#632300"/>
+<circle cx="129.9" cy="84" r="7" fill="#632300"/>
+<circle cx="176" cy="40.1" r="11" fill="#fff0dd"/>
+<circle cx="218.3" cy="78.8" r="11" fill="#fff0dd"/>
+<circle cx="208.9" cy="138.2" r="11" fill="#fff0dd"/>
+<circle cx="151.4" cy="161.4" r="11" fill="#fff0dd"/>
+<circle cx="106.3" cy="131" r="11" fill="#fff0dd"/>
+<circle cx="105.3" cy="70.9" r="11" fill="#fff0dd"/>
+</svg>

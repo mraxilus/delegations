@@ -6,7 +6,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/knoller/[precedence, reports]
+from std/unicode import runeLen, runeSubStr
+import ../../src/knoller/[form, precedence, reports]
 import ./readings
 
 
@@ -76,6 +77,18 @@ suite "Article X.4":
     let near = "if " & "x".repeat(77) & " and b or c: discard\n"  # 100 runes; parentheses 102
     check near.fixed == near
     check checkMixtures("a.nim", near).len == 1  # finding stays for hand
+
+
+  test "X.4 finding echoes expression whole up to runes of one line, and cuts it there":
+    # Domain: expression over two lines whose text, joined, holds `LINE_MAX` runes, then one more.
+    for (count, is_cut) in [(LINE_MAX, false), (LINE_MAX + 1, true)]:
+      let
+        name = "𝐦".repeat(count - "a and ".len - " or c".len)  # runes, never bytes
+        whole = "a and " & name & " or c"
+        found = checkMixtures("a.nim", "if a and\n    " & name & " or c: discard\n")
+        echoed = if is_cut: whole.runeSubStr(0, LINE_MAX) & "…" else: whole
+      check whole.runeLen == count
+      check found.mapIt(it.message.endsWith("got `" & echoed & "`.")) == @[true]
 
 
   test "X.4 fix held on no line widens it, and keeps width guard on held line":

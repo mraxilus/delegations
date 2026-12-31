@@ -145,6 +145,21 @@ suite "Wording":
     check told.endsWith(".")
 
 
+  test "a button of a row names its object to the ear, by words that stand on the button":
+    # Speech input finds control by words that eye reads on it, so name opens with them.
+    for act in [NameRowCommit, NameRowEdit, NameRowHide, NameRowShow, NameRowDelete]:
+      check actSaid(LANGUAGE_DEFAULT, act, "ground") == said(act) & " ground"
+    # Cross is no word, so its button says one of its own.
+    check actSaid(LANGUAGE_DEFAULT, SayRowDiscard, "a ∧ b") == "discard a ∧ b"
+
+
+  test "one act has one word, and one mark stands on each control that puts something away":
+    for language in Language:
+      check $wordingText(language, NameRowDelete) == $wordingText(language, NamePickDelete)
+      for name in [NameHelpClose, NameListClear, NamePickClose]:
+        check $wordingText(language, name) == $wordingText(language, NameRowDiscard)
+
+
   test "the view's readings write degrees and multiples of light, as both builds show them":
     var
       line: array[32, char]

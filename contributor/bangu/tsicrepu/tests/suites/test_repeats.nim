@@ -23,19 +23,13 @@ const  #  Fix samples.
   SEED = 919  ## Fix seed, so each run makes same speeches.
   SHARE_KEPT = 0.01
     ## Bound share of slips that stay: short wrong sound beside cut can look like silence there.
+  SHARE_ALIKE = 0.02
+    ## Bound share of worse sayings that repeat takes for ones as good.
+    ##   Path can leave short wrong word out of both passes, and give missing sound to next word.
   SHARE_SOFT = 0.6'f32  ## Fix chance of soft sound, beside silence alone.
   FRAMES_EARLY = 2  ## Bound frames by which joined sound can stand off its place in whole reading.
-
   FRAMES_KEPT = 10  ## Fix frames of long pause that stay beside cut, i.e. 0.2 s.
-  FRAMES_LONG = 40  ## Fix frames of long pause.
   SAMPLES_SOFT = RATE div 100  ## Fix samples over which sound rises beside cut, i.e. 10 ms.
-
-type Again = object
-  ## Define text, and words of it that speaker says twice.
-  said: seq[Said]
-  sounds: seq[int]
-  words: Slice[int]
-  span: Slice[int]  ## Give sounds of these words.
 
 
 func toShares(letter: char): Shares =
@@ -43,13 +37,6 @@ func toShares(letter: char): Shares =
   result = Phone(role: Role.Plain, sound: parseEnum[Sound]($letter)).reading.toShares
   for chance in result.plain.mitems: chance *= SHARE_SOFT
   result.silent = 1 - SHARE_SOFT
-
-
-func other(sounds: openArray[int]; state: var Rand): int =
-  ## Draw plain letter that differs from each of these sounds.
-  while true:
-    result = Phone(role: Role.Plain, sound: state.rand(Sound.B..Sound.Z)).reading
-    if result notin sounds: return
 
 
 func again(utterance: Utterance, state: var Rand): Again =
@@ -61,17 +48,6 @@ func again(utterance: Utterance, state: var Rand): Again =
   let places = toSeq(result.said.low..result.said.high).filterIt(
     result.said[it].word in result.words)
   result.span = places[0]..places[^1]
-
-
-func speakClosely(parts: varargs[seq[int]]): Speech =
-  ## Make speech whose sounds follow each other at once, with long pause after each part.
-  for part in parts:
-    for i, sound in part:
-      if i > 0 and part[i-1] == sound: result.frames.add SILENCE.toShares  # Else both are one.
-      result.places.add result.frames.len..result.frames.len+2
-      result.frames.add newSeqWith(3, sound.toShares)
-    result.frames.add newSeqWith(FRAMES_LONG, SILENCE.toShares)
-  result.scores = result.frames.toScores
 
 
 func keep(scores: Scores, said: seq[Said]): tuple[scores: Scores, repeats: seq[Repeat]] =
@@ -110,11 +86,14 @@ suite "Internal: Repeats":
       check repeats.len == 1
       check repeats[0].words.len == again.words.len
       check repeats[0].time < repeats[0].time_kept
+      check repeats[0].weight == 0  # Both sayings are alike, so later one wins by order alone.
       check scores.findSlips(again.sounds).len == 0
 
 
   test "Words said again after slip in them hold none, wherever slip stood":
-    var count_kept = 0  # Counts slips that stay in reading, where judge still names them.
+    var
+      count_kept = 0  # Counts slips that stay in reading, where judge still names them.
+      count_alike = 0  # Counts slips that fell out, though no repeat says so (`SHARE_ALIKE`).
     for utterance in utterances:
       let again = utterance.again(state)
       if again.span.len < SOUNDS_LEAST: continue
@@ -130,12 +109,15 @@ suite "Internal: Repeats":
         parts[ord(is_later)][if is_later: at - again.span.a else: at] = other(near & own, state)
         let (scores, repeats) = speak(parts[0] & parts[1]).scores.keep(again.said)
         check repeats.len > 0
-        count_kept += ord(scores.findSlips(again.sounds).len > 0)
+        if scores.findSlips(again.sounds).len > 0: inc count_kept
+        else: count_alike += ord(repeats.mapIt(it.weight).max <= 0)
     check count > SPEECHES_LEAST
     check float(count_kept) <= SHARE_KEPT * float(count)
+    check float(count_alike) <= SHARE_ALIKE * float(count)
 
 
   test "Word that speaker broke off and said again stays whole":
+    var count_alike = 0  # Counts broken words whose repeat does not say so.
     for utterance in utterances:
       let again = utterance.again(state)
       if again.span.len <= SOUNDS_LEAST: continue
@@ -145,8 +127,12 @@ suite "Internal: Repeats":
         speech = speak(again.sounds[0..broken] & again.sounds[again.span.a..^1])
         (scores, repeats) = speech.scores.keep(again.said)
       check repeats.len == 1
+      let is_broken = again.said[broken].word == again.said[broken+1].word
+      if not is_broken: check repeats[0].weight < Inf  # Speaker stopped between two words.
+      else: count_alike += ord(repeats[0].weight < Inf)
       check scores.findSlips(again.sounds).len == 0
     check count > SPEECHES_LEAST div 2
+    check float(count_alike) <= SHARE_ALIKE * float(count)
 
 
   test "Soft start and end of words beside cut stay, though path gave them no frame":

@@ -49,7 +49,7 @@ suite "Message":
     check visibilityMessage(LANGUAGE_DEFAULT, 2, is_shown = false) == "Hid 2 objects."
     check addedMessage(LANGUAGE_DEFAULT, "m4") == "Added `m4`."
     check savedMessage(LANGUAGE_DEFAULT, "m4") == "Saved `m4`."
-    check removedMessage(LANGUAGE_DEFAULT, "m4") == "Removed `m4`."
+    check deletedMessage(LANGUAGE_DEFAULT, "m4") == "Deleted `m4`."
     check said(NoteSceneFull) == "Scene is full."
     check said(NoteCancelled) == "Cancelled."
     check said(NoteUndoEnd) == "Nothing to undo."
@@ -102,7 +102,8 @@ suite "Message":
       seen.incl text
     check seen.len == ord(FilePart.high) + 1
     for text in [
-      fileUnreadMessage(language, path), fileForeignMessage(language, path),
+      fileUnreadMessage(language, path), fileUnwrittenMessage(language, path),
+      fileForeignMessage(language, path),
       fileVersionMessage(language, path), fileBasisMessage(language, path, 16),
       fileInkMessage(language, path, 3), fileSavedMessage(language, path),
       fileSharedMessage(language, path), fileHandedMessage(language, path),
@@ -121,5 +122,6 @@ suite "Message":
       deletedMessage(LANGUAGE_DEFAULT, OBJECTS_MAX),
       visibilityMessage(LANGUAGE_DEFAULT, OBJECTS_MAX, is_shown = true),
       said(NoteSceneFull), said(NoteSceneEmpty), said(NoteUndoEnd),
+      fileUnwrittenMessage(LANGUAGE_DEFAULT, "~/Documents/figures/ellipses.pgascene"),
     ]:
       check len(text) < MESSAGE_MAX

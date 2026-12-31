@@ -29,6 +29,7 @@ when compileOption("profiler"):
 import std/[json, options, os, strformat, strutils, tables]
 
 import ./[page, rig_recording, twins]
+import ../tools/title
 
 
 const  #  Name page, and hold markup and style rules it adds to shared ones.
@@ -39,6 +40,8 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
   HEAD_BODY = """
 <main class="rigview">
   <header>
+    """ & LINK_HOME & """
+
     <p class="kicker">Body simulation</p>
     <h1>""" & TITLE.toTitle & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and

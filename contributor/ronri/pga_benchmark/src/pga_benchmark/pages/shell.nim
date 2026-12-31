@@ -15,9 +15,11 @@
 ##     Host declares UTF-8, yet Architect saw page read as Latin-1 on 2026-12-18 (#1481D8).
 ##     Cause lies past page, so escapes hold for any decoding that keeps ASCII.
 ##     Cost: each such character takes 6 to 12 bytes in place of 2 to 4.
-##   Interaction is CSS: tabs, filters and toggles are inputs read by `:has()` rules, rows open
-##     as `details`. Docket's search box alone runs script, constant text in `docket.nim`. So
-##     build stays deterministic and digest of page is digest of what those files say.
+##   Interaction is CSS: tabs, filters and toggles are inputs that rules read, rows open as
+##     `details`. Rule reads input as sibling, or by `:has()` on small part that holds it, since
+##     browser walks whole part for each such rule (PROVENANCE.md, Costs of pages).
+##     Docket's search box and library map alone run script. So build stays deterministic, and
+##     digest of page is digest of what those files say.
 ##   Bar marks on bold maths letters, as `𝐜̱` and `𝐞̄`, are drawn by markup. Architect ruled so
 ##     on 2026-10-04. Noto Sans Math gives those letters no anchor for mark above or below. So
 ##     font leaves mark beside letter (`PROVENANCE.md`, Pages). `htmlMarked` boxes each such letter
@@ -28,11 +30,17 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, json, strutils, tables]
+import std/[base64, json, sequtils, strutils, tables]
+from std/strbasics import add  # Adds open array to text as one block.
 from std/unicode import runeAt, runeLenAt
 
 import ../[changes, markdown]
 import ./words
+
+
+type DataUrl* = distinct string
+  ## Define font face as page holds it, i.e. URL that carries its bytes in Base64.
+  ##   Type of its own, since `assemble` would embed raw bytes as gladly.
 
 
 const  # Name tokens, marks, letters and font faces shell fills page with, and its views.
@@ -60,10 +68,19 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     ##   Each Noto font face ships whole, as TrueType of its own release, never as subset (X.8).
     ##     Commit Mono is no Noto, so its Latin subset stays.
     ##   Same six as `pga_visualiser` page, from same store.
-  VIEWS* = [("home", Message.ViewHome), ("progress", Message.ViewProgress),
-    ("docket", Message.ViewPerformance), ("proposals", Message.ViewProposals)]
-    ## Pair page name with title for home and each view, in order bar shows them.
+  VIEWS* = [
+    ("progress", Message.ViewProgress),
+    ("docket", Message.ViewPerformance),
+    ("proposals", Message.ViewProposals),
+  ]
+    ## Pair page name with title for each view, in order bar shows them.
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
+  TITLES_PATH* = [Message.ViewRepository, Message.Domain, Message.ViewHome]
+    ## List titles that path of every page opens with: repository, domain, then project.
+  SEPARATOR = " › "  ## Separate names in path, as koch does.
+  URL_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Locate page of repository, which links home page of each project (#2008).
+    ##   Copies address that #2008 gives. No check compares both, since tests read this one alone.
   SKELETON_HOST* = (
     "<!doctype html><html lang=\"" & $LANGUAGE_SHOWN & "\"><head><meta charset=\"utf-8\">" &
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" &
@@ -80,24 +97,33 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
 
 #[ Assembly ]#
 
-func fontFacesAsked*(shell: string): seq[string] =
-  ## List font faces shell's embed tokens name, in order of first use.
+iterator tokensEmbed(shell: string): string =
+  ## Walk each embed token of shell, by name of font face it asks for.
   var at = shell.find(TOKEN_EMBED)
   while at >= 0:
     let close = shell.find('@', at + TOKEN_EMBED.len)
     if close < 0: break
-    let font_face = shell[at+TOKEN_EMBED.len..<close]
-    if font_face notin result: result.add font_face
+    yield shell[at+TOKEN_EMBED.len..<close]
     at = shell.find(TOKEN_EMBED, close + 1)
 
 
-func mediaType(font_face: string): string =
-  ## Name media type data URL of `font_face` declares, read off its extension.
-  ##   Type stated matches `format()` beside it in shell, so two never disagree about one file.
-  if font_face.endsWith(".ttf"): "font/ttf"
-  elif font_face.endsWith(".woff2"): "font/woff2"
-  else:
-    raise newException(ValueError, "Font face is TrueType or WOFF2; got `" & font_face & "`.")
+func fontFacesAsked*(shell: string): seq[string] =
+  ## List font faces shell's embed tokens name, in order of first use.
+  for font_face in shell.tokensEmbed:
+    if font_face notin result: result.add font_face
+
+
+func toDataUrl*(bytes, font_face: string): DataUrl =
+  ## Encode font face as data URL, so page can hold it.
+  ##   Media type is read off extension of `font_face`. It matches `format()` beside it in shell,
+  ##     so two never disagree about one file.
+  ##   Encoding costs more than rest of page, so caller does it once for all pages.
+  let media_type =
+    if font_face.endsWith(".ttf"): "font/ttf"
+    elif font_face.endsWith(".woff2"): "font/woff2"
+    else:
+      raise newException(ValueError, "Font face is TrueType or WOFF2; got `" & font_face & "`.")
+  DataUrl("data:" & media_type & ";base64," & encode(bytes))
 
 
 func htmlMarked*(html: string): string =
@@ -223,18 +249,29 @@ func toAscii(page: string): string =
     inc at
 
 
-func assemble*(shell, title, body: string; font_faces: Table[string, string]): string =
-  ## Fill shell: title escaped, body as rendered with marks boxed, each font face as base64 data.
+func assemble*(shell, title, body: string; font_faces: Table[string, DataUrl]): string =
+  ## Fill shell: title escaped, body as rendered with marks boxed, each font face as data URL.
   ##   Every character beyond ASCII is escaped before font faces go in, which are ASCII already.
-  result = toAscii(
+  ##   Font faces go in with one pass, since they are nearly whole weight of page.
+  ##     Walk is that of shell, so long body is never searched. Token of font face that table
+  ##       lacks stays as it is.
+  ##     Title holds no embed token, since walk would take that one for first of shell.
+  ##     Pieces are added as open arrays, since slice of string copies byte by byte.
+  let page = toAscii(
     shell.replace(TOKEN_TITLE, escapeHtml(title)).replace(TOKEN_LANGUAGE, $LANGUAGE_SHOWN)
       .replace(TOKEN_BODY, htmlMarked(body))
   )
-  for font_face, bytes in font_faces.pairs:
-    result = result.replace(
-      TOKEN_EMBED & font_face & "@",
-      "data:" & mediaType(font_face) & ";base64," & encode(bytes),
-    )
+  var at = 0
+  for font_face in shell.tokensEmbed:
+    if font_face notin font_faces: continue
+    let
+      token = TOKEN_EMBED & font_face & "@"
+      start = page.find(token, at)
+    doAssert start >= 0, "Page keeps each embed token of its shell; got none of `" & token & "`."
+    result.add page.toOpenArray(at, start - 1)
+    result.add string(font_faces[font_face])
+    at = start + token.len
+  result.add page.toOpenArray(at, page.high)
 
 
 func hosted*(page: string): string =
@@ -249,11 +286,31 @@ func digestPage*(page: string): string =
 
 
 
-func htmlViews*(urls: Table[string, string], current: string, is_view = true): string =
-  ## Render bar every page opens with: home and each view, linked where published.
-  ##   `current` names view page belongs to. Page that is view itself marks it as current page,
-  ##     and proposal page marks its view alone.
-  result = "<nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
+func titlePath*(title = ""): string =
+  ## Name page by its whole path, as list of published pages and tab of browser show it.
+  ##   `title` is short title of page, as markup of message or datum; home takes none.
+  ##   Same rule as `titlePath` of `curator/overseer/src/homes.nim`. Hook of koch refuses call that
+  ##     publishes page under another title.
+  result = TITLES_PATH.mapIt(words(it)).join(SEPARATOR)
+  if title.len > 0: result.add SEPARATOR & title
+
+
+func htmlBar*(urls: Table[string, string], current: string, is_view = true): string =
+  ## Render bar every page opens with: path to page, then each view, linked where published.
+  ##   Path stands above heading and leaves page itself out, since heading names it (#2008).
+  ##     Domain is text alone, since no page shows domain by itself.
+  ##   `current` names view page belongs to, or home. Page that is view itself marks it as current
+  ##     page, and proposal page marks its view alone.
+  const separator = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
+  result = "<div class=\"masthead\"><nav aria-label=\"" & words(Message.PathNamed) & "\">" &
+      "<a href=\"" & URL_REPOSITORY & "\">" & words(Message.ViewRepository) & "</a>" & separator &
+      words(Message.Domain)
+  if current != "home":
+    let (title, url) = (words(Message.ViewHome), urls.getOrDefault("home"))
+    result.add separator & (
+      if url.len > 0: "<a href=\"" & escapeHtml(url) & "\">" & title & "</a>" else: title
+    )
+  result.add "</nav><nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
   for (name, message) in VIEWS:
     let
       title = words(message)
@@ -266,7 +323,7 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
       if url.len > 0: "<a" & mark & " href=\"" & escapeHtml(url) & "\">" & title & "</a>"
       else: "<span" & mark & ">" & title & "</span>"
     )
-  result.add "</nav>"
+  result.add "</nav></div>"
 
 
 

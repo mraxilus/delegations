@@ -726,6 +726,13 @@ proc nimDefaultLabel(): cstring {.exportc.} = cstring(&"m{SCENE_PAGE.len}")
   ## Report label freshly composed object starts out carrying.
   ##   For pre-filling edit session.
 
+proc nimLetterFitting(kept, given: cstring): cstring {.exportc.} =
+  ## Give as much of `given` as field of name takes beside what it keeps, in whole letters.
+  ##   Name holds bytes, so sign of three takes room of three, in field of window too.
+  let (text, room) = ($given, LABEL_MAX - 1 - len($kept))
+  cstring(text[0..<text.lengthFitting(room)])
+
+
 proc nimDefaultInk(): cint {.exportc.} = cint(SCENE_PAGE.inkNext)
   ## Report palette index freshly composed object starts out carrying.
   ##   Cycled as every construction path cycles it.
@@ -761,7 +768,7 @@ proc nimCommitObject(
   var geometry = SCENE_PAGE.geometryAt(index)
   for b in Basis: geometry[b] = coefficients[ord(b)]
   SCENE_PAGE.setGeometryAt(index, geometry)
-  toChars($label, SCENE_PAGE.labelAt(index))
+  SCENE_PAGE.setLabelAt(index, $label)
   SCENE_PAGE.setInk(index, Ink(ink_ordinal))
   SCENE_PAGE.setRadius(index, float(radius))
   recordEdit()
@@ -841,7 +848,7 @@ proc nimSetVisible(handle: cint, is_visible: bool) {.exportc.} =
 
 proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
   ## Rewrite object's display label, by handle.
-  toChars($text, SCENE_PAGE.labelAt(int(handle)))
+  SCENE_PAGE.setLabelAt(int(handle), $text)
 
 
 proc nimSetInk(handle: cint, ink_ordinal: cint) {.exportc.} =
@@ -891,7 +898,8 @@ proc nimDescribeCoefficients(coefficients: seq[float]): cstring {.exportc.} =
   ##   Composed row then previews exactly what it reads as once committed.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  cstring(textShown(kindText(LANGUAGE_PAGE, geometry)) & ": " & multivectorText(geometry))
+  let held = geometry.coefficientsHeld
+  cstring(textShown(kindText(LANGUAGE_PAGE, held)) & ": " & multivectorText(held))
 
 
 proc nimClearPreviewStaged() {.exportc.} =
@@ -914,6 +922,11 @@ proc nimOperationNotation(index: cint): cstring {.exportc.} =
   cstring(notationSymbolic(Operation(index)))
 
 
+proc nimOperationSaid(index: cint): cstring {.exportc.} =
+  ## Report Nth catalogue operation's name, which screen reader says for its notation.
+  toShown(notationNamed(LANGUAGE_PAGE, Operation(index)))
+
+
 proc nimOperationArity(index: cint): cint {.exportc.} =
   ## Report 0 for operation reading one operand, 1 for one reading two.
   ##   Matches `panel.layoutOperation`'s disabling of second operand picker.
@@ -925,6 +938,12 @@ proc nimBasisCount(): cint {.exportc.} = cint(ord(Basis.high) + 1)
 
 proc nimBasisName(index: cint): cstring {.exportc.} = cstring(LUT_NAME_BY_BASIS[Basis(index)])
   ## Report Nth basis element's name.
+
+
+proc nimBasisSaid(index: cint): cstring {.exportc.} =
+  ## Report Nth basis element's name as screen reader says it.
+  toShown(basisSaid(LANGUAGE_PAGE, Basis(index)))
+
 
 proc nimBasisGrade(index: cint): cint {.exportc.} = cint(ord(Basis(index).grade))
   ## Report Nth basis element's grade, for grouping coefficient grid.
@@ -1016,6 +1035,11 @@ proc nimWording(key: cint): cstring {.exportc.} =
   else: wordingText(LANGUAGE_PAGE, Wording(key))
 
 
+proc nimActSaid(act: cint, label: cstring): cstring {.exportc.} =
+  ## Name button of object's row for screen reader, by its act and object it does it to.
+  toShown(actSaid(LANGUAGE_PAGE, Wording(act), $label))
+
+
 proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
   ## Report text for one demo size, which names size it loads.
   toShown(demoWording(LANGUAGE_PAGE, int(objects), is_default))
@@ -1050,17 +1074,17 @@ proc nimVisibilityMessage(count: cint, is_shown: bool): cstring {.exportc.} =
 
 proc nimAddedMessage(label: cstring): cstring {.exportc.} =
   ## Report object joining scene under `label`.
-  toShown(addedMessage(LANGUAGE_PAGE, $label))
+  toShown(addedMessage(LANGUAGE_PAGE, ($label).tidied))
 
 
 proc nimSavedMessage(label: cstring): cstring {.exportc.} =
   ## Report edit to object already in scene being committed.
-  toShown(savedMessage(LANGUAGE_PAGE, $label))
+  toShown(savedMessage(LANGUAGE_PAGE, ($label).tidied))
 
 
-proc nimRemovedMessage(label: cstring): cstring {.exportc.} =
+proc nimDeletedMessageLabel(label: cstring): cstring {.exportc.} =
   ## Report one object leaving scene.
-  toShown(removedMessage(LANGUAGE_PAGE, $label))
+  toShown(deletedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =
@@ -1601,7 +1625,7 @@ proc nimNotchesWheel(travel: cfloat, mode: cint): cfloat {.exportc.} =
   ## Count one wheel event's travel as notches turned away from reader, by core's notch.
   ##   `mode` is event's `deltaMode`; page counts one page as one notch.
   ##   Page counts travel toward reader, so sign turns.
-  ##   Sibling of desktop's wheel in `main.handleEvent`, which reads SDL's notches as they are.
+  ##   Sibling of desktop's wheel in `main.handleEvent`, which counts pixels for each turn of SDL.
   ##     Change both together, and see `interaction.factorWheel`.
   let per_notch =
     if int(mode) == MODE_WHEEL_LINE: LINES_NOTCH
@@ -1784,13 +1808,16 @@ proc nimPlaceCamera(eye_x, eye_y, eye_z, pivot_x, pivot_y, pivot_z: cfloat) {.ex
 
 proc nimSetCameraDistance(v: cfloat) {.exportc.} =
   ## Rewrite distance from pivot, in world units.
-  ##   Held off one bound orbit distance has; see `camera.distanceHeld`.
+  ##   Held inside both bounds of orbit distance; see `camera.distanceHeld`.
   TWEEN_CAMERA.halt()
   CAMERA_PAGE.dollyTo float(v)
 
 
 proc nimDistanceLimitNear(): cfloat {.exportc.} = cfloat(DISTANCE_LIMIT_NEAR)
   ## Report nearest eye may orbit to pivot; see `camera.DISTANCE_LIMIT_NEAR`.
+
+proc nimDistanceLimitFar(): cfloat {.exportc.} = cfloat(DISTANCE_LIMIT_FAR)
+  ## Report farthest distance to pivot, which field past it lands on.
 
 proc nimFieldOfViewLeast(): cfloat {.exportc.} = cfloat(DEGREES_FIELD_OF_VIEW_LEAST)
   ## Report narrowest field of view either front-end lets reader set, in degrees.
@@ -2053,6 +2080,12 @@ proc nimTipBeside(x, y, width, height, width_tip, height_tip: cfloat): FlatBuffe
   )
   FLAT_MENU_HUNG.fill2(float32(corner.x), float32(corner.y))
 
+
+proc nimIsTextStanding(said, number: float): bool {.exportc.} = said.isStanding(number)
+  ## Tell whether text of field still says number that its owner holds.
+
+proc nimStepped(number, step: float, is_up: bool): float {.exportc.} = number.stepped(step, is_up)
+  ## Find number one step up or down from another.
 
 proc nimStepCoefficient(): cfloat {.exportc.} = cfloat(STEP_COEFFICIENT)
   ## Report how far arrow key moves coefficient, or size of point.

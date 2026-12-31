@@ -132,6 +132,45 @@ suite "Scene":
     check passed >= operations_unary_floor
 
 
+  test "each operation on two objects of a scene answers finite value, and object in range":
+    # Fault: product of coefficients past 1e154 is infinite, and object of it ended program.
+    # Domain: each operation over each pair of point, line, plane and mixed value, held as in scene.
+    #   Each stands at largest scale scene holds object in, at least one, and at end of doubles.
+    #   Mixed value names no object, so scene keeps its size, and its product can leave doubles.
+    let mixed = 1.0.e1234 + 0.5.e1 + initElement(Basis.scalar, 2.0)
+    for operation in Operation:
+      for m in [POINTS[0], LINES[0], PLANES[0], mixed]:
+        for n in [POINTS[1], LINES[1], PLANES[1], mixed]:
+          for exponents in [(59, 59), (-59, -59), (59, -59), (300, 300), (300, -300), (300, 0)]:
+            checkpoint &"{operation} at 1e{exponents[0]} and 1e{exponents[1]}"
+            let
+              m_held = coefficientsHeld(pow(10.0, float(exponents[0])) * m)
+              n_held = coefficientsHeld(pow(10.0, float(exponents[1])) * n)
+              answer = applyOperation(operation, m_held, n_held)
+            if m_held.classify.isSome and n_held.classify.isSome: check answer.isFinite
+            check classify(answer).isNone or
+                answer.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST
+
+
+  test "a scene and a preview hold each object in range, whatever number it is given":
+    # Fault: 1e300 typed into coefficient ended program (repository issue 1999).
+    for m in [POINTS[0], LINES[0], PLANES[0]]:
+      for exponent in [-300, -61, 0, 59, 300]:
+        checkpoint &"{m} at 1e{exponent}"
+        let scaled = pow(10.0, float(exponent)) * m
+        var scene = initScene()
+        let handle = scene.addObject(scaled, "added", Ink.Rose)
+        template checkHeld(held: Multivector) =
+          ## Check that `held` stands in range, and names object that `m` does.
+          check held.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST
+          check held.scaleFree =~ m.scaleFree
+        checkHeld(scene.geometryAt(handle))
+        checkHeld(previewStaging(scaled, RADIUS_OBJECT_DEFAULT).geometry)
+        scene.setGeometryAt(handle, m)
+        scene.setGeometryAt(handle, scaled)
+        checkHeld(scene.geometryAt(handle))
+
+
   test "every operation is offered under symbols and a name of its own":
     # Name is key of catalogue beside symbols, so copied row would name one operation twice.
     for language in Language:
@@ -448,6 +487,19 @@ suite "Scene":
     check storage.toText == exact
 
 
+  test "name keeps no blank that nobody sees, however object is given it":
+    var scene = initScene()
+    for (given, kept) in [
+      ("  one   two ", "one two"), ("   ", ""), ("a ∧ b", "a ∧ b"), ("a\t b", "a b"),
+      ("a\u00A0 b", "a\u00A0 b"),  # Browser draws this blank wherever it stands.
+    ]:
+      let handle = scene.addObject(POINTS[0], given, Ink.Rose)
+      check scene.labelAt(handle).toText == kept
+      scene.setLabelAt(handle, "x" & given & "y")
+      check scene.labelAt(handle).toText == ("x" & given & "y").tidied
+      check kept.tidied == kept
+
+
   # Every magnitude two front-ends show has to read same in both.
   #   Values most likely to break that are exact binary ties.
   #     Such is coefficient of 10.125 or 12345, which user can simply type.
@@ -483,7 +535,6 @@ suite "Scene":
     #     Test above is what runs there, and it pins text rather than second mechanism.
     when not defined(js):
       for value in magnitudes:
-        if value == 0.0: continue  # C signs zero, this does not; pinned above.
         var
           storage: array[64, char]
           cursor = 0
@@ -587,6 +638,18 @@ suite "Scene":
       # Attitude of line is its direction, which is point lying in horizon.
       check kindSaid(⊖LINES[i]) == "horizon point"
     check kindSaid(1.0 + POINTS[0]) == "mixed grade, nothing to draw"
+
+
+  test "every basis element says a name of its own, with its digits apart":
+    # Eye reads small digits, and ear would hear two of them as one number.
+    var names: HashSet[string]
+    for b in Basis:
+      let said = basisSaid(LANGUAGE_DEFAULT, b)
+      names.incl said
+      if b notin [Basis.scalar, Basis.scalarAnti]:
+        check said.len == 1 + 2 * int(b.grade)
+        check "e" & said[1 .. ^1].replace(" ", "") == ($b).toLowerAscii
+    check names.len == ord(Basis.high) + 1
 
 
   test "a multivector prints each coefficient that is not finite, and each term beside it":
@@ -881,7 +944,10 @@ suite "Scene":
     check objectUpgraded(savedWith(ord(Ink.high) + 1), VERSION_SCENE).isNone
     check objectUpgraded(savedWith(-1), VERSION_SCENE).isNone
     # Radius this build keeps is whatever file said, so long as it could draw something.
+    #   Past most that editor gives it stops there: infinite one left horizon without number.
     check objectUpgraded(savedWith(0, 2.5), VERSION_SCENE).get.radius == 2.5
+    for radius in [RADIUS_OBJECT_MOST, 1.0e300, Inf]:
+      check objectUpgraded(savedWith(0, radius), VERSION_SCENE).get.radius == RADIUS_OBJECT_MOST
     check objectUpgraded(savedWith(0, 0.0), VERSION_SCENE).isNone
     check objectUpgraded(savedWith(0, -1.0), VERSION_SCENE).isNone
     check objectUpgraded(savedWith(0, NaN), VERSION_SCENE).isNone

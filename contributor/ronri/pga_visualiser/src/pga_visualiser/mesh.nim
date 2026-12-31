@@ -63,12 +63,19 @@ import ./euclid
 
 #[ Mesh Configuration ]#
 
-#  Allow caller to resize plane's drawn radius and vertex storage without editing source.
-#    E.g. `--define:visualiser.extent_plane=20 --define:visualiser.vertices_max=32768`.
-#    `.define` takes only integers, bools or strings, so plain ratios below stay ordinary
-#      constants.
+#  Allow caller to resize scene without editing source; each store below follows from it.
+#    E.g. `--define:visualiser.objects_max=128`.
 const
-  EXTENT_PLANE* {.define: "visualiser.extent_plane".} = 8
+  OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
+    ## Bound objects scene may hold at once.
+    ##   Sized so demo holds real solar neighbourhood; see `orrery`.
+    ##   Here rather than in `scene`, since stores of mesh follow from it, and `scene` reads both.
+  PREVIEWS_MAX* = 2  ## Bound previews one frame emits: object staged, and one drag would build.
+  OBJECTS_DRAWN_MAX* = OBJECTS_MAX + PREVIEWS_MAX
+    ## Bound objects one frame emits, each of scene once among them.
+    ##   Picked one is emitted after others, and never twice.
+    ##     Assertion of window holds that in each frame, and `tools/drive/classified.ts` on page.
+  EXTENT_PLANE* = 8
     ## Fix how far plane's disc and rim reach from support point, in world units.
     ##   Independent of camera, so plane holds one size as camera dollies or orbits.
   FRACTION_HORIZON* = 0.9
@@ -91,32 +98,20 @@ const
     ##   Faint line still aliases, so fix is to stop drawing it, not dim it further.
     ##   0.20 of reach is 3.8 orbit distances, fog's edge about 2.8 distances beyond
     ##   pivot.
-  RIBBONS_MAX* {.define: "visualiser.ribbons_max".} = 20161
-    ## Bound how many ribbon segments one frame holds.
-    ##   Binding case is scene filled to `scene.OBJECTS_MAX` with *lines*.
-    ##     Each takes two segments `tessellate.addLine` steps out.
-    ##     Every one is selected and drawn twice, plus preview.
-    ##   Furniture set, sharing this cap, wants `2*LINES_GRID_MAX` lattice lines and axes.
-    ##   `scene.nim` carries `static` check tying this to `OBJECTS_MAX`, which this module
-    ##   cannot see. Overflow is `doAssert`, dead page rather than dropped triangle.
-  VERTICES_MAX* {.define: "visualiser.vertices_max".} = 10080
-    ## Bound how many vertices point mesh holds, per frame.
+  VERTICES_MAX* = OBJECTS_DRAWN_MAX
+    ## Bound how many vertices point mesh holds, per frame, where every object is point.
     ##   Points are all that is left in vertex form; every other kind is record bounded
     ##   by own cap.
-    ##   Binding case: scene filled with points, every one selected, drawn twice.
-  DISCS_MAX* {.define: "visualiser.discs_max".} = 10081
-    ## Bound how many disc records one frame holds.
-    ##   Binding case: scene filled with finite planes, every one selected and drawn
-    ##   twice, plus preview.
-  RINGS_MAX* {.define: "visualiser.rings_max".} = 10081
-    ## Bound how many ring records one frame holds, by same worst case as `DISCS_MAX`.
-    ##   Plane draws fill and rim together, so two caps move as pair.
-  DOMES_MAX* {.define: "visualiser.domes_max".} = 10081
-    ## Bound how many dome records one frame holds, by same worst case as `DISCS_MAX`.
-    ##   With every horizon plane.
-  ANIMATION_MILLISECONDS* {.define: "visualiser.animation_milliseconds".} = 350
+    ##   Overflow of this store or any below is `doAssert`, dead page rather than dropped object.
+  DISCS_MAX* = OBJECTS_DRAWN_MAX
+    ## Bound how many disc records one frame holds, where every object is finite plane.
+  RINGS_MAX* = OBJECTS_DRAWN_MAX
+    ## Bound how many ring records one frame holds: plane draws fill and rim together.
+  DOMES_MAX* = OBJECTS_DRAWN_MAX
+    ## Bound how many dome records one frame holds, where every object is horizon plane.
+  ANIMATION_MILLISECONDS* = 350
     ## Set how long freshly added object takes to grow and fade fully into view.
-    ##   Milliseconds rather than seconds, as `.define` takes integer.
+    ##   Whole milliseconds, as style sheet of page counts them.
   DIAMETER_POINT_LEAST* = 6.0'f32
     ## Bound smallest diameter point is drawn at, in pixels.
     ##   Point carries world radius and shrinks with distance (see `radiusDrawnAt`).
@@ -171,7 +166,7 @@ static:
   doAssert FRACTION_GRID_FADE_END > FRACTION_GRID_FADE_START and FRACTION_GRID_FADE_END <= 1.0,
     &"Grid fade end fraction must exceed the start fraction and fall within 0 and 1; " &
     &"got `{FRACTION_GRID_FADE_END}`."
-  doAssert VERTICES_MAX >= 1024, &"Vertex storage must hold 1024; got `{VERTICES_MAX}`."
+  doAssert OBJECTS_MAX > 0, &"Scene capacity must be positive; got `{OBJECTS_MAX}`."
   doAssert ANIMATION_MILLISECONDS > 0,
     &"Appear animation must take positive time; got `{ANIMATION_MILLISECONDS}` ms."
   doAssert WIDTH_LINE_OBJECT > WIDTH_LINE_FURNITURE,
@@ -182,7 +177,7 @@ static:
 const  #  Convert configured extent of plane and length of animation to floats.
   EXTENT_PLANE_F* = float(EXTENT_PLANE)
     ## Hold `EXTENT_PLANE` as float.
-    ##   `.define` cannot take float literal, and every use wants float.
+    ##   Whole number names radius, and every sum wants float.
 
   ANIMATION_SECONDS* = float(ANIMATION_MILLISECONDS) / 1000.0
     ## Convert configured duration to seconds `animationProgress` works in.
@@ -220,6 +215,11 @@ const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity
     ##   Line is one record spanning whole chord of fog disc, faded per fragment.
     ##   Per-fragment fade needs no piece boundaries and is exact.
     ##     Cutting each line into pieces to sample fade cost boundary sums per moving frame.
+  RIBBONS_MAX* = max(2 * OBJECTS_DRAWN_MAX, 2 * LINES_GRID_MAX + 3)
+    ## Bound how many ribbon segments one frame holds.
+    ##   Scene of lines alone asks most, each in two segments that `tessellate.addLine` steps out.
+    ##   Furniture shares this cap. It wants two families of lattice for each picked plane that is
+    ##     ruled, and line for each axis of world; `framing.LATTICES_MAX` bounds those planes by it.
   FACTOR_GUARD* = 8.0
     ## Cut every ribbon to pyramid through eye this many half-views wide, across and up alike.
     ##   Ribbon crossing near plane close by eye projects its cut end million pixels off screen.
@@ -904,7 +904,7 @@ func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alp
   ##   `radius` is world units; shader floors it at `DIAMETER_POINT_LEAST` on screen.
   let count = meshes.points.count_vertices
   doAssert count < VERTICES_MAX,
-    &"Mesh holds at most {VERTICES_MAX} vertices, raise `--define:visualiser.vertices_max`; " &
+    &"Mesh holds at most {VERTICES_MAX} vertices; " &
     &"got `{count}`."
   # Write fields in place.
   #   `Vertex` literal assigned here was deep copy per point on JS backend (Art. VII.1).
@@ -1065,7 +1065,7 @@ func addRibbon*(
   ##   Emit half of boundary is sixteen-float copy.
   let count = meshes.ribbons.count
   doAssert count < RIBBONS_MAX,
-    &"Frame holds at most {RIBBONS_MAX} ribbons, raise `--define:visualiser.ribbons_max`; " &
+    &"Frame holds at most {RIBBONS_MAX} ribbons; " &
     &"got `{count}`."
   # Write record field by field: `RibbonRecord` built and assigned is copy on JS backend.
   #   Copy is one call for record and one for each of its sixteen fields.
@@ -1172,7 +1172,7 @@ func addRing*(
   ## Append one plane's rim as single record: circle `addDisc` fills, outlined.
   ##   Arms arrive already scaled by radius, as `addDisc`'s do.
   doAssert meshes.rings.count < RINGS_MAX,
-    &"Ring storage holds {RINGS_MAX} records, raise `--define:visualiser.rings_max`; got " &
+    &"Ring storage holds {RINGS_MAX} records; got " &
     &"`{meshes.rings.count}`."
   let
     arm_first = radius * axis_first
@@ -1622,7 +1622,7 @@ func addDisc*(
   ##     Low constant alpha keeps whatever sits behind legible.
   let count = meshes.discs.count
   doAssert count < DISCS_MAX,
-    &"Frame holds at most {DISCS_MAX} discs, raise `--define:visualiser.discs_max`; got " &
+    &"Frame holds at most {DISCS_MAX} discs; got " &
     &"`{count}`."
   meshes.appendVeilRun(VeilKind.Disc)
   let
@@ -1659,7 +1659,7 @@ func addDome*(meshes: var Meshes, center: Position, radius: float, tint: Rgba) =
   ##     Occlusion against nearer things is depth test's job.
   let count = meshes.domes.count
   doAssert count < DOMES_MAX,
-    &"Frame holds at most {DOMES_MAX} domes, raise `--define:visualiser.domes_max`; got " &
+    &"Frame holds at most {DOMES_MAX} domes; got " &
     &"`{count}`."
   meshes.appendVeilRun(VeilKind.Dome)
   # Write record field by field, as `addRibbon` does.

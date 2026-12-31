@@ -225,6 +225,7 @@ the floor, a guard that rejects every sample leaves a test that passes with no e
 #[[ Wedge ]]#
 
 func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =
+  ## Multiply scalar and multivector through exterior product, i.e. 𝐬 ∧ 𝐦.
 ```
 
 Changed from `operators.nim`: the reference writes the second tier as `#[ Wedge ]#`, and X.2

@@ -8,7 +8,7 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
+import ../../src/[findings, findings_log, homes, hooks, lags, markdown, merges, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -168,6 +168,26 @@ func linesRefused(kind: string, description = "Do the work"): string =
       "type": "tool_result", "tool_use_id": id, "content": error, "is_error": true,
     }]}, "toolUseResult": "Error: " & error}
   lineAgent(kind, description, id) & $answer & "\n"
+
+
+var DIRECTORY_KOCH = ""
+  ## Hold folder of koch that `kochBuilt` built, and nothing until its first call.
+  ##   Last line of this module removes it.
+  ##     Procedure of `addExitProc` cannot, since Nim frees each global before it runs.
+
+
+proc kochBuilt(): string =
+  ## Build koch from source of this checkout at first call, and locate it at each one.
+  ##   Compiler that built this suite builds it.
+  ##   One build serves each test that drives koch, since it takes about 25 s.
+  if DIRECTORY_KOCH.len == 0:
+    DIRECTORY_KOCH = createTempDir("delegations_", "_koch")
+    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
+      "--nimcache:" & (DIRECTORY_KOCH / "cache").quoteShell & " -o:" &
+      (DIRECTORY_KOCH / "koch").quoteShell & " " &
+      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
+    doAssert code == 0, output
+  DIRECTORY_KOCH / "koch"
 
 
 proc withIds(transcript: string): string =
@@ -3823,6 +3843,61 @@ suite "Hooks":
       .messages.anyIt("lacks `Delay costs:`" in it)
 
 
+  test "decision that proposes term gives words of its field, each with source (row 72 of #1525)":
+    # Ruling `#1525D36 a`: delegate searches papers, standards and toolkits before it coins word.
+    #   Most questions follow real cards: some propose term, and others speak of words alone.
+    const
+      question = "Keep the names `rga4d` and `cga5d` in the tests?"
+      gains = "the tests stay as they are."
+      source = "**Words of the field:** \"nonce word\" " &
+        "([Wikipedia](https://en.wikipedia.org/wiki/Nonce_word)).\n\n"
+      predicts = "**I predict you choose a**"
+
+    func isAsked(message: string): bool =
+      ## Tell whether sign-off takes finding that names words of field.
+      checkSignoff(message, BRANCH).messages.anyIt("proposes term" in it)
+
+    for proposing in [
+      "Which word replaces \"wave\"?", "Take Lineage as the word for the lit boxes?",
+      "Take act, part and hand as the words of this module?", "Which term names both?",
+      "Which wording is it, and which word names both?",
+      "Take `unlisted lujvo` as the term for a lujvo that no list holds?",
+    ]:
+      let bare = SIGNOFF.replace(question, proposing)
+      check bare.isAsked
+      check checkSignoff(bare.replace(predicts, source & predicts), BRANCH).len == 0
+    for other in [
+      question, "Shall each proposed term start from the words of its field?",
+      "Write the rules into the charter, in the words above?", "Which name does that module take?",
+      "Which wording does the page show?", "Which words does the button show?",
+    ]: check checkSignoff(SIGNOFF.replace(question, other), BRANCH).len == 0
+
+    # Option that gives glossary term proposes one too, whatever its question says.
+    check SIGNOFF.replace(gains, "the root glossary gains two names.").isAsked
+    check SIGNOFF.replace("twelve suites change.", "The glossary gains one name.").isAsked
+    check not SIGNOFF.replace(gains, "the root glossary loses a name.").isAsked
+
+    # Source is page outside this repository and its published pages.
+    for (field, is_asked) in {
+      "\"nonce word\", as linguists say": true,  # word with no link
+      "none, by [our record](https://github.com/mraxilus/delegations/issues/913)": true,
+      "none, by [our page](https://claude.ai/artifact/abc)": true,
+      "none, by [the record](PROVENANCE.md)": true,
+      "none, by [our page](https://claude.ai/artifact/abc) and [ISO 704](https://www.iso.org/)":
+        false,
+      "none in [the grammar](https://lojban.github.io/cll/4/5/)": false,
+      "\"walker\", by [the toolkit](https://github.com/nim-lang/Nim)": false,
+    }:
+      let said = "**Words of the field:** " & field & ".\n\n"
+      check is_asked == SIGNOFF.replace(question, "Which word names both?")
+        .replace(predicts, said & predicts).isAsked
+
+    # Fact asks nothing, so it owes no words, whatever it chose.
+    let fact = SIGNOFF.replace("The cga5d baseline runs on the machine of this delegate.",
+      "The record takes baseline as the term for it.")
+    check fact != SIGNOFF and checkSignoff(fact, BRANCH).len == 0
+
+
   test "sign-off fact gives what it chose and its alternatives, and asks nothing (#1433)":
     # Ruling on #1433: fact records choice made alone, as `Chose:` and `Alternatives:`.
     #   So it offers no option, predicts no pick and recommends none.
@@ -5361,10 +5436,84 @@ suite "Hooks":
     check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
 
 
+  test "weekly run lists projects where its `BASE` is empty, with costs and without (#2125)":
+    # Case as found: weekly run gives empty `BASE`, since no push stands before it, and koch failed.
+    #   Koch built from this checkout runs here, as `list-projects` of `check.yml` runs it.
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto("curator/overseer/overseer.nimble", "requires \"nim == 0.0.1\"\n")
+    root.writeInto("curator/overseer/tests/probes.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(curator): add probes'")
+    discard root.git("update-ref refs/remotes/origin/main HEAD")
+    for flags in ["", " --costs"]:
+      let (output, code) = execCmdEx(
+        "BASE= " & kochBuilt().quoteShell & " list-projects --recent" & flags, workingDir = root
+      )
+      checkpoint output
+      check code == 0 and "curator/overseer" in output
+
+
+  test "koch writes each file of run whole, or none where file system refuses one (#2138)":
+    # Case held (2026-12-31): fix of file of 3,813 bytes took 4,097, under limit of 4,096.
+    #   Run kept first 4,096, said that it fixed file, and exited 0.
+    # Limit on size of file stands in for full disk, since system refuses bytes past either.
+    # Domain: both verbs that write over kept file, each over one file that fits and one that
+    #     does not.
+    when defined(windows): skip()  # Gap: shell of Windows holds no limit on size of file.
+    else:
+      const
+        head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n"
+        breach = "\n\nfunc add(a:int,b:int):int =\n  ## Add.\n  a+b\n"
+        record = "# Record\n\n| Field | Value |\n| --- | --- |\n| Rules | none |\n"
+        size_limit = 4096
+      let
+        root = repoTemp()
+        texts = {
+          "curator/overseer/src/a.nim": head & breach,
+          "curator/overseer/src/b.nim": head & breach.repeat(84),
+          "curator/overseer/PROVENANCE.md": record,
+          "curator/knoller/PROVENANCE.md":
+            (record & "\n" & "Line of record.\n".repeat(256))[0..<size_limit-2] & "\n",
+        }
+      defer: removeDir(root)
+      for project in ["overseer", "knoller"]:
+        let path = "curator/" & project & "/" & project & ".nimble"
+        root.writeInto(path, "requires \"nim == 2.4.4\"\n")
+      for (path, text) in texts:
+        check text.len < size_limit
+        root.writeInto(path, text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'feat(curator): add projects'")
+      discard root.git("update-ref refs/remotes/origin/main HEAD")
+      discard root.git("checkout -q -b curator/x")
+
+      # Shell counts limit in blocks of 512 bytes, and signal of that limit would end run.
+      for (call, grown, said) in [
+        ("fix curator/overseer", "curator/overseer/src/b.nim", " fixed."),
+        ("stamp --write", "curator/knoller/PROVENANCE.md", "curator/overseer/PROVENANCE.md"),
+      ]:
+        let
+          run = "BASE= " & kochBuilt().quoteShell & " " & call
+          limited = "trap '' XFSZ; ulimit -f " & $(size_limit div 512) & "; " & run
+          (refusal, code) = execCmdEx("sh -c " & limited.quoteShell, workingDir = root)
+        checkpoint refusal
+        check refusal.startsWith("koch " & call.split(' ')[0] & ": System refuses file, so run ")
+        check refusal.endsWith("; got `./" & grown & "`.\n") and refusal.count('\n') == 1
+        check code == 2
+        check texts.allIt(readFile(root / it[0]) == it[1])
+
+        # Same run writes both files whole where nothing limits it.
+        let (output, code_whole) = execCmdEx(run, workingDir = root)
+        check code_whole == 0 and output.strip.endsWith(said)
+        check readFile(root / grown).len > size_limit
+        discard root.git("checkout -q -- .")
+
+
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
     # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
     #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
-    #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
+    #     So one suite rebuilds, then drives what it built (Article IX.5 and IX.6).
     #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
     #   Domain: `path`, `bash`, `agent`, `send`, `body`, `msg` and `push`.
     #     Each runs on branch of root curator, and on branch `coordinator`, which names coordinator
@@ -5397,24 +5546,19 @@ suite "Hooks":
       let (output, code) = execCmdEx(command, input = input)
       (output.strip, code)
 
-    # Build koch from source of this checkout, with compiler that built this suite.
-    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
-      "--nimcache:" & (built / "cache").quoteShell & " -o:" & (built / "koch").quoteShell & " " &
-      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
-    checkpoint output
-    require code == 0
+    # Give hook file koch of this checkout, through stub compiler that copies it.
     toolchain.writeInto("0.0.1/bin/nim", "#!/bin/sh\n" &
       "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
-      "cp " & (built / "koch").quoteShell & " \"$out\"\n")
+      "cp " & kochBuilt().quoteShell & " \"$out\"\n")
     inclFilePermissions(toolchain / "0.0.1" / "bin" / "nim", {fpUserExec})
     root.writeInto(".claude/hooks.sh", hooks_script)
     root.writeInto("curator/overseer/overseer.nimble", "requires \"nim == 0.0.1\"\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): hooks'")
-    discard root.git("checkout -q -b curator/x")
 
     # Pass each call on branch of root curator, then refuse it on branch `coordinator`.
     #   Git hook refuses with exit 1, and hook of Claude Code with exit 2.
+    discard root.git("checkout -q -b curator/x")
     let
       calls = [
         ("path", 2, "koch.coordinator-act", $(%*{"tool_name": "Write", "cwd": root,
@@ -5446,6 +5590,50 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
+
+    # Read page that call names, and refuse one whose title or links lack its path (#2008).
+    let
+      address = "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU"
+      row = "| [Overseer: claims](" & address & ") | home | rules |\n"
+      page = built / "index.html"
+    root.writeInto("README.md", "See https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf\n")
+    root.writeInto("curator/overseer/README.md", row)
+    discard root.git("add -A")
+    for (title, link, count) in [
+      ("Delegations › Curator › Overseer", "MPkWJfAdRAhmzL4gqvGpPf", 0),
+      ("Delegations › Curator › Overseer", "", 1), ("Overseer", "MPkWJfAdRAhmzL4gqvGpPf", 1),
+    ]:
+      writeFile(page, "<a href=\"https://claude.ai/artifact/" & link & "\">x</a>")
+      let (output, code) = runHookFile("page", $(%*{"cwd": root,
+        "tool_name": "mcp__claude-artifacts__publish_files",
+        "tool_input": {"slug": address, "title": title,
+          "files": [{"as": "index.html", "path": page}]}}))
+      checkpoint output
+      check code == (if count > 0: 2 else: 0) and output.count("koch.page-path") == count
+    # Read page that call carries itself, and hold title alone where named file is missing.
+    for (tool, key, value, count) in [
+      ("publish_version", "content", %"<h1>x</h1>", 1),
+      ("publish_version", "content", %("<a href=\"https://claude.ai/artifact/" &
+        "MPkWJfAdRAhmzL4gqvGpPf\">x</a>"), 0),
+      ("publish_files", "files", %*[{"as": "index.html", "path": built / "none.html"}], 0),
+    ]:
+      var input = %*{"slug": address, "title": "Delegations › Curator › Overseer"}
+      input[key] = value
+      let (output, code) = runHookFile("page", $(%*{"cwd": root,
+        "tool_name": "mcp__claude-artifacts__" & tool, "tool_input": input}))
+      checkpoint output
+      check code == (if count > 0: 2 else: 0) and output.count("koch.page-path") == count
+    # Settings send each tool that publishes page to that event.
+    let settings =
+      (currentSourcePath().parentDir / "../../../../.claude/settings.json").parseFile
+    var tools: seq[string]
+    for entry in settings{"hooks", "PreToolUse"}:
+      if entry{"hooks"}.getElems.anyIt(it{"command"}.getStr.endsWith(" page")):
+        tools.add entry{"matcher"}.getStr.split({'|', '(', ')'})
+    for tool in @["Artifact"] & @TOOLS_PUBLISH:
+      checkpoint tool
+      check tool in tools
+    discard root.git("reset -q --hard")
     check runHookFile("relay", taken) == ("", 0)  # only coordinator relays
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
 
@@ -5833,3 +6021,7 @@ suite "Hooks":
     check termsBranch(root, "curator/words") == @["architect"]
     check termsBranch(root, "contributor/ronri/pga_benchmark/gap-list") == @["architect"]
     check termsBranch(root, "") == @["architect"]  # detached checkout of root curator
+
+
+
+if DIRECTORY_KOCH.len > 0: removeDir(DIRECTORY_KOCH)

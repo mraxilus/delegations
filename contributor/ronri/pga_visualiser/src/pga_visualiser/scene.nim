@@ -37,40 +37,11 @@ import ./[boundary, format, motors, tessellate, wording]
 
 #[ Scene Configuration ]#
 
-#  Allow caller to resize scene without editing source.
-#    E.g. `--define:visualiser.objects_max=128 --define:visualiser.label_max=48`.
-const
-  OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
-    ## Bound objects scene may hold at once.
-    ##   Sized so demo holds real solar neighbourhood; see `orrery`.
-    ##   Four capacities in `mesh` are sized against this and checked below.
-    ##     `mesh` cannot see it from where it sits in import order.
-  LABEL_MAX* {.define: "visualiser.label_max".} = 40  ## Bound characters label may hold.
-static:
-  doAssert OBJECTS_MAX > 0, &"Scene capacity must be positive; got `{OBJECTS_MAX}`."
-  doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
+export mesh.OBJECTS_MAX
 
-  # Tie mesh's capacities to this one where both are visible.
-  #   Overflowing any is `doAssert` at draw time, dead page, so raising `OBJECTS_MAX` fails
-  #   to compile instead.
-  doAssert VERTICES_MAX >= 2 * OBJECTS_MAX,
-    &"`mesh.VERTICES_MAX` must hold every point drawn twice, `{2*OBJECTS_MAX}` at this " &
-    &"capacity; got `{VERTICES_MAX}`."
-  doAssert DISCS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DISCS_MAX` must hold every plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DISCS_MAX}`."
-  doAssert DOMES_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DOMES_MAX` must hold every horizon plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DOMES_MAX}`."
-  doAssert RINGS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.RINGS_MAX` must hold every plane's rim drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{RINGS_MAX}`."
-  # Bind on scene of lines.
-  #   Rim is one ring record, so what fills ribbons is two segments `tessellate.addLine`
-  #   steps out per anchor, drawn twice.
-  doAssert RIBBONS_MAX >= 4 * OBJECTS_MAX + 1,
-    &"`mesh.RIBBONS_MAX` must hold a scene of lines, each two segments drawn twice, " &
-    &"plus a preview, `{4*OBJECTS_MAX + 1}` at this capacity; got `{RIBBONS_MAX}`."
+const LABEL_MAX* {.define: "visualiser.label_max".} = 40
+  ## Bound characters label may hold; caller resizes it by `--define:visualiser.label_max=48`.
+static: doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
 
 
 
@@ -258,7 +229,7 @@ const LUT_OFFERED_BY_OPERATION = [
   ##     Combining marks need shaper Dear ImGui lacks, landing beside operand instead of over it.
   ##     Spacing modifier carries own advance, so both renderers place it same way.
   ##   Not second plain-ASCII table: atlas merges font faces carrying astral-plane glyphs (see
-  ##   `visualiser.font_face_math`).
+  ##   `FONT_FACE_MATH` of `src/desktop/main.nim`).
   ##   `const`, so `help.nim` can build catalogue tab from it at compile time.
 
 
@@ -279,6 +250,10 @@ func notationNamed*(language: Language, operation: Operation): string =
   ##   `wedge (join)`, not `𝐦 ∧ 𝐧`.
   ##   What help's catalogue tab reads, so tab names each row that every picker offers.
   $wordingText(language, LUT_OFFERED_BY_OPERATION[operation].name)
+
+
+func toWording*(operation: Operation): Wording = LUT_OFFERED_BY_OPERATION[operation].name
+  ## Find row of catalogue that names operation.
 
 
 const  #  List operators as templates write them, and sign of negation.
@@ -446,6 +421,7 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   ##     Judged on operands as slid, against scale of point they were slid from.
   ##       Each carries rounding of where it stood, so far out rounding still reads as zero.
   ##   Sum is judged against its larger operand, as it rounds to that.
+  ##   Result is held in range, as `objects.coefficientsHeld` holds each object.
   ##   Every other operation is homogeneous in each operand.
   ##     So it runs again on `scaleFree` copies, giving positive multiple of result.
   ##     Rounding is at `TOLERANCE_ROUNDING` of one, whatever degree operation has in each operand.
@@ -507,6 +483,11 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
     let back = motorSliding(subtract(origin.get.toMultivector, 1.0.e4))
     result = slid(result, back)
 
+  # Hold object in range, and mark value that left range of doubles as not finite.
+  #   Scene holds each object in range, so answer of two objects never leaves range of doubles.
+  #     Value that names none keeps its size there, as scalar of 1e300, and its product can leave.
+  result = result.coefficientsHeld
+
 
 func creationAnchor*(operation: Operation; m, n, derived: Multivector): Option[Position] =
   ## Resolve point freshly derived plane's circle should centre on, from how it was built.
@@ -567,6 +548,18 @@ const LUT_NAME_BY_BASIS* = block:
           name &= $Rune(codepoint_subscript_zero + ord(digit) - ord('0'))
         name
   lut
+
+
+func basisSaid*(language: Language, b: Basis): string =
+  ## Name basis element for screen reader: `e 4 1`, since bold letter and small digits are not read.
+  ##   Digits stand apart, since two together would be read as one number.
+  case b
+  of Basis.scalar: $wordingText(language, TermKindScalar)
+  of Basis.scalarAnti: $wordingText(language, TermKindScalarAnti)
+  else:
+    var said = "e"
+    for digit in ($b)[1 .. ^1]: said &= " " & digit
+    said
 
 
 const  #  Bound printed term and printed multivector, in bytes.
@@ -635,13 +628,6 @@ const SCALE_SUBNORMAL = powerOfTwo(600)
   ##   Takes largest coefficient under `2^-1022` to under `2^-422`, and least `2^-1074` to `2^-474`.
   ##     `scaleFree` then reads it, and nothing overflows.
   ##   Power of two, so lifted copy carries every bit value carried.
-
-
-func isFinite(m: Multivector): bool =
-  ## Report whether every coefficient of `m` is finite, neither NaN nor infinite.
-  for b in Basis:
-    if m[b].classify in {fcNan, fcInf, fcNegInf}: return false
-  true
 
 
 func wordingKind(kind: Kind, m: Multivector): Wording =
@@ -744,6 +730,13 @@ func toChars*(text: string, storage: var openArray[char]) =
     if kept > 0: appendChars(storage, cursor, text.toOpenArray(0, kept - 1))
     appendChars(storage, cursor, ELLIPSIS_LABEL)
   finishChars(storage, cursor)
+
+
+func tidied*(name: string): string = strutils.splitWhitespace(name).join(" ")
+  ## Drop blanks that nobody sees: those at either end of name, and each after another.
+  ##   Browser draws none of them, so window and page would show one name two ways.
+  ##   Search would miss name that looks like what was typed.
+  ##   Cost: allocates, so per-frame code calls it for row that is typed into alone.
 
 
 when not defined(js):
@@ -935,9 +928,15 @@ func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   ##     Every write passes one door; see `revision`.
   ##       Only so can front-end holding last frame's meshes know scene changed.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
-  scene.geometries[handle] = geometry
+  scene.geometries[handle] = geometry.coefficientsHeld
   scene.markEdited()
   scene.revisions_placing[handle] = scene.count_edits
+
+
+func setLabelAt*(scene: var Scene, handle: int, label: string) =
+  ## Name object, without blanks that nobody sees; see `tidied`.
+  doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
+  toChars(label.tidied, scene.labels[handle])
 
 
 func labelAt*(scene: var Scene, handle: int): var Label =
@@ -1179,7 +1178,12 @@ func previewStaging*(geometry: Multivector, radius: float): Preview =
   ##   Radius is staged one.
   ##     Otherwise preview of moon under edit was drawn at default.
   ##     It then read as grey disc three times its size.
-  Preview(geometry: geometry, anchor: none(Position), operands: none((int, int)), radius: radius)
+  Preview(
+    geometry: geometry.coefficientsHeld,
+    anchor: none(Position),
+    operands: none((int, int)),
+    radius: radius,
+  )
 
 
 func setInk*(scene: var Scene, handle: int, ink: Ink) =
@@ -1244,8 +1248,8 @@ func addObject*(
     &"`{scene.len}`."
   result = scene.handle_free_first.get
   scene.handle_free_first = scene.next_free[result]
-  scene.geometries[result] = geometry
-  toChars(label, scene.labels[result])
+  scene.geometries[result] = geometry.coefficientsHeld
+  toChars(label.tidied, scene.labels[result])
   scene.inks[result] = ink
   doAssert radius > 0.0, &"Object radius must be positive; got `{radius}`."
   scene.radii[result] = radius
@@ -1285,19 +1289,19 @@ func removeObject*(scene: var Scene, handle: int) =
 ##   Little-endian because it is what every file written so far contains, so rule cost no
 ##   format version.
 ##
-##   |----------|--------------------------------------------------------------|
-##   | Bytes    | Field                                                        |
-##   |----------|--------------------------------------------------------------|
-##   | 4        | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
-##   | 1        | Format version.                                              |
-##   | 1        | Basis count (terms per multivector); must match this build's |
-##   |          |   own count, or file was saved under different PGA dimension |
-##   |          |   or metric and cannot be read here.                         |
-##   | 4        | Object count, little-endian `uint32`.                          |
+##   |------------|--------------------------------------------------------------|
+##   | Bytes      | Field                                                        |
+##   |------------|--------------------------------------------------------------|
+##   | 4          | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
+##   | 1          | Format version.                                              |
+##   | 1          | Basis count (terms per multivector); must match this build's |
+##   |            |   own count, or file was saved under different PGA dimension |
+##   |            |   or metric and cannot be read here.                         |
+##   | 4          | Object count, little-endian `uint32`.                        |
 ##   | per object | Ink (1), visibility (1), label length (1) then that many     |
-##   |          |   bytes, one little-endian `float` per basis term, radius as |
-##   |          |   one more little-endian `float`.                            |
-##   |----------|--------------------------------------------------------------|
+##   |            |   bytes, one little-endian `float` per basis term, radius as |
+##   |            |   one more little-endian `float`.                            |
+##   |------------|--------------------------------------------------------------|
 ##
 ## Only live objects are written, in order created, whole of what version 3 added.
 ##   Handle numbers mean nothing once reloaded.
@@ -1308,24 +1312,24 @@ func removeObject*(scene: var Scene, handle: int) =
 ## Every version ever written is still readable.
 ##   Scene file is reader's own work; build refusing it has destroyed it.
 ##
-##   |---------|-------------------------------------------------------------------|
-##   | Version | Read as                                                           |
-##   |---------|-------------------------------------------------------------------|
-##   | 7       | Exactly.                                                          |
-##   | 6       | Exactly, except one byte follows each object's radius, saying     |
-##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.        |
-##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at      |
-##   |         |   ordinal 7; every hue past it moves one down; see                |
-##   |         |   `upgradedFrom5`.                                                |
-##   | 4       | Exactly; see `upgradedFrom4`.                                     |
+##   |---------|------------------------------------------------------------------------|
+##   | Version | Read as                                                                |
+##   |---------|------------------------------------------------------------------------|
+##   | 7       | Exactly.                                                               |
+##   | 6       | Exactly, except one byte follows each object's radius, saying          |
+##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.             |
+##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at           |
+##   |         |   ordinal 7; every hue past it moves one down; see                     |
+##   |         |   `upgradedFrom5`.                                                     |
+##   | 4       | Exactly; see `upgradedFrom4`.                                          |
 ##   | 3       | Exactly, except every object is drawn at `RADIUS_OBJECT_DEFAULT`, size |
-##   |         |   version 3 drew everything at; see `upgradedFrom3`.              |
-##   | 2       | Exactly, except object sequence is handle order, so scene whose       |
-##   |         |   objects were removed and re-added replays out of build order.   |
-##   |         |   Byte-identical to version 3 but for version itself.             |
-##   | 1       | Geometry, label and visibility exactly; colours one hue along     |
-##   |         |   for three that were retired; see `upgradedFrom1`.               |
-##   |---------|-------------------------------------------------------------------|
+##   |         |   version 3 drew everything at; see `upgradedFrom3`.                   |
+##   | 2       | Exactly, except object sequence is handle order, so scene whose        |
+##   |         |   objects were removed and re-added replays out of build order.        |
+##   |         |   Byte-identical to version 3 but for version itself.                  |
+##   | 1       | Geometry, label and visibility exactly; colours one hue along          |
+##   |         |   for three that were retired; see `upgradedFrom1`.                    |
+##   |---------|------------------------------------------------------------------------|
 ##
 ## Old file is upgraded to today's shape, never read in old build's dialect.
 ##   Reading is written once, against `VERSION_SCENE`.
@@ -1543,6 +1547,9 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
   # Refuse radius no build could have written, as palette index is refused above.
   #   Zero or negative would draw nothing and trip `addObject`; NaN compares false to both.
   if not (carried.radius > 0.0): return none(ObjectSaved)
+  # Hold radius to most that either editor gives, since builds before that bound wrote any.
+  #   Infinite one left horizon and depth of whole frame without number.
+  carried.radius = min(carried.radius, RADIUS_OBJECT_MOST)
   some(carried)
 
 
@@ -1598,6 +1605,7 @@ when not defined(js):
   #   JS build then never warns about imports nothing on its path uses.
   #   `endians` joins them because byte order is property of file.
   import std/[endians, os, syncio]
+  import ./saving
 
   proc writeLittle[T](file: File, value: T) =
     ## Write one multi-byte field in file's little-endian order.
@@ -1622,12 +1630,8 @@ when not defined(js):
     true
 
 
-  proc saveScene*(scene: Scene, path: string, language: Language): string =
-    ## Write every live object to `path`, in format documented above; report outcome.
-    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
-    let file = open(path, fmWrite)
-    defer: file.close
-
+  proc writeScene(file: File, scene: Scene) =
+    ## Write every live object to `file`, in format documented above.
     discard file.writeChars(MAGIC_SCENE, 0, len(MAGIC_SCENE))
     file.write char(VERSION_SCENE)
     file.write char(ord(Basis.high) + 1)
@@ -1648,11 +1652,20 @@ when not defined(js):
       for b in Basis: file.writeLittle(geometry[b])
       file.writeLittle(one.radius)
 
-    sceneSavedMessage(language, path, scene.len)
+
+  proc saveScene*(scene: Scene, path: string, language: Language): string =
+    ## Write every live object to `path`, in format documented above; report outcome.
+    ##   Save that fails says so, and leaves file that stood there; see `saving.saveWhole`.
+    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
+    let is_saved = path.saveWhole(file): file.writeScene(scene)
+    if is_saved: sceneSavedMessage(language, path, scene.len)
+    else: fileUnwrittenMessage(language, path)
 
 
-  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
-    ## Replace scene's contents with what `path` holds; report outcome for display.
+  proc readScene(
+    scene: var Scene; file: File; path: string; language: Language; now: float
+  ): string =
+    ## Replace scene's contents with what `file` holds; report outcome for display.
     ##   Parses into scene of own and replaces caller's only on complete success.
     ##     So bad or foreign file leaves scene untouched rather than half-overwritten.
     ##   `now` is clock arrival is staggered from (see `bornReplaying`).
@@ -1660,12 +1673,6 @@ when not defined(js):
     ##   Reads every version down to `VERSION_SCENE_LEAST`; see format table.
     ##   Exceeds 60-line default: format is strict sequence of fixed-size fields.
     ##     Each field needs own guard against truncated or foreign file.
-    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
-    if not fileExists(path): return fileAbsentMessage(language, path)
-
-    let file = open(path, fmRead)
-    defer: file.close
-
     var magic = newString(len(MAGIC_SCENE))
     if file.readChars(magic) != len(MAGIC_SCENE) or not isSceneMagic(magic):
       return fileForeignMessage(language, path)
@@ -1743,6 +1750,18 @@ when not defined(js):
     staging.continueInks()
     scene.restoreFrom staging
     fileLoadedMessage(language, path, int(count))
+
+
+  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
+    ## Replace scene's contents with file at `path`; report outcome for display.
+    ##   File that is refused, or cannot be read, leaves scene untouched; see `readScene`.
+    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
+    if not fileExists(path): return fileAbsentMessage(language, path)
+    var file: File
+    if not file.open(path, fmRead): return fileUnreadMessage(language, path)
+    defer: file.close
+    try: scene.readScene(file, path, language, now)
+    except IOError: fileUnreadMessage(language, path)
 
 
 const  #  Open each picker on its first operation.

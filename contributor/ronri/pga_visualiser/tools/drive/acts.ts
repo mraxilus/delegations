@@ -196,6 +196,14 @@ export async function driveFieldsHeld(page: Page): Promise<void> {
     isNear(distance_zero) && isNear(distance_below),
     `typed 0 reads ${distance_zero}, -5 reads ${distance_below}, near limit ${near}`,
   );
+  const far = await page.evaluate(() => nimDistanceLimitFar());
+  await typeField(page, 'cam-distance', '1e12');
+  const distance_past = await readDistance();
+  report(
+    'and a typed distance past the far limit lands there, as on the desktop',
+    Math.abs(distance_past / far - 1) <= 1e-9,
+    `typed 1e12 reads ${distance_past}, far limit ${far}`,
+  );
   await typeField(page, 'cam-distance', '7');
   const distance_typed = await readDistance();
   await typeField(page, 'cam-distance', '');
@@ -235,6 +243,39 @@ export async function driveFieldsHeld(page: Page): Promise<void> {
     'and the size field then shows the size that is held',
     Number(size_past.shown) === size_most,
     `typed 1e12 shows ${size_past.shown}`,
+  );
+
+  // Type huge number into each field of number, of view and of edit form, and save that form.
+  //   Double holds it, and not its square: it ended window's program (repository issue 1999).
+  const names_field = '#cam-motor input, #cam-distance, #cam-fov, ' +
+    '.object-edit input[type="number"]';
+  const count_fields = await page.evaluate((names) => {
+    openPanelTo(nimSceneHandles()[0] ?? -1);
+    return document.querySelectorAll(names).length;
+  }, names_field);
+  let count_standing = 0;
+  for (let index = 0; index < count_fields; index += 1) {
+    await page.evaluate(([names, at]) => {
+      const field = document.querySelectorAll<HTMLInputElement>(names)[at];
+      if (field === undefined) return;
+      field.value = '1e300';
+      field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('change'));
+    }, [names_field, index] as const);
+    await waitFrames(page, 2);
+    if (await page.evaluate(() => Array.from(nimCameraEye()).every(Number.isFinite))) {
+      count_standing += 1;
+    }
+  }
+  await page.evaluate(() => {
+    (document.querySelector('.object-edit-cancel')?.previousElementSibling as HTMLElement).click();
+    stepHistory(true);
+  });
+  const count_basis = await page.evaluate(() => nimBasisCount());
+  report(
+    'each field of number takes huge one, and the camera stands somewhere, as on the desktop',
+    count_fields > 2 * count_basis && count_standing === count_fields,
+    `1e300 into ${count_fields} fields, camera stands after ${count_standing}`,
   );
 
   // Home puts distance back, and keeps field of view, which is typed back.

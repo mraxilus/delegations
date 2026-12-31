@@ -1,9 +1,9 @@
-## Keep past states of work that nobody reads, which is fault `Form.Hoarded` alone.
+## Keep past states of work that nobody reads, which is `Fault.Hoarded` alone.
 ##   Undo timeline is such list where it keeps whole states: each collection of memory walks it.
 ##   State of many small objects costs collection its walk, and state of plain numbers none.
 ##     So one fault shows as pause in attractor, and as memory alone in Julia set and lace.
 ##   Storage grows at runtime here, against Article IV.6, since growth is fault itself.
-##     Every other form drops what hoard keeps, so fault ends with its pick.
+##     Frame without that fault drops what hoard keeps, so fault ends with its pick.
 
 {.experimental: "strictFuncs".}
 

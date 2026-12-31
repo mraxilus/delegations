@@ -26,10 +26,10 @@ func warned(path, source: string): seq[(int, string)] =
   warnDebug(path, source, NIMBLE).mapIt((it.line, it.brief))
 
 
-func ran(is_check: bool): Outcome =
+func ran(is_dry_run: bool): Outcome =
   ## Run command line on `CLEAN`, as check or as fix.
   outcome(
-    [("pga/multivectors.nim", CLEAN)], [], is_check,
+    [("pga/multivectors.nim", CLEAN)], [], is_dry_run,
     nimbles = {"pga/multivectors.nim": NIMBLE}.toTable,
   )
 
@@ -51,7 +51,7 @@ suite "Debug output":
       check warned("tests/test_a.nim", source).len == 1  # printer warns in tests too
       check warned("config.nims", source).len == 1  # and in script
       check warned(NIMBLE, source).len == 1  # and in nimble file
-    check ran(is_check = false).written.len == 0  # fix writes none of it
+    check ran(is_dry_run = false).written.len == 0  # fix writes none of it
 
 
   test "echo at top level of library module warns, and echo of tool, test or entry passes":
@@ -70,7 +70,7 @@ suite "Debug output":
 
 
   test "command line prints each note, which changes no exit code":
-    let outcome = ran(is_check = true)
+    let outcome = ran(is_dry_run = true)
     check outcome.lines.anyIt(it.startsWith("pga/multivectors.nim:5:1: debug-output note: ") and
       "message=\"code leaves no debug output" in it)
     check not outcome.lines.anyIt("debug-output: " in it)  # note, never manual finding

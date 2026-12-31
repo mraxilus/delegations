@@ -1,0 +1,59 @@
+{
+  "items": {
+    "delegations": {
+      "dir": "$deps/delegations",
+      "url": "https://github.com/mraxilus/delegations",
+      "commit": "4ae5eea20d05e59f7a115f4dacf06c230a6d930d",
+      "version": ""
+    }
+  },
+  "nimcfg": [
+    "# Configure every build of glazier: unused import fails it, as it fails each build of tallier.",
+    "#   Compiler reads `nim.cfg` of each directory above its project file, so flag here reaches",
+    "#     suite testament runs and one suite run alone.",
+    "#   Cost: project that imports glazier reads no config here, so its own config decides there.",
+    "",
+    "--warningAsError:UnusedImport",
+    "",
+    "# Find tallier, which `tests/probes.nim` alone imports, in clone that Atlas restores.",
+    "#   Clone is whole repository, and Atlas writes path of its package, which no hook fills here.",
+    "--path:\"dependencies/delegations/curator/tallier/src\"",
+    "",
+    "############# begin Atlas config section ##########",
+    "--noNimblePath",
+    "--path:\"dependencies/delegations/build/packages\"",
+    "--define:\"features.glazier.probes\"",
+    "--define:\"feature.glazier.probes\"",
+    "############# end Atlas config section   ##########",
+    ""
+  ],
+  "nimbleFile": {
+    "filename": "glazier.nimble",
+    "content": [
+      "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
+      "#   Standard library only, so package installs anywhere its compiler does (II.8).",
+      "#   Libraries of system that parts link stand in `tools/build.nim`, by verb `system`.",
+      "#   `tests/probes.nim` alone imports tallier, profiler of this repository, so feature requires it.",
+      "#     Project that requires glazier takes no feature, so it neither clones tallier nor names it.",
+      "#     Requirement gives address of repository, since name of package would need override in each",
+      "#         such project (`PROVENANCE.md`, Dependencies).",
+      "",
+      "version = \"0.4.0\"",
+      "author = \"Emmanuel M. Smith\"",
+      "description = \"Parts of window, so one core serves browser page and desktop window alike.\"",
+      "license = \"Prosperity-3.0.0\"",
+      "srcDir = \"src\"",
+      "",
+      "requires \"nim == 2.4.4\"",
+      "",
+      "feature \"probes\":",
+      "  requires \"https://github.com/mraxilus/delegations#4ae5eea20d05e59f7a115f4dacf06c230a6d930d\"",
+      ""
+    ]
+  },
+  "hostOS": "linux",
+  "hostCPU": "amd64",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
+  "gccVersion": "13.3.0",
+  "clangVersion": ""
+}

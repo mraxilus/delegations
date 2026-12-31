@@ -30,9 +30,8 @@ var KNOWN: cstring = ""
   ## Hold text that page read or wrote last, since each act of page reaches it.
 
 
-proc readKept*(): tuple[index: Index, warning: Warning] =
-  ## Read index storage keeps: empty where none; warning says why page cannot read text there.
-  let text = storedAsIs(KEY_INDEX)
+proc readKept*(text: cstring = storedAsIs(KEY_INDEX)): tuple[index: Index, warning: Warning] =
+  ## Read index out of text that storage keeps: empty where none; warning says why page cannot.
   if text.len == 0: return
   let loaded = TALLY_PAGE.stage(Work.Verb): ($text).readIndex
   if loaded.is_loaded:
@@ -47,7 +46,7 @@ proc keep*(index: Index): Warning =
   ##   Spelling and reading of index are code of `tagger`, so profile counts them there.
   let text = storedAsIs(KEY_INDEX)
   if text.len > 0 and KNOWN != text:
-    result = readKept().warning
+    result = text.readKept.warning
     if result.message.isSome: return
   let written = TALLY_PAGE.stage(Work.Verb): cstring(index.toNif)
   if store(KEY_INDEX, written): KNOWN = written

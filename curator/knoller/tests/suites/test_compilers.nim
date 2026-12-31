@@ -10,9 +10,9 @@ when not defined(windows): import ../../src/knoller/proofs  # prover of pin, on 
 
 
 const  #  Name pin, commit and compiler of suite, and source that fake parser reads.
-  PIN = "2.2.4"  ## Name compiler version suite resolves.
+  PIN = "2.2.4"  ## Name compiler version suite fetches.
   COMMIT = "295bafc0d7e9a0c9a3ba0d9b39b5b0b6a4c1d2e3"
-    ## Name compiler commit, forty lowercase hex, standing where suite resolves commit, not version.
+    ## Name compiler commit, forty lowercase hex, standing where suite fetches commit, not version.
   NIM = getCurrentCompilerExe()
     ## Locate compiler building suite, whose parser fake toolchain runs.
   GROUPED = "let s = @(x) + @(x[0])\n"
@@ -151,7 +151,7 @@ suite "Internal: Compilers":
 
   test "digest of file changes when any byte of it does, which is what guard rests on":
     when defined(windows):
-      # Gap: `sha256sum` is no tool of Windows, and fetch it guards never runs there (`resolve`).
+      # Gap: `sha256sum` is no tool of Windows, and fetch it guards never runs there (`fetchBin`).
       #   So digest is read on POSIX alone.
       skip()
     else:
@@ -198,9 +198,9 @@ suite "Internal: Compilers":
     check not COMMIT.isServedBy(Compiler(version: PIN))  # compiler reporting no hash serves none
 
 
-  test "resolution prints aside: its line and output of each tool it runs reach stderr alone":
+  test "fetch prints aside: its line and output of each tool it runs reach stderr alone":
     # Stub tools fail as unreachable network would, and print on both streams.
-    #   Real `sh` runs them through runner resolution uses (Article IX.5).
+    #   Real `sh` runs them through runner fetch uses (Article IX.5).
     let directory = createTempDir("knoller_", "_aside")
     defer: removeDir(directory)
     writeTools(directory / "tools")
@@ -209,7 +209,7 @@ suite "Internal: Compilers":
     defer: putEnv("PATH", path)
     var bins: seq[Option[string]]
     let streams = captureStreams(proc () =
-      for pin in [PIN, COMMIT]: bins.add resolve(pin, Compiler(), directory / "cache")
+      for pin in [PIN, COMMIT]: bins.add fetchBin(pin, Compiler(), directory / "cache")
     )
     check bins == @[none(string), none(string)]  # stub serves neither
     check streams.output.len == 0  # stdout holds caller's product alone
@@ -246,7 +246,7 @@ suite "Internal: Compilers":
         putEnv("PATH", directory / "tools" & PathSep & path)
         defer: putEnv("PATH", path)
 
-        # Put each stale thing at pin, then resolve pin.
+        # Put each stale thing at pin, then fetch pin.
         for stale in ["junk", "other version", "file", "link", "link to nothing"]:
           checkpoint stale
           let
@@ -270,7 +270,7 @@ suite "Internal: Compilers":
             createDir(cache / pin / "lib")
             writeFile(cache / pin / "lib" / "old.nim", "x\n")
           var bin: Option[string]
-          discard captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+          discard captureStreams(proc () = bin = fetchBin(pin, Compiler(), cache))
           check bin == some(cache / pin / "bin")  # fetched tree stands at pin
           check not fileExists(cache / pin / "lib" / "old.nim")  # no file of stale tree is left
           check readFile(beside / "bin" / "nim") == "junk\n"  # target of link keeps its files
@@ -305,7 +305,7 @@ suite "Internal: Compilers":
           writeRelease(directory, pin, meanwhile, version)
           putEnv("PATH", directory / "tools" & PathSep & path)
           var bin: Option[string]
-          let streams = captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+          let streams = captureStreams(proc () = bin = fetchBin(pin, Compiler(), cache))
           check bin == (if is_served: some(cache / pin / "bin") else: none(string))
           check dirExists(cache / pin) == is_served  # refused tree is not left in cache
           let refusal = case name
@@ -346,7 +346,7 @@ suite "Internal: Compilers":
         writeSource(directory, pin, meanwhile)
         putEnv("PATH", directory / "tools" & PathSep & path)
         var bin: Option[string]
-        discard captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+        discard captureStreams(proc () = bin = fetchBin(pin, Compiler(), cache))
         check bin == some(cache / pin / "bin")
         check fileExists(cache / pin / "mark")  # tree of other run stands
 
@@ -370,13 +370,13 @@ suite "Internal: Compilers":
       putEnv("PATH", directory / "tools" & PathSep & path)
       defer: putEnv("PATH", path)
       var bin: Option[string]
-      discard captureStreams(proc () = bin = resolve(COMMIT, Compiler(), cache))
+      discard captureStreams(proc () = bin = fetchBin(COMMIT, Compiler(), cache))
       check bin == some(cache / COMMIT / "bin")
       check not symlinkExists(cache / COMMIT) and dirExists(cache / COMMIT)
       check readFile(beside / "bin" / "nim") == "junk\n"
 
 
-  test "toolchains resolve each pin once: PATH where it serves, cache next, and failure held":
+  test "toolchains fetch each pin once: PATH where it serves, cache next, and failure held":
     when defined(windows):
       # Gap: stub toolchain is `sh` script, which Windows runs nowhere.
       #   So serving pin from cache is proven on POSIX alone.
@@ -393,7 +393,7 @@ suite "Internal: Compilers":
         toolchains = initToolchains(directory / "cache", some(Compiler(version: "9.9.8")))
         bins: seq[Option[string]]
       let streams = captureStreams(proc () =
-        for pin in ["9.9.8", "9.9.9", "0.0.1", "0.0.1"]: bins.add toolchains.binFor(pin)
+        for pin in ["9.9.8", "9.9.9", "0.0.1", "0.0.1"]: bins.add toolchains.fetchBin(pin)
       )
       check bins[0] == some("")  # compiler on PATH serves its own version
       check bins[1] == some(directory / "cache" / "9.9.9" / "bin")  # cache serves, no fetch

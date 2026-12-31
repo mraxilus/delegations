@@ -27,23 +27,83 @@ function leaveField(field: HTMLInputElement) {
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
   field.blur();
+  keepLeft(field);
 }
 
 // Hand keys back to view once pointer has pressed control, as window does.
 //   Browser leaves focus on pressed button, which would hold every key of view from there on.
-//     Tab still sets out from that button, since browser remembers where focus last was.
-//   Click that key makes counts none (`detail` 0), so control that Tab reached keeps focus.
+//     Tab still sets out from that button (`resumeLeft`).
+//   Done as button of mouse goes up, wherever it does, so control that Tab reached keeps focus.
 //   Field keeps focus too, to be typed into, and list until choice in it is made.
 let is_pointed = false; // Whether pointer, not key, touched page last.
 window.addEventListener('pointerdown', () => { is_pointed = true; }, { capture: true });
 window.addEventListener('keydown', () => { is_pointed = false; }, { capture: true });
-window.addEventListener('click', (e) => {
+window.addEventListener('mouseup', () => {
   const pressed = document.activeElement;
-  if (e.detail === 0 || !(pressed instanceof HTMLElement)) return;
+  if (!(pressed instanceof HTMLElement)) return;
   if (!pressed.matches('input:not([type="checkbox"]), select')) pressed.blur();
 }, { capture: true });
 document.addEventListener('change', (e) => {
   if (is_pointed && e.target instanceof HTMLSelectElement) e.target.blur();
+});
+
+// **Press inside marked text marks anew from there at once**, as in window.
+//   Browser would hold marks until button lifts, and carry text where reader holds still first.
+//   Field that lost keyboard keeps marks that nothing shows, and it would carry those too.
+//     Any button drops those, and right and middle ones keep marks of field that has keyboard.
+//   Second press at one place marks word, and third one all, so both keep what first one left.
+document.addEventListener('mousedown', (e) => {
+  if (e.button === 0 ? e.detail !== 1 || e.shiftKey : e.target === document.activeElement) return;
+  if (e.target instanceof HTMLInputElement) getSelection()?.removeAllRanges();
+});
+
+// Refuse pan that middle button starts on Windows, since window has none and wheel scrolls.
+//   On Linux that button pastes what was marked last, and window does so too.
+const IS_WINDOWS = navigator.userAgent.includes('Windows');
+document.addEventListener('mousedown', (e) => {
+  if (e.button === 1 && IS_WINDOWS) e.preventDefault();
+});
+
+// **Tab goes on from pressed control, or from where it stood.** Browser would set out from inside
+//   it, so Tab with shift would land on it again, and from start of row that its press built anew.
+//   Window goes on from nearest control before it that still stands, and back from nearest one
+//   after it (`placeLeft` of its shim). So page gives that one focus, and browser moves on from it.
+//   Kept as pointer goes down, since drag and choice off list end in no click.
+let controls_left: Dropped[] = []; // Every control as press found it, in order that Tab walks.
+let index_left = 0; // Which of them was pressed.
+
+function keepLeft(target: EventTarget | null) {
+  const pressed = target instanceof Element
+    ? target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
+  const controls = pressed === null ? [] : controlsOf(document.body);
+  index_left = pressed === null ? 0 : controls.indexOf(pressed);
+  controls_left = controls.map(toDropped);
+}
+
+function resumeLeft(is_back: boolean) {
+  // Bring row of that control back first, since list drops rows out of view.
+  const key = focus_dropped !== null ? focus_dropped.key : controls_left[index_left]?.key;
+  if (key !== undefined && isDrawerObjectsOpen() && !isRowStanding(key)) revealObjectRow(key);
+  if (document.activeElement !== document.body) return;
+  // Pressed one comes first, then nearest one on either side; what takes no focus is passed by.
+  const among = is_back
+    ? controls_left.slice(index_left) : controls_left.slice(0, index_left + 1).reverse();
+  for (const left of among) {
+    const control = left.control.isConnected ? left.control : rebuilt(left);
+    control?.focus({ preventScroll: true });
+    if (control === undefined || document.activeElement !== control) continue;
+    controls_left = []; // Used up: from here browser knows where it is.
+    return;
+  }
+}
+
+window.addEventListener('pointerdown', (e) => { keepLeft(e.target); }, { capture: true });
+window.addEventListener('click', (e) => {
+  // Click that key makes counts none, and script's own is no press: `load scene` makes one.
+  if (e.detail === 0 && e.isTrusted) keepLeft(e.target);
+}, { capture: true });
+document.addEventListener('focusin', (e) => {
+  if (e.target !== controls_left[index_left]?.control) controls_left = [];
 });
 
 // Tell whether view answers its keys: Tab brought focus there, or no control holds any.
@@ -58,6 +118,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const is_typed = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox';
     if (!is_typed && !e.repeat) askImage();
+    return;
+  }
+  // Mark nothing outside field: browser would mark every word of page, and window marks none.
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+    if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox') e.preventDefault();
     return;
   }
   // Typing in field is not shortcut: coefficient or label is edited with very.
@@ -77,10 +142,7 @@ document.addEventListener('keydown', (e) => {
       session_edit !== null, isSelectionMenuShown(),
     )) {
       case BackOut.Help: showHelp(false); break;
-      case BackOut.MenuTop:
-        menu_top.classList.remove('show');
-        button_menu.classList.remove('on');
-        break;
+      case BackOut.MenuTop: showMenuTop(false); break;
       case BackOut.Gesture:
         if (nimDragActive()) { nimCancelDrag(); toast(nimWording(Wording.NoteCancelled)); }
         nimCancelHold();
@@ -166,7 +228,7 @@ function refreshUndoRedoButtons() {
   // Dimmed/disabled (via shared .button:disabled rule) whenever there's nothing on.
   //   that side of timeline to move to -- checked after every history-touching
   //   action below, plus once per low-cadence UI tick to catch every other path
-  //   (add, apply, remove, load demo, scene load/clear) without hooking each one.
+  //   (add, apply, delete, load demo, scene load/clear) without hooking each one.
   writeDisabled(button_undo, !nimCanUndo());
   writeDisabled(button_redo, !nimCanRedo());
 }

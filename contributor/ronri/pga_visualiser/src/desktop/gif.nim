@@ -9,14 +9,14 @@
 ##   One integer divide per channel, no per-pixel palette search.
 ##   Runs only for storyboard's diagnostic capture, never in draw loop.
 ##
-##   |-----------------------|-------------------------------------------------------|
-##   | Block                 | Carries                                                |
-##   |-----------------------|-------------------------------------------------------|
-##   | Logical Screen        | Canvas size and one global colour table.              |
-##   | Application Extension | `NETSCAPE2.0` loop-forever marker.                    |
+##   |------------------------|-------------------------------------------------------|
+##   | Block                  | Carries                                               |
+##   |------------------------|-------------------------------------------------------|
+##   | Logical Screen         | Canvas size and one global colour table.              |
+##   | Application Extension  | `NETSCAPE2.0` loop-forever marker.                    |
 ##   | Graphic Control (each) | This frame's hold time.                               |
-##   | Image Descriptor      | This frame's LZW-compressed, quantized pixels.        |
-##   |-----------------------|-------------------------------------------------------|
+##   | Image Descriptor       | This frame's LZW-compressed, quantized pixels.        |
+##   |------------------------|-------------------------------------------------------|
 ##
 ## Rows arrive bottom-up, as OpenGL reads them, and are flipped while being quantized.
 ##   As `image.nim` flips them while filtering, so no separate copy exists.
@@ -31,6 +31,7 @@
 import std/[options, strformat, syncio]
 
 import ./arena
+import ../pga_visualiser/saving
 
 
 
@@ -38,7 +39,7 @@ import ./arena
 
 const  #  Fix channels, palette and codes of encoder, and capacity of its dictionary.
   CHANNELS = 3  ## Fix channel count; frames arrive as same tightly packed RGB triples PNG takes.
-  LEVELS_PER_CHANNEL {.define: "visualiser.gif_levels_per_channel".} = 6
+  LEVELS_PER_CHANNEL = 6
     ## Set how many evenly spaced samples each channel is quantized to.
   BITS_CODE = 8
     ## Fix LZW's root code size at 8 bits.
@@ -302,8 +303,9 @@ proc writeGif*(
   frames_bottom_up: openArray[uint8];
   count_frames: int;
   centiseconds_delay: int;
-) =
+): bool =
   ## Write `count_frames` frames as one looping animated GIF, flipping rows to read top-down.
+  ##   Tells whether it is saved.
   ##   `frames_bottom_up` holds every frame back to back.
   ##     Each is same tightly packed RGB triples `capturePixels` reads and `writePng` takes.
   ##   Every scratch buffer comes from `arena`; caller resets it once this returns.
@@ -316,28 +318,26 @@ proc writeGif*(
   doAssert len(frames_bottom_up) >= count_frames * frame_size,
     &"Frames hold {len(frames_bottom_up)} bytes, short of {count_frames*frame_size}."
 
-  let file = open(path, fmWrite)
-  defer: file.close
+  path.saveWhole(file):
+    discard file.writeChars("GIF89a", 0, 6)
+    let (w, h) = (uint16(width).toLittleEndian16, uint16(height).toLittleEndian16)
+    discard file.writeBytes([w[0], w[1], h[0], h[1], 0xF7'u8, 0, 0], 0, 7)
+    let table = globalColorTable()
+    discard file.writeBytes(table, 0, len(table))
 
-  discard file.writeChars("GIF89a", 0, 6)
-  let (w, h) = (uint16(width).toLittleEndian16, uint16(height).toLittleEndian16)
-  discard file.writeBytes([w[0], w[1], h[0], h[1], 0xF7'u8, 0, 0], 0, 7)
-  let table = globalColorTable()
-  discard file.writeBytes(table, 0, len(table))
+    # Loop forever through Application Extension, as still storyboard is poor animated one.
+    discard file.writeChars("!\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00", 0, 19)
 
-  # Loop forever through Application Extension, as still storyboard is poor animated one.
-  discard file.writeChars("!\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00", 0, 19)
+    var dictionary: DictionaryLempelZivWelch
+    for index in 0..<count_frames:
+      file.writeFrame(
+        arena,
+        dictionary,
+        width,
+        height,
+        frames_bottom_up.toOpenArray(index * frame_size, (index + 1) * frame_size - 1),
+        centiseconds_delay,
+      )
+      arena.reset()
 
-  var dictionary: DictionaryLempelZivWelch
-  for index in 0..<count_frames:
-    file.writeFrame(
-      arena,
-      dictionary,
-      width,
-      height,
-      frames_bottom_up.toOpenArray(index * frame_size, (index + 1) * frame_size - 1),
-      centiseconds_delay,
-    )
-    arena.reset()
-
-  file.write char(0x3B)  # Trailer.
+    file.write char(0x3B)  # Trailer.

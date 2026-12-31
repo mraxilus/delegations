@@ -8,8 +8,8 @@
 ##   |----------|---------------------------------------------------------------|
 ##   | Chunk    | Carries                                                       |
 ##   |----------|---------------------------------------------------------------|
-##   | IHDR     | Width, height, 8 bits per channel, truecolour, no interlace.   |
-##   | IDAT     | Zlib stream of scanlines, each prefixed by filter byte 0.      |
+##   | IHDR     | Width, height, 8 bits per channel, truecolour, no interlace.  |
+##   | IDAT     | Zlib stream of scanlines, each prefixed by filter byte 0.     |
 ##   | IEND     | Nothing; marks end of file.                                   |
 ##   |----------|---------------------------------------------------------------|
 ##
@@ -27,6 +27,7 @@
 import std/[strformat, syncio]
 
 import ./arena
+import ../pga_visualiser/saving
 
 
 
@@ -70,7 +71,7 @@ proc crc32(crc: Ulong, buffer: ptr Byte, length: Uint): Ulong
 
 const  #  Fix channels, compression level and signature of PNG.
   CHANNELS = 3  ## Fix channel count, as encoder writes truecolour without alpha.
-  LEVEL_COMPRESSION* {.define: "visualiser.level_compression".} = 6
+  LEVEL_COMPRESSION* = 6
     ## Set deflate effort, from 0 for stored to 9 for smallest.
   SIGNATURE_PNG = [137'u8, 80, 78, 71, 13, 10, 26, 10]
     ## Fix PNG's opening bytes, which identify format and catch mangled transfers.
@@ -109,8 +110,8 @@ proc writeChunk(file: File, name: string, payload: openArray[uint8]) =
 
 proc writePng*(
   arena: var Arena; path: string; width, height: int; rows_bottom_up: openArray[uint8]
-) =
-  ## Write pixels as PNG file, flipping rows so image reads top-down.
+): bool =
+  ## Write pixels as PNG file, flipping rows so image reads top-down; tell whether it is saved.
   ##   `rows_bottom_up` holds tightly packed RGB triples, first row nearest bottom.
   ##   Both scratch buffers come from `arena`; caller resets it once this returns.
   doAssert width > 0 and height > 0,
@@ -153,9 +154,8 @@ proc writePng*(
   header[8] = 8  # Bit depth.
   header[9] = 2  # Colour type: truecolour.
 
-  let file = open(path, fmWrite)
-  defer: file.close
-  discard file.writeBytes(SIGNATURE_PNG, 0, len(SIGNATURE_PNG))
-  file.writeChunk("IHDR", header)
-  file.writeChunk("IDAT", compressed.toOpenArray(0, int(count_compressed) - 1))
-  file.writeChunk("IEND", [])
+  path.saveWhole(file):
+    discard file.writeBytes(SIGNATURE_PNG, 0, len(SIGNATURE_PNG))
+    file.writeChunk("IHDR", header)
+    file.writeChunk("IDAT", compressed.toOpenArray(0, int(count_compressed) - 1))
+    file.writeChunk("IEND", [])

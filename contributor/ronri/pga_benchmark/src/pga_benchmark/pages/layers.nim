@@ -176,6 +176,8 @@ type  # Define layers of undecided proposals, and parts of figure drawn from the
     pieces_left, pieces_right: seq[Piece]  ## Hold pieces of routes of each side.
 
 
+# Sizes that shell sets stand here too, since build finds heights before any browser runs.
+#   Suite holds widths and sizes to shell, and `drive` holds each card to what it draws.
 const  # Size cards and heads by their words, in px, at narrowest width of each band of shell.
   WIDTHS_COLUMNS* = [1128, 1056, 861]
     ## List narrowest viewport of each band that draws columns, widest first.
@@ -186,11 +188,13 @@ const  # Size cards and heads by their words, in px, at narrowest width of each 
     ## Name property that takes height of card at each width of columns, which shell reads.
   NAMES_BANDS = ["--card-band", "--card-band-narrow"]
     ## Name property that takes height of card at each width of bands, which shell reads.
-  INSET_PAGE = 32  ## Set px that page keeps beside its content, both sides together.
+  INSET_PAGE = 32  ## Set px that `body` of shell keeps beside page, both sides together.
   INSET_GLANCE = 40  ## Set px that summary card of proposal takes around figure, borders included.
-  INSET_CARD = 26  ## Set px that padding and border of card take across.
-  HEIGHT_LINE = 18  ## Set height of line of text in figure.
-  HEIGHT_CARD = 64  ## Set height of card of one line and one row of chips.
+  INSET_CARD = 26
+    ## Set px that `.node` of shell takes across: 12 of padding and 1 of border, twice.
+  INSET_DOWN_CARD = 18
+    ## Set px that `.node` of shell takes down: 8 of padding and 1 of border, twice.
+  HEIGHT_LINE = 18  ## Set height of line of text in figure, as `.layers` of shell.
   WIDTH_LETTER_HEAD = 7.2
     ## Bound mean width of letter of head.
     ##   Largest mean measured was 7.09, on 2026-12-24 in Chromium, over names and heads of pages.
@@ -198,30 +202,69 @@ const  # Size cards and heads by their words, in px, at narrowest width of each 
     ## Bound mean width of letter of name, which author of proposal chooses.
     ##   Name of wide letters, as `P23 Common matrix maximum`, measured 7.64 on same day.
   WIDTH_LETTER_CHIP = 6.92  ## Set width of letter of chip, whose font face has one width.
-  INSET_CHIP = 14  ## Set px that padding of chip takes across.
+  INSET_CHIP = 14  ## Set px that padding of chip takes across, 7 twice, as `.chip` of shell.
+  INSET_DOWN_CHIP = 6
+    ## Set px that padding and margins of chip take down, 1 and 2 twice, by shell.
+  MARGIN_CHIP = 4  ## Set px that chip keeps after it, by shell.
+  MARGIN_FOOT = 2  ## Set px under last chip, by shell, which may stand in padding of card.
+  GAP_CARD = 6  ## Set px between names and chips of card, and between chips across, by shell.
+  GAP_CHIPS = 4  ## Set px between rows of chips, by shell.
+  HEIGHT_CARD =
+    INSET_DOWN_CARD + HEIGHT_LINE + GAP_CARD + HEIGHT_LINE + INSET_DOWN_CHIP - MARGIN_FOOT
+    ## Set height of card of one line and one row of chips, i.e. 64; no card stands lower.
 
+# Sizes under here that name no source are set by eye, on page in Chromium (intended).
+#   `drive` fails where one of them breaks figure: head over card, short jog, or links that meet
+#     (`render.nim`). `PROVENANCE.md` says what most of them buy (Layers of proposals).
 const  # Size heads of bands, in px; gaps between cards take theirs from `shell.html`.
-  HEIGHT_HEAD = 36  ## Set height of head of band that holds one line, rule included.
-  HEIGHT_HEAD_COLUMN = 40  ## Set height of head of column that holds one line, rule included.
-  GAP_BAND = 12  ## Set gap after last card of band, on top of `--gap-y`.
-  GUTTER = 40  ## Set px between each side of bands and cards, as `.layers-bands > .node` does.
+  HEIGHT_HEAD = 36
+    ## Set height of head of band that holds one line, rule included.
+    ##   Line of 19, since name in it is larger, 6 of padding and rule of 1, then 10 px of room.
+  HEIGHT_HEAD_COLUMN = 40
+    ## Set height of head of column that holds one line, rule included.
+    ##   Leaves 14 px of room over first card. Set by eye (intended).
+  GAP_BAND = 12
+    ## Set gap after last card of band, on top of `--gap-y`, which is 12 px too.
+    ##   So bands stand twice as far apart as cards of one band.
+  GUTTER = 40
+    ## Set px between each side of bands and cards, as `.layers-bands > .node` does.
+    ##   Holds nearest lane, two lanes past it, and 4 px to edge.
   LANE_INNER = 20  ## Set px from cards to nearest lane of bands, so arrowhead has room to turn in.
-  SPACING_LANE = 8  ## Set px between lanes on one side of bands.
-  COUNT_LANES = 3  ## Set count of lanes each gutter holds, inside figure.
-  SPACING_BUS = 6  ## Set px between lines that share one gap between columns.
+  SPACING_LANE = 8  ## Set px between lanes on one side of bands, so three fit in gutter.
+  COUNT_LANES = 3
+    ## Set count of lanes each gutter holds, inside figure.
+    ##   Page held two on each side at most, on 2026-12-18.
+  SPACING_BUS = 6
+    ## Set px between lines that share one gap between columns.
+    ##   Leaves 4 px clear between two lines of `--line-w`, and four lines fit gap of 32 px.
   SHIFT_BUS = 4  ## Set px left of middle of gap where its lines centre, so arrowhead keeps room.
-  COUNT_SEARCHED = 7  ## Set most lines of one gap whose every order is tried; past it, base order.
-  COUNT_ORDERS_MOST = 5040
-    ## Set most orders of one gap and entries of cards after it tried together, i.e. `7!`.
-  COUNT_LANINGS_MOST = 6561
-    ## Set most choices of lanes tried for one group of lines that meet in bands, i.e. `3^8`.
-  EXIT_ABOVE = 9  ## Set px over middle of card where links out leave, in columns.
+  COUNT_SEARCHED = 7
+    ## Set most lines of one gap whose every order is tried; past it, base order.
+    ##   One line more takes eight times tries. Page held three lines at most, on 2026-12-18.
+  COUNT_ORDERS_MOST = fac(COUNT_SEARCHED)
+    ## Set most orders of one gap and entries of cards after it tried together, i.e. 5040.
+  COUNT_GROUPED = 8
+    ## Set most lines of one group in bands whose every choice of lanes is tried.
+    ##   Keeps tries of bands near those of one gap of columns, `COUNT_ORDERS_MOST`.
+  COUNT_LANINGS_MOST = COUNT_LANES^COUNT_GROUPED
+    ## Set most choices of lanes tried for one group of lines that meet in bands, i.e. 6561.
+  EXIT_ABOVE = 9
+    ## Set px over middle of card where links out leave, in columns.
+    ##   Stands 16 px over `ENTRY_BELOW`, so arrowhead of link in, 8 px high, clears line out.
   ENTRY_BELOW = 7  ## Set px under middle of card where links in arrive, in columns.
-  ENTRY_ABOVE_MOST = 24  ## Set most px over middle of card where link enters, so head stays on it.
-  ENTRY_HIGH = 16  ## Set px below top of card where links in arrive, in bands.
-  SPACING_ENTRY = 12  ## Set px between entries of one card, one for each layer its links leave.
-  EXIT_LOW = 16  ## Set px above bottom of card where link out leaves, in bands.
-  COUNT_NAMED = 2  ## Set most proposals chip names in words; past it, chip lists codes alone.
+  ENTRY_ABOVE_MOST = 24
+    ## Set most px over middle of card where link enters, so head stays on it.
+    ##   Half of lowest card is 32 px, so point stands 8 px under top, where round corner ends.
+  ENTRY_HIGH = 16
+    ## Set px below top of card where links in arrive, in bands.
+    ##   With `EXIT_LOW`, it leaves 32 px of lowest card, so three entries stand over exit.
+  SPACING_ENTRY = 12
+    ## Set px between entries of one card, one for each layer its links leave.
+    ##   Arrowhead is 8 px high, so two of them keep 4 px apart.
+  EXIT_LOW = 16  ## Set px above bottom of card where link out leaves, in bands, as `ENTRY_HIGH`.
+  COUNT_NAMED = 2
+    ## Set most proposals chip names in words; past it, chip lists codes alone.
+    ##   Lowest card holds two lines of names beside its padding, and not three.
 
 const  # Name radio that clears selection, and style twin of selected card that checks it.
   ID_PICK_NONE* = "pick-none"  ## Name radio of `pick-` group whose check selects none.
@@ -248,6 +291,13 @@ func citeLinked*(proposal: Proposal, urls: Table[string, string]): string =
 func idPick*(proposal: Proposal): string =
   ## Name radio that selects proposal for reading, as `pick-cayley-derivation`.
   "pick-" & proposal.name
+
+
+func selectorPicked*(proposal: Proposal): string =
+  ## Select what each section of form holds while `proposal` is selected, for name after it.
+  ##   Radios open form, so sibling rule reads them. `body:has()` would walk whole page for each
+  ##     proposal at each click (PROVENANCE.md, Costs of pages).
+  "#" & idPick(proposal) & ":checked~section "
 
 
 func nameShort*(proposal: Proposal): string =
@@ -606,14 +656,16 @@ func overlaps(
   ## Count pairs of pieces of links that may not share line, and share stretch of one line.
   ##   Pair counts only where one selection shows both links, as lanes of bands share by it.
   for i in 0..<pieces.len:
+    let p = pieces[i]
     for j in i + 1 ..< pieces.len:
-      let (p, q) = (pieces[i], pieces[j])
+      let
+        q = pieces[j]
+        is_along =
+          if p.isAcross: q.isAcross and p.a.y == q.a.y and max(p.a.x, q.a.x) < min(p.b.x, q.b.x)
+          else: not q.isAcross and p.a.x == q.a.x and max(p.a.y, q.a.y) < min(p.b.y, q.b.y)
+      if not is_along: continue
       if isSharing(ends, columns, p.drawn, q.drawn): continue
-      if not showing[p.drawn].anyIt(it in showing[q.drawn]): continue
-      if p.a.y == p.b.y and q.a.y == q.b.y and p.a.y == q.a.y and
-          max(p.a.x, q.a.x) < min(p.b.x, q.b.x): inc result
-      if p.a.x == p.b.x and q.a.x == q.b.x and p.a.x == q.a.x and
-          max(p.a.y, q.a.y) < min(p.b.y, q.b.y): inc result
+      if showing[p.drawn].anyIt(it in showing[q.drawn]): inc result
 
 
 func hopsDrawn(pieces: openArray[Piece]; showing: openArray[seq[int]]): seq[(Point, seq[int])] =
@@ -801,6 +853,7 @@ func ordersColumns(
   ## Order lines of each gap, and entries of cards after it, for fewest overlaps, then crossings.
   ##   Return order of lines of each gap, and order of entries, top first, of each card it set.
   ##   Order of gap and of entries after it change pieces in that gap alone, so gaps order apart.
+  ##     Each try costs those pieces alone, since cost of every other one stands still.
   ##   Card picks order of its entries with gap, as rejection of #1481D9 asks.
   ##     So line from above can enter over line rising from below, and neither crosses other.
   ##   Past `COUNT_ORDERS_MOST` tries, entries keep `stackDefault`; past `COUNT_SEARCHED` lines,
@@ -839,9 +892,13 @@ func ordersColumns(
         for at, card in cards: stacks_tried[card] = choices[at][pick[at]]
         let
           entries = entriesColumns(places, links, ranks, stacks_tried)
-          pieces = piecesColumns(places, links, is_trunk, ranks, entries, tried)
+          pieces = piecesColumns(places, links, is_trunk, ranks, entries, tried).filterIt(
+            it.b.x > (gap, 1, 0) and it.a.x < (gap + 1, 0, 0))
+          overlapping = overlaps(pieces, links, columns, showing)
+        if overlapping > best[0]: continue
+        let
           moved = toSeq(0..<cards.len).countIt(pick[it] != 0)
-          cost = (overlaps(pieces, links, columns, showing), crossingsShown(pieces, showing), moved)
+          cost = (overlapping, crossingsShown(pieces, showing), moved)
         if cost < best: (best, chosen) = (cost, (tried[gap], cards.mapIt(stacks_tried[it])))
       if not order.nextPermutation: break
     orders[gap] = chosen[0]
@@ -960,12 +1017,17 @@ func lanesBands(
 
   # Try each choice of lanes of each group that meets, and keep first of least cost.
   #   Lines of two groups never show runs that overlap together, so lanes of one cross no other.
+  #     So each try lays links of its own group alone.
   var showing = newSeq[seq[int]](links.len)  # Link, to selections that draw it on this side.
   for selection, drawn in shown:
     for at in drawn: showing[at].add selection
   for group in groupsMeeting(order, meeting):
     if group.len < 2 or toSeq(1..group.len).foldl(a * COUNT_LANES, 1) > COUNT_LANINGS_MOST:
       continue
+    let
+      own = toSeq(0..<links.len).filterIt(lines[it] in group)
+      (links_own, ranks_own) = (own.mapIt(links[it]), own.mapIt(ranks[it]))
+      showing_own = own.mapIt(showing[it])
     var
       chosen = lane_of
       best = (int.high, int.high)
@@ -974,8 +1036,10 @@ func lanesBands(
       for at, line in group: tried[line] = pick[at]
       if tried != lane_of and not isLaningFit(group, tried, meeting): continue
       let
-        pieces = piecesBands(tops, links, side, lines.mapIt(tried[it]), ranks)
-        cost = (overlaps(pieces, links, columns, showing), crossingsShown(pieces, showing))
+        pieces = piecesBands(tops, links_own, side, own.mapIt(tried[lines[it]]), ranks_own)
+        overlapping = overlaps(pieces, links_own, columns, showing_own)
+      if overlapping > best[0]: continue
+      let cost = (overlapping, crossingsShown(pieces, showing_own))
       if cost < best or (cost == best and tried == lane_of): (best, chosen) = (cost, tried)
     lane_of = chosen
   lines.mapIt(lane_of[it])
@@ -1027,16 +1091,17 @@ func heightCard(held: Held, width: float): int =
   for chip in held.chips:
     let
       whole = WIDTH_LETTER_CHIP * float(chip.runeLen) + INSET_CHIP
-      taken = min(whole, inner - 4)
-      height = HEIGHT_LINE * linesWrapped(chip, WIDTH_LETTER_CHIP, inner - 4 - INSET_CHIP) + 6
-    if heights.len == 0 or filled + 6 + taken + 4 > inner:
+      taken = min(whole, inner - MARGIN_CHIP) + MARGIN_CHIP
+      lines_chip = linesWrapped(chip, WIDTH_LETTER_CHIP, inner - MARGIN_CHIP - INSET_CHIP)
+      height = HEIGHT_LINE * lines_chip + INSET_DOWN_CHIP
+    if heights.len == 0 or filled + GAP_CARD + taken > inner:
       heights.add height
-      filled = taken + 4
+      filled = taken
     else:
       heights[^1] = max(heights[^1], height)
-      filled += 6 + taken + 4
-  max(HEIGHT_CARD, 16 + HEIGHT_LINE * lines +
-      (if heights.len > 0: 6 + heights.sum + 4 * heights.high else: 2))
+      filled += GAP_CARD + taken
+  max(HEIGHT_CARD, INSET_DOWN_CARD + HEIGHT_LINE * lines +
+      (if heights.len > 0: GAP_CARD + heights.sum + GAP_CHIPS * heights.high - MARGIN_FOOT else: 0))
 
 
 func heightsColumns(held: openArray[Held]; count_columns, inset: int): string =
@@ -1285,8 +1350,7 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
   ##     So they keep number order among themselves, and turn tries fewer orders.
   ##   Cost: crossing that only change of three layers at once clears stays (unmeasured).
   ##   Cost: each order tried lays out whole layout, as `ordersColumns` and `lanesBands` search.
-  ##     Both searches took 6.2 to 6.7 s in debug build, over 14 undecided proposals (measured
-  ##     2026-12-18, three runs); number order took 0.06 s.
+  ##     Both searches took 2.5 s in build of driver, over 18 undecided proposals (2026-12-28).
 
   func arranged(
     layers: Layers;
@@ -1449,7 +1513,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   #   Twin of selected card shows over it, above fade of every other card.
   var rules: seq[string]
   for proposal in layers.proposals:
-    let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .layers ", proposal.name)
+    let (picked, name) = (selectorPicked(proposal) & ".layers ", proposal.name)
     rules.add picked & "[data-near~=\"" & name & "\"]{opacity:1}"
     rules.add picked & "[data-needed-by~=\"" & name & "\"]{border-style:dashed;" &
         "border-color:var(--bound)}"

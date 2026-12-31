@@ -10,10 +10,11 @@
 ##   Proposals close on it. Each proposal's evaluation overlays its changed functions. Docket
 ##     counts which operations would then stand at bound, one bar per count.
 ##   Rows carry CSS hooks rather than script: class per filter, custom property per sort key.
-##     Dropdowns name them, and `:has()` rules body generates read chosen option. So one list
-##     here spells option and rule alike. Search box is only script. Row hides while its words
-##     lack any word typed, as Architect chose at cost of script. Script is Nim, `find.nim`,
-##     which driver compiles to JavaScript and passes in; rule it applies is `search.isFound`.
+##     Dropdowns name them, and rules body generates read chosen option, by `:has()` on controls
+##     alone. So one list here spells option and rule alike.
+##     Search box is only script. Row hides while its words lack any word typed, as Architect chose
+##     at cost of script. Script is Nim, `find.nim`, which driver compiles to JavaScript and passes
+##     in; rule it applies is `search.isFound`.
 ##   Rules docket alone draws with ride in its body, `STYLE`; shell keeps rules pages share.
 ##     So change to docket's look moves docket's digest alone, and no other page needs publishing.
 ##     Cost: docket's look reads from two files.
@@ -91,7 +92,10 @@ type  # Define rows of docket with their figures, and parts of page that shows t
       ## Map algebra name to changed functions, as evaluation records them.
 
 
-const  # List operand kinds, sorts and filters that docket page offers.
+const  # List operand kinds, sorts and filters that docket page offers, and bound its bars.
+  SHARE_BAR_LEAST = 0.8
+    ## Set least width of bar of any amount, in percent of its track, so no amount reads as none.
+    ##   Takes 1 px of track of 125 px (intended).
   KINDS = ["point", "line", "plane", "motor", "flector", "round_point", "dipole", "circle",
     "sphere", "flat_point", "flat_line", "flat_plane", "scalar"]
     ## List operand kinds as typed measurand's id spells them, in order operand dropdown lists them.
@@ -341,8 +345,9 @@ func htmlFacts(sheet: Sheet, rows: openArray[Row]): string =
 
   func bar(kind: string; amount, top: int; tip: string): string =
     ## Render one summed bar: width against greatest of its group, value, tip.
-    let width =
-      if top > 0: max(if amount > 0: 0.8 else: 0.0, 100.0 * float(amount) / float(top)) else: 0.0
+    let
+      least = if amount > 0: SHARE_BAR_LEAST else: 0.0
+      width = if top > 0: max(least, 100.0 * float(amount) / float(top)) else: 0.0
     "<div class=\"bar " & kind & "\" title=\"" & escapeHtml(tip) &
         "\"><div class=\"track\"><i style=\"width:" & width.fixed & "%\"></i></div>" &
         "<span class=\"v\">" & grouped(amount) & "</span></div>"
@@ -737,6 +742,7 @@ func bodyDocket*(
 
   func fitAxis(every: openArray[seq[Row]]): Axis =
     ## Fit axis to every ratio on page: ×1 inside, whole powers of two, ×1/8 to ×1024 at most.
+    ##   Past those, one far ratio would press every other bar into few pixels (intended).
     var low, high = 0.0
     for rows in every:
       for row in rows:
@@ -800,21 +806,22 @@ func bodyDocket*(
     html.add "</select></label></div>"
     var rules: string
     for (key, _) in SORTS:
-      rules.add "body:has(#sort option[value=\"" & key & "\"]:checked) details.row { order: " &
-          "var(--o-" & key & "); }\n"
+      rules.add ".controls:has(#sort option[value=\"" & key & "\"]:checked)~.algebra " &
+          "details.row { order: var(--o-" & key & "); }\n"
     for (name_class, _, _) in SHOWS:
-      rules.add "body:has(#show option[value=\"" & name_class & "\"]:checked) " &
+      rules.add ".controls:has(#show option[value=\"" & name_class & "\"]:checked)~.algebra " &
           "details.row:not(." & name_class & ") { display: none; }\n"
     for name in names_operation:
-      rules.add "body:has(#operation option[value=\"" & name & "\"]:checked) " &
+      rules.add ".controls:has(#operation option[value=\"" & name & "\"]:checked)~.algebra " &
           "details.row:not(.operation-" & name & ") { display: none; }\n"
     for kind in KINDS:
       if kind notin kinds: continue
-      rules.add "body:has(#typed:checked):has(#operand option[value=\"" & kind & "\"]:checked) " &
-          "details.row:not(.operand-" & kind & ") { display: none; }\n"
+      rules.add "header:has(#typed:checked)~.controls:has(#operand option[value=\"" & kind &
+          "\"]:checked)~.algebra details.row:not(.operand-" & kind & ") { display: none; }\n"
     for sheet in sheets:
-      rules.add "body:has(#algebra-" & sheet.name & ":checked) :is(#operation, #operand) " &
-          "option:not(.in-" & sheet.name & ", [value=\"all\"]) { display: none; }\n"
+      rules.add ".tabs:has(#algebra-" & sheet.name & ":checked)~.controls " &
+          ":is(#operation, #operand) option:not(.in-" & sheet.name &
+          ", [value=\"all\"]) { display: none; }\n"
     (html, rules)
 
   func htmlHead(axis: Axis): string =
@@ -878,7 +885,7 @@ func bodyDocket*(
   let (controls, rules_controls) = renderControls(sheets, every)
   var rules = "<style>"
   for sheet in sheets:
-    rules.add "body:has(#algebra-" & sheet.name & ":checked) .algebra:not(.algebra-" & sheet.name &
+    rules.add ".tabs:has(#algebra-" & sheet.name & ":checked)~.algebra:not(.algebra-" & sheet.name &
         ") { display: none; }\n"
   result.add rules & rules_controls & STYLE & "</style>"
   for index, sheet in sheets:

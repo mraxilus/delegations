@@ -589,6 +589,22 @@ quit(readFile("exit.txt").strip.parseInt)
     check unpinned.jobs([DIRECTORY_ALPHA & "/src/alpha.nim"]).len == 0  # nothing to install
 
 
+  test "base is one given, else env `BASE`, else `origin/main`, and empty one counts as none":
+    # Case as found: weekly run gives `BASE` empty, since no push stands before it (#2125).
+    let (had, held) = (existsEnv("BASE"), getEnv("BASE"))
+    defer:
+      if had: putEnv("BASE", held) else: delEnv("BASE")
+    for (given, stated, base) in [
+      ("a1b2", "origin/x", "a1b2"), ("", "origin/x", "origin/x"), ("", "", "origin/main"),
+      ("a1b2", "", "a1b2"),
+    ]:
+      putEnv("BASE", stated)
+      checkpoint given & " " & stated
+      check given.baseNamed == base
+    delEnv("BASE")
+    check baseNamed() == "origin/main"
+
+
   test "recent window runs what merged in it, or nothing at all":
     let root = repoTemp()
     defer: removeDir(root)

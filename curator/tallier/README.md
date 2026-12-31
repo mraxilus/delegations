@@ -97,6 +97,9 @@ These hold for each type of project:
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
   counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
   measures already ignores a second `start`, so stop it before you change this.
+- **Let a stage be the last act of a destructor.** While an exception flies, Nim leaves a destructor
+  after each `try`, and a stage holds one. So what follows it there is lost, as it is after any call
+  that can raise.
 - **A stage that waits, or that runs on several cores,** shows by the time of the processor. Ask for
   it with `TALLY_PAGE.start(should_time_processor = true)`, with counts or without. Divide
   `Measure.TimeProcessor` by `Measure.Time` to get the cores at work. A stage that waits for another
@@ -189,7 +192,7 @@ These hold for each type of project:
   the time moves there. Do so only for a value that needs a layout, as a size. Before a colour, that
   read can add a layout of its own.
 - **On a page, some calls that force layout escape whole**, as `showModal`, `execCommand`, and a
-  read of the size of the window.
+  read of `visualViewport`. So does a read of `innerWidth` in a frame inside a page.
 - **One case counts too many elements.** An element of its own kind can take older ones in as it
   joins the page. Markup that makes it counts those too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its
@@ -232,8 +235,8 @@ probe negate:                                   # same, for work that is no rout
 ```
 
 Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
-gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/src"` before the
-program. This is a part of its answer, with shorter names:
+gives the path of tallier, add `--flags:"--path:<folder of tallier>/src"` before the program. This
+is a part of its answer, with shorter names:
 
 ```text
 add of join              instructions   bytes read      written  one float  two, more
@@ -258,15 +261,16 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
   A routine that the compiler put inline has no machine code of its own, and the command says so.
 - **A count opens at the first instruction of the routine, and holds its return.** The call itself
   counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
-- **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
-  decide the answer, so use those of the build that you ship. valgrind knows no AVX-512, so a build
-  with `-march=native` can stop there.
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags beside `-d:release`. For a build with
+  checks and no optimiser, give `--flags:"--opt:none --checks:on"`. The flags decide the answer, so
+  use those of the build that you ship. valgrind knows no AVX-512, so a build with `-march=native`
+  can stop there.
 - **The program gets no input and no arguments**, and runs in the folder where you are. Where it
   ends with an exit code, the command says so, and gives the counts up to there.
 - **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
   names the compilers, the flags, the tracer and the commit, so compare no counts of two builds.
 - **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
-- **Keep the program short.** The command reads 1 to 2 million instructions in a second.
+- **Keep the program short.** The command reads about 3 million instructions in a second.
 - **With threads, trust the row `itself` alone.** The trace does not say which thread ran an
   instruction, and the command warns of it.
 
@@ -285,7 +289,7 @@ drawAll of drawn, calls: 1
 ```
 
 - **A copy that the source does not show stands there with its count.** The counts are those of the
-  engine itself. The build is `--flags:-d:danger` here, and `-d:release` where you name none.
+  engine itself. The build takes `--flags:-d:danger` here, beside its own `-d:release`.
 - **A line whose parts ran unlike is cut into them**, each at its column. So a branch that Nim
   writes beside its condition has a count of its own.
 - **Node has no `document`**, so take the work out of the page first. The build holds `-d:nodejs`,
@@ -325,6 +329,12 @@ One more turn of a loop then fails the test, with a line for each count that ros
 
 - **It holds each count of your own code to the last instruction.** These are the calls, the
   instructions, the bytes read and written, and the calls into the allocator and into libraries.
+- **It names a call that is slow only now and then.** Have the program call the routine ten times or
+  more, with equal input. `InstructionsMost` is then the dearest call, and `InstructionsMiddle` the
+  middle one. A change that slows one call in ten raises the first, and leaves the second.
+- **The first call stands apart, as `InstructionsFirst`**, since it can fill a table that later
+  calls read. Where a routine ran once, that call stands in all three. Guard then tells its rise
+  once.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
 - **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
@@ -333,18 +343,245 @@ One more turn of a loop then fails the test, with a line for each count that ros
   as that of a table with addresses as keys.
 - **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
 - **Write the baseline again after a new gcc**, or where you change the order of two routines of one
-  name. Guard refuses counts of another build. Then read the difference in git.
+  name. Guard refuses counts of another build. Do so too where a new tallier holds more counts, as
+  your compiler then says. Then read the difference in git.
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
-  second thread, or an exit code.
+  second thread, or an exit code. Nim drops a routine that your program names nowhere, so Guard
+  cannot know of that one.
 - **`--flags:"-d:danger"`** adds flags to those of Guard.
-- **It counts compiled programs alone**, and no page.
+
+### The acts of a page
+
+Guard holds a page too, as it ships. Write a small program whose marked routines do what a person
+does. It runs in your built page, after each script of that page:
+
+```nim
+import std/dom
+import tallier/probes
+
+proc pressButton() {.apart.} =
+  document.querySelector("button").click()
+  passTime(16)                                  # page draws one frame in 16 ms
+
+for _ in 0..<11: pressButton()                  # first call stands apart from ten later ones
+```
+
+Name your Chromium and your built page, and write the baseline:
+
+```sh
+nim r <folder of tallier>/tools/guard.nim --chromium:<path> --page:build/page/works.html \
+  tests/probes_page.nim tests/costs_page.nim
+```
+
+Then have your drive hold the page to it. It needs no Node and no Playwright:
+
+```nim
+import tallier/guards_page
+import ../tests/costs_page                      # written by the command, and holds `COSTS`
+
+let host = Host(chromium: path_chromium, page: "build/page/works.html")
+for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo finding
+```
+
+| Count | What it holds, while the marked routine runs |
+| --- | --- |
+| `Calls`, `CallsInside` | calls of the routine itself, and of each function of a script |
+| `Words` | names and numbers of the script that ran; each turn of a loop adds those of its body |
+| `WordsFirst` | words of the first call |
+| `WordsMiddle`, `WordsMost` | words of the middle later call, and of the dearest one |
+| `Copies` | values that Nim copied |
+| `Nodes` | elements and texts that the browser made |
+| `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
+| `ElementsStyled` | elements whose styles it worked out then, as a wide rule asks for more |
+
+- **Each count is the same in each fresh browser**, so none takes a band. Guard counts twice before
+  it writes a baseline, and refuses a page whose counts differ. Such a page draws from `crypto`,
+  reads a mark of `performance`, or opens a frame in a call. It can also hang on the order in which
+  two files come as it opens.
+- **A call that leaves much garbage counts no `Nodes`**, since the engine takes nodes with it. The
+  baseline then says `uncounted: {Nodes}`. Typed arrays of 70 MB in one call did so, and 50 MB did
+  not. Each other count stands.
+- **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
+  turn, as `while (list[++index] !== 9);`.
+- **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
+  their time, and each animation frame that the page asked for runs once at the end. So a page that
+  waits for its first frame needs a `passTime` before the first probe.
+- **The first probe waits until the page has loaded each file that it asks for by itself.** What the
+  page does after a timer or a frame waits for your `passTime`.
+- **An error stops Guard.** It can be one that no code of the page catches, or a script or a style
+  that does not come as the page opens. A page that leaves for another one is an error too.
+- **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
+  So does a page that still asks for files after that time. `seconds` of `Host` changes it.
+- **Give a program that waits to `followProgram`**, as below. Guard refuses `awaitPage` in any other
+  program, and a marked routine that is `async`. A program that waits for a timer waits in vain,
+  since `passTime` alone moves the clock.
+- **Give `script` of `Host`, or `--script:<path>`, what must stand before the page opens.** That
+  is a storage that is full, or an object of your own in place of `Worker`. This script counts no
+  call and no word, and the baseline names its file.
+- **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
+  routines that it imports.
+- **An event of a script types no letter, captures no pointer, and opens no audio.** So a marked
+  routine writes the text itself, and sends the event that your page listens for. A program that
+  waits can send input as a person does, as below. A page that waits for its audio answers that
+  input alone. A wait after `click()` then never ends, unless `arguments` of `Host` holds
+  `--autoplay-policy=no-user-gesture-required`.
+- **Sound comes by the clock of the audio**, so each piece of it can fall into another count. Where
+  the page listens to a microphone, have your `script` open one that gives no sound.
+- **A `PerformanceObserver` hears of marks and measures alone.** Each other entry tells the time of
+  the browser, as a slow task or a first picture, and would move a count by itself.
+- **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
+  `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
+  `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
+- **`ElementsStyled` counts elements, and not the work for each.** On one page, 124 rules under
+  `body:has(…)` that matched nothing added 56 ms to a click. They moved no count.
+- **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
+  where one `slice` copies it. Guard of a page counts no bytes.
+- **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
+  would cut the count of the outer one.
+- **Write the baseline again after a new browser.** Guard refuses counts of another one, of another
+  window or of other `arguments` of `Host`.
+- **A dialog is turned down**, as a person does with `Escape`, and an animation of styles stands
+  still.
+
+**A probe can wait for an answer of the page**, as that of a `Worker`. The page goes on while the
+program waits, and its clock stands still. So mark the routine that draws the answer, and not the
+wait:
+
+```nim
+import std/[asyncjs, dom]
+import tallier/probes
+
+proc answers(): int {.importjs: "globalThis.ANSWERS@".}  # page raises it with each answer
+
+proc drawAnswer() {.apart.} = passTime(16)      # page draws answer in its next frame
+
+proc main() {.async.} =
+  for number in 1..11:
+    document.querySelector("button").click()
+    await awaitPage(proc (): bool = answers() == number)
+    drawAnswer()
+
+followProgram main()
+```
+
+- **Wait for a sign that the page sets with its answer.** That is a button that is on again, an
+  `aria-busy` that turns back, or a count. What the page draws in a later frame comes only in
+  `passTime`, so a wait for that never ends.
+- **A page that draws its answer in the same turn** has drawn it before the wait ends. So no marked
+  routine holds that drawing, and `probePage` does, as below.
+- **`awaitPage` asks at each picture of the browser**, so its question only reads. It ends one
+  picture after the yes, so each observer of the page ran. The program may also await a promise of
+  the page, which gives no such picture.
+- **Give `followProgram` the promise of the program itself**, and one for each helper that you do
+  not await. Guard refuses a wait that is open at the end. But a helper that nobody follows, and
+  that awaits a promise of the page alone, can lose its later calls in silence.
+- **`seconds` of `Host` bounds all waits** between two marked calls together.
+- **Start a `ResizeObserver` inside `probePage`, or in a routine with no mark**, where the program
+  waits for it. The browser often loses its answer while Guard stops the page for a marked routine,
+  and Guard then refuses the program.
+
+**`probePage` counts all that the script of the page does between two moments**, with the drawing of
+an answer among it. Put the act and its wait into the block:
+
+```nim
+proc isBusy(): bool = document.querySelector("button").getAttribute("aria-busy") == "true"
+
+proc main() {.async.} =
+  for _ in 1..11:
+    probePage drawAnswer:
+      document.querySelector("button").click()
+      await awaitPage(proc (): bool = not isBusy())
+
+followProgram main()
+```
+
+- **No call and no word of the program counts there**, since a wait asks the page again and again.
+  So it holds no work of a library that the program itself imports. A node that the program makes
+  counts, as each other one.
+- **Ask the document in that wait, and no function of the page.** The wait asks again and again, so
+  such a function counts each time, and Guard then refuses the page as it counts in two browsers.
+- **Close the block with a wait** where the page draws in a promise. Such work runs after a block
+  with no wait, and counts in no block or in the next one.
+- **Pass a frame of the page between two questions** where the page draws in a frame of its own. Its
+  clock stands still in a wait, so the sign of such a drawing would never come:
+
+  ```nim
+  while not isDrawn():
+    passTime(16)                               # frame that page asked for
+    await awaitPage(proc (): bool = true)      # turn in which its answer can come
+  ```
+
+- **Nobody counts styles and layouts there**, and the baseline says so by `uncounted: {Styles,
+  Layouts, ElementsStyled}`. The browser draws by its own time while the program waits, so one pass
+  more falls into some runs. A script that forces a layout still shows by its words, since
+  `offsetWidth` is one.
+- **The inside of a `Worker` counts nowhere.**
+- **Mark no routine inside the block**, since Guard refuses one count in another.
+
+**`probeLoad` counts what the page does as it opens**, in a program that waits or in one that does
+not:
+
+```nim
+probeLoad openPage                              # stands at any place in program, once
+```
+
+- **It ends one picture after the files and the messages of the page came.** So it holds the
+  scripts, the promises, and the observers that run with that picture. What the page asks of a timer
+  or a frame comes in `passTime`.
+- **Its cost names `Nodes`, `Styles`, `Layouts` and `ElementsStyled` under `uncounted`.**
+- **Some loads count otherwise in two browsers.** The answer of a `Worker` or of a database can come
+  before the count ends, or after. And an observer of size in a long page runs with each picture
+  that the browser draws meanwhile. Guard refuses such a program in most runs, and in the others its
+  baseline can move with no change of the page. So leave this line out there.
+- **Guard refuses a load that goes on to another page**, or that reloads itself.
+
+**`sendMouse`, `sendWheel`, `sendTouch` and `sendKey` give the page the input of a person.** A drag
+can capture its pointer so, two fingers go down at once, and `Tab` moves the focus:
+
+```nim
+probePage turnView:
+  await sendMouse(Press, 400, 300)              # places count from corner of window
+  for step in 1..10: await sendMouse(Move, 400 + 10 * float(step), 300)
+  await sendMouse(Release, 500, 300)
+
+probePage pinchView:
+  await sendTouch(Press, [(200.0, 300.0), (600.0, 300.0)])
+  await sendTouch(Move, [(300.0, 300.0), (500.0, 300.0)])
+  await sendTouch(Release, [])
+
+probePage zoomIn: await sendWheel(400, 300, -120)  # 120 pixels up, as one notch
+
+probePage moveFocus: await sendKey("Tab")         # down and up at once
+
+probePage flyView:
+  await sendKey(Press, "w")                     # stays down until its release
+  for _ in 1..10: passTime(16)
+  await sendKey(Release, "w")
+```
+
+- **Each one ends one picture after the page took it.** So its handlers ran, and those of what the
+  browser derives from it, as a hover or a new selection. What they ask of a frame comes in
+  `passTime`, as after each other act.
+- **Await each one**, since the browser joins moves that wait together.
+- **Close an act before the block with a wait**, as `focus()`. Else the browser can tell the page of
+  it inside the block.
+- **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
+  `is_shifted = true` types a capital, and it refuses a digit. No key of Shift goes down with it,
+  and a key that is held never repeats.
+- **Each event of a touch comes a second after the last one**, by the time that it bears. So two
+  taps never join, and a page follows the finger and never rolls on.
+- **`sendMouse(Press, x, y, Right)` holds the right button** until the next release, so moves
+  between both drag with it. Guard refuses a second button beside it, and a press outside the
+  window. No double click is there.
+
+It needs Linux with `setpriv`, and Chromium 159 was tried.
 
 ## Build and test
 
 ```sh
 nim r koch check                  # from repository root: every check a pull request runs
 nim r koch test curator/tallier   # suites of this project alone
-nim r koch drive curator/tallier  # page in real Chromium
+nim r koch drive curator/tallier  # pages in real Chromium
 ```
 
 The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r
@@ -354,4 +591,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
 counts what a compiled routine ran, or how often each line of a script ran. Guard holds the calls,
-the instructions and the bytes of compiled routines. Unreviewed by a human.
+the instructions and the bytes of compiled routines, and the work of a page. Unreviewed by a
+human.

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | bfaabd2b3d9d9392 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -504,6 +504,16 @@ A term inside a loop counts once for each trip, where the bound of the loop is a
 the counter is read from its last assignment. Nested loops multiply. A bound that names a
 variable counts once, because its trips are not in the text. Callees fold at each call site,
 once for each trip, because the library chains operators.
+
+**The fold of callees reads each pair of caller and callee once for each level of calls**
+(`countsFolded`). A count of calls stands beside each pair, so a callee that a loop calls 256 times
+is one read. Rejected: a walk of each callee again for each call. The cache of `rga4d` holds
+10,062,431 calls between 3,617 pairs. The walk took 20 s over it, and the fold takes 0.03 s, in
+release builds on `linux amd64, 4 cores` on 2026-12-28.
+
+Verified by `test_rga4d.nim` and the other stubs, which hold the fold to that walk on random graphs
+of calls, half of them with a cycle. By hand, both gave the same counts for each function of the
+four algebras. Cost: a cycle that calls many times each way outgrows `int`, and stops `inspect`.
 
 Functions that share stems are numbered by overload index: `{}` over grade and antigrade, and
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
@@ -1070,8 +1080,30 @@ usage before it hands a verb on. Rejected: one driver that imports project modul
 under `src/`, and the dispatcher compiles none, by `--processing:filenames` on 2026-10-04. Cost: a
 second program, which compiles again whenever its sources change.
 
+That program builds with no stack trace (`FLAGS_VERBS`). `pages` then ran in 6.1 s in place of
+9.6 s, and the build took 6 s either way (`linux amd64, 4 cores`, 2026-12-28). Rejected: a release
+build. It ran `pages` in 3.0 s, but its own build took 23 s, so a delegate waits longer after each
+change. Cost: a verb that raises names no line. `nim r tools/verbs.nim <verb>` then names it.
+
 Suite `Internal: Driver` of `test_rga4d.nim` holds the imports of the dispatcher to `std/`. It
 also holds each verb that the dispatcher hands on to one that `tools/verbs.nim` answers.
+
+**A file that somebody keeps is whole, or its write raises.** `writeKept` in `files.nim` writes each
+file that a verb records in git, and each page of `build/hosted/`, which goes up. It calls `fclose`
+of C and reads the answer, which `writeFile` drops (`STYLE.md` §7). A full disk could otherwise cut
+up to 4,095 bytes from the end of a file, and no error said so.
+
+- Rejected: `flushFile` under `-d:nimPreviewCheckedFlush`. In `nim.cfg`, that flag renames symbols
+  in the script of the Progress page, so the page goes up again for nothing. Elsewhere, each program
+  that calls the routine needs a file of flags of its own.
+- Rejected: the saves of `glazier`, which also keep the old file where a write fails. Git holds that
+  file here, and `drive` builds each page again. So a dependency buys nothing more.
+- `inspect` writes its two documents of each algebra so too, since `baseline` copies them into git
+  and parses neither. Each other file of `build/` takes plain `writeFile`.
+
+Verified by `test_rga4d.nim`, suite `Internal: Driver`. `/dev/full` takes no byte, and `writeKept`
+raises there for texts of 1 byte to 100,000, and leaves no file open. On a system without that
+device, the suite skips that half. The suite also names each plain write that the driver may hold.
 
 **Each suite runs in a proc of its own.** The template `suite` of `std/unittest` writes each test
 into the function that runs the module. Template `suiteInProc` in `tests/suites.nim` puts each
@@ -1091,6 +1123,47 @@ of the four stubs.
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Inspector`: the function that
 runs the module holds under 2 MB of C. The law fails on suites at module level, where that
 function holds 8 316 057 bytes.
+
+## Costs of probes
+
+**`tests/probes.nim` does once what somebody waits for here, so `koch check-costs` holds its cost**
+(`curator/overseer/PROVENANCE.md`, Costs of probes). A delegate waits on verbs of the driver. A
+reader waits on a key press in the search box of the docket, and on a tap on the library map.
+
+| Probe | Who waits | What it does once |
+| --- | --- | --- |
+| `drawLayersBands` | `pages`, `drive` | draws proposals whose links cross in bands |
+| `drawLayersColumns` | `pages`, `drive` | draws proposals whose links cross in columns |
+| `renderProposal` | `pages`, `drive` | renders one proposal, with its evidence and one edit |
+| `assemblePage` | `pages`, `drive` | puts a body and a font face in a shell, and digests the page |
+| `readEmitted` | `inspect`, `drive` | counts emitted functions with what they call |
+| `readTrace` | `inspect`, `drive` | reads the work of wrappers from a trace |
+| `listGaps` | `gaps`, `drive` | writes the list of one algebra |
+| `pressKey` | a reader | decides which rows of the docket show |
+| `tapMap` | a reader | reads the lineage of a box, and picks the box that an arrow walks to |
+
+`published` and `worded` run the steps of `pages` too.
+
+- **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s on
+  2026-12-28 (Layers of proposals). It tries orders only where links cross. So each layout has a
+  probe whose links cross there, and in columns the search must turn two layers at once.
+- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and movement).
+  So the functions of `readEmitted` each call at two sites, and two of them call each other.
+- **A probe fails where it finds other than its fixture holds.** Else a broken step would only look
+  cheaper, and that is no finding.
+- **Verified by hand, 2026-12-28.** Two runs gave the same counts, and so did two folders. Then each
+  step got one fault, as a second read of one line, and each probe read higher. A search that never
+  starts, a search over one layer alone and a filter that finds each row each failed their probe.
+- **The verbs that time code have no probe,** which are `bench`, `sweep`, `unitized`, `batches` and
+  `evaluate`. Their time is their setting of rounds and runs.
+- Cost: each fixture is small. So a cost that grows with the real input alone moves no count, as one
+  more line that the search of one gap tries (`COUNT_SEARCHED`).
+- Cost: the time that a compiler, valgrind or the browser takes inside a verb has no probe. That is
+  nearly all the time of `restamp` and `show`.
+- Cost: no probe counts a page in the browser. So `pressKey` and `tapMap` hold rules alone, and a
+  click on a card of the layers has no probe. Costs of pages gives the time of each. All three wait
+  for a guard that reads a page,
+  [the counts of a page (#1951)](https://github.com/mraxilus/delegations/issues/1951).
 
 ## Changes, proposals and evaluations
 
@@ -1168,7 +1241,8 @@ their layout.
 **The proposals tab shows the selected proposal in place,** as the Architect asked. Each card of
 the layers and the tick of each row of the table is a label of one radio for each proposal. The
 checked proposal shows whole under the table, as its own page renders it, one heading level down.
-One rule for each proposal ties its labels to its radio, so the page runs no script.
+The radios open the form. So rules of siblings tie the labels of a proposal and its reading to its
+radio. The page runs no script.
 
 The cost is weight: the page carries each proposal whole. On 2026-10-04 that was 4.5 MiB against
 4.3 MiB without them, by `ls -l build`, and the share of the readings now is unmeasured.
@@ -1405,9 +1479,10 @@ Architect asks for each update, and the delegate then runs its evidence again. I
 list name it deferred, and show no failing chip where it has no evaluation.
 
 A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds the patches of its compiler, the record of its deviations and its
-regression program, each as Markdown. The program is Markdown and no module, since Nimony refuses
-the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module.
+P99, `nimony-port`, holds five, each as Markdown. Two are the patches of its compiler and the faults
+of Nimony that it met. The others are the figures of its runs, the record of its deviations and its
+regression program. That program is no module, since Nimony refuses the line
+`{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module.
 
 **The Architect reads each proposal, and rules on its adoption** on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The Architect
@@ -1445,9 +1520,9 @@ piece of a link until a rule of selection shows it. A screenshot in Chromium 158
 each link on a path through it, up to its bases and down to its dependents. Its own links, which
 touch it, are solid, and the rest of its lineage is dashed. It marks with a dashed border each
 proposal that it needs, washes each one that it blocks, and fades every other card. One set of
-rules for each proposal does this through `:has()`, so the page runs no script. Each stretch of line
-lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw it
-dashed.
+rules for each proposal reads its radio as a sibling, so the page runs no script. Each stretch of
+line lists in `data-solid` the proposals that draw it solid, and in `data-dashed` those that draw
+it dashed.
 
 **Each selection draws each stretch of line once,** as the Architect found on #1481. So the dashes
 of links along one line keep one phase. For each selection, the pieces along one line that overlap
@@ -1495,6 +1570,9 @@ apart, centred 4 px left of its middle, so that each arrowhead keeps room.
 The Architect ruled so on #1481, by the rejection of #1481D9. The default order stands each
 layer farther higher, so a link that skips rises past a jog. An order keeps each entry within 24 px
 over the middle, so the head stays on the card. The gap keeps the first order of least cost.
+
+Each try costs the pieces inside its gap alone, or one group of lines in the bands. Verified by
+`test_rga4d.nim` and the other stubs: over whole layouts, no other order of a gap costs less.
 
 The cost counts the pieces that links which may not share a line share. Then it counts each crossing
 once for each selection that shows it. A tie goes to the fewest cards whose entries leave the
@@ -1589,8 +1667,8 @@ Costs:
 - Bands draw a link a second time, at the right, where a selection needs it there. The size that
   this adds to the page is unmeasured.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 6.2 to 6.7 s of each build of the page, over 14 undecided proposals.
-  That is the debug build of `pages`, in three runs on 2026-12-18. Number order took 0.06 s.
+- The search of order takes 2.5 s of `pages` over 18 undecided proposals, for 5.7 s with whole costs
+  (`linux amd64, 4 cores`, 2026-12-28).
 - No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
   script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
@@ -1638,9 +1716,10 @@ one line taller than its words need. A name of letters wider still can stand one
 Rejected: one height in the shell for each band, because words of another length then clip.
 Rejected too: cards in the flow of the page, because the build then cannot place a link.
 
-Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. A
-line more of a name or of a head, and a row more of chips, each adds its exact height. `drive` holds
-each card to what it draws (Render of layers), and each head to the card under it (Shown words).
+Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. The
+suite also holds each size of the shell that a height adds up from. A line more of a name or of a
+head, and a row more of chips, each adds its exact height. `drive` holds each card to what it draws
+(Render of layers), and each head to the card under it (Shown words).
 
 ## Notes
 
@@ -1658,8 +1737,18 @@ hand-written. The body is rendered in Nim from committed files, so a page says o
 say. The words that the project itself shows come from one table (Shown words, below).
 
 The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
-and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that `:has()` rules
-read.
+and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that rules read (Costs
+of pages).
+
+**Each font face is encoded once for all pages.** `toDataUrl` turns its bytes into a `DataUrl`, the
+one type that `assemble` takes. That routine puts all six in place in one walk of the shell. An
+encoding for each page, and one pass for each font face, made `pages` take 6.50 s in place of
+5.84 s. Those are medians of 11 runs each, in turns, on `linux amd64, 4 cores` on 2026-12-31, and a
+second pair read 6.49 and 5.88 s. Each page was the same, byte for byte.
+
+Each piece of a page is added as an open array (`std/strbasics`), since a slice of a string copies
+byte by byte on Nim 2.4.4. Verified by `test_rga4d.nim`, suites `Internal: Pages` and `Internal:
+Driver`: each token takes its font face, and one place in the driver encodes.
 
 **A page holds no byte past ASCII.** `toAscii` in `shell.nim` spells each other character as an
 escape of its context. Text and attributes take a character reference, and the raw text of `style`
@@ -1716,9 +1805,10 @@ judges only the strings that the collector writes. On the pages of 2026-11-03 th
 a weight of 600 or more, and the verdict finds no bold that the browser synthesises.
 
 `drive` holds the collector to this, on what it writes for each page it ships. Each page must write
-every character of the bar it draws, whose titles are ASCII. Some string must also mix ASCII with
-characters past it. A collector that keeps the characters past ASCII alone fails both, on every
-page. Verified by `test_rga4d.nim`, suites `Internal: Render` and `Internal: Driver`.
+every character of the titles in the bar it draws, which are ASCII. The home page draws its own
+title as its heading, and not in the bar. Some string must also mix ASCII with characters past it. A
+collector that keeps the characters past ASCII alone fails both, on every page. Verified by
+`test_rga4d.nim`, suites `Internal: Render` and `Internal: Driver`.
 
 `test_rga4d.nim` still holds each family of the shell to a font face of weight 600 or more,
 whatever text the family draws. Verified on 2026-10-28 in Chromium, where bold code keeps its width
@@ -1839,6 +1929,80 @@ Suite `Internal: Figures` covers the path a figure resolves, the SVG a page embe
 on the map. It also covers the summary above the claims. Suite `Internal: Edits` covers the diff
 with its numbers and folds, a new file, and the class of the sign column. It also covers the
 signatures an edit defines or sits in, and a header that closes at its own indent.
+
+## Costs of pages
+
+**Each act of a reader in this table takes 53 ms or less, but for the first tap on the map.** Each
+figure is a median of 21 acts, then the slowest of them. They ran in Chromium 159.0.8154.112 at
+1280 x 800, on `linux amd64, 4 cores` on 2026-12-31. Each holds the script, the styles and the
+layout, and no paint. An opening is a median of 11, up to the second picture. The first tap is a
+median of 15, each on a fresh page.
+
+| Act | Before, `5f677697c` | Now, `dfc54cf12` |
+| --- | ---: | ---: |
+| A key in the search box that hides most rows | 83.0, 86.6 ms | 15.1, 20.5 ms |
+| A key that shows each row again | 83.5, 97.8 ms | 19.0, 33.8 ms |
+| Another order of the rows | 82.1, 111.8 ms | 11.7, 16.2 ms |
+| The tick that shows typed rows | 95.7, 114.3 ms | 22.2, 30.8 ms |
+| Another algebra | 124.1, 148.9 ms | 50.9, 70.4 ms |
+| A click on a card of the layers | 76.7, 125.3 ms | 15.0, 21.5 ms |
+| A second click, which clears it | 67.9, 85.1 ms | 5.1, 6.2 ms |
+| A tap on the library map | 36.3, 55.3 ms | 10.6, 35.7 ms |
+| The first tap on that map | 82 ms | 60 ms |
+| The opening of Performance | 535 ms | 275 ms |
+| The opening of Proposals | 685 ms | 253 ms |
+| The opening of Progress | 217 ms | 203 ms |
+
+**A rule reads an input as a sibling, or by `:has()` on the small part that holds it.** Performance
+held 124 rules under `body:has()` over 41,896 elements, and Proposals held 214. By the times above,
+each one cost 0.3 to 0.6 ms at each act. A trace of one key showed the time in the selectors that
+found nothing. So the browser likely walks the whole page for each such rule. Now `.tabs` and
+`.controls` stand before the sections that they rule, and the radios of the proposals open their
+form.
+
+- Rejected: a script that marks the chosen part with a class. The page then needs that script for
+  each filter, and a page whose script fails shows every row.
+- Cost: the order of the parts now carries meaning. A part that moves before its controls follows
+  them no more, and a test holds that order.
+- Rejected: `content-visibility: auto` on each row of Performance, so that a row out of view skips
+  its styles. It moves work from a change of algebra to each scroll, and we expect a reader to
+  scroll far more often. The table below gives both.
+- The labels lost a rule for a radio with focus. Those radios draw no box, so none ever had focus.
+
+| What a reader does | Each row whole | Rows out of view skipped |
+| --- | ---: | ---: |
+| Another algebra | 60.9, 59.4 ms | 34.7, 34.0 ms |
+| The first algebra again | 37.0, 38.5 ms | 23.8, 23.9 ms |
+| The tick that shows typed rows | 29.7, 31.3 ms | 24.7, 24.5 ms |
+| A key that shows each row again | 21.2, 29.5 ms | 22.8, 23.2 ms |
+| A scroll of 400 px through new rows | 3.0, 2.6, 2.9 ms | 9.6, 9.6, 9.5 ms |
+| The same scroll once more | 2.9, 2.6, 2.6 ms | 6.5, 6.9, 6.4 ms |
+
+Each figure is the median of one run, in the same browser on the same day. The acts ran 21 times in
+each run, up to the end of the next picture. The scroll ran 40 steps in each run, and its figure is
+all work of the page for one step.
+
+- A skipped row needs a reserve of height, and a row follows the text size of the browser. A
+  `reviewer` read 390 px of width at a text of 32 px. There a reserve in pixels changed the length
+  of the page by up to 39%, and one press of `End` stopped short of the end.
+- **A clock that stops at a forced layout misleads here.** It read 24 ms for another algebra.
+  Chromium gives the rows in view their styles in the next picture, after that clock stops. So a
+  time of such a rule runs up to the next picture.
+- What would change this: many more rows, or a reader who changes the algebra more often than they
+  scroll.
+
+Verified by hand on 2026-12-31. Two builds drew alike in 992 states of Performance at two widths,
+and in 159 states of Proposals at three. Each part had the same box, order, colour and mark. The map
+held the same elements after 3,110 taps and walks. Its tags stand in another order, and none lies
+over another. A planted fault in one rule of each page showed.
+
+Verified by a `reviewer` that day: all 25 pages drew alike at rest, in 5 settings each. Chromium
+alone ran all of this, so Firefox and Safari are untested.
+
+Verified by `test_rga4d.nim`, suite `Internal: Pages`. Each `:has()` of the shell, of the map, of
+Performance and of Proposals stands on one of five small parts. Each input of Performance stands
+before the part that it rules. **No check counts these acts yet** (Costs of probes). The elements
+whose styles an act works out are as many as before, so a count of them does not show such a rule.
 
 ## Shown words
 
@@ -2016,14 +2180,52 @@ contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads t
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
 
+**`drive` types in the search box of Performance, and compares the rows that stand with their
+words.** The script ties the words of a row to it by place alone. So a script that is one row out
+shows the wrong rows. No suite sees that, since the suites run the rule of the search natively.
+
+On each tab, `tools/drive/search.ts` types six texts with keys, with the typed rows shown:
+
+1. The rarest word of the first row, of the middle one and of the last one, which are three texts.
+2. The first and the third of those words at once.
+3. Nothing, which brings each row back.
+4. The symbol of the first row, then a part of its first word in upper case.
+
+The last text stays in the box while the next tab shows, and while the typed rows hide at the end.
+The read fails where a row stands on no tab before the first key. The harness writes each text whose
+rows are not those that hold its words into `build/searched.json`. `render.nim` gives one finding
+for each such text and fault, since a script that fails keeps hundreds of rows.
+
+The control page holds the same box and script over three rows. One stands whatever is typed, one
+hides whatever is typed, and one follows its words. The first two must raise their fault, and the
+third must raise none.
+
+- Verified by hand on 2026-12-31, by faults planted in the built page, one at a time. Each one
+  failed the read, and the page as built raised none:
+  - The words stood one row out, or one row always showed.
+  - The box gave no answer, no rule hid a row, or no row came back.
+  - Words joined by "or", as one phrase, as whole words, or as starts of words.
+  - The script dropped symbols, or did not fold case.
+  - The script read only the rows of the tab that shows, or the shell hid rows only beside typed
+    ones.
+  - One row never showed, or the box took no click.
+- Cost: 3.9 to 4.1 s on Performance, by the clock of node over four runs. The whole harness took
+  65.5, 65.7 and 70.8 s without the read, and 63.7, 72.8 and 73.7 s with it, in turns. So its spread
+  hides the read. All ran in Chromium 159.0.8154.112 on `linux amd64, 4 cores` on 2026-12-31.
+- Cost: the words of one row alone can be wrong and pass, as two rows that exchange them. So can a
+  script that does not run at load, where a browser restores the text.
+- Cost: the read holds a row to its `data-find`, and not to the words that it draws. Suite
+  `Internal: Pages` holds that part. The dropdowns stand as they do at rest.
+
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
 compares no two blocks that stand side by side, as the columns of a grid do.
 
 Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
-clicks on them. It holds the verdict on taps on the map too, and the control of each. It also holds
-the widths that the driver takes from the shell, and the command line of the harness. Suite
-`Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build for both uses.
+clicks on them. It holds the verdict on taps on the map and on the search box too, and the control
+of each. It also holds the widths that the driver takes from the shell, and the command line of the
+harness. Suite `Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build
+for both uses.
 
 Two scripts run: the search box of the docket, `pages/find.nim`, and the walker of the map,
 `pages/walker.nim`. Each is Nim, which the driver compiles to JavaScript under the flags of every
@@ -2182,11 +2384,6 @@ alternating runs of each read the same pages, by the wall clock, on 2026-12-18. 
 158.0.8127.88 on `linux amd64, 4 cores`, a Xeon of family 6 model 207. Those reads and the clicks
 of #1544D1 add work, so the cost at `adb774c27` is unmeasured.
 
-A profile at 1128 px timed about 460 ms for each click, in the first read of style after it. The
-profile was `prof.js` in scratch, in Chromium 158 on 2026-12-18. The page holds 61 489 elements. The
-likely cause is that each rule of selection is `body:has()`, so a change of one box restyles the
-whole page (expected, unmeasured). The cost of a click to a reader is unmeasured.
-
 The read of cards adds about 5.5 s to a run of the harness. The harness of `7f60146`, with no read
 of cards, took 21.3 to 22.2 s a run, and that of `59953e5a0` took 26.9 to 28.4 s. Three
 alternating runs of each read the same 21 pages, built with the layers, and both control pages, by
@@ -2200,9 +2397,36 @@ Architect named the views Progress, Performance and Proposals on 2026-10-18. Pro
 complete the library is, in the library map. Performance shows how far each operation stands from
 what it could spend, in the gap docket. Proposals shows what to change next.
 
-The home page gives each view a card with one figure, read from the files that the view reads. A bar
-on top of each page links the home page and the views, and it marks the view that the page belongs
-to.
+**The home page shows every page by its picture, its title and its text,** in the form that all home
+pages share (#2008). Each view also has one figure there, read from the files that the view reads.
+The table of pages holds no figure, so this project builds its own home page. The cards of the
+proposals follow in the order of their numbers, each with the state of its proposal.
+
+**The table of pages in `README.md` is the source of each card and of each title.** `rows.nim` reads
+it, and koch names each page by the same rows. `drive` fails where a published page has no row or no
+picture, and where a row gives a proposal another state than its `claims.json`. Rejected: the text
+of each card in `words.nim`, since GitHub shows the table too, and two copies can drift apart.
+The cost: the reader copies a rule of `curator/overseer/src/homes.nim`, for the one form that this
+table takes. Verified by `test_rga4d.nim`, suite `Internal: Pages`.
+
+**Each page has its whole path as its title, and shows that path as links above its heading.** So
+the list of published pages and the tab of a browser say where each page belongs. A bar on top of
+each page holds the path, then the views, and marks the view that the page belongs to. The path
+leaves out the page itself, since the heading names it. `titlePath` in `shell.nim` gives the title.
+A hook of koch refuses a call that publishes a page under another title.
+
+**Each page has one picture, `pages/pictures/<page>.svg`,** in the five colours of `ronri` that
+`GUIDE.md` gives. Each one draws one idea of its page, in a few large shapes:
+
+- The home page has a part of the library map, as the curator drew it. Progress has boxes that are
+  built, derived or missing, Performance has bars from a lower bound, and Proposals has a graph in
+  layers.
+- P02, P04 and P19 have a multivector with one column for each grade.
+- Each other proposal has the one thing that it changes, as a chain that becomes one table.
+
+Each file is its own source, and no program derives it, since the ideas share no rule. A suite holds
+each one to its size, its ground and its colours. It also refuses text, and a picture that two pages
+share. Only the eye of a model judged what the pictures say, on the built home page (2026-12-28).
 
 The card of the docket counts the operations at the multivector lower bound on multiplies, at the
 first algebra of the docket. One figure fits a card, and the docket opens on that algebra.
@@ -2556,10 +2780,20 @@ grew. Verified by `test_rga4d.nim`, suite `Internal: Lineages`, over each span o
 
 **The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
 the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
-202,648 bytes, against 27,174 bytes for the search box of the docket. The first 70,997 bytes are
-tables of type information, most of them for types of the DOM. The figures are `build/walker.js` and
-`build/find.js` at `9d0462a3f`, under `-d:release`, read on 2026-12-22. A frame holds its element,
-and a handle into one list of elements might cut those tables (unmeasured).
+224,278 bytes, against 28,925 bytes for the search box of the docket. Tables of type information
+take about two fifths of it, most of them for types of the DOM. The figures are `build/walker.js`
+and `build/find.js` at `dfc54cf12`, under `-d:release`, read on 2026-12-31. A frame holds its
+element, and a handle into one list of elements might cut those tables (unmeasured).
+
+**The first tap reads the map, and no later one searches what lights.** `readMap` lists that for
+each box, cell and line, so a tap marks elements. A tap on a text still compares its place with each
+box. At load, that read would delay the opening by about 10 ms.
+
+**A tap lays the page out twice.** The width of a tag follows its text, and only a layout gives it.
+So `drawTags` draws every tag, then measures every tag, then places every tag.
+
+Rejected: each tag measured as it is drawn. One tap on the box with the longest lineage then laid
+the page out 135 times. The guard of tallier counted both, in Chromium 159 on 2026-12-31.
 
 **`drive` taps the map as the host serves the page.** At the widest and the narrowest width that it
 reads, and a height of 664 px, the harness taps each box. It scrolls the box to the foot of the view
@@ -2741,7 +2975,8 @@ Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
 **Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
 under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
-`d94d0b72ee695fed4d1947f3c0f568ddc00a0552`, the merge of #1766 on 2026-12-25.
+`d4dcaa89ee0332675a9e368fb5102632f1dca326`, the merge of #1988 on 2026-12-28. At that commit,
+`batches` reads each count as it did before.
 `batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
 for it, 94 MB on 2026-12-25.
 
@@ -2925,8 +3160,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 ## Open questions
 
 - When Nimony has a release, whether to port the library again at that release, or to update P99,
-  `nimony-port`. Its open decisions also name 20 optional changes of its review, and 15 defects of
-  Nimony that wait to be reported.
+  `nimony-port`. Its open decisions also name 20 optional changes of its review. They name the
+  defects of Nimony that wait to be reported, which
+  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists.
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both

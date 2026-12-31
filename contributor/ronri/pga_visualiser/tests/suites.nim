@@ -38,6 +38,7 @@ import ./suites/[
   test_fingers,
   test_font_faces,
   test_front_ends,
+  test_glide,
   test_head,
   test_help,
   test_history,
@@ -54,6 +55,7 @@ import ./suites/[
   test_orrery,
   test_picking,
   test_ramp,
+  test_saving,
   test_scene,
   test_sdl3,
   test_selection,
@@ -61,6 +63,7 @@ import ./suites/[
   test_share,
   test_stretch,
   test_timings,
+  test_typing,
   test_windows,
   test_wording,
 ]

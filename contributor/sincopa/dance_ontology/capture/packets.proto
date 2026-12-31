@@ -1,0 +1,26 @@
+// Schema of packet that band sends: turn and pull of its limb, and loudness of room.
+//   Two programs write and read it, board and recorder, so it is Protocol Buffers.
+//     Rule of data asks for it (CONTRIBUTOR.md, Data).
+//   One packet is one notification of Bluetooth, which holds 239 bytes at most on this board.
+//     So each number is small: readings go as change from one before, which takes byte or two.
+//   Field numbers carry versions of format: field joins under new number, and leaves only with
+//     its number and name reserved (CONTRIBUTOR.md, Data).
+//   No field is `optional`: each means what its nought says.
+
+syntax = "proto3";
+
+package dance_ontology;
+
+// Define some readings on end, and loudness heard meanwhile.
+message Packet {
+  uint32 sequence = 1;  // Packets sent before this one since board woke, so gap shows lost ones.
+  uint64 tick = 2;  // Microseconds on clock of board at first reading.
+  uint32 span = 3;  // Microseconds from first reading to last one, which stand evenly apart.
+  // Counts of gyroscope, three for each reading: first whole, others less those just before.
+  repeated sint32 turns = 4;
+  repeated sint32 pulls = 5;  // Counts of accelerometer, in same form.
+  uint64 tick_levels = 6;  // Microseconds on clock of board at end of first level.
+  bytes levels = 7;  // Loudness of each hundredth of second, in half decibels over nought.
+  uint32 model = 8;  // Board that band is made of: its number in `packets.nim`, nought if untold.
+  uint32 program = 9;  // Number of program that ran on it, nought where older one told none.
+}
