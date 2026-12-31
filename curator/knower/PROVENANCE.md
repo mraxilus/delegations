@@ -263,13 +263,20 @@ these answers (STYLE.md §7). So a full disk cut up to 4,095 bytes off the end, 
   two free blocks. `appendClaims` counted ten. The log kept 14 of 18, with the last one cut, so the
   reader refused it. With `writeWhole`, the same run raises an `IOError` and the log keeps its
   eight.
+- Each process gives its second file a name of its own (`pathSecond`), so no two processes write
+  one. The last to rename wins, and the rows that it did not read before are gone. By hand on
+  2026-12-31, two processes wrote one file 5,000 times each. No read of 244,416 met a part of a
+  text, against 7,464 of 173,376 where both took one name. Cost: a process killed in the middle
+  leaves its second file.
 - Four places write so. New rows take `writeLines`, and a roll takes `rollLog`. The rest of a file
   whose rows move takes `gatherRows`, and the rest of the waiting file takes `removeRows`.
 - A log that the system refuses still refuses no turn, and neither does an error that standard error
-  refuses too (`warn`). `koch claims` exits 1 and names the file, and `koch roll` does as well.
-- Rejected: `writeFiles` of knoller, which writes over a file in place. It keeps the links and the
-  rights of a source. A log has neither to keep, since `git ls-files -s` gives mode 100644 for each
-  file of a log on `main`. A process that stops in the middle leaves a part of both texts there.
+  refuses too (`warn`). `koch roll` exits 1 and names the file. So does `koch claims` where rows
+  wait outside the tree. Else its line says that none waits, and only `warn` names the file.
+- Rejected: a write over the file in place, once the system gave room for it, as #2134 does for a
+  source. It keeps the links and the rights of a source. A log has neither to keep, since
+  `git ls-files -s` gives mode 100644 for each file of a log on `main`. A process that stops in the
+  middle leaves a part of both texts there.
 - Rejected: `saves.nim` of glazier, which keeps both in over 700 lines, for the file of a person.
 - Cost: the disk needs room for both files at once. Nothing asks it to keep the text (`fsync`), so
   power that fails can still lose the last write.
@@ -278,9 +285,7 @@ these answers (STYLE.md §7). So a full disk cut up to 4,095 bytes off the end, 
 - Verified by `suites/test_writes.nim`, whose linker wraps `fflush` and `fclose` to refuse each one
   alone, as the library of Wine 9.0 needs. `suites/test_claims_log.nim` and
   `suites/test_claims_prior.nim` hold the four places, under a limit on the size of a file
-  (`fixtures_limits.nim`).
-- No test reaches the head that a roll leaves in the file of its branch. Each limit that refuses the
-  head refuses the longer log before it.
+  (`fixtures_limits.nim`). A folder at the name of the second file refuses the last step of a roll.
 
 ## Roll of the log
 
