@@ -141,8 +141,10 @@ suite "Internal: Build of tag page":
           .parseJson
     check '<' notin content  # text closes no element
     check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
-    let none: seq[Work] = @[]
-    check readFile(PATH_SHELL).filledTokens("", none.toJson, PLACE_SAMPLE).toContent("works") == "[]"
+    let
+      none: seq[Work] = @[]
+      empty = readFile(PATH_SHELL).filledTokens("", none.toJson, PLACE_SAMPLE)
+    check empty.toContent("works") == "[]"
 
 
   test "text of each work starts line at sentence, and keeps each word and each paragraph":
