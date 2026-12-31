@@ -29,7 +29,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, strutils]
+import std/[math, options, sequtils, strutils]
 
 
 type  # lo klesi be lo nu mapti
@@ -237,7 +237,7 @@ func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Mat
   let query = query.normal
   if query.len == 0 or most <= 0: return
   let letters = query.replace(" ", "")
-  var kept: seq[(int, Rank)]
+  var kept = newSeqOfCap[(int, Rank)](min(most, entries.len))
   for k in 0..<entries.len:
     let found = best(query, letters, entries[k])
     if not found.isFound: continue
@@ -247,4 +247,4 @@ func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Mat
     var at = kept.len
     while at > 0 and entries.isBefore(k, found, kept[at-1]): at -= 1
     kept.insert((k, found), at)
-  for (k, found) in kept: result.add (k, found.toMatch)
+  kept.mapIt((it[0], it[1].toMatch))
