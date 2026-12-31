@@ -321,7 +321,8 @@ async function driveDeskButton(browser: Browser): Promise<void> {
     action('draw'), '#cell-11', '#cell-19', '#strip .choice', action('write'), '#cell-82',
     choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(TURN), choice(TURN),
     choice(7), choice(FINISH), action('remove'), card('picture')]) await take(target);
-  report('one button turns board to digits', (await seat.file()).includes('"hi7"'), await seat.file());
+  report('one button turns board to digits', (await seat.file()).includes('"hi7"'),
+    await seat.file());
   await seat.checkAlone('Button', ACTIONS.length);
   await take('#undo');
   report('one button undoes', (await seat.file()).includes('picture'), await seat.file());
