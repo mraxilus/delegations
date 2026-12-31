@@ -91,8 +91,8 @@ suite "Refusals":
       @["--base:x"]: @["--base"],
       @["--costs", "--all", "--base:x"]: @[],
       @["--costs", "--recent"]: @["--recent"],
-      @["curator/tallier"]: @[],
-      @["curator/tallier", "--costs"]: @["--costs"],
+      @["contributor/common/tallier"]: @[],
+      @["contributor/common/tallier", "--costs"]: @["--costs"],
     }:
       checkpoint arguments.join(" ")
       let options = (@["list-packages"] & arguments).parseOptions.options

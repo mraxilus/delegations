@@ -165,11 +165,11 @@ suite "Imports by path":
       for (source, is_probes) in [("/tests/probes.nim", true), ("/tests/y.nim", false),
           ("/src/y.nim", false), ("/src/probes.nim", false)]:
         for (name, is_free) in [("guards", is_checker), ("probes", is_probes), ("tallies", false)]:
-          let path = "../../tallier/src/tallier/" & name
+          let path = "../../../../contributor/common/tallier/src/tallier/" & name
           check @[entry(importer & source, "import " & path & "\n")].found.len == int(not is_free)
     # Project outside checker takes mark from its package, and by path never.
     check @[entry(TAGGER & "/tests/probes.nim",
-      "import ../../../../curator/tallier/src/tallier/probes\n")].found.len == 1
+      "import ../../../../contributor/common/tallier/src/tallier/probes\n")].found.len == 1
 
 
   test "import that leaves its project is finding in each form of path, in project of checker too":

@@ -75,7 +75,7 @@ const  #  List roots and projects that name of branch can hold.
     Domain(folder: "sincopa", name: "síncopa", theme: "Dance and movement."),
   ]
   PROJECTS_CURATOR* = [
-    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "tallier", "teacher", "wayfarer"
+    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "teacher", "wayfarer"
   ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
