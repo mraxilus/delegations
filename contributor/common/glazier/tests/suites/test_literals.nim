@@ -201,7 +201,9 @@ suite "Internal: Literals of Script":
       "document.createTextNode($)", "field.setCustomValidity($)", "row.setHTMLUnsafe($)",
       "row.insertAdjacentHTML(one, $)", "row.insertAdjacentText('beforeend', $)",
       "context.fillText($, 0, 0)", "context.strokeText($, 0, 0)", "new Notification($)",
-      "row.setAttribute('aria-label', $)", "row.setAttribute(\n  \"title\",\n  $)",
+      "row.setAttribute('aria-label', $)", "row.setAttribute(String('aria-label'), $)",
+      "row.setAttribute('TITLE', $)", "document.write($)", "toast?.($)", "toast!($)",
+      "toast<string>($)", "toast<Map<string, number[]>>($)", "row.append?.($)", "row.setAttribute(\n  \"title\",\n  $)",
       "find('.row').append($)", "row?.append($)", "rows[0].append($)",
       "registration.showNotification($)", "new SpeechSynthesisUtterance($)",
     ]:
@@ -231,7 +233,7 @@ suite "Internal: Literals of Script":
       for write in ["row.$ = 'close it';", "row.$='close it'", "find('.row').$ += 'close it';",
           "row.$ =\n  'close it';",
           "row.$ = is_open\n? 'close it'\n: name;", "row.$ = is_open\n  ? 'close it'\n  : name;",
-          "row!.$ ??= 'close it';", "if (a) { row.$ = 'close it' }"]:
+          "row!.$ ??= 'close it';", "row.$ ||= 'close it';", "row.$ = is_open\n  && 'close it';", "if (a) { row.$ = 'close it' }"]:
         checkpoint write.replace("$", name)
         check script(write.replace("$", name)) == @["close it"]
       for read in ["if (row.$ === 'close it') a();", "row.$ != 'close it'", "a(row.$, 'close it')",
@@ -268,6 +270,19 @@ suite "Internal: Literals of Script":
     check script("const told = 'Nothing is left.';\ntoast(told);") == @["Nothing is left."]
     check script("const told = 'Saved ' + count + ' rows.';") == @["Saved … rows."]
     check script("const told = `Saved ${count} rows…`;") == @["Saved … rows…"]
+    for told in ["Is it saved?", "Save it now!", "Ça ne marche pas."]:
+      check script("const told = ' " & told & " ';") == @[told]
+    check script("const told = `${name} was not saved.`;") == @["… was not saved."]
+    for source in [
+      "row.setAttribute(name, $)", "row.setAttribute('role', $)", "make($, 'row', one)",
+      "new Option(name, $)", "writeText($, one)", "elementById($)",
+    ]:
+      checkpoint source
+      check script(source.replace("$", "'It was not saved.'")) == @["It was not saved."]
+      check script(source.replace("$", "'not saved'")).len == 0
+    check script("make('b', 'class=\"row\" title=\"close it\"', one)") == @["close it"]
+    for source in ["names['It was not saved.']", "if (a === 'It was not saved.') b();"]:
+      check script(source).len == 0
     check script("const told = '<b>pinned</b>';") == @["pinned"]
     check script("const told = '\" title=\"close it\">';") == @["close it"]
     check script("const told = '\">of which';") == @["of which"]
@@ -286,6 +301,7 @@ suite "Internal: Literals of Script":
   test "text for a person who works on the code passes, and so does a name":
     for source in [
       "throw new Error('Pool offers no sizes.');", "throw new TypeError('Pool offers none.');",
+      "throw new RangeError('Pool offers none.');", "assert(a, 'Pool offers no sizes.');",
       "console.error('Reader gave no bytes.');", "console.log(`Reader gave ${a} bytes.`);",
       "log.warn('Reader gave no bytes.');", "toast(words(Wording.NoteFull));",
       "toast(document.querySelector('.object-row').title);", "toast(names['build']);",
@@ -319,7 +335,8 @@ suite "Internal: Literals of Script":
       "// toast('close it');\n", "/* toast('close it');\n */", "/* ' */", "// '\n",
       "a = b.replace(/'/g, c);", "a = /[/']/;", "a = /\\/'/;", "/'/.test(a);", "a = (/'/);",
       "a = 1 / 2 + '/';", "a = b / c + '/';", "a = f(b) / c + '/';", "a = b[c] / d + '/';",
-      "a = 'b' / c + '/';", "a = b++ / c + '/';", "a = b-- / c + '/';", "a = $b / c + '/';",
+      "a = b! / c + '/';", "a = b[0]! / c + '/';", "a = f(b)! / c + '/';", "a = !/'/.test(b);",
+      "return !/'/.test(b);", "return!/'/.test(b);", "a = 'b' / c + '/';", "a = b++ / c + '/';", "a = b-- / c + '/';", "a = $b / c + '/';",
       "a = /b/ / c + '/';", "{ a = 1; }", "}", "a = 1 / 2;\nb = 3 / 4;",
       "const a = /toast\\('/; b.hidden = true;",
       "a = b.replace(/[/'\"]/g, c); // toast('d')\n", "return /'/.test(a) ? 1 / 2 : 'close it';",
@@ -355,7 +372,10 @@ suite "Internal: Literals of Nim":
       "panel.say $, clock", "row.title =\n $", "row.title =\n  if is_open: name\n  else: $",
       "page.toast($)", "if gui.button($): discard", "of \"KeyW\": cstring($)",
       "row.append($)", "row.textContent = $", "row.title =\n  $", "row.title &= $",
-      "row.setAttribute(\"aria-label\", $)", "discard make(\"span\", \"row\", $)",
+      "row.setAttribute(\"aria-label\", $)", "row.setAttribute(cstring(\"aria-label\"), $)",
+      "row.setAttribute(cstring\"title\", $)", "row.title = try: f() except ValueError: $",
+      "row.title =\n  try: f()\n  except ValueError: $", "row.title = block: $",
+      "gui.text try: name except ValueError: $", "gui.text a of Leaf, $", "discard make(\"span\", \"row\", $)",
       "row.title =\n  if is_open: $\n  else: name", "row.title = (if a: name else: $)",
       "toast(\n  $\n)", "toast((if a in [\"b\"]: $ else: name))",
       "rows[0].append $", "find(name).append $", "gui.text a in b, $", "gui.text a notin {b, c}, $",
@@ -399,6 +419,10 @@ suite "Internal: Literals of Nim":
       checkpoint source
       check nim(source).len == 0
     check nim("let a = cstring\"close it\"") == @["close it"]
+    for call in ["\"close it\".toast", "\"close it\".cstring.toast()", "\"close it\".toast(clock)"]:
+      check wordsNim(call, Conventions(calls_showing: @[("toast", 0..0)])).len == 1
+    check nim("\"close it\".make(one)").len == 0
+    check nim("\"close it\".echo").len == 0
     for hidden in ["#[ ) ]#", "#[ ( ]#", "\")\" &", "\"(\" &", "')' &", "# )\n", "f(')') &"]:
       checkpoint hidden
       check nim("toast(" & hidden & " \"of which\"); f(\"close it\")").len == 1
@@ -423,6 +447,8 @@ suite "Internal: Literals of Nim":
   test "a sentence counts across the lines that code joins it from":
     check wordsNim("let a =\n  \"Say what it is, \" &\n  \"and why.\"") ==
         @[(2, "Say what it is, …and why.")]
+    check nim("for one in [\"alt\"]: bar.setAttribute(cstring(one), \"It was not saved.\")") ==
+        @["It was not saved."]
     check nim("f \"Say \" & b\ng c & \"why.\"").len == 0  # Line ends statement.
     for sign in [",", ";", ":", "=", ")", " ?"]:
       checkpoint sign
