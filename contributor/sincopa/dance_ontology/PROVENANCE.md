@@ -5107,7 +5107,7 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
 - **A band that stands still for 10 s starts anew by itself, and says so after.** The mark of how it
   ended outlives the start. Cost: it loses what it kept, half a minute at most. No file tells of
   that, so a reader sees a second wearing and the time between. A band that froze was in use, so it
-  waits as long as before until it sleeps.
+  sleeps after two hours alone, and forgets any other time that somebody told it.
 - **A motion chip that gives nothing for 2 s is started anew.** Cost: those 2 seconds are lost.
   Verified by the law "chip that gives nothing for two seconds has stopped, whenever that is".
 - **A band says each 5 seconds how it does** (`sayHealth`): its readings, its packets, its longest
@@ -5178,19 +5178,25 @@ ways.
 **The program of the band runs in an emulator before a person loads it.** Renode 1.16.1 stands for
 the board, and a motion chip of our own gives it 238 readings a second. A test build leads the
 stream between the program and its radio out of the emulator. There, Bumble 0.0.236 stands for the
-radio and for the phone. The files stand outside the repository. All of this ran on 2026-12-31:
+radio and for the phone. The files stand outside the repository. The phone was out of reach for 10
+seconds in each run, and heard the band for 24 seconds after that:
 
-| Out of reach | The radio loses | Missing from program 5 | Missing from program 6 |
-| ---: | --- | ---: | ---: |
-| 10 s | every second packet of a heap | 202 of 691 | 0 of 691 |
-| 10 s | one packet in ten | not tried | 1 of 738 |
-| 3 s | one packet in four | not tried | 0 of 628 |
+| The radio loses | Missing from program 5 | Missing from program 6 |
+| --- | ---: | ---: |
+| every second packet of a heap | 257 of 991 | 0 of 991 |
+| one packet in ten | 86 of 989 | 0 of 984 |
+| one packet in five | 193 of 992 | 7 of 949 |
 
-The radio takes 20 ms for each packet in all three. The phone still asked for that one packet as the
-second run ended.
+The radio takes 20 ms for each packet. The phone still asked for those seven as the last run ended.
+Program 6 is that of commit `474e4827a`, and all of this section ran on 2026-12-31.
 
-- **It found a fault that no law had.** Program 6 first took the silence before a second link for a
-  stuck radio, and cut that link at once.
+- The phone in these runs asks by a copy of the rule, in Python. So the table shows what the band
+  does, and the suite `Internal: Recalls` holds the rule of the recorder itself.
+- The radio loses packets by a rule that was made to match the log of the real band. So the table
+  shows that program 6 withstands such a loss, and not that the real radio loses packets that way.
+- **A silence before a link is no sign of a stuck radio.** So the band counts it only while
+  somebody listens. Verified by the law "loop goes before radio and rests after each pass, and gives
+  way where pass lasts".
 - A program that stands still started anew after 10 s in it, and said so. A motion chip that died
   gave readings again after 2 s.
 - Cost: the radio of the board and its thread are not in it. So it cannot show why the real radio
@@ -5204,24 +5210,34 @@ computer puts each update off. The band keeps the new program in the upper half 
 the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
 one, and starts anew.
 
-- In the emulator, program 6 took program 7 whole over two links that broke, and came back as
-  program 7. Each link went on where the last one had ended. It refused a program of its own number.
-  One with a wrong checksum left program 6 running. All ran on 2026-12-31.
+- In the emulator, program 6 took a program 7 of 372,816 bytes over two links that broke, and came
+  back as program 7. That is the size of the real one. Each link went on where the last one had
+  ended.
+- It refused a program of its own number. A program with a wrong checksum left program 6 running,
+  and so did a file with the bootloader before it.
 - **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
   that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
   Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
   start after an update opens it for two minutes more.
   - Rejected: a signature. Somebody would keep its key for ever, and a key that is lost ends each
     update over the radio.
-- Three laws hold what the band takes:
+- **It takes no bytes that cannot start the board** (`isBootable`). A checksum proves only that the
+  bytes are those that were sent. The first two words of a program say where its stack and its code
+  begin, and both have to lie where this board has them.
+- Laws hold what the band takes, above all these four:
   - "program comes whole, each byte once and in order, though answers go missing";
-  - "band refuses program of other board, of no higher number, and of length that does not fit";
-  - "band takes new program for two minutes after hand started it, and none after fault did".
+  - "head that is refused ends no update that is under way, or one that is whole";
+  - "only bytes that can start board are taken for program";
+  - "each page is erased once, before its first byte is written".
+- Cost: `band.nim` and `programs.nim` need a board, so suites read there only the order of steps.
+  The emulator alone drives them, and no check runs it.
 - Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
-  program, and only its cable brings one back.
+  program, and only its cable brings one back. A press of its button in them does the same. So the
+  light stands white, and whoever updates a band waits until it takes its colour again.
 - Cost: an older program comes back by the cable alone.
 - Unresolved: whether the real radio stays linked while the board erases its memory. The processor
-  stands still at each page then, for 85 ms by a report of others. The emulator has no such stop.
+  stands still at each page then, for 85 ms by
+  [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
 - Unresolved: no recorder sends a program yet.
 - The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
   tried to write that sum from here.
@@ -5271,11 +5287,18 @@ wrists and ankles alone (#2061).
 - **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
   by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
   file then holds each reading, by `tools/heard.nim`.
-- **Stop waits for each band that still holds a part of the dance,** and the person can save without
-  it. It also waits for packets that never came, for 5 s at most, since the band may have forgotten
-  them. Verified by the same drive.
+- **Stop waits for each band that still holds a part of the dance** (`capture/stops.nim`), and the
+  person can save without it. A band that is back closes its gaps first, for 5 s at most, since it
+  may have forgotten some.
+  - No file of 500 lacked a packet that its band held, at up to a fifth lost. Verified by the law
+    "recording that was stopped has all that its band held, however late that comes back".
+  - The page itself is held by the same drive. One band there leaves its gaps open for a while, and
+    in another recording for good.
+- **A packet from before the start belongs to no recording.** A gap can be open as a recording
+  starts, and close after. Verified by the law "count that starts anew knows nothing of packets
+  before it, and asks for none of them".
 - **A band is up to date only once its least wait stands still for a second**
-  (`recorder/waits.nim`). A band that comes back sends what it kept faster than time goes, so each
+  (`capture/waits.nim`). A band that comes back sends what it kept faster than time goes, so each
   packet waits less than the one before. Verified by the law "band that was away is behind until its
   heap is through, and live second later".
 - **That least wait grows by itself, by twice what two crystals part.** Else a band that runs 100
