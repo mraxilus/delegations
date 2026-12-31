@@ -477,6 +477,25 @@ async function driveEditorVoice(browser: Browser): Promise<void> {
   await seat.say('Developer.');
   report('voice opens view', await page.isVisible('#view-project'), await seat.told());
   await seat.say('editor');
+
+  // Browser lists files only after press, which voice is not; page of test says that there was none.
+  let count = 0;
+  page.on('filechooser', () => { count += 1; });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'userActivation',
+      { configurable: true, value: { isActive: false } });
+  });
+  await seat.say('open a file');
+  report('voice leads to button that lists files, and says why',
+    count === 0 && await seat.focused() === 'open' && /after a press/.test(await seat.told()),
+    `${count} ${await seat.focused()} ${await seat.told()}`);
+  await page.evaluate(() => { Reflect.deleteProperty(navigator, 'userActivation'); });
+  await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+  report('one press there lists them', count === 1, `${count}`);
+  await page.click('#tab-editor');
+  await seat.line('open a file');
+  report('typed line lists files at once', count === 2, `${count}`);
+  await seat.say('editor');
   await seat.say('fly to the moon');
   report('page repeats what it heard', /fly to the moon/.test(await seat.told()),
     await seat.told());
