@@ -23,6 +23,9 @@ it bare. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.ni
 actions, its words and its file. A row with no value is a button, and the program says in `pressed`
 what it does.
 
+A page shows `dialogue.choices[dialogue.cursor]` while `dialogue.is_choosing` holds. A person who
+only steps and takes then sees what `take` would run.
+
 A program in one language leaves the cells of the other one empty, and names its own to `faults`. An
 amount can hold a fraction and stand below zero, as its bounds say. `src/tailor/topics.nim` then
 sorts the rows, and `src/tailor/outlines.nim` gives the rows of a menu.

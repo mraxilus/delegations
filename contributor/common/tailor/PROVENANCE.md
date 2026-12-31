@@ -124,6 +124,8 @@ it. So eyes aim and a key takes, and no code joins those two. Verified by `test_
   So `next` alone starts the walk, and `take` alone does too. A program gives `actionsOffered` where
   its page orders its actions otherwise, or hides one. Verified by `test_settings.nim` and
   `test_editors.nim`. Rejected: the answer that nothing stands there, which gave no way on.
+  - Cost: a page has to show `choices[cursor]` while `is_choosing` holds, for each modality that
+    steps. Both pages here do, and the drive reads it on an empty desk too.
 - **An action that is whole and waits for a yes offers two choices**: to run it, or to leave it. So
   a finger, eyes and one button answer it as a voice does.
 - **An action can last**, as each setting does. It then stays open once it ran, and each step takes
@@ -528,17 +530,22 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
   - A key that a person holds to steer a view is no action here, since an action runs once. Such a
     key goes by its place, where the hand rests, and the program reads it itself. That is how
     `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
-- **The page frames what `take` would run, for a person who has three keys alone.** That is a row, a
-  letter or undo, in the frame of the one button. The branch of a row opens, and each of them comes
-  into view. The board of letters opens where the file gives `take` a key. Verified by the drive:
-  `next`, `take` and `leave` alone changed each of nine settings, in a window 400 pixels high.
-  - Cost: each walk starts at the first setting again, so the ninth one takes ten keys to open.
+- **The page frames what `take` would run while a walk over names or letters stands.** So a person
+  who has three keys alone sees each stop: a row, a letter or undo. Its branch opens, and it comes
+  into view. Steps by voice and by line get the same frame. Verified by the drive: `next`, `take`
+  and `leave` alone changed each of nine settings, in a window 400 pixels high.
+  - A press on a topic, and a search, end the walk, since `take` would run a row that nobody sees. A
+    line that says `next` goes on where the walk stood.
+  - No frame stands on a setting that is open, whose value shows each step. While the one button is
+    on, the frame is its own.
+  - Cost: each walk starts at the first setting again. With `next` alone, the ninth one takes ten
+    keys to open.
 - **The text of the person is written after each signal**, one value for each setting that changed.
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
   reason.
-- **Words take the board of letters by eyes, swipes and one button.** The board holds small letters
-  and three signs. So a capital or a digit in the heading needs keys, voice or the file.
+- **Words take the board of letters by eyes, swipes, steps and one button.** The board holds small
+  letters and three signs. So a capital or a digit in the heading needs keys, voice or the file.
 - **Two settings show amounts that are not whole.** The spacing goes by quarters of a letter, and
   the slant goes below zero.
 - Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
