@@ -72,6 +72,7 @@ document.addEventListener('mousedown', (e) => {
 let controls_left: Dropped[] = []; // Every control as press found it, in order that Tab walks.
 let index_left = 0; // Which of them was pressed.
 let is_beside = false; // Whether last press fell beside each control, and beside view.
+let is_view_left = false; // Whether view was left last, in place of control.
 
 function keepLeft(target: EventTarget | null) {
   // Press beside controls leaves place of Tab where it was, as in window.
@@ -80,6 +81,7 @@ function keepLeft(target: EventTarget | null) {
     ? target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
   is_beside = pressed === null && target !== canvas;
   if (is_beside) return;
+  is_view_left = pressed === null;
   const controls = pressed === null ? [] : controlsOf(document.body);
   index_left = pressed === null ? 0 : controls.indexOf(pressed);
   controls_left = controls.map(toDropped);
@@ -101,6 +103,11 @@ function resumeLeft(is_back: boolean): boolean {
     controls_left = []; // Used up: from here browser knows where it is.
     return false;
   }
+  // View stands before every control, and browser moves on from it likewise.
+  if (is_view_left) {
+    canvas.focus({ preventScroll: true });
+    return false;
+  }
   // Nothing was left, so take first stop, or last one, where browser would go by press alone.
   if (!is_beside) return false;
   const stops = is_back ? controlsOf(document.body).reverse() : [canvas];
@@ -119,10 +126,11 @@ window.addEventListener('click', (e) => {
 document.addEventListener('focusin', (e) => {
   if (e.target !== controls_left[index_left]?.control) controls_left = [];
   is_beside = false;
+  is_view_left = e.target === canvas;
 });
-// Keep control that press beside it takes focus from; press on another one is kept already.
+// Keep control, or view, that press beside it takes focus from; press on another is kept already.
 document.addEventListener('focusout', (e) => {
-  if (is_beside && e.relatedTarget === null && e.target !== canvas) keepLeft(e.target);
+  if (is_beside && e.relatedTarget === null) keepLeft(e.target);
 });
 
 // Tell whether view answers its keys: Tab brought focus there, or no control holds any.

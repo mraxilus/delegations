@@ -1365,6 +1365,7 @@ static int steps_sought = 0;   // Presses of Tab since last frame, less those wi
 static int key_sought = 0;     // Key that focused control or part that scrolls it answers.
 static bool is_key_alted = false;  // Whether alt was held with it, which list alone answers.
 static bool is_view_held = false;    // Tell whether Tab sets out from 3D view.
+static bool is_view_left = false;    // Tell whether it does so still, after press beside controls.
 static bool is_view_ringed = false;  // Tell whether Tab brought keyboard there.
 
 static void addStop(ImGuiID id, float x, float y, float width, float height, bool is_typed,
@@ -1589,6 +1590,7 @@ static int placeOfId(const ImVector<Stop>& among, ImGuiID id) {
 static void keepStops() {
   const ImGuiID id = ImGui::GetCurrentContext()->NavId;
   if (placeOfId(stops, id) < 0) return;
+  is_view_left = false;
   id_kept = id;
   stops_kept.resize(stops.Size);
   std::memcpy(stops_kept.Data, stops.Data, (size_t)stops.size_in_bytes());
@@ -1637,8 +1639,9 @@ static void leaveAside() {
 static void stepFocus(int way) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   int from = placeOfId(stops, g.NavId), found = -1;
-  if (from < 0 && !is_view_held) from = placeLeft(way);
-  const bool is_view_next = from < 0 && way > 0 && !is_view_held;
+  const bool is_view_from = is_view_held || is_view_left;
+  if (from < 0 && !is_view_from) from = placeLeft(way);
+  const bool is_view_next = from < 0 && way > 0 && !is_view_from;
   if (from < 0 && way < 0) from = INT_MAX;
   for (int at = 0; at < stops.Size && !is_view_next; ++at) {
     const int place = placeOf(stops, at);
@@ -1714,8 +1717,10 @@ void guiFrameBegin(float scale, double now) {
   stops.resize(0);
   if (!is_list_open &&
       (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2))) {
+    const bool is_on_view = ImGui::GetCurrentContext()->HoveredWindow == nullptr;
+    is_view_left = !is_on_view && (is_view_held || is_view_left);
     is_view_ringed = false;
-    is_view_held = ImGui::GetCurrentContext()->HoveredWindow == nullptr;
+    is_view_held = is_on_view;
   }
   if (is_view_ringed) {
     // Ring lies inside its edges, since view fills window and ring around it would not show.
