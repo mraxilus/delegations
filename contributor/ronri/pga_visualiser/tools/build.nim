@@ -339,6 +339,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("pkg-config", "read version of that SDL3, which `desktop` checks before compiling"),
     ("libx11-dev", "X11 headers SDL3 builds its video backend from; window is X11 one"),
     ("libxext-dev", "X extensions that backend also needs, and without which build refuses"),
+    ("libxfixes-dev", "X extension that tells window of text that another program copied"),
+    ("libxi-dev", "X extension that brings fingers to window, and that one above needs"),
     ("libgl-dev", "OpenGL headers and loader `src/desktop/opengl.nim` binds"),
     ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
@@ -1008,7 +1010,7 @@ proc sdl3() =
   ##     Build needing root is build CI cannot run unattended without granting it.
   ##     Prefix under `build/` is removed by `clean` like any other product.
   ##     Cost is `-rpath` below, since loader would not find library there otherwise.
-  ##   Costs nothing warm: already-built prefix reports pinned version, holds OpenGL by copy of
+  ##   Costs nothing warm: already-built prefix reports pinned version, holds each part by copy of
   ##       its build config, and is left alone.
   let
     is_built_here = dirExists(DIRECTORY_SDL3_PREFIX / "lib")
@@ -1029,8 +1031,8 @@ proc sdl3() =
       "--fresh", "-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release",
     ],
   )
-  # Refused before build and install, so nothing without OpenGL reaches prefix.
-  let finding = findingOpengl(readFile(PATH_SDL3_CONFIG))
+  # Refused before build and install, so nothing that lacks part reaches prefix.
+  let finding = findingParts(readFile(PATH_SDL3_CONFIG))
   if finding.len > 0: raise newException(OSError, finding)
   run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
   # Removed first and copied last, so install that stopped halfway leaves none, and is redone.
