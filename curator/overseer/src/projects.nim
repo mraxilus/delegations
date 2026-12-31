@@ -52,6 +52,11 @@ const  #  Name verbs that build driver of project answers and packages of koch, 
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
+  VERB_SYSTEM_WINDOWS* = "system-windows"
+    ## Name verb printing what project's `windows` verb needs beside packages of `VERB_SYSTEM`.
+    ##   Project that carries it is built for Windows and driven there at each change of it.
+    ##     Verb `windows` alone selects nothing, since runner then lacks its cross compiler.
+    ##   Packages stand apart since they weigh 450 MB, which no other job of project needs.
   DEVICE_EMPTY = "/dev/null"  ## Locate device that reads as empty.
   ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
     ## Compile driver into folder of its own project, then run it; verb follows.
@@ -253,9 +258,9 @@ proc runHead*(root: string, targets: openArray[Target]): seq[Finding] =
 
 
 proc packagesSystem*(
-  root: string, targets: openArray[Target]
+  root: string, targets: openArray[Target], verb = VERB_SYSTEM
 ): tuple[packages: seq[string], failed: seq[Finding]] =
-  ## Read system packages every project declares, through each project's own verb.
+  ## Read system packages every project declares, through verb of each project's own driver.
   ##   Also read finding naming each driver that fails.
   ##   Read rather than listed: workflow installing these names no project.
   ##     That is exactly as it names none for compiler matrix.
@@ -270,7 +275,7 @@ proc packagesSystem*(
     let (lines, code, failure) = linesIn(
       root / target.directory,
       target.bin.pathNim,
-      @ARGUMENTS_DRIVER & VERB_SYSTEM,
+      @ARGUMENTS_DRIVER & verb,
       target.bin,
     )
     if code != 0:

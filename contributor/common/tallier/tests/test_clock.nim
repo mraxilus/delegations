@@ -29,6 +29,7 @@ const  #  Bound work of suite, and say where processor has clock.
     ## Say it apart from module of clocks, which suite holds to it.
   STEPS = 20  ## Count steps of clock that each stage waits for.
   SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
+  STARTS_AGAIN = 5  ## Count later starts whose cost of stage suite compares with first one.
   COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
     ## Hold command of shell that works by itself, for far longer than it takes to start.
 
@@ -59,6 +60,30 @@ suite "Internal: Clocks":
     check ms_stage.isSome and ms_stage.get > 0.0
     check ms_stage.get < Inf
     TALLY_SUITE.stop
+
+
+  test "later start keeps cost of stage on page, and takes it again in compiled program":
+    # Press of person can start tally, where that read took 4 ms and more of page.
+    # Compiled, stage cost 4 to 6 times more once 63 threads had counted (review, 2026-12-31).
+    var kept: seq[float]
+    for (is_counting, should_trace, is_timed) in [
+      (false, false, false), (true, false, false), (true, true, false), (false, false, true),
+      (true, false, true),
+    ]:
+      if is_timed and not IS_PROCESSOR_TIMED: continue
+      var figures: seq[float]
+      for _ in 0..STARTS_AGAIN:
+        TALLY_SUITE.start(is_counting = is_counting, should_trace = should_trace,
+          should_time_processor = is_timed)
+        figures.add TALLY_SUITE.instrument.ms_stage.get
+        TALLY_SUITE.stop
+      check (figures.min == figures.max) == defined(js)
+      check figures[0] notin kept  # Each kind takes cost of its own.
+      kept.add figures[0]
+    when defined(js):
+      TALLY_SUITE.start(is_counting = false)
+      check TALLY_SUITE.instrument.ms_stage == some(kept[0])
+      TALLY_SUITE.stop
 
 
   test "stage holds time that passed inside it, and no more than reading around it":

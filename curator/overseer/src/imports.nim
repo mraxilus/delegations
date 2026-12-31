@@ -19,6 +19,9 @@
 ##     by path compiles whatever checkout holds, and move of either folder breaks it. Path into
 ##     clone under `dependencies/` stays inside its own project, so it passes.
 ##     Path to file of no project names that path, as `koch.nim` at root is part of no package.
+##   Curator project imports contributor project outside `common` in suites alone (#2153).
+##     Its program then never waits on project that curates nothing.
+##     Suite may, since test of shown words runs parser of their language.
 ##   Checker is one exception.
 ##     Root `koch.nim`, overseer, knoller, crier, bouncer, knower and tallier build as one program
 ##         from each checkout.
@@ -65,9 +68,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sets, strformat, strutils, sugar, tables]
+import std/[algorithm, options, sequtils, sets, strformat, strutils, sugar, tables]
 import ../../knoller/src/knoller
-import ./[findings, layout, projects, toolchain]
+import ./[domains, findings, layout, projects, toolchain]
 
 
 type Import* = object  ## Define one module statement of Nim source names, and line naming it.
@@ -90,6 +93,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     ##   `<module>.nim.cfg` beside main module closes so too.
   OPTIONS_PATH = ["p", "path"]
     ## List names of option that adds search path, as `normalize` writes them.
+  FOLDER_COMMON = CONTRIBUTOR & "/" & COMMON  ## Name folder whose projects each project may import.
   MODULE_PROBES = DIRECTORY_TALLIER & "/src/tallier/probes"
     ## Locate mark that probes of each project put on its routines.
   LUT_REACHES_BY_PROJECT = {
@@ -314,6 +318,41 @@ func checkImportsProject*(tree: Tree): seq[Finding] =
             "reach only what `LUT_REACHES_BY_PROJECT` of `imports.nim` gives this project"
           else:
             "require it as package that `atlas.lock` pins",
+      )
+
+
+func checkImportsCurator*(tree: Tree): seq[Finding] =
+  ## Report each import of curator project that names contributor project outside `common`.
+  ##   Suite stands, since test of shown words runs parser of their language (Article XIII.10).
+  ##     Reading holds that reason, and check holds folder alone.
+  ##   Import names project by its package, as `ricysoho/prose`, or by path into clone of it.
+  ##   Cost: module of project itself that has name of such package is finding too.
+  let
+    projects = tree.directoriesProject.filterIt(
+      it.startsWith(CONTRIBUTOR & "/") and not it.startsWith(FOLDER_COMMON & "/"))
+    names = projects.mapIt(it.nameProject)
+  for e in tree:
+    if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
+    let importer = e.path.split('/').directoryProject
+    if not importer.startsWith(CURATOR & "/"): continue
+    if e.path.startsWith(importer & "/" & DIRECTORY_TESTS & "/"): continue
+    for one in e.content.imports:
+      let
+        target = one.target.strip(chars = {'"'})
+        words = target.split('/').filterIt(it != "pkg")
+        named = projects.filterIt(("/" & it & "/") in "/" & target & "/")
+        got =
+          if named.len > 0: named[0]
+          elif words.len > 0 and words[0] in names: projects[names.find(words[0])]
+          else: ""
+      if got.len == 0: continue
+      result.add finding(
+        e.path,
+        one.line,
+        Check.ImportCurator,
+        "Curator project imports contributor project outside `" & FOLDER_COMMON &
+          "` in suites alone (GUIDE.md, How to add a dependency); got `" & got & "`.",
+        help = "move import into suite, or take code from project of `" & FOLDER_COMMON & "`",
       )
 
 
