@@ -728,6 +728,9 @@ one source, and koch builds all three from it.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
    - koch reads no word of the table, so write it in the language of your records.
+   - The page of the repository and those of the domains are in English. So where your records keep
+     another language, write one row right below the first, as ``| `en` | home | `the text` |``. It
+     gives the text of the first row in English. `koch check-files` asks for it.
 2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
    the cards read as one set:
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
@@ -793,8 +796,9 @@ one source, and koch builds all three from it.
    `repository.html` there.
    - The first address in the `README.md` of a domain is that of its page. The path of each page
      below it then links it, and the hook asks for that link.
-   - The page of the repository gives each domain one row. Its picture and its name open the page of
-     the domain. Each name in its list opens the home page of that project.
+   - The page of the repository gives each domain one row, also where the domain holds no project
+     yet. Its picture and its name open the page of the domain, once that page stands. Each name in
+     its list opens the home page of that project.
    - Each domain has one picture, `curator/overseer/pages/pictures/<domain>.svg`, which both pages
      show. Draw it by step 2, from what the projects of the domain have in common.
    - Where a project defines `shot`, copy its `shot.png` to `shots/<project>.png` beside the page of
