@@ -819,6 +819,11 @@ click | save | 0
 rest | 60
 click | show | 0
 rest | 60
+click | hide | 0
+rest | 60
+click | undo | 0
+rest | 60
+state | hide-undone
 click | edit | 0
 rest | 30
 travel | 3
@@ -862,6 +867,11 @@ rest | 60
 travel | -1
 rest | 60
 state | back-after-picks
+move | 200 800
+press | left
+lift | left
+travel | 1
+state | tab-after-beside
 click | add | 0
 click | save | 0
 rest | 30
@@ -1160,6 +1170,34 @@ state | row-undone
 click | redo | 0
 rest | 60
 state | row-redone
+move | 325 393
+wheel | 9
+rest | 90
+click | apply | 0
+rest | 60
+click | view | 0
+rest | 60
+travel | 1
+state | tab-round
+travel | -1
+state | tab-round-back
+over | edit | 0
+press | middle
+lift | middle
+travel | 1
+state | tab-after-aside
+key | /
+type | o
+click | axes | 0
+key | /
+key | Backspace
+rest | 60
+state | search-sought
+click | apply | 0
+click | unary | 0
+click | apply | 1
+rest | 30
+state | note-operator
 """.replace(" | ", "\t")
     ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
     ##     zooms of view by mouse, and of words beside pointer.
@@ -1608,6 +1646,11 @@ move | 40 221
 clicks | 2
 rest | 30
 state | search-word
+key | Escape
+key | /
+key | Backspace
+rest | 60
+state | search-again
 move | 228 221
 press | left
 lift | left
