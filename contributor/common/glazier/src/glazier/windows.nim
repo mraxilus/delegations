@@ -30,8 +30,8 @@ when not defined(js):
 
   import ./[opengl, sdl3]
 
-  export sdl3.Event, sdl3.EventKind, sdl3.MouseButton, sdl3.Scancode, sdl3.toEventKind,
-    sdl3.toMouseButton, sdl3.toScancode
+  export sdl3.Event, sdl3.EventKind, sdl3.MouseButton, sdl3.Scancode, sdl3.toCode,
+    sdl3.toEventKind, sdl3.toMouseButton, sdl3.toScancode
 
 
 

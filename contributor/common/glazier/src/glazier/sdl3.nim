@@ -330,6 +330,12 @@ func toScancode*(code: uint32): Scancode =
   ## Name key by its place, so `case` reads it; `Unknown` for each key that this module leaves out.
   if code < uint32(LUT_SCANCODE_BY_CODE.len): LUT_SCANCODE_BY_CODE[code] else: Scancode.Unknown
 
+
+func toCode*(key: Scancode): string =
+  ## Give name of key as page reads it off `code` of its event; empty for `Unknown`.
+  ##   So one file of settings binds keys of page and of window.
+  if key == Scancode.Unknown: "" else: key.symbolName
+
 func toMouseButton*(code: uint8): MouseButton = uint32(code).toMember(MouseButton.Unknown)
   ## Name button of mouse; `Unknown` for each one past third.
 
