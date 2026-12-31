@@ -9,8 +9,10 @@ hides those again.
   `pga/constructions.nim` holds the code that fills them.
 - **One constant for all tables.** `pga/cayleys.nim` builds every table in one constant, and gives
   each one its name of the library at pin.
-- **One plugin.** `pga/emitters.nim` keeps its name, and becomes the plugin behind the three
+- **One plugin.** `pga/deps/emitters.nim` keeps its name, and becomes the plugin behind the three
   templates that write code.
+- **One file to delete.** Nothing reads `pga/emitters.nim` of the library at pin any more. This form
+  of a change holds no deletion, so a person deletes that file.
 - **Tests.** The suites run on `tests/unittest.nim`, since Nimony has no such module.
 
 The change builds under Nimony alone, with no patch of the compiler. `deviations.md` gives each
@@ -128,13 +130,18 @@ func `xor`*(a, b: BasisFlags): BasisFlags {.borrow.}
 func countSetBits*(b: BasisFlags): int {.borrow.}
 
 
-# Define basic operations on grades, where both operands share one kind.
-func `-`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) - int(h))
-func `*`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) * int(h))
-func `+`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) + int(h))
-func `<`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) < int(h)
-func `<=`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) <= int(h)
-func `==`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) == int(h)
+template borrowOperationsGrade(T: untyped) {.dirty, untyped.} =
+  ## Borrow functions for performing basic operations on grades.
+  ##   `untyped` has compiler check body at each call, where `T` is known.
+  ##   `dirty` keeps names of functions, so importer can call them.
+  func `-`*(g, h: T): T {.borrow.}
+  func `*`*(g, h: T): T {.borrow.}
+  func `+`*(g, h: T): T {.borrow.}
+  func `<`*(g, h: T): bool {.borrow.}
+  func `<=`*(g, h: T): bool {.borrow.}
+  func `==`*(g, h: T): bool {.borrow.}
+borrowOperationsGrade(Grade)
+borrowOperationsGrade(GradeAnti)
 
 
 
@@ -170,7 +177,7 @@ func toBasis*(b: BasisFlags): Basis =
   ## Convert binary flag representation of basis to associated basis.
   for basis in Basis:
     if uint(basis.toFlags) == uint(b): return basis
-  raiseAssert("Found invalid basis flags: `" & $uint(b) & "`.")
+  raiseAssert(&("Found invalid basis flags: `", uint(b), "`."))
 
 
 func toBasis*(b: BasisDigits): Basis = b.toFlags.toBasis
@@ -200,20 +207,14 @@ template origin*(t: typedesc[Basis]): Basis =
   when IS_RIGID: t.vectorLast else: t.vectorLast.pred
 
 
-template scalar*(t: typedesc[Basis]): Basis = t.low
-  ## Alias scalar's basis index.
-
-template scalar*[G: Grade | GradeAnti](t: typedesc[G]): G =
-  ## Alias scalar's (anti)grade index.
-  when G is GradeAnti: G.high else: G.low
+template scalar*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I {.untyped.} =
+  ## Alias scalar's basis and (anti)grade indices.
+  when I is GradeAnti: I.high else: I.low
 
 
-template scalarAnti*(t: typedesc[Basis]): Basis = t.high
-  ## Alias antiscalar's basis index.
-
-template scalarAnti*[G: Grade | GradeAnti](t: typedesc[G]): G =
-  ## Alias antiscalar's (anti)grade index.
-  when G is GradeAnti: G.low else: G.high
+template scalarAnti*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I {.untyped.} =
+  ## Alias antiscalar's basis and (anti)grade indices.
+  when I is GradeAnti: I.low else: I.high
 
 
 template vector*[G: Grade | GradeAnti](t: typedesc[G]): G =
@@ -248,12 +249,12 @@ func grade*(b: Basis): Grade {.inline, noinit.} = LUT_GRADE_BY_BASIS[b]
 func gradeAnti*(b: Basis): GradeAnti {.inline, noinit.} =
   ## Count number of vector basis elements absent in factorization of basis.
   ##   I.e. number of empty dimensions unoccupied by basis.
-  GradeAnti(DIMENSIONS - int(b.grade))
+  GradeAnti(Grade.high - b.grade)
 
-func toAnti*(grade: Grade): GradeAnti {.inline, noinit.} = GradeAnti(DIMENSIONS - int(grade))
+func toAnti*(grade: Grade): GradeAnti {.inline, noinit.} = GradeAnti(Grade.high - grade)
   ## Convert grade to equivalent antigrade form.
 
-func toBase*(grade: GradeAnti): Grade {.inline, noinit.} = Grade(DIMENSIONS - int(grade))
+func toBase*(grade: GradeAnti): Grade {.inline, noinit.} = Grade(GradeAnti.high - grade)
   ## Convert antigrade to equivalent grade form.
 
 
@@ -338,7 +339,7 @@ let TOLERANCE_ABS* = Coefficient(pow(10.0, -float(FLOAT_TOLERANCE)))
 
 #[ Basis Generation ]#
 
-template defineBasis(dimensions: static[int]) {.plugin: "emitters".}
+template defineBasis(dimensions: static[int]) {.plugin: "deps/emitters".}
   ## Define bases for `dimensions`-dimensional PGA.
 
 defineBasis(static(DIMENSIONS))
@@ -581,7 +582,7 @@ func constructNormsSquared*(
     for b in Basis:
       if part[b].len == 0: continue
       assert part[b].toSigned == b.toSigned,
-        "Provided part that is not 1-1 mapping; got `" & $part[b] & "` for `" & $b & "`."
+        &("Provided part that is not 1-1 mapping; got `", part[b], "` for `", b, "`.")
       result[b][b].add(destination.toSigned)
 
   let parts_partial = case partiality
@@ -1042,7 +1043,7 @@ func toSigned(b: Basis): BasisSigned = BasisSigned(basis: b)
 
 func toSigned(product: BasesSigned): BasisSigned =
   ## Convert cayley product cell to signed basis where is singleton.
-  assert product.len == 1, "Attempt to extract singular product term from `" & $product & "`."
+  assert product.len == 1, &("Attempt to extract singular product term from `", product, "`.")
   product[0]
 
 
@@ -1187,7 +1188,7 @@ func filterFactors(
   ## Filter out specific operands/products from 1D cayley table.
   for f in factors:
     assert countSetBits(f.toFlags) == 1,
-      "Attempt to filter with non-grade 1 basis factor: `" & $f & "`."
+      &("Attempt to filter with non-grade 1 basis factor: `", f, "`.")
 
   for operand in Basis:
 
@@ -1250,8 +1251,8 @@ func slice(cayley: Cayley2D, operand: Basis, chirality: Chirality): Cayley1D =
       of Chirality.Left: cayley[operand][b]
       of Chirality.Right: cayley[b][operand]
     assert terms.len <= 1,
-      "Attempt to convert 2D cayley to 1D with non-singleton product values;" &
-      " got `" & $terms & "` for `" & $chirality & "` `" & $operand & "`."
+      &("Attempt to convert 2D cayley to 1D with non-singleton product values;",
+        " got `", terms, "` for `", chirality, "` `", operand, "`.")
     result[b] = terms
 
 
@@ -1298,6 +1299,149 @@ func horizon*(t: typedesc[Basis]): BasisSigned =
   ## Alias basis representing horizon (i.e. 𝐞̄ₙ in RGA; 𝐞̄ₙ₋₁ in CGA).
   ##   TODO: Is 𝐞̄ₙ₋₁ horizion in conformal?
   Basis.origin.complement(Chirality.Right)
+```
+
+## Add `pga/deps/emitters.nim`
+
+```nim
+## Plugin backing `defineBasis`, `defineBasisElementConstructors` and `defineOperator`.
+##
+## Spells each declaration as source, and parses it. So output reads as what one writes by hand.
+##   `&` on tuple is form that Nimony has for text with values in it.
+##   Cost: plugin carries parser of Nim, where one that builds trees needs none.
+
+import std/strutils
+import plugins, nimparser
+import ../digits
+
+proc toTree(code: string; info: LineInfo): NifBuilder =
+  ## Parse source, positioned at call that asked for it.
+  var tree = parseStmt(code, info)
+  result = createTree()
+  result.takeTree tree
+
+
+
+#[ Bases ]#
+
+proc names(dimensions: int): seq[string] =
+  ## Spell every basis, in canonical order.
+  result = @[]
+  for bases in constructAlgebra(dimensions):
+    for digits in bases: result.add toBasisName(digits)
+
+proc emitBasis(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineBasis <dimensions>)`.
+  ##
+  ## Output, as at 2D:
+  ##
+  ##   type Basis* = enum S, E1, E2, E12
+  let names = names(int(intValue(firstChild(callArgs(n)))))
+  result = toTree("type Basis* = enum " & names.join(", "), n.info)
+
+proc emitBasisElementConstructors(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineBasisElementConstructors <dimensions>)`.
+  ##
+  ## Output, for each basis but scalar:
+  ##
+  ##   func e1*(f: Coefficient): Multivector = initElement(E1, f)
+  ##     ## Initialize multivector as singular E1 basis element via UFCS shorthand.
+  ##   func e1*(s: static[string]): Multivector = initElement(E1, s.toCoefficient)
+  ##     ## Initialize multivector as singular E1 basis element via literal shorthand.
+  var code = ""
+  for name in names(int(intValue(firstChild(callArgs(n))))):
+    if name == "S": continue
+    let constructor = name.toLowerAscii
+    code.add &(
+      "func ", constructor, "*(f: Coefficient): Multivector = initElement(", name, ", f)\n",
+      "  ## Initialize multivector as singular ", name, " basis element via UFCS shorthand.\n",
+      "func ", constructor, "*(s: static[string]): Multivector = ",
+      "initElement(", name, ", s.toCoefficient)\n",
+      "  ## Initialize multivector as singular ", name, " basis element via literal shorthand.\n",
+    )
+  result = toTree(code, n.info)
+
+
+
+#[ Operators ]#
+
+proc rows(table: NifCursor): NifCursor =
+  ## Enter `(aconstr <type> <row>…)`, at its first row.
+  result = firstChild(table)
+  skip result
+
+proc field(n: NifCursor; name: string): NifCursor =
+  ## Read value of `(oconstr <type> (kv <name> <value>)…)`.
+  result = rows(n)
+  while symBasename(firstChild(result).symId) != name: skip result
+  result = rows(result)
+
+proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; product: string) =
+  ## Add product to sum of each basis that cell names.
+  var term = rows(field(cell, "terms"))
+  for i in 0 ..< int(intValue(firstChild(field(cell, "len")))):
+    let target = bases.find(symBasename(field(term, "basis").symId))
+    if sums[target].len > 0: sums[target].add " + "
+    if field(term, "is_negated").exprKind == TrueX: sums[target].add &("-(", product, ")")
+    else: sums[target].add product
+    skip term
+
+proc emitOperator(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineFunction <dimensions> <symbols> <docs> <table> <as_unary>)`, where table
+  ##   is constant `(aconstr <type> <row>…)`, whose rows are cells of map, or tables of product.
+  ##
+  ## Output, as of `∧` at 2D:
+  ##
+  ##   func `∧`*(m, n: Multivector): Multivector {.inline, noinit.} =
+  ##     ## Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.
+  ##     result[S] = m[S]*n[S]
+  ##     result[E1] = m[S]*n[E1] + m[E1]*n[S]
+  ##     …
+  var args = callArgs(n)
+  let bases = names(int(intValue(firstChild(args))))
+  skip args
+  let symbols = stringValue(args)
+  skip args
+  let docs = stringValue(args)
+  skip args
+  let table = args
+  skip args
+  let is_product = rows(table).exprKind == AconstrX
+  let has_operands = is_product and args.exprKind == FalseX
+
+  var sums = newSeq[string](bases.len)
+  var row = rows(table)
+  for a in bases:
+    if is_product:
+      var cell = rows(row)
+      for b in bases:
+        let factor = if has_operands: "n" else: "m"
+        sums.addTerms bases, cell, &("m[", a, "]*", factor, "[", b, "]")
+        skip cell
+    else:
+      sums.addTerms bases, row, &("m[", a, "]")
+    skip row
+
+  let operands = if has_operands: "m, n" else: "m"
+  var code = &(
+    "func `", symbols, "`*(", operands, ": Multivector): Multivector {.inline, noinit.} =\n",
+    "  ## ", docs, "\n",
+  )
+  for i, sum in sums:
+    code.add &("  result[", bases[i], "] = ", if sum.len > 0: sum else: "0.0", "\n")
+  result = toTree(code, n.info)
+
+
+
+proc transform(n: NifCursor): NifBuilder =
+  ## Emit what template asks for.
+  case pluginName(n)
+  of "defineBasis": result = emitBasis(n)
+  of "defineBasisElementConstructors": result = emitBasisElementConstructors(n)
+  of "defineFunction": result = emitOperator(n)
+  else: result = errorTree("`emitters` backs no template of this name", n)
+
+saveTree transform(loadPluginInput())
 ```
 
 ## Add `pga/digits.nim`
@@ -1386,144 +1530,6 @@ func toBasisName*(b: BasisDigits): string =
   if b.len == 0: "S" else: "E" & $b
 ```
 
-## Replace `pga/emitters.nim` from `ca8d81ed5e11d6c3`
-
-```nim
-## Plugin backing `defineBasis`, `defineBasisElementConstructors` and `defineOperator`.
-##
-## Spells each declaration as source, and parses it. So output reads as what one writes by hand.
-##   Cost: plugin carries parser of Nim, where one that builds trees needs none.
-
-import std/strutils
-import plugins, nimparser
-import ./digits
-
-proc toTree(code: string; info: LineInfo): NifBuilder =
-  ## Parse source, positioned at call that asked for it.
-  var tree = parseStmt(code, info)
-  result = createTree()
-  result.takeTree tree
-
-
-
-#[ Bases ]#
-
-proc names(dimensions: int): seq[string] =
-  ## Spell every basis, in canonical order.
-  result = @[]
-  for bases in constructAlgebra(dimensions):
-    for digits in bases: result.add toBasisName(digits)
-
-proc emitBasis(n: NifCursor): NifBuilder =
-  ## Input: `(stmts defineBasis <dimensions>)`.
-  ##
-  ## Output, as at 2D:
-  ##
-  ##   type Basis* = enum S, E1, E2, E12
-  let names = names(int(intValue(firstChild(callArgs(n)))))
-  result = toTree("type Basis* = enum " & names.join(", "), n.info)
-
-proc emitBasisElementConstructors(n: NifCursor): NifBuilder =
-  ## Input: `(stmts defineBasisElementConstructors <dimensions>)`.
-  ##
-  ## Output, for each basis but scalar:
-  ##
-  ##   func e1*(f: Coefficient): Multivector = initElement(E1, f)
-  ##     ## Initialize multivector as singular E1 basis element via UFCS shorthand.
-  ##   func e1*(s: static[string]): Multivector = initElement(E1, s.toCoefficient)
-  ##     ## Initialize multivector as singular E1 basis element via literal shorthand.
-  var code = ""
-  for name in names(int(intValue(firstChild(callArgs(n))))):
-    if name == "S": continue
-    let head = "func " & name.toLowerAscii & "*("
-    let body = "): Multivector = initElement(" & name
-    let docs = "  ## Initialize multivector as singular " & name & " basis element via "
-    code.add head & "f: Coefficient" & body & ", f)\n" & docs & "UFCS shorthand.\n"
-    code.add head & "s: static[string]" & body & ", s.toCoefficient)\n" & docs &
-             "literal shorthand.\n"
-  result = toTree(code, n.info)
-
-
-
-#[ Operators ]#
-
-proc rows(table: NifCursor): NifCursor =
-  ## Enter `(aconstr <type> <row>…)`, at its first row.
-  result = firstChild(table)
-  skip result
-
-proc field(n: NifCursor; name: string): NifCursor =
-  ## Read value of `(oconstr <type> (kv <name> <value>)…)`.
-  result = rows(n)
-  while symBasename(firstChild(result).symId) != name: skip result
-  result = rows(result)
-
-proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; product: string) =
-  ## Add product to sum of each basis that cell names.
-  var term = rows(field(cell, "terms"))
-  for i in 0 ..< int(intValue(firstChild(field(cell, "len")))):
-    let target = bases.find(symBasename(field(term, "basis").symId))
-    if sums[target].len > 0: sums[target].add " + "
-    if field(term, "is_negated").exprKind == TrueX: sums[target].add "-(" & product & ")"
-    else: sums[target].add product
-    skip term
-
-proc emitOperator(n: NifCursor): NifBuilder =
-  ## Input: `(stmts defineFunction <dimensions> <symbols> <docs> <table> <as_unary>)`, where table
-  ##   is constant `(aconstr <type> <row>…)`, whose rows are cells of map, or tables of product.
-  ##
-  ## Output, as of `∧` at 2D:
-  ##
-  ##   func `∧`*(m, n: Multivector): Multivector {.inline, noinit.} =
-  ##     ## Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.
-  ##     result[S] = m[S]*n[S]
-  ##     result[E1] = m[S]*n[E1] + m[E1]*n[S]
-  ##     …
-  var args = callArgs(n)
-  let bases = names(int(intValue(firstChild(args))))
-  skip args
-  let symbols = stringValue(args)
-  skip args
-  let docs = stringValue(args)
-  skip args
-  let table = args
-  skip args
-  let is_product = rows(table).exprKind == AconstrX
-  let has_operands = is_product and args.exprKind == FalseX
-
-  var sums = newSeq[string](bases.len)
-  var row = rows(table)
-  for a in bases:
-    if is_product:
-      var cell = rows(row)
-      for b in bases:
-        let factor = if has_operands: "n" else: "m"
-        sums.addTerms bases, cell, "m[" & a & "]*" & factor & "[" & b & "]"
-        skip cell
-    else:
-      sums.addTerms bases, row, "m[" & a & "]"
-    skip row
-
-  let operands = if has_operands: "m, n" else: "m"
-  var code = "func `" & symbols & "`*(" & operands & ": Multivector): Multivector " &
-             "{.inline, noinit.} =\n  ## " & docs & "\n"
-  for i, sum in sums:
-    code.add "  result[" & bases[i] & "] = " & (if sum.len > 0: sum else: "0.0") & "\n"
-  result = toTree(code, n.info)
-
-
-
-proc transform(n: NifCursor): NifBuilder =
-  ## Emit what template asks for.
-  case pluginName(n)
-  of "defineBasis": result = emitBasis(n)
-  of "defineBasisElementConstructors": result = emitBasisElementConstructors(n)
-  of "defineFunction": result = emitOperator(n)
-  else: result = errorTree("`emitters` backs no template of this name", n)
-
-saveTree transform(loadPluginInput())
-```
-
 ## Replace `pga/multivectors.nim` from `f95565c659a1490a`
 
 ```nim
@@ -1539,7 +1545,7 @@ saveTree transform(loadPluginInput())
 #     I.e. to serve more as learning reference, optimising where necessary.
 # TODO: Implement SIMD cayley table based macros for operating on arrays of Multivectors.
 
-import std/[assertions, bitops, math, options, strutils, unicode]
+import std/[assertions, bitops, math, options, strutils, syncio, unicode]
 
 import ./algebra
 
@@ -1620,19 +1626,15 @@ template LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Bases] = BASES.by_gra
   ## Read bases of each grade.
 
 
-func `{}`*(m: Multivector; grade: Grade): Multivector {.
-  requires: 0 <= int(grade) and int(grade) <= DIMENSIONS
+func `{}`*[G: Grade | GradeAnti](m: Multivector, grade: G): Multivector {.
+  requires: 0 <= int(grade) and int(grade) <= DIMENSIONS, untyped
 .} =
-  ## Select grade-vector part from multivector, i.e. ⟨𝐦⟩k.
+  ## Select (anti)grade-vector part from multivector, i.e. ⟨𝐦⟩k or ⟨𝐦⟩𝕜.
+  ##   `untyped` has compiler check body for each kind of grade, where `when` picks one branch.
+  let g = when G is GradeAnti: grade.toBase else: grade
   result = default(Multivector)
-  for b in LUT_BASES_BY_GRADE[grade]:
+  for b in LUT_BASES_BY_GRADE[g]:
     result[b] = m[b]
-
-
-func `{}`*(m: Multivector; grade: GradeAnti): Multivector {.
-  requires: 0 <= int(grade) and int(grade) <= DIMENSIONS
-.} = m{grade.toBase}
-  ## Select antigrade-vector part from multivector, i.e. ⟨𝐦⟩𝕜.
 
 
 
@@ -1647,10 +1649,10 @@ func initElement*(b: Basis; scalar: Coefficient = 1.0): Multivector =
 func toCoefficient(literal: string): Coefficient =
   ## Convert literal of basis element constructor to coefficient, e.g. `2.5` of `e1"2.5"`.
   try: result = Coefficient(parseFloat(literal))
-  except: raiseAssert("Found invalid coefficient literal: `" & literal & "`.")
+  except: raiseAssert(&("Found invalid coefficient literal: `", literal, "`."))
 
 
-template defineBasisElementConstructors(dimensions: static[int]) {.plugin: "emitters".}
+template defineBasisElementConstructors(dimensions: static[int]) {.plugin: "deps/emitters".}
   ## Define UFCS and literal constructors for each basis element, e.g. `2.5.e1` and `e1"2.5"`.
 
 defineBasisElementConstructors(static(DIMENSIONS))
@@ -1712,8 +1714,9 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
     if b in B:
       result[b] = m[b]
     else:
-      doAssert m[b] =~ 0.0, "Attempt to convert multivector with coefficient conflict; got `" &
-        $m[b] & "` for `" & $b & "`."
+      doAssert m[b] =~ 0.0,
+        &("Attempt to convert multivector with coefficient conflict; got `", m[b],
+          "` for `", b, "`.")
 
 
 # TODO: Define to converters for every compatible multivector forms.
@@ -1815,6 +1818,10 @@ func `$`*(m: Multivector): string =
   result = result.replace(" +", " + ").replace(" -", " - ")  # Add sign spacing.
 
 
+proc write*(f: File; m: Multivector) = f.write($m)
+  ## Write multivector to file, as `echo` does with each argument.
+
+
 func grade*(m: Multivector): Option[Grade] =
   ## Get grade of multivector, if k-vector.
   result = none[Grade]()
@@ -1855,7 +1862,7 @@ import ./[algebra, cayleys, constructions, multivectors]
 #   Similar to merge/negate.
 template defineFunction(
   dimensions: static[int]; symbols, docs: static[string]; cayley: typed; as_unary: static[bool]
-) {.plugin: "emitters".}
+) {.plugin: "deps/emitters".}
   ## Define function that computes evaluated Cayley table.
 
 
@@ -2183,7 +2190,9 @@ when IS_CONFORMAL:
 
   func `⊛`*(m: Multivector): Multivector =
     ## Get partner of multivector, i.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
-    let sign = Coefficient(if (int(m.grade.get) and 1) == 1: 1.0 else: -1.0)  # (-1)ᵏ⁺¹.
+    let exponent = int(m.grade.get) + 1
+    {.assume: exponent >= 0.}  # Power takes natural exponent, and grade counts bases.
+    let sign = Coefficient(-1^exponent)
     sign * ⊡(☆m) ∨ ⊟m
 ```
 
@@ -2252,19 +2261,17 @@ iterator items*(bases: BasesSigned): BasisSigned =
   for i in 0..<bases.len: yield bases.terms[i]
 
 
-# Nimony derives no text for objects, so both spell what Nim 2 derives.
+# Object has no text of its own in Nimony, so both give that of tuple and of sequence.
 func `$`*(term: BasisSigned): string =
   ## Convert signed basis to readable string representation.
-  "(basis: " & $term.basis & ", is_negated: " & $term.is_negated & ")"
+  $(basis: term.basis, is_negated: term.is_negated)
 
 
 func `$`*(bases: BasesSigned): string =
   ## Convert sum to readable string representation.
-  result = "@["
-  for term in bases:
-    if result.len > 2: result.add(", ")
-    result.add($term)
-  result.add("]")
+  var terms: seq[BasisSigned] = @[]
+  for term in bases: terms.add(term)
+  $terms
 ```
 
 ## Replace `tests/suites.nim` from `2d3a65c648387d9e`
@@ -2383,9 +2390,9 @@ func abs(m: Multivector): Multivector {.noinit.} =
   for b in Basis: result[b] = m[b].abs
 
 
-func negateParity(exponent: int): Coefficient =
-  ## Raise -1 to power, i.e. (-1)ᵏ, since `^` refuses exponent that is not proven natural.
-  Coefficient(if (exponent and 1) == 1: -1.0 else: 1.0)
+func negateParity(exponent: int): Coefficient {.requires: exponent >= 0.} =
+  ## Raise -1 to power, i.e. (-1)ᵏ, where contract states what `^` asks of its exponent.
+  Coefficient(-1^exponent)
 
 
 func `div`*(m: Multivector, norm: Coefficient): Multivector =

@@ -1,17 +1,17 @@
 # P99: Port of the library to Nimony
 
 **What it is.** The library at pin `681633c`, ported to Nimony 6.0.0, the first stable release of
-the new compiler of the Nim language. Each public name and each operator stays. One plugin of 133
+the new compiler of the Nim language. Each public name and each operator stays. One plugin of 138
 lines takes the place of the macros, and the compiler needs no patch.
 
 **What it is for.** It shows what the library gains and loses under Nimony. For 9 algebras the
 suites pass as under Nim 2, and 422 670 regression lines have the same bytes. The port also builds
-for a browser. As WebAssembly, each kernel there takes 0.05 to 0.20 times the time of the JavaScript
+for a browser. As WebAssembly, each kernel there takes 0.05 to 0.19 times the time of the JavaScript
 of Nim 2.
 
-**What it costs.** A clean build takes 1.7 to 3.9 times as long as under Nim 2. A second build of
-the same source takes no time. The kernels run at the speed of Nim 2. Three small parts of
-the standard library stand in the port, since Nimony lacks them.
+**What it costs.** A clean build takes 1.8 to 3.5 times as long as under Nim 2. A second build of
+the same source takes no time. The kernels run at the speed of Nim 2. The tests hold a small
+`unittest` and a `gauss` of their own, since Nimony lacks both.
 
 ## Problem
 
@@ -29,7 +29,10 @@ library meets at once:
 - **The text of the library stays.** The umbrella, the operators and the functions behind the
   tables keep their words and their order. `deviations.md` gives each difference, in 29 rows.
 - **One plugin.** `defineBasis`, `defineBasisElementConstructors` and `defineOperator` keep their
-  names and their calls. `pga/emitters.nim` spells each declaration as Nim text, and parses it.
+  names and their calls. `pga/deps/emitters.nim` spells each declaration as Nim text, and parses it.
+- **Forms of Nimony where it has them.** Two pragmas, `untyped` and `dirty`, keep the generic
+  routines and the borrowed operators of the library as they are (L5, L6). `&` on a tuple takes the
+  place of `strformat` (B1). `write` for a multivector lets an importer call `echo m` (B3).
 - **One constant for all tables.** Each constant costs a program, and each module above it runs
   that program again. So the port has two constants that need one: the tables and the sets of bases.
 - **Contracts for bounds.** `{.requires.}` refuses a basis that a type does not store. It also
@@ -56,35 +59,38 @@ the port needs no such thing:
   tables.
 - **A plugin that builds trees.** It gave the same code in more lines, and it reads worse.
 - **Function accessors for `[]`.** Their messages name the line of the caller, which a template
-  loses (Y52 of `upstream.md`). But `m[b] += x` then fails, and the library allows it.
+  loses (Y52 of `upstream.md`). But `m[b] += x` then fails, and the library allows it. One accessor
+  that returns `var` would mend that, and Nimony refuses it for a plain value (L7).
+- **More forms of Nimony.** `report.md` lists each one that the port leaves, with its reason.
 - **Macros of Nimony.** Nimony compiles a macro apart from its module. So a parameter of a type of
   that module fails, as a table would be.
 
 ## Costs
 
-- **Build.** A clean build and run of the rga4d suite takes 5.6 s, against 2.5 s under Nim 2. At
-  rga6d it takes 34.0 s, against 8.7 s. A second run of the same source takes 0.1 s at most, where
-  Nim 2 takes 1.6 s and 7.5 s.
-- **Kernels.** In danger builds at 4D and 5D, seven of eight kernels take 0.94 to 1.07 times the
-  time of Nim 2. At 6D they take 0.43 to 1.16 times. The eighth reads grades, and takes 0.20 to 0.64
+- **Build.** A clean build and run of the rga4d suite takes 5.3 s, against 2.5 s under Nim 2. At
+  rga6d it takes 31.5 s, against 9.4 s. A second run of the same source takes 0.1 s at most, where
+  Nim 2 takes 1.5 s and 8.8 s.
+- **Kernels.** In danger builds at 4D and 5D, seven of eight kernels take 0.91 to 1.05 times the
+  time of Nim 2. At 6D they take 0.43 to 1.26 times. The eighth reads grades, and takes 0.23 to 0.70
   times. `report.md` gives each one.
 - **Kernels in a browser.** As JavaScript of Nimony, six of eight kernels take 0.11 to 0.41 times
-  the time of Nim 2 in Node. `unitize` takes 3.57 times, since `sqrt` runs in software there (Y54 of
+  the time of Nim 2 in Node. `unitize` takes 3.49 times, since `sqrt` runs in software there (Y54 of
   `upstream.md`). The JavaScript of one kernel takes 514 KB, against 55 KB under Nim 2.
 - **Sets of an importer.** `MultivectorOf[{E1, E2}]` becomes
   `MultivectorOf[static(toBases(E1, E2))]` (S9).
 - **Weaker checks.** A table takes an integer as its index. A message about a basis that a type does
   not store names the line of the library alone (X2).
-- **Support.** The tests hold their own `unittest` and `gauss`, and the library spells the text of a
-  cell (B1 to B3).
+- **Support.** The tests hold their own `unittest` and `gauss` (B2).
 
 ## Open decisions
 
-- **Where the port lives.** This proposal waited for a release, and Nimony has one now. The port can
-  stay here as a report, become a branch of the library, or replace the Nim 2 source later. Nim 2
-  and Nimony cannot share the source yet, since each refuses pragmas of the other.
-- **Whether a page of this repository moves to it.** The gain in a browser is the largest one here.
-  But a page also holds code for its document, which nobody ported.
+- **Whether a page moves to it.** The gain in a browser is the largest one here. But a page also
+  holds code for its document, which nobody ported. So a trial page comes first
+  ([the trial page (#2171)](https://github.com/mraxilus/delegations/issues/2171)). It measures
+  whether a reader notices the gain.
+- **Where the port lives.** It stays here as a report until the trial gives its figures. Then it can
+  become a branch of the library, or replace the Nim 2 source later. Nim 2 and Nimony cannot share
+  the source yet, since each refuses pragmas of the other.
 - **What to report upstream.** Nobody posted a fault yet. `upstream.md` holds each one, with its
   test in its issue.
 
@@ -102,7 +108,7 @@ the port needs no such thing:
 
 The checks ran on 2026-12-31, on `linux amd64, 4 cores`, an Intel Xeon at 2.30 GHz, with gcc 13.3.0.
 The compiler is Nimony 6.0.0, commit `a02d1c5c4`, built by Nim 2.4.4 with no patch. Nim 2.4.4 builds
-the library at pin for each comparison. The sources of `change.md` hash to `0766f4b85c4aee39`, by
+the library at pin for each comparison. The sources of `change.md` hash to `ef9a49cc590aea46`, by
 SHA-256 of their text in the order of their paths.
 
 - **Suites of the library**, at each of the 9 algebras from rga2d to cga6d. They give the counts of

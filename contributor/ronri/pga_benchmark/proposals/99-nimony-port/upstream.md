@@ -14,21 +14,22 @@ workaround and a fix for the faults where the review found one.
 - **Worse.** Y35 (#1359): the compiler now crashes, where it gave a message.
 - **The other 20 still fail,** some with other words.
 
-The port works around six of them: Y1, Y3, Y4, Y8, Y10 and Y11. Six more are new, and the port works
-around four of those.
+The port works around four of them: Y1, Y3, Y4 and Y11. Three more, Y8, Y10 and Y49, meet no code
+that has the pragmas which Nimony gives for it. Six are new, from Y49 on, and the port works around
+three of those.
 
 | Fault | What fails on 6.0.0 | In the port |
 | --- | --- | --- |
 | Y1 (#1320) | A constant `seq` of a `distinct` type does not fold | S9, L3 |
 | Y3 (#1322) | A constant from a constant with private fields fails | S10 |
 | Y4 (#1323) | A constant fails on `[]`, `[]=` or `items` of its module | S2 |
-| Y8 (#1327) | `.borrow` in the body of a template runs at the definition | L5 |
+| Y8 (#1327) | `.borrow` in the body of a template runs at the definition | L5, `untyped` |
 | Y9 (#1328) | A loop over an enum of 128 to 255 values breaks the contract of `..` | none |
-| Y10 (#1329) | An importer cannot call a routine of an `{.untyped.}` template | L5 |
+| Y10 (#1329) | An importer cannot call a routine of an `{.untyped.}` template | L5, `dirty` |
 | Y11 (#1330) | `in` on a set literal of `int` in `when` or `const` stops nimsem | L2 |
 | Y14 (#1333) | A parameter typed by its default fails for a caller above | none |
 | Y15 (#1334) | A `const` in n nested template calls runs 2^n times | none |
-| Y49 | `T.high` in a template finds the `high` of Nimony for a `distinct` type | L6 |
+| Y49 | `T.high` in a template finds the `high` of Nimony for a `distinct` type | L6, `untyped` |
 | Y50 | A constant in each of n modules in a chain runs 2ⁿ − 1 programs | S3, L3 |
 | Y51 | `for e in E` takes its first step apart, and the loop can run 13 times slower | L8 |
 | Y52 | A broken contract in a template names the line of the template alone | none |
@@ -236,8 +237,8 @@ index 192e219..9635013 100644
 
 **Fix.** In the patch, the gate also waits while `c.inGenericDefinition > 0`. So each expansion
 checks the routine with concrete types. The patch mends the form `[T](t: typedesc[T])` with
-`inject`. The form `(T: typedesc)` still gives "not a type", and row L5 of `deviations.md` holds
-what that forced on the port. Without `inject`, the routine stays invisible to the caller.
+`inject`. The form `(T: typedesc)` still gives "not a type". Without `inject`, the routine stays
+invisible to the caller. The port uses the workaround (L5 of `deviations.md`).
 
 **Patch,** written for `1df3edf5`. Tests of Nimony: the 20 tests of `templates` and the 15 of
 `borrows`.
@@ -446,7 +447,8 @@ template, `last[T: Colour | Rank](t: typedesc[T]): T = T.high`, then gives 92233
 **Cause.** Not traced. The body likely binds `high` where the template is declared, since the enum
 `Colour` already matches the `high` of `system`.
 
-**Workaround.** Write one template for the enum, and another for the `distinct` types.
+**Workaround.** Mark the template `{.untyped.}`, so each call looks `high` up for its own type. The
+port does so.
 
 ## Y50: A constant in each of n modules in a chain runs 2ⁿ − 1 programs
 

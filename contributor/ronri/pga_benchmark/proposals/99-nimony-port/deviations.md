@@ -36,14 +36,16 @@ constant that calls a function. A module that imports such a constant evaluates 
 ### S4: Three templates call one plugin
 
 `defineBasis`, `defineBasisElementConstructors` and `defineOperator` keep their names, and
-`pga/emitters.nim` becomes the program behind all three. A plugin is a program of its own, which
-reads and writes trees. The macro `defineMultivectors` goes (S9). **Design.**
+`pga/deps/emitters.nim` becomes the program behind all three. Nimony keeps the plugins of its own
+library in such a folder `deps`. A plugin is a program of its own, which reads and writes trees. The
+macro `defineMultivectors` goes (S9). **Design.**
 
 ### S5: The plugin writes Nim text
 
-`pga/emitters.nim` spells each declaration as source and parses it with `nimparser`. A version that
-builds trees gave the same output in 145 lines for the operators alone, and the whole plugin takes
-133 lines now. So the output is the code that a person would write. **Choice.**
+`pga/deps/emitters.nim` spells each declaration as source and parses it with `nimparser`, which the
+guide of Nimony gives for this. A version that builds trees gave the same output in 145 lines for
+the operators alone, and the whole plugin takes 138 lines now. So the output is the code that a
+person would write. **Choice.**
 
 ### S6: `defineOperator` wraps the template of the plugin
 
@@ -55,8 +57,9 @@ operand and a table of two, where the library at pin has two macros. **Design.**
 
 At pin, a module reaches a private helper of another one through `{.all.}`. Nimony has no such
 import, so those helpers are public in their modules. `pga.nim` names each one after `except`, and
-an importer then sees the names of the library at pin. The 72 names that `regress.md` checks give
-the answers of Nim 2. **Missing.**
+an importer then sees the names of the library at pin. Nimony hides the helpers of `repr` in its own
+library in the same way. The 72 names that `regress.md` checks give the answers of Nim 2.
+**Missing.**
 
 A call can still find a hidden routine through the type of its argument, by a documented rule of
 Nimony. An importer cannot name such a type, so it needs a value of it first.
@@ -94,6 +97,10 @@ Nimony has no `static:` block. Each check is a `when` around `{.error: "…".}`,
 the library at pin. The check of the dimensions compares two bounds, since a range test would run a
 program. **Missing.**
 
+A constant of the type `range[2..6]` would also stop the build, with "value out of range: 7 notin
+2..6". It names the value and no reason, and no range holds the other two checks. `{.assert: ….}`
+of Nimony refuses such a constant with "expected `bool` but got: auto".
+
 ### L3: Two values are computed at start
 
 `TOLERANCE_ABS` and the table of grades are `let`, and not `const`. As constants, each one would run
@@ -105,24 +112,27 @@ a program again in every module above it (S3). A loop over the grades of 16 base
 Nimony refuses a `result` that a path leaves unset. Where the library at pin relies on zeros, the
 port writes `result = default(T)`. **Design.**
 
-### L5: Six generic operators serve both grades
+### L5: The template that borrows operators is `{.dirty, untyped.}`
 
-`+`, `-`, `*`, `<`, `<=` and `==` take `[G: Grade | GradeAnti]`. At pin, a template borrows them for
-each type. An importer cannot call a routine that such a template declares. **Fault Y10.**
+`borrowOperationsGrade` keeps its text. Nimony checks the body of a template where it stands, and
+there `{.borrow.}` finds no `distinct` type (fault Y8). `untyped` moves that check to each call.
+With `dirty`, an importer can also call what the template declares (fault Y10). **Design.**
 
-### L6: Three routines have one overload for each type
+### L6: Three generic routines are `{.untyped.}`
 
-`{}`, `scalar` and `scalarAnti` take one type each. At pin, one generic routine serves all of them.
-Nimony checks a generic body before it knows the type, so `when G is GradeAnti` does not narrow it.
-In a template, `I.high` finds the `high` of Nimony, and gives a wrong number. **Design, and fault
-Y49.**
+`{}`, `scalar` and `scalarAnti` keep their text, and gain that pragma. Nimony checks a generic body
+before it knows the type, so `when G is GradeAnti` does not narrow it. `untyped` moves the check to
+each instance, as Nim 2 has it. Without it, `I.high` also finds the `high` of Nimony, and gives a
+wrong number (fault Y49). **Design.**
 
 ### L7: `[]` and `[]=` are a pair of templates, over a contract
 
 The library at pin has one template `[]` that is also assigned to. Nimony needs `[]=` for
-`m[b] = x`. The library tests with `compiles(static(b))` whether a basis is constant. The port has a
-contract on the index in its place. `{.requires.}` refuses a constant basis when the program builds,
-and any other one when it runs. **Design.**
+`m[b] = x`. One accessor that returns `var` serves both for a container of Nimony. But Nimony
+refuses that for a plain value, as an object of floats is. The library tests with
+`compiles(static(b))` whether a basis is constant. The port has a contract on the index in its
+place. `{.requires.}` refuses a constant basis when the program builds, and any other one when it
+runs. **Design.**
 
 ### L8: `for b in Basis` has a loop of its own
 
@@ -145,28 +155,37 @@ At 32-bit floats, Nim 2 computes `1.0 / x` at 64 bits, and Nimony at 32. `^∙` 
 At pin, a nested function fills a `Table` of algebras. The port starts from the order at 2D, 3D or
 4D, and adds one dimension at a time. Nim 2 allows the same form. **Choice.**
 
-### L12: A power of −1 is a test of parity
+### L12: A power of −1 states that its exponent is natural
 
 The exponent of `^` is a natural number, and Nimony refuses one that it cannot prove to be natural.
-So the partner and the suite test whether the exponent is odd. **Design.**
+The partner states it by `{.assume: exponent >= 0.}`, since a grade counts bases. The suite states
+it by a contract, which also runs as a check. **Design.**
 
 ## Standard library
 
-### B1: No `strformat`
+### B1: `&` on a tuple stands for `strformat`
 
-Each message joins its parts with `&`. `$` of a multivector formats a coefficient through
-`formatFloat`, and gives the text of Nim 2. That text opens with a space before a negative first
-term, as `" - 𝐞₁"`, which looks like an oversight of the library at pin. **Missing.**
+A message is `&("…; got `", b, "`.")`, where the library at pin has `&"…; got `{b}`."`. Nimony
+replaced `strformat` by this form. So each part is an expression that the compiler checks. The
+messages of `{.error.}` alone join their parts with `&`, since they must be constant. **Design.**
+
+`$` of a multivector formats a coefficient through `formatFloat`, and gives the text of Nim 2. That
+text opens with a space before a negative first term, as `" - 𝐞₁"`, which looks like an oversight of
+the library at pin.
 
 ### B2: No `unittest`, and no `gauss`
 
-`tests/unittest.nim` stands in for `std/unittest` in 67 lines, with the same status lines. The suite
-has a `gauss` of its own. **Missing.**
+`tests/unittest.nim` stands in for `std/unittest` in 67 lines, with the same status lines. The tests
+of Nimony are programs of `assert`, and eight of them declare a `check` of their own. So Nimony has
+no form that keeps the text of the suite. The suite has a `gauss` of its own, since neither `random`
+nor `stats` draws from a normal distribution. **Missing.**
 
-### B3: No `$` of an object, and no `echo` of one
+### B3: Text of an object, and `echo` of one, take one line each
 
-`pga/tables.nim` spells a cell as Nim 2 derives it. An importer writes `echo $m`, and not `echo m`.
-**Missing.**
+An object of Nimony has no `$` of its own, and a tuple has. So a term of a table converts itself to
+a tuple, and gives the text of Nim 2. `echo` calls `write` for each argument. So the library
+declares `write` for a multivector, and `echo m` works for an importer. `repr` of Nimony spells any
+object, with the names of its types. **Design.**
 
 ### B4: No profiler hook
 
