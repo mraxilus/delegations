@@ -543,6 +543,35 @@ procedure.
   that the run cannot search reads as absent too, so no finding names it. Verified by
   `suites/test_command.nim`.
 
+## Written files
+
+**A run writes each file that changed, or none where the system refuses room for one
+(`writes.nim`).** `writeFile` of the standard library cuts a file before it writes, and drops the
+last answer of the system (STYLE.md §7). So a full disk took the end of a source away. A file of
+4,092 bytes whose fix takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
+
+- The bytes past the end of each old text go first, over all files, since they alone need new room.
+  Where the system refuses them, each file is cut back to its old length. Then the texts go over
+  the old bytes, whose room stands already.
+- A refused run prints why on stderr, with the file, and exits 2. It prints no line of the fix,
+  since no fix stands.
+- A file is written in place, so a link stays a link. The rights of the file, its account and its
+  other names stay too.
+- Each write reads the answers of `fwrite`, `fflush` and `fclose` of C. Knoller cannot choose the
+  flags of a program that takes it as a library, so it does not lean on `nimPreviewCheckedFlush`.
+- Rejected: a second file beside each one, which takes its name. It loses the link, the account and
+  the other names, unless it does as `saves.nim` of `contributor/common/glazier`, in over 700
+  lines. Its gain is that a kill leaves the old file or the new one whole.
+- Cost: a kill while a run writes leaves a file that holds a part of each text, as before.
+- Cost: a disk that copies on write can refuse bytes over old ones too. The file then holds a part
+  of each text, and the refusal says so. The same holds where the system refuses to cut a file back.
+  No test reaches either case, and the suite reports the gap.
+- Verified by `suites/test_writes.nim`, under a limit on the size of a file, which stands in for a
+  full disk. Verified by `suites/test_command.nim`, with the built program under the same limit.
+- Verified by hand, 2026-12-31, on a disk of 64 KB with no block free. The release build left both
+  of its files as they were, and exited 2. With room, it wrote both.
+- Cost: `koch fix` writes by itself, with `writeFile`, until it calls `writeFiles`.
+
 ## Git
 
 **Knoller runs git for four uses, and three of them read what the repository holds.** Article II.8
