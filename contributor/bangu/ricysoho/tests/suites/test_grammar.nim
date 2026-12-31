@@ -420,11 +420,16 @@ const  # lo stodi pe le cipra pe le gerna
   TEXT_INCOMPLETE = "mi djica lo nu lu do"
     ## lo selci'a poi le sruri pe ke'a cu nitcu lo selbri gi'e penmi no selbri
     ##   .i ki'u la'e di'u ro jufra pe le nenri selci'a cu se troci
-  COUNT_SENTENCES = 100  ## lo te kancu be lo jufra poi se jmina `TEXT_INCOMPLETE`
+  COUNT_SENTENCES = 100  ## lo te kancu be lo jufra poi se jmina `TEXT_INCOMPLETE` .a `TEXT_EARLY`
+  TEXT_EARLY = "lu do klama cu xamgu"
+    ## lo jufra poi le nenri selci'a pe ke'a cu fanmo pu zo cu
   TEXT_CLOSED = "tu'e pu .i joi tu'u"
     ## lo selci'a poi le srera pe ke'a cu lidne zo tu'u
   TEXT_MOVED = "lu coi nu lu klama lu ko'a .i ko'a klama ni'o"
     ## lo selci'a poi le nu to'e curmi le ci moi be lo jufra pe ke'a cu cenba le fanmo pe le pamoi
+  TEXT_STOPPED = "ko'a pu to zo'u gi'e ja"
+    ## lo selci'a poi le srera pe ke'a cu nenri le kravla
+    ##   .i pa mulcmi be ro genvla cu fanmo le nenri selci'a pu zo zo'u gi'e sisti bu'u zo gi'e
   COUNT_PARTS_LETTER = 2
     ## lo jimte be lo te kancu be lo porsi poi le gerna cu tcidu ke'a va'o lo nu pa jufra cu cenba
     ##   .i le jufra cu se tcidu ta'i lo nu sepli gi'e se tcidu fi'o kansa le sruri
@@ -2156,6 +2161,30 @@ suite "Internal: Grammar":
 
   test "Refusal can name another rule than one pass names, at the same place":
     check TEXT_RULE.terminalsStream.get.fault == Fault.Rule  # `toContext`
+
+
+  test "Refusal stands in the open text that holds the error, though one pass can read past it":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    privateAccess(PartKept)
+    var charts: ChartsKept
+    let
+      terminals = TEXT_STOPPED.terminalsStream.get
+      place = charts.readKept(terminals, MARK_ENDS)
+    check terminals.readGrammar.at == 3  # `settle`
+    check charts.parts.parts[place].reading.at == 4  # `settle`
+
+
+  test "Open texts that each end early are read, though more of them stand in it than may be open":
+    # ro me zo lu cu fanmo pu le bavla'i jufra
+    #   .i se ki'u bo re kravla po'o ca'o kalri
+    let text = [TEXT_EARLY].cycle(4 * NESTS_MOST).join(" .i ")
+    check ("to " & text).readText.is_read  # `NESTS_MOST` pe `settle`
+
+
+  test "Texts that end early in one sentence are read, though more stand there than may be open":
+    # lo'u lu do klama joi le'u poi rapli li 27 cu se to'e curmi
+    skip()  # `settle` cu facki lo fanmo ca lo nu le jufra cu mulno
 
 
   test "Reader accepts what one pass accepts, and gives its tree or refusal, over random nests":
