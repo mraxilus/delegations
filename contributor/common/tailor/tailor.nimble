@@ -4,7 +4,7 @@
 #       them, as `curator/knoller` requires its profiler.
 #     Both stand in one clone, since requirement gives address of repository.
 
-version = "0.5.1"
+version = "0.6.0"
 author = "Emmanuel M. Smith"
 description = "Let every way of input reach every action of program, alone or with another."
 license = "Prosperity-3.0.0"
