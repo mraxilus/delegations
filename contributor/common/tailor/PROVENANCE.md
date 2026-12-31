@@ -4,7 +4,7 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-28 |
+| Date    | 2026-12-31 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 638cfd2002db417d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
@@ -19,33 +19,67 @@ name of a trade.
 
 ## Purpose and limits
 
-**Every act is reachable by each medium alone, and media also work together.** The Architect ruled
-the first half (#1935D4). A medium is a way in which a person gives a command. Here it is touch,
-keys, text, voice, eyes, swipes, or one button for a person who can press nothing else.
+**Every action is reachable by each modality alone, and modalities also work together.** The
+Architect ruled the first half (#1935D4). The modalities here are touch, keys, text, voice, eyes,
+swipes, and one button for a person who can press nothing else.
 
 - **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
   and draws what the dialogue holds. So a terminal or a window can stand in its place.
 - **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the drive
   feeds words and a pointer in their place.
-- **An act where the course matters, and not its end, has no good form here.** To play an
-  instrument is such an act. If much of a later program is like that, the text form is wrong as the
-  base.
+- **An action where the course matters, and not its end, has no good form here.** To play an
+  instrument is such an action. If much of a later program is like that, the text form is wrong as
+  the base.
 
-## Acts and their parts
+## The words of the field
 
-**An act names the kinds of its parts, and nothing of any medium.** So the table of acts is the
-whole interface, and a new medium needs no change to any act. There are six kinds: a thing, a place,
-a direction, a stroke, an amount and a text. They follow the six acts of Foley, Wallace and Chan
-(1984), where a stroke is called a path.
+**The names in the code are those of research and of common toolkits**, as the Architect ruled
+(#1935D18). `GLOSSARY.md` holds their meanings. Each source below was opened on 2026-12-28. ISO
+sells its standard, and gives this clause in a free sample, which issue 1935 links.
 
-- **The six kinds were enough for a desk and for the settings of an editor.** Each kind has an act
-  in `programs/desks.nim`. A setting takes a thing, an amount or a text.
+| Word | Where the field says it |
+| --- | --- |
+| action | [GTK][gtk], [Unity][unity] and [Qt][qt] |
+| parameter | [GTK][gtk], whose action takes a parameter as it is activated |
+| medium, modality | [EMMA 1.0][emma], 4.2.11, and [Coutaz and others, 1995][care] for modality |
+| input focus | [UAAG 2.0][uaag], "The location where input will occur" |
+| activation | ISO 9241-400:2007, 3.3.1, and "activate" in UAAG and in GTK |
+
+[gtk]: https://docs.gtk.org/gio/iface.Action.html
+[unity]: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Concepts.html
+[qt]: https://doc.qt.io/qt-6/qaction.html
+[emma]: https://www.w3.org/TR/emma/
+[care]: https://doi.org/10.1007/978-1-5041-2896-4_19
+[uaag]: https://www.w3.org/TR/UAAG20/
+
+- **A medium is broader than a modality.** Touch, keys, text, swipes and one button are tactile,
+  voice is acoustic, and eyes are visual. EMMA places touch, a keyboard and a voice itself. The
+  others follow its rule, which asks whether a person touches the device or a sensor sees them move.
+- **The code holds no type for the medium** (#1935D21), since nothing here reads it. Cost: a program
+  that wants each modality of one medium has to list them itself.
+- **What EMMA calls a mode is a modality here.** A mode is also a state of a program, as the insert
+  mode of an editor.
+- **One input focus for all modalities is a rule of this module.** UAAG keeps one for the keys and
+  one for a pointer. Cost: a page has to tell this focus from the focus that a browser gives to one
+  element.
+- **A slot is what an action needs, and a parameter is what it gets.** GTK calls the second one a
+  parameter too, and the first one its type.
+
+## Actions and their parameters
+
+**An action names the kinds of its parameters, and nothing of any modality.** So the table of
+actions is the whole interface, and a new modality needs no change to any action. There are six
+kinds: a thing, a place, a direction, a stroke, an amount and a text. They follow the six tasks of
+Foley, Wallace and Chan (1984), where a stroke is called a path.
+
+- **The six kinds were enough for a desk and for the settings of an editor.** Each kind has an
+  action in `programs/desks.nim`. A setting takes a thing, an amount or a text.
 - **A value out of a short list is a thing**, as `dark` for a theme. So the same steps choose a
-  theme and a cup. Rejected: a seventh kind for a choice, which each medium would have to learn.
-- **A program is a state and an enum of acts, with nine routines.** `dialogues.nim` lists six, and
-  `lines.nim` three. Nim finds them by their types. A missing row stops the build, since `needs` is
-  a `case` over the enum. Rejected: an object of routine pointers, which the compiler checks later.
-  Cost: the error for a missing routine appears inside the dialogue, and not in the program.
+  theme and a cup. Rejected: a seventh kind for a choice, which each modality would have to learn.
+- **A program is a state and an enum of actions, with nine routines.** `dialogues.nim` lists six,
+  and `lines.nim` three. Nim finds them by their types. A missing row stops the build, since `needs`
+  is a `case` over the enum. Rejected: an object of routine pointers, which the compiler checks
+  later. Cost: the error for a missing routine appears inside the dialogue, and not in the program.
 
 ## Places
 
@@ -63,29 +97,30 @@ cells. Two more digits split that cell again, so `4527` stands inside `45`.
   place in the file.
 - Cost: a cell takes the shape of the surface, so equal steps right and down can differ in length.
 
-## The hand and the signals
+## The input focus and the signals
 
-**All media share one hand.** The hand is one place, and the thing that stands there. Eyes, arrows,
-digits, swipes and a finger move it, and any medium can take what is under it. So eyes aim and a key
-takes, and no code joins those two. Verified by `test_dialogues.nim`.
+**All modalities share one input focus.** The input focus is one place, and the thing that stands
+there. Eyes, arrows, digits, swipes and a finger move it, and any modality can take what is under
+it. So eyes aim and a key takes, and no code joins those two. Verified by `test_dialogues.nim`.
 
-- **An aim never runs an act**, since eyes also look at what they do not want. `give`, `take` and a
-  step onto a direction are deliberate, and the last of them runs the act.
-- **A medium that takes the hand where nobody moved it gives that part itself.** Without this rule,
-  the first take of a dialogue would count for a medium that did nothing.
+- **An aim never runs an action**, since eyes also look at what they do not want. `give`, `take` and
+  a step onto a direction are deliberate, and the last of them runs the action.
+- **A modality that takes the input focus where nobody moved it gives that parameter itself.**
+  Without this rule, the first take of a dialogue would count for a modality that did nothing.
 - **The same place taken twice ends a stroke**, so one signal both adds to a line and ends it.
 - **Steps go from thing to thing in the order of reading**, and not from cell to cell. So a step
   also reaches a thing that another one covers. Verified by `test_dialogues.nim`.
-- **An act that is whole and waits for a yes offers two choices**, go and leave. So a finger, eyes
-  and one button answer it as a voice does.
-- **An act can last**, as each setting does. It then stays open once it ran, and each step takes the
-  next value at once. Words are whole, so they end their act. Cost: each step is one act to undo.
+- **An action that is whole and waits for a yes offers two choices**: to run it, or to leave it. So
+  a finger, eyes and one button answer it as a voice does.
+- **An action can last**, as each setting does. It then stays open once it ran, and each step takes
+  the next value at once. Words are whole, so they end their action. Cost: each step is one action
+  to undo.
 
-**What each medium alone costs, in signals, over 538 acts on the desk.** The suite walks each thing
-with each cell, direction and size, and takes samples of strokes and words. One signal is a key, a
-swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite holds the most:
+**What each modality alone costs, in signals, over 538 actions on the desk.** The suite walks each
+thing with each cell, direction and size, and takes samples of strokes and words. One signal is a
+key, a swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite holds the most:
 
-| Act | Keys, most | Swipes, most | One button, most |
+| Action | Keys, most | Swipes, most | One button, most |
 | --- | --- | --- | --- |
 | move | 9 | 8 | 23 |
 | push | 7 | 6 | 10 |
@@ -102,7 +137,7 @@ swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite ho
 
 ## Text and files
 
-**Each act has one form in text**, as `(move clock 45)`. The same form is the line that a person
+**Each action has one form in text**, as `(move clock 45)`. The same form is the line that a person
 types, the node in the file, and the answer of a page. `files.nim` reads both by one routine.
 
 - **The reader knows where each node stands**, so a program can change one value and keep each other
@@ -113,14 +148,14 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   gives back the nodes that it swallowed, and so does a key. A text without its closing mark gives
   back the brackets at the end of its line that it did not open itself. Verified by
   `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
-  that lacks its act takes the next node for it.
+  that lacks its action takes the next node for it.
 - **A file that lost its list gets a new one at its end**, with the change in it. A reader takes
   each such list, and the later node counts. So the change also stays once the person names the
   first list again. Rejected: to refuse the change, since a person could then set nothing before
   the file is whole.
-- **A key stands in the file as a node that holds an act**, as `(key "Alt+T" (theme flip))`. So a
-  person binds any act of a program there, and no program lists its keys in code.
-- **An act that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
+- **A key stands in the file as a node that holds an action**, as `(key "Alt+T" (theme flip))`. So a
+  person binds any action of a program there, and no program lists its keys in code.
+- **An action that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
 - **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
   is a plain word, as `clock` or `notes/plan.md`, and in marks elsewhere. Verified by
@@ -130,19 +165,20 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   `(tilt -2)` is a value, and `(size -2)` steps. Rejected: a sign that always steps, since a person
   types `-2.5` as a value. An exponent takes `E`, as NIF writes it, and a reader takes `e` too.
   Cost: once the low bound of a row goes below zero, each `-2` in a key of an older file is a value.
-- **The order of acts can count.** The edge of the desk moves a large thing and not a small one, so
-  the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
+- **The order of actions can count.** The edge of the desk moves a large thing and not a small one,
+  so the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
   random walk.
 
 ## Lines, typed or spoken
 
 **One reader serves each program, and the program adds only its own words.** `lines.nim` holds what
 all share: numbers, directions, sides, named places, and words that point. A program gives phrases
-for its acts, its things and its values. Verified by `test_lines.nim`, with the desk and the lamp.
+for its actions, its things and its values. Verified by `test_lines.nim`, with the desk and the
+lamp.
 
-- **The order of words is free**, and a part that the line lacks stays open. So "move the clock"
-  waits, and "forty five" or a finger gives the place.
-- **The act decides how a number reads.** `45` is a place for a move, and an amount for a light.
+- **The order of words is free**, and a parameter that the line lacks stays open. So "move the
+  clock" waits, and "forty five" or a finger gives the place.
+- **The action decides how a number reads.** `45` is a place for a move, and an amount for a light.
 - **An amount can be typed or spoken with its fraction and its sign**, as `-2.5`, `.5`, `1e-13`,
   "two point five" and "minus two". The words `ni'u`, `ma'u` and `pi` do the same in Lojban.
   - A comma groups thousands alone, as `1,000`. The reader refuses `2,5` and `0,500`, since each is
@@ -157,28 +193,29 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
   - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and an order
     in English.
   - Verified by `test_lines.nim`, with a line for each form above.
-- **A value can name its act**, as `glass` names the shade. It wins over a named act that cannot
-  take it. So "letters mono" is a typeface, though "letters" alone is a size.
-- **A word that points takes the hand as it stood at that word.** A page notes the hand as each such
-  word comes, since the eyes go on. A tap after "here" is too late. To wait for it would break
-  "this", then a tap, then "here".
-- **A line says one act.** A second act stops the line, and so does a part that the act has no room
-  for. "No" or "undo" beside an act stops it too, and each answer says why. "Okay", "yes" and "done"
-  agree with the line, so they change nothing. Cost: a person says two acts in two lines.
-  Rejected: to run both, since one word that a microphone misheard would then run two wrong acts.
+- **A value can name its action**, as `glass` names the shade. It wins over a named action that
+  cannot take it. So "letters mono" is a typeface, though "letters" alone is a size.
+- **A word that points takes the input focus as it stood at that word.** A page notes the input
+  focus as each such word comes, since the eyes go on. A tap after "here" is too late. To wait for
+  it would break "this", then a tap, then "here".
+- **A line says one action.** A second action stops the line, and so does a parameter that the
+  action has no room for. "No" or "undo" beside an action stops it too, and each answer says why.
+  "Okay", "yes" and "done" agree with the line, so they change nothing. Cost: a person says two
+  actions in two lines. Rejected: to run both, since one word that a microphone misheard would then
+  run two wrong actions.
 - **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
-  known word, the act is ready and waits for a yes. Rejected: to run it at once, since a microphone
-  mishears.
+  known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
+  microphone mishears.
 - **A program can say that it heard a line with doubt**, as `contributor/bangu/tsicrepu` asked. The
-  act then waits for a yes, as after a near miss. An order in doubt, as "undo", runs nothing, and
+  action then waits for a yes, as after a near miss. An order in doubt, as "undo", runs nothing, and
   the person says it again. Rejected: an order that waits for a yes too. It costs the person one
-  word as well, and the dialogue would hold a second thing that waits. Verified by
-  `test_lines.nim`, over each part of each act on the desk.
+  word as well, and the dialogue would hold a second thing that waits. Verified by `test_lines.nim`,
+  over each parameter of each action on the desk.
 - **Trap: a local that takes the name of a routine of the program crashes Nim 2.4.4** as it
   compiles. `let phrases = dialogue.state.phrases` did. No test can hold it, so a comment stands
   there.
-- Cost: grammar beyond parts is not read, as "all but the clock".
+- Cost: grammar beyond parameters is not read, as "all but the clock".
 - **Expected, and not tested: a microphone hears "to 45" as `245`.** The answer then says that a
   place takes digits from 1 to 9.
 
@@ -186,8 +223,8 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 
 **A project gives one table, and the module derives the rest** (`settings.nim`). A row holds the
 name of a setting in both languages, what it takes, its bounds and its first value. From it come the
-act, the choices, the words of the reader, and the file. `tests/suites/lamps.nim` is such a table,
-with one setting of each kind. `faults` checks a table as the program compiles.
+action, the choices, the words of the reader, and the file. `tests/suites/lamps.nim` is such a
+table, with one setting of each kind. `faults` checks a table as the program compiles.
 
 - **A program names the languages that it shows**, and leaves the cell of each other one empty.
   `faults` takes that set, and an empty cell gives no word to a line. Rejected: an enum of languages
@@ -316,7 +353,7 @@ Cost: the rows below an opened branch move, which is hard on eyes that rest on a
 ## Shown words
 
 **One table holds each word of the module in English and in Lojban** (`words.nim`), and each program
-holds its own beside its acts. A refusal comes in both languages at once, so the page picks one.
+holds its own beside its actions. A refusal comes in both languages at once, so the page picks one.
 
 - **A message with a value is a routine that fills an array of languages.** So the compiler refuses
   a language that it leaves out. Rejected: a `case` in each routine, which says the same with more
@@ -341,8 +378,8 @@ settings needs a table, and no routine of its own.
 ## Pages
 
 **Both pages share what they do alike** (`programs/frames.nim`, `programs/frames_shown.nim`). That
-is the language, the answers, the voice, the grid of media, the files, the swipes and the rest of
-the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
+is the language, the answers, the voice, the grid of modalities, the files, the swipes and the rest
+of the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
 
 **Each page opens with its path, which leads to the page of the repository and to the home page of
 the project.** `tools/page.nim` asks `koch name-pages` for the path and for the whole title. So both
@@ -354,7 +391,8 @@ by the drive, which reads both links, and follows the path home by enter.
 - **The last name of a title stands in three places**: the table of pages, the shell and the table
   of words of the page. The build ties the first two, and the drive holds all three equal.
 - **The desk takes enter for itself elsewhere**, and gives it back to a link.
-- **Cost: neither eyes nor the one button reach these links**, since they are no act of the program.
+- **Cost: neither eyes nor the one button reach these links**, since they are no action of the
+  program.
 
 **Each page has one picture for its card, in `pages/pictures/`.** The picture of the home
 page shows three things of the desk. That of the desk shows a cup on its way to a place, and that of
@@ -363,45 +401,45 @@ How to build home pages).
 
 ### Page of the desk
 
-**The page turns events into signals, and draws what the dialogue holds.** No rule of any act stands
-in `programs/desks_page.nim`. The drive holds that real events reach the acts, and the suites hold
-the rules. Verified by `nim r tools/build.nim drive`: each of seven media alone did each of seven
-acts, on 2026-12-28 in Chromium 159.0.8154.112.
+**The page turns events into signals, and draws what the dialogue holds.** No rule of any action
+stands in `programs/desks_page.nim`. The drive holds that real events reach the actions, and the
+suites hold the rules. Verified by `nim r tools/build.nim drive`: each of seven modalities alone did
+each of seven actions, on 2026-12-31 in Chromium 159.0.8154.112.
 
-- **One motion of a pointer is a whole act.** A drag that starts on a thing moves it, and one that
-  starts on the bare desk draws. A drag under 220 ms is a flick, which pushes. So to draw over a
-  thing, a person names the act first.
+- **One motion of a pointer is a whole action.** A drag that starts on a thing moves it, and one
+  that starts on the bare desk draws. A drag under 220 ms is a flick, which pushes. So to draw over
+  a thing, a person names the action first.
 - **Eyes alone rest twice for a place.** A bare place is no button, since eyes rest everywhere. So
   the first rest puts a mark, and a button beside the mark takes it. Cost: one second more. A line
   has no card, so one rest near it takes it.
-- **A thing that another one covers whole has a button in the strip** while an act wants a thing.
+- **A thing that another one covers whole has a button in the strip** while an action wants a thing.
   Neither a finger nor eyes find it on the desk.
-- **The numbers of places show only while an act wants a place**, and the cards fade meanwhile.
+- **The numbers of places show only while an action wants a place**, and the cards fade meanwhile.
   Rejected: numbers that always stand, since they cover the desk.
 - **A swipe shows each step as the finger goes**, one for each 44 pixels. So a person sees the count
   and stops there. Nobody measured how well a person does so.
-- **The typed line and the voice keep the hand apart**, each at its own words, since both can stand
-  unfinished at one time. The voice forgets its own as it starts to listen, and as it ends.
+- **The typed line and the voice keep the input focus apart**, each at its own words, since both can
+  stand unfinished at one time. The voice forgets its own as it starts to listen, and as it ends.
 - **The file loses a broken node alone, as the file of settings does.** Cost: the thing of that node
-  leaves the desk until the node is whole again. An act meanwhile writes the file without it, and an
-  undo brings it back.
+  leaves the desk until the node is whole again. An action meanwhile writes the file without it, and
+  an undo brings it back.
 - **The pointer stands in for the eyes**, and the drive feeds words in place of a microphone. No
   tracker and no microphone was tried.
 
 ### Page of the editor
 
-**Three media share one routine that takes a node** (`isTaken` in `programs/editors_page.nim`). A
-press, a rest of the eyes and the one button each name the node, and none has code of its own for a
-setting. Verified by the drive: each of seven media alone changed each of nine settings, on
-2026-12-28 in Chromium 159.0.8154.112.
+**Three modalities share one routine that takes a node** (`isTaken` in `programs/editors_page.nim`).
+A press, a rest of the eyes and the one button each name the node, and none has code of its own for
+a setting. Verified by the drive: each of seven modalities alone changed each of nine settings, on
+2026-12-31 in Chromium 159.0.8154.112.
 
 - **The search says the line to a dialogue of its own.** The row then shows what would come of it,
-  as `auto → dark`, before anybody gives the go. So no second reader of lines stands in the page.
-- **Where an act refuses a line, enter says why, and runs no row that the search found.** Otherwise
-  "turn off glosses and bars" would turn one switch.
+  as `auto → dark`, before any activation. So no second reader of lines stands in the page.
+- **Where an action refuses a line, enter says why, and runs no row that the search found.**
+  Otherwise "turn off glosses and bars" would turn one switch.
 - **A setting that eyes or keys point at opens nothing.** The rows below would move under the eyes.
 - **A look ends nothing that waits**, as a question to the person, or the words of a heading.
-- **One button also walks to undo, and to yes and no while the page asks.** Where another medium
+- **One button also walks to undo, and to yes and no while the page asks.** Where another modality
   changes what it walks over, its frame starts anew.
 - **A key of the file works in each view**, and a change of the file binds it anew at once.
 - **The text of the person is written after each signal**, one value for each setting that changed.
@@ -460,8 +498,8 @@ in five takes of each row:
 - **The page searches once by itself as it opens**, since the browser compiles code at its first
   run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
-- **`tests/probes.nim` holds one probe for each kind of act**, and `koch check-costs` compares them
-  at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
+- **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
+  them at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
   instructions. Each such line builds the index of settings anew.
 - **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
   costs.
@@ -470,19 +508,17 @@ in five takes of each row:
 
 - **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
   count of nodes made for each key press is the first candidate, since both pages build rows anew.
-- **Does a part hold several things?** `contributor/bangu/rictadni` would give one file several tags
-  in one act, which then refuses all of them where one is wrong. A list of things would be a
-  seventh kind, or a slot that repeats. Cost: each medium then needs a signal that ends the list, as
-  a stroke has. Until a second project asks, one act for each tag does it.
+- **Does a parameter hold several things?** `contributor/bangu/rictadni` would give one file several
+  tags in one action, which then refuses all of them where one is wrong. A list of things would be a
+  seventh kind, or a slot that repeats. Cost: each modality then needs a signal that ends the list,
+  as a stroke has. Until a second project asks, one action for each tag does it.
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
-- **Does one act give several settings their first value?** `curator/teacher` would clear each
-  planted fault at once. `replace` takes a whole state, so that project can write the act itself.
+- **Does one action give several settings their first value?** `curator/teacher` would clear each
+  planted fault at once. `replace` takes a whole state, so that project can write the action itself.
 - **How does one table serve a page and a terminal that hold different settings?** The teacher tries
   it first.
-- **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
-  topic is ruled. They wait as proposals.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
