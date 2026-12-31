@@ -209,10 +209,13 @@ proc saveScene(path: string, scene: Scene) =
 - **`fetchFaces` takes font faces from the store of the repository.** A `.woff2` also lands as
   `.otf` or `.ttf`, since a window reads no packed one.
   - The bold and the slanted form are files of their own, so name each that you draw.
-  - One that packs its outlines in the way of TrueType is refused. The store has that one as `.ttf`.
+  - Their licence lands beside them, and goes along wherever the folder goes.
+  - A `.woff2` with outlines of TrueType is refused. The store has none, and gives those as `.ttf`.
 - **`handWindows` writes `build/windows/<name>/`, and a zip of it beside.** The runner starts the
   program from that folder on real Windows (`GUIDE.md`, How to run programs on Windows).
   - Glazier adds the licence of each part that it brings, and that of the repository.
+  - Each folder and each licence has a name of its own. A folder that holds `build/windows` itself
+    is refused.
   - The version of the zip is that of your nimble file.
   - The program is not signed, so Windows warns a person before its first run.
 
