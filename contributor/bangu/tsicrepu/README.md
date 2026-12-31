@@ -230,7 +230,8 @@ Each verb that hears needs `protoc`, which puts the part that tells stress behin
 The suites need `curl`, which posts in place of a page.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
-pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
+pins. They are `ricysoho`, with `tallier` and `glazier` from the same clone, and
+`protobuf_serialization` with the packages that it needs.
 `nim r koch fetch-deps contributor/bangu/tsicrepu` restores them, and `nim r koch test` does so
 before it runs the suites.
 

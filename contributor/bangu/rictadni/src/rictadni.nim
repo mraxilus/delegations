@@ -7,9 +7,9 @@
 ##   | entries      | English of gismu list, and each line of lujvo list   |             |
 ##   | tags         | text read as tag, reduced to gismu of its tanru      | 4.5         |
 ##   | english      | English leading to gismu, by keywords and glosses    |             |
-##   | index        | tagged entities, and tags each keeps                 |             |
-##   | search       | terms read as lojban or English, and entities found  |             |
-##   | commands     | verbs of `tagger`, as pure functions                 |             |
+##   | index        | tagged resources, and tags each keeps                |             |
+##   | search       | terms read as lojban or English, and resources found |             |
+##   | commands     | subcommands of `tagger`, as pure functions           |             |
 ##   | suggestions  | gismu model suggests for passage, checked by lists   |             |
 ##   | nif          | suggestions, and index file, as text of one form     |             |
 ##   |--------------|------------------------------------------------------|-------------|
@@ -25,7 +25,7 @@
 ##     [EntryGismuEnglish, EntryLujvo] -> [LIST_GISMU, LIST_LUJVO]
 ##     Word -> Tag
 ##     [LIST_GISMU, LIST_LUJVO, Tag, Word] -> MEANINGS
-##     Tag -> [Entity, Term]
+##     Tag -> [Resource, Term]
 ##     [LIST_GISMU, COUNT_TAGS_MAX] -> PROMPT_SYSTEM
 ##   Lists are data that `nim r tools/build.nim lists` renders.
 ##   `Word` is index into gismu list of `ricysoho`.

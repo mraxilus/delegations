@@ -9,11 +9,12 @@
 | Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
-Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
-no authority, so its suites are named by behaviour. The faults that it must show stand in the lists
-of three projects on repository issue 1698. There is no vendored source.
+Origin: the brief of the Architect on repository issue 1702. The project stands in the domain
+`common`, since other projects import it (#2000D1). It replicates no authority, so its suites are
+named by behaviour. The faults that it must show stand in the lists of three projects on repository
+issue 1698. There is no vendored source.
 
-The name is that of a person who keeps count, as each project under `curator/` takes one.
+The name is that of a person who keeps count. Each project of the domain takes the name of a trade.
 
 Each figure below comes from one container, with 4 cores of a Xeon at 2.30 GHz, on 2026-12-24. The
 builds are `-d:release` with Nim 2.4.4 and gcc 13.3.0, Node 22.24.0 and Chromium 159.0.8154.112.
@@ -139,7 +140,7 @@ that names its parent, since each caller would then hand it on.
 
 **Readings stand in a ring of flat floats, and a form is built only where somebody asks for one.** A
 page with 10 stages keeps 2,408 bytes for each frame, so 1.16 MB for the 480 frames of the default.
-All of it is made at each start, so an importer that never starts tallier pays none.
+The first start makes all of it, so an importer that never starts tallier pays none.
 
 **Whole times stand apart, for the newest 2,048 readings of each unit.** The curve of pga_visualiser
 covers 17 s and its rows 4 s, so one ring for both would take 11.4 MB for its 24 stages. The times
@@ -616,6 +617,18 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The folder has a name of one length, whatever the id of the process.** The path of the program
+  stands above its stack, so a longer id can move the stack. The C library then copies in other
+  steps. Over ten lengths of the id, three of nine steps moved 2 to 19 of the 304 routines in the
+  probes of glazier. They moved by 216 bytes read at most, and never in the code of the program
+  itself (by hand, 2026-12-31). `test_inspections.nim` holds the name.
+  - Cost: a `TMPDIR` or an environment of another length still moves them. So does the folder of the
+    caller, which the shell gives to the program as `PWD`. Guard gives such a library a band, and
+    `koch check-costs` counts both of its sides in one environment and one folder.
+  - The folders of a script and of a page keep the plain id, since no count there hangs on a stack.
+- **Valgrind runs with no door for a debugger, by `--vgdb=no`.** It else makes three pipes in the
+  folder of temporary files, and one that is killed leaves them there. The counts are the same with
+  both. `test_inspections.nim` holds that a killed command leaves no file.
 - **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
   write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
   An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
@@ -711,8 +724,47 @@ compiles leaves the folder.
 - **Each walk of a stage ends at what is open and at what is taken.** With times alone, that loop
   takes 2.5 to 2.7 ms in Node. Rejected: a walk over all 8 places for units and all measures, which
   took 5.4 to 6.8 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
-- Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
-  cost of tallier from the cost of the program.
+- Each start reads the cost of a stage, and gives it as `ms_stage`. So a reader can tell the cost of
+  tallier from the cost of the program. A page reads it once for each kind of start, as below.
+
+**On a page, a later start of the same kind makes nothing again, since a press of a person can start
+a tally.** `curator/teacher` found that such a press took 17 ms, in
+[its report (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251294264).
+
+| One start in Chromium, with the lengths of the default | Before | After |
+| --- | ---: | ---: |
+| First of a page, with times alone | 19 to 25 ms | 10 to 12 ms |
+| First with counts, after that | 22 to 24 ms | 7 to 14 ms |
+| First with a trace, after that | 15 to 19 ms | 5 to 10 ms |
+| Second one of each of these kinds | 12 to 24 ms | 0 to 2 ms |
+| Later one with counts | 11.0 to 11.4 ms | 0.3 to 0.4 ms |
+| Later one with times alone | 6.0 to 6.1 ms | under 0.1 ms |
+| Later one with times alone, after a change of `keep` | 6.7 to 7.0 ms | 1.4 to 2.3 ms |
+
+- The first four rows give one start on each of 4 pages before, and of 10 after. The later rows give
+  medians of 41 starts, or of 20 after a change of `keep` (Chromium 159, 2026-12-31).
+- **A ring keeps each list whose length stays**, and only forgets its readings. Where `keep`
+  changed, it makes the list anew.
+- Rejected: a new list in an assignment. The script of Nim then copies each value once or twice.
+  `test_pages.nim` counts those copies from outside.
+- **Compiled, a list gives its block back before it takes another.** Nim else grows or shrinks it in
+  its place, and the allocator counts nothing. A start beside a tally that measured then read -4
+  allocations there, and a shorter `keep` gave no memory back (review, 2026-12-31).
+  - Cost: under `--mm:refc`, the collector gives that block back later. So a tally that measured
+    beside a much shorter `keep` read 17.8 MB less memory held (by hand, 2026-12-31).
+- **A page keeps the cost of a stage for each kind of start:** times alone, counts, or a trace too.
+  Cost: a figure from cold code. Over 41 starts it read 0.8 to 1.3 µs at the first one, and 0.7 to
+  1.4 µs later, so no later figure is surer.
+- **Compiled, each start reads that cost again.** The figure grows with each thread that counted,
+  as 4 to 6 times after 63 of them (review, 2026-12-31). That read takes 0.3 ms with times alone,
+  0.7 ms with counts, and 2.1 to 2.5 ms with the time of the processor. Each is a median of 41
+  starts with three stages (2026-12-31).
+- Rejected: a quarter of the stages for that read. A first start took 2 to 4 ms less, but times
+  alone then read 0.6 to 1.6 µs, where they read 0.3 to 1.0 µs. No figure tells which one is right.
+- Where the clock stands still, no start looks for that cost, since none can show.
+- Rejected: lists that only grow, so that a change of `keep` makes none. Somebody who keeps fewer
+  readings would then get no memory back.
+- Unmeasured: Firefox, whose clock steps 1 ms.
 - **A stage copies nothing on a page.** Rejected: a walk over the open units by the item of a `for`,
   which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
   so `test_pages.nim` counts copies from outside.
@@ -915,6 +967,11 @@ reads it once at the end.
   loads of 18 (review, 2026-12-28). Cost: a page that acts on such an entry does nothing here.
 - **A scroll, which goes to its end at once.** The browser moves one by key over many pictures. It
   stood at 40 pixels as its count ended, and at 700 later. Those events fell into the next count.
+- **Each letter has the width that a viewer gets**, by `--font-render-hinting=none`. Chromium 153 of
+  the store rounds it to whole pixels, so text wraps elsewhere. A line of Noto Sans read 140 px
+  there, and 137.94 px with the flag (2026-12-31). The baseline names that flag. [The widths
+  (#2139)](https://github.com/mraxilus/delegations/issues/2139) asked for it. No test holds it,
+  since Chromium 159 of the drive rounds nothing.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped.
 - **The start of random numbers**, the language, the zone of time and the window. The language comes
