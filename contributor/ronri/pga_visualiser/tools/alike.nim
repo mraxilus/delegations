@@ -819,11 +819,6 @@ click | save | 0
 rest | 60
 click | show | 0
 rest | 60
-click | hide | 0
-rest | 60
-click | undo | 0
-rest | 60
-state | hide-undone
 click | edit | 0
 rest | 30
 travel | 3
@@ -1760,6 +1755,28 @@ state | demo
 rest | 240
 click | PGA Visualiser | 0
 rest | 60
+move | 60 60
+press | left
+lift | left
+travel | 1
+state | tab-after-beside-opened
+travel | -3
+move | 60 60
+press | left
+lift | left
+travel | 1
+state | tab-after-beside-view
+click | search | 0
+travel | 1
+key | /
+rest | 60
+state | search-from-box
+key | Escape
+click | hide | 0
+rest | 60
+click | undo | 0
+rest | 60
+state | hide-undone
 move | 376 222
 press | left
 lift | left
