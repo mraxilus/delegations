@@ -1519,11 +1519,11 @@ Architect asks for each update, and the delegate then runs its evidence again. I
 list name it deferred, and show no failing chip where it has no evaluation.
 
 A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds five, each as Markdown. Three are the faults of Nimony that it met, the
-figures of its runs and the record of its deviations. The others are its regression program and its
-trial on a page. That program is no module, since Nimony refuses the line
-`{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module. The page of the trial is
-built by hand, since no runner has Nimony.
+P99, `nimony-port`, holds six, each as Markdown. Three are the faults of Nimony that it met, the
+figures of its runs and the record of its deviations. The others are its regression program, its
+trial on a page, and the typed values that the trial alone adds. That program is no module, since
+Nimony refuses the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module. The
+page of the trial is built by hand, since no runner has Nimony.
 
 **The Architect reads each proposal, and rules on its adoption** on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The Architect
@@ -3201,8 +3201,8 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 ## Open questions
 
 - Which route a page takes to a faster library (#2171D1). `trial.md` of P99 measured each on one
-  page. The port gains 2.7 times on the whole frame, and P04 in JavaScript 2.1 times. Nim 2 through
-  C to WebAssembly gains 3.1 times. The port stays a report here until that ruling. Then it can
+  page. The port gains 3.1 times on the whole frame, and P04 in JavaScript 2.3 times. Nim 2 through
+  C to WebAssembly gains 4.0 times. The port stays a report here until that ruling. Then it can
   become a branch of the library, or follow Nim 2 later.
 
   No fault of Nimony is reported upstream yet. Each one stands on
