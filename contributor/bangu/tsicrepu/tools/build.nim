@@ -103,7 +103,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   SYSTEM = [
     ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
     ("coreutils", "`sha256sum` checks each recording that archive takes, and archive itself"),
-    ("curl", "fetches each recording that archive takes"),
+    ("curl", "fetches each recording that archive takes; posts for false Chromium of `test_drive`"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("g++", "builds each program that calls library that gives slopes"),
     ("gzip", "`tar` reads archive of library through it"),
