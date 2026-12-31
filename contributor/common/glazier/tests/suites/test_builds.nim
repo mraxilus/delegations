@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, strutils, tempfiles, unittest]
+import std/[algorithm, os, osproc, strutils, tempfiles, unittest]
 
 import ../../src/glazier/builds
 
@@ -134,10 +134,17 @@ suite "Internal: Builds":
       folder = createTempDir("glazier with blank ", "")
       before = getCurrentDir()
     setCurrentDir(folder)
-    for flag in flagsWindow(Host.Linux):
-      # Compiler hands words after its own mark to shell, as shell would take them.
-      let words = flag[flag.find(':')+1 .. ^1].parseCmdLine
-      check words.len == 1 and folder in words[0]
+    createDir "build/windows/sdl3/lib/pkgconfig"  # Flags for Windows read what SDL3 says there.
+    writeFile("build/windows/sdl3/lib/pkgconfig/sdl3.pc", "Libs: -lSDL3\n")
+    for host in Host:
+      var count = 0
+      for flag in flagsWindow(host):
+        # Compiler hands words after its own mark to shell, so shell itself splits them here.
+        if "glazier with" notin flag: continue
+        let words = execCmdEx("printf '%s\\n' " & flag[flag.find(':')+1 .. ^1])[0].strip.splitLines
+        check words.len == 1 and folder in words[0]
+        inc count
+      check count == 3  # Headers, library, and place where Linux loads it, or path that is cut.
     setCurrentDir(before)
     removeDir(folder)
 
