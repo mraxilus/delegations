@@ -19,7 +19,7 @@
 ##   |------------------|--------------------------------------|----------------------------|
 ##   One part moves at once, since pointer, keyboard and finger each stand on one.
 ##     Cost: part that is left while it moves stands at once, where browser lets it go on.
-##   Part moves up and down alone, and finger that goes sideways counts only for whether it moved.
+##   Part moves up and down alone, so finger that begins sideways moves nothing until it lifts.
 ##   Moments are seconds of one clock, and places are pixels of layout, as `px` of style sheet.
 
 {.experimental: "strictFuncs".}
@@ -32,7 +32,7 @@ const  #  Fix how far wheel and keys move part.
     ## Move part this far for one notch of wheel on Linux, as page of Chromium went on 2026-12-28.
   PIXELS_LINE = 100.0 / 3.0
     ## Take so many pixels for each line that person told Windows to scroll for one notch.
-  LINES_PAGE* = int(high(uint32))  ## Stand for whole page, as `WHEEL_PAGESCROLL` of Windows does.
+  LINES_PAGE* = high(uint32)  ## Stand for whole page, as `WHEEL_PAGESCROLL` of Windows does.
   PIXELS_ARROW* = 40.0  ## Move part this far for arrow key.
   SHARE_PAGE* = 0.875  ## Move part by this share of its height for page key.
 
@@ -63,13 +63,15 @@ const  #  Fix what finger does, and how its speed is read.
     ## Take finger that moved further than this for one that scrolls.
     ##   Chromium leaves 15, and adds this much for place that stands between two pixels.
   PIXELS_SLOP_CUT = 15.0  ## Leave this much out of first move, so part does not jump.
+  RATIO_SIDEWAYS = 1.25
+    ## Take finger that begins this many times further across than down for one that goes sideways.
+  PIXELS_SIDEWAYS_DOWN = 30.0  ## Take it so only where it is not this far down by then.
   COUNT_TRAIL = 20  ## Keep this many places of finger.
   SECONDS_TRAIL = 0.1  ## Read speed from places of so long before last one.
   SECONDS_PAUSE = 0.04  ## Forget places before pause of so long between two moves.
   SECONDS_LIFT = 0.08
     ## Take finger that lifts so long after its last move for one that stood.
     ##   Some screens tell of lift late, so this is longer than pause.
-  SPEED_RUN_LEAST = 30.0  ## Let part run on from finger that is faster than this.
   SPEED_RUN_MOST = 17000.0  ## Take faster finger for one of this speed.
 
 const  #  Fix how part follows finger, which browser draws ahead of its last move.
@@ -90,7 +92,6 @@ const  #  Fix how part runs on once finger let go.
     ##   Finger that rested before it lifted would send part on by leap else.
   HEIGHTS_RUN_MOST = 3.0  ## Let part run by so many heights of window at most.
   CURVE_RUN = (x_first: 0.2, x_last: 0.55)  ## Set places of controls along time of run.
-  PIXELS_FRAME_LEAST = 0.1  ## Leave out step of run that is not longer than this.
   SPEED_BOOST_LEAST = 350.0  ## Add speeds of two runs only where both are faster.
   SPEED_DRAG_LEAST = 150.0  ## Keep old run in mind only while finger is as fast.
   SECONDS_BOOST = 0.05  ## Forget old run where finger does nothing for so long.
@@ -161,7 +162,7 @@ type  #  Define what moves part, and how far each of them has it.
 
 #[ Turn of Wheel ]#
 
-func pixelsTurn*(lines: Option[int], height: float): float =
+func pixelsTurn*(lines: Option[uint32], height: float): float =
   ## Say how far one notch of wheel moves part of this height.
   ##   Windows says lines for it, and Linux says nothing.
   if lines.isNone: PIXELS_TURN
@@ -363,6 +364,8 @@ func follow(finger: var Finger): float =
 func setOff(speed: float; share_boost, height, started: float): Option[Run] =
   ## Let part run on at this speed, in window of this height.
   ##   Way is that of speed which is lost evenly, and time is cut, so part slows more at end.
+  ##   Browser lets none run under 30 pixels in second, and leaves out steps under 0.1 pixel.
+  ##     Neither shows, since such run ends within 0.2 pixel, so both are left out here.
   if speed == 0.0: return
   let
     way = min(speed * speed / (2.0 * SLOWDOWN), HEIGHTS_RUN_MOST * height * share_boost)
@@ -456,6 +459,8 @@ func move*(scroll: var Scroll; finger: int; x, y, now: float) =
     let distance = hypot(x - taken.landed.x, y - taken.landed.y)
     if distance <= PIXELS_SLOP: return
     taken.has_moved = true
+    let (across, down) = (abs(x - taken.landed.x), abs(y - taken.landed.y))
+    if across > RATIO_SIDEWAYS * down and down < PIXELS_SIDEWAYS_DOWN: taken.is_scrolling = false
     moved = (taken.landed.y - y) * (1.0 - PIXELS_SLOP_CUT / distance)
   taken.pull(moved, now)
 
@@ -490,9 +495,9 @@ func lift*(scroll: var Scroll; finger: int; height, now: float; is_cancelled = f
   if now - last.now >= SECONDS_LIFT: return false
 
   # Add speed of run that it stopped, where both go one way and are fast.
-  var speed = -taken.trail.speed
-  if abs(speed) <= SPEED_RUN_LEAST: return false
-  var share = 1.0
+  var
+    speed = -taken.trail.speed
+    share = 1.0
   if boost.isSome and now <= boost.get.until and speed * boost.get.speed > 0.0 and
       abs(speed) >= SPEED_BOOST_LEAST:
     share = (speed + boost.get.speed) / speed
@@ -516,9 +521,8 @@ func step*(scroll: var Scroll; now, least, most: float): float =
     if share >= 1.0: scroll.run = none(Run)  # Browser too leaves out last step.
     elif share > 0.0:
       let done = run.way * run.curve.wayAt(share)
-      if abs(done - run.done) > PIXELS_FRAME_LEAST:
-        scroll.top += done - run.done
-        run.done = done
+      scroll.top += done - run.done
+      run.done = done
       if scroll.top notin least..most: scroll.run = none(Run)
   else:
     if scroll.glide.isSome:
