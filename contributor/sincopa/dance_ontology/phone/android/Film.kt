@@ -20,9 +20,11 @@ import android.view.Surface
 
 class Film(private val manager: CameraManager, private val picture: SurfaceTexture) {
   private companion object {
-    val SIZE = Size(1920, 1080)
+    val SIZE_MOST = Size(1920, 1080)
     const val MICROS_FILE = 5 * 60 * 1_000_000L
+    /** Look so often, each tenth of second, whether camera is open, and whether film is written. */
     const val TRIES = 40
+    const val TRIES_END = 300
   }
 
   private val thread = HandlerThread("film").apply { start() }
@@ -100,9 +102,21 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
         SessionConfiguration.SESSION_REGULAR, outputs, hands,
         object : CameraCaptureSession.StateCallback() {
           override fun onConfigured(made: CameraCaptureSession) { session = made; repeat() }
-          override fun onConfigureFailed(made: CameraCaptureSession) = trouble("settings refused")
+          override fun onConfigureFailed(made: CameraCaptureSession) = fail("settings refused")
         }))
-    } catch (error: Exception) { trouble(error) }
+    } catch (error: Exception) { fail(error) }
+  }
+
+  /** Pick largest size that camera gives to encoder, of shape of screen and not past full HD. */
+  private fun size(): Size = facts?.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+    ?.getOutputSizes(MediaCodec::class.java).orEmpty()
+    .filter { it.width * 9 == it.height * 16 && it.width <= SIZE_MOST.width }
+    .maxByOrNull { it.width } ?: SIZE_MOST
+
+  /** Say what went wrong, and end film that runs, so nobody trusts one without pictures. */
+  private fun fail(what: Any?) {
+    trouble(what)
+    if (isGoing) drop()
   }
 
   /** Pick pace of pictures: 60 each second where light allows, and fewer in dark. */
@@ -110,7 +124,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
     val its = facts ?: return Range(30, 30)
     val isQuick = try {
       its.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!
-        .getOutputMinFrameDuration(MediaCodec::class.java, SIZE) <= 1_000_000_000L / 59
+        .getOutputMinFrameDuration(MediaCodec::class.java, size()) <= 1_000_000_000L / 59
     } catch (error: Exception) { false }  // Size is unknown there, so slow pace stands.
     return its.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty()
       .filter { it.upper <= (if (isQuick) 60 else 30) && it.lower <= 30 }
@@ -173,7 +187,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
 
   /** Tell what camera says of itself, which reader needs to know its lens. */
   private fun tell(sensor: Int) = listOf(
-    "film size" to SIZE, "film pace" to pace(), "sensor turned" to sensor,
+    "film size" to size(), "film pace" to pace(), "sensor turned" to sensor,
     "sensor size in mm" to facts?.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE),
     "sensor points" to facts?.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE),
     "clock of camera" to facts?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE),
@@ -184,12 +198,13 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   /** Make encoder: newer form where phone has one, since it needs half room, and older one else. */
   private fun encoder(): MediaCodec {
     var last: Exception? = null
+    val size = size()
     for ((kind, bits) in listOf(
       MediaFormat.MIMETYPE_VIDEO_HEVC to 10_000_000, MediaFormat.MIMETYPE_VIDEO_AVC to 16_000_000
     )) {
       var made: MediaCodec? = null
       try {
-        val format = MediaFormat.createVideoFormat(kind, SIZE.width, SIZE.height)
+        val format = MediaFormat.createVideoFormat(kind, size.width, size.height)
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT,
           MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
         format.setInteger(MediaFormat.KEY_BIT_RATE, bits)
@@ -280,7 +295,7 @@ class Film(private val manager: CameraManager, private val picture: SurfaceTextu
   fun close() { hand.post {
     isClosed = true
     if (isGoing) finish()
-    leave(TRIES)
+    leave(TRIES_END)
   } }
 
   private fun leave(tries: Int) {

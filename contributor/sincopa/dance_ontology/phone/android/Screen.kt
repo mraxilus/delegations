@@ -60,8 +60,8 @@ class Screen : Activity() {
       setBackgroundColor(Color.TRANSPARENT)
       webViewClient = object : WebViewClient() {
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-          view.destroy()
           openPage()
+          view.destroy()  // It is off screen now.
           return true
         }
       }

@@ -95,7 +95,8 @@ const
   MINUTES_USUAL = MINUTES_AWAKE  ## Let bands sleep after so many, where person chose none.
   MS_SEARCH = 60_000.0  ## Look for bands so long, since it takes much of battery.
   MS_MEASURE = 60_000.0  ## Ask so often what recording takes from phone.
-  MS_CAMERA = 8_000.0  ## Wait so long for camera to close its file.
+  MS_CAMERA = 32_000.0
+    ## Wait so long for camera to close its file, just past what `Film.kt` gives its encoder.
   MS_DISK = 60_000.0  ## Give up disk that refuses end of recording for so long.
   ROOM_LEAST = 500  ## Stop recording where phone has fewer megabytes left.
   NEAR = -55  ## Take band as near that is heard so strongly, in decibels to milliwatt.
