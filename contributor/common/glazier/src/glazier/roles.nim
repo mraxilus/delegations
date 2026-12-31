@@ -538,15 +538,15 @@ func endCallee(code: string, at: int): int =
   result = at
   if code.continuesWith("?.", result): inc result, 2
   elif code.continuesWith("!", result): inc result
+  var depth = 0  # Brackets of types that stand open; comparison leaves one open, as `a<b[c>(d)]`.
   if result < code.len and code[result] == '<':
-    var depth = 0
     while result < code.len and code[result] in LETTERS_NAME[Dialect.Script] +
         {' ', ',', '.', '<', '>', '[', ']', '|'}:
-      if code[result] == '<': inc depth
-      elif code[result] == '>': dec depth
+      if code[result] in {'<', '['}: inc depth
+      elif code[result] in {'>', ']'}: dec depth
       inc result
       if depth == 0: break
-  if result >= code.len or code[result] != '(': return at
+  if depth > 0 or result >= code.len or code[result] != '(': return at
 
 
 func takePath(
