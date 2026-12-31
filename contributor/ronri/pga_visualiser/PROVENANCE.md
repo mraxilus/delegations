@@ -369,7 +369,7 @@ typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lis
 Cost: each opens a page and a window more.
 
 Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 138 states came since.
+first two scripts apart, and 410 s with both in one. One run each, and 152 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -492,6 +492,10 @@ Dear ImGui says that nothing is under the pointer while a button is held on a co
 key moved its focus. The words would come back then, as if the pointer had left. So the window asks
 past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` hold each case.
 
+The page builds a row anew as its box is ticked. The browser then tells of the pointer as if it came
+there just now, and the words came back. So the page goes on with the same control of the same row
+(`tooltip.ts`). The state `tick-on-over` holds it.
+
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
 (`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
@@ -541,6 +545,29 @@ stood before these:
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
 
 
+## Pointer over a control
+
+**The pointer meets a control where a browser lets it.** A browser asks whether the pixel under the
+pointer touches the box, with its round corners. The rule was read in the source of Chromium 161
+(`box_fragment_painter.cc`, `float_rounded_rect.cc`) on 2026-12-31. `isMet` of the shim holds it:
+
+- a corner that the radius cuts off leaves the press to what stands under it, as the 3D view under
+  the corner of a menu;
+- a pixel that an edge cuts belongs to the box;
+- the heading of a section takes its corners too. It is square on the page, and only the line that
+  is drawn on it is round.
+
+Dear ImGui knows boxes with square corners alone. So the shim moves its pointer for each control
+(`Met`), and opens a hole in a sheet whose corner is met (`holeCorners`).
+
+**A tick box changes its colour under the pointer and while it is held.** The page leaves its boxes
+to the browser, whose rule is in `native_theme_base.cc`. The edge goes from a grey of 118 to 79, and
+to 141 while it is held. A ticked box goes up or down by 0.11 in lightness.
+
+*Checked.* The states `corner-…`, `tip-edge` and `tick-…` of the script `lists` hold both rules. The
+corners of ten controls agree in 120 places, tried once on 2026-12-31.
+
+
 ## Walks that chance writes
 
 **A script that chance writes looks where nobody thought of a state** (`tools/wander.nim`). The
@@ -588,7 +615,8 @@ built anew, as `edit` does.
 
 Five rules go with it:
 
-- a press beside each control leaves the place of Tab where it was, a link among those controls;
+- a press beside each control leaves the place of Tab where it was, on a control or on the view.
+  A link is such a control;
 - the right and the middle button take the keyboard from a control as the left one does, and press
   nothing. On Windows the page refuses the middle one;
 - a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
@@ -596,10 +624,13 @@ Five rules go with it:
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
 
 The states `tab-after-…`, `back-after-…` and `…-entered` hold them, and `travel-removed` and
-`travel-back` hold a removed row. `tab-after-beside` holds a press beside the controls, and
-`tab-round` the way past the last one. `tab-after-save-sought` holds a button that was disabled as
-its neighbour was pressed, and takes the keyboard once it is not. `driveListTabbed` and
+`travel-back` hold a removed row. The three states `tab-after-beside…` hold a press beside the
+controls, and `tab-round` the way past the last one. `tab-after-save-sought` holds a button that was
+disabled as its neighbour was pressed, and takes the keyboard once it is not. `driveListTabbed` and
 `--drive-list` hold a pressed row that scrolled out of view.
+
+**The box of a row leaves each shortcut to the application**, since it takes no text. The state
+`search-from-box` holds it.
 
 
 ## Number fields
@@ -720,8 +751,13 @@ The comparison holds a panel at rest alone, since the scripted wheel of a browse
 
 **Keys that neither a control nor the view takes scroll the part that was pressed last.** So a
 person who clicks in the panel can go through it by `End`, `Page Up` and `Page Down`. A browser does
-so for any page. It forgets the press once the control that it met is gone, and so does the window
-(`partKeyed`). The states `panel-ended` and `panel-paged` hold it.
+so for any page, and the window follows its rules (`partKeyed`). They were read in the source of
+Chromium 161 (`scroll_manager.cc`, `mouse_event_manager.cc`):
+
+- a pressed row that is gone leaves the press to its list, so the keys still scroll the panel;
+- a pressed control that is hidden, as one in a section that was shut, leaves nothing to scroll.
+
+The states `panel-ended`, `panel-paged` and `panel-paged-gone` hold it.
 
 **The window never tells Dear ImGui of alt itself.** Dear ImGui looks for a bar of menus on that
 key, and takes the keyboard from its control. This program has no such bar.
@@ -870,6 +906,10 @@ that was copied whole from a terminal brings no blank with it. This holds for `c
 **`/` marks all that the search holds**, so what is typed next replaces it. Dear ImGui gave the
 field the caret that it was left with, and the text went on from there.
 
+**A paste with nothing copied erases what is marked**, as in Chromium. The full browser did so in
+three kinds of field on 2026-12-31. Dear ImGui does nothing then, so the shim takes that key
+(`isPastingNothing`). The states `pasted-nothing` and `pasted-nothing-undone` hold it.
+
 **Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
 the keyboard to the next control instead.
 
@@ -986,7 +1026,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 325 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 339 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1774,6 +1814,10 @@ cost lands in the `ui` phase, and the layout that its reads force serves the tic
 renders at once, so a caller that changed the scene finds its row standing before the call returns.
 Keys are rebuilt only when the revision of the scene, its count, or the composing row moves. A
 refresh on selection alone then keeps five thousand keys as they stand.
+
+**A row that changed itself says what it draws now** (`signatures_row`). A press of `hide` turns the
+row over in place, with no rebuild. Without that, undo asked for the row of before, which the page
+took for the one that stood. So the row kept its old look. The state `hide-undone` holds it.
 
 A `ResizeObserver` reads heights, and never inside the scroll path, which also catches a row that
 changes size without a rebuild. Cost: a row that leaves the window is built again on its return, at
