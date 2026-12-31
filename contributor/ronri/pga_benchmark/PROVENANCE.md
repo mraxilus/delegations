@@ -1964,7 +1964,32 @@ form.
   each filter, and a page whose script fails shows every row.
 - Cost: the order of the parts now carries meaning. A part that moves before its controls follows
   them no more, and a test holds that order.
+- Rejected: `content-visibility: auto` on each row of Performance, so that a row out of view skips
+  its styles. It moves work from a change of algebra to each scroll, and we expect a reader to
+  scroll far more often. The table below gives both.
 - The labels lost a rule for a radio with focus. Those radios draw no box, so none ever had focus.
+
+| What a reader does | Each row whole | Rows out of view skipped |
+| --- | ---: | ---: |
+| Another algebra | 60.9, 59.4 ms | 34.7, 34.0 ms |
+| The first algebra again | 37.0, 38.5 ms | 23.8, 23.9 ms |
+| The tick that shows typed rows | 29.7, 31.3 ms | 24.7, 24.5 ms |
+| A key that shows each row again | 21.2, 29.5 ms | 22.8, 23.2 ms |
+| A scroll of 400 px through new rows | 3.0, 2.6, 2.9 ms | 9.6, 9.6, 9.5 ms |
+| The same scroll once more | 2.9, 2.6, 2.6 ms | 6.5, 6.9, 6.4 ms |
+
+Each figure is the median of one run, in the same browser on the same day. The acts ran 21 times in
+each run, up to the end of the next picture. The scroll ran 40 steps in each run, and its figure is
+all work of the page for one step.
+
+- A skipped row needs a reserve of height, and a row follows the text size of the browser. A
+  `reviewer` read 390 px of width at a text of 32 px. There a reserve in pixels changed the length
+  of the page by up to 39%, and one press of `End` stopped short of the end.
+- **A clock that stops at a forced layout misleads here.** It read 24 ms for another algebra.
+  Chromium gives the rows in view their styles in the next picture, after that clock stops. So a
+  time of such a rule runs up to the next picture.
+- What would change this: many more rows, or a reader who changes the algebra more often than they
+  scroll.
 
 Verified by hand on 2026-12-31. Two builds drew alike in 992 states of Performance at two widths,
 and in 159 states of Proposals at three. Each part had the same box, order, colour and mark. The map
