@@ -882,6 +882,12 @@ reads it once at the end.
   other calls.
 - Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
   moves no other count.
+- **It counts elements, and not the work for each.** A click styled 10,002 elements with and without
+  124 rules under `body:has(…)` that matched nothing. It took 286 ms without them and 342 ms with
+  them, and no count moved. Each time is a median of 21 clicks, twice each (2026-12-31).
+- `pga_benchmark` met that first, and lost 62 ms at each click, by
+  [its answer (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251582623).
+  Untried: `SelectorStats` of the trace, which tells what each selector tried.
 
 **These things stand still, so that each fresh browser gives the same counts:**
 

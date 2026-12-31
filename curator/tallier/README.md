@@ -425,11 +425,15 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   waits can send input as a person does, as below. A page that waits for its audio answers that
   input alone. A wait after `click()` then never ends, unless `arguments` of `Host` holds
   `--autoplay-policy=no-user-gesture-required`.
+- **Sound comes by the clock of the audio**, so each piece of it can fall into another count. Where
+  the page listens to a microphone, have your `script` open one that gives no sound.
 - **A `PerformanceObserver` hears of marks and measures alone.** Each other entry tells the time of
   the browser, as a slow task or a first picture, and would move a count by itself.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
   `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
+- **`ElementsStyled` counts elements, and not the work for each.** On one page, 124 rules under
+  `body:has(…)` that matched nothing added 56 ms to a click. They moved no count.
 - **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
   where one `slice` copies it. Guard of a page counts no bytes.
 - **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
