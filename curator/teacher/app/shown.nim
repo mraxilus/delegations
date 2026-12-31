@@ -101,7 +101,7 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.Lojban: "ro pixra cu se kanji za'u re'u ca ro nu pixra .i ko punji pa cfila gi'e " &
           "catlu le temci be le nu pixra",
     ],
-    Message.Search: [
+    Message.Search: [  # Search reads page as built, so only first language ever shows here.
       Language.English: "Three moving pictures that a page computes in every frame: a strange " &
           "attractor, a Julia set and a cellular lace. A person picks one, plants a fault of " &
           "speed in its code, and reads what one frame costs. A dark page that takes its colours " &

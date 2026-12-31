@@ -37,7 +37,7 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
   LABEL_WORDS = "- **Words:**"
   FOLDERS_LEFT = ["dependencies", "build", "binaries", "nimcache", "testresults"]
     ## Hold folders that no copy takes, since each is made again.
-  EXTENSIONS_LINES = [".nim", ".nimble", ".cfg"]
+  EXTENSIONS_LINES = [".nim", ".nimble", ".cfg", ".html"]
   LINE_ATLAS = "############# begin Atlas config section ##########"
     ## Hold line of `nim.cfg` from which Atlas writes paths of its own.
   PACKAGES_ALWAYS = ["gcc", "nodejs"]  ## Hold packages that every rest compiles and runs with.

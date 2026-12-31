@@ -14,7 +14,7 @@
 <html lang="@LANGUAGE@">
 <head>
 <meta charset="utf-8">
-<title data-word="Title"></title>
+<title lang="en" data-word="Title"></title>
 <meta name="claude:search" content="@WORD:Search@">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -79,18 +79,19 @@ h2 { font: 600 17px/1.3 var(--serif); }
 .path a { color: inherit; text-underline-offset: 3px; }
 .path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
 
+/* Choices: each is radio that looks as button. */
+.choices label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.choices label:hover { border-color: var(--accent); }
+.choices label:has(:checked) { background: var(--accent); border-color: var(--accent);
+  color: var(--on-accent); font-weight: 600; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.choices input { position: absolute; opacity: 0; pointer-events: none; }
+
 /* Pictures: one row of three, and notation of picked one under it. */
 fieldset { margin: 0; padding: 0; border: 0; }
 legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .works { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-:is(.works, .languages) label { display: flex; align-items: center; min-height: 44px;
-  padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-:is(.works, .languages) label:hover { border-color: var(--accent); }
-:is(.works, .languages) label:has(:checked) { background: var(--accent);
-  border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-:is(.works, .languages) label:has(:focus-visible) { outline: 2px solid var(--accent);
-  outline-offset: 3px; }
-:is(.works, .languages) input { position: absolute; opacity: 0; pointer-events: none; }
 .about { margin-top: 14px; color: var(--soft); max-width: 38em; }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
 
@@ -288,7 +289,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
     <fieldset>
       <legend data-word="HeadPicture"></legend>
-      <div id="works" class="works"></div>
+      <div id="works" class="works choices"></div>
       <p id="about" class="about"></p>
       <p id="notation" class="notation" data-notation></p>
     </fieldset>

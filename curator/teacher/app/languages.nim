@@ -48,7 +48,7 @@ proc languageOpening(): Language =
 proc prepareLanguages*(say_values: proc ()) =
   ## Show page in language that serves person, and add control with one choice for each language.
   ##   Page gives routine that says anew each sentence that holds value.
-  let control = make("fieldset", "languages")
+  let control = make("fieldset", "languages choices")
   control.append(make("legend", Message.HeadLanguages, "heard"))
   for language in Language:
     closureScope:
