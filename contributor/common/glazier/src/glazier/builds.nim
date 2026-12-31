@@ -39,8 +39,9 @@ const  #  Pin sources, and name where products land.
     ## Give program as much stack on Windows as Linux gives, so run on one speaks for other.
     ##   Linker gives 2 MiB where nobody tells it.
   DENSITY_WHOLE = 96  ## Count dots to inch at which Windows calls scale of screen 100%.
-  SCREEN_BORROWED = "-screen 0 3000x1900x24"
+  SCREEN_BORROWED = "-screen 0 3000x1900x24 -noreset"
     ## Give run screen that holds each window it asks for, since Wine cuts window to its screen.
+    ##   Screen that last window leaves starts itself anew else, and next window can find none.
 
   PARTS_SDL3 = [
     ("SDL_VIDEO_OPENGL", "libgl-dev"),
