@@ -17,7 +17,7 @@ import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `tr
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
-  bound, cells, changes, definitions, dense, gaps, guard, head, inspector, markdown,
+  bound, cells, changes, definitions, dense, files, gaps, guard, head, inspector, markdown,
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
@@ -6777,6 +6777,27 @@ suiteInProc "Internal: Driver":
     check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
     for (name, flag) in {"FLAGS_WORDED": "words_long", "FLAGS_VERBS": "stackTrace:off"}:
       check flags(driver, name) == flags(verbs, name) and flag in flags(driver, name)  # twins agree
+
+
+  test "file that somebody keeps is whole, or its write raises on full disk":
+    let path = getTempDir() / "pga_benchmark_kept_" & $getCurrentProcessId() & ".txt"
+    for size in [1, 4095, 4096, 4097, 100_000]:  # about buffer of C library, 4,096 bytes
+      let text = repeat('x', size)
+      writeKept(path, text)
+      check readFile(path) == text  # whole
+      when defined(linux):
+        expect IOError: writeKept("/dev/full", text)  # device that takes no byte, as full disk
+    removeFile path
+    when not defined(linux): skip()  # no such device there, so half of law stands untested
+
+
+  test "each verb writes file that somebody keeps through routine that tells full disk":
+    for kept in [
+      "PATH_GAPS", "PATH_DOCKET", "PATH_PUBLICATIONS", "PATH_SWEEP", "PATH_UNITIZED",
+      "DIRECTORY_EVALUATIONS", "BASELINE", "recorded",
+    ]:
+      check "writeFile(" & kept notin verbs  # file that git holds
+    check "writeKept(path, hosted(page))" in verbs  # page that goes up
 
 
   test "header table names files verbs write":
