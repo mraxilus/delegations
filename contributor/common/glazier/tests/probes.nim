@@ -1,6 +1,7 @@
 ## Do once what person waits on glazier for, so `koch check-costs` can count it.
 ##   That is one picture written, one frame of film under way, end of that film, and one save.
 ##   It is also first frame that shows some word or panel, one line of figures, and one font face.
+##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
 ##     So program sets both, and each has one length wherever checkout stands.
@@ -15,6 +16,7 @@ import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode
 
 import pkg/tallier/probes
 import ../src/glazier
+import ../src/glazier/[literals, words]
 import ./suites/[font_faces, pictures_page]
 
 
@@ -30,6 +32,12 @@ const  #  Fix size of what probes write, and names of files.
   (PATH_PICTURE, PATH_WINDOW, PATH_FILM) = ("picture.png", "window.png", "film.png")
   (PATH_TEXT, PATH_SHARED, PATH_OTHER) = ("text.txt", "shared.txt", "other.txt")
     ## Name files of text; last two are names of one file.
+  PARTS = 60  ## Count times that each source below repeats, so that one is as long as real file.
+  CONVENTIONS = Conventions(
+    calls_showing: @[("toast", 0..0), ("gui.", ARGUMENTS_ALL)],
+    calls_naming: @["byId"]
+  )
+    ## Hold conventions of project that names its helpers.
 
 const  #  Fix what window shows: sizes in pixels, and numbers that real font faces come near to.
   SIZE_LETTER = 16.0  ## Set height of em square, as that of text on panel.
@@ -69,6 +77,38 @@ func changed(lights: seq[uint8]): seq[uint8] =
     light = not light
 
 
+const  #  Hold sources that probes read; as constants they move no memory of other probes.
+  PAGE = repeat("""
+<!-- Row of objects. --><li class="row" title="@WORD:TipRow@"><b translate="no">mesh <i>two</i></b>
+  <button type="button" aria-label="@WORD:NameRowHide@">&times;</button><p>@WORD:NoteRow@
+  <style>.row::after { content: "\\2026"; color: red; }</style><p title="of which">12 / 40</li>
+""", PARTS)
+  SCRIPT = repeat("""
+/* Show row, and say so. */
+function show(row: Row, count: number): void {
+  const pattern = /["'`]/g; // Quotes of name.
+  row.element.className = 'row open';
+  if (row.name.replace(pattern, '') === 'mesh') throw new Error('Row holds no mesh.');
+  row.element.title = `${words(Wording.TipRow)}: ${count / 2} of ${rows.length}`;
+  toast('Saved ' + count + ' rows.');
+}
+""", PARTS)
+  MODULE = repeat("""
+proc draw(row: Row, count: int) =
+  ## Draw row, and say so.
+  doAssert count > 0,
+    "Count must be positive; got `" & $count & "`."
+  if row.name in ["mesh", "plane"]: gui.text(words(Message.TipRow))
+  elif row.kind == "line": gui.text &"{count:>3} of {rows.len}"
+  gui.button("##hide")
+  gui.text "Saved " &
+    $count & " rows."
+""", PARTS)
+  SCRIPT_LONG = "face.src = '" & repeat("d09GMgABAAAAAE1cAA+", 12 * PARTS) &
+      "';\nrow.title =\n" & repeat("  // Sign.\n", 12 * PARTS) & "  name;\ntoast('Saved it.');\n"
+    ## Hold font face in one text, then many lines of comment inside one write.
+  LABELS = toSeq(1..PARTS).mapIt("select " & $it & " rows of <b>mesh</b> &amp; plane")
+
 let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
   CANVAS = draw(RowFirst.Top)
   WINDOW = draw(RowFirst.Bottom)
@@ -77,7 +117,10 @@ let  #  Hold what probes write in globals, so that compiler knows none of it ins
   WINDOW_TYPED = WINDOW_READ.changed
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
-var FILM: Film  ## Hold film between its frames; probes write it.
+var  #  Hold what probes make, which `main` then reads.
+  FILM: Film
+  FINDINGS: seq[Finding]
+  LETTERS = 0
 
 
 func buildFace(): seq[uint8] =
@@ -218,6 +261,23 @@ proc readFace() {.apart.} =
 proc shapeFigures() {.apart.} = ALTERNATES.shape(FIGURES)
   ## Find forms of letters of one line, as each frame does for each line of figures.
 
+proc readMarkup() {.apart.} = FINDINGS = PAGE.wordsMarkup(CONVENTIONS)
+  ## Read page for words that it writes itself.
+
+proc readScript() {.apart.} = FINDINGS = SCRIPT.wordsScript(CONVENTIONS)
+  ## Read script for words that it hands over itself.
+
+proc readScriptLong() {.apart.} = FINDINGS = SCRIPT_LONG.wordsScript(CONVENTIONS)
+  ## Read script with one long text and many lines of comment, where search from each place shows.
+
+proc readModule() {.apart.} = FINDINGS = MODULE.wordsNimWhole(CONVENTIONS)
+  ## Read module of Nim for each word that reader can meet.
+
+
+proc lengthenLabels() {.apart.} =
+  ## Make each label of table longer, as page under test does.
+  for label in LABELS: LETTERS += label.lengthen(is_markup = true).len
+
 
 func rowsFrames(film: string): seq[int] =
   ## Read how many rows each frame of film holds, chunk by chunk.
@@ -252,6 +312,16 @@ proc main() =
   let rows = readFile(PATH_FILM).rowsFrames
   doAssert rows == [HEIGHT, HEIGHT, ROW_CHANGED_END - ROW_CHANGED, 1],
     "Frames must hold rows that changed; got `" & $rows & "`."
+
+  # Read each source, whose every part holds as many words of its own.
+  for (probe, count) in [
+    (readMarkup, PARTS), (readScript, 2 * PARTS), (readScriptLong, 1), (readModule, 2 * PARTS),
+  ]:
+    probe()
+    doAssert FINDINGS.len == count, "Each part must hold its words; got `" &
+        $FINDINGS.len & "`."
+  lengthenLabels()
+  doAssert LETTERS > LABELS.join.len, "Labels must grow; got `" & $LETTERS & "` bytes."
 
   # Save text over old files, one of which keeps its second name.
   for path in [PATH_TEXT, PATH_SHARED]: writeFile(path, "old\n")
