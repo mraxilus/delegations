@@ -1,6 +1,6 @@
 # Trial on a page
 
-One page moves and draws one scene, from five builds of the library. It answers what
+One page moves and draws one scene, from six builds of the library. It answers what
 [the trial page (#2171)](https://github.com/mraxilus/delegations/issues/2171) asks: whether a reader
 sees the gain that `report.md` measured on single kernels. That issue links the page, which holds
 its script and its styles. This file holds the figures, the builds and the scene.
@@ -8,6 +8,10 @@ its script and its styles. This file holds the figures, the builds and the scene
 **The port passes the bound of the trial, and builds without Nimony pass it too.** The bound was a
 gain of 1.5 times on the whole frame, and a page that opens no later than today's. It was set before
 the first figure.
+
+Each compiler builds the library as it is, and once more with typed values. A typed value holds the
+numbers of its own bases alone, as 4 for a point and 8 for a motor. P04 brings them to Nim 2. The
+port has none, since it follows the library at pin, so `typed.md` adds them for this trial alone.
 
 ## Figures
 
@@ -17,54 +21,64 @@ the browser too. The library is the time of `moveScene`, which makes each call o
 
 | Build | Whole frame, 128 | 512 | 2 048 | Library, 512 | Whole frame at rest, 512 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Nim 2, JavaScript | 3.32 | 7.20 | 25.01 | 5.13 | 2.84 |
-| Nim 2, JavaScript, with P04 | 2.24 | 3.44 | 7.47 | 1.26 | 2.33 |
-| Nimony, WebAssembly | 1.94 | 2.69 | 4.88 | 0.57 | 2.18 |
-| Nim 2, WebAssembly | 2.11 | 2.30 | 3.91 | 0.26 | 2.24 |
-| Nim 2, WebAssembly, with P04 | 1.94 | 2.22 | 3.06 | 0.10 | 2.11 |
+| Nim 2, JavaScript | 2.81 | 6.29 | 21.14 | 4.73 | 2.33 |
+| Nim 2, JavaScript, typed | 1.73 | 2.78 | 5.88 | 1.14 | 1.92 |
+| Nimony, WebAssembly | 1.48 | 2.02 | 3.98 | 0.52 | 1.53 |
+| Nimony, WebAssembly, typed | 1.48 | 1.76 | 2.98 | 0.24 | 1.54 |
+| Nim 2, WebAssembly | 1.34 | 1.56 | 2.72 | 0.21 | 1.45 |
+| Nim 2, WebAssembly, typed | 1.30 | 1.52 | 2.47 | 0.08 | 1.47 |
 
 The head of each column gives the count of satellites. At rest, the eye alone moves, and the page
-reads the place of each satellite.
+reads the place of each satellite. One round can differ from its median by a third, on the whole
+frame. So these runs show no difference between the last three builds on the whole frame at 512.
 
 | Build | Slowest script of 100, 512 | Opens | Opens, 4 times slower | Bytes | By gzip |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Nim 2, JavaScript | 9.70 | 95 | 399 | 56 743 | 6 886 |
-| Nim 2, JavaScript, with P04 | 3.05 | 66 | 246 | 72 386 | 10 775 |
-| Nimony, WebAssembly | 1.60 | 55 | 227 | 57 545 | 17 764 |
-| Nim 2, WebAssembly | 1.30 | 52 | 205 | 60 679 | 24 974 |
-| Nim 2, WebAssembly, with P04 | 0.95 | 55 | 213 | 78 330 | 38 809 |
+| Nim 2, JavaScript | 10.00 | 81 | 290 | 56 743 | 6 886 |
+| Nim 2, JavaScript, typed | 2.45 | 58 | 192 | 72 386 | 10 775 |
+| Nimony, WebAssembly | 1.25 | 47 | 178 | 57 545 | 17 764 |
+| Nimony, WebAssembly, typed | 0.80 | 44 | 176 | 50 587 | 18 575 |
+| Nim 2, WebAssembly | 0.70 | 44 | 166 | 60 679 | 24 974 |
+| Nim 2, WebAssembly, typed | 0.55 | 47 | 172 | 78 330 | 38 809 |
 
 The first column is the slowest script of 100 frames, at 512 satellites. A page opens once its first
 frame is drawn, and the next column slows the processor 4 times. Both are medians of 21 pages, in
 ms. Each of those pages holds one build and no font faces. No file is minified.
 
-The runs used Chromium 159.0.8154.112 on `linux amd64, 4 cores` on 2026-12-31, with graphics in
-software. All five builds write the same vertices, bit for bit, at 16, 640 and 4 096 satellites. The
-largest count ran 40 frames in Node, and the others 500.
+The runs used Chromium 159.0.8154.112 on `linux amd64, 4 cores`, an Intel Xeon at 2.30 GHz, on
+2026-12-31, with graphics in software. All six builds write the same vertices, bit for bit, at 16,
+640 and 4 096 satellites. The largest count ran 40 frames in Node, and the others 500.
 
 ## What the figures say
 
-- **The port gains 2.7 times on the whole frame at 512 satellites,** and 5.1 times at 2 048. The
-  slowest script of 100 frames falls from 9.70 to 1.60 ms. The page also opens sooner.
+- **The port gains 3.1 times on the whole frame at 512 satellites,** and 5.3 times at 2 048. The
+  slowest script of 100 frames falls from 10.00 to 1.25 ms. The page also opens sooner.
+- **Typed values halve what the library takes in the port,** from 0.52 to 0.24 ms. The whole frame
+  then gains 3.6 times, and 7.1 times at 2 048.
 - **The same library gains more without the port.** `clang` compiles it to WebAssembly as it is, and
-  its part of the frame takes 0.45 times that of the port.
-- **JavaScript gains 2.1 times with P04 alone.** That needs no new tool on any page.
-- **A page that calls the library little gains little.** At rest, the port gains 1.3 times, which is
-  under the bound. In `pga_visualiser`, the library takes 22 to 31% of the script at the largest
-  demo. So a faster library alone could make that script at most 1.28 to 1.45 times as fast.
+  its part of the frame takes 0.42 times that of the port. With typed values on both sides, it takes
+  0.32 times.
+- **Nimony keeps its copies.** One frame at 512 runs 31 294 copies and fills of memory in the port,
+  and 55 043 with typed values. Of those, 41 166 take 8 bytes. Nobody measured what they cost.
+- **JavaScript gains 2.3 times with typed values alone.** That needs no new tool on any page.
+- **A page that calls the library little gains little.** At rest, each build of WebAssembly gains
+  1.5 to 1.6 times, and typed values add nothing to that. In `pga_visualiser`, the library takes 22
+  to 31% of the script at the largest demo. So a faster library alone could make that script at most
+  1.28 to 1.45 times as fast.
 
 ## Why the JavaScript of today is slow
 
-**An array of more than 64 bytes costs about 0.5 µs to allocate in Chromium.** One of 64 bytes costs
-0.03 to 0.06 µs. The step falls between 8 and 9 doubles, and between 16 and 17 narrow floats. A
+**An array of more than 64 bytes costs 0.5 to 0.7 µs to allocate in Chromium.** One of 64 bytes
+costs about 0.03 µs. The step falls between 8 and 9 doubles, and between 16 and 17 narrow floats. A
 multivector at 4D takes 128 bytes, and each operator makes a new one.
 
-- **P04** gives a point 4 numbers and a motor 8, so each value of the scene fits in 64 bytes.
+- **The count of arrays fits the time.** One frame at 512 makes 8 730 arrays, nearly all of 128
+  bytes. At 0.5 µs for each, they take 4.4 ms, and the library takes 4.7.
+- **P04** gives a point 4 numbers and a motor 8, so each value of the scene fits in 64 bytes. The
+  same frame then makes 11 812 arrays, and the library takes 1.1 ms.
 - **32-bit floats** make the whole multivector fit. With `-d:pga.float_width=32`, a frame at 512
-  satellites took 3.32 ms, in 2 rounds. But places then move by up to 0.2% after 500 frames. The
-  page leaves that build out, since P04 gains as much and keeps each bit.
-- **The other cost is a copy.** The JavaScript of Nim 2 copies most results, as `report.md` says.
-  Nobody split the two costs here.
+  satellites took 2.94 ms, against 2.81 with P04 in the same 4 rounds. But places then move by up to
+  0.2% after 500 frames. The page leaves that build out, since P04 gains as much and keeps each bit.
 
 ## What a page needs beside the port
 
@@ -74,21 +88,24 @@ multivector at 4D takes 128 bytes, and each operator makes a new one.
   `{.feature: "assumeSync".}`. A page has one thread, so the scene takes that feature.
 - **Storage with no default.** A large global with a default breaks memory in silence (Y55 of
   `upstream.md`). So each array of the scene takes `{.noinit.}`.
-- **A faster module.** `wasm-opt -O3` of Binaryen 123 took the library from 0.49 to 0.42 ms in Node,
-  and the rest of the frame from 0.10 to 0.24 ms. So the page takes the module as Nimony writes it.
+- **No optimiser behind Nimony.** `wasm-opt -O3` of Binaryen 123 takes the library from 0.52 to 0.47
+  ms at 512, and the vertices from 0.17 to 0.24. The whole frame stays, with typed values too. So
+  the page takes the module as Nimony writes it.
 - **No C compiler.** That is what the port gives here, and the route through C lacks. That route
   needs `clang`, `wasm-ld` and a C library for WebAssembly.
 
 ## Builds
 
-Each build compiles `scene.nim` below. `<pin>` is the library at pin, `<typed>` is a copy of it with
-P14 and P04 applied, and `<port>` holds the files of `change.md`. The tools are Nim 2.4.4, Nimony
-6.0.0, `clang` 18.1.3, and `wasi-libc` of Ubuntu 24.04.
+Each build compiles `scene.nim` below. `<pin>` is the library at pin, and `<typed>` is a copy of it
+with P14 and P04 applied. `<port>` is a copy with `change.md`, and `<port-typed>` one with
+`change.md` and then `typed.md`. The tools are Nim 2.4.4, Nimony 6.0.0, `clang` 18.1.3, and
+`wasi-libc` of Ubuntu 24.04.
 
 ```sh
 nim js -d:danger --path:<pin> -o:nim2.js scene.nim
 nim js -d:danger -d:typed --path:<typed> -o:typed_nim2.js scene.nim
 nimony -d:danger --path:<port> w scene.nim
+nimony -d:danger -d:typed --path:<port-typed> w scene.nim
 nim c -d:danger --mm:arc -d:useMalloc --threads:off --panics:on --noMain:on --cpu:wasm32 \
   --os:linux --cc:clang --clang.linkerexe:clang --passC:"--target=wasm32-wasi -O3 \
   -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_MMAN" --passL:"--target=wasm32-wasi -O3 \
@@ -97,13 +114,17 @@ nim c -d:danger --mm:arc -d:useMalloc --threads:off --panics:on --noMain:on --cp
   -Wl,--export=vertices,--export=view" --path:<pin> -o:nim2.wasm scene.nim
 ```
 
-The fifth build is the last command with `-d:typed` and `<typed>`. The page calls `_initialize`,
+The sixth build is the last command with `-d:typed` and `<typed>`. The page calls `_initialize`,
 `NimMain` and `_start` of a module, where it exports them, and then `startScene`.
 
 **How the frame was timed.** Each page holds one build. A loop of `requestAnimationFrame` runs 180
 frames first, and then the 240 that count. `Performance.getMetrics` of the DevTools protocol gives
 `TaskDuration` before and after them, with `timeDomain` set to `threadTicks`. Its wall time read
 about 14 ms for each build, since the main thread waits there for graphics in software.
+
+**Node is no stand-in for the page.** Node 22.24.0 shows almost none of what typed values gain under
+Nimony: 0.72 ms at 640 satellites, against 0.77. After `wasm-opt -O3`, it shows 0.24 against 0.44.
+Chromium needs no such step.
 
 **What no figure here shows.** This delegate wrote the scene, so the share of the library in it is a
 choice. No run used a graphics card, a phone or another browser.
@@ -194,7 +215,8 @@ func initTurn(origin, toward: Point, radians: float64): Motor =
 
 template carried(m: Point, motor: Motor): Point =
   ## Carry point `m` through `motor`, i.e. 𝐐 ⟇ 𝐦 ⟇ ~∘𝐐, which leaves it point.
-  when defined(typed): toMultivectorOf[MultivectorOdd.B, Point.B]((motor ⟇ m) ⟇ ~∘motor)
+  when defined(typed) and defined(nimony): toPoint((motor ⟇ m) ⟇ ~∘motor)
+  elif defined(typed): toMultivectorOf[MultivectorOdd.B, Point.B]((motor ⟇ m) ⟇ ~∘motor)
   else: (motor ⟇ m) ⟇ ~∘motor
 
 
