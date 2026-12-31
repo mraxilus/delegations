@@ -726,10 +726,21 @@ longest name. Above the letters a press takes the start of the text, and under t
 while the button is down. A place kept from the press could then cut a letter of three bytes. Where
 a key moved the caret away, the caret follows the pointer and marks nothing, as in Chromium.
 
-**A press of the right or the middle button puts the caret where it falls**, and gives the field the
-keyboard. It moves nothing where it falls inside marked text, and beside the field it takes the
-keyboard away. The menu that a browser opens for it has no twin in the window. Keys give each of its
-entries.
+**A press inside marked text drops the marks, and marks anew from there.** A browser would hold them
+until the button lifts, and carry the text where the person holds still first. So the page drops
+them before the browser hears the press. Rejected: a window that carries text too. It needs a mark
+for the place where the text lands, and saves nothing in a field of 39 bytes.
+
+**A press of the right button puts the caret where it falls**, and gives the field the keyboard. It
+moves nothing where it falls inside marked text, and beside the field it takes the keyboard away.
+The menu that a browser opens for it has no twin in the window. Keys give each of its entries.
+
+**The middle button pastes on Linux what a person marked last**, here or in another program. The
+window hands each mark on, but for those that a click on a number sets, since the page sets them by
+script. On Windows a browser scrolls the panel after that button instead. The page refuses that, and
+the button does nothing on either side there.
+
+**`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
 
 **Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
 the keyboard to the next control instead.
@@ -766,17 +777,17 @@ These differences stay:
   at five scales of the screen. Rejected: a limit of 0.49 pixel, which failed 12 of them;
 - a press with shift held in a second field marks in the first one on the page, up to its end. In
   the window it goes to the start of the second field;
-- a press inside marked text leaves the marks on the page until the button lifts. A drag from there
-  carries the text to another place. The window puts the caret there at once;
-- a middle press pastes on Linux what was marked last, and starts to scroll on Windows (recalled).
-  In the window it places the caret alone.
-
-The last two are open, and each needs its own twin in the window.
+- a drag marks any text of a panel on the page, so a person can copy it. The window marks none
+  (**open**, repository issue 2105).
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
 the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
-faults put in on purpose each fail it. Verified by the walk of both front-ends, in 62 states of
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 65 states of
 `SCRIPT_TEXTS`, in their logs and their pictures.
+
+Verified by a real mouse on Linux on 2026-12-31, in Chrome for Testing 161.0.8219.4. It pressed
+inside marks and pasted each kind of them. The scroll of Windows ran there too, by the switch
+`MiddleClickAutoscroll`, and a page that is told of Windows refuses it. Real Windows is untested.
 
 
 ## Words said aloud
@@ -829,7 +840,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 279 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 282 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
