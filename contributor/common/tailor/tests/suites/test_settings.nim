@@ -292,6 +292,38 @@ suite "Internal: Button":
     check text.withSettings("bench", faulty, after) == text.replace("(leak on)", "(leak off)")
 
 
+suite "Internal: Undo over text of program":
+  test "one undo takes back settings and texts in order in which person changed them":
+    var generator = initRand(0)
+    for _ in 1..SAMPLES div 5:
+      var
+        dialogue = initDialogue[Lamp, Setting](initLamp())
+        texts = @["first"]
+        seen = @[(values: dialogue.state.values, text: texts[0])]
+      for i in 1..10:
+        if generator.rand(1) == 0:
+          texts.add "text " & $i
+          var state = dialogue.state
+          state.revision = texts.high
+          dialogue.replace(state)
+        else: dialogue.say("(light +5)", Modality.Keys)
+        let now = (values: dialogue.state.values, text: texts[dialogue.state.revision])
+        if now != seen[^1]: seen.add now
+      for i in countdown(seen.high - 1, 0):
+        dialogue.turnBack
+        check (dialogue.state.values, texts[dialogue.state.revision]) == seen[i]
+      check dialogue.undone.len == 0
+
+
+  test "file neither holds number of text nor moves it":
+    var state = initLamp((Setting.Glow, "off"))
+    state.revision = 3
+    let text = state.toFile("lamp", Setting.toSeq)
+    check text == initLamp((Setting.Glow, "off")).toFile("lamp", Setting.toSeq)
+    check text.readSettings("lamp", state).settings.revision == 3
+    check state.withFirst({Setting.Glow}).revision == 3
+
+
 suite "Internal: Action that takes words":
   let ordered = initSettings[Shelf]().ran(Shelf.Order, [initThing("on")]).state
 

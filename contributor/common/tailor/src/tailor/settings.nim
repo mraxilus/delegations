@@ -69,6 +69,10 @@ type  #  Define what table says of setting, and state of all of them.
     values*: array[A, string]  ## Hold each value as its text, without marks.
     chosen*: set[A]
       ## Name settings that file or action gave value; page can work each other one out.
+    revision*: int
+      ## Number what program keeps itself, as text of person, so one undo gives back that too.
+      ##   Program lists each text once, and gives place of next one with state to `replace`.
+      ##   Module only carries it: no file holds it, and no action moves it.
 
 
 const  #  Name values that many settings share.
