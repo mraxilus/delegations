@@ -13,6 +13,7 @@
 ##   |-----------------------|--------------------------------------------------------|
 ##
 ##   Own `ran` leads to one of module where it names type, as `ran[Row](settings, action, given)`.
+##     It judges each value alone, since values of file come in any order.
 ##     Cost: without that type it calls itself, until program runs out of stack.
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
@@ -71,8 +72,9 @@ type  #  Define what table says of setting, and state of all of them.
       ## Name settings that file or action gave value; page can work each other one out.
     revision*: int
       ## Hold number of what program keeps itself, as text, so one undo gives back that too.
-      ##   Program lists each text once, and gives place of next one with state to `replace`.
-      ##   Module only carries it: no file holds it, and no action moves it.
+      ##   Program lists each version, and gives place of new one with state to `replace`.
+      ##     Letters that follow change that version in place, else each one takes step of undo.
+      ##   Module only carries it: no file holds it, and neither setting nor button moves it.
 
 
 const  #  Name values that many settings share.

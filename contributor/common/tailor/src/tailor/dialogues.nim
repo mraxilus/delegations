@@ -401,7 +401,7 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
 
 
 func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
-  ## Take whole state, as file gives it.
+  ## Take whole state, as file gives it; action that waits for parameter ends.
   mixin find
   if state == dialogue.state: return
   dialogue.change(state)

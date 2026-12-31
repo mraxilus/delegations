@@ -754,7 +754,7 @@ func named[A](phrases: seq[Phrase[A]], tokens: openArray[Token]): tuple[
   actions: seq[A], count: int
 ] =
   ## Name actions of words that tokens open with, by longest name that fits, and count its words.
-  ##   So shown name "find a book" starts search, and no search for "a book".
+  ##   So shown name `find a book` starts search, and no search for `a book`.
   mixin needs
   for phrase in phrases:
     let count = phrase.words.len
