@@ -34,7 +34,7 @@ of the glossary and never its words, so this holds by the reading of the Archite
 
 **The simulation is isolated in code, and not in concepts.** It reuses agreed words wherever one
 fits, and coins its own only where none does. Its own words have entries too, such as rig, pose,
-strain, block, band, sweep, walk, path, style and verdict. What keeps it a witness is that it
+discomfort, block, band, sweep, walk, path, style and verdict. What keeps it a witness is that it
 imports nothing from `src/` and is told no answer. It is not that it speaks another language.
 
 Care is needed only where the simulation *measures* what the ontology *asserts*. There the
@@ -380,7 +380,7 @@ move the hug, which leaves the rule measuring half of itself.
 
 Cost: three relaxations of the string for each settled reach, where one sometimes did, which
 takes the mark suite from 20.9 to 23.3 seconds. The bow beats the hug on those two by a hundredth
-of a unit of line, so the preference is real but thin. It is the fixtures of the Reference that
+of a unit of line, so the preference is real but thin. It is the snapshots of the Reference that
 keep a flip from passing unseen.
 
 **The chain is walked, and not jumped, so what lies between two frame states is seen.** Past a
@@ -393,8 +393,8 @@ connection to a stub for most of the walk, so the swan does not open out of the 
 The hand-over is slow at the start and quick at the end. The connection then keeps its bend nearly
 all the way, and gives it up at the last. The hand-over is nothing at a whole turn and everything at
 a turn and a half. That is exactly where the frame states of the chain sit, so no still depends on
-it. Verified by the fixtures of the Reference, which hold every ruled card to what it was drawn
-as (`design/reference_page.nim`). `suites/test_marks.nim` builds that page, so the fixtures run with
+it. Verified by the snapshots of the Reference, which hold every ruled card to what it was drawn as
+(`design/reference_page.nim`). `suites/test_marks.nim` builds that page, so the snapshots run with
 the suite.
 
 The ease of the hand-over is 7.0 (`EASE_SWAN`). A softer ease lets one arm lie flat over the other
@@ -485,8 +485,8 @@ again reaches the same wrong place.
 
 **The map and the spokes are the same picture at two distances.** `map.nim` draws the whole ontology
 with every line laid down before any word. Names are cut into the line with round caps, and never
-painted over. A hole in a line means that a connection passes underneath. The order of the tower
-and the centre of each frame are laid out once, at compile time (`ORDER_TOWER`,
+painted over. A hole in a line means that a connection passes underneath. The order of the Hasse
+diagram and the centre of each frame are laid out once, at compile time (`ORDER_HASSE`,
 `LUT_CENTRE_BY_FRAME`). So the matrix and the map read the same way, and no call lays the map out
 again.
 
@@ -747,7 +747,7 @@ round closes on itself and needs no return. The chain does need one, because it 
 The switching is a radio button and a sibling rule, so the page stays markup that a browser draws
 with nothing running. Rejected: script, which these pages have never needed.
 
-The fixture covers every drawing in a cell, because a ruling on a cell is a ruling on all of it.
+The snapshot covers every drawing in a cell, because a ruling on a cell is a ruling on all of it.
 
 Cost: fewer cells, and a larger page. A walk shown whole is drawn as well as its pieces, and not
 instead of them. Of the 10.2 MB of the Reference, the walks shown whole take 4.3 MB. Measured on
@@ -760,7 +760,7 @@ Verified by `suites/test_marks.nim`, which drives the build and so the gates. Th
 counted, and each one is asserted to close where it set off. The whole-walk figures are held to the
 same hatch laws as the edges.
 
-**A ruling is given on a picture, so the picture is held as a fixture.** `reference_page.nim` lays
+**A ruling is given on a picture, so the picture is held as a snapshot.** `reference_page.nim` lays
 out every frame state that the project draws as a card. Those are the standard diagrams and the one
 anticlockwise counterpart. They are also the distinct single-hand turn frame states, both chains,
 and every animated edge of the last two. Each card carries the identifier to quote back, and
@@ -779,16 +779,16 @@ A rename of the cards changes no answer of the simulation. After it, each record
 before to the last bit, apart from its names and its stamp, compared on 2026-10-04. The store of
 answers keys each answer by what it asks, and not by the name of its card (`walk.Store`).
 
-The identifiers that the Architect has kept or dropped are named in the module. What each one was
-drawn as when it was ruled on is its fixture, held as a hash in `design/review-fixtures.json`. The
-build refuses to write the page when the drawing of a ruled card has moved.
+The identifiers that the Architect has approved or rejected are named in the module. What each one
+was drawn as when it was ruled on is its snapshot, held as a hash in `design/snapshots_review.json`.
+The build refuses to write the page when the drawing of a ruled card has moved.
 
-Rejected: a ruling taken as given on the identifier, because a mend that reaches too far then
+Rejected: a ruling taken as given on the identifier, because a change that reaches too far then
 carries an approval that nobody gave. The guard was proved by a widened clearance on a break. It
-then named the twelve kept cards that carry a crossing.
+then named the twelve approved cards that carry a crossing.
 
-Fixtures are rewritten only by `tools/build.nim fixtures`, which is a deliberate second step. A
-ruling and its fixture are added together or not at all. To run it to quiet a complaint would hand
+Snapshots are rewritten only by `tools/build.nim snapshots`, which is a deliberate second step. A
+ruling and its snapshot are added together or not at all. To run it to quiet a complaint would hand
 the approval to the new picture. Cost: the rulings live in the module, so every ruling is a commit.
 
 Verified by `suites/test_marks.nim`, which builds the page under testament. Verified by the tally
@@ -909,7 +909,7 @@ the record is held by reading alone.
 `design/README.md` says every rule the drawing was given. `design/checks.nim` checks each standing
 rule on every build and prints one line for it. A check verifies that a drawing follows a rule as it
 is written. It never verifies that a couple can dance what the drawing shows. The Architect trusts
-only a cell of the Reference that is kept, modelled and confirmed, and `CONFIRMED` in
+only a cell of the Reference that is approved, modelled and confirmed, and `CONFIRMED` in
 `design/reference_page.nim` names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
@@ -1863,8 +1863,8 @@ under the `Crown` band, and not three. Measured, it stands neither diamond.
 
 The same-name chain come round to face to face stands one way about at ease. The other way about,
 the carried walk holds it at no distance, so the corpus asks it either way about. A planned turn
-stands it the other way at a strain of 0.01 (A11 and D03 in `design/rig.json`). Its cards fix their
-way about, because each names the connection over (A09 and A11).
+stands it the other way at a discomfort of 0.01 (A11 and D03 in `design/rig.json`). Its cards fix
+their way about, because each names the connection over (A09 and A11).
 
 One law says that the connections of a diamond cross twice, where the connections of an open hold
 run clear. It winds the couple there whether or not the pose holds, because what it claims is the
@@ -1966,7 +1966,7 @@ The law allows for the rounding of the rig, 0.3 mm in `design/rig.json`. Every s
 planned, and keeps no moment that gave (Planned sweep). The law reads the hands of each moment, and
 not how far a sweep turns. The law of the planned sweep holds how far (Planned sweep).
 
-## Stance and strain
+## Stance and discomfort
 
 **Where the couple stand is chosen for the turn, and every distance is tried.** The ruling of the
 Architect: stand for the turn, hand height for the turn, everything for the turn. Nothing is fixed
@@ -2014,26 +2014,26 @@ ease is kept. A distance at ease outright ends the search, and of two equal ones
 Rejected: the first distance that holds. It is chest to chest, so a couple asked for `Face-to-back`
 crush the free arm of the follow between two torsos.
 
-Strain is read as the worst over every joint of every arm, both waists, and the two swings of every
-collarbone (`strainWorst`, `Strain`). It is nought outside every ease, one at some end, and more
-past it. A stop with no ease costs nothing to lean on, and counts only past half a degree (`SLACK`).
-The engine solves its limits rather than clamps them.
+Discomfort is read as the worst over every joint of every arm, both waists, and the two swings of
+every collarbone (`discomfortWorst`, `Discomfort`). It is nought outside every ease, one at some
+end, and more past it. A stop with no ease costs nothing to lean on, and counts only past half a
+degree (`SLACK`). The engine solves its limits rather than clamps them.
 
-Strain does not read the edge of the shoulder. So a still can stand with an arm on that wall and
+Discomfort does not read the edge of the shoulder. So a still can stand with an arm on that wall and
 read at ease. The search for where to stand does not weigh the edge either (Open questions).
 
-The report reads strain off a pose alone, from the joints of the held arms. `read.tightest` names
-the joint nearest its edge, and that joint gives the strain.
-It reads each arm by `limb.margins`, against the ranges that the rig states. `limb.joints` reads a
-left arm in mirror, so the twist of a left arm is already in the terms of a right arm. So the
-reader keeps the ends of the twist as the rig states them, for both arms.
+The report reads discomfort off a pose alone, from the joints of the held arms. `read.tightest`
+names the joint nearest its edge, and that joint gives the discomfort. It reads each arm by
+`limb.margins`, against the ranges that the rig states. `limb.joints` reads a left arm in mirror, so
+the twist of a left arm is already in the terms of a right arm. So the reader keeps the ends of the
+twist as the rig states them, for both arms.
 
 Only the reading of the engine, which is not mirrored, mirrors that range for a left arm
 (`rigid.twistRange`). The ends swap and turn sign, and each ease goes with its end (`rig.mirrored`).
-So a rig whose two eases differ strains the left arm at the end that it strains the right arm.
-`test_plan.nim` holds the planner's cost and the worst strain to that mirror, and
-`test_rigid.nim` holds the judge's room. Each law reads a rig of eases of 10 and 30 degrees.
-The laws of the room and the worst strain are red where a left arm keeps each ease where the rig
+So a rig whose two eases differ reads the same discomfort at the same end of either arm.
+`test_plan.nim` holds the planner's cost and the worst discomfort to that mirror, and
+`test_rigid.nim` holds the judge's room. Each law reads a rig of eases of 10 and 30 degrees. The
+laws of the room and the worst discomfort are red where a left arm keeps each ease where the rig
 names it.
 
 Verified by `test_read.nim`, over the couples that it settles, one single hold at rest, and arms
@@ -2049,7 +2049,7 @@ sits easier (`is_either_way`). Those are the frames of the standard diagram turn
 which draw the same picture turned either way and name no connection over. The card claims a frame
 state and not a turn. For the single hold at half a turn, `simulation/answers.json` keeps where the
 couple stand the way asked, and where they stand with either way free. The law below prints each
-distance and its strain.
+distance and its discomfort.
 
 Verified by `test_rigid.nim`: the free way is never worse than the way asked, and is at ease. Red
 first.
@@ -2120,11 +2120,11 @@ So A16 and A17 name what C05 and C03 name, and each pair is one question. A fram
 own connection over winds whichever way puts it over, so its wind names that same arm.
 
 Measured 2026-10-04, under the smaller face. Nearest to ease, C03 and C05 stand 0.44 m apart at a
-strain of 0.036, and cross nothing. Crossed as their cards draw them, they stand 0.36 m apart at a
-strain of 0.064. Rejected: the easiest pose, whatever it crosses, which showed C03 and C05 with no
-crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above fails on C03 and
-C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so does
-the law that one picture is one question.
+discomfort of 0.036, and cross nothing. Crossed as their cards draw them, they stand 0.36 m apart at
+a discomfort of 0.064. Rejected: the easiest pose, whatever it crosses, which showed C03 and C05
+with no crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above fails on
+C03 and C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so
+does the law that one picture is one question.
 
 The page counts turns clockwise seen from above, and the simulation anticlockwise.
 `toTurnsSimulation` flips every twist in one place, before the simulation answers, for every card
@@ -2141,44 +2141,50 @@ run.
 Every cell of the Reference carries the badge of the simulation beside that of the Architect. It
 reads *not modelled* where the simulation reaches no pose. It reads *unconfirmed* where the
 simulation reaches one that the Architect has not yet held against their own body on the viewer.
-It reads *modelled* only once they have, by name in `CONFIRMED` beside `KEPT`.
+It reads *modelled* only once they have, by name in `CONFIRMED` beside `APPROVED`.
 
 A confirmation is of one still, so a confirmed cell whose still moves comes out of the list. The
-badge sits outside every drawing and moves no fixture. What the simulation reaches today is
-counted off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at
-the stills of `4a0ff5fe2` (#1270). The B cards, B01 to B28, are confirmed, at the stills of
-`fc48a1b34` (#1400). Each other cell waits for the Architect to hold its still again (#440).
+badge sits outside every drawing and moves no snapshot. What the simulation reaches today is counted
+off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at the stills
+of `4a0ff5fe2` (#1270). The B cards, B01 to B28, are confirmed, at the stills of `fc48a1b34`
+(#1400). Each other cell waits for the Architect to hold its still again (#440).
 
-**Each confirmed cell is held to the still it was confirmed on.** `design/confirmed-fixtures.json`
+**The two badges of a card share one row, which wraps where both do not fit.** On a card 156 px
+wide, *changes requested* covered the badge of the simulation on 17 of 107 cards. A card with
+changes requested moves its drawing down too, so no badge covers a hand. Verified by
+`tools/drive/badges.ts`, at 390 and 1,280 px, with the longest words put on each card. It failed on
+the page before this change. Cost: such a drawing stands 37 px lower than those beside it.
+
+**Each confirmed cell is held to the still it was confirmed on.** `design/snapshots_confirmed.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
-Reference stops when a confirmed cell shows another still, or carries no fixture. A reflected twin
+Reference stops when a confirmed cell shows another still, or carries no snapshot. A reflected twin
 answers to the still of the twin it mirrors. A twin that no other cell answers keeps its own still.
 
-So two cells can share a fixture. A03 and A13, A05 and A07, and A16 and A17 are mirror twins.
-In A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points. B01
-and B22 each show the still of A05 four times, so they share a fixture. B08 and B15 each show the
-still of A03 four times, and share one too. Each other B card pairs with one card, whose stills it
-holds in reverse order, as B02 with B25.
+So two cells can share a snapshot. A03 and A13, A05 and A07, and A16 and A17 are mirror twins. In
+A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points. B01 and B22
+each show the still of A05 four times, so they share a snapshot. B08 and B15 each show the still of
+A03 four times, and share one too. Each other B card pairs with one card, whose stills it holds in
+reverse order, as B02 with B25.
 
-`tools/build.nim confirmed` writes the fixtures from the built page, as `fixtures` does for the
+`tools/build.nim confirmed` writes the snapshots from the built page, as `snapshots` does for the
 drawings. To run it again would hand the confirmation to the new still, so it runs only when a cell
 is confirmed. Cost: a change that moves a confirmed still fails the build until the Architect sees
 that still again.
 
 Verified by `suites/test_marks.nim`, which builds the Reference. Red first, by
 `nim r tools/build.nim pages` on 2026-12-12: another hash for A05 or for B05 stops the build, and so
-does no fixture for B01. The check runs on each confirmed card.
+does no snapshot for B01. The check runs on each confirmed card.
 
 **The stills that the C cards show stand as they are, and a watch reports each move (#611).** The
-Architect kept C01 to C07 at a first look, and they are not confirmed. Every law holds their moments
-as it holds any other. `design/watched-fixtures.json` holds each capsule end of the still that each
-of these cards shows, as the rig viewer shows it. So a twin card holds the still that it names,
-mirrored, and a card that comes to show another still moves too.
+Architect approved C01 to C07 at a first look, and they are not confirmed. Every law holds their
+moments as it holds any other. `design/snapshots_watched.json` holds each capsule end of the still
+that each of these cards shows, as the rig viewer shows it. So a twin card holds the still that it
+names, mirrored, and a card that comes to show another still moves too.
 
 A move past 1 mm fails, and names the card, the capsule, the end, the move and the verb. A card
 whose still comes to hold no pose, or to hold one, is named the same way. `tools/build.nim watched`
-writes the fixture again, by hand, in the pull request that moves the stills. So its diff shows each
-end before and after, and it never runs to quiet the watch. Verified by `suites/test_asks.nim`.
+writes the snapshot again, by hand, in the pull request that moves the stills. So its diff shows
+each end before and after, and it never runs to quiet the watch. Verified by `suites/test_asks.nim`.
 
 Cost: a still where no pose holds stops the build of the driver itself, because
 `design/reference_page.nim` reads the points of every still at compile time. So the verb cannot
@@ -2372,11 +2378,11 @@ plan.
 four swans, which the walk does not (Planned turn). What follows is why the
 walk gives short. It is the reason that the planned turn exists.
 
-The corpus law in `test_rigid.nim` holds every still it walks to a strain of 0.1 (`AT_EASE`). That
-is two degrees of a twenty degree ease. It walks both chains from cross to cross, and the same-name
-chain either way about at half. It walks the free frame Face-to-back too, and the single hold at
-quarter and half. It stops at the cross. Every other still that the walk holds stands at ease, or
-within a fifth of an ease at its worst joint, measured 2026-09-18.
+The corpus law in `test_rigid.nim` holds every still it walks to a discomfort of 0.1 (`AT_EASE`).
+That is two degrees of a twenty degree ease. It walks both chains from cross to cross, and the
+same-name chain either way about at half. It walks the free frame Face-to-back too, and the single
+hold at quarter and half. It stops at the cross. Every other still that the walk holds stands at
+ease, or within a fifth of an ease at its worst joint, measured 2026-09-18.
 
 Turned as `walk.stood` turns a still to its facing, the swans give short. The cross-name gives at
 0.22 to 1.00 of a turn, from each of the 50 distances that `walk.stands` offers. At 35 of them the
@@ -2498,9 +2504,9 @@ fixes no way about tries both ways.
 
 The engine stands every plan, and the rig viewer shows the one that holds nearest to ease
 (`walk.plannedStill`, `seen.still`). The search ends early only at a plan at ease, which no other
-plan betters. `design/rig.json` keeps the strain of each plan that it tried, and null for a plan
-that gave (`tried`). The viewer shows the still alone, and not its strain. `design/modelled` asks
-only whether a plan holds, so it stops at the first (`isPlannedHolding`).
+plan betters. `design/rig.json` keeps the discomfort of each plan that it tried, and null for a plan
+that gave (`tried`). The viewer shows the still alone, and not its discomfort. `design/modelled`
+asks only whether a plan holds, so it stops at the first (`isPlannedHolding`).
 
 Cost: a still short of ease stands every candidate. In the full recording of `f39968a8` on four
 cores, with four jobs at once, D01 took 383 s, C01 358 s and C02 225 s. With the plain cost on
@@ -2508,9 +2514,9 @@ cores, with four jobs at once, D01 took 383 s, C01 358 s and C02 225 s. With the
 reflected (Mirror twins). D07 rests face to back, and took 29 s, because it plans the 32 paths of
 D01, which the run keeps (Kept answers). Measured 2026-10-04.
 
-Rejected: the first plan that holds. It stood C06 with the waist of the follow at its end, strain
-1.00, where another path of the same style held at 0.19. Measured 2026-10-03. Verified by
-`suites/test_asks.nim`: each still stands at the least strain of all that it tried, and a still
+Rejected: the first plan that holds. It stood C06 with the waist of the follow at its end,
+discomfort 1.00, where another path of the same style held at 0.19. Measured 2026-10-03. Verified by
+`suites/test_asks.nim`: each still stands at the least discomfort of all that it tried, and a still
 short of ease tried every candidate.
 
 **The gap to a point is read from the nearest point of each segment.** The planner holds each face
@@ -2558,21 +2564,22 @@ The plan of D07 that `design/rig.json` keeps puts the couple 0.52 m apart. It ho
 0.17 m from each other, at 1.26 m and 1.30 m, in the upper third of the `Torso` band. Measured on
 2026-11-03.
 
-**No planned still stands at an end, and none is at ease.** Strain is nought at ease and one at an
-end. In the easiest plan that holds, D03, A11, C02 and C06 read 0.01. D06 reads 0.50, D01 and D07
+**No planned still stands at an end, and none is at ease.** Discomfort is nought at ease and one at
+an end. In the easiest plan that holds, D03, A11, C02 and C06 read 0.01. D06 reads 0.50, D01 and D07
 0.68, and C01 and C07 0.70. Measured on 2026-11-03 from `design/rig.json`.
 
-The strain of D06 is a waist: the follow turns the chest 32.5 degrees against the hips. Read off the
-facings in `design/rig.json` on 2026-10-11, by a probe outside the tree. The strain of each swan is
-a wrist of the follow. It is the left in C01 and the right in D01, and mirrored in C07 and D07. Read
-on 2026-11-03 by a probe outside the tree that plans each swan as the recording does (Planned swan).
+The discomfort of D06 is a waist: the follow turns the chest 32.5 degrees against the hips. Read off
+the facings in `design/rig.json` on 2026-10-11, by a probe outside the tree. The discomfort of each
+swan is a wrist of the follow. It is the left in C01 and the right in D01, and mirrored in C07 and
+D07. Read on 2026-11-03 by a probe outside the tree that plans each swan as the recording does
+(Planned swan).
 
 Rejected: to let the arms settle toward ease at the end of the turn, a leap at a time. With the
 engine sprung after the plan, that took C01 from 0.56 to 0.53 and left D07 as it was.
 
 The spring is 30 hertz because of what was measured on D07 on 2026-10-01. At 15 hertz the engine
-gave by twist at 1.47 of a turn. At 25, 30 and 40 hertz it stood, with a strain of 0.33 to 0.34 at
-the extension of the left shoulder of the follow.
+gave by twist at 1.47 of a turn. At 25, 30 and 40 hertz it stood, with a discomfort of 0.33 to 0.34
+at the extension of the left shoulder of the follow.
 
 Rejected, each measured on the cards that the walk does not reach, on 2026-10-01:
 
@@ -2638,7 +2645,7 @@ It weighs how far the straight pair winds past the hoop, less 0.3 of a turn, squ
 The mirror path draws the hoop round its own straight pair, which is the other arm. The law of the
 planner's cost holds this term to the plain cost, to the last bit (Planner's cost).
 
-| Swan | Strain | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
+| Swan | Discomfort | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
 | --- | --- | --- | --- | --- |
 | C01, before | 1.00 | 2 | +0.01, 1.60 | -0.45, 3.36 |
 | C01 | 0.70 | 3 | +0.03, 1.92 | -0.33, 3.42 |
@@ -3325,8 +3332,8 @@ where its score tells them".
 
 - Rejected: let comfort pull there too. One elbow in ten then stands 28 mm off in the first dance,
   and 19 in the second.
-- Rejected: keep the arm more firmly. Before any repair, 60 moments then strain a joint at twice the
-  weight, and 19 at this one. The ends of the joints are weights too.
+- Rejected: keep the arm more firmly. Before any repair, 60 moments then take a joint past its limit
+  at twice the weight, and 19 at this one. The ends of the joints are weights too.
 - Rejected: weigh speed less. From half of the weight down to a tenth, the count of sure marks that
   the dance misses moves by 2 at most.
 
@@ -3362,8 +3369,8 @@ The law "place where joined hands meet yields to what arms reach, within slack o
 holds the one. The law "hand on shoulder or arm of partner slides to what arm reaches, within slack"
 holds the other.
 
-**A mended stretch counts only once the score alone gives it again** (`dance.isSure`). The repair
-can start from where the arms are, and a whole play never does. So a score that was mended from
+**A repaired stretch counts only once the score alone gives it again** (`dance.isSure`). The repair
+can start from where the arms are, and a whole play never does. So a score that was repaired from
 there alone broke again as the dance was next played. The stretch also keeps a tenth of each limit
 in hand, since a whole play settles it a little otherwise. Cost: one more play of 1.4 s of dance for
 each spot.
@@ -3375,7 +3382,7 @@ it came clean in 1 to 4 rounds of repair. One pass alone took 3 to 11, and two o
 clean after 12.
 
 **A repair can be bound to some moments** (`dance.bettered`, `within`). It moves nothing more than
-0.7 s from a fault. So a tool mends spots far apart side by side, and lays them into one score.
+0.7 s from a fault. So a tool repairs spots far apart side by side, and lays them into one score.
 
 **Each repair is written into the score.** Rejected: keep the score where held ends alone bring a
 stretch out clean. The next whole play then breaks there again. One play of a repaired score is
@@ -3460,7 +3467,7 @@ The time of a repair is that of a processor, beside other work on the four cores
 repair is faster on small faults alone.** Eighteen social dances that noise moved took a sixth to a
 ninth of what the random repair took. The captured dances took 1,921 s under the random repair, and
 no less now. Why is not measured. One guess is that a hold read too late or too early has no push
-that mends it.
+that repairs it.
 
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
 and `-O3`. The rows of the videos have link-time optimisation too, and the other two ran three at
@@ -3942,9 +3949,9 @@ out". It tries 40 other ways.
 
 **The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
 itself folds both to within 10 degrees of their ends, wherever it stands. The Architect judged two
-pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold is no
-strain wherever it stands is inferred from those two. Verified by the law "high lock has hand on its
-own shoulder, with elbow ahead, and state stands as it was".
+pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold hurts
+nobody, wherever it stands, is inferred from those two. Verified by the law "high lock has hand on
+its own shoulder, with elbow ahead, and state stands as it was".
 
 Rejected: a verdict on every joint. It calls each high lock near an end, so it says nothing of where
 one can be danced.
@@ -4016,8 +4023,8 @@ Back-to-back.
 
 The search runs as an instrument, and each run goes on from where the last one stopped.
 `couple/rises.json` keeps the start of each route, or the few poses that it runs through. Verified
-by the law "each route that file keeps is walked again, and nothing meets or strains on way". No
-point moves 10 cm or more between two of the 49 moments of a route.
+by the law "each route that file keeps is walked again, and nothing meets or overruns limit on way".
+No point moves 10 cm or more between two of the 49 moments of a route.
 
 - Rejected: search in each check. A run of the search takes some 30 min on four cores.
 - Rejected: join a pose of each state by a straight line that is then relaxed. Tried 300 times for
@@ -4166,7 +4173,7 @@ the law "pull leaves arms alone that do not come along".
 | Chest, facing, place | the own arms; joined hands stay | the waist, and what the arms let |
 
 - **A joint stops at its end, and joined hands stay joined.** Where a pull breaks a limit that no
-  round of easing mends, the couple stay as they stood in the picture before. Verified by the law
+  round of easing repairs, the couple stay as they stood in the picture before. Verified by the law
   "pull parts no hands, passes no end and no body, and leads back to where it began".
 - **A pull is measured from the couple as they were grabbed.** So out and back leads home, however
   long it takes. Half of such pulls end within 0.7 to 2 cm of the start, and 95 in 100 within 5 cm.
@@ -4355,9 +4362,9 @@ until each gate reads nought. Do not start a step before the gate above it reads
    off, no arm is thrown harder than people throw it, and the two joined pairs have one winding
    number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
-   play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it, and
-   no hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and
-   no seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
+   play is clean, so nothing is blocked, overrun or hasty. No touch has 7 mm of air under it, and no
+   hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and no
+   seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
    Under each arm that stands in the open, the film has the colour of that arm.
 8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference. No gate
    above reads worse than for the version that the page shows, unless the film gives the reason.
@@ -4723,7 +4730,7 @@ judgement of how hard that is, and nobody has measured it.
   the laws from what the readers settled. One driver reads the gates, fits the windows that they
   name, and keeps what got better.
 - **A second driver takes a new fit into the score.** It takes each stretch that plays clean, and
-  keeps the last clean score elsewhere. Then it lays in each stretch that is left, and mends the
+  keeps the last clean score elsewhere. Then it lays in each stretch that is left, and repairs the
   whole dance round it. It keeps such a stretch only where three moved dances heal too. One stretch
   took one and a half to four minutes on 2026-12-24.
 - **Each law of place stands in the fit too, with 3 cm to spare.** Without that, three hands missed
@@ -5399,7 +5406,7 @@ All of it ran on 2026-12-31:
   no more than half a minute.
 - Each of nine pictures stood within 1 µs of a stamp of the camera itself. That Android had never
   slept, so nothing shows yet that the time slept is added right. A recording keeps both stamps and
-  that time, so a reader can tell, and mend it.
+  that time, so a reader can tell, and correct it.
 - The questions of that Android about leave stayed empty windows. So the refusals were set by hand,
   and no person has pressed them.
 - Cost: the virtual radio takes 27 bytes at once, by its own word. A bridge of ours told the band
@@ -5814,7 +5821,7 @@ build on the machine of a delegate.
   gains nothing where the first one placed the whole couple wrong.
 - Cost: the place of this camera is no measure of where the phone was.
 - Cost: dancers whose names change in the midst of a film lead the path off by metres. Those moments
-  fit little, and nothing mends them.
+  fit little, and nothing corrects them.
 - Cost: a mirrored picture fits by 0.72 at the median, and nothing tells it from a true one. A phone
   that films its owner may write such a picture.
 - Cost: each place of the first phone counts alike, however little that phone trusts it.
@@ -6250,9 +6257,9 @@ each one except `engine` and `system`.
 The verbs are the pages and their assets, the type check of the harness (`types`), and the verb that
 renders every page for `koch drive` (`drive`). They are also the recordings that rewrite committed
 data nothing else may edit (`modelled`, `rig`, `verdicts`, `answers`), and `record`, which runs them
-all. The rest are the fixtures (`fixtures`, `confirmed`, `watched`), the floors of the planned sweep
-(`floors`), the engine, the screenshot helper, the system declaration, and `clean`. Koch drives the
-tests, and holds no verb for pages.
+all. The rest are the snapshots (`snapshots`, `confirmed`, `watched`), the floors of the planned
+sweep (`floors`), the engine, the screenshot helper, the system declaration, and `clean`. Koch
+drives the tests, and holds no verb for pages.
 
 Rejected: a nimble task, which would put build logic in the virtual machine of the compiler.
 Rejected: to ask koch for a verb specific to a project. Cost: the driver runs from the project
@@ -6582,7 +6589,7 @@ by the simulation and kept in the recording, which kept 41 stills that a mirror 
 
 Verified on 2026-10-04 by a probe outside the tree, against the recording of `6cfc7bc1`. Each of the
 41 twin cards shows the still that the simulation reflected there, field for field. Only the order
-of the capsules, of the joined hands and of the strains tried differs. Verified by
+of the capsules, of the joined hands and of the discomforts tried differs. Verified by
 `suites/test_asks.nim`: each twin card names the card that keeps its answer, and the mirror undoes
 itself. Each girdle stands on the side that its arm names, in every still that the page shows. Each
 of those laws failed on a break made on purpose: arms not recoloured, points not flipped, and a twin
@@ -6600,19 +6607,19 @@ those of `6cfc7bc1`, which reflect each twin, compared 2026-10-04:
   plus 1.34.
 - Held high, at plus one turn, R-r shows the arm of the follow in a lock in `9bbf656`, and in a wrap
   in `6cfc7bc1`.
-- Held above, at plus one turn, R-l and R-r strain 0.63 and 0.70 in `9bbf656`, and to the end of a
-  joint in `6cfc7bc1`.
+- Held above, at plus one turn, R-l and R-r have a discomfort of 0.63 and 0.70 in `9bbf656`. In
+  `6cfc7bc1`, each stands at the end of a joint.
 - In the rig, the still `st_fo_3_1` stands 0.60 m apart in `9bbf656`, and 0.36 m apart in
   `6cfc7bc1`.
 
 Other differences are smaller. In the sweeps of `9bbf656`, shake held low reaches 1.36 turns one
 way, and left to right reaches 1.34 turns the other way. In `design/rig.json` there, C05 stands at
-ease, where C03 has a strain of 0.0019.
+ease, where C03 has a discomfort of 0.0019.
 
 In every recording, a reflected twin takes its poses, distances and stops from its mirror twin,
 reflected, unless a law asks it raw. But `simulation/verdicts.json` and `simulation/verdicts.md`
-hold its strain as read again from its own pose (`tightest`). That reader holds both arms to the
-same ranges (Stance and strain), so a twin reads the strain of its mirror twin. In
+hold its discomfort as read again from its own pose (`tightest`). That reader holds both arms to the
+same ranges (Stance and discomfort), so a twin reads the discomfort of its mirror twin. In
 `simulation/verdicts.md`, the one exception is the rest of L-l and R-r high, at 0.09 and 0.12. Its
 couples stand 398 and 358 mm apart, so it is no mirror image. Measured 2026-10-10 on the recording
 of `8556fcc0`, and read 2026-10-20 in the report.
@@ -6642,8 +6649,8 @@ stood raw does not hold (below), so a law that stood it raw would fail.
 
 Cross-name at minus half a turn, stood raw at its kept 0.40 m, holds at ease, and so does its twin.
 Right to left at half, either way, stood raw at its kept 0.38 m and wound minus half a turn, does
-not hold. It strains 1.54. Stood as its twin there, it holds at ease. Measured 2026-10-11 by a
-probe outside the tree.
+not hold. Its discomfort is 1.54. Stood as its twin there, it holds at ease. Measured 2026-10-11 by
+a probe outside the tree.
 
 In the recordings of `9bbf656`, its own search stood right to left at half, either way, 0.40 m
 apart.
@@ -6902,7 +6909,7 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference, the
 simulation and each test compare through it. A value held to a bound takes `isAtLeast`, and a value
 held to nought takes `isNought` at the scale of what it measures. Where that scale is one, as for a
-sine, a strain or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
+sine, a discomfort or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
 at the scale of the round.
 
 `isAtLeast` takes `float` and `TurnsSimulation`, the types whose bounds the library reads. A test
@@ -7453,10 +7460,10 @@ stance search chooses (`chosen`) and the free arm that stops a couple (`stoppedF
 are the weight that the planner may take from its style, and the moment that couple last faced.
 
 The hand that a stop gave at is an `Option` (`Walk.whose`), and so is whose arms cross
-(`crossing`). The joint that a reading names (`Tight`) and the joint of the worst strain (`Strain`)
-are too. Each is none where its search found nothing. That is a walk that nothing stopped, a
-reading where no arm is held, or a pose where each joint sits in its ease. A waist names no arm. The
-rig recording writes `null` for the hand of a sweep or a still that nothing stopped.
+(`crossing`). The joint that a reading names (`Tight`) and the joint of the worst discomfort
+(`Discomfort`) are too. Each is none where its search found nothing. That is a walk that nothing
+stopped, a reading where no arm is held, or a pose where each joint sits in its ease. A waist names
+no arm. The rig recording writes `null` for the hand of a sweep or a still that nothing stopped.
 
 Verified by `suites/test_asks.nim`. Each stop of the rig recording and of the readings names a hand,
 and each way or still that nothing stopped names none. No entry of the rig names a hand, since its
@@ -7475,7 +7482,7 @@ An empty value stays where the rule allows one, as for the identifier of a rig e
 shows. A bound outside the range stays where a fold reads it as the bound of an empty set, and its
 doc says so. So `Inf` stays for the least gap of a link that meets no part. So does `-Inf` for the
 turns of a walk that holds no rest. So does `Inf` for the room of a reading where no arm is held,
-and for the strain of a still that no distance holds. IV.5 lets a module decide that policy.
+and for the discomfort of a still that no distance holds. IV.5 lets a module decide that policy.
 
 The crest of a drawn reach is an `Option` too (`crestReach`). It is none where the chord has no
 length, or where no point stands off the chord at the scale of a body. Verified by builds of the
@@ -7629,7 +7636,7 @@ which holds each refusal. It also holds each compare at half and at twice the to
 bound.
 
 Each operation that the simulation uses is granted, with its reason in its doc. An angle adds to an
-angle, and a plain number scales it. A ratio of two angles is a plain number, as the strain of a
+angle, and a plain number scales it. A ratio of two angles is a plain number, as the discomfort of a
 joint is. `mod` and `floorMod` fold an angle into one round, and `sin` and `cos` take an angle
 alone.
 
@@ -7789,9 +7796,9 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   fails it.
 - **Hand of a shape.** `plan.hand` gives the body and the arm of a shape of a limb, and none for a
   shape of a trunk or a face.
-- **Joint of the worst strain.** `Strain.at` holds a `Joint`, a variant of `KindJoint`: a freedom
-  of an arm (`Dof`), a swing of a girdle (`Collar`), or the waist. Each kind of an arm holds its
-  arm, so the waist holds none, and no joint of an arm lacks one. Rejected: one flat enum of the
+- **Joint of the worst discomfort.** `Discomfort.at` holds a `Joint`, a variant of `KindJoint`: a
+  freedom of an arm (`Dof`), a swing of a girdle (`Collar`), or the waist. Each kind of an arm holds
+  its arm, so the waist holds none, and no joint of an arm lacks one. Rejected: one flat enum of the
   eight joints, which would name each `Dof` and each `Collar` again (Article II.1).
 - **Kind of a body of the engine.** `engine.KindBody` binds `b3BodyType` with the size of a `cint`.
   The binding emits C `_Static_assert` lines (`CHECKS_KIND_BODY`). They hold the size, the count
@@ -7936,6 +7943,13 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   in a glance, the connection on top reads 0, beside `crossed` (`Glance.over`). The readings of the
   report keep those zeros in `simulation/verdicts.json`, and the report reads up to the count.
   Typing them changes the shape of the kept files (Types and tolerance).
+- **Two recordings still hold discomfort under the key `strain`**, `design/rig.json` and
+  `simulation/verdicts.json`. The glossary calls it Discomfort (#2108). A new key changes the shape
+  of a format in JSON, and such a format then moves to Protocol Buffers (`CONTRIBUTOR.md`, Data).
+  - Gain of that move: one word everywhere, and a schema that the check reads. Cost: a new reader in
+    each page, law and verb that reads the two files.
+  - So the key changes in the pull request that moves the format. Until then, the field `strain` of
+    `readings.Glance` and of `readings.RungRead` keeps the older word.
 - **The radius of the girdle, 60 mm, is an estimate and not tape.**
 - **The breadth of the hand is not held to the bound of a leap (#605).** In L-r low, the edge of a
   held hand moves 150 mm at most in one moment, at 0.38 of a turn. The join moves 137 there.
@@ -7949,8 +7963,8 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   comfortable range, as a published share of that range. The readings of the shoulder in the rig do
   not give those two stops, and #601 holds the measurement.
 - **The cross-name chain, asked still, holds at no distance at its low and high cross.** Before the
-  edge of the shoulder, both held at a strain of 1.00 (`simulation/verdicts.md`, The chain, asked
-  still).
+  edge of the shoulder, both held at a discomfort of 1.00 (`simulation/verdicts.md`, The chain,
+  asked still).
 - **The way that reaches is chaotic near the edge.** The negative way of the turn of the lead under
   the same-name chain held above reaches 1.5 turns, and the positive way does not. Its rest is
   wound half a turn, so the two ways are two questions and not mirror images. The answer moves with
@@ -7972,15 +7986,16 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
   2026-10-25 in `simulation/verdicts.md`, and 2026-11-19 in `design/rig.json`. The Architect rules
   whether the report reads the planned turn too.
 
-  If it does, its reading of strain takes the twist off four points of the arm (`read.tightest`). On
-  planned poses that twist lies -101 to +76 degrees from the twist of the engine. So the reading
-  gives 1.00 where the engine is well inside the ends. Measured 2026-10-12 by a probe outside the
-  tree. Right arms differ too, so the swapped ends of the left arm (#610) are not all of it. The
-  reading could take the joint frame of the engine, and a ruling picks whether it does.
-- **Strain, the rig viewer and the report do not read the edge.** `strainWorst`, `read.tightest`,
-  the joint bars of the viewer and `simulation/verdicts.md` read extension, adduction and twist. A
-  still can lean on the wall of the edge and read at ease. The reading needs a unit for the edge,
-  which has no ease to count in.
+  If it does, its reading of discomfort takes the twist off four points of the arm
+  (`read.tightest`). On planned poses that twist lies -101 to +76 degrees from the twist of the
+  engine. So the reading gives 1.00 where the engine is well inside the ends. Measured 2026-10-12 by
+  a probe outside the tree. Right arms differ too, so the swapped ends of the left arm (#610) are
+  not all of it. The reading could take the joint frame of the engine, and a ruling picks whether it
+  does.
+- **Discomfort, the rig viewer and the report do not read the edge.** `discomfortWorst`,
+  `read.tightest`, the joint bars of the viewer and `simulation/verdicts.md` read extension,
+  adduction and twist. A still can lean on the wall of the edge and read at ease. The reading needs
+  a unit for the edge, which has no ease to count in.
 - **One stop names a swing past its range and an arm past the edge.** `Stop.Swing` covers both,
   and says that the upper arm swings no further. In L-l low, from the stances that the report tells,
   all three stops by swing are at the edge (Rigid body engine). A stop of its own for the edge would

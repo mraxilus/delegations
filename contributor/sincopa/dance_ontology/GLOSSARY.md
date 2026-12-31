@@ -205,7 +205,7 @@ The facing at which a frame hold stands in a neutral twist. Turns are counted fr
 _Avoid_: origin, zero facing, start facing
 
 **Cross**:
-Half a turn from neutral, where the pair crosses once and the partners face the same way.
+Half a turn from neutral, where the pair crosses once.
 _Avoid_: x, half box
 
 **Diamond**:
@@ -247,9 +247,9 @@ Where every joint of a held arm is. A search finds the most comfortable arrangem
 holds, and nobody draws it by hand.
 _Avoid_: posture, configuration, arm position
 
-**Strain**:
+**Discomfort**:
 How close the worst joint of a pose is to its limit: nought comfortable, one at the edge.
-_Avoid_: stress, effort, discomfort, spent
+_Avoid_: strain, stress, effort, spent
 
 **Block**:
 Where a turn stops, because a body or a twist blocks it: no small move holds, and no reachable
@@ -308,30 +308,30 @@ One of the two marks that each cell carries: the ruling of the Architect, and th
 simulation. The reading is modelled, unconfirmed or not modelled.
 _Avoid_: tag, sticker, stamp
 
-**Kept**:
+**Approved**:
 The ruling of the Architect that a card is drawn right.
-_Avoid_: accepted, passed, confirmed
+_Avoid_: kept, accepted, passed, confirmed
 
-**Dropped**:
-The ruling of the Architect that a card is ruled out. It is not the move Drop.
-_Avoid_: drop, struck, discarded
+**Rejected**:
+The ruling of the Architect that a card is ruled out.
+_Avoid_: dropped, struck, discarded
 
-**Mend**:
+**Changes requested**:
 The ruling of the Architect that a card shows the right frame state in a wrong drawing, with what
 to change.
-_Avoid_: repair, patch, redo
+_Avoid_: `mend`, repair, patch, redo
 
-**Fixture**:
-The record of what a ruled card was drawn as, held as a hash in `design/review-fixtures.json`.
-_Avoid_: pin, snapshot, golden file
+**Snapshot**:
+The record of what a ruled card was drawn as, held as a hash in `design/snapshots_review.json`.
+_Avoid_: fixture, pin, golden file
 
 
 ### Drawing
 
-**Tower**:
+**Hasse diagram**:
 Every frame hold stacked by how much is held, free at the foot and both hands at the head.
 It fixes every axis that the drawings read down.
-_Avoid_: lattice, graph, tree, ladder
+_Avoid_: tower, lattice, graph, tree, ladder
 
 **Reach**:
 The drawn line of one connection, in the inks of its two hands.
