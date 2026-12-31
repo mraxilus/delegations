@@ -29,13 +29,7 @@ const  #  Bound work of suite, and say where processor has clock.
     ## Say it apart from module of clocks, which suite holds to it.
   STEPS = 20  ## Count steps of clock that each stage waits for.
   SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
-  CHOICES = [  ## Hold what start can take, each choice with stage of its own cost.
-    (is_counting: true, is_traced: false, is_timed: false),
-    (is_counting: false, is_traced: false, is_timed: false),
-    (is_counting: true, is_traced: true, is_timed: false),
-    (is_counting: true, is_traced: false, is_timed: true),
-    (is_counting: false, is_traced: false, is_timed: true),
-  ]
+  STARTS_AGAIN = 5  ## Count later starts whose cost of stage suite compares with first one.
   COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
     ## Hold command of shell that works by itself, for far longer than it takes to start.
 
@@ -68,23 +62,23 @@ suite "Internal: Clocks":
     TALLY_SUITE.stop
 
 
-  test "start keeps what one stage costs for each choice, since press of person can start tally":
+  test "later start keeps cost of stage on page, and takes it again in compiled program":
+    # Press of person can start tally, where that read took 4 ms and more of page.
+    # Compiled, stage cost 4 to 6 times more once 63 threads had counted (review, 2026-12-31).
     var kept: seq[float]
-    for round in 1..2:
-      var index = 0
-      for choice in CHOICES:
-        if choice.is_timed and not IS_PROCESSOR_TIMED: continue  # Target has no such clock.
-        TALLY_SUITE.start(
-          is_counting = choice.is_counting, should_trace = choice.is_traced,
-          should_time_processor = choice.is_timed
-        )
-        let ms_stage = TALLY_SUITE.instrument.ms_stage.get
+    for (is_counting, should_trace) in [(false, false), (true, false), (true, true)]:
+      var figures: seq[float]
+      for _ in 0..STARTS_AGAIN:
+        TALLY_SUITE.start(is_counting = is_counting, should_trace = should_trace)
+        figures.add TALLY_SUITE.instrument.ms_stage.get
         TALLY_SUITE.stop
-        if round == 1:
-          check ms_stage notin kept
-          kept.add ms_stage
-        check ms_stage == kept[index]
-        inc index
+      check (figures.min == figures.max) == defined(js)
+      check figures[0] notin kept  # Each of three takes cost of its own.
+      kept.add figures[0]
+    when defined(js):
+      TALLY_SUITE.start(is_counting = false)
+      check TALLY_SUITE.instrument.ms_stage == some(kept[0])
+      TALLY_SUITE.stop
 
 
   test "stage holds time that passed inside it, and no more than reading around it":
