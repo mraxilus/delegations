@@ -141,6 +141,14 @@ proc checkTyped() =
     ("previous", "Clear?", "#work-Julia:checked"),
     ("take", "(clear)", "#faults:not(:has(:checked))"),
     ("undo", "Undo", "#fault-Built:checked"),
+    ("next", "Picture?", "#fault-Built:checked"),
+    ("previous", "Clear?", "#fault-Built:checked"),
+    ("redo", "Redo", "#faults:not(:has(:checked))"),
+    ("undo", "Undo", "#fault-Built:checked"),
+    ("take", "Clear?", "#fault-Built:checked"),  # Answer said other thing, so it asks again.
+    ("purple", "I know no “purple” here.", "#fault-Built:checked"),
+    ("take", "Clear?", "#fault-Built:checked"),
+    ("leave", "", "#fault-Built:checked"),
     ("keep this view", "Keep this view", ".views li:only-child"),  # Views_page too.
     ("lace", "(picture lace)", "#work-Lace:checked"),
     ("view 1", "View 1: Julia set, colours at 50%, 1 fault", "#work-Julia:checked"),  # Views_page.
