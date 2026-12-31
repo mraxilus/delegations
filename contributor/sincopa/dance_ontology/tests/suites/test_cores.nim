@@ -102,7 +102,7 @@ suite "Internal: Cores":
 
 
   test "search with whole radio is over before any link opens, and each band is up to date soon":
-    # Two links that opened beside such search starved within seconds, on first real phone.
+    # Search with whole radio leaves little of it for link, so stand-in starves link beside it.
     #   Bands wait alone for minute first, so each holds all that it can keep.
     var house = initHouse(2)
     house.join

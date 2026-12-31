@@ -35,7 +35,11 @@ const
   PACKETS_KEPT = 400  ## Let band keep so many packets: 28 seconds.
   MS_AIR = 20  ## Let radio take so long for packet.
   MS_STARVED = 330
-    ## Let it take so long beside full search: real one brought three packets each second then.
+    ## Let it take so long beside full search: real one brought three packets each second at worst.
+  MS_GOING = 2500
+    ## Let phone take so long to end link that it cut, though it says at once that it did.
+    ##   Real one took 0.4 to 2.5 seconds, seven times of eight.
+  MS_DEAD = 1500  ## Let link that is made meanwhile stand so long, with nobody on it.
   OFFERS_ALL* = {Thing.Packets, Thing.Limb, Thing.Rest, Thing.Health, Thing.Missing, Thing.Update,
                  Thing.Updated}
     ## List what newest program of band offers.
@@ -70,6 +74,9 @@ type
     next*: uint32  ## Hold number of next packet.
     store: Store[PACKETS_KEPT]
     ms_woke, ms_free: int
+    ms_cut: int  ## Hold when phone last cut link itself.
+    ms_dead: int  ## Hold when link ends that nobody is on, or nought.
+    dead*: int  ## Count such links.
     number: int  ## Count readings since band woke.
     micros_first: int  ## Hold tick of first reading; no board takes same time twice to start.
     gathering: Gathering
@@ -135,7 +142,11 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
   case errand.order
   of Order.None, Order.Cut, Order.Close: discard
   of Order.Open, Order.Await:
-    if world.is_near and not world.is_linked:
+    if world.is_near and world.ms_cut > 0 and ms - world.ms_cut < MS_GOING:
+      world.ms_dead = ms + MS_DEAD
+      inc world.dead
+      result.add Told(event: Event.Stood)
+    elif world.is_near and not world.is_linked:
       world.is_linked = true
       if world.cuts > 0: dec world.cuts
       world.is_whole = world.cuts == 0
@@ -181,6 +192,12 @@ proc step*(world: var World, ms: int): seq[Told] =
     world.waits.setLen 0
     result.add Told(event: Event.Broke)
 
+  # End link that nobody is on.
+  if world.ms_dead > 0 and ms >= world.ms_dead:
+    world.ms_dead = 0
+    world.waits.setLen 0
+    result.add Told(event: Event.Broke)
+
   # Start band anew from other slot, whether anybody read that its program is right or not.
   if world.progress.standing == updates.Standing.Whole and ms - world.ms_whole > int(MS_LAST):
     if not world.is_flawed:
@@ -202,7 +219,7 @@ proc step*(world: var World, ms: int): seq[Told] =
         result.add Told(event: Event.Came, bytes: @(packed.data.toOpenArray(0, len - 1)))
 
   # Let phone answer, unless band has gone silent.
-  if world.waits.len > 0 and ms >= world.waits[0].ms and
+  if world.waits.len > 0 and ms >= world.waits[0].ms and world.ms_dead == 0 and
       (not world.is_mute or world.waits[0].errand.order in {Order.Open, Order.Await}):
     let errand = world.waits[0].errand
     world.waits.delete 0
@@ -217,6 +234,7 @@ proc take*(world: var World; ms: int; errand: Errand): seq[Told] =
     world.waits.setLen 0
     let was_linked = world.is_linked
     (world.is_linked, world.is_listened) = (false, false)
+    if was_linked: world.ms_cut = ms
     if errand.order == Order.Cut and was_linked and not world.is_mute:
       result.add Told(event: Event.Broke)
   else:
