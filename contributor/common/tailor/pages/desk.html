@@ -48,8 +48,6 @@
 .face svg.whole { padding: 6px; }
 @container (max-height: 62px) {
   .face svg.whole { padding: 3px 4px 3px 34px; }
-  .note p { padding: 3px 8px; font-size: 12px !important; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; }
 }
 @container (max-aspect-ratio: 5/4) { .face svg.whole { padding: 6px 6px 20px; } }
 .name { position: absolute; left: 10px; right: 10px; bottom: 4px; overflow: hidden;
@@ -57,9 +55,18 @@
   white-space: nowrap; }
 .picture .name { color: var(--ink-soft); }
 .note .face { background: var(--note); }
-.note p { align-self: start; justify-self: stretch; margin: 0; padding: 10px 12px 22px;
-  font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif); overflow-wrap: anywhere; }
+.note p { --lines: none; --beside: 32px; display: -webkit-box; align-self: start;
+  justify-self: stretch; margin: 10px 12px 0; max-height: round(down, 100cqh - var(--beside), 1lh);
+  overflow: hidden; overflow-wrap: anywhere; font: clamp(13px, 13cqmin, 30px)/1.35 var(--serif);
+  -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); }
 .note.long p { font-size: clamp(12px, 10cqmin, 24px); }
+@container (max-height: 160px) { .note p { --lines: 4; } }
+@container (max-height: 103px) { .note p { --lines: 3; } }
+@container (max-height: 90px) or (max-width: 80px) {
+  .note .face p { --beside: 19px; margin: 2px 8px 0; font-size: 12px; line-height: 1.2; }
+}
+@container (max-height: 62px) { .note p { --lines: 2; } }
+@container (max-height: 47px) { .note p { --lines: 1; } }
 .held .face { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .near .face { border-color: var(--accent); }
 .corner { display: none; position: absolute; right: 1px; bottom: 1px; width: 22px; height: 22px;
@@ -131,7 +138,6 @@
   #told { min-height: 44px; }
   .page:has(#view-text:not([hidden])) .after, .sheet > p { display: none; }
   .name { left: 7px; bottom: 2px; font-size: 11.5px; }
-  .note p { padding: 6px 8px 18px; }
   .thing { padding: 4px; }
 }
 @media (hover: none) and (pointer: coarse) { #strip button { min-height: 44px; } }
@@ -193,8 +199,11 @@
     <div id="strip"></div>
     <div class="ask-line">
       <label for="line" class="unseen" data-shown="LineLabel"></label>
-      <input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-        maxlength="200">
+      <div class="entry">
+        <input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+          maxlength="200" placeholder=" " aria-describedby="hint">
+        <span id="hint" data-shown="Example"></span>
+      </div>
       <button id="voice" type="button" aria-pressed="false"><svg width="14" height="18"
         viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" aria-hidden="true"><rect x="4.2" y="1" width="5.6" height="9.4"

@@ -421,7 +421,6 @@ proc drawLanguage() =
   drawWords(proc (name: string): Option[Words] =
     for each in Shown:
       if $each == name: return some(each.words))
-  byId("line").attribute("placeholder", shown(Shown.Example.words))
   drawGrid()
 
 

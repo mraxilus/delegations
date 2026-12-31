@@ -488,7 +488,6 @@ proc turnLanguage(language: Language) =
   drawWords(proc (name: string): Option[Words] =
     for each in Shown:
       if $each == name: return some(each.words))
-  byId("line").attribute("placeholder", shown(Shown.Search.words))
   byId("menu").attribute("aria-label", shown(Shown.Menu.words))
   for (change, shown_step) in [("-1", Shown.Less), ("+1", Shown.More)]:
     for button in all(cstring(".control button[data-change=\"" & change & "\"]")):
