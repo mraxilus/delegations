@@ -97,11 +97,15 @@ const  # lo stodi pe le minde po'u `drive`
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--font-render-hinting=none",
   ]
     ## lo selcu'a poi `Chromium` jitro le papri va'o ke'a
     ##   .i no canko cu zasti
     ##   .i `sandbox` noi `root` na ka'e pilno ke'a na selpli
     ##   .i no da poi na du le papri cu selpli
+    ##   .i va'o lo nu `--font-render-hinting` na selcu'a kei le samtci poi le sorcu cu sabji ke'a cu
+    ##       mulgau le ni ganra be ro lerfu to `#2139` toi
+    ##   .i ku'i le samtci pe pa prenu na go'i
   TYPES_CONTENT = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".nif": "text/plain; charset=utf-8",
