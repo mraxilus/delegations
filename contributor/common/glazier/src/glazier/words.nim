@@ -60,8 +60,9 @@ func isWords*(text: string): bool =
 func endReference*(text: string, at: int): int =
   ## Find `;` that closes reference of markup, as `&amp;`, or `at` where none opens there.
   ##   `markup.nim` reaches it too.
+  if text[at] != '&': return at
   let closed = text.find(';', at)
-  if text[at] == '&' and closed > at + 1 and
+  if closed > at + 1 and
       text[at+1..<closed].allCharsInSet(Letters + Digits + {'#'}): closed
   else: at
 
