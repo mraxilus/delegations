@@ -1,6 +1,6 @@
-## Answer verbs of glazier's own, from directory of project: `nim r tools/build.nim <verb>`.
+## Answer subcommands of glazier, from its directory: `nim r tools/build.nim <subcommand>`.
 ##   |----------------|-------------------------------------------------------------------|
-##   | Verb           | Does                                                              |
+##   | Subcommand     | Does                                                              |
 ##   |----------------|-------------------------------------------------------------------|
 ##   | drive          | build SDL3, and run each suite of window (`tools/window.nim`)     |
 ##   | system         | print packages that parts and suites need, one per line           |
@@ -10,9 +10,9 @@
 ##   |----------------|-------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or suite failed, 2 usage error.
 ##
-##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs it
+##   Script imports nothing past standard library, since `koch list-packages` compiles and runs it
 ##       before any package is restored.
-##     So verbs that open window run as program of their own.
+##     So subcommands that open window run as program of their own.
 
 {.experimental: "strictFuncs".}
 
@@ -57,11 +57,11 @@ const  #  Fix usage and packages.
 
 
 proc main(): int =
-  ## Run verb that first argument names.
+  ## Run subcommand that first argument names.
   if paramCount() != 1:
     stderr.write USAGE
     return 2
-  # Koch finds verbs under line below alone, and passes any other form by in silence.
+  # Koch finds subcommands under line below alone, and passes any other form by in silence.
   case paramStr(1)
   of "drive": execCmd("nim r --hints:off tools/window.nim drive")
   of "windows": execCmd("nim r --hints:off tools/window.nim windows")

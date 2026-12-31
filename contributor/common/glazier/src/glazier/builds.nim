@@ -6,8 +6,8 @@
 ##         beside it, and person can move program without that.
 ##   Everything lands under `build/` of project, so no step needs root, and other project sees none.
 ##   Program of project runs these steps, as `tools/window.nim` here does.
-##     Driver cannot, since it runs before any package is restored (CONTRIBUTOR.md, Dependencies).
-##     Cost: `system` of driver names packages itself; `PACKAGES` here says which ones and why.
+##     Build script cannot, since it runs before any package stands (CONTRIBUTOR.md, Dependencies).
+##     Cost: `system` of build script names packages itself; `PACKAGES` here says which and why.
 ##   Cost: cold tree fetches 16 MB, and takes about 40 s for Linux and 57 s for Windows, on 4 cores
 ##       (2026-12-31).
 ##   Steps run on Linux, for Linux and for Windows.
