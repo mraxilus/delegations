@@ -409,9 +409,11 @@ when BOARD_BAND == Board.Nano:
     of updates.Act.None: discard
     of updates.Act.Begin:
       let head = bytes.toOpenArray(1, count - 1).toHead
-      if head.isNone or not isOpen(millis(), is_by_hand = ENDED == 0):
-        PROGRESS = updates.Progress(standing: updates.Standing.Refused)
-      else: PROGRESS.begin(head.get, Model.NanoFirst, uint32(PROGRAM), ROOM)  # It serves both.
+      if head.isNone: PROGRESS = updates.Progress(standing: updates.Standing.Refused)
+      else:
+        PROGRESS.begin(  # One program serves both versions of Nano.
+          head.get, Model.NanoFirst, uint32(PROGRAM), ROOM,
+          is_open = isOpen(millis(), is_by_hand = ENDED == 0))
     of updates.Act.Piece:
       if count > 5:
         let place = message.toNumber(1)

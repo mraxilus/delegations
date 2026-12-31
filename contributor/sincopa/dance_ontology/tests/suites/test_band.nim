@@ -118,7 +118,7 @@ suite "Internal: Band":
     for awake in [120_001'u32, uint32.high]: check not isOpen(awake, is_by_hand = true)
     # Loop asks that before it takes head, and copies nothing whose checksum differs.
     let program = readFile("boards" / "band.nim")
-    check "not isOpen(millis(), is_by_hand = ENDED == 0)" in program
+    check "is_open = isOpen(millis(), is_by_hand = ENDED == 0))" in program
     check program.count("putInPlace ") == 1
     check "if PROGRESS.standing == updates.Standing.Whole and" in program
 

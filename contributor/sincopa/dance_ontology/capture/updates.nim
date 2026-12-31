@@ -80,11 +80,17 @@ func toHead*(bytes: openArray[uint8]): Option[Head] =
     checksum: bytes.toNumber(9)))
 
 
-func begin*(progress: var Progress; head: Head; model: Model; program, room: uint32) =
+func begin*(
+  progress: var Progress;
+  head: Head;
+  model: Model;
+  program, room: uint32;
+  is_open: bool
+) =
   ## Take head on band of this board and with this program, which has room for so many bytes.
-  ##   Same head again keeps what came already.
+  ##   Same head again keeps what came already, also once band is open to no other one.
   if progress.standing == Standing.Taking and progress.head == head: return
-  let is_fit = head.model == model and head.program > program and
+  let is_fit = is_open and head.model == model and head.program > program and
     head.length > 0 and head.length mod BYTES_WORD == 0 and head.length <= room
   progress = Progress(head: head, standing: if is_fit: Standing.Taking else: Standing.Refused)
 
