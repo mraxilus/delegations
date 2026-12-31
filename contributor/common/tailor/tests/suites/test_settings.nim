@@ -154,6 +154,16 @@ suite "Internal: Settings":
       check row.faults.len == 1
 
 
+  test "row whose name says all needs no help, and one with help has it in each language":
+    var row = Setting.Light.described
+    row.helps = ["", ""]
+    check row.faults.len == 0
+    for language in Language:
+      row.helps = ["", ""]
+      row.helps[language] = "How bright"
+      check row.faults.len == 1 and row.faults({language}).len == 0
+
+
   test "program in one language leaves cells of other one empty, and its lines still read":
     for each in Plain:
       checkpoint $each

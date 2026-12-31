@@ -40,7 +40,8 @@ type  #  Define what table says of setting, and state of all of them.
   Stepping* = tuple[word: string, by: float]  ## Define word that steps amount, as "bigger".
 
   Described* = object  ## Define all that modalities need to know of one setting.
-    shown*, helps*: Words  ## Hold its name, and what it changes.
+    shown*: Words
+    helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
     kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
@@ -123,7 +124,10 @@ func faults*(
     ## Name fault where row breaks rule.
     if not is_so: result.add fault
   expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such parameter")
-  let shown = @[about.shown, about.helps] & about.values.mapIt(it.shown)
+  let
+    is_helped = languages.anyIt(about.helps[it].len > 0)
+    shown = @[about.shown] & about.values.mapIt(it.shown) &
+        (if is_helped: @[about.helps] else: @[])
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
