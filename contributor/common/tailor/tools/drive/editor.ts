@@ -336,6 +336,48 @@ async function driveEditorSteps(browser: Browser): Promise<void> {
   await page.focus('#tab-editor');
   await seat.keys('Escape');
   report('escape ends walk', await stood() === '', await stood());
+  await seat.keys('F2');
+  await page.focus('#line');
+  await seat.keys('Escape');
+  report('escape in line ends walk', await stood() === '', await stood());
+
+  // Walk starts with line empty and values closed, and ends where other way hides its row.
+  await page.fill('#line', 'letters');
+  await page.click(row('size'));
+  await page.focus('#tab-editor');
+  await seat.keys('F2', 'Control+z', 'F2');  // Undo ends setting, and leaves its values open.
+  report('walk closes values and search', await stood() === 'told-typeface' &&
+    await page.inputValue('#line') === '' && !await page.isVisible('#control-size'), await stood());
+  for (const [name, hide] of [
+    ['topic', (): Promise<void> => page.click('#topic-tarmi')],
+    ['line that opens topic', (): Promise<void> => seat.line('style')],
+    ['search', (): Promise<void> => page.fill('#line', 'theme')]
+  ] as const) {
+    await seat.keys('F4');
+    await page.focus('#tab-editor');
+    await seat.keys('F2');
+    await hide();
+    await page.focus('#tab-editor');
+    await seat.keys('F3');
+    report(`take after ${name} opens nothing unseen`, await stood() === 'told-typeface' &&
+      !await page.isVisible('#control-typeface'), await stood());
+  }
+
+  // Letters show in each view, stay once finger takes one, and follow steps of line too.
+  await seat.keys('F4');
+  const heading = SETTINGS.indexOf('heading');
+  for (let i = 0; i <= heading; i += 1) await seat.keys('F2');
+  await page.click('#tab-ways');
+  await seat.keys('F3', 'F2');
+  report('take opens letters from other view', await stood() === 'b', await stood());
+  await page.click('[data-letter="3"]');
+  report('board stays once finger takes letter', await stood() === 'b' &&
+    (await page.inputValue('#field-heading')).endsWith('d'), await stood());
+  await seat.keys('F4');
+  for (let i = 0; i <= heading; i += 1) await seat.line('next');
+  await seat.line('take');
+  await seat.line('next');
+  report('line steps over letters that page shows', await stood() === 'b', await stood());
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {
