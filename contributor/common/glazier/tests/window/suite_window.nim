@@ -291,6 +291,13 @@ proc hold() =
         check abs(middle.x - middle_room.x) <= 1 and abs(middle.y - middle_room.y) <= 1
 
 
+    test "a least size holds from the opening on, before anything fits the window":
+      for is_scaled in [true, false]:
+        let window = open(is_scaled)
+        window.resize (10, 10)
+        check window.sizeLaid == SIZE_LEAST
+
+
     test "a new size of layout comes at once":
       let window = openShown()
       window.resize (500, 300)
@@ -371,13 +378,28 @@ proc hold() =
         event.text = TextInputEvent(text: cstring(text))
         event.kind = uint32(EventKind.TextInput)
         window.postEvent(event)
-      var taken: seq[string]
+      var others: seq[string]
+      proc takeRoom() =
+        ## Take each room that texts let go, so one that is gone reads as other one.
+        for _ in 1..40: others.add "junk " & $others.len
       for round in 1..3:  # Second and third text of each round stand while first is taken.
         for count in 1..3: window.postText(10 * round + count)
-        for _ in 1..40: taken.add "junk " & $taken.len  # Take room that texts let go.
+        takeRoom()
         for count in 1..3:
           let text = window.await(EventKind.TextInput)
+          takeRoom()
           check text.isSome and $text.get.text.text == "text " & $(10 * round + count)
+
+
+    test "texts that a script posted are given back as later ones are taken":
+      let (window, held_before) = (open(), getOccupiedMem())
+      for _ in 1..200:  # That is 20 MB, if each one stayed.
+        var event: Event
+        event.text = TextInputEvent(text: cstring(repeat("a", 100_000)))
+        event.kind = uint32(EventKind.TextInput)
+        window.postEvent(event)
+        check window.await(EventKind.TextInput).isSome
+      check getOccupiedMem() - held_before < 1_000_000
 
 
     test "an act that a script posts comes back as it was posted, and names the window":
