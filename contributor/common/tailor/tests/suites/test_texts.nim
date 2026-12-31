@@ -58,7 +58,7 @@ suite "Internal: Texts":
 
 
   test "each byte that parts words is passed, and text of random bytes comes to its end":
-    # Byte that both branches of reader left to each other once held it at one place for ever.
+    # Byte that no branch of reader takes would hold it at one place for ever.
     for blank in Whitespace:
       var problems: seq[Problem]
       let spans = (blank & "(a" & blank & "b)" & blank).readSpans(problems)
