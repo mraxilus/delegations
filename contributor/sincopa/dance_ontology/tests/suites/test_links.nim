@@ -114,6 +114,18 @@ suite "Internal: Links":
     check link.isLinked and link.tally.lost == 0
 
 
+  test "link that cuts each packet is made anew, until packets come whole":
+    var
+      world = initWorld(SEED)
+      link = initLink(0)
+    world.cuts = 3  # Link counts one down as it stands, so two of them cut.
+    world.drive link, 0..8_000
+    check link.isLinked and link.came == 0 and link.breaks == 0
+    world.drive link, 8_005..40_000
+    check link.isLinked and link.breaks == 2 and link.came > 100
+    check link.isCaughtUp(40_000) and link.tally.lost == 0
+
+
   test "band that never came is given up, and one that came once is looked for all night":
     var
       world = initWorld(SEED)

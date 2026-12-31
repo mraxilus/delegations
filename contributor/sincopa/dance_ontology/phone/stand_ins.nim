@@ -56,6 +56,7 @@ type
     minutes*: int
     offers*: set[Thing]
     is_near*, is_mute*: bool
+    cuts*: int  ## Count links, from next one on, over which each packet comes cut.
     loss*: float  ## Hold which share of packets radio loses.
     ms_answer*: int  ## Answer after so long.
     asked*: seq[Errand]  ## Hold each thing that phone was asked.
@@ -69,7 +70,7 @@ type
     gaps: Gaps
     progress: Progress
     answer: updates.Standing  ## Hold what band tells of head that came last.
-    is_linked, is_listened: bool
+    is_linked, is_listened, is_whole: bool
     waits: seq[tuple[ms: int, errand: Errand]]  ## Hold what phone has not answered.
 
 
@@ -128,6 +129,8 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
   of Order.Open, Order.Await:
     if world.is_near and not world.is_linked:
       world.is_linked = true
+      if world.cuts > 0: dec world.cuts
+      world.is_whole = world.cuts == 0
       result.add Told(event: Event.Stood)
     elif errand.order == Order.Open: result.add Told(event: Event.Broke)
     else: world.waits.add (ms + 100, errand)
@@ -180,7 +183,8 @@ proc step*(world: var World, ms: int): seq[Told] =
     if packed.len > 0:
       world.ms_free = ms + MS_AIR
       if world.rng.rand(1.0) >= world.loss:
-        result.add Told(event: Event.Came, bytes: @(packed.data.toOpenArray(0, packed.len - 1)))
+        let len = if world.is_whole: packed.len else: 20
+        result.add Told(event: Event.Came, bytes: @(packed.data.toOpenArray(0, len - 1)))
 
   # Let phone answer, unless band has gone silent.
   if world.waits.len > 0 and ms >= world.waits[0].ms and

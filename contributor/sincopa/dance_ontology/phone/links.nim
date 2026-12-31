@@ -211,13 +211,15 @@ func heard*(
 ): tuple[coming: Coming, packet: Option[Packet]] =
   ## Take packet, say what it is to those before it, and open it.
   ##   One that nobody can open passes for copy, and has no packet.
+  ##     It leaves band silent, so link that cuts each packet is soon made anew.
+  ##       Phone cuts so where it did not settle on large messages.
   ##   Hot path: 14 times each second for each band.
   result.coming = Coming.Copy
+  result.packet = bytes.unpack
+  if result.packet.isNone: return
   link.longest = link.silence(now)
   (link.heard, link.came_at) = (now, now)
   inc link.came
-  result.packet = bytes.unpack
-  if result.packet.isNone: return
   template packet: untyped = result.packet.get
     ## Alias packet, since `let` of object copies it.
   (link.program, link.model) = (packet.program, packet.model)
