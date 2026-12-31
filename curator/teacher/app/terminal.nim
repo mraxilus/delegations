@@ -35,6 +35,7 @@ import ./[
   counts,
   options as asked,
   refusals,
+  settings_terminal,
 ]
 
 
@@ -175,16 +176,23 @@ func lineRefused(refused: openArray[Refusal]): string =
 
 proc main(): int =
   ## Run each work that person asked for, with each set of faults, and print rows of each pair.
-  let
-    arguments = commandLineParams()
-    (ask, refused) = arguments.readAsk
+  let arguments = commandLineParams()
+  var (ask, refused) = arguments.readAsk
   if refused.len > 0:
-    refusals.write(stderr, refused, arguments, ask.layout)
+    refusals.write(stderr, refused.mapIt(it.toNotice(arguments)), ask.layout)
     stderr.writeLine lineRefused(refused)
     return 2
   if ask.has_help:
     stdout.write usage()
     return 0
+  if ask.path_settings.len > 0:
+    let read = ask.path_settings.readFileSettings
+    if read.unread.len > 0:
+      refusals.write(stderr, read.unread.mapIt(it.toNotice(ask.path_settings)), ask.layout)
+      stderr.writeLine lineUnread(ask.path_settings, read.unread)
+      return 2
+    if read.left_out != {}: stderr.writeLine lineLeftOut(read.left_out)
+    ask = arguments.readAsk(read.ask).ask
   TEXTS_TERMINAL = initTexts(ask.texts)
   echo "work       fault      stage    median ms  slowest ms  runs       steps     copies  " &
       "    bytes copied   blocks  bytes held"

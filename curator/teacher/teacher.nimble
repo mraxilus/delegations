@@ -5,14 +5,17 @@
 #     Clone of tallier holds crier too, which prints findings of terminal.
 #     Clone of tallier holds knoller too, whose pool of threads draws poster of terminal.
 #     Clone of tallier holds glazier too, which writes that poster as PNG file.
+#     Clone of tallier holds tailor too, which reads settings and lines of page.
+#     Clone of tallier holds bouncer too, which checks identifier of each view.
+#     Clone of tallier holds ricysoho too, whose parser one suite runs over Lojban of page.
 #     So `nim.cfg` names folder of each project that clone of tallier serves.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
-version = "0.5.0"
+version = "0.5.1"
 author = "Emmanuel M. Smith"
 description = "Domain-neutral worked example of every mechanism audit enforces."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "tallier#5f677697c07fcd9ec95fc8f74b1f6a2a66452168"
+requires "tallier#d5ac35b613a742f75459ef79b567114f789a1ba0"

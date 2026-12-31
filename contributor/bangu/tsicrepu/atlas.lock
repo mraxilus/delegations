@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "e2761d8ec1f1eabacbf1814035fcce9e9da5dd38",
+      "commit": "852e04b0560a9d8056ba0b9e2012a92519859603",
       "version": ""
     },
     "nim-faststreams": {
@@ -55,11 +55,13 @@
     "#   `protobuf_serialization` reads model that learns; rest are packages it needs.",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
-    "#   `tallier` is folder `curator/tallier` of same clone, which second path names.",
+    "#   `glazier` and `tallier` are folders `contributor/common/glazier` and",
+    "#     `contributor/common/tallier` of same clone, which second and third path name.",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
-    "--path:\"dependencies/ricysoho/curator/tallier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/glazier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "############# begin Atlas config section ##########",
     "--noNimblePath",
@@ -82,11 +84,12 @@
       "#   Library takes from it header of NIF and table of pairs that open word, so it copies neither.",
       "#   Page takes shared style of lojban pages from it (#1605).",
       "#   Suites read written leaves and text through it.",
+      "#   Same clone holds `glazier`, whose `saves` keeps what programs write, and `tallier`.",
       "#   `protobuf_serialization` reads and writes model that learns, and speech that teaches it.",
       "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
       "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
       "",
-      "version = \"0.1.5\"",
+      "version = \"0.1.6\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Write lojban speech as syllables, for parser to read.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -94,7 +97,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#e2761d8ec1f1eabacbf1814035fcce9e9da5dd38\"",
+      "requires \"ricysoho#852e04b0560a9d8056ba0b9e2012a92519859603\"",
       ""
     ]
   },

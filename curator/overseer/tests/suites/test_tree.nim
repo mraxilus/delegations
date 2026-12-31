@@ -28,6 +28,16 @@ suite "Tree":
     check entries[2].kind.isNone and entries[2].content.len == 0  # unregistered kind unread
 
 
+  test "binary file gives its size and no content, so no check reads its bytes as text (#2123)":
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto("contributor/sincopa/alpha/a.3mf", "PK\x03\x04\0\xFF\t\n")
+    root.writeInto("contributor/sincopa/alpha/a.nim", "discard\n")
+    let entries = root.readTree
+    check entries.mapIt(it.size) == @[8, 0]  # text keeps `0`, since its content tells
+    check entries.mapIt(it.content) == @["", "discard\n"]
+
+
   test "changed paths and subjects since base":
     let root = repoTemp()
     defer: removeDir(root)
@@ -304,7 +314,7 @@ suite "Tree":
     check checkoutAt(root, plain) == some(root)
 
 
-  test "each verb points git at hooks of checkout, quietly, and fails on nothing (#891)":
+  test "each subcommand points git at hooks of checkout, quietly, and fails on nothing (#891)":
     # Case: only start hook of Claude Code set `core.hooksPath`.
     #   So other harness committed and pushed past git hooks, and runner alone held them.
     #   Domain:
@@ -335,7 +345,7 @@ suite "Tree":
     root.setPathHooks
     check named() == DIRECTORY_HOOKS  # other path, so written over
 
-    # Lock of run at once fails write, and verb goes on.
+    # Lock of run at once fails write, and subcommand goes on.
     #   So do git outside any repository, and git missing from `PATH`.
     #     `startProcess` reports missing git as `OSError`, never `IOError`.
     #   Descriptors 1 and 2 go to file around those calls, since child process inherits them.
@@ -366,7 +376,7 @@ suite "Tree":
       discard close(copy_output)
       discard close(copy_error)
       streams.close
-    check not is_raised  # git missing from `PATH` fails no verb either
+    check not is_raised  # git missing from `PATH` fails no subcommand either
     check readFile(path_streams).len == 0  # neither descriptor took line
     check named() == "hooks_of_harness"
     removeFile(config & ".lock")

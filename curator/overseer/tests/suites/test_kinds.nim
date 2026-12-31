@@ -43,7 +43,7 @@ suite "Article I":
 suite "Article VI":
   test "VI.5 last extension decides":
     check classify("koch.nim.cfg") ==
-      some(Kind.Configuration)  # driver flags read as cfg, never Nim
+      some(Kind.Configuration)  # checker flags read as cfg, never Nim
 
 
   test "VI.5 unregistered kinds are none":

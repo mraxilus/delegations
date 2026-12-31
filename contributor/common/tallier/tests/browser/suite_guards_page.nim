@@ -803,13 +803,15 @@ suite "Internal: Guards of Page":
 
   test "baseline names engine, browser and window, and one of other window is not compared":
     check BEFORE.compiler.startsWith("V8 ") and FLAGS_ENGINE in BEFORE.compiler
-    check BEFORE.tracer.endsWith(" 1280x800")
+    check BEFORE.tracer.endsWith(
+      " 1280x800 --disable-smooth-scrolling --font-render-hinting=none")
     var host = build("None")
     host.width = 360
     host.arguments = @["--force-dark-mode", "--lang=en-US"]
     let verdict = guardPage(PATH_PROBES, host, BEFORE)
     check verdict.builds.mapIt(it.part) == @["tracer"] and verdict.dearer.len == 0
-    check verdict.builds[0].after.endsWith(" 360x800 --force-dark-mode --lang=en-US")
+    check " 360x800 " in verdict.builds[0].after
+    check verdict.builds[0].after.endsWith(" --force-dark-mode --lang=en-US")
 
 
   test "command writes baseline of page, and guard finds nothing by it":

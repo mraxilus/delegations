@@ -10,7 +10,7 @@
 ##     Changed paths, and paths base gained.
 ##     File as revision holds it.
 ##     Commit subjects since base, and oldest commit outside `--recent` window.
-##   It also points git at hooks of checkout, on each verb of koch.
+##   It also points git at hooks of checkout, on each subcommand of koch.
 ##
 ##   Git runs as direct process with argument list, never through shell.
 ##     It runs through knoller's `runGit`, which command line of knoller lists directory with too.
@@ -152,23 +152,23 @@ proc checkoutAt*(root, directory: string): Option[string] =
 
 proc setPathHooks*(root: string) =
   ## Set `core.hooksPath` of checkout to `DIRECTORY_HOOKS` where git names other path or none.
-  ##   Each verb of koch calls it, so each harness running koch gets git hooks.
+  ##   Each subcommand of koch calls it, so each harness running koch gets git hooks.
   ##     None has to remember step, as Architect ruled on #891.
   ##   Read comes first, and write only where value differs.
   ##     So hooks running at once take no lock of `.git/config` once it is set.
   ##   Nothing prints, since `runGit` reads both streams.
   ##     CI reads output of `list-projects`, and hook answers on stdout.
-  ##   Failure of git, lock held included, fails no verb.
+  ##   Failure of git, lock held included, fails no subcommand.
   ##   Path is relative, so git finds it at top of each worktree, and one write serves each one.
   ##   Cost: one read of git on each run of koch.
-  ##     Person who removes value gets it back at next verb.
+  ##     Person who removes value gets it back at next subcommand.
   ##     Harness that sets global hooks path of its own loses it in this checkout.
   let named =
     try: fieldsGit(root, ["config", "--get", "core.hooksPath"]).join.strip
     except IOError, OSError: ""  # Unset key fails, as no repository and no git do.
   if named == DIRECTORY_HOOKS: return
   try: discard fieldsGit(root, ["config", "core.hooksPath", DIRECTORY_HOOKS])
-  except IOError, OSError: discard  # Lock of run at once, or no repository: verb goes on.
+  except IOError, OSError: discard  # Lock of run at once, or no repository: subcommand goes on.
 
 
 proc listPaths*(root: string): seq[string] =
@@ -181,11 +181,13 @@ proc listPaths*(root: string): seq[string] =
 
 proc readTree*(root: string): Tree =
   ## Read every listed file whose kind is registered; unregistered entries carry no content.
+  ##   Binary carries its size in place of content, since each check of tree reads content as text.
   for path in root.listPaths:
-    let
-      kind = path.classify
-      content = if kind.isSome: readFile(root / path) else: ""
-    result.add Entry(path: path, kind: kind, content: content)
+    var e = Entry(path: path, kind: path.classify)
+    if e.kind.isSome:
+      if e.kind.get.rule.syntax == Syntax.Binary: e.size = int(getFileSize(root / path))
+      else: e.content = readFile(root / path)
+    result.add e
 
 
 proc pathsChanged*(root, base: string; tip = "HEAD"): seq[string] =
