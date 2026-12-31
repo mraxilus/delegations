@@ -15,9 +15,11 @@
 ##     Host declares UTF-8, yet Architect saw page read as Latin-1 on 2026-12-18 (#1481D8).
 ##     Cause lies past page, so escapes hold for any decoding that keeps ASCII.
 ##     Cost: each such character takes 6 to 12 bytes in place of 2 to 4.
-##   Interaction is CSS: tabs, filters and toggles are inputs read by `:has()` rules, rows open
-##     as `details`. Docket's search box alone runs script, constant text in `docket.nim`. So
-##     build stays deterministic and digest of page is digest of what those files say.
+##   Interaction is CSS: tabs, filters and toggles are inputs that rules read, rows open as
+##     `details`. Rule reads input as sibling, or by `:has()` on small part that holds it, since
+##     browser walks whole part for each such rule (PROVENANCE.md, Costs of pages).
+##     Docket's search box and library map alone run script. So build stays deterministic, and
+##     digest of page is digest of what those files say.
 ##   Bar marks on bold maths letters, as `𝐜̱` and `𝐞̄`, are drawn by markup. Architect ruled so
 ##     on 2026-10-04. Noto Sans Math gives those letters no anchor for mark above or below. So
 ##     font leaves mark beside letter (`PROVENANCE.md`, Pages). `htmlMarked` boxes each such letter

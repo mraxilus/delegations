@@ -3942,6 +3942,28 @@ suiteInProc "Internal: Pages":
     check unbounded.len == 0  # grid child of auto width widens page at phone width
 
 
+  test "rule reads choice inside its own controls, so no click walks whole page":
+    # Case: 124 rules opened with `body:has()`, and key in search box took 105 ms of styles.
+    #   Browser walks each element under subject of `:has()`, for each such rule, at each change.
+    const
+      shell_html = staticRead("../pages/shell.html")
+      subjects = [".controls", ".tabs", ".tiles", "header", "header:not(", "label"]
+        ## List small parts of page, whose elements browser walks for each such rule.
+    let
+      docket = bodyDocket([sheetDocket(81, 12, %*{})], ids_docket, [], "bd6b23c590d7", "")
+      listing = bodyListing([], 0, 0, "", "", "bd6b23c590d7")
+    var count = 0
+    for css in [shell_html, docket, listing]:
+      var at = css.find(":has(")
+      while at >= 0:
+        let subject = css[css.rfind(Whitespace + {'}', '~', ',', '>'}, last = at)+1..<at]
+        if subject != "`":  # Comment of shell names selector between backticks.
+          check subject in subjects
+          inc count
+        at = css.find(":has(", at + 1)
+    check count > 10  # rules are read at all
+
+
   test "rule through class and bare tag never outranks one-class rule of element it reaches":
     # Case: Performance summary drew its bars over each other at 1100 px, as Architect found.
     #   Shell's `.summary div`, written for proposal page's summary card, reached docket's
@@ -4175,10 +4197,12 @@ suiteInProc "Internal: Pages":
     check "type=\"radio\" name=\"sort\"" notin body and "name=\"show\"" notin body  # none left
     for key in ["bytes", "multiplies", "time", "spread", "divides", "checks"]:
       check "--o-" & key & ":" in typed  # rank under every sort
-      check "option[value=\"" & key & "\"]:checked) details.row { order: var(--o-" & key in body
+      check "option[value=\"" & key & "\"]:checked)~.algebra details.row { order: var(--o-" &
+          key in body
     for name_class in ["over-multiplies", "over-bytes", "over-time", "over", "typed"]:
       check " " & name_class & " " in typed or " " & name_class & "\"" in typed  # 81>12, ×3
-      check "value=\"" & name_class & "\"]:checked) details.row:not(." & name_class & ")" in body
+      check "value=\"" & name_class & "\"]:checked)~.algebra details.row:not(." & name_class &
+          ")" in body
     check "over-time" notin general and "at-bound" notin general  # untimed; 512 bytes > 384
     check "--o-spread:0" in typed and "--o-spread:1" in general  # runs spread; none sorts last
     check "operation-wedge operand-point" in typed and "operand-" notin general  # id split
@@ -4736,7 +4760,7 @@ suiteInProc "Internal: Proposal list":
         8  # twin follows each card, so it stands over it
     check overview.count("data-pick=\"p1\" title=\"Clear selection\" style=\"--column: 0; " &
         "--row: 0\"></label>") == 1  # twin takes place of its card, in columns
-    check "body:has(#pick-p1:checked) .layers .unpick[data-pick=\"p1\"]{display:block;" &
+    check "#pick-p1:checked~section .layers .unpick[data-pick=\"p1\"]{display:block;" &
         "opacity:1}" in overview  # twin shows over selected card alone, clear of fade
     check "<style>" & STYLE_UNPICK in overview  # twin hidden at rest, clear, link of card over it
     check overview.count("<label class=\"node\" for=\"pick-p1\" title=\"P01: Title 1\"") == 2
@@ -4757,8 +4781,8 @@ suiteInProc "Internal: Proposal list":
         "data-link=\"p2 p3\" data-solid=\"p2 p3\" data-dashed=\"p1\" style=" in overview
       # lineage of P03 holds link of P01, and lineage of P01 link of P03, dashed as #1481D1 rules
     check "data-dashed=\"p5" notin overview  # P05 alone holds no lineage
-    check "body:has(#pick-p1:checked) .layers [data-solid~=\"p1\"]{display:block}" in overview
-    check "body:has(#pick-p1:checked) .layers [data-dashed~=\"p1\"]{display:block;" &
+    check "#pick-p1:checked~section .layers [data-solid~=\"p1\"]{display:block}" in overview
+    check "#pick-p1:checked~section .layers [data-dashed~=\"p1\"]{display:block;" &
         "border-style:dashed}" in overview
     check overview.count("[data-solid~=\"p1\"]") == 1  # one rule draws own links of P01
     check htmlLayers([listed(1, "implemented")], urls) == ""  # nothing undecided, nothing drawn
@@ -4949,7 +4973,7 @@ suiteInProc "Internal: Proposal list":
         "3 * var(--step-y) + 16px)\"></i>" in bands
       # Buses of P01 and P03 at right both serve P04 and P05, which lineage of P06 alone draws.
       # So line into P04 from outer bus crosses inner one, by #1481D5.
-    check "body:has(#pick-p6:checked) .layers [data-hop~=\"p6\"]{display:block}" in overview
+    check "#pick-p6:checked~section .layers [data-hop~=\"p6\"]{display:block}" in overview
       # gap shows with selection that draws both links
 
 
@@ -5189,13 +5213,16 @@ suiteInProc "Internal: Proposal list":
       urls,
       "bd6b23c590d7",
     )
+    check (1..5).mapIt("<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"pick-p" & $it &
+        "\">").join & "<section" in body  # radios open form, so rule of sibling reads each section
     for number in 1..5:
       let id = "pick-p" & $number
-      check "<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"" & id & "\"><article" in
-          body  # radio stands right before reading it shows
+      check "<article class=\"reading\" id=\"reading-p" & $number & "\">" in body and
+          "#" & id & ":checked~section #reading-p" & $number & "{display:grid}" in body
+        # radio shows its reading alone
       check body.count(" for=\"" & id & "\"") == 1 + (if number == 4: 0 else: 2)
         # table row, and card in each layout of layers where undecided
-      check "body:has(#" & id & ":checked) [for=\"" & id & "\"]" in body  # labels mark choice
+      check "#" & id & ":checked~section [for=\"" & id & "\"]" in body  # labels mark choice
     check "\" checked" notin body and "checked=" notin body  # page opens with none selected
     check "<h2>P02: Title 2</h2>" in body and "<h4>Claims</h4>" in body  # nested one level down
     check "<a href=\"https://example.org/p1\">its own page</a>" in body  # published page linked
@@ -5225,8 +5252,8 @@ suiteInProc "Internal: Proposal list":
       let (id, name) = ("pick-p" & $number, "p" & $number)
       check ("<label class=\"tick unpick\" for=\"pick-none\" data-pick=\"" & name & "\"") in body
         # twin of tick clears selection
-      check ("body:has(#" & id & ":checked) label.tick[for=\"" & id & "\"]{display:none}") in body
-      check ("body:has(#" & id & ":checked) label.tick.unpick[data-pick=\"" & name &
+      check ("#" & id & ":checked~section label.tick[for=\"" & id & "\"]{display:none}") in body
+      check ("#" & id & ":checked~section label.tick.unpick[data-pick=\"" & name &
           "\"]{display:inline-block}") in body  # selected tick swaps for its twin
     check "label.tick.unpick{display:none;--pick-on:1;" in body  # twin hidden at rest, ticked
 
@@ -5261,7 +5288,7 @@ suiteInProc "Internal: Proposal list":
     check "<section class=\"view view-proposals\"><p>L</p></section>" in page  # proposals tab
     check "<section class=\"view view-marginalia\"><p>M</p></section>" in page  # marginalia tab
     for name in ["proposals", "marginalia"]:
-      check "body:has(#view-" & name & ":checked) .view:not(.view-" & name & ")" in page
+      check ".tabs:has(#view-" & name & ":checked)~.view:not(.view-" & name & ")" in page
         # each tab hides other
 
 
