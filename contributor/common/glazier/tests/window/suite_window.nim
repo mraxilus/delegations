@@ -169,6 +169,18 @@ proc frame(window: Window): Frame =
   (int(x), int(y), int(width), int(height))
 
 
+proc room(window: Window): Frame =
+  ## Read room of screen for window, clear of frame around it.
+  ##   No manager frames window on Linux here, so room for its title is guessed.
+  var
+    room: Rect
+    top, left, bottom, right: cint
+  check getDisplayUsableBounds(window.handle.getDisplayForWindow, addr room)
+  window.handle.getWindowBordersSize(addr top, addr left, addr bottom, addr right)
+  if top == 0: top = cint(32 * SCALE)
+  (int(room.x + left), int(room.y + top), int(room.w - left - right), int(room.h - top - bottom))
+
+
 proc back(window: Window, event: Event, is_waiting = true): Event =
   ## Post event and take it again, past those that system sends meanwhile.
   window.postEvent(event)
@@ -248,30 +260,35 @@ proc hold() =
     test "a window larger than its screen is cut to the room there, and stands in it":
       let window = openShown()
       window.fit (9000, 9000)
-      var room: Rect
-      check getDisplayUsableBounds(window.handle.getDisplayForWindow, addr room)
-      var x, y, width, height: cint
-      window.handle.getWindowPosition(addr x, addr y)
-      window.handle.getWindowSize(addr width, addr height)
-      check x >= room.x and y >= room.y
-      check x + width <= room.x + room.w and y + height <= room.y + room.h
-      check width > room.w div 2 and height > room.h div 2  # So it is cut, and not left small.
-      when not defined(windows):  # No manager frames window here, so room for its title is guessed.
-        check y == room.y + cint(32 * SCALE)
+      let (frame, room) = (window.frame, window.room)
+      check frame.x >= room.x and frame.y >= room.y
+      check frame.x + frame.width <= room.x + room.width
+      check frame.y + frame.height <= room.y + room.height
+      # So it is cut, and not left small.
+      check frame.width > room.width div 2 and frame.height > room.height div 2
 
 
-    test "a window that fits stands in the middle of the room":
+    test "a window whose least size is larger than its screen is cut to the room there too":
+      const large: Extent = (4000, 3000)
+      var opened = openWindow(TITLE, large, large)
+      check opened.isSome
+      let window = move opened.get
+      window.show
+      window.fit large
+      let (frame, room) = (window.frame, window.room)
+      check frame.x >= room.x and frame.y >= room.y
+      check frame.x + frame.width <= room.x + room.width
+      check frame.y + frame.height <= room.y + room.height
+      check frame.width > room.width div 2 and frame.height > room.height div 2
+
+
+    test "a window stands in the middle of the room, also where less than its least size is asked":
       let window = openShown()
-      var room: Rect
-      check getDisplayUsableBounds(window.handle.getDisplayForWindow, addr room)
-      var x, y, width, height, top, left, bottom, right: cint
-      window.handle.getWindowPosition(addr x, addr y)
-      window.handle.getWindowSize(addr width, addr height)
-      window.handle.getWindowBordersSize(addr top, addr left, addr bottom, addr right)
-      if top == 0: top = cint(32 * SCALE)
-      check window.sizeLaid == SIZE
-      check abs((x - left - room.x) - (room.x + room.w - right - x - width)) <= 2 + left + right
-      check abs((y - top - room.y) - (room.y + room.h - bottom - y - height)) <= 2
+      for (asked, given) in [(SIZE, SIZE), ((10, 10), SIZE_LEAST), ((500, 10), (500, 200))]:
+        window.fit asked
+        check window.sizeLaid == given
+        let (middle, middle_room) = (window.frame.middle, window.room.middle)
+        check abs(middle.x - middle_room.x) <= 1 and abs(middle.y - middle_room.y) <= 1
 
 
     test "a new size of layout comes at once":

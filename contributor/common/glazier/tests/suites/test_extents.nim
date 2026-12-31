@@ -60,6 +60,13 @@ suite "Internal: Extents":
     check passed == 501 * SCALES.len * SCALES.len
 
 
+  test "a least size never asks for more than the room there, and a system with no screen cuts none":
+    for room in ROOMS:
+      for size in SIZES:
+        check size.sizeCut(room) == (min(size.width, room.width), min(size.height, room.height))
+    for size in SIZES: check size.sizeCut((0, 0, 0, 0)) == size
+
+
   test "half a pixel goes up, as a browser takes it":
     check (3, 5).sizeScaled(1.5) == (5, 8)  # That is 4.5 and 7.5.
     check (1, 2).sizeScaled(1.25) == (1, 3)  # That is 1.25 and 2.5.
