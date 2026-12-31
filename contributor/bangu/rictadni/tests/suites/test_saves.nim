@@ -23,6 +23,10 @@ const  #  Fix texts around what C library holds back, and rights that old file c
   LENGTHS = [0, 1, 511, 512, 4_095, 4_096, 4_097, 100_000]
     ## Count bytes of texts tried: none, one, and each side of 512 and of 4,096 bytes.
   RIGHTS = [0o600, 0o640, 0o644, 0o664, 0o400]  ## Hold rights of old file tried.
+  ID_OTHER = Uid(65_534)  ## Hold user that is not root; no name is needed.
+  GROUP_OTHER = Gid(1_234)  ## Hold group that no user here is in.
+  COUNT_LINKS_MOST = 42  ## Count links of longest chain, past 40 that Linux follows.
+  LENGTH_NAME_REFUSED = 256  ## Count letters of name, one past what file systems take.
 
 
 template bounded(bytes: int, body: untyped) =
@@ -109,6 +113,38 @@ suite "Internal: Saves":
     check names().len == 0
 
 
+  test "save keeps owner and group of old file, and gives no right to other group":
+    # Found in review of #2178, 2026-12-31: file of other group gave rights of that group to group
+    #   of writer. Only root can give file to other group, so other user skips.
+    if geteuid() != 0: skip()
+    else:
+      let folder = directory / "shared"
+      createDir(folder)
+      check chmod(cstring(folder), Mode(0o777)) == 0  # other user writes there too
+      let path = folder / "group"
+
+      proc owned(path: string): (Uid, Gid, int) =
+        ## Read owner, group and rights of file at path.
+        var stat: Stat
+        doAssert stat(cstring(path), stat) == 0
+        (stat.st_uid, stat.st_gid, int(stat.st_mode) and 0o7777)
+
+      writeFile(path, "old")
+      check chown(cstring(path), ID_OTHER, GROUP_OTHER) == 0
+      check chmod(cstring(path), Mode(0o660)) == 0
+      check path.problem("new") == "" and readFile(path) == "new"
+      check path.owned == (ID_OTHER, GROUP_OTHER, 0o660)  # root gives file back
+
+      # Save as user who may give file neither to root nor to that group.
+      check chown(cstring(path), Uid(0), GROUP_OTHER) == 0
+      check seteuid(ID_OTHER) == 0
+      let said = path.problem("newer")
+      check seteuid(Uid(0)) == 0
+      check said == "" and readFile(path) == "newer"
+      check path.owned == (ID_OTHER, getegid(), 0o600)  # no right for group of writer
+      removeDir(folder)
+
+
   test "save goes through link to file that it names, and private one takes place of link":
     let (path, named) = (directory / "link", directory / "folder" / "named")
     createDir(named.parentDir)
@@ -142,6 +178,31 @@ suite "Internal: Saves":
     removeFile(directory / "circle")
     removeFile(directory / "first")
     removeDir(folder)
+
+
+  test "save follows as many links as system does":
+    var led = "end"
+    for count in 1..COUNT_LINKS_MOST:
+      createSymlink(led, directory / ("link" & $count))
+      led = "link" & $count
+    for count in 1..COUNT_LINKS_MOST:
+      writeFile(directory / "end", "old")
+      let
+        path = directory / ("link" & $count)
+        is_led = path.fileExists  # System follows links to file, or refuses.
+      checkpoint $count & " links"
+      check path.problem("new") == (if is_led: "" else: "Too many levels of symbolic links")
+      check readFile(directory / "end") == (if is_led: "new" else: "old")
+      check path.symlinkExists
+    for name in names(): removeFile(directory / name)
+
+
+  test "save that system refuses only at its last step leaves nothing beside":
+    # Second file has short name, so rename alone meets name that is too long.
+    let path = directory / repeat('n', LENGTH_NAME_REFUSED)
+    for is_private in [false, true]:
+      check path.problem("new", is_private) == "File name too long"
+      check names().len == 0
 
 
   test "save refuses pipe, folder and path in no folder, and leaves each as it was":

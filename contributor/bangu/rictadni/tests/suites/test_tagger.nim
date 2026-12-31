@@ -16,7 +16,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, osproc, sequtils, strutils, unittest]
+import std/[options, os, osproc, posix, sequtils, strutils, unittest]
 
 import ricysoho
 
@@ -219,6 +219,62 @@ suite "Internal: Tagger":
     check readFile(path) == toIndex(rows & toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(
         ("photo" & $it, @["pixra"]))).toNif  # each change, in one whole file
     check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
+
+
+  test "runs at once that start from folder before rename each keep what every other one changed":
+    # Found in review of #2178, 2026-12-31: each run chose file to read before its turn.
+    #   So it read old folder again, though other run had written new one, and lost its tag.
+    let
+      data = directory / "data_at_once"
+      path_old = data / "lojban_tagger" / "index"
+      prefix = "env -u " & KEY_INDEX & " -u " & KEY_INDEX_OLD & " XDG_DATA_HOME=" &
+          quoteShell(data) & " " & quoteShell(binary)
+    createDir(path_old.parentDir)
+    writeFile(path_old, toIndex([("notes", @["datni"])]).toNif)
+    check execProcesses(
+      toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(prefix & " tag photo" & $it & " pixra >/dev/null"),
+      n = COUNT_RUNS_AT_ONCE,
+    ) == 0
+    check readFile(data / "rictadni" / "index") == toIndex(@[("notes", @["datni"])] &
+        toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(("photo" & $it, @["pixra"]))).toNif
+
+
+  test "change that nobody reads answer of holds no other change up":
+    # Found in review of #2178, 2026-12-31: turn lasted until answer was printed.
+    # Pipe is full before first run, so that run waits to print until it is ended.
+    let
+      folder = directory / "unread_answer"
+      (path, pipe) = (folder / "index", folder / "pipe")
+    createDir(folder)
+    check mkfifo(cstring(pipe), Mode(0o600)) == 0
+    let handle = posix.open(cstring(pipe), O_NONBLOCK or O_RDWR)
+    var filler: array[4_096, char]
+    for size in [filler.len, 1]:  # last byte that pipe takes goes in too
+      while posix.write(handle, addr filler[0], size) > 0: discard
+    let child = startProcess(
+      "exec env " & KEY_INDEX & "=" & quoteShell(path) & " " & quoteShell(binary) &
+          " tag first pixra >" & quoteShell(pipe),
+      options = {poEvalCommand},
+    )
+    while child.running and not path.fileExists: sleep 1  # first change is saved
+    check runTagger(binary, path, ["tag", "second", "pixra"]) ==
+        Answer(output: "second\tpixra\n")  # other one waits for no reader
+    check child.running  # first run waits still
+    child.terminate
+    discard child.waitForExit
+    child.close
+    discard posix.close(handle)
+    check readFile(path) == toIndex([("first", @["pixra"]), ("second", @["pixra"])]).toNif
+
+
+  test "index under folder that cannot be made exits 1 and says why":
+    let file = directory / "no_folder"
+    writeFile(file, "")
+    let refused = runTagger(binary, file / "index", ["tag", "photo", "pixra"])
+    check refused.code == 1 and refused.output == ""
+    check refused.report.startsWith(file / "index: Index should take its change whole; got `")
+    check refused.report.splitLines.len == 2  # one line, and no trace of program
+    check readFile(file) == ""  # what stood there stands
 
 
   test "refused verb leaves index file as it was":

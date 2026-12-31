@@ -2021,7 +2021,7 @@ suite "Internal: Suggester":
       path = pathExchange(directory_case, request)
       opening = noteCredential(KEY_CREDENTIAL) & "\nReply should be written to `"
     for (blocked, reply) in [
-      (path, answer),  # directory at `<stamp>.exchange`, so rename fails: as found in suite review
+      (path, answer),  # directory at `<stamp>.exchange`, so save is refused, as found in review
       (path, toReplyError(Service.Claude, 529)),  # reply giving no tag
     ]:
       server.routes = @[(PATH_SERVICE, reply)]
