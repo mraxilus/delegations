@@ -40,7 +40,10 @@ func pace*(began, now: uint32): Pace =
   ## Say how long pass takes that began then; loop rests where that is nought.
   if began == 0: return Pace.Usual
   let lasts = now - began
-  if lasts > MS_FROZEN: Pace.Frozen elif lasts > MS_USUAL: Pace.Long else: Pace.Usual
+  if lasts >= 1'u32 shl 31: Pace.Usual  # It began just after moment that was read.
+  elif lasts > MS_FROZEN: Pace.Frozen
+  elif lasts > MS_USUAL: Pace.Long
+  else: Pace.Usual
 
 
 func handing*(held, most: uint8; ms_since: uint32): Handing =
