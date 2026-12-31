@@ -1300,11 +1300,14 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
   .i le se jdima cu du lo nu re pagbu cu ka'e jarco re se jarco ze'a so'o pixra
   .i ro pagbu poi na ba se viska cu surla gi'e ralte ro dacti be vo'a to `rested` toi
   .i pa pagbu cu surla ze'a lo nu ri darno le se viska to `SCREENS_LOADED` toi
-  .i pa surla pagbu cu se mipri ze'a lo nu lo jibni be ri cu denpa lo nu ganra to `waking` toi
+  .i pa surla pagbu cu se mipri ze'a lo nu lo jibni be ri cu denpa lo nu ganra to `rested` toi
   .i ki'u bo le samtci da'i cu ganra ro jibni pagbu ca pa pixra
   .i pa pixra ba lo nu cuxna le glico valsi cu temci `74–81 ms` secau la'e di'u gi'e temci
       `26 ms` va'o la'e di'u ne'i `headless Chromium` de'i `2026-12-31`
   .i pa nu danre .a pa nu muvdu le papri cu fanmo le nu mipri to `restsFreed` toi
+  .i ro surla pagbu cu ponse le klesi poi mipri gi'e na cpacu ri le mamta be vo'a
+  .i ki'u bo pa klesi be le mamta da'i cu rinka lo nu le samtci cu sisku ro dacti be ro pagbu
+  .i le nu sisku cu temci `1.2 ms` ca ro nu le klesi be le mamta cu cenba
   .i lo nu cuxna ro da .e lo nu sisku cu facki le selci'a be pa pagbu poi surla
       Verified by `browser/suite_editor.nim`.
   .i le pamoi namcu cu midju le temci be le gunka be le nu danre ta'i `ms` ca 8 nu danre
