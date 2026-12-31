@@ -30,9 +30,11 @@
 ##       sabji ke'a sepi'o lo sinxa namcu to `browser.nim` toi
 ##   .i le papri cu fasnu ne'i pa vreji pe vo'a ge'u zi'e noi le nu cipra cu vimcu ke'a
 ##
-## ni'o `Chromium` jatna pa girzu pe vo'a
-##   .i le nu cipra cu catra ro pruce pe le girzu gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
-##       kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce
+## ni'o le nu cipra cu catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
+##     kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce to `endAll` toi
+##   .i `Chromium` jatna pa girzu pe vo'a
+##   .i ku'i `Chrome` noi mulno cu zbasu ji'a pa pruce poi jatna pa drata girzu mu'u
+##       `chrome_crashpad_handler`
 ##   .i ki'u bo lo pruce pe `Chromium` ciska fi le vreji ba lo nu le pamoi pruce cu sisti kei mu'u
 ##       lo nu `Chrome` noi mulno cu ciska `TransportSecurity` to `test_drive.nim` toi
 ##   .i le nu cipra cu catra ki'u lo nu le vreji cu selvi'u kei .e lo nu `Chrome` noi mulno cu ka'e
@@ -56,6 +58,10 @@
 ## ni'o jdima fa lo nu va'o lo nu `Linux` na selpli kei pa pruce pe `Chromium` ge'u zi'e poi lo
 ##     rirni be ke'a cu morsi cu klama `init`
 ##   .i se ki'u bo lo nu vimcu le vreji cu ka'e jivna le pruce
+##
+## ni'o jdima fa lo nu lo drata pruce poi le vi pruce cu kurji ke'a cu se catra ji'a ca lo fanmo be
+##     lo nu cipra
+##   .i no minde pe `build.nim` cu zbasu pa drata pruce ca lo nu cipra
 
 {.experimental: "strictFuncs".}
 
@@ -109,6 +115,8 @@ when defined(linux):
   let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
     ## lo selcu'a pe `prctl` ge'u zi'e poi rinka lo nu le vi pruce cu kurji ro pruce poi selkra le
     ##     vi pruce ku'o zi'e poi lo rirni be ke'a cu morsi
+  const PATH_CHILDREN = "/proc/thread-self/children"
+    ## lo datnyvei poi `Linux` cu liste ne'i ke'a ro pruce poi le vi pruce cu kurji ke'a
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
     ## galfi pa selkai be le vi pruce
     ##   .i le fancu cu korbi `Nim` `C`
@@ -173,18 +181,32 @@ proc drain(handle: FileHandle) =
   while read(handle, addr bytes, bytes.len) > 0: discard
 
 
-proc endGroup(process: Process) =
-  ## catra ro pruce pe le girzu poi `Chromium` jatna ke'a ku'o gi'e cpacu lo fanmo be ro le pruce ba
-  ##     lo nu catra
-  ##   .i se ki'u bo no pruce cu ciska fi le vreji ba lo nu cpacu lo fanmo
-  ##   .i lo nu cpacu lo fanmo cu sisti va'o `ECHILD` noi fasnu ca lo nu le girzu cu vasru no pruce
+proc endChildren(id: Pid) =
+  ## catra le pruce .a ro pruce pe le girzu poi `id` cu sinxa ke'a ku'o gi'e cpacu lo fanmo be ri
+  ##   .i lo nu cpacu lo fanmo cu sisti va'o `ECHILD` noi fasnu ca lo nu no pruce cu stali
   ##   .i va'o lo nu pa sinxa cu rinka lo nu le nu cpacu cu sisti kei le fancu cu rapyde'a
+  discard kill(id, SIGKILL)
+  var status: cint
+  while waitpid(id, status, 0) > 0 or errno == EINTR: discard
+
+
+proc endAll(process: Process) =
+  ## catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
+  ##   .i se ki'u bo no pruce cu ciska fi le vreji ba lo nu cpacu lo fanmo
+  ##   .i pa sinxa cu catra ro pruce pe le girzu poi `Chromium` jatna ke'a
+  ##   .i lo pruce pe pa drata girzu cu klama le vi pruce ca lo nu lo rirni be ke'a cu morsi
+  ##   .i se ki'u bo le fancu cu catra ro pruce poi le vi pruce cu kurji ke'a ca lo nu su'o pruce cu
+  ##       stali
   let group = Pid(-process.processID)
   discard kill(group, SIGKILL)
   discard process.waitForExit()
-  var status: cint
-  while waitpid(group, status, 0) > 0 or errno == EINTR: discard
+  group.endChildren
   process.close()
+  when defined(linux):
+    while true:
+      let ids = PATH_CHILDREN.readFile.splitWhitespace
+      if ids.len == 0: break
+      for id in ids: Pid(id.parseInt).endChildren
 
 
 proc runPage*(
@@ -226,7 +248,7 @@ proc runPage*(
       poll(20)
       process.outputHandle.drain
   finally:
-    process.endGroup()
+    process.endAll()
     server.close()
     removeDir(profile)
   if not run.is_done:
