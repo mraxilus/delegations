@@ -59,17 +59,30 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
    .i pa kunti stuzi poi bavla'i pa valsi cu ganra pa lerfu
    .i pa stuzi poi vasru no valsi cu ganra le selci'a be vo'a po'o */
-.no-gloss { --on-class: 0; }
-.no-english { --on-english: 0; }
+.no-gloss .col { --on-class: 0; }
+.no-english .col { --on-english: 0; }
 .flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
     var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px)); }
 .flow .col + .col { --n-class: 1; --n-english: 1; }
 
-/* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi
+/* ro namcu poi pa nu cuxna pa se jarco cu cenba ke'a cu na se cpacu to `#1489` toi
    .i ki'u bo pa namcu poi ro dacti cu cpacu ke'a cu rinka lo nu le skami cu jdice le ka se viska be
        ro dacti
-   .i se ki'u bo `--bars` pe `ricysoho/style` cu na cenba */
-.editor.no-bars { --bars: initial; }
+   .i se ki'u bo pa javni cu ciska le namcu ne'i ro dacti poi tcidu ri po'o
+   .i pa samtci poi na jimpe `@property` cu pixra le mintu gi'e masno
+   .i `--bars` pe `ricysoho/style` cu se tcidu no dacti */
+@property --bars { syntax: "*"; inherits: false; }
+@property --gl { syntax: "*"; inherits: false; }
+@property --gl-c { syntax: "*"; inherits: false; }
+@property --gl-g { syntax: "*"; inherits: false; }
+@property --on-class { syntax: "*"; inherits: false; }
+@property --on-english { syntax: "*"; inherits: false; }
+@property --pb { syntax: "*"; inherits: false; }
+.flow :is(.col, .cell i) { --gl: calc(var(--gl-c, 17px) + var(--gl-g, 17px)); }
+.no-gloss :is(.col, .cell i) { --gl-c: 0px; }
+.no-english :is(.col, .cell i) { --gl-g: 0px; }
+
+/* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi */
 .no-bars .col { padding-bottom: var(--gl, 17px); }
 
 /* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
