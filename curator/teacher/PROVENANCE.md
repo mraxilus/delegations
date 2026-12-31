@@ -55,8 +55,10 @@ Verified by hand, 2026-12-28.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 85 to 94 s for eight parts, on the machine of Figures. Verified by hand,
+- **Cost:** the test takes 115 s for ten parts, once, on the machine of Figures. Verified by hand,
   2026-12-31.
+- **One part can need another one.** Settings goes with Lines, and a page with two languages needs
+  Settings to keep the choice. `README.md` says so in the part.
 
 ## Representation
 
@@ -342,7 +344,7 @@ compiler removed.
 
 **The page is one file, and loads nothing else.** `tools/page.nim` fills `pages/works.html` with
 the script, the words and the font faces. It ships each font face whole, so the file holds about
-4.2 MB, and nearly all of that is font faces.
+4.9 MB, and 3.6 MB of that is font faces.
 
 **Each act changes state alone, and the next frame draws it.** A page that is paused draws once
 for each act, and then asks for no frame. The page opens paused where the person asked the system
@@ -355,7 +357,8 @@ frame. The suites run the same code with them on. The cost is that a wrong index
 
 **One table holds each shown word** (Article XIII): `app/shown.nim`, in English and in Lojban. The
 drive also builds the page in a false language, which puts each message in brackets and makes it
-longer. A word with no brackets, or one that leaves its box, fails the drive.
+longer. A word with no brackets, or one that leaves its box, fails the drive. Answers to a line and
+problems of the settings text come from the table of tailor, and `app/shown.nim` dresses them.
 
 **The path of the page stands above its heading,** and links the page of the repository (#2008).
 
@@ -383,16 +386,14 @@ chose Lojban (#1985D1), since the other pages with a second language here have i
 `app/languages.nim` holds the control and the choice, and `app/wording.nim` puts the words on the
 page.
 
-- **The page opens in the language that the person chose before.** Else it takes the first one that
-  the browser asks for and the table holds, and else English. The first subtag alone counts, so
-  `en-GB` gets `en`.
+- **The page opens in the language that the person chose before,** which stands in the text of
+  settings (Settings). Else it takes the first one that the browser asks for and the table holds,
+  and else English. The first subtag alone counts, so `en-GB` gets `en`.
 - **Each element names its message,** in `data-word`, or in `data-label` for a name that a person
   hears. So one walk finds them all, those that a fault built again too. Rejected: a list of
   elements beside the table, since a new element can miss it.
 - **A sentence that holds a value names no message,** so its module writes it again. The page calls
   one routine for all of them, at its opening and after each press.
-- **The browser keeps the choice only where a person made it.** Storage that refuses costs the next
-  visit alone.
 - **The language is no pick,** so undo leaves it, and each figure stays.
 - **The names in the path stay English,** since they are the names of pages. The path has a `lang`
   of its own, and the check of shared cells names those four rows.
@@ -404,13 +405,13 @@ language with a decimal comma, and a project that needs one adds its own branch.
 **A model wrote the Lojban, and no skilled reader has checked it** (Article XIII.10).
 
 - **The grammar is checked.** The parser of `contributor/bangu/ricysoho`, at `260cc08d9`, reads each
-  of the 105 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
+  of the 125 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
 - **The title of the window stays English too,** and says so by its own `lang`. The build fills the
   line for a search once, so only its English cell ever shows.
-- **Cost:** a press on a language writes three status lines again. So a screen reader can speak each
+- **Cost:** a press on a language writes each status line again. So a screen reader can speak each
   one, that of a file saved earlier among them.
 - **Cost:** a label can be longer than its English one. So the page gives the names of the bars more
   room, and the drive runs each window once for each language.
@@ -425,6 +426,132 @@ sentence with a value, and the modes of the poster hold its line in both languag
 
 Thirty-seven errors were planted one at a time in the code, in the table, in the styles and in the
 build. Each one fails a suite or the build. Verified by hand, 2026-12-31.
+
+## Settings
+
+**One text in NIF holds the settings and the keys of the page, and it is their source.** The page
+opens from it, and writes each change of a person back into it. The Architect asked for that on
+[settings and ways of input (#1935)](https://github.com/mraxilus/delegations/issues/1935).
+`app/settings.nim` holds the table, and `contributor/common/tailor` derives the rest from it: the
+reader, the writer, and the words that a line takes (Lines).
+
+- **A change rewrites one value where it stands.** So the comments and the spaces of a person stay.
+- **A line that nobody can read loses itself alone.** The page keeps the value before it, and names
+  the line under the text. It opens the text by itself where the last visit left such a line.
+- **Each fault is a switch of its own, by the name that the terminal program takes.** So the file
+  says in words what a frame does. The first file leaves them out, and starts with the keys.
+- **The browser gives the first language and the first motion.** So the file leaves both out, until
+  the person chooses one. A person who deletes such a line gets the wish of the browser again.
+- **The table takes its words from the table of shown words,** so no name stands twice.
+- **The file holds the turn of one picture alone,** that of the picked one. A key or a line that
+  picks another picture leaves the turn of that one, as its control does. Cost: a new visit forgets
+  the turns of the other two.
+- **Typing in the text is one step of undo,** which comes as the person leaves the field.
+- **Settings stand in three forms** (Article II.3): the text, the values of tailor, and the picks
+  that a frame reads. `app/settings.nim` holds each conversion.
+
+**No act of the page loses a text that a person wrote.** It can hold comments and keys of their own,
+which no undo of picks brings back.
+
+- **One button brings the text back** after *Start over* or *Open a file*, and a second press takes
+  it away again. Rejected: a text in each step of undo, since an undo of a picture would then change
+  the language too. Cost: the page keeps one such text, until the visit ends.
+- **A file without a list of the page takes no place.** So a picture that somebody opens by mistake
+  changes nothing, and the page says why.
+- **Two tabs share one text.** Each one takes the comments and the keys that the other one wrote,
+  and puts its own values into them. So the last act gives each value, and each tab keeps its
+  picture. Rejected: a tab that follows each value of the other one, since a person could no longer
+  compare two pictures. Verified by hand in two tabs of Chromium, 2026-12-31.
+
+**The keys stand in the same text, as `(key "P" (motion flip))`.** So a person moves a key, or takes
+it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A key counts by
+its place on the board, and a field takes its letters for itself.
+
+- **The keys of undo and redo are fixed**, as each editor has them. The form of tailor binds a key
+  to a setting alone, and undo is none.
+- **A key that stays down steps on, but flips once.** All its steps are one act of undo, as those of
+  the slider are. A key in the middle of a drag leaves the slider where it stands.
+- **The page names each key that can never act.** Either no board has its name, as `p` for `P`, or
+  its setting lacks its value. Tailor reads both, since it knows no board. The names are those
+  that browsers give to the keys of common boards. Cost: a rarer key works, and is named still.
+- **Cost:** no control shows its key. The text lists them all.
+- **Cost:** the browser keeps the text once a person changed something. So a key that a later
+  edition adds reaches that person only by the act *Start over*.
+
+**One table serves the page and the terminal program,** though each holds settings that the other
+one lacks. The program takes the file by `--settings`, runs its picture with its faults, and passes
+over the rest. An option goes over the file. Faults that the browser alone has are named, and stay
+out. A broken line stops the program with a finding at that line, since a run would measure another
+thing than the person asked for.
+
+- **Rejected: a setting for each option.** Rounds and sizes mean nothing on the page, so its file
+  would list values that change nothing there.
+- **Rejected: a store of its own for each part**, as the language had. Two stores of one choice can
+  disagree. Cost: a project that leaves this part out forgets the language too (`README.md`).
+
+**What it costs a person who waits,** in milliseconds on the machine of Figures, 40 times each in
+five visits. Each cell gives the slowest one first, then the middle one:
+
+| Act | Time |
+| --- | ---: |
+| Key that picks a picture | 6.2, 2.8 |
+| Key that changes the scale | 3.0, 1.6 |
+| One letter in the text | 5.4, 2.2 |
+| Typed line that changes a fault | 4.8, 3.3 |
+| First typed line of a visit | 13.1, 12.5 |
+| Opening of the page, of about 260 | 25 more |
+
+- **The script grew from 0.6 to 1.3 MB,** and the time of the opening goes mostly into reading it.
+- **The build works out the first file and the list of phrases.** Tailor derives that list anew for
+  each line, which took 12 of the 15 ms of a line here.
+- **Cost:** a change on the page reads the whole text twice, once to write its value and once to
+  take what the text then says. So a press on a language counts 10 times as many words of script as
+  without the text. That takes 1.1 of its 2.4 ms.
+
+Verified by `test_settings.nim`, over 400 random picks, in C and as a script. The program is held by
+`test_settings_terminal.nim` and `test_refusals.nim`. The suite of the page holds the rest in its
+mode `settings`, over five visits. The first one changes each setting, and the second one comes back
+to it. The third one opens with a broken text, and the browser of the fourth one keeps nothing. The
+last one stands in a host that saves files, or refuses them.
+
+## Lines
+
+**A person can type or say what the page does, as `plant blur`.** `app/lines_page.nim` takes the
+line. So text and voice each reach every act of the page, as touch and the keyboard do.
+
+- **A line presses a button by the words that the page shows on it.** So undo, clear and save need
+  no list of their own, and a new button is reached at once.
+- **Each other line is a setting.** Tailor reads it, in both languages at once. The answer has the
+  form of the file, as `(picture julia)`, so a person learns that form.
+- **One word of a name is enough** (`app/searches.nim`). A word that stands in two names asks which.
+- **A line that lacks its value is asked back,** and the next line answers. Tailor holds that
+  dialogue, so a voice can name a fault and a typed word can give the rest.
+- **The page keeps its own undo,** over picks alone. So it drops the states that tailor keeps, and
+  `go back` presses the button of the page.
+- **A button with nothing to do is not pressed,** and the answer says so.
+- **The answer follows the language,** since the page keeps how to say it and not its words.
+- Cost: `plant` alone fits each switch, motion among them, since each one takes `on`.
+
+**The voice comes from the host of the page, or else from the browser** (`app/voice_page.nim`).
+Where neither hears, the page shows no button. It listens between two presses alone. Hearing
+takes a moment to end, so a press that comes before waits for that. Else a browser refuses it, and
+the button of a host would say the opposite of what the page does. A field that a person types into
+keeps what they typed.
+
+- **Cost:** a browser can send the sound to a server of its maker, and the page cannot tell.
+- **Cost:** the page asks for English, since neither one offers Lojban. A Lojban line works typed.
+- **Unverified:** a real microphone, and the real host. The suite stands in for both. Its host has
+  the form that `contributor/common/tailor` uses on its own pages.
+
+**Eyes, swipes and one button have no code here.** Each control of the page is a native one. So a
+tool of the system that steps or rests on controls can press it. Nobody tried one. The pages of
+tailor show the three for programs with controls of their own.
+
+Verified by `test_searches.nim`: each setting takes each of its values by each word that the page
+shows, in both languages. The modes `lines`, `lines_host` and `lines_none` hold it on the page.
+
+A hundred and twenty-five errors were planted one at a time in both parts, and each one fails a
+suite. Verified by hand, 2026-12-31.
 
 ## Picks and undo
 
@@ -474,11 +601,14 @@ the cores. `src/works/posters.nim` holds the poster for both.
   lines are finer. Such a line gathers its light in fewer cells, and they reach the last level. The
   mean level is 3.7, against 4.7 of a frame that stands still. Verified by hand, once, 2026-12-28.
 
-**The file reaches a person by one of two routes.** A page that stands alone in a browser clicks a
-link with `download`. The frame of claude.ai refuses such a link, and offers `downloads` of its
-host instead. The page asks for that as it opens. Where the host refuses it, the page shows no
-button, since the button could give nothing. It refuses it for each page that does not declare the
-capability `downloads` (`README.md`, Published pages), and for a visitor from outside.
+**The file reaches a person by one of two routes,** in `app/files_page.nim`. The settings take the
+same ones. A page that stands alone in a browser clicks a link with `download`. The frame of
+claude.ai refuses such a link, and offers `downloads` of its host instead. The page asks for that as
+it opens.
+
+Where the host refuses it, the page shows no button, since the button could give nothing. It refuses
+it for each page that does not declare the capability `downloads` (`README.md`, Published pages),
+and for a visitor from outside.
 
 - **The line under the acts says where the save stands.** The page draws, the host waits for a yes,
   or the browser has the file. The line also says that the browser cannot save it. A person who
@@ -686,9 +816,10 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 
 **Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
 prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
-and `contributor/common/glazier` writes the file.
+and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads the settings and
+the lines (Settings).
 
-Atlas restores one clone from `atlas.lock`, and that clone holds all four. So `atlas.config` names
+Atlas restores one clone from `atlas.lock`, and that clone holds all five. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
 
 - **Cost:** the start hook of koch counts the later commits of tallier alone. A change to one of the
@@ -737,8 +868,9 @@ flag is verified by hand, 2026-12-25.
 `tests/probes_page.nim` presses the controls and draws frames, and Guard of tallier counts each act
 in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_page.nim` compares.
 
-- **Six acts stand there:** a frame of each picture, a press on a fault, a drag of the slider, and a
-  change of language. Guard reads the first call of each, the middle one and the dearest one apart.
+- **Seven acts stand there.** They are a frame of each picture, a press on a fault, a drag of the
+  slider, a change of language, and a typed line. Guard reads the first call of each, the middle one
+  and the dearest one apart.
 - **The clock of the page stands still**, and the program moves it by one frame at a time. So each
   count is the same in each run, and none takes a band.
 - **The probes begin with a pick that the page did not open on,** since each pick starts the tally
@@ -901,6 +1033,8 @@ here (Article XI.2).
 
 ## Open questions
 
+- **How does a key reach an act that is no setting,** as undo or clear? The file of tailor binds a
+  key to a setting with its value. A line reaches those acts by the words of their buttons.
 - **How can a test of this project run the parser of Lojban?** Article XIII.10 asks for such a test.
   A curator project imports no contributor project outside `contributor/common/`, and the parser
   stands in `contributor/bangu/`

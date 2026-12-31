@@ -40,6 +40,10 @@ and the frame costs more. The faults stack, so many together can cost more than 
 To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
 in that order.
 
+**`contributor/common/tailor` gives each setting of the page one text,** and one table for it. A
+person changes a setting by a control, a key, a typed line, a voice, or the text itself. To import
+it, read `app/settings.nim`, `app/settings_page.nim` and `app/lines_page.nim`, in that order.
+
 ## The contrast
 
 `src/contrast.nim` tells how far two colours stand apart for the eye. It is the example of a project
@@ -71,8 +75,8 @@ for each part, by steps 1 and 2 of this list.
   `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
   `tests/probes_page.nim`, `tests/suites_works.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
-  `tests/test_refusals.nim`, `tests/test_shown.nim`, `tests/test_timeline.nim`,
-  `tests/test_works*.nim`, `nim.cfg`,
+  `tests/test_refusals.nim`, `tests/test_searches.nim`, `tests/test_settings*.nim`,
+  `tests/test_shown.nim`, `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`,
   `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
@@ -82,6 +86,32 @@ for each part, by steps 1 and 2 of this list.
   one line names each wrong option, and the option `--form` does nothing.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Settings
+
+- **It shows** how one text holds the settings and the keys of a page. The person changes it on the
+  page, by a control or in the text itself, and saves it as a file. The terminal program takes the
+  same file. The table and the reader come from `contributor/common/tailor`.
+- **Files:** `app/settings*.nim`, `tests/browser/settings_page.nim`, `tests/test_settings*.nim`,
+  `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`, `tests/browser/lines_page.nim`,
+  `tests/test_searches.nim`.
+- **Words:** `settings`, `tailor`, `Flag.Kept`, `problemShown`, `keyShown`, `LineKeyUnknown`,
+  `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
+  `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
+  `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
+- **What goes too:** the page forgets the language that a person chose. So a page with two languages
+  keeps this part.
+
+### Lines
+
+- **It shows** how a person types or says what the page does, as `plant blur`. A line presses a
+  button by its words, or changes a setting by the words of its table.
+- **Files:** `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`,
+  `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
+- **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
+  `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
+  `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
+  `askWhich`.
 
 ### Languages
 
@@ -151,6 +181,7 @@ binaries/works --work:lace --picture
 binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
 binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each frame
 binaries/works --work:julia --fault:all           # every fault in each frame
+binaries/works --settings:teacher.nif.txt         # picture and faults that the page saved
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 nim r -d:release app/poster_terminal.nim julia julia.png  # large picture, drawn on each core
 ```
@@ -172,9 +203,10 @@ page and the program.
 
 ## Published pages
 
-A page on claude.ai starts no download of its own. So declare the capability `downloads` for the
-page, and then publish it. Without that, and for a visitor from outside, the page shows no button to
-save the large picture.
+A page on claude.ai starts no download of its own, and hears nobody by itself. So declare the
+capabilities `downloads` and `dictation` for the page, and then publish it. Without the first one,
+and for a visitor from outside, the page shows no button that saves a file. Without the second one,
+it asks the browser itself to hear, which a frame can refuse.
 
 The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
 page too.
