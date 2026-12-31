@@ -17,7 +17,7 @@
 ##         That suite reads no table, which `test_prose_own.nim` of `ricysoho` holds.
 ##         Planner takes row as stamp only where its value is stamp on each side (`isStampAlone`).
 ##         So rules propagation compiles no project (`pathsPlanned`).
-##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects driver's
+##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects checker's
 ##       project, whose suites read them.
 ##   Change inside folder that suite walks or reads as it runs selects project of that suite
 ##       (`LUT_READER_BY_FOLDER`).
@@ -29,9 +29,9 @@
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
 ##         imports (`importersByPath`).
-##     Knoller, crier, knower and tallier are imported projects: driver imports each, and knoller
+##     Knoller, crier, knower and tallier are imported projects: checker imports each, and knoller
 ##         imports crier.
-##     Knower imports bouncer and driver's sources, so change to either selects knower.
+##     Knower imports bouncer and checker's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
 ##   Source that reads file as it compiles, by literal path, is reached by change to that file.
 ##     So change to `GUIDE.md` selects each project whose suite reads its samples.
@@ -75,26 +75,26 @@ const  #  List files whose change selects projects, and form of stamp that plan 
     ## List root files driving every project's checks, and package file its suite runs.
   LUT_READER_BY_FOLDER* = {
     DIRECTORY_AGENTS & "/": DIRECTORY_KNOWER,
-    DIRECTORY_MODS: DIRECTORY_DRIVER,
-    DIRECTORY_WORKFLOW: DIRECTORY_DRIVER,
+    DIRECTORY_MODS: DIRECTORY_OVERSEER,
+    DIRECTORY_WORKFLOW: DIRECTORY_OVERSEER,
   }  ## Give project whose suite reads files of folder as it runs, for each folder in no project.
      ##   Literal names file and no folder, so reader of `staticRead` finds none of these.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
-  DIRECTORY_CHECKER* = DIRECTORY_DRIVER & "/src"
+  DIRECTORY_CHECKER* = DIRECTORY_OVERSEER & "/src"
     ## Name folder of check sources driving every project.
-    ##   Same folder as driver project, by coincidence of koch compiling exactly what it drives.
+    ##   Same folder as checker project, by coincidence of koch compiling exactly what it drives.
   FILES_KNOLLER* = [DIRECTORY_KNOLLER & "/src", DIRECTORY_KNOLLER & "/knoller.nimble"]
-    ## List sources and nimble file of package driver imports by path; folder covers what it holds.
+    ## List sources and nimble file of package checker imports by path; folder covers what it holds.
   FILES_CRIER* = [DIRECTORY_CRIER & "/src", DIRECTORY_CRIER & "/crier.nimble"]
-    ## List sources and nimble file of renderer driver and knoller import by path.
+    ## List sources and nimble file of renderer checker and knoller import by path.
   FILES_BOUNCER* = [DIRECTORY_BOUNCER & "/src", DIRECTORY_BOUNCER & "/bouncer.nimble"]
     ## List sources and nimble file of checker of identifiers knower imports by path.
   FILES_KNOWER* = [DIRECTORY_KNOWER & "/src", DIRECTORY_KNOWER & "/knower.nimble"]
-    ## List sources and nimble file of log and scores of claims driver imports by path.
+    ## List sources and nimble file of log and scores of claims checker imports by path.
   FILES_TALLIER* = [DIRECTORY_TALLIER & "/src", DIRECTORY_TALLIER & "/tallier.nimble"]
-    ## List sources and nimble file of profiler whose guard driver imports by path.
+    ## List sources and nimble file of profiler whose guard checker imports by path.
 
 
 type Job* = object  ## Define one project to compile, with compiler it pins.
@@ -231,7 +231,7 @@ func importers*(tree: Tree, directory: string): seq[string] =
 
 func isReadBy(directory, path: string): bool =
   ## Decide whether changed path outside each project is code that suites of directory read.
-  if directory == DIRECTORY_DRIVER and path in FILES_CHECKER: return true
+  if directory == DIRECTORY_OVERSEER and path in FILES_CHECKER: return true
   for (folder, reader) in LUT_READER_BY_FOLDER:
     if directory == reader and path.startsWith(folder): return true
 
@@ -239,26 +239,26 @@ func isReadBy(directory, path: string): bool =
 func projectsTest*(
   directories, paths: openArray[string];
   importers = {
-    DIRECTORY_KNOLLER & "/src": @[DIRECTORY_DRIVER],
-    DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
+    DIRECTORY_KNOLLER & "/src": @[DIRECTORY_OVERSEER],
+    DIRECTORY_CRIER & "/src": @[DIRECTORY_OVERSEER, DIRECTORY_KNOLLER],
     DIRECTORY_BOUNCER & "/src": @[DIRECTORY_KNOWER],
-    DIRECTORY_KNOWER & "/src": @[DIRECTORY_DRIVER],
-    DIRECTORY_TALLIER & "/src": @[DIRECTORY_DRIVER],
-    DIRECTORY_DRIVER & "/src": @[DIRECTORY_KNOWER],
+    DIRECTORY_KNOWER & "/src": @[DIRECTORY_OVERSEER],
+    DIRECTORY_TALLIER & "/src": @[DIRECTORY_OVERSEER],
+    DIRECTORY_OVERSEER & "/src": @[DIRECTORY_KNOWER],
   }.toTable,
 ): seq[string] =
   ## Select projects one change asks to compile, sorted.
   ##   Selection holds these:
   ##     Each project whose code changed.
-  ##     Driver's project when driver's root files did.
+  ##     Checker's project when checker's root files did.
   ##     Each project whose suite reads folder that changed, as it runs (`LUT_READER_BY_FOLDER`).
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Each project whose source reads file that changed, as it compiles.
   ##     Importers of those, until none is added.
-  ##   `importers` defaults to driver importing knoller, crier, knower and tallier.
+  ##   `importers` defaults to checker importing knoller, crier, knower and tallier.
   ##     Knoller imports crier.
   ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
-  ##     Driver and knower import each other, as hook reads parse of blocks in knower.
+  ##     Checker and knower import each other, as hook reads parse of blocks in knower.
   ##       Knower reads transcript and other modules of overseer, as `transcripts.nim`.
   ##     Caller holding tree reads them from it (`importersByPath`).
   for directory in directories:
@@ -308,35 +308,37 @@ func directoriesNode*(tree: Tree, directories: openArray[string]): seq[string] =
       result.add directory
 
 
-func driver(tree: Tree, directory: string): string =
-  ## Read project's build driver from tree; empty when project carries none.
-  let path = directory & "/" & FILE_DRIVER
+func script(tree: Tree, directory: string): string =
+  ## Read project's build script from tree; empty when project carries none.
+  let path = directory & "/" & FILE_SCRIPT
   for e in tree:
     if e.path == path: return e.content
   ""
 
 
-func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string): seq[string] =
-  ## Select projects whose build driver dispatches that verb.
-  ##   Derived from driver rather than listed anywhere, same reasoning as `directoriesNode`.
-  ##     Project gains driven checks by carrying verb, and `check.yml` names no project.
-  ##   Driver is read by same parser `checker.nim` reads koch's own dispatch with, since both hold
-  ##       one shape.
+func directoriesSubcommand*(
+  tree: Tree, directories: openArray[string], subcommand: string
+): seq[string] =
+  ## Select projects whose build script dispatches that subcommand.
+  ##   Derived from build script rather than listed anywhere, same reasoning as `directoriesNode`.
+  ##     Project gains driven checks by carrying subcommand, and `check.yml` names no project.
+  ##   Build script is read by same parser `checker.nim` reads koch's own dispatch with, since both
+  ##       hold one shape.
   for directory in directories:
-    if verb in tree.driver(directory).verbsDispatch(CASE_DRIVER): result.add directory
+    if subcommand in tree.script(directory).subcommandsDispatch(CASE_SCRIPT): result.add directory
 
 
 proc packagesSystem*(
-  root: string, tree: Tree, directories: openArray[string], verb = VERB_SYSTEM
+  root: string, tree: Tree, directories: openArray[string], subcommand = SUBCOMMAND_SYSTEM
 ): tuple[packages: seq[string], failed: seq[Finding]] =
   ## Read system packages every selected project declares, sorted.
-  ##   Also read finding naming each driver that fails.
+  ##   Also read finding naming each build script that fails.
   ##   Sorted so output is stable between runs: caller pipes it into installer.
   ##     List reordering itself would read as change where nothing changed.
   var targets: seq[Target]
-  for directory in tree.directoriesVerb(directories, verb):
+  for directory in tree.directoriesSubcommand(directories, subcommand):
     targets.add Target(directory: directory)
-  result = packagesSystem(root, targets, verb)
+  result = packagesSystem(root, targets, subcommand)
   result.packages.sort
 
 
@@ -346,7 +348,7 @@ proc packagesProject*(
   ## Read packages that one project declares, sorted; for Windows, also those its build there needs.
   result = packagesSystem(root, tree, [directory])
   if not is_windows: return
-  let (packages, failed) = packagesSystem(root, tree, [directory], VERB_SYSTEM_WINDOWS)
+  let (packages, failed) = packagesSystem(root, tree, [directory], SUBCOMMAND_SYSTEM_WINDOWS)
   result.packages = (result.packages & packages).sorted.deduplicate(isSorted = true)
   result.failed.add failed
 
@@ -355,7 +357,7 @@ proc systemRepository*(
   root: string, tree: Tree, directories: openArray[string]
 ): tuple[packages: seq[string], failed: seq[Finding]] =
   ## Read what whole machine needs: koch's own packages, plus every named project's, sorted.
-  ##   Also read finding naming each driver that fails.
+  ##   Also read finding naming each build script that fails.
   ##   Answer to "what must be installed before any of this runs" is one command.
   ##     It is not prose somewhere.
   ##     That is what rule koch enforces asks of every project, koch included.
@@ -376,8 +378,8 @@ proc runJobsType*(root: string, tree: Tree, directories: openArray[string]): seq
   ##         text.
   ##     So project's own pin buys nothing.
   ##     Building commit-pinned compiler to run build script costs minutes for no checking.
-  ##     Driver's compiler runs it, as it runs whole-tree checks.
-  ##   Cost: this holds only while that verb compiles no project code. One that did would
+  ##     Checker's compiler runs it, as it runs whole-tree checks.
+  ##   Cost: this holds only while that subcommand compiles no project code. One that did would
   ##   need its pin, and this would become matrix job like `test`.
   ##   Restore failing short-circuits.
   ##     Type check without installed tools fails again for second reason, and reports neither
@@ -470,7 +472,7 @@ proc targetsFor(jobs: openArray[Job]): (seq[Target], seq[Finding]) =
   if jobs.len == 0: return
   var toolchains = initToolchains()
   for job in jobs:
-    let bin = toolchains.binFor(job.pin)
+    let bin = toolchains.fetchBin(job.pin)
     if bin.isNone:
       result[1].add missing(job.directory, job.pin, binCached(toolchains.root, job.pin))
     else: result[0].add Target(directory: job.directory, bin: bin.get)
@@ -491,38 +493,39 @@ proc runJobs*(root: string, jobs: openArray[Job]): seq[Finding] =
   result.add runTests(root, targets)
 
 
-func carryingOnly*(tree: Tree, jobs: openArray[Job], verb: string): seq[Job] =
-  ## Keep planned jobs of projects whose driver dispatches verb.
+func carryingOnly*(tree: Tree, jobs: openArray[Job], subcommand: string): seq[Job] =
+  ## Keep planned jobs of projects whose build script dispatches subcommand.
   ##   Filter over what `list-projects` already selected rather than second selection of its own.
-  ##     So verb's set inherits scoping, `--all` and `--recent` without restating any of it.
+  ##     So subcommand's set inherits scoping, `--all` and `--recent` without restating any of it.
   var directories: seq[string]
   for job in jobs: directories.add job.directory
-  let carrying = tree.directoriesVerb(directories, verb)
+  let carrying = tree.directoriesSubcommand(directories, subcommand)
   for job in jobs:
     if job.directory in carrying: result.add job
 
 
 func drivenOnly*(tree: Tree, jobs: openArray[Job]): seq[Job] =
   ## Keep planned jobs of projects carrying driven checks.
-  tree.carryingOnly(jobs, VERB_DRIVEN)
+  tree.carryingOnly(jobs, SUBCOMMAND_DRIVEN)
 
 
 proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Finding] =
-  ## Drive each project through real events, through driver that project carries.
+  ## Drive each project through real events, through build script that project carries.
   ##   Then judge font faces its pages draw (`font_stacks.nim`).
-  ##   Same shape as `runTypes` of `projects.nim`: verb is project's, koch names it and nothing
-  ##       else.
-  ##   What that verb builds first is project's own business (CONTRIBUTOR.md,
+  ##   Same shape as `runTypes` of `projects.nim`: subcommand is project's, koch names it and
+  ##       nothing else.
+  ##   What that subcommand builds first is project's own business (CONTRIBUTOR.md,
   ##       "System dependencies").
   ##     So is what browser it reaches for.
-  ##   Control page is written before verb, which reads it. Verdict follows verb that passed:
-  ##     verb that failed may leave its file half written, and its run is red already.
-  ##   Project building no page (`isBuildingPages`) gets verb alone, and line that says so.
+  ##   Control page is written before subcommand, which reads it. Verdict follows subcommand that
+  ##       passed.
+  ##     One that failed may leave its file half written, and its run is red already.
+  ##   Project building no page (`isBuildingPages`) gets subcommand alone, and line that says so.
   ##     Line is only sign of page that reading missed, and no suite reads it.
   for target in targets:
     let is_building = tree.isBuildingPages(target.directory)
     if is_building: writeControl(root, target.directory)
-    let failed = runVerb(root, [target], VERB_DRIVEN, "Driven checks failed")
+    let failed = runSubcommand(root, [target], SUBCOMMAND_DRIVEN, "Driven checks failed")
     result.add failed
     if not is_building:
       echo "`" & target.directory & "` builds no page, so no font face is judged."
@@ -533,8 +536,8 @@ proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Findi
 proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and drive each planned project carrying driven checks, on its own pin.
   ##   Pin is resolved as `runJobs` resolves it, not skipped as `runJobsType` skips it.
-  ##     Driven verb compiles project code: it builds page through JS backend.
-  ##     So project following its dependency onto compiler commit cannot be driven by driver's own.
+  ##     Driven subcommand compiles project code: it builds page through JS backend.
+  ##     So project following its dependency onto compiler commit cannot be driven by checker's own.
   ##     That is exactly cost `runJobsType` records against itself, arriving.
   ##   Node restore joins Atlas restore for project carrying manifest, since harness runs
   ##       under node.
@@ -553,13 +556,13 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
 
 proc runJobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and run `head` of each planned project carrying it, on its own pin.
-  ##   Pin is resolved as `runJobsDriven` resolves it, since verb compiles project code.
+  ##   Pin is resolved as `runJobsDriven` resolves it, since subcommand compiles project code.
   ##   Restore failing short-circuits for reason it does there.
-  ##   No node restore: verb reads reference, and builds no page.
+  ##   No node restore: subcommand reads reference, and builds no page.
   ##   `check` and `runJobsCi` never call this.
   ##     Verdict varies with reference rather than with code.
   ##     So only `head.yml` runs it, daily, off every path merge waits on.
-  let held = tree.carryingOnly(jobs, VERB_HEAD)
+  let held = tree.carryingOnly(jobs, SUBCOMMAND_HEAD)
   if held.len == 0: return
   let (targets, found) = held.targetsFor
   result = found

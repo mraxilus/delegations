@@ -34,14 +34,14 @@ that it spells, as (VI.9).
 
 ## Gate
 
-- The driver is `tools/build.ts`. Run it as `node tools/build.ts <verb>`. A script of
+- The build script is `tools/build.ts`. Run it as `node tools/build.ts <subcommand>`. A script of
   `package.json` never holds its logic.
-- The driver first compares `process.versions.node` with the pin under `engines`, so no other
+- The build script first compares `process.versions.node` with the pin under `engines`, so no other
   Node runs the gate in silence.
-- The driver runs each tool on `process.execPath`, as `node_modules/typescript/bin/tsc`, so each
-  tool comes from the lock. `npm ci --offline` restores `node_modules/` from the cache of npm,
+- The build script runs each tool on `process.execPath`, as `node_modules/typescript/bin/tsc`, so
+  each tool comes from the lock. `npm ci --offline` restores `node_modules/` from the cache of npm,
   with no network.
-- The verb `test` runs `tsc`, then `node --throw-deprecation --test` over each stub
+- The subcommand `test` runs `tsc`, then `node --throw-deprecation --test` over each stub
   `tests/test_*.ts`. `tsc` takes the place of a compiler, so a type error fails `test` before any
   test runs. Node runs each stub in its own process, so a configuration fails by name.
 - `--throw-deprecation` makes each deprecation fail the run. Node has no flag that does the same

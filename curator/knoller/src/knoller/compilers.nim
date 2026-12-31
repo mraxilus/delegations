@@ -25,8 +25,8 @@
 ##   Everything fetch prints goes to stderr (`runAside`).
 ##     That is its own line, and output of curl, tar, git and build, streamed line by line.
 ##     Stdout of caller holds its own product alone, such as report of `koch fix`.
-##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of verb it
-##         runs is that verb's product.
+##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of subcommand
+##         it runs is that subcommand's product.
 ##
 ##   Rejected:
 ##     - directory developer populates by hand, which leaves defect for anyone who has not;
@@ -309,8 +309,3 @@ proc fetchBin*(toolchains: var Toolchains, pin: string): Option[string] =
     if toolchains.running.isNone: toolchains.running = some(compilerRunning())
     toolchains.bins[pin] = fetchBin(pin, toolchains.running.get, toolchains.root)
   toolchains.bins[pin]
-
-
-proc binFor*(toolchains: var Toolchains, pin: string): Option[string] = toolchains.fetchBin(pin)
-  ## Forward to `fetchBin` for `curator/overseer`, which calls this name still.
-  ##   TODO: Remove with last call of overseer (#1983).

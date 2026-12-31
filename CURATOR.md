@@ -69,7 +69,7 @@ Every rule below serves it:
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
 | `AGENTS.md` | Entry file: a pointer to Claims and evidence, then the file of each role | curator |
 | `CLAUDE.md` | Imports of `AGENTS.md` and `CONSTITUTION.md` for Claude Code | curator |
-| `koch.nim` and its two configs | Entry point of every check; `nim r koch <verb>` | curator |
+| `koch.nim` and its two configs | Entry point of every check; `nim r koch <subcommand>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |
 | `.github/workflows/check.yml` | Every job of `check`, and the `summarize` gate | curator |
 | `.github/workflows/role.yml` | Role label from branch, then role line, title and body | curator |
@@ -141,7 +141,7 @@ that a delegate obeys. A delegate that wants one asks on an issue labelled `cura
 ## Every delegate begins here
 
 The reads of `CONTRIBUTOR.md`, Every delegate begins here, bind you on the label `curator`.
-So do its work for subagents, its carried list, and the guidance of `GUIDE.md` on the queue
+So do its work for subagents, its checklist, and the guidance of `GUIDE.md` on the queue
 and the shared allowance. This section adds only what differs for a curator.
 
 - **A request** on the `curator` label comes from a contributor that a rule blocks, through
@@ -292,8 +292,8 @@ and the shared allowance. This section adds only what differs for a curator.
 
    `curator/overseer/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
-   that each project declares through its `system` verb. Where a tool is absent, the check that
-   needs it reports a finding rather than a skip. A check that quietly does nothing reports
+   that each project declares through `system`. Where a tool is absent, the check
+   that needs it reports a finding rather than a skip. A check that quietly does nothing reports
    green for work it never did.
 
 9. **The weekly run and the ledger.** The weekly run of `check.yml` tests the projects
@@ -487,13 +487,13 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check, and holds the dispatch alone. Run it as
-`nim r koch <verb>`. With no verb, it lists each verb and option. Every check is a module under
-`curator/overseer/src/`, tested under `curator/overseer/tests/`. No check exempts an article of the
-constitution, so each edit of an article re-stamps every record (duty 1).
+`nim r koch <subcommand>`. Alone, it lists each one and each option. Every check is a
+module under `curator/overseer/src/`, tested under `curator/overseer/tests/`. No check exempts an
+article of the constitution, so each edit of an article re-stamps every record (duty 1).
 
-| Verb | Reads | Does |
+| Subcommand | Reads | Does |
 |------|-------|------|
-| `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
+| `check` | merged `origin/main` | each `check-` subcommand but `check-role`, `test`, `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
 | `check-package` | every project, as importers get it | each break, for its project alone |
 | `check-costs` | probes of changed projects, and base | each probe that costs more |
@@ -508,8 +508,8 @@ constitution, so each edit of an article re-stamps every record (duty 1).
 | `roll` | the log of claims of a project | rolls each settled row into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
-| `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
-| `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
+| `drive` | changed projects that have `drive` | fetch dependencies, drive, judge font faces |
+| `head` | projects that have `head`, or one | fetch dependencies, then `head`, on its pin |
 | `merges` | pull requests named, in order | merges each into those before; exit 1 on conflict |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
@@ -520,12 +520,12 @@ constitution, so each edit of an article re-stamps every record (duty 1).
 | `build-home` | tables of pages | writes one home page |
 | `name-pages` | tables of pages | prints each title and its path |
 | `list-importers` | imports and search paths | each project that imports one |
-| `list-packages` | koch, and projects with a `system` verb | OS packages to install |
+| `list-packages` | koch, and projects that have `system` | OS packages to install |
 | `list-projects` | changed paths, pins | projects whose code changed, as JSON for the matrix |
 | `stamp` | charter but its process | prints the stamp; `--write` sets every `Rules` row to it |
 
-Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
-projects whose code changed. A verb refuses an option or an argument that it does not read.
+Every subcommand that takes projects reads the one named, else `--recent`, else `--all`, else the
+projects whose code changed. It refuses an option or an argument that it does not read.
 
 `check` leaves out `check-role`, because it reads a pull request and no tree. Only the runner can
 supply its body, as `ROLE_BODY` from the event payload, and its labels, as `ROLE_LABELS` from the
@@ -552,11 +552,11 @@ project and nothing checked it:
 - A routine exported and named by no other module and no suite is a finding. This holds in each
   project that the checker imports by path too, but not in tallier.
 - A check module without `tests/suites/test_<module>.nim` is a finding.
-- The verbs that koch dispatches, the verbs that its usage text lists, and the rows of the
-  table above are one set named three times. Any two that differ are a finding.
+- The subcommands that koch dispatches, those that its usage text lists, and the rows of
+  the table above are one set named three times. Any two that differ are a finding.
 - The options that koch parses and the options that its usage text prints are one set named
   twice. A difference is a finding.
-- A `koch <verb>` written as a command, outside contributor code, must name a verb that koch
+- A `koch <subcommand>` written as a command, outside contributor code, must name one that koch
   dispatches. A stale one is a finding.
 
 A finding prints through `crier`, in the two forms of STYLE.md §3, and the exit code
@@ -571,8 +571,8 @@ top of their modules. Change the data, and never a special case.
 
 ## What no check can reach
 
-The carried list holds the rules that reading holds, in whole or in most part. `CONTRIBUTOR.md`
-lists them once, under "Carry the unchecked list in the open", and a curator carries the same list.
+The checklist holds the rules that reading holds, in whole or in most part. `CONTRIBUTOR.md`
+lists them once, under "Carry the checklist in the open", and a curator carries the same list.
 The test for the addition of a rule is not whether a check would be awkward. It is whether the thing
 the rule asks about is a fact that something already writes down. The conclusion of a run is such a
 fact, so `watch.yml` holds it; the agreement of a glossary term is not. Each addition dilutes the
@@ -585,11 +585,11 @@ pull request. So re-read the whole list whenever a check is added or an API is f
 left there after it became checkable is the one that teaches the skimming.
 
 A Claude Code hook is such a way. `.claude/settings.json` names the events. Each hook calls
-one `koch hook` verb and holds no rule of its own, so the rule lives in koch once. A hook
+one `koch hook` subcommand and holds no rule of its own, so the rule lives in koch once. A hook
 reaches only Claude Code, and only where it holds this repository alone, so CI stays the gate
 and the hook shortens the loop. A hook has a suite, as every check has.
 
-The git hooks under `.githooks/` are the same mechanism for a push and a commit. Each verb of
+The git hooks under `.githooks/` are the same mechanism for a push and a commit. Each subcommand of
 koch sets `core.hooksPath`, so they hold each tool in a checkout where koch ran once. Under
 another harness, reading holds each other rule of a hook, as `AGENTS.md`, Under another
 harness, says.

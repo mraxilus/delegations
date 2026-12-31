@@ -62,7 +62,7 @@ suite "Internal: Texts":
     var problems: seq[Problem]
     let spans = text.readSpans(problems)
     check spans.mapIt(it.line) == @[2, 2, 4, 5, 5, 5, 6]
-    check spans.allIt(it.line == text.line(it.first))
+    check spans.allIt(it.line == text[0 ..< it.first].count('\n') + 1)
 
 
   test "each byte that parts words is passed, and text of random bytes comes to its end":

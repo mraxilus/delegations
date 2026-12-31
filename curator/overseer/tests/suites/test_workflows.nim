@@ -591,14 +591,15 @@ suite "Posts":
 suite "Identifiers":
   test "workflow finds each finding by its identifier, and takes crash of koch for none":
     # Workflow once looked for words of closing sentence, which XIII.2 leaves to reader.
-    #   Domain: rule of each finding of verb that workflow runs, other lines of koch, and crash.
+    #   Domain: rule of each finding of subcommand that workflow runs, other lines of koch, and
+    #       crash.
     proc isFound(pattern, line: string): bool =
       ## Decide whether workflow finds line, by `grep` of its step.
       execCmdEx("grep -Eq " & quoteShell(pattern), input = line & "\n").exitCode == 0
 
     whereDrivable:
       for (name, rules) in [
-        ("nim.yml", @[Check.PinDriver, Check.ReleaseDriver, Check.SeriesNewer]),
+        ("nim.yml", @[Check.PinChecker, Check.ReleaseChecker, Check.SeriesNewer]),
         ("npm.yml", @[Check.PackageAdvised]),
       ]:
         let

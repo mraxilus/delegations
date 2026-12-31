@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-10 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It runs each test file under each
@@ -31,16 +31,16 @@ command that testament builds by default. Read in `testament/testament.nim` of N
 Knoller holds the toolchain that serves each pin (`compilers.nim`) and the reader of a pin
 (`pins.nim`). Assayer imports `compilers` and `pins` by the name of the package, and no import leads
 into this repository. So assayer builds wherever Atlas can fetch that commit, from the clone of
-this repository that Atlas makes. From knoller 0.7.0, that clone holds crier beside knoller too.
+this repository that Atlas makes.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `curator/knoller`. The commit is `343f41d49f2beb12c74aee9f6b5036d096fe050c`, the merge of #1899 on
-  2026-12-27. It holds the newest code of knoller, and the mark of probes of tallier. The licence is
-  the Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
-- **The same clone holds `curator/tallier`**, whose mark `tests/probes.nim` takes through a second
-  path of `nim.cfg`. Nothing under `src/` imports it. Rejected: a requirement for tallier. Atlas
-  0.16.3 knows a package by its repository, so it read that one as a second commit of knoller and
-  refused both.
+  `curator/knoller`. The commit is `2f2e6a8b7a982cf23756e04399c4e9b9aaaa1bc1`, of 2026-12-31. It
+  holds the code of knoller and of crier at that day, and the mark of probes of tallier. The licence
+  is the Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
+- **The same clone holds `curator/crier` and `contributor/common/tallier`**, each through a path of
+  its own in `nim.cfg`. `command.nim` takes `isColored` of crier, and `tests/probes.nim` takes the
+  mark of tallier. Rejected: a requirement for each one. Atlas 0.16.3 knows a package by its
+  repository, so it read that of tallier as a second commit of knoller and refused both.
 - Rejected: a copy of the toolchain code. Two copies of one fetch drift apart.
 - Rejected: an import by a relative path, as `curator/overseer` imports knoller. Assayer then builds
   from a checkout of this repository alone.
@@ -289,12 +289,9 @@ that assayer refused a file. Verified by `suites/test_command.nim` for each mess
 
 **Color goes on where stdout is a terminal, unless `NO_COLOR` holds text or `TERM` is `dumb`.**
 STYLE.md §3 gives the terminal and `NO_COLOR`. `isColored` of crier adds `TERM`, and holds all
-three for koch and knoller. Assayer copies it (`isColoredBy`), since the commit of its lock holds
-an older crier, which reads no `TERM`. Verified by `suites/test_command.nim`, over each
-combination of the three inputs.
+three for koch, knoller and assayer. Verified by `suites/test_command.nim`, over each combination of
+the three inputs, for the crier that the lock pins.
 
-- Queued: take `isColored` from the same clone, as `tests/probes.nim` takes the mark of tallier.
-  The copy goes once the lock moves past crier 0.4.0.
 - Rejected: `FORCE_COLOR`, which turns color on in a pipe. No other tool here reads it, so one word
   in the environment would color one report of three.
 
@@ -396,9 +393,9 @@ Each rules change is audited against this project in the pull request that makes
 
 ## Callers
 
-**Assayer stays by the ruling #1549D2, though no verb of koch calls it.** The charter asks for one
-stub for each configuration (Article IX.7, STYLE.md §6), and assayer runs one file under each. The
-Architect intends to adopt assayer in the PGA library, in place of those stubs. Once that library
-holds one test file, the root curator lets `koch test` run assayer, and IX.7 and STYLE.md §6 change
-to match. The ruling stands on
+**Assayer stays by the ruling #1549D2, though no subcommand of koch calls it.** The charter asks for
+one stub for each configuration (Article IX.7, STYLE.md §6), and assayer runs one file under each.
+The Architect intends to adopt assayer in the PGA library, in place of those stubs. Once that
+library holds one test file, the root curator lets `koch test` run assayer, and IX.7 and STYLE.md §6
+change to match. The ruling stands on
 [#1549](https://github.com/mraxilus/delegations/issues/1549#issuecomment-7933130811).
