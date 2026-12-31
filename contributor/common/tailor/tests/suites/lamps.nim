@@ -44,6 +44,11 @@ type  #  Define lamp by its settings.
     Port = "port"
     Door = "door"
 
+  Shelf* {.pure.} = enum  ## Define one setting of shelf, action that takes words, and button.
+    Order = "order"
+    Find = "find"
+    Clear = "clear"
+
 
 const WORDS_TAKEN*: Words = ["That port is taken.", "se pilno"]  ## Say why gate refuses port.
 
@@ -143,6 +148,20 @@ func described*(gate: Gate): Described =
       high: 90, first: "80")
 
 
+func described*(shelf: Shelf): Described =
+  ## Give row of shelf.
+  case shelf
+  of Shelf.Order: Bench.Motion.described
+  of Shelf.Find: Described(shown: ["find a book", "sisku"], said: @["look for"], has_value: false,
+      kind: Kind.Text, high: 12)
+  of Shelf.Clear: Bench.Clear.described
+
+
+func pressed*(settings: Settings[Shelf], action: Shelf): Settings[Shelf] =
+  ## Clear order; search changes nothing, since page reads its words out of dialogue.
+  if action == Shelf.Clear: settings.withFirst({Shelf.Order}) else: settings
+
+
 func ran*(
   settings: Settings[Gate], action: Gate, parameters: openArray[Parameter]
 ): Outcome[Settings[Gate]] =
@@ -156,6 +175,7 @@ func ran*(
 static:
   for bench in Bench: doAssert bench.described.faults.len == 0, "Row of `" & $bench & "` is whole."
   doAssert Turn.Take.described.faults.len == 0, "Row of `take` is whole."
+  for shelf in Shelf: doAssert shelf.described.faults.len == 0, "Row of `" & $shelf & "` is whole."
   for dial in Dial: doAssert dial.described.faults.len == 0, "Row of `" & $dial & "` is whole."
   for setting in Setting:
     doAssert setting.described.faults.len == 0,

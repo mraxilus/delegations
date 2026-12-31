@@ -292,6 +292,66 @@ suite "Internal: Button":
     check text.withSettings("bench", faulty, after) == text.replace("(leak on)", "(leak off)")
 
 
+suite "Internal: Action that takes words":
+  let ordered = initSettings[Shelf]().ran(Shelf.Order, [initThing("on")]).state
+
+
+  test "row that takes words and holds none runs by each modality, and leaves no step of undo":
+    proc touched(dialogue: var Dialogue[Settings[Shelf], Shelf]) =
+      dialogue.begin(Shelf.Find, Modality.Touch)
+      dialogue.give(initText("red book"), Modality.Text)
+    proc keyed(dialogue: var Dialogue[Settings[Shelf], Shelf]) =
+      dialogue.say(initKey("F2", Shelf.Find, [initText("red book")]).toLine, Modality.Keys)
+    proc typed(dialogue: var Dialogue[Settings[Shelf], Shelf]) =
+      dialogue.say("find red book", Modality.Text)
+    proc spoken(dialogue: var Dialogue[Settings[Shelf], Shelf]) =
+      dialogue.say("look for", Modality.Voice)
+      check dialogue.isWanting({Kind.Text}) and dialogue.typed == ""
+      dialogue.say("red book", Modality.Voice)
+    proc walked(dialogue: var Dialogue[Settings[Shelf], Shelf]) =
+      dialogue.pick(dialogue.choices[ord(Shelf.Find)], Modality.Button)
+      for letter in "red book":
+        dialogue.pick(dialogue.choices.filterIt(
+          it.kind == Choosing.Letter and it.letter == letter)[0], Modality.Button)
+      dialogue.finish(Modality.Button)
+    for i, run in [touched, keyed, typed, spoken, walked]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.run
+      checkpoint $i
+      check dialogue.last.get.action == Shelf.Find
+      check dialogue.last.get.given.mapIt(it.parameter.text) == @["red book"]
+      check dialogue.state == ordered and dialogue.undone.len == 0
+      check dialogue.action.isNone and dialogue.told.isNone
+
+
+  test "words past bound are refused, and row names each fault of its own":
+    var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+    dialogue.say("find one two three four", Modality.Text)
+    check dialogue.told == some(lettersUnfit(12)) and dialogue.last.isNone
+    for change in 0..4:
+      var row = Shelf.Find.described
+      case change
+      of 0: row.first = "red"
+      of 1: row.high = 0
+      of 2: row.kind = Kind.Amount
+      of 3: row.values = VALUES_SWITCH
+      else: row.unit = "px"
+      checkpoint $change
+      check row.faults.len == 1
+
+
+  test "file holds no such action, and names one that stands there":
+    let
+      text = ordered.toFile("shelf", Shelf.toSeq)
+      after = ordered.ran(Shelf.Find, [initText("red")]).state
+    check "find" notin text and text.readSettings("shelf", ordered).settings == ordered
+    let read = text.replace("(order on)", "(order on)\n  (find \"red book\")")
+      .readSettings("shelf", initSettings[Shelf]())
+    check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
+    check read.settings.values == ordered.values
+    check text.withSettings("shelf", ordered, after) == text
+
+
 suite "Internal: File of settings":
   test "every state goes out and comes back whole, with its keys":
     var generator = initRand(0)

@@ -54,7 +54,8 @@ type  #  Define what table says of setting, and state of all of them.
     shown*: Words
     helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
-    has_value*: bool = true  ## Tell whether it holds value; one without is button, as "clear".
+    has_value*: bool = true
+      ## Tell whether it holds value; one without is button, as "clear", or takes words, as "find".
     kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
     low*, high*: float  ## Bound amount; high one bounds letters of text.
@@ -143,8 +144,11 @@ func faults*(
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   if not about.has_value:
-    let bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
-    expect(about == bare, "button holds value, or bound of one")
+    # Row of words keeps their kind and their bound; each other field would mean nothing.
+    var bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
+    if about.kind == Kind.Text and about.high >= 1:
+      (bare.kind, bare.high) = (about.kind, about.high)
+    expect(about == bare, "row that holds no value has one, or bound of one")
     return
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
@@ -181,10 +185,12 @@ func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
 
 func needs*[A: enum](action: A): Needs =
   ## Give one parameter that setting takes; action lasts, so that person steps value on.
-  ##   Button takes none, so its name alone runs it.
+  ##   Button takes none, so its name alone runs it; action of words ends once it has them.
   mixin described
   let about = action.described
-  if about.has_value: Needs(slots: @[about.toSlot], is_lasting: true) else: Needs()
+  if about.has_value or about.kind == Kind.Text:
+    Needs(slots: @[about.toSlot], is_lasting: about.has_value)
+  else: Needs()
 
 
 func offers*[A: enum](
@@ -225,18 +231,19 @@ func isHoldingButton[A: enum](): bool =
 func ran*[A: enum](
   settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
-  ## Set one value, or press button.
+  ## Set one value, or press button; action of words is pressed too, and page reads words in `last`.
   mixin described, pressed
   result.state = settings
-  when isHoldingButton[A]():
-    if not action.described.has_value:
-      result.state = settings.pressed(action)
+  if parameters.len > 0:
+    let read = action.described.toValue(settings.values[action], parameters[0])
+    if read.value.isNone:
+      result.problem = some(read.problem)
       return
-  let read = action.described.toValue(settings.values[action], parameters[0])
-  if read.value.isSome:
-    result.state.values[action] = read.value.get
-    result.state.chosen.incl action
-  else: result.problem = some(read.problem)
+    if action.described.has_value:
+      result.state.values[action] = read.value.get
+      result.state.chosen.incl action
+      return
+  when isHoldingButton[A](): result.state = settings.pressed(action)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)
@@ -320,9 +327,9 @@ func readSettings*[A: enum](
       result.settings.values[action] = action.described.first
       result.settings.chosen.excl action
 
-  # Take each value; step or button would give other state at each read.
+  # Take each value; step would give other state at each read, and row without value holds none.
   for told in read.actions:
-    let is_step = told.parameters.len == 0 or
+    let is_step = not told.action.described.has_value or
         (told.parameters[0].kind == Kind.Amount and told.parameters[0].is_step) or
         (told.parameters[0].kind == Kind.Thing and told.parameters[0].thing == FLIP)
     if is_step:
