@@ -479,13 +479,14 @@ which no undo of picks brings back.
   compare two pictures. Verified by hand in two tabs of Chromium, 2026-12-31.
 
 **The keys stand in the same text, as `(key "P" (motion flip))`.** So a person moves a key, or takes
-it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A field takes its
-letters for itself.
+it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A field takes
+its letters for itself.
 
 - **A key goes by its letter, and else by its place on the board.** A German board has Z where an
   English one has Y, and a person binds what the key shows. A board with other letters, as a Russian
-  one, goes by the place. Cost: a digit goes by its place, as `2` on a French board, which writes `é`
-  there. `contributor/common/tailor` names each key the same way, so one person writes both files.
+  one, goes by the place. Cost: a digit goes by its place, as `2` on a French board, which writes
+  `é` there. `contributor/common/tailor` names each key the same way, so one person writes both
+  files.
 - **A key also presses the button of the table, or makes a signal.** `(key "C" (clear))` takes each
   fault out, and `(key "U" (undo))` goes one step back. A signal goes to the dialogue of the lines,
   so a key does what the same line in brackets does.
@@ -575,8 +576,9 @@ keeps what they typed.
   the form that `contributor/common/tailor` uses on its own pages.
 
 **Three keys alone reach each setting, once the person gives them to signals.** `(key "F2" (next))`
-walks over the settings, and the answer asks for each one, as `Picture?`. `take` opens it, and `next`
-then steps its value at once. `leave` ends that. The words `next`, `take` and `leave` do the same.
+walks over the settings, and the answer asks for each one, as `Picture?`. `take` opens it, and
+`next` then steps its value at once. `leave` ends that. The words `next`, `take` and `leave` do the
+same.
 
 - **`take` runs only what the answer names.** So the walk ends as the answer says something else, as
   after an undo. The next step asks for the same setting again.
