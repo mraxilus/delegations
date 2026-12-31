@@ -417,7 +417,8 @@ page this, and a window has none of it. The header of the module maps each rule 
   that much further once the finger rests.
 - **The suite holds frames of eight runs of a finger, and the ends of 21 more.** Each rule has a run
   on either side of it, as a rest of 70 ms and one of 90 ms.
-  - Six of the eight stand within 1.4 px of the page, and 14 of the ends within 0.6 px.
+  - Six of the eight stand within 1.4 px of the page, and 14 of the ends within 0.6 px. While a
+    finger is down, the page shows it up to two frames late, and the suite allows for that.
   - Two of the eight stand up to 3.0 and 6.5 px apart, and seven of the ends up to 14 px. A second
     finger lands there on a part that still runs. The page lets it run for up to one more frame, at
     a moment that its script cannot see. Two rounds of one such run ended up to 21 px apart.
