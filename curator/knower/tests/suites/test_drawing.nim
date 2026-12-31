@@ -267,6 +267,10 @@ suite "Internal: Parts of page":
     check drawn.between("<h3>", "</h3>") == @["Points off", "Right order", "Results in range"]
     check "30 Nov " & MINUS & "5, no clear answer yet; 7 Dec " & MINUS & "3, no clear answer yet" in
       drawn
+    # Ranges start in second week, so their one mark stands there, at three quarters of plot.
+    let ranged = drawn.split("<div class=\"week\">")[^1]
+    check "Results in range, week by week: 7 Dec " in ranged and "30 Nov 9" notin ranged
+    check ranged.between("<i class=\"dot", ";").mapIt(it.split("left:")[^1]) == @["75.00%"]
     # Week that runs and has too few claims takes no mark, so last mark is of whole week.
     let running = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 29))
       .figuresPage.get
@@ -310,8 +314,12 @@ suite "Internal: Parts of page":
           lines = plot.between("<i class=\"line\"", "</b>").mapIt(it.split('>')[^1])
           ends = [lines[0], lines[^1]].mapIt(it.multiReplace((MINUS, "-"), ("%", "")).parseFloat)
         check lines.len in 2..7
-        check ends[0] <= 100 * min(low, LUT_GOAL_BY_TRAIT[trait]) + 1e-9
-        check ends[1] >= 100 * max(high, LUT_GOAL_BY_TRAIT[trait]) - 1e-9
+        # Step stays that of trait where axis has room for it, and grows no more than it must.
+        let
+          (least, most) = (min(low, LUT_GOAL_BY_TRAIT[trait]), max(high, LUT_GOAL_BY_TRAIT[trait]))
+          step = (ends[1] - ends[0]) / float(lines.len - 1)
+        check int(step.round) == (if most - least > 1.25: 50 elif most - least > 0.65: 20 else: 10)
+        check ends[0] <= 100 * least + 1e-9 and 100 * most - 1e-9 <= ends[1]
 
 
   test "name of role never writes markup":

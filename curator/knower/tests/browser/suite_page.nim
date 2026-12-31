@@ -141,7 +141,8 @@ func numbers(text: string): seq[float] =
 
 proc checkBoxes() =
   ## Hold that no text leaves window or box of its element, and none stands over other text.
-  let width = WINDOW.innerWidth.to(float)
+  ##   Width of window leaves out its scroll bar, which `innerWidth` counts.
+  let width = DOCUMENT.documentElement.clientWidth.to(float)
   expectThat DOCUMENT.documentElement.scrollWidth.to(float) <= width, "page never scrolls sideways"
   var lines: seq[tuple[text: string, node: int, box: Box]]
   for k, node in runsOfText().to(seq[JsObject]):
