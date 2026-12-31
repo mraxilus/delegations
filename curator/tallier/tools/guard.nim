@@ -5,7 +5,7 @@
 ##     `--page:<path>` names built page that it runs in; without it, document is blank.
 ##     `--script:<path>` names script that runs before each other of page.
 ##     Flags then stand beside `FLAGS_DEFAULT`, since rest of `FLAGS_GUARD` is for C.
-##   Exit: 0 written, 1 failed command, 2 usage error.
+##   Exit: 0 written, 1 failed command or lost baseline, 2 usage error.
 ##
 ##   Words here are for person who works on code, so no table holds them (Article XIII.2).
 
@@ -49,8 +49,17 @@ proc main(): int =
     return 2
 
   proc write[C](baseline: BaselineOf[C]) =
-    ## Write baseline into file that second path names.
-    writeFile(paths[1], baseline.toModule(paths[0]))
+    ## Write baseline into file that second path names, and raise where it did not take each byte.
+    ##   `writeFile` drops last answer of system, so full disk loses baseline and nothing says so.
+    ##     `guard.nim.cfg` has flush raise it.
+    let file = open(paths[1], fmWrite)
+    defer: file.close
+    try:
+      file.write baseline.toModule(paths[0])
+      file.flushFile
+    except IOError as error:
+      raise newException(IOError,
+        "Baseline must reach its file whole; got " & error.msg & " for `" & paths[1] & "`.")
     stdout.writeLine "Wrote counts of " & $baseline.costs.len & " routines to `" & paths[1] & "`."
 
   try:
