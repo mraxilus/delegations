@@ -467,6 +467,27 @@ suite "Internal: Shapes":
         check ends[0].anyIt(it == 0) and ends[0].anyIt(it == 255)
 
 
+  test "a patch of a shadow takes room for itself alone, however round its box is":
+    for (side, radius) in [(8_000.0, 3_000.0), (60_000.0, 25_000.0)]:
+      let
+        start = -PLACE_MOST
+        # Corner of box is quarter of circle, which patch meets halfway round.
+        at = int(start + radius * (1 - sqrt(0.5))) - 20
+      var
+        fresh: Area
+        pixels: array[40*40, uint8]
+      let used = getOccupiedMem()
+      fresh.inkShadow(
+        Patch(left: at, top: at, width: 40, height: 40),
+        Box(left: start, top: start, right: start + side, foot: start + side, radius: radius),
+        4,
+        pixels,
+      )
+      check getOccupiedMem() - used < 1_000_000
+      check pixels[0] == 0 and pixels[^1] == 255
+      for i in 1..<40: check pixels[i*41] >= pixels[(i-1)*41]  # It darkens towards middle of box.
+
+
   test "a box takes no radius past half its side, and inks nothing where it has no width":
     for kind in [KindShape.Box, KindShape.Border, KindShape.Shadow]:
       var one = Drawn(kind: kind, amount: 4)
