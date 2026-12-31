@@ -1,22 +1,36 @@
-// Schema of file of recording: each packet of each band, just as it came, and when.
-//   Two programs write and read it, page and reader, so it is Protocol Buffers.
+// Schema of file of recording: all that came to recorder, just as it came, and when.
+//   Two programs write and read it, recorder and reader, so it is Protocol Buffers.
 //     Rule of data asks for it (CONTRIBUTOR.md, Data).
 //   File opens with format line `dance_ontology recording 1` and line break, then holds pieces
 //     (`pieces.nim`), and each of them is one `Recording`.
 //     All of them together are one `Recording` too, since repeated fields join.
-//   Band is named by its place among bands, from nought, in order of their pieces.
+//   Thing is named by its place among its own kind, from nought, in order of their pieces.
+//   Each `at` is microseconds on clock of recorder, from start of 1970; that clock never jumps.
+//     So moments of phone, its camera, its microphone and its radio all stand on one clock.
+//     Cost: Android tells nanoseconds. Limb in its fastest spin turns by 0.0005 degrees in half
+//       microsecond, which no chip tells.
+//   Sound and film are files of their own beside this one, and this one says when they were taken.
 //   Field numbers carry versions of format: field joins under new number, and leaves only with
 //     its number and name reserved (CONTRIBUTOR.md, Data).
+//     Writer and reader take number of field from its place in its type (`recordings.nim`).
 //   No field is `optional`: each means what its nought says.
 
 syntax = "proto3";
 
 package dance_ontology;
 
-// Define recording, or piece of one: what bands there are, and what came from each.
+// Define recording, or piece of one: what sources there are, and what came from each.
 message Recording {
   repeated Band bands = 1;
   repeated Arrival arrivals = 2;
+  repeated Fact facts = 3;
+  repeated Motions motions = 4;
+  repeated Track tracks = 5;
+  repeated Sampling samplings = 6;
+  repeated Film films = 7;
+  repeated Picture pictures = 8;
+  repeated Shot shots = 9;
+  repeated Location locations = 10;
 }
 
 // Define one band.
@@ -25,9 +39,80 @@ message Band {
   uint32 limb = 2;  // Limb it is strapped to: its number in `bands.nim`, nought where unknown.
 }
 
-// Define one packet as page had it.
+// Define one packet as recorder had it.
 message Arrival {
   uint32 band = 1;
-  uint64 at = 2;  // Microseconds on clock of recorder, from start of 1970.
+  uint64 at = 2;
   bytes packet = 3;  // One `Packet`, as `packets.proto` has it.
+}
+
+// Define what recorder says in words, of itself, its camera, its battery or its trouble.
+message Fact {
+  uint64 at = 1;
+  string name = 2;  // What it speaks of, as `phone` or `battery`.
+  string value = 3;
+}
+
+// Define some readings on end of one instrument of phone.
+//   Its axes are those of Android: right and up along screen, and out of it.
+message Motions {
+  Gauge gauge = 1;
+  uint64 at = 2;  // Moment of first reading.
+  repeated uint32 steps = 3;  // Microseconds from each reading to next, one fewer than readings.
+  repeated float values = 4;  // Numbers of each reading: three for `PULL` and `TURN`, else one.
+}
+
+// Name instrument of phone, and what its numbers count.
+enum Gauge {
+  GAUGE_UNSPECIFIED = 0;
+  GAUGE_PULL = 1;  // Metres per second squared, weight among them, as `motions.nim` has it.
+  GAUGE_TURN = 2;  // Radians per second.
+  GAUGE_PRESSURE = 3;  // Pressure of air, in hectopascals.
+}
+
+// Define file of sound; tracks of recording go on from file to file without gap.
+message Track {
+  string file = 1;  // Name of file beside this one.
+  uint64 first = 2;  // Samples that microphone gave before this file.
+  uint32 rate = 3;  // Samples in second, as microphone was asked for.
+}
+
+// Define moment by which microphone had given so many samples, which sets its clock.
+message Sampling {
+  uint64 at = 1;
+  uint64 samples = 2;
+}
+
+// Define file of film.
+message Film {
+  string file = 1;  // Name of file beside this one.
+  uint32 turn = 2;  // Degrees that its pictures have to be turned by, clockwise, to stand upright.
+  uint32 held = 3;  // Degrees that phone was turned by from upright, clockwise, as film began.
+}
+
+// Define one picture of film.
+message Picture {
+  uint32 film = 1;
+  uint64 at = 2;  // Moment at which its first row began to see.
+  uint64 along = 3;  // Microseconds in film after its first picture.
+}
+
+// Define what camera did for one picture that it took, which film may have dropped.
+message Shot {
+  uint64 at = 1;  // Same moment as `Picture.at`.
+  uint64 exposure = 2;  // Nanoseconds that each row saw.
+  uint64 skew = 3;  // Nanoseconds from first row to last.
+  float focal = 4;  // Millimetres from lens to its picture.
+  float focus = 5;  // One over metres to what is sharp; nought where far off.
+  float zoom = 6;
+  repeated float lens = 7;  // Both focal lengths, both of middle, and skew, in points of chip.
+}
+
+// Define place on Earth. It is private, as recording is.
+message Location {
+  uint64 at = 1;
+  double latitude = 2;  // Degrees, north of equator.
+  double longitude = 3;  // Degrees, east of Greenwich.
+  float within = 4;  // Metres that it is off by, at two of three such places; nought if untold.
+  string teller = 5;  // What told it, as `gps` or `network`.
 }

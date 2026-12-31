@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/options
-import ../../tallier/src/tallier/probes
+import ../../../contributor/common/tallier/src/tallier/probes
 import ../src/bouncer
 
 

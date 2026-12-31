@@ -580,8 +580,8 @@ It needs Linux with `setpriv`, and Chromium 159 was tried.
 
 ```sh
 nim r koch check                  # from repository root: every check a pull request runs
-nim r koch test curator/tallier   # suites of this project alone
-nim r koch drive curator/tallier  # pages in real Chromium
+nim r koch test contributor/common/tallier   # suites of this project alone
+nim r koch drive contributor/common/tallier  # pages in real Chromium
 ```
 
 The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r

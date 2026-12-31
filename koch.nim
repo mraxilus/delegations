@@ -915,8 +915,10 @@ proc run(options: Options): int =
     #     Sentence counts it.
     #     Knoller prints and counts it same way.
     #   Exit code ignores notes, and is 1 for unsettled file, as knoller's is (`codeFix`).
+    #   Files are written before any line prints, whole or not at all (`writeFiles` of knoller).
+    #     So line that says `fixed` is true, and run that system refuses prints reason alone.
     #   Suite holds each line and code (`test_fixes.nim`).
-    #     This verb only echoes lines, writes, and returns code, which no suite runs.
+    #     This verb only writes, echoes lines, and returns code, which `test_hooks.nim` drives.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once (`fixes.renames`).
     #     One read serves semantic pass and fixers alike.
@@ -950,12 +952,15 @@ proc run(options: Options): int =
       (written, fixed, refused, left, warned, _) = fix
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
+    if not options.is_dry_run:
+      let refusal = writeFiles(written.mapIt((options.root / it.path, it.content)))
+      if refusal.len > 0:
+        stderr.writeLine "koch fix: " & refusal
+        return 2
     for line in linesFix(
       fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if not options.is_dry_run:
-      for e in written: writeFile(options.root / e.path, e.content)
     return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
@@ -1076,7 +1081,11 @@ proc run(options: Options): int =
     options.takeOnly({Root, Write})
     let tree = options.root.readTree
     if options.is_write:
-      for path in writeRowsRules(options.root, tree): echo path
+      let (paths, refusal) = writeRowsRules(options.root, tree)
+      if refusal.len > 0:
+        stderr.writeLine "koch stamp: " & refusal
+        return 2
+      for path in paths: echo path
     else: echo tree.stampRules
     return 0
   else:

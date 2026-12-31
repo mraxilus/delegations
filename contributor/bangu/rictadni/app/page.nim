@@ -480,7 +480,7 @@ proc drawWords(language: Language) =
 
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
-  ##   worked example, then offer samples, and wire form, menu and keys.
+  ##   worked example, then offer samples, wire form, menu and keys, and load faces of font.
 
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
@@ -537,6 +537,7 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  discard loadFaces()
 
 
 load()

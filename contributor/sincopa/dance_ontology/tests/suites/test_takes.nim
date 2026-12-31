@@ -103,7 +103,7 @@ func ways(board: Board; rng: var Rand; moments: seq[float]): seq[Option[Vector]]
 
 func toSession(dance: Dance, t: float): float =
   ## Read moment of song on clock of session, which starts as first packet came.
-  t + NOW - float(dance.recording.arrivals[0].at) * 1e-6
+  t + NOW - float(dance.recording.arrivals.mapIt(it.at).min) * 1e-6  # They stand band by band.
 
 
 func session(clock: Clock, t: float): float =

@@ -29,21 +29,19 @@ when compileOption("profiler"):
 import std/[json, options, os, strformat, strutils, tables]
 
 import ./[page, rig_recording, twins]
-import ../tools/title
 
 
 const  #  Name page, and hold markup and style rules it adds to shared ones.
   TITLE* = "Simulation"
-    ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
+    ## Hold page's own name, which its heading shows, and its title after path (`toTitle`).
   SECTIONS_STILL = ["A", "B", "C", "D"]
     ## Name sections of Reference that hold still cards, as their headings letter them.
   HEAD_BODY = """
 <main class="rigview">
   <header>
-    """ & LINK_HOME & """
+    """ & LINKS_PATH & """
 
-    <p class="kicker">Body simulation</p>
-    <h1>""" & TITLE.toTitle & """</h1>
+    <h1>""" & TITLE & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at
       the radius the engine gives it. A gap shows below the hips because the rig stops

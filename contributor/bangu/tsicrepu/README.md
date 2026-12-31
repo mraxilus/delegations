@@ -227,6 +227,7 @@ a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network 
 LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
 
 Each verb that hears needs `protoc`, which puts the part that tells stress behind the model.
+The suites need `curl`, which posts in place of a page.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
 pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
