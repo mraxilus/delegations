@@ -791,8 +791,8 @@ suite "Internal: Simulation against Reference":
         candidates = (if still["planned"].getBool: STYLES.len * paths * ways else: distances * ways)
         stood = still["strain"].getFloat
       var easiest = Inf
-      for gave in still["tried"].getElems:
-        if gave.kind != JNull: easiest = min(easiest, gave.getFloat)
+      for discomfort in still["tried"].getElems:
+        if discomfort.kind != JNull: easiest = min(easiest, discomfort.getFloat)
       checkpoint &"`{key}` stood at discomfort `{stood}`; easiest pose tried held at `{easiest}`."
       check stood == easiest  # Exact: one recording writes both.
       if stood > 0.0: check still["tried"].len == candidates

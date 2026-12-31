@@ -185,7 +185,8 @@ func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"planned\":{recording.is_planned}"
   if key.len > 0:
     var tried: seq[string]
-    for gave in recording.tried: tried.add (if gave.isSome: gave.get.toFigure else: "null")
+    for discomfort in recording.tried:
+      tried.add(if discomfort.isSome: discomfort.get.toFigure else: "null")
     # Keep older word as key, as `readings.Glance` does, and for its reason.
     bits.add &"\"strain\":{toFigure(recording.discomfort)}"
     bits.add wrap("\"tried\":[" & tried.join(",") & "]")
