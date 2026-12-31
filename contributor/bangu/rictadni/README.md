@@ -268,6 +268,14 @@ The text stays in front, and a card of the word chosen stands beside it. `/` or 
 menu, which finds things and holds each other act. The tags stay in the storage of your browser, and
 the menu copies the command that tags the same thing for `tagger`.
 
+The field of the menu also takes a line that names an act: `tag cukta`, `untag cukta`, `read cukta`,
+`open notes/text.md`, `find book` or `sample kits`. `times on` or `effort high` changes a setting.
+The menu says what a line will do, and `Enter` does it.
+
+*Settings* in the menu shows the text that holds your settings and your keys. Change it there, or
+save it as a file and open it again. `(key "F2" (tag "cukta"))` gives a key to an act. `suggester`
+reads the same file, so save it as `~/.config/rictadni/settings.nif` to use it there too.
+
 The menu also holds samples: Lojban texts that every page here shares. Open one, and it comes in
 front as a thing of its name, with its text. The fifth, Alice, comes only after you run the
 subcommand `translations`, because this repository holds no copy of that translation.
