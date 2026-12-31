@@ -114,10 +114,15 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   back the brackets at the end of its line that it did not open itself. Verified by
   `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
   that lacks its act takes the next node for it.
-- **The reader ends on any text, in one walk.** So a picture that somebody opens by mistake gives a
-  list of problems, and does not hold the page. A file of 1.6 MB of random bytes took 0.09 s on
-  2026-12-31, in a release build in Node 22.24.0. Verified by `test_texts.nim` over random bytes,
-  for the end alone and not for the time.
+- **Any bytes come to an end, and in a time that grows with their length.** So a picture that
+  somebody opens by mistake is refused as a file without the list of the program. A file of 100 kB
+  whose every node is broken takes 0.23 s, and one of 100 kB of open brackets 0.62 s. Taken once on
+  2026-12-31, in a release build in Node 22.24.0.
+  - One loop goes over all nodes. A routine that called itself for each list failed on 5 kB of open
+    brackets in a page.
+  - Each node knows its line, so no act and no problem counts it again.
+  - Verified by `test_texts.nim` and `test_settings.nim` for the end, and by the probe `readBroken`
+    for the time.
 - **A file that lost its list gets a new one at its end**, with the change in it. A reader takes
   each such list, and the later node counts. So the change also stays once the person names the
   first list again. Rejected: to refuse the change, since a person could then set nothing before
