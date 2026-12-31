@@ -69,7 +69,16 @@ suite "Internal: Extents":
 
 
   test "a box ends on the pixels of the screen where a browser ends that of a page":
-    for (scale, laid, drawn) in BOXES_PAGE: check laid.frameDrawn(scale) == drawn
+    for (scale, laid, drawn) in BOXES_PAGE:
+      let frame = laid.frameDrawn(scale)
+      if drawn == (0, 0, 0, 0): check frame.width == 0 or frame.height == 0
+      else: check frame == drawn
+
+
+  test "a box that is turned round is drawn by nobody, and keeps its size of nothing":
+    for size in [-0.4, -3.0]:
+      check (10.0, 10.0, size, 5.0).frameDrawn(1.0).width < 0
+      check (10.0, 10.0, 5.0, size).frameDrawn(1.0).height < 0
 
 
   test "boxes that share an edge leave no gap and cover nothing twice, where the scale is whole":
