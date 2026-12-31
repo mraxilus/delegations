@@ -15,7 +15,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, strutils, tables]
 
 import ricysoho
 
@@ -45,17 +45,21 @@ type  #  Define what search gives.
       ## Tell that `la'e` holds `di'u`, so that both name what sentence says (7.4).
 
 
-const  #  Name rules and words that search reads.
+const  #  Name rules, each by its number, and words that search reads.
   RULES_SUMTI* = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
-  RULE_SIMPLE* = "sumti-6"  ## Name rule of sumti that no quantifier or relative clause extends.
-  RULE_TAIL* = "sumti-tail"  ## Name rule that opens with possessor and its relative clause (111).
-  RULE_TAIL_INNER* = "sumti-tail-1"  ## Name rule of description past its gadri and possessor (112).
-  RULE_CLAUSES* = "relative-clauses"
-  RULE_CLAUSE* = "relative-clause"
-  RULE_FREE* = "free"
+    .mapIt(LUT_NUMBER_BY_RULE[it])
+  RULE_SIMPLE* = LUT_NUMBER_BY_RULE["sumti-6"]
+    ## Name rule of sumti that no quantifier or relative clause extends.
+  RULE_TAIL* = LUT_NUMBER_BY_RULE["sumti-tail"]
+    ## Name rule that opens with possessor and its relative clause (111).
+  RULE_TAIL_INNER* = LUT_NUMBER_BY_RULE["sumti-tail-1"]
+    ## Name rule of description past its gadri and possessor (112).
+  RULE_CLAUSES* = LUT_NUMBER_BY_RULE["relative-clauses"]
+  RULE_CLAUSE* = LUT_NUMBER_BY_RULE["relative-clause"]
+  RULE_FREE* = LUT_NUMBER_BY_RULE["free"]
   TERMINAL_ERASED* = TAG_UNREAD & " " & $Selmaho.Su
     ## Name leaf of `su`, which erases text before it (19.13).
-  RULE_NUMBER = "number"
+  RULE_NUMBER = LUT_NUMBER_BY_RULE["number"]
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).
   SUBSCRIPT_MAX = 100_000_000
@@ -92,6 +96,14 @@ func digit(terminal: TerminalNif): Option[int] =
 
 #[ Nodes of Sumti ]#
 
+func isRule*(node: Node, rules: varargs[int]): bool {.inline.} =
+  ## Test whether node is of one of rules of grammar.
+  ##   Node of error is of none, since `rule` of it names place where grammar stopped.
+  ##     So each walk asks here, and imports parser without `rule`.
+  ##   Compare numbers, inline, since names cost each walk more (`PROVENANCE.md`).
+  not node.is_terminal and node.stop.isNone and node.number in rules
+
+
 func leaves*(node: Node): seq[int] =
   ## List each leaf of node, in order of text.
   if node.is_terminal: return @[node.at]
@@ -115,7 +127,7 @@ func wordKoha*(node: Node, terminals: openArray[TerminalNif]): Option[WordNif] =
 
 func isSubscript*(node: Node, terminals: openArray[TerminalNif]): bool =
   ## Test whether node is free modifier that `xi` opens (19.6).
-  not node.is_terminal and node.rule == RULE_FREE and node.children[0].is_terminal and
+  node.isRule(RULE_FREE) and node.children[0].is_terminal and
     terminals[node.children[0].at].isSelmaho(Selmaho.Xi)
 
 
@@ -126,7 +138,7 @@ func subscript*(node: Node, terminals: openArray[TerminalNif]): Option[int] =
   let subscripts = node.children.filterIt(it.isSubscript(terminals))
   if subscripts.len == 0: return some(1)
   for number in subscripts[0].children:
-    if number.is_terminal or number.rule != RULE_NUMBER: continue
+    if not number.isRule(RULE_NUMBER): continue
     var count = 0
     for part in number.children:
       let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))
