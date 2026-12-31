@@ -25,7 +25,7 @@
 ##   Data person writes is typed Nim, as committed lists are.
 ##   Exchange files are written at run time and never committed.
 ##     First hop of `page` is committed as `app/exchanges_example.txtpb`.
-##     It is in text format that `protoc --decode` makes from file this verb writes (README).
+##     It is in text format that `protoc --decode` makes from file this subcommand writes (README).
 ##     `test_exchanges.nim` holds writer to bytes `protoc --encode` makes of it.
 ##     Name, argument and tags take `{.requiresInit.}`, so example lacking one fails compile:
 ##       suites find example by name, `suggester` reads argument, and answer of no tags fails
@@ -59,7 +59,7 @@ type  #  Define one worked example.
       ## Hold tags answer names, most likely search first, each gismu with gloss and confidence.
       ##   Documented shape, values illustrative; `suggester` prints each gismu, one to line.
 
-const  #  Fix labels, texts and worked examples that verb writes.
+const  #  Fix labels, texts and worked examples that subcommand writes.
   LABEL_MESSAGES* = "documented shape of Message object, " &
       "`https://platform.claude.com/docs/en/api/messages`; values illustrative, never captured"
     ## Hold origin of each reply of `claude` here.

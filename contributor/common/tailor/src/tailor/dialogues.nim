@@ -313,10 +313,11 @@ func begin*[S, A](
     for each in meant[0].given: dialogue.give(each.parameter, each.by, is_activating = false)
     if is_activating: dialogue.activate(modality)
     return
-  let is_taking = action.needs.slots.anyIt(it.kind == Kind.Thing)
-  if held.len > 0 and is_taking: dialogue.give(held[0].parameter, held[0].by, is_activating)
+  let slots = action.needs.slots
+  if held.len > 0 and slots.anyIt(it.kind == Kind.Thing):
+    dialogue.give(held[0].parameter, held[0].by, is_activating)
   else: dialogue.restarted
-  if is_activating and action.needs.slots.len == 0: dialogue.activate(modality)
+  if is_activating and slots.len == 0: dialogue.activate(modality)
 
 
 func beginNear*[S, A](dialogue: var Dialogue[S, A], action: A, modality: Modality) =

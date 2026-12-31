@@ -1,6 +1,5 @@
 ## Hold one declaration of every file fetched at build time, and fetch it into shared store.
-##   CONTRIBUTOR.md names class already:
-##     "binaries are never committed, and neither are fonts, images or any file audit cannot read".
+##   CONTRIBUTOR.md names class already: font face, image or any other binary, never committed.
 ##     Each is recorded with origin, version, licence and checksum.
 ##   Store is that class kept once rather than once per project.
 ##   Two shapes of row, each table of its own. Font face row is file, address prefix, digest,
@@ -288,7 +287,7 @@ const  #  List archives, whose rows of packages come from routine above.
     ("onnxruntime-web-1.31.1.wasm",
       "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
       "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"),
-    # Recordings that test how well tsicrepu hears (#1588D1), which its verb `pack` builds.
+    # Recordings that test how well tsicrepu hears (#1588D1), which its subcommand `pack` builds.
     #   Release of this repository serves them, so its tag names version of archive.
     ("tsicrepu-recordings-1.0.0.tar",
       RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
@@ -397,7 +396,7 @@ func declaration*(): string =
   ##     Digest is what consumer checks bytes against.
   ##     Neither column can hold space, so `split` reads row.
   ##   Row never reads as path, and suite holds it so.
-  ##     Verb prints paths when files are named, and rows when none are.
+  ##     Subcommand prints paths when files are named, and rows when none are.
   ##     Both project builds tell those apart by shape alone.
   ##   Rows of both tables, font faces first, since consumer asks by name and never by table.
   for (file, _, digest, _) in ASSETS:

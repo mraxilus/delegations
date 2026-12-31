@@ -24,6 +24,7 @@
 ##   | Protobuf      | .proto                        | Slash       | yes   | no   | no    |
 ##   | ProtobufText  | .txtpb                        | HashSpaced  | yes   | no   | no    |
 ##   | Shell         | .sh pre-push commit-msg       | Hash        | yes   | yes  | no    |
+##   | Print         | .3mf                          | Binary      | no    | no   | no    |
 ##   |---------------|-------------------------------|-------------|-------|------|-------|
 ##
 ##   Gated kind is one owner admits only where Nim cannot serve.
@@ -52,13 +53,16 @@
 ##   Kotlin carries classes of Android app that Android itself calls (#2112).
 ##     Swift does same for iPhone app, and its row lands with first such app.
 ##     Script of Gradle, `.kts`, stays out, since build is Nim.
-##   Retired: Makefile, with make itself; registry admits no second build verb.
+##   Retired: Makefile, with make itself; registry admits no second build subcommand.
 ##   Shell carries hook glue alone: command Claude Code runs, and script git runs as hook.
 ##     Both exist before any Nim can run, so each argues for itself in its header.
 ##   Html and Svg carry hand-written pages, which live in project's `pages/` or `mockups/`
 ##       (layout check).
 ##     Generated markup is one long line and fails width.
 ##     So registry admits what hand writes and rejects what build emits.
+##   Print is file that 3D printer takes, and one kind of binary, which build emits (#2123).
+##     Person prints it with no program of this repository at hand.
+##     `prints.nim` holds each one to its terms, since no check reads what it holds.
 ##
 ##   Cost: match is by basename or extension only, so `nimble.paths` or `.mk` is unread.
 
@@ -70,6 +74,7 @@ from ../../knoller/src/knoller import Dialect
 
 type  #  Define file kinds, and how checker reads each one.
   Syntax* {.pure.} = enum  ## Define how comments are found in file kind.
+    Binary  ## Mark kind that is no text, so no check reads its content.
     None  ## Mark kind holding no comments, as JSON, or prose document (Markdown).
     Nim  ## Mark comments as `#` line, `#[ ]#` nesting block, outside string and char literals.
     Hash  ## Mark comments as `#` anywhere unless escaped as `\#` (cfg).
@@ -82,7 +87,7 @@ type  #  Define file kinds, and how checker reads each one.
 
   Kind* {.pure.} = enum  ## Define file kinds checker reads.
     Nim, NimScript, Nimble, Configuration, Markdown, Yaml, GitIgnore, GitAttributes, TypeScript,
-    Cpp, C, Kotlin, Html, Svg, Json, Protobuf, ProtobufText, Shell
+    Cpp, C, Kotlin, Html, Svg, Json, Protobuf, ProtobufText, Shell, Print
 
   RuleKind* = object  ## Define how one kind is read.
     syntax*: Syntax  ## Name comment syntax scanner applies.
@@ -111,6 +116,7 @@ const LUT_RULE_BY_KIND: array[Kind, RuleKind] = [
   Kind.Protobuf: RuleKind(syntax: Syntax.Slash, is_prose: true),
   Kind.ProtobufText: RuleKind(syntax: Syntax.HashSpaced, is_prose: true),
   Kind.Shell: RuleKind(syntax: Syntax.Hash, is_prose: true, is_gated: true),
+  Kind.Print: RuleKind(syntax: Syntax.Binary),
 ]
   ## Map kind to its rule; header table is derived view of this array.
 
@@ -141,6 +147,7 @@ func classify*(path: string): Option[Kind] =
   of ".proto": some(Kind.Protobuf)
   of ".txtpb": some(Kind.ProtobufText)
   of ".sh": some(Kind.Shell)
+  of ".3mf": some(Kind.Print)
   else: none(Kind)
 
 

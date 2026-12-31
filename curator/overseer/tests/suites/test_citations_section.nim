@@ -2,7 +2,7 @@
 ##   Each case as found stands with its domain:
 ##     `koch.nim` citing heading renamed.
 ##     Header of `glossary.nim` citing heading that fence alone holds.
-##     Driver of pga_visualiser quoting bold rule that is gone.
+##     Build script of pga_visualiser quoting bold rule that is gone.
 ##   Match is lenient, as Architect ruled (option b of #892).
 
 {.experimental: "strictFuncs".}
@@ -32,7 +32,8 @@ proc imgui() =
   ##   (CONTRIBUTOR.md, "One command drives it").
   discard
 """
-    ## Quote doc of `imgui` in driver of pga_visualiser as found: quote opens on its fifth line.
+    ## Quote doc of `imgui` in build script of pga_visualiser as found: quote opens on its fifth
+    ##     line.
   KOCH = """
 proc runHook() =
   ## Answer one hook event from its stdin facts; dispatch over event name.
@@ -133,8 +134,8 @@ suite "Duty 1":
     check findingsTree(entry("GUIDE.md", GUIDE), entry("README.md", plain)).len == 1  # duty 1
 
 
-  test "bold rule that is gone is finding, as found in driver of pga_visualiser":
-    # Case as found: driver of pga_visualiser quoted bold rule One command drives it.
+  test "bold rule that is gone is finding, as found in build script of pga_visualiser":
+    # Case as found: build script of pga_visualiser quoted bold rule One command drives it.
     #   Rule stood in contributor prompt, and commit `930ffa742` removed it.
     let
       path = DIRECTORY_ALPHA & "/tools/build.nim"

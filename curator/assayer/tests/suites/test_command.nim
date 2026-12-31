@@ -4,6 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[cpuinfo, options, os, sequtils, strutils, tempfiles, unittest]
+import crier
 import knoller/compilers
 import ../../src/assayer/[command, headers, plans]
 
@@ -65,7 +66,7 @@ suite "Command line":
           let is_colored =
             if no_color.len > 0: false
             else: term != "dumb" and is_terminal
-          check isColoredBy(no_color, term, is_terminal) == is_colored
+          check is_terminal.isColored(no_color, term) == is_colored
 
 
   test "compiler is one named, else pin of nearest nimble file, else `nim` on PATH":

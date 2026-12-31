@@ -120,6 +120,12 @@ suite "Internal: Corpora":
     check corpora.len == 0
 
 
+  test "File that disk does not take whole is refused, however short it is":
+    # `/dev/full` of Linux is disk that is always full.
+    #   `writeFile` raises nothing there for up to 4,095 bytes (STYLE.md §7).
+    expect IOError: write(@[Speech(samples: @[1'u8, 0'u8])], "/dev/full")
+
+
   test "Clip of voices holds whole sentences, with their sounds in order":
     var speeches: seq[Speech]
     for i, steps in STEPS_SENTENCE:

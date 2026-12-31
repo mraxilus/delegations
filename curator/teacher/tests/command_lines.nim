@@ -24,16 +24,17 @@ const  #  Fix samples, and arguments that no option takes.
 randomize(0)
 
 
-iterator argumentsRight*(): (Setting, string) =
+iterator argumentsRight*(): (Flag, string) =
   ## Yield each value of each option as person writes it; ends of range stand for counts.
-  for setting in Setting:
-    for name in setting.names:
-      yield (setting, setting.spelled(name))
-      yield (setting, setting.spelled(name.toUpperAscii))
-    if setting.counts.isSome:
-      yield (setting, setting.spelled($setting.counts.get.a))
-      yield (setting, setting.spelled($setting.counts.get.b))
-    if OPTIONS[setting].value.len == 0: yield (setting, setting.spelled)
+  for flag in Flag:
+    for name in flag.names:
+      yield (flag, flag.spelled(name))
+      yield (flag, flag.spelled(name.toUpperAscii))
+    if flag.counts.isSome:
+      yield (flag, flag.spelled($flag.counts.get.a))
+      yield (flag, flag.spelled($flag.counts.get.b))
+    if OPTIONS[flag].value.len == 0: yield (flag, flag.spelled)
+  yield (Flag.Kept, "--settings:my file.nif")
 
 
 iterator linesRandom*(): seq[tuple[argument: string, is_right: bool]] =
