@@ -203,11 +203,14 @@ for (line, text) in readFile("src/menu.ts").wordsScript(CONVENTIONS):
 - **Name your own helpers in `Conventions`**, since only the calls of a browser are known. Each
   entry of `calls_showing` says which arguments a person reads, counted from 0. A name such as
   `gui.` takes each routine of that module.
-- **A whole sentence counts wherever it stands, and so does text between two tags.** An assertion,
-  an error and a line of the console pass, because they are for a person who works on the code. Name
-  other such routines in `calls_author`.
+- **A whole sentence counts wherever it stands, and so does text between two tags.** It opens with a
+  capital or with a value, and ends with its mark. Three kinds of sentence pass:
+  - one for a person who works on the code, as an assertion, an error or a line of the console. Name
+    other such routines in `calls_author`;
+  - one that code compares, or finds a member by;
+  - one that `literals_kept` names.
 - **Name a text that is a format or a name in `literals_kept`**, as `PGAS`. It then passes wherever
-  it stands alone.
+  it stands alone, in code and in markup.
 - **Mark data with `translate="no"`.** Its element then passes, and a browser that translates the
   page leaves it alone too.
 - **A token such as `@WORD:Save@` passes**, for a build that fills it from the table.

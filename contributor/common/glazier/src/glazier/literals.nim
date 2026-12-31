@@ -6,7 +6,8 @@
 ##       So does text that style sheet adds, and what script in markup hands over.
 ##     `wordsScript` and `wordsNim`: each literal that code hands to reader, by call or by write.
 ##       Source is full of selectors, names and reports, so other literals pass, but for two.
-##         Whole sentence counts wherever it stands, and so does text between two tags.
+##         Whole sentence counts wherever it stands, but for last three rows below.
+##         So does text between two tags, and attribute that reader meets.
 ##     `wordsNimWhole`: each literal of module whose words all reach reader.
 ##   What page hands text over by is known here; `Conventions` name what project itself does.
 ##   |---------------------|----------------------------------------------------------------------|
@@ -15,13 +16,17 @@
 ##   | `translate="no"`    | element holds data, notation or name that code declares              |
 ##   | `@WORD:Save@`       | token, which build fills from table                                  |
 ##   | `toast(words)`      | variable; literal that it was given earlier is not seen as handed    |
-##   | `raise`, `assert`   | words are for person who works on code (Article XIII.2)              |
-##   | `byId("close")`     | literal names thing that code looks up, or compares                  |
+##   | `byId("close")`     | literal names thing, as argument that `Conventions` leave out does   |
 ##   | `"##close"`         | id of Dear ImGui, which that library never shows                     |
+##   | `raise`, `assert`   | words are for person who works on code (Article XIII.2)              |
+##   | `a == "close"`      | code compares literal, or finds member by it, as `names["close"]`    |
+##   | `literals_kept`     | project says that text is name, format or notation                   |
 ##   |---------------------|----------------------------------------------------------------------|
 ##   Cost: label that travels through variable, named argument or key of object passes, where it is
 ##       no sentence and holds no markup.
-##     Test that reads page or window with longer words sees it (`words.nim`).
+##     So does one written by index, as `row['title'] = 'close'`, or given to type first, as
+##         `toast[string]("close")` of Nim.
+##     Test that reads page or window with longer words sees each (`words.nim`).
 ##   Source is read as text (`markup.nim`, `roles.nim`), and never compiled.
 ##     Cost: code that builds text in ways not known there is passed over in silence.
 ##   Pure, so suite holds each rule on both backends.

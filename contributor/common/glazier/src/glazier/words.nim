@@ -71,8 +71,8 @@ func toShown*(reference: string): string =
   ## Read reference of markup as reader sees it, i.e. character that its number gives, letter
   ##     that its accent stands on, or blank for each other name.
   ##   `markup.nim` and `roles.nim` reach it too.
-  ##   Cost: named letter past Latin counts as blank, as `&alpha;`, since table of 2,125 names of
-  ##       HTML would hold it alone.
+  ##   Cost: named letter that takes no accent of `ACCENTS` counts as blank, as `&alpha;` or
+  ##       `&thorn;`, since table of 2,125 names of HTML would hold it alone.
   let name = reference[1..^2]
   if name.startsWith("#"):
     let is_hexadecimal = name.len > 1 and name[1] in {'x', 'X'}
