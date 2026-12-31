@@ -20,11 +20,15 @@ import ricysoho
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/[corpora, reader_prose]
 import ../../src/rickuhi
+import ../../src/rickuhi/utterances
 
 
 const  #  Bound corpora and random texts.
   SEED = 0
   TEXTS_RANDOM = 100  ## Count random texts of each law.
+  TEXTS_MARKED = 20  ## Count random texts that hold mark of error, each tried with every rule.
+  COUNT_MARKS_LEAST = 15  ## Require as many of them; run gave 20.
+  KINDS = {low(KindPronoun)..high(KindPronoun)}  ## Name each pronoun that search reads.
   COUNT_REFERENCES_LEAST = 2000  ## Require as many `ri` in corpora, turned too; run gave 2,466.
   COUNT_REPEATS_LEAST = 1000  ## Require as many `ri` that repeat sumti, of those; run gave 1,283.
   COUNT_USES_LEAST = 90  ## Require as many `ri` that writers wrote; run gave 99.
@@ -295,6 +299,28 @@ proc textsRecords(): seq[string] =
       if text.text.strip.len > 0: result.add text.text
 
 
+proc faultRandom(): string =
+  ## Draw few words in random order, so that most such runs break some rule.
+  const words = [
+    "ba", "be", "bei", "bo", "cu", "do", "fa", "ge", "gi", "ja'a", "je", "ke", "kei", "ko", "ku",
+    "lo", "mi", "na", "nu", "pa", "pe", "poi", "pu", "se", "tai", "vau", "xi", "zo'u",
+  ]
+  var drawn = newSeqWith(1 + rand(4), words.sample)
+  drawn.insert("cpacu", rand(drawn.len))
+  drawn.join(" ")
+
+
+func marked(nif, rule: string): string =
+  ## Write rule into each node of error, in place of one where grammar stopped.
+  let
+    opening = "(" & TAG_ERROR & " "
+    parts = nif.split(opening)
+  result = parts[0]
+  for part in parts[1..^1]:
+    let fields = part.split(' ', maxsplit = 3)
+    result.add opening & [fields[0], fields[1], rule.replace('-', '_'), fields[3]].join(" ")
+
+
 func shifted(references: seq[Reference], by: int): seq[Reference] =
   ## Move each reference by count of bytes that stand before its text.
   for one in references:
@@ -463,6 +489,29 @@ suite "Internal: Laws of Count":
         parts = text.readTextParts.reading
       check parts.tree.children.len > 1
       check parts.toNifParts.references == text.referencesText
+
+
+
+suite "Internal: Mark of Error":
+  test "Rule where grammar stopped names place in grammar, and changes no answer":
+    # Node of error takes name of that rule, so walk that reads it as rule of node goes wrong.
+    #   Parser names few rules in short texts, so each other one takes their place here.
+    var count_marks = 0
+    for _ in 1..TEXTS_MARKED:
+      let
+        text = "la .cmac. klama .i lu " & faultRandom() & " li'u .i cy sipna .i di'u jitfa .i " &
+          faultRandom() & " .i di'u jitfa .i lu'a mi prami vo'a"
+        nif = text.readTextMarked.toNif
+        (references, sentences) = (nif.references(KINDS), nif.sentences)
+      checkpoint text
+      if ("(" & TAG_ERROR) in nif: inc count_marks
+      for rule in LUT_NUMBER_BY_RULE.keys:
+        let nif_other = nif.marked(rule)
+        checkpoint rule
+        check nif_other.references(KINDS) == references
+        check nif_other.sentences == sentences
+    checkpoint $count_marks
+    check count_marks >= COUNT_MARKS_LEAST
 
 
 
