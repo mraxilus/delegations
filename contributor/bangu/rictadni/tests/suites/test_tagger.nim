@@ -39,6 +39,10 @@ const  #  Fix temporary prefix, environment names and build of suite.
     ## Hold source of `tagger`, found from this file.
   COUNT_LINES_BLOCKING = 8_000
     ## Count lines of suggestions that fill pipe past what it holds, so its writer waits for reader.
+  COUNTS_BOUNDED = [80, 400]
+    ## Count things of index that disk refuses: under 4,096 bytes, which C library holds back until
+    ##   file is closed, and past them.
+  COUNT_RUNS_AT_ONCE = 8  ## Count runs that change one index at once.
 
 
 proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answer =
@@ -54,6 +58,15 @@ proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answe
 proc runTagger(binary, path_index: string; arguments: openArray[string]): Answer =
   ## Run `tagger` with `KEY_INDEX` naming `path_index`; output and report read apart.
   binary.runTaggerUnder(KEY_INDEX & "=" & quoteShell(path_index), arguments)
+
+
+proc runTaggerBounded(binary, path_index: string; arguments: openArray[string]): Answer =
+  ## Run `tagger` as `runTagger` does, while system refuses each byte of file past first ones.
+  ##   Bound is one block of `ulimit`, i.e. 512 bytes, or 1,024 in some shells.
+  ##   Signal that system sends past bound is ignored, so write is refused as full disk refuses it.
+  ##   Report stays below bound, since it goes to file too.
+  let limited = "sh -c " & quoteShell("trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"")
+  binary.runTaggerUnder("env " & KEY_INDEX & "=" & quoteShell(path_index) & " " & limited, arguments)
 
 
 func toIndex(rows: openArray[(string, seq[string])]): Index =
@@ -120,6 +133,89 @@ suite "Internal: Tagger":
     let missing = runTagger(binary, path, ["show", "notes"])
     check missing.code == 1  # entity gone, so show refuses it
     check missing.report == "Entity should be in index; got `notes`.\n"  # report names it
+
+
+  test "change that disk refuses exits 1, says why, and leaves index whole":
+    # Found on 2026-12-31: on full disk, `tag` printed its line, exited 0 and left empty index.
+    #   System refuses bytes past bound here, as full disk does.
+    let folder = directory / "full"
+    for count in COUNTS_BOUNDED:
+      let path = folder / "index"
+      createDir(folder)
+      writeFile(path, toIndex(toSeq(1..count).mapIt(("notes" & $it, @["datni"]))).toNif)
+      let before = readFile(path)
+      check (before.len < 4_096) == (count == COUNTS_BOUNDED[0])  # each side of what is held back
+      for arguments in [@["tag", "photo", "pixra"], @["untag", "notes1", "datni"]]:
+        let refused = binary.runTaggerBounded(path, arguments)
+        checkpoint $count & " things, " & $arguments
+        check refused.code == 1 and refused.output == ""  # nothing says that change was kept
+        check refused.report == path & ": Index should take its change whole; got `File too " &
+            "large`. It stays as it was.\n"
+        check readFile(path) == before  # every tag kept
+        check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
+      removeDir(folder)
+
+
+  test "answer that standard output refuses exits 1 and says why":
+    # Found on 2026-12-31: `tagger show > copy` on full disk cut copy and exited 0.
+    let
+      path = directory / "shown"
+      copy = directory / "copy"
+      rows = toSeq(1..COUNTS_BOUNDED[0]).mapIt(("notes" & $it, @["datni"]))
+    writeFile(path, toIndex(rows).toNif)
+    let
+      whole = runTagger(binary, path, ["show"])
+      line = "env " & KEY_INDEX & "=" & quoteShell(path) & " sh -c " & quoteShell(
+        "trap '' XFSZ; ulimit -f 1; exec \"$0\" show >" & quoteShell(copy)
+      )
+      cut = binary.runTaggerUnder(line, [])
+    check whole.code == 0 and whole.output.len in 1_025..4_095  # past bound, and held back whole
+    check cut.code == 1
+    check cut.report == "Answer should reach standard output whole; got `File too large`.\n"
+    check readFile(copy).len < whole.output.len  # so copy is cut, and person was told
+
+
+  test "change keeps rights of index, and link that names it, and refuses pipe":
+    # Found on 2026-12-31: index of rights 0600 took 0644, link turned into file, and so did pipe.
+    let
+      folder = directory / "kept"
+      (path, named) = (folder / "index", folder / "named")
+    createDir(folder)
+    writeFile(named, toIndex([("notes", @["datni"])]).toNif)
+    setFilePermissions(named, {fpUserRead, fpUserWrite})
+    createSymlink("named", path)
+    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0
+    check path.symlinkExists  # link stands
+    check readFile(named) == toIndex([("notes", @["datni"]), ("photo", @["pixra"])]).toNif
+    check named.getFilePermissions == {fpUserRead, fpUserWrite}  # others still read nothing
+    check walkDir(folder).toSeq.len == 2  # link and file alone
+
+    # Give pipe as index, which rename would replace, as it would `/dev/null`.
+    let pipe = folder / "pipe"
+    check execCmd("mkfifo " & quoteShell(pipe)) == 0
+    let refused = runTagger(binary, pipe, ["tag", "photo", "pixra"])
+    check refused.code == 1 and refused.output == ""
+    check refused.report == pipe & ": Index should take its change whole; got `Not a plain " &
+        "file`. It stays as it was.\n"
+    check pipe.getFileInfo.isSpecial  # pipe stands
+
+
+  test "runs that change index at once each write whole file, and last one wins":
+    let
+      folder = directory / "at_once"
+      path = folder / "index"
+      rows = toSeq(1..COUNTS_BOUNDED[1]).mapIt(("notes" & $it, @["datni"]))
+    createDir(folder)
+    writeFile(path, toIndex(rows).toNif)
+    let answers = execProcesses(
+      toSeq(1..COUNT_RUNS_AT_ONCE).mapIt("env " & KEY_INDEX & "=" & quoteShell(path) & " " &
+          quoteShell(binary) & " tag photo" & $it & " pixra >/dev/null"),
+      n = COUNT_RUNS_AT_ONCE,
+    )
+    check answers == 0  # none is refused
+    let kept = readFile(path).readIndex
+    check kept.is_loaded and kept.index.entities.len in rows.len+1 .. rows.len+COUNT_RUNS_AT_ONCE
+    check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
 
 
   test "refused verb leaves index file as it was":

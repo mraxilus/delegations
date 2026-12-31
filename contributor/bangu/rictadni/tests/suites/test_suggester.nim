@@ -209,6 +209,12 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   BYTES_SPARSE = 8_589_934_592
     ## Hold bytes of sparse exchange and input, i.e. 8 GiB, past every cap; sparse, so disk
     ##   holds none.
+  DEVICE_FULL = "/dev/full"  ## Hold device that refuses each byte, as full disk does.
+  BLOCKS_BOUND = 3
+    ## Bound file that system takes, in blocks of `ulimit`, i.e. 1,536 bytes, or 3,072 in some
+    ##   shells; report goes to file too, and stays below.
+  SENTENCE_PAGE = "Alice was reading a book by the river. "  ## Hold what page says over and over.
+  COUNT_SENTENCES = 90  ## Count sentences of page whose exchange is between bound and 4,096 bytes.
   KIB_ADDRESS_MAX = 1_048_576
     ## Bound address space of run holding memory bounds, in KiB, i.e. 1 GiB.
     ##   64 MiB served binary measured 2026-10-30, debug build on x86-64; read whole, sparse file
@@ -2017,8 +2023,6 @@ suite "Internal: Suggester":
     for (blocked, reply) in [
       (path, answer),  # directory at `<stamp>.exchange`, so rename fails: as found in suite review
       (path, toReplyError(Service.Claude, 529)),  # reply giving no tag
-      (path & ".writing", answer),  # directory at sibling, so write fails before rename
-      (path & ".writing", toReplyError(Service.Claude, 529)),
     ]:
       server.routes = @[(PATH_SERVICE, reply)]
       removeDir(directory_case)
@@ -2053,6 +2057,69 @@ suite "Internal: Suggester":
     check error_page.isSome and error_page.get.len > 0 and
         '\n' notin error_page.get  # page hop named, service request written after it
     stopServer(server)
+
+
+  test "record names exchange that disk refuses, keeps one that stood there, and keeps gismu":
+    # Found on 2026-12-31: on full disk, note said that reply was written, and file was empty.
+    #   Reply is paid for, and later run refused that file.
+    # System refuses bytes past bound here, as full disk does.
+    #   Page exchange fits what C library holds back until file is closed, and service one does not.
+    let
+      server = startServer()
+      settings = Service.Claude.toSettings(server.port)
+      url = urlLoopback(server.port, "/page")
+      page = Reply(
+        status: 200, content_type: "text/plain", body: SENTENCE_PAGE.repeat(COUNT_SENTENCES)
+      )
+      passage = url.readPage(page).passage
+      directory_case = directory / "refused"
+      (request_page, request) = ("GET " & url, requestService(settings, passage))
+      size = sizeFilePage(request_page, "text/plain", page.body)
+      stood = Exchange(
+        label: LABEL_SUITE, request: request, reply: toReplyError(Service.Claude, 529)
+      )
+      notes = @[noteCredential(KEY_CREDENTIAL)] & @[request_page, request].mapIt(
+          "Reply should be written to `" & pathShown(directory_case, it) & "`; got `File too " &
+          "large`.")
+      limited = "sh -c " & quoteShell("trap '' XFSZ; ulimit -f " & $BLOCKS_BOUND &
+          "; exec \"$0\" \"$@\"") & " " & quoteShell(binary.path)
+    checkpoint "page exchange of " & $size & " bytes"
+    check size in BLOCKS_BOUND * 1024 .. 4_095  # past bound, whichever block shell counts by
+    for reply in [toReplyMessages(example("lojban").answer, settings.model),
+        toReplyError(Service.Claude, 529)]:  # reply giving tags, and one giving none
+      server.routes = @[("/page", page), (PATH_SERVICE, reply)]
+      removeDir(directory_case)
+      writeExchanges(directory_case, [stood])
+      let exited = binary.runLine(settings.toEnvironment,
+          limited & " " & quoteShell("--record:" & directory_case) & " " & quoteShell(url))
+      check exited == toExited(Service.Claude.readReply(reply), passage, settings.model, notes)
+      check walkDir(directory_case).toSeq.mapIt(it.path) ==
+          @[pathExchange(directory_case, request)]  # page has none, and nothing is left beside
+      check readFile(pathExchange(directory_case, request)) == stood.toBytes  # as it stood
+    stopServer(server)
+
+
+  test "answer that standard output refuses exits 1 and says why, for each way to answer":
+    # Found on 2026-12-31: `suggester <text> > tags` on full disk left empty file and exited 0.
+    if execCmd("test -c " & DEVICE_FULL) != 0: skip()  # System has no such device.
+    else:
+      let
+        server = startServer()
+        settings = Service.Claude.toSettings(server.port)
+        text = example("lojban")
+        full = "sh -c " & quoteShell("exec \"$0\" \"$@\" >" & DEVICE_FULL) & " " &
+            quoteShell(binary.path) & " "
+        told = "Answer should reach standard output whole; got `No space left on device`.\n"
+      server.routes = @[(PATH_SERVICE, toReplyMessages(text.answer, settings.model))]
+      for arguments in [@["datnyvei"], @["--nif", "datnyvei"], @[text.argument]]:
+        let
+          line = arguments.map(quoteShell).join(" ")
+          whole = binary.run(settings.toEnvironment, arguments)
+        checkpoint line
+        check whole.code == 0 and whole.output.len > 0
+        check binary.runLine(settings.toEnvironment, full & line) ==
+            Exited(report: whole.report & told, code: 1)  # report as before, then what was lost
+      stopServer(server)
 
 
   test "record makes each directory it makes with mode 0700, and each exchange file with 0600":
