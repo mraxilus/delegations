@@ -216,14 +216,19 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},
     )
     start = now()
-  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
-    poll(20)
-    process.outputHandle.drain
-  process.endGroup()
-  server.close()
-  removeDir(profile)
+  # sabji ro da poi le papri cu cpedu ke'a gi'e ba bo sisti le girzu gi'e vimcu le vreji
+  #   .i `poll` cu renro ro srera poi pa nu spuda cu renro ke'a
+  #   .i se ki'u bo le nu sisti cu fasnu ca ji'a la'e di'u
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drain
+  finally:
+    process.endGroup()
+    server.close()
+    removeDir(profile)
   if not run.is_done:
     run.lines.add "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
         "` cu mulno .i ku'i cusku no da"
