@@ -1,0 +1,645 @@
+## Find where phone stood at each moment, and where marks of room stand, off film and motion chip.
+##
+##   |-----------|-----------------------------------------------------------------------|
+##   | Code      | Meaning                                                               |
+##   |-----------|-----------------------------------------------------------------------|
+##   | Moment    | phone at one picture: its place, its speed, and how it stands         |
+##   | Room      | moments, marks, floor, and what chip and lens add of their own        |
+##   | Look      | where one mark falls in picture of one moment, with lens and row time |
+##   | begun     | first guess: turns off chip alone, and rest out of one linear solve   |
+##   | settled   | room under which looks and chip agree best                            |
+##   | trimmed   | looks without those that stray, and without marks that too few hold   |
+##   | floored   | room whose most common level ground is flat, and stands at nought     |
+##   |-----------|-----------------------------------------------------------------------|
+##
+##   Film tells shape of room and no size, and chip tells size and which way is up.
+##     So both are solved at once: chip carries phone from moment to moment, and looks hold it.
+##     Weight that first guess finds is told to nobody, so it shows whether size is right.
+##   Moments stand some 0.2 s apart, as carry holds what lies between.
+##   Look that strays counts less, so one that follows something that moves does no harm alone.
+##   Floor that is level and flat holds film that saw room from one side alone.
+##     Cost: it is taken as it is: room with step in it bends to it by some centimetres.
+##   Heading of room is that which phone had at first moment, until edges of room tell better.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, math, options]
+
+import ./[axes, carries, equations, lenses, trails]
+from ./motions import WEIGHT
+
+export axes, carries, lenses, trails
+
+
+type  #  Define room, and what tells of it.
+  Moment* = object  ## Define phone at middle of one picture. Moments are seconds of session.
+    take*: int  ## Hold place of picture among takes.
+    at*: float
+    place*, speed*: Vector
+    axes*: Axes  ## Hold axes of phone in room.
+
+  Look* = object  ## Define where one mark falls in picture of one moment.
+    moment*, mark*: int
+    spot*: Spot
+    ray*: Vector  ## Hold way in which it falls, in axes of camera, one ahead.
+    camera*: Axes  ## Hold how camera stood in phone.
+    focal*: float
+    after*: float  ## Hold how much later than middle of picture its row saw.
+    turned*: Axes  ## Hold how phone turned until then, off chip.
+    spin*: Vector  ## Hold how fast it turned then.
+    lens*: Lens
+
+  Room* = object  ## Define what film and chip tell of room and of phone in it.
+    moments*: seq[Moment]
+    marks*: seq[Vector]
+    names*: seq[int]  ## Hold number that each mark had in film.
+    bias*: Bias
+    glasses*: array[Lens, Glass]
+    told*: array[Lens, Told]  ## Hold what was known of each lens before.
+    late*: float  ## Hold how much later moments of film are than chip has them, in seconds.
+    loose*: seq[bool]
+      ## Say of each moment whether chip alone ties it to rest: its marks are none of others.
+    floor*: Option[float]  ## Hold height of floor; none until it was looked for and found.
+    on_floor*: seq[int]  ## List marks that stand on it.
+    weight*: float  ## Hold weight that first guess found, in metres per second squared.
+    width*: float  ## Hold width of pictures, in their points.
+
+const  #  Set how far each thing may be off. Each is one spread.
+  SPREAD_LOOK = 1.0 / 1920.0  ## Let mark fall off by so much, as share of width of picture.
+  STRAY = 2.0  ## Count look that is off by so many spreads for half.
+  PULLED = 0.002
+    ## Let speed that chip adds up stray so fast, in m/s for root of each second.
+    ##   At 0.005, drawn rooms came out up to 4% too small, since pictures then outweigh chip.
+  TURNED = 0.001  ## Let turn stray so, in radians for root of each second.
+  BIAS_PULL = 0.5  ## Let chip add so much pull of its own, in m/s²: phone calibrates none of it.
+  BIAS_TURN = 0.01  ## Let it add so much turn, in radians per second.
+  LEAN = 0.02  ## Let camera lean by so many radians.
+  LATE = 0.005  ## Let clocks of film and chip part by so many seconds.
+  FLOOR = 0.004  ## Let mark of floor lie so far off it, in metres.
+  STRAY_FLOOR = 3.0  ## Count mark that is off floor by so many spreads for half.
+  HELD = 1e4  ## Hold first place, and first heading, so firmly: nothing tells either.
+
+const  #  Set how solver goes.
+  AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
+  ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
+  ROUNDS_SLOPE = 4  ## Read anew how carry moves with bias in so many rounds, and keep it then.
+  DAMPING_MOST = 1e8  ## Give up on round once it is damped by this.
+  GAIN_LEAST = 1e-4  ## Stop where round gains less than this share.
+  LOOKS_LEAST = 3  ## Ask mark for so many looks.
+  LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
+  GROUND = (thick: 0.02, share: 0.08, count: 30)
+    ## Take as floor most marks within so many metres of one height, where so many stand there.
+
+const  #  Name place of each unknown among those that are shared, and of each moment.
+  AT_BIAS: array[Instrument, int] = [Instrument.Pull: 3, Instrument.Turn: 0]
+  AT_LATE = 6
+  AT_FLOOR = 7
+  AT_GLASS = 8  ## Name first unknown of first lens; each lens has `EACH_GLASS`.
+  EACH_GLASS = 10
+  (IN_PLACE, IN_LEAN, IN_LONGER, IN_BENDS) = (0, 3, 6, 7)  ## Name each within its lens.
+  (AT_PLACE, AT_SPEED, AT_TURN) = (0, 3, 6)
+
+const DOWN: Vector = (0.0, 0.0, -WEIGHT)  ## Hold pull of ground in room.
+
+
+func hat(v: Vector): array[3, Vector] =
+  ## Get rows that multiply vector across with `v` before it, i.e. `v ×`.
+  [(0.0, -v.z, v.y), (v.z, 0.0, -v.x), (-v.y, v.x, 0.0)]
+
+
+func parts(v: Vector): array[3, float] {.inline.} = [v.x, v.y, v.z]
+  ## Read vector as three numbers.
+
+
+
+#[ Looks ]#
+
+func moments*(takes: openArray[Take]; apart: float): seq[int] =
+  ## Choose pictures to solve for: so many seconds apart, both ends of each film among them, and
+  ##     both sides of each change of lens.
+  var is_edge = newSeq[bool](takes.len)
+  for i in 0..takes.high:
+    if i == 0 or takes[i-1].reel != takes[i].reel:
+      is_edge[i] = true
+      if i > 0: is_edge[i-1] = true
+  if takes.len > 0: is_edge[^1] = true
+  var
+    last = -Inf
+    next_edge = 0
+  for i in 0..takes.high:
+    while next_edge < i or not is_edge[next_edge]: inc next_edge
+    let at = takes[i].seenAtMiddle
+    if is_edge[i] or
+        (at - last >= apart and takes[next_edge].seenAtMiddle - at > 0.2 * apart):
+      result.add i
+      last = at
+
+
+func toLook(
+  takes: openArray[Take]; felt: Felt; i, moment, mark: int; spot: Spot; height: float
+): Look =
+  ## Turn spot of picture into look, with lens and time of its row.
+  let
+    take = takes[i]
+    (at, row_at) = (take.seenAtMiddle, take.seenAt(float(spot.y), height))
+    turned =
+      if row_at >= at: felt.carry(at, row_at, default(Bias)).axes
+      else: felt.carry(row_at, at, default(Bias)).axes.flipped
+  Look(
+    moment: moment, mark: mark, spot: spot, ray: spot.toRay(take.focal, takes.middleAt(i, row_at)),
+    focal: take.focal, after: row_at - at, turned: turned, spin: felt.read(Instrument.Turn, at),
+    lens: take.lens, camera: take.camera)
+
+
+func lookAt*(
+  room: Room; takes: openArray[Take]; felt: Felt; moment, mark: int; spot: Spot; height: float
+): Look =
+  ## Turn spot in picture of moment into look at mark of room.
+  takes.toLook(felt, room.moments[moment].take, moment, mark, spot, height)
+
+
+func looks*(
+  glimpses: openArray[Glimpse]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
+  height: float
+): seq[Look] =
+  ## Turn glimpses of chosen pictures into looks.
+  ##   Marks keep numbers of film here, and `begun` gives them places of their own.
+  var place_by_take = newSeq[int](takes.len)
+  for i in 0..place_by_take.high: place_by_take[i] = -1  # Local alone, and never handed out.
+  for k, i in chosen: place_by_take[i] = k
+  for glimpse in glimpses:
+    let moment = place_by_take[glimpse.take]
+    if moment < 0: continue
+    result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
+
+
+func isShown(room: Room, look: Look): Vector {.inline.} =
+  ## Get place of mark in axes of camera at moment of its row.
+  template moment: untyped = room.moments[look.moment]
+    ## Alias moment.
+  let
+    after = look.after + room.late
+    off = room.marks[look.mark] - moment.place - moment.speed * after
+    own = look.turned.inward(moment.axes.inward(off)) - cross(look.spin, look.turned.inward(
+      moment.axes.inward(off))) * room.late
+  toAxes(room.glasses[look.lens].lean).inward(
+    look.camera.inward(own - room.glasses[look.lens].place))
+
+
+func fallen(room: Room; lens: Lens; x, y: float): tuple[x, y: float] {.inline.} =
+  ## Say where ray falls once lens has bent it, one ahead.
+  let
+    square = x * x + y * y
+    glass = room.glasses[lens]
+    share = 1.0 + glass.longer +
+      square * (glass.bends[0] + square * (glass.bends[1] + square * glass.bends[2]))
+  (x * share, y * share)
+
+
+func straightened*(room: Room; lens: Lens; ray: Vector): Vector =
+  ## Get way in which light came, off ray that lens bent, one ahead in axes of camera.
+  ##   Bend is small, so taking it off few times settles.
+  result = ray
+  for _ in 1..4:
+    let fallen = room.fallen(lens, result.x, result.y)
+    result = (result.x + ray.x - fallen.x, result.y + ray.y - fallen.y, 1.0)
+
+
+func missed*(room: Room, look: Look): Option[tuple[across, down: float]] =
+  ## Say how far mark falls from where look saw it, in points; none where it is behind camera.
+  let shown = room.isShown(look)
+  if shown.z < AHEAD_LEAST: return
+  let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
+  some((look.focal * (fallen.x - look.ray.x), look.focal * (fallen.y - look.ray.y)))
+
+
+
+func spotted*(
+  room: Room; takes: openArray[Take]; felt: Felt; moment, mark: int; height: float
+): Option[Spot] =
+  ## Say where mark should fall in picture of moment; none where it is behind camera.
+  ##   Row that sees it says when, and that says where it falls, so both are found by turns.
+  let
+    i = room.moments[moment].take
+    at = room.moments[moment].at
+  var
+    look = Look(
+      moment: moment, mark: mark, focal: takes[i].focal, turned: AXES_ROOM,
+      spin: felt.read(Instrument.Turn, at), lens: takes[i].lens, camera: takes[i].camera)
+    middle = takes[i].middle
+  for turn in 0..2:
+    let shown = room.isShown(look)
+    if shown.z < AHEAD_LEAST: return
+    let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
+    result = some(Spot(
+      x: float32(fallen.x * look.focal + middle.x), y: float32(fallen.y * look.focal + middle.y)))
+    # Mark far outside picture needs no finer place.
+    if turn == 2 or abs(result.get.y) > 2.0 * height: return
+    let row_at = takes[i].seenAt(clamp(float(result.get.y), 0.0, height), height)
+    look.after = row_at - at
+    look.turned =
+      if row_at >= at: felt.carry(at, row_at, default(Bias)).axes
+      else: felt.carry(row_at, at, default(Bias)).axes.flipped
+    middle = takes.middleAt(i, row_at)
+
+
+
+#[ Claims ]#
+
+func spreads(step: float): tuple[way, speed, turn: float] =
+  ## Say how far carry may be off after so many seconds.
+  ##   Second term of each is what steps of chip round off.
+  (PULLED * step * sqrt(step) + PULLED / 15.0, PULLED * sqrt(step) + PULLED / 10.0,
+    TURNED * sqrt(step) + TURNED / 8.0)
+
+
+func missed(before, after: Moment; carry: Carry): tuple[way, speed, turn: Vector] =
+  ## Say how far carry misses later moment, in axes of phone at earlier one.
+  let step = after.at - before.at
+  (before.axes.inward(
+      after.place - before.place - before.speed * step - DOWN * (0.5 * step * step)) - carry.way,
+    before.axes.inward(after.speed - before.speed - DOWN * step) - carry.speed,
+    (carry.axes.flipped * (before.axes.flipped * after.axes)).toTurn)
+
+
+iterator priors(room: Room): tuple[at: int, value, spread: float] =
+  ## Give what is expected of each unknown that is shared: its place, how far it is off, and spread.
+  for instrument in Instrument:
+    let spread = if instrument == Instrument.Pull: BIAS_PULL else: BIAS_TURN
+    for k, value in room.bias[instrument].parts:
+      yield (AT_BIAS[instrument] + k, value, spread)
+  yield (AT_LATE, room.late, LATE)
+  for lens in Lens.low..Lens.high:
+    let
+      at = AT_GLASS + EACH_GLASS * lens
+      glass = room.glasses[lens]
+      told = room.told[lens]
+    for k, value in (glass.place - told.glass.place).parts:
+      yield (at + IN_PLACE + k, value, told.off_place)
+    for k, value in glass.lean.parts: yield (at + IN_LEAN + k, value, LEAN)
+    yield (at + IN_LONGER, glass.longer, told.off_longer)
+    for k, value in glass.bends:
+      yield (at + IN_BENDS + k, value - told.glass.bends[k],
+        (if k < 2: told.off_bends else: told.off_bend_last))
+  yield (AT_FLOOR, 0.0, 1e2)
+
+
+func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]): float =
+  ## Weigh how far all claims are from nought.
+  let spread = SPREAD_LOOK * room.width
+  for look in looks:
+    let miss = room.missed(look)
+    if miss.isNone: continue
+    let square = (miss.get.across * miss.get.across + miss.get.down * miss.get.down) /
+      (spread * spread * STRAY * STRAY)
+    result += 0.5 * STRAY * STRAY * ln(1.0 + square)
+  for i, carry in carries:
+    let
+      miss = missed(room.moments[i], room.moments[i+1], carry)
+      spread = spreads(room.moments[i+1].at - room.moments[i].at)
+    result += dot(miss.way, miss.way) / (spread.way * spread.way) +
+      dot(miss.speed, miss.speed) / (spread.speed * spread.speed) +
+      dot(miss.turn, miss.turn) / (spread.turn * spread.turn)
+  for prior in room.priors: result += (prior.value / prior.spread) * (prior.value / prior.spread)
+  if room.floor.isSome:
+    for mark in room.on_floor:
+      let off = (room.marks[mark].z - room.floor.get) / (FLOOR * STRAY_FLOOR)
+      result += STRAY_FLOOR * STRAY_FLOOR * ln(1.0 + off * off)
+
+
+func claim(equations: var Equations; room: Room; look: Look; spread: float) =
+  ## Add both claims of look, weighed by how far it strays.
+  let shown = room.isShown(look)
+  if shown.z < AHEAD_LEAST: return
+  template moment: untyped = room.moments[look.moment]
+    ## Alias moment.
+  let
+    scale = look.focal / spread
+    (x, y) = (shown.x / shown.z, shown.y / shown.z)
+    fallen = room.fallen(look.lens, x, y)
+    (across, down) = (scale * (fallen.x - look.ray.x), scale * (fallen.y - look.ray.y))
+    square = x * x + y * y
+    glass = room.glasses[look.lens]
+    bends = glass.bends
+    longer = 1.0 + glass.longer + square * (bends[0] + square * (bends[1] + square * bends[2]))
+    # Say how that grows as ray goes outward.
+    longer_further = 2.0 * (bends[0] + square * (2.0 * bends[1] + 3.0 * square * bends[2]))
+    weight = 1.0 / (1.0 + (across * across + down * down) / (STRAY * STRAY))
+    share = sqrt(weight)
+    after = look.after + room.late
+    lean = toAxes(room.glasses[look.lens].lean)
+    off = moment.axes.inward(room.marks[look.mark] - moment.place - moment.speed * after)
+    phone_own = look.turned.inward(off)
+    drift = -cross(look.spin, phone_own) - look.turned.inward(moment.axes.inward(moment.speed))
+  var
+    values: array[2, float] = [across * share, down * share]
+    moved: array[2, Own]
+    shared: array[2, Common]
+    marked: array[2, Vector]
+  for axis in 0..1:
+    # Read how picture moves with place of mark in axes of camera, then of phone, then of room.
+    let
+      own = if axis == 0: x else: y
+      # Say how picture moves as ray goes across and down, bent as lens bends it.
+      by_x = longer_further * own * x + (if axis == 0: longer else: 0.0)
+      by_y = longer_further * own * y + (if axis == 1: longer else: 0.0)
+      seen = (by_x, by_y, -(by_x * x + by_y * y)) * (scale * share / shown.z)
+      phone = look.camera.outward(lean.outward(seen))
+      turned = look.turned.outward(phone)
+      stood = moment.axes.outward(turned)
+      turn = cross(turned, off)
+      leaned = cross(seen, shown)
+    marked[axis] = stood
+    for k, value in (-stood).parts:
+      moved[axis][AT_PLACE+k] = value
+      moved[axis][AT_SPEED+k] = value * after
+    for k, value in turn.parts: moved[axis][AT_TURN+k] = value
+    shared[axis][AT_LATE] = dot(phone, drift)
+    let at = AT_GLASS + EACH_GLASS * look.lens
+    for k, value in (-phone).parts: shared[axis][at+IN_PLACE+k] = value
+    for k, value in leaned.parts: shared[axis][at+IN_LEAN+k] = value
+    shared[axis][at+IN_LONGER] = scale * share * own
+    shared[axis][at+IN_BENDS] = scale * share * own * square
+    shared[axis][at+IN_BENDS+1] = scale * share * own * square * square
+    shared[axis][at+IN_BENDS+2] = scale * share * own * square * square * square
+  equations.claim look.mark, look.moment, values, moved, shared, marked
+
+
+func claim(
+  equations: var Equations; i: int; before, after: Moment; carry: Carry; slopes: Slopes
+) =
+  ## Add nine claims of one carry: that phone went, sped up and turned as its chip felt.
+  let
+    step = after.at - before.at
+    miss = missed(before, after, carry)
+    spread = spreads(step)
+    inward = before.axes.flipped  # Its columns turn way in room to axes of phone.
+    back = after.axes.flipped * before.axes
+    own_way = hat(miss.way + carry.way)
+    own_speed = hat(miss.speed + carry.speed)
+  template row(axes: Axes; k: int): Vector = (axes[0].parts[k], axes[1].parts[k], axes[2].parts[k])
+    ## Read one row of axes, whose columns they hold.
+  for k in 0..2:
+    var unknowns: seq[tuple[at: int, slope: float]]
+    template put(place, first: int; slopes: Vector; share: float) =
+      ## Say how three unknowns in row move claim.
+      for axis, slope in slopes.parts:
+        unknowns.add (equations.at(place, first + axis), slope * share)
+    template putShared(instrument: Instrument; pick: untyped; share: float) =
+      ## Say how bias of chip moves claim.
+      for axis in 0..2:
+        let one {.inject.} = slopes[instrument][axis]
+        unknowns.add (equations.atShared(AT_BIAS[instrument] + axis), pick * share)
+    let room_row = inward.row(k)
+
+    var share = 1.0 / spread.way
+    put i + 1, AT_PLACE, room_row, share
+    put i, AT_PLACE, room_row, -share
+    put i, AT_SPEED, room_row, -share * step
+    put i, AT_TURN, own_way[k], share
+    for instrument in Instrument: putShared instrument, one.way.parts[k], -share
+    equations.claim miss.way.parts[k] * share, unknowns
+
+    unknowns.setLen 0
+    share = 1.0 / spread.speed
+    put i + 1, AT_SPEED, room_row, share
+    put i, AT_SPEED, room_row, -share
+    put i, AT_TURN, own_speed[k], share
+    for instrument in Instrument: putShared instrument, one.speed.parts[k], -share
+    equations.claim miss.speed.parts[k] * share, unknowns
+
+    unknowns.setLen 0
+    share = 1.0 / spread.turn
+    let back_row = back.row(k)
+    put i + 1, AT_TURN, AXES_ROOM[k], share
+    put i, AT_TURN, back_row, -share
+    let through = (back * carry.axes).row(k)
+    putShared Instrument.Turn, dot(through, one.axes[0]), -share
+    equations.claim miss.turn.parts[k] * share, unknowns
+
+
+func claims(
+  room: Room; looks: openArray[Look]; carries: openArray[Carry]; slopes: openArray[Slopes]
+): Equations =
+  ## Add up all claims about room.
+  result = initEquations(room.moments.len, room.marks.len)
+  let spread = SPREAD_LOOK * room.width
+  for look in looks: result.claim room, look, spread
+  for i, carry in carries:
+    result.claim i, room.moments[i], room.moments[i+1], carry, slopes[i]
+  for prior in room.priors:
+    result.claim prior.value / prior.spread, [(result.atShared(prior.at), 1.0 / prior.spread)]
+  if room.floor.isSome:
+    for mark in room.on_floor:
+      let
+        off = (room.marks[mark].z - room.floor.get) / FLOOR
+        share = sqrt(1.0 / (1.0 + off * off / (STRAY_FLOOR * STRAY_FLOOR)))
+      result.claim mark, off * share, (0.0, 0.0, share / FLOOR), AT_FLOOR, -share / FLOOR
+
+  # Hold first place where it is, and first heading, since nothing tells either.
+  for k in 0..2: result.claim 0.0, [(result.at(0, AT_PLACE + k), HELD)]
+  let up = room.moments[0].axes.inward((0.0, 0.0, 1.0))
+  result.claim 0.0, [(result.at(0, AT_TURN), HELD * up.x), (result.at(0, AT_TURN + 1), HELD * up.y),
+    (result.at(0, AT_TURN + 2), HELD * up.z)]
+
+
+
+#[ Solver ]#
+
+func moved(room: Room, step: Step): Room =
+  ## Move each unknown by its step.
+  result = room
+  for i, moment in result.moments.mpairs:
+    let own = step.moments[i]
+    moment.place = moment.place + (own[0], own[1], own[2])
+    moment.speed = moment.speed + (own[3], own[4], own[5])
+    moment.axes = moment.axes * toAxes((own[6], own[7], own[8]))
+  for i, mark in result.marks.mpairs: mark = mark + step.marks[i]
+  template shared(at: int): Vector = (step.shared[at], step.shared[at+1], step.shared[at+2])
+    ## Read step of three unknowns that are shared.
+  for instrument in Instrument:
+    result.bias[instrument] = result.bias[instrument] + shared(AT_BIAS[instrument])
+  result.late += step.shared[AT_LATE]
+  for lens in Lens.low..Lens.high:
+    let at = AT_GLASS + EACH_GLASS * lens
+    template glass: untyped = result.glasses[lens]
+      ## Alias what lens adds.
+    glass.place = glass.place + shared(at + IN_PLACE)
+    glass.lean = glass.lean + shared(at + IN_LEAN)
+    glass.longer += step.shared[at+IN_LONGER]
+    for k in 0..2: glass.bends[k] += step.shared[at+IN_BENDS+k]
+  if result.floor.isSome: result.floor = some(result.floor.get + step.shared[AT_FLOOR])
+
+
+func carries(room: Room, felt: Felt): seq[Carry] =
+  ## Carry phone from each moment to next, by its chip alone.
+  for i in 0..<room.moments.high:
+    result.add felt.carry(room.moments[i].at, room.moments[i+1].at, room.bias)
+
+
+func settled*(room: Room; looks: openArray[Look]; felt: Felt; rounds = ROUNDS_MOST): Room =
+  ## Move room to where looks and chip agree best, in so many rounds at most.
+  ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
+  result = room
+  var
+    carries = result.carries(felt)
+    slopes = newSeq[Slopes](carries.len)
+    damping = 1e-4
+    cost = result.cost(looks, carries)
+  for round in 0..<rounds:
+    if round < ROUNDS_SLOPE:
+      for i, carry in carries:
+        slopes[i] =
+          felt.slopes(result.moments[i].at, result.moments[i+1].at, result.bias, carry)
+    let equations = result.claims(looks, carries, slopes)
+    var gain = 0.0
+    while damping < DAMPING_MOST:
+      let step = equations.solved(damping)
+      if step.isSome:
+        let
+          next = result.moved(step.get)
+          carries_next = next.carries(felt)
+          cost_next = next.cost(looks, carries_next)
+        if cost_next < cost:
+          gain = cost - cost_next
+          result = next
+          (carries, cost) = (carries_next, cost_next)
+          damping = max(0.2 * damping, 1e-7)
+          break
+      damping *= 6.0
+    if gain < GAIN_LEAST * cost: return
+
+
+func begun*(
+  looks: var seq[Look]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
+  told: array[Lens, Told]; width: float
+): Room =
+  ## Guess room: turns off chip alone, then places, speeds, marks and weight by one linear solve.
+  ##   Names marks by their place in room, and drops looks at marks that too few pictures show.
+  # Give place to each mark that enough looks hold.
+  var
+    count_by_name: seq[int]
+    place_by_name: seq[int]
+  for look in looks:
+    if look.mark >= count_by_name.len: count_by_name.setLen look.mark + 1
+    inc count_by_name[look.mark]
+  for name, count in count_by_name:
+    place_by_name.add result.names.len
+    if count >= LOOKS_LEAST: result.names.add name
+  var held: seq[Look]
+  for look in looks:
+    if count_by_name[look.mark] < LOOKS_LEAST: continue
+    held.add look
+    held[^1].mark = place_by_name[look.mark]
+  looks = held
+
+  # Turn phone from moment to moment as its chip felt.
+  result.width = width
+  result.told = told
+  for lens, known in told: result.glasses[lens] = known.glass
+  result.marks = newSeq[Vector](result.names.len)
+  for i in chosen: result.moments.add Moment(take: i, at: takes[i].seenAtMiddle)
+  result.moments[0].axes = AXES_ROOM
+  let carries = result.carries(felt)
+  for i, carry in carries: result.moments[i+1].axes = result.moments[i].axes * carry.axes
+
+  # Claim that each mark lies on line of each look, and that phone went as chip felt.
+  var equations = initEquations(result.moments.len, result.marks.len)
+  for look in looks:
+    let ray = result.moments[look.moment].axes.outward(
+      look.turned.outward(look.camera.outward(look.ray))).unit.get  # Guarded: it is one ahead.
+    # Two ways across ray hold all of what mark may miss it by.
+    let
+      side = ray.perpendicular
+      other = cross(ray, side)
+    var
+      own: array[2, Own]
+      marked: array[2, Vector]
+    for axis, way in [side, other]:
+      marked[axis] = way * LOOSE
+      for k, value in (way * -LOOSE).parts: own[axis][AT_PLACE+k] = value
+    equations.claim look.mark, look.moment, [0.0, 0.0], own, default(array[2, Common]), marked
+  for i, carry in carries:
+    let
+      step = result.moments[i+1].at - result.moments[i].at
+      (share_way, share_speed) =
+        (1.0 / (0.05 * step * sqrt(step) + 0.002), 1.0 / (0.05 * sqrt(step) + 0.002))
+      way = result.moments[i].axes.outward(carry.way).parts
+      speed = result.moments[i].axes.outward(carry.speed).parts
+    for k in 0..2:
+      equations.claim -way[k] * share_way, [
+        (equations.at(i + 1, AT_PLACE + k), share_way), (equations.at(i, AT_PLACE + k), -share_way),
+        (equations.at(i, AT_SPEED + k), -share_way * step),
+        (equations.atShared(k), -share_way * 0.5 * step * step)]
+      equations.claim -speed[k] * share_speed, [
+        (equations.at(i + 1, AT_SPEED + k), share_speed),
+        (equations.at(i, AT_SPEED + k), -share_speed), (equations.atShared(k), -share_speed * step)]
+  for i in 0..result.moments.high:
+    for k in 0..2: equations.claim 0.0, [(equations.at(i, AT_TURN + k), 1.0)]
+  for k in 0..2: equations.claim 0.0, [(equations.at(0, AT_PLACE + k), 100.0)]
+  for k in 3..<SHARED: equations.claim 0.0, [(equations.atShared(k), 1.0)]
+  let step = equations.solved(1e-12)
+  doAssert step.isSome, "First guess must hold; got moments that nothing ties together."
+
+  # Stand room upright by weight that this found.
+  let
+    weight: Vector = (step.get.shared[0], step.get.shared[1], step.get.shared[2])
+    up = (-weight).unit.get((0.0, 0.0, 1.0))
+  result.weight = norm(weight)
+  func stood(way: Vector): Vector = way.carried(up, (0.0, 0.0, 1.0))
+    ## Turn way so that weight points down.
+  for i, moment in result.moments.mpairs:
+    let own = step.get.moments[i]
+    moment.place = stood((own[0], own[1], own[2]))
+    moment.speed = stood((own[3], own[4], own[5]))
+    for k in 0..2: moment.axes[k] = stood(moment.axes[k])
+  for i, mark in result.marks.mpairs: mark = stood(step.get.marks[i])
+
+
+func trimmed*(room: var Room; looks: seq[Look]; miss_most: float): seq[Look] =
+  ## Drop looks that miss their mark by more than so many shares of width, and marks that too few
+  ##     looks hold then.
+  var
+    held: seq[Look]
+    counts = newSeq[int](room.marks.len)
+  for look in looks:
+    let miss = room.missed(look)
+    if miss.isNone or hypot(miss.get.across, miss.get.down) > miss_most * room.width: continue
+    held.add look
+    inc counts[look.mark]
+  var
+    places = newSeq[int](counts.len)
+    marks: seq[Vector]
+    names: seq[int]
+    on_floor: seq[int]
+  for i, count in counts:
+    places[i] = marks.len
+    if count < LOOKS_LEAST: continue
+    marks.add room.marks[i]
+    names.add room.names[i]
+  for mark in room.on_floor:
+    if counts[mark] >= LOOKS_LEAST: on_floor.add places[mark]
+  for look in held:
+    if counts[look.mark] < LOOKS_LEAST: continue
+    result.add look
+    result[^1].mark = places[look.mark]
+  (room.marks, room.names, room.on_floor) = (marks, names, on_floor)
+
+
+func floored*(room: Room): Room =
+  ## Find most common level ground, and hold marks near it to it; none where no height stands out.
+  result = room
+  var heights: seq[tuple[z: float, mark: int]]
+  for i, mark in room.marks: heights.add (mark.z, i)
+  heights.sort
+  var
+    first = 0
+    best = 0..<0
+  for last in 0..heights.high:
+    while heights[last].z - heights[first].z > 2.0 * GROUND.thick: inc first
+    if last - first >= best.len: best = first..last
+  result.on_floor.setLen 0
+  result.floor = none(float)
+  if best.len < GROUND.count or float(best.len) < GROUND.share * float(heights.len): return
+  for i in best: result.on_floor.add heights[i].mark
+  result.floor = some(heights[(best.a+best.b) div 2].z)
