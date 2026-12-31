@@ -759,6 +759,11 @@ proc checkHearing() =
 proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands in brackets, as table gives it.
+  ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
+  let widths = all(".path a, .path span, .keys dt").mapIt(
+    it.getBoundingClientRect().width.to(float))
+  expectThat widths.anyIt(abs(it - round(it)) > 0.01),
+    "browser keeps true width of each glyph; got `" & $widths & "`"
   byId("census").open = true
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
