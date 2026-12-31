@@ -18,10 +18,14 @@ let RLIMIT_FSIZE {.importc, header: "<sys/resource.h>".}: cint
   ## Name limit on size of each file that process writes.
 
 
-func limitSilent*(length: int): int = (length - 1) div BLOCK * BLOCK
+func limitSilent*(length: int): int =
   ## Find limit under which `writeFile` cuts text of `length` bytes and gives no error.
   ##   Library gives system each whole block at once, and holds rest back until close.
   ##     So system refuses that rest alone, in answer that `writeFile` drops (STYLE.md §7).
+  ##   Text of whole blocks leaves no rest, and `writeFile` gives error there, so it is refused.
+  doAssert length mod BLOCK != 0, "Text must leave rest past its last block; got `" & $length &
+    "` bytes."
+  length div BLOCK * BLOCK
 
 
 template limited*(bytes: int, body: untyped) =

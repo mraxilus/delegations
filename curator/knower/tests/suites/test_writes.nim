@@ -2,6 +2,7 @@
 ##   File holds new text whole, or stays as it was where system refuses any part of write.
 ##   Limit on size of file refuses text itself (`fixtures_limits.nim`).
 ##   Linker of GNU wraps `fflush` and `fclose`, so each refuses alone, as library of Wine does.
+##     Other process writes same file at wrapped `fflush`, so no case waits for race.
 ##   Four places of log that write so stand in `test_claims_log.nim` and `test_claims_prior.nim`.
 
 {.experimental: "strictFuncs".}
@@ -14,8 +15,9 @@ import ./fixtures_limits
 type Call {.pure.} = enum  ## Define call of C library that test refuses.
   Flush, Close
 
-var CALL_REFUSED: Option[Call]
-  ## Hold call that wrapped library refuses, none while no test asks; C reaches no local.
+var  #  Hold what wrapped library does for test that asks, since C reaches no local.
+  CALL_REFUSED: Option[Call]  ## Name call that library refuses; none while no test asks.
+  PATH_SHARED = ""  ## Name file that other process writes at next flush; empty while none asks.
 
 {.passL: "-Wl,--wrap=fflush,--wrap=fclose".}
 
@@ -30,9 +32,24 @@ proc answer(call: Call, real: cint): cint =
   errno = ENOSPC
   -1
 
+proc writeOther(path: string) =
+  ## Write text of other process over file at path, and wait until that process ends.
+  let process = fork()
+  doAssert process >= 0
+  if process == 0:
+    let code: cint = try: (writeWhole(path, "other"); 0) except IOError: 1
+    exitnow code
+  var status: cint
+  doAssert waitpid(process, status, 0) == process
+  doAssert WIFEXITED(status) and WEXITSTATUS(status) == 0
+
 proc fflushWrapped(file: File): cint {.cdecl, exportc: "__wrap_fflush".} =
   ## Give system each byte held back, then answer as test asks.
-  Call.Flush.answer(fflushReal(file))
+  result = Call.Flush.answer(fflushReal(file))
+  if PATH_SHARED.len > 0:
+    let path = PATH_SHARED
+    PATH_SHARED = ""  # Other process flushes too, and starts no third one.
+    path.writeOther
 
 proc fcloseWrapped(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
   ## Close file, then answer as test asks.
@@ -96,11 +113,25 @@ suite "Internal: Writes":
         CALL_REFUSED = some(call)
         try: writeWhole(path, "new")
         except IOError as error: refusal = error.msg
-        CALL_REFUSED = none(Call)
+        finally: CALL_REFUSED = none(Call)  # Else each later suite of program fails too.
         check "No space left on device" in refusal
         check toSeq(walkDir(path.parentDir)).len == ord(has_file)
         if has_file: check readFile(path) == "old"
         removeDir(path.parentDir)
+
+
+  test "file holds one text whole where other process writes it at same time":
+    # Case held (review, 2026-12-31): both processes took one name for second file.
+    #   So one renamed file that other still wrote, and reader met part of its text.
+    #   Domain: other process writes whole between text and rename of first one.
+    let path = createTempDir("knower_", "_shared") / "a.txtpb"
+    writeFile(path, "old")
+    PATH_SHARED = path
+    writeWhole(path, "new")
+    check PATH_SHARED.len == 0  # Other process ran.
+    check readFile(path) == "new"  # Last rename wins.
+    check path.isAlone
+    removeDir(path.parentDir)
 
 
   test "file stays as it was where its place refuses new name, or folder of it is absent":
@@ -110,6 +141,9 @@ suite "Internal: Writes":
     createDir(folder / "inner")  # rename over folder that holds something is refused
     expect IOError: writeWhole(folder, "new")
     check dirExists(folder / "inner") and folder.isAlone
-    expect IOError: writeWhole(root / "absent" / "a.txtpb", "new")
+    var refusal = ""
+    try: writeWhole(root / "absent" / "a.txtpb", "new")
+    except IOError as error: refusal = error.msg
+    check "No such file or directory" in refusal  # Reason stands where file never opened too.
     check folder.isAlone
     removeDir(root)
