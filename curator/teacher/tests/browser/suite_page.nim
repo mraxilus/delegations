@@ -14,6 +14,9 @@
 ##   |             | path of page stands above its heading                                      |
 ##   | `false`     | same, over page in false language: each shown word comes from table        |
 ##   | `languages` | page opens in language that serves person, and one press changes it all    |
+##   | `settings`  | text of settings and page never disagree, over four visits                 |
+##   | `lines…`    | typed line does what control does, and spoken one too, by browser, by host |
+##   |             | or by neither                                                              |
 ##   | `poster…`   | poster of picture reaches person by link, by host of page, or by no button |
 ##   | `measure`   | no law: time of frame for each work and fault, on real clock               |
 ##   |-------------|----------------------------------------------------------------------------|
@@ -36,6 +39,7 @@ import ./[
   language_page,
   poster_page,
   report,
+  settings_page,
   undo_page,
 ]
 
@@ -711,12 +715,17 @@ proc checkCost() =
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
-  let controls = all("a, input, button, summary")
+  #   Page hides field for file, since button opens it, and button for text that nobody lost.
+  #   Browser scrolls field of whole text to its caret, so no window has to show all of that one.
+  for details in all("details"): details.open = true
+  let controls = all("a, input, button, summary").filterIt(not it.hidden.to(bool))
   for control in controls & controls.reversed:
     control.focus()
-    expectThat control.standsInWindow, "window shows control that has focus"
+    let name = $control.tagName.to(cstring) & " " & control.text
+    expectThat control.standsInWindow, "window shows control that has focus: `" & name & "`"
     if $control.id.to(cstring) == "log": continue  # Stands in panel itself.
-    expectThat not control.isUnder(byId("times")), "panel leaves control free that has focus"
+    expectThat not control.isUnder(byId("times")), "panel covers no control that has focus: `" &
+        name & "`"
   ended "Control that has focus is never under panel"
 
 
@@ -764,7 +773,8 @@ proc checkBoxes(is_false: bool) =
     it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
-  byId("census").open = true
+  for details in all("details"): details.open = true
+  breakText()  # So words on lines of settings show too.
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
@@ -934,6 +944,7 @@ proc runSuite(mode: string) =
       ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
   of "languages": checkLanguages(); return
+  of "settings": discard checkSettings(); return
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
@@ -950,6 +961,7 @@ proc main() =
   if mode != "measure": holdClock()
   if mode == "still": askLessMotion()
   if mode == "languages": holdLanguages()
+  if mode == "settings": holdSettings()
   if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 

@@ -31,6 +31,7 @@ type  #  Define options, and what reading them gives.
     Texts
     Picture
     Report
+    Kept  # File of settings.
     Help
 
   Layout* {.pure.} = enum  ## Define forms of refusal, which person can force (STYLE.md §3).
@@ -45,6 +46,7 @@ type  #  Define options, and what reading them gives.
     texts*: CountTexts
     has_picture*: bool
     layout*: Option[Layout]  ## Hold none where stream that takes refusals decides.
+    path_settings*: string  ## Name file of settings that person gave; empty where they gave none.
     has_help*: bool
 
   Reason* {.pure.} = enum  ## Define why program refuses argument.
@@ -72,6 +74,9 @@ const OPTIONS*: array[Flag, tuple[name, value, effect, absent: string]] = [
   Flag.Report: (
     "form", "<name>", "print each refusal in this form", "let terminal or pipe choose it"
   ),
+  Flag.Kept: (
+    "settings", "<file>", "take picture and faults from file that page saved", "read no file"
+  ),
   Flag.Help: ("help", "", "print each option, and run nothing", "run works"),
 ]
   ## Hold name of each option, its value, and what program does with it and without it.
@@ -90,6 +95,7 @@ func names*(flag: Flag): seq[string] =
     result.add [FAULT_ALL, FAULT_EACH]
   of Flag.Report:
     for layout in Layout: result.add toLowerAscii($layout)
+  of Flag.Kept: discard  # File of settings has any name.
   of Flag.Rounds, Flag.Texts, Flag.Picture, Flag.Help: discard
 
 
@@ -98,6 +104,7 @@ func counts*(flag: Flag): Option[Slice[int]] =
   case flag
   of Flag.Rounds: some(1..ROUNDS_MAX)
   of Flag.Texts: some(int(CountTexts.low)..int(CountTexts.high))
+  of Flag.Kept: none(Slice[int])  # File of settings has no count.
   of Flag.Works, Flag.Fault, Flag.Picture, Flag.Report, Flag.Help:
     none(Slice[int])
 
@@ -156,12 +163,15 @@ func take(ask: var Ask, flag: Flag, value: string): bool =
   of Flag.Picture:
     if value.len == 0: ask.has_picture = true
     value.len == 0
+  of Flag.Kept:  # File of settings is read later, since this module opens none.
+    if value.len > 0: ask.path_settings = value
+    value.len > 0
   of Flag.Help:
     if value.len == 0: ask.has_help = true
     value.len == 0
 
 
-func initAsk(): Ask =
+func initAsk*(): Ask =
   ## Give what program does where person names no option.
   Ask(
     works: {Work.low..Work.high},
@@ -171,6 +181,7 @@ func initAsk(): Ask =
     texts: TEXTS_LIVE,
     has_picture: false,
     layout: none(Layout),
+    path_settings: "",
     has_help: false,
   )
 
@@ -191,9 +202,12 @@ func isTaken*(flag: Flag, value: string): bool =
 
 #[ Reading ]#
 
-proc readAsk*(arguments: openArray[string]): tuple[ask: Ask, refused: seq[Refusal]] =
+proc readAsk*(
+  arguments: openArray[string], start = initAsk()
+): tuple[ask: Ask, refused: seq[Refusal]] =
   ## Read each argument of command line, and refuse each wrong one, in their order.
-  result.ask = initAsk()
+  ##   Options change what stands at start, so each one goes over file that person gave.
+  result.ask = start
   for at, argument in arguments:
     var parser = initOptParser(@[argument])
     parser.next

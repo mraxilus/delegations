@@ -24,7 +24,8 @@ const  #  Fix acts of each probe, and fault that stands while they run.
   FAULT_PLANTED {.define: "probes.fault".} = ""
     ## Name fault that page plants before one probe, as `Called`; empty runs every probe.
 
-var STEP_SLIDER = 0  ## Count moves of slider, so each one takes it to other place.
+var
+  STEP_SLIDER = 0  ## Count moves of slider, so each one takes it to other place.
 
 proc slide(id: cstring, place: float) {.importjs:
     "((e, place) => { e.value = place; e.dispatchEvent(new Event('input')); })" &
@@ -64,6 +65,10 @@ proc turnColours() {.apart.} =
 proc chooseLanguage() {.apart.} =
   ## Choose language that page does not show, so it says each word again.
   document.querySelector("[name=language]:not(:checked)").click()
+
+
+
+
 
 
 proc main() =

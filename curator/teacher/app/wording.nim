@@ -4,12 +4,21 @@
 ##     So one walk over page says each message anew, and no list names those elements.
 ##     Shell holds same marks, and build fills their words (`tools/page.nim`).
 ##   Sentence that holds value has no message, so module that writes it also writes it anew.
+##     Where it stands until next act, module keeps it as `Saying`.
 
 {.experimental: "strictFuncs".}
 
 import std/[jsffi, strutils]
 
 import ./[browser, shown]
+
+
+type Saying* = proc (language: Language): string
+  ## Define what line of page says, in language that page shows when it says so.
+
+func toSaying*(message: Message): Saying =
+  ## Give what line says where it says message.
+  proc (language: Language): string = message.words(language)
 
 
 var SPOKEN = LANGUAGE_FIRST
@@ -29,6 +38,8 @@ proc label*(element: JsObject, message: Message) =
   ## Give element words of message as name that person hears.
   element.dataset.label = cstring($message)
   element.setAttribute("aria-label", cstring(message.words(SPOKEN)))
+
+
 
 
 proc make*(tag: string, message: Message, class_name = ""): JsObject =

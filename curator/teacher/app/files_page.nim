@@ -8,25 +8,21 @@
 ##   | in such frame without `downloads` | none, so page shows no button                      |
 ##   |-----------------------------------|----------------------------------------------------|
 ##
-##   Module shows nothing itself, so each part that gives files says in its own line what came of it.
+##   Module shows nothing itself, so each part that gives files says what came of it.
 
 {.experimental: "strictFuncs".}
 
 import std/jsffi
 
-import ./[browser, shown]
+import ./browser
 
 
-type
-  Giving* {.pure.} = enum  ## Define what came of file that page gave.
-    Asked  ## Tell that host asks person, so its answer comes later.
-    Taken  ## Tell that browser has file, which is as far as page can see it go.
-    Declined
-    Crowded  ## Tell that host takes no more files for moment.
-    Failed
-
-  Saying* = proc (language: Language): string
-    ## Define what line of page says, in language that page shows when it says so.
+type Giving* {.pure.} = enum  ## Define what came of file that page gave.
+  Asked  ## Tell that host asks person, so its answer comes later.
+  Taken  ## Tell that browser has file, which is as far as page can see it go.
+  Declined
+  Crowded  ## Tell that host takes no more files for moment.
+  Failed
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
   HOST: JsObject  ## Hold `downloads` of host, where page stands in its frame.
@@ -50,11 +46,6 @@ proc toAddress*(file: JsObject): cstring {.importjs: "URL.createObjectURL(#)".}
 
 proc dropAddress(address: cstring) {.importjs: "URL.revokeObjectURL(#)".}
   ## Let browser drop file of address.
-
-
-func toSaying*(message: Message): Saying =
-  ## Give what line says where it says message.
-  proc (language: Language): string = message.words(language)
 
 
 proc whenGiving*(show: proc ()) =

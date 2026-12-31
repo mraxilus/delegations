@@ -25,7 +25,7 @@ type
     chosen: Language  ## Hold language that person picks then.
 
 const
-  KEY = "teacher.language"
+  KEY_SETTINGS = "teacher.settings"  ## Name text that holds choice of person.
   VISITS = [
     Visit(asked: @["de", "jbo-Latn", "en"], opening: Language.Lojban, chosen: Language.English),
     Visit(asked: @["jbo"], opening: Language.English, chosen: Language.Lojban),
@@ -63,10 +63,8 @@ proc holdLanguages*() =
   ## Stand at edge of browser before script of page runs, as visit says.
   let visit = VISITS[visitNow()]
   askLanguages(visit.asked.mapIt(cstring(it)))
-  case visit.storage
-  of Storage.Holds: discard
-  of Storage.Lies: writeStorage(KEY, "xx")
-  of Storage.Refuses: refuseStorage()
+  if visit.storage == Storage.Refuses: refuseStorage()
+  if visit.storage == Storage.Lies: writeStorage(KEY_SETTINGS, "(teacher 1 (language xx))")
 
 
 proc chooseLanguage*(language: Language) =
@@ -87,8 +85,9 @@ proc textsShown(): seq[tuple[element: JsObject, text: string]] =
   ## Read each text that person sees or hears, with element that holds it.
   ##   Path of page and names of languages stand in language of their own, and notation in none.
   ##   Title repeats path, so it changes with no language either.
+  ##   Line of settings that nobody can read goes once choice of person mends it.
   for element in all("body *:not(script):not(style):not([data-notation])"):
-    if not element.closest(cstring(".path, .languages span")).isNull: continue
+    if not element.closest(cstring(".path, .languages span, .settings li")).isNull: continue
     let label = element.getAttribute("aria-label")
     if not label.isNull: result.add (element, $label.to(cstring))
     let text = $element.ownText
@@ -157,13 +156,12 @@ proc checkLanguages*() =
   let
     at = visitNow()
     visit = VISITS[at]
-    is_first = at == 0
-  if visit.storage != Storage.Refuses and is_first:
-    expectThat readStorage(KEY).isNull, "page keeps no choice that nobody made"
+  if at == 0: expectThat readStorage(KEY_SETTINGS).isNull, "page keeps no choice that nobody made"
   checkSpoken(visit.opening)
   checkChange(visit)
-  if visit.storage != Storage.Refuses:
-    expectThat $readStorage(KEY).to(cstring) == $visit.chosen, "browser keeps choice of person"
+  if visit.storage != Storage.Refuses:  # Text of settings holds choice.
+    expectThat "(language " & $visit.chosen & ")" in $readStorage(KEY_SETTINGS).to(cstring),
+      "browser keeps choice of person"
   ended "Visit that asks for `" & visit.asked.join(", ") & "`, where storage " &
     ($visit.storage).toLowerAscii & ", opens in `" & $visit.opening & "`"
   if countFailures() > 0 or at == VISITS.high:

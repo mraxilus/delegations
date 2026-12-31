@@ -34,6 +34,7 @@ iterator argumentsRight*(): (Flag, string) =
       yield (flag, flag.spelled($flag.counts.get.a))
       yield (flag, flag.spelled($flag.counts.get.b))
     if OPTIONS[flag].value.len == 0: yield (flag, flag.spelled)
+  yield (Flag.Kept, "--settings:my file.nif")
 
 
 iterator linesRandom*(): seq[tuple[argument: string, is_right: bool]] =

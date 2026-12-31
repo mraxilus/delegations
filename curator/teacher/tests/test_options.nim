@@ -41,6 +41,7 @@ suite "Options":
       of Flag.Rounds: check isGiven($ask.rounds)
       of Flag.Texts: check isGiven($ask.texts)
       of Flag.Picture: check ask.has_picture
+      of Flag.Kept: check isGiven(ask.path_settings)  # File of settings.
       of Flag.Help: check ask.has_help
 
 
@@ -58,6 +59,7 @@ suite "Options":
     check ask.texts == TEXTS_LIVE
     check ask.rounds == 60
     check not ask.has_picture
+    check ask.path_settings.len == 0
     check ask.layout.isNone
     check not ask.has_help
 

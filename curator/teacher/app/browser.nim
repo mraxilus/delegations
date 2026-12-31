@@ -59,6 +59,11 @@ proc listen*(element: JsObject, kind: string, handler: proc (event: JsObject)) =
   discard element.addEventListener(cstring(kind), handler)
 
 
+proc isTyping*(event: JsObject): bool {.importjs:
+    "((e) => e.target.matches('textarea, input[type=text]'))(#)".}
+  ## Tell whether person types into field, where each key is letter of theirs.
+
+
 func idChoice*(group, value: string): string = group & "-" & value
   ## Name radio or check box on page, by its group and its value.
 

@@ -12,7 +12,10 @@ import std/[editdistance, options, os, sequtils, strutils, terminal, unicode]
 
 import crier
 
-import ./options as asked
+import ./[
+  options as asked,
+  settings_terminal,
+]
 
 
 const  #  Name source of findings, and say how near name must be.
@@ -100,9 +103,26 @@ func toNotice*(refusal: Refusal, arguments: openArray[string]): Notice =
     result.expected = some(Flag.mapIt("--" & OPTIONS[it].name).join(", "))
   of Reason.Value:
     result.rule = "works.option-value"
-    let values = refusal.flag.get.values
+    let
+      flag = refusal.flag.get
+      values = (if flag.values.len > 0: flag.values else: OPTIONS[flag].value)
     result.summary = (if values.len == 0: "option takes no value" else: "option takes other values")
     if values.len > 0: result.expected = some(values)
+
+
+func toNotice*(unread: Unread, path_settings: string): Notice =
+  ## Give finding of line that nobody can read in file of settings.
+  let words = unread.words.strip(leading = false, chars = {'.'})
+  result = Notice(
+    path: path_settings,
+    line: unread.line,
+    rule: "works.settings",
+    summary: toLowerAscii(words[0]) & words[1..^1],
+    help: "name file that page saved",
+  )
+  if unread.line == 0: return
+  result.help = "mend it, or save file from page once more"
+  result.source = some(unread.source)
 
 
 func toForm*(layout: Option[Layout]): Option[crier.Form] =
@@ -112,14 +132,12 @@ func toForm*(layout: Option[Layout]): Option[crier.Form] =
   else: some(crier.Form.Terminal)
 
 
-proc write*(
-  file: File, refused: openArray[Refusal], arguments: openArray[string], layout: Option[Layout]
-) =
-  ## Print each refused argument to file, in form that person forces, or else that file asks for.
+proc write*(file: File, notices: openArray[Notice], layout: Option[Layout]) =
+  ## Print findings to file, in form that person forces, or else that file asks for.
   let
     is_terminal = file.isatty
     form = formOutput(is_terminal, layout.toForm)
     is_colored = form == crier.Form.Terminal and
         isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM"))
-  file.write refused.mapIt(it.toNotice(@arguments)).render(form, is_colored), "\n"
+  file.write notices.render(form, is_colored), "\n"
   if form == crier.Form.Terminal: file.write "\n"  # Block ends with blank line, as crier parts two.

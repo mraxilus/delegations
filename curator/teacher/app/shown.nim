@@ -55,9 +55,13 @@ type  #  Define words of page by message and language.
     LineRebuilt, LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
+    NameMotion
     NameUndo, NameRedo
     NamePoster, LinePosterDrawn, LinePosterFailed
     LineFileAsked, LineFileCrowded
+    # Text of settings file, and acts on it.
+    HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
+    NameSettingsBefore, LineSettingsFailed, LineSettingsForeign, LineKeyUnknown
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -430,6 +434,10 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "Play",
       Language.Lojban: "muvgau",
     ],
+    Message.NameMotion: [
+      Language.English: "Motion",
+      Language.Lojban: "nu muvdu",
+    ],
     Message.NameUndo: [
       Language.English: "Undo",
       Language.Lojban: "xruti",
@@ -457,6 +465,44 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.LineFileCrowded: [
       Language.English: "Too many files. Try again in a moment.",
       Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
+    ],
+    Message.HeadSettings: [
+      Language.English: "Settings file",
+      Language.Lojban: "datnyvei be lo se cuxna",
+    ],
+    Message.LineSettings: [
+      Language.English: "This text holds your settings and the keys of the page. Change it, and " &
+          "the page follows.",
+      Language.Lojban: "le vi lerpoi cu vasru lo do se cuxna .e lo batke be le papri .i ko galfi " &
+          "le lerpoi tezu'e lo nu le papri cu mapti le lerpoi",
+    ],
+    Message.NameSettingsSave: [
+      Language.English: "Save the file",
+      Language.Lojban: "ralte le datnyvei",
+    ],
+    Message.NameSettingsOpen: [
+      Language.English: "Open a file",
+      Language.Lojban: "tcidu lo datnyvei",
+    ],
+    Message.NameSettingsReset: [
+      Language.English: "Start over",
+      Language.Lojban: "krefu lo krasi",
+    ],
+    Message.NameSettingsBefore: [
+      Language.English: "Bring my text back",
+      Language.Lojban: "pilno le purci lerpoi",
+    ],
+    Message.LineSettingsFailed: [
+      Language.English: "This browser cannot save the file.",
+      Language.Lojban: "le vi samtci cu na ka'e ralte le datnyvei",
+    ],
+    Message.LineSettingsForeign: [
+      Language.English: "That file holds no settings of this page.",
+      Language.Lojban: "le datnyvei cu vasru no se cuxna",
+    ],
+    Message.LineKeyUnknown: [
+      Language.English: "No key has this name. Write it as P, Comma or Ctrl+Shift+K.",
+      Language.Lojban: "no batke cu se cmene le valsi .i mu'a zoi gy. Ctrl+Shift+K .gy.",
     ],
     Message.HeadCensus: [
       Language.English: "Brightness of the picture",
@@ -616,6 +662,28 @@ func givenShown*(language: Language, file: string): string =
   case language
   of Language.English: dressed(&"Your browser has {file}.", IS_FALSE)
   of Language.Lojban: dressed(&"se ralte datnyvei: {file}", IS_FALSE)
+
+
+func problemShown*(language: Language, line: int, words: string): string =
+  ## Say what is wrong with line of settings file; words come from tailor, in same language.
+  case language
+  of Language.English: dressed(&"Line {line}: {words}", IS_FALSE)
+  of Language.Lojban: dressed(&"linji {line}: {words}", IS_FALSE)
+
+
+func keyShown*(language: Language, chord, words: string): string =
+  ## Say why key of settings file can never act; words come in same language.
+  case language
+  of Language.English: dressed(&"Key {chord}: {words}", IS_FALSE)
+  of Language.Lojban: dressed(&"batke zoi gy. {chord} .gy.: {words}", IS_FALSE)
+
+
+
+
+
+
+
+
 
 
 func budgetShown*(language: Language, budget: float): string =

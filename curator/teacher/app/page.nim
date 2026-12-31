@@ -31,6 +31,8 @@ import ./[
   panel,
   picks,
   poster_page,
+  settings,
+  settings_page,
   shown,
   undo,
   wording,
@@ -134,6 +136,15 @@ proc showPicks() =
   if PAGE.revision_measured != PICKED.revision: dropFigures()  # Turn of colours keeps them.
 
 
+proc sayValues() =
+  ## Say each sentence that holds value, in language that page shows now.
+  byId("budget").textContent = cstring(language().budgetShown(BUDGET))
+  sayPanel()
+  showPicks()
+  sayPoster()
+  saySettings()
+
+
 
 #[ Frame ]#
 
@@ -226,6 +237,7 @@ proc restore(chosen: Picks) =
   PICKED.put(chosen)
   showPicks()
   if abs(PICKED.turn - sheet.turn) > TURN_LEAST: turnColours(PICKED.turn)
+  keepSettings()
   ask()
 
 
@@ -251,7 +263,32 @@ proc switchMotion(is_paused: bool) =
   measureFrames()
   byId("pause").say(if is_paused: Message.NamePlay else: Message.NamePause)
   showWaits()
+  keepSettings()
   ask()
+
+
+proc settingsNow(): Kept =
+  ## Read each setting as page shows it.
+  result.put(PICKED.now)
+  result.values[Setting.Motion] = toSwitch(not PAGE.is_paused)
+  result.values[Setting.Scale] = toSwitch(isLogarithmic())
+  result.values[Setting.Census] = toSwitch(byId("census").open.to(bool))
+  result.values[Setting.Speech] = $language()  # Choice among languages.
+
+
+proc showSettings(kept: Kept, is_act: bool, extent: Extent) =
+  ## Show each setting that key, line or text gave, and change nothing that stands so already.
+  ##   Picks of whole act are step of undo; those of act that goes on are none yet.
+  let picks = kept.toPicks(PICKED.now, extent)
+  if is_act: pick(picks)
+  elif picks != PICKED.now: restore(picks)
+  if kept.isOn(Setting.Motion) == PAGE.is_paused: switchMotion(not PAGE.is_paused)
+  if kept.isOn(Setting.Scale) != isLogarithmic(): turnScale()
+  byId("census").open = kept.isOn(Setting.Census)
+  for language in Language:  # Choice among languages.
+    if $language == kept.values[Setting.Speech] and language != language():
+      showLanguage(language)
+      sayValues()
 
 
 
@@ -288,14 +325,6 @@ proc addRows() =
       byId("faults").append(ROWS[fault_row])
 
 
-proc sayValues() =
-  ## Say each sentence that holds value, in language that page shows now.
-  byId("budget").textContent = cstring(language().budgetShown(BUDGET))
-  sayPanel()
-  showPicks()
-  sayPoster()
-
-
 proc clear() =
   ## Take every fault out of frame, where person planted one.
   if PICKED.faults == {}: return
@@ -309,7 +338,9 @@ proc main() =
   if servedPoster(): return  # Worker runs this script too, and has no page.
   STUDIO_PAGE.prepare
   speak(language())
-  prepareLanguages(sayValues)
+  prepareLanguages(proc () =
+    keepSettings()
+    sayValues())
   for (id, width, height) in [("picture", SIDE, SIDE), ("chart", LEVELS_MAX, HEIGHT_CHART)]:
     byId(id).width = width
     byId(id).height = height
@@ -317,19 +348,23 @@ proc main() =
   addRows()
   preparePanel()
   byId("log").listen("click", proc (event: JsObject) = turnScale())
+  byId("log").listen("click", proc (event: JsObject) = keepSettings())
   byId("turn").listen("input", proc (event: JsObject) =
     moveSlider(event.target.valueAsNumber.to(float)))
   byId("clear").listen("click", proc (event: JsObject) = clear())
   byId("pause").listen("click", proc (event: JsObject) = switchMotion(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
+    keepSettings()
     measureFrames()  # Frame has stage more, or less, from now on.
     ask())
+  byId("turn").listen("change", proc (event: JsObject) = keepSettings())
   sayValues()
-  prepareUndo(proc (): Picks = PICKED.now, restore)
-  preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
   if isMotionReduced(): switchMotion(true)
   else: ask()
+  prepareSettings(settingsNow, showSettings)
+  prepareUndo(proc (): Picks = PICKED.now, restore)
+  preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
 
 
 when isMainModule:
