@@ -2155,14 +2155,36 @@ contributor/ronri/pga_benchmark/build/font-faces/written.json: Collector reads t
 of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 ```
 
+**`drive` types in the search box of Performance, and compares the rows that stand with their
+words.** The script ties the words of a row to it by place alone. So a script that is one row out
+shows the wrong rows. No suite sees that, since the suites run the rule of the search natively.
+
+On each tab, `tools/drive/search.ts` types five texts with keys, with the typed rows shown. Three
+are the rarest word of the first, the middle and the last row. The fourth holds the first and the
+third of them, and the fifth is empty. The harness writes each text whose rows are not those that
+hold its words into `build/searched.json`. `render.nim` gives one finding for each such text and
+fault, since a script that fails keeps hundreds of rows.
+
+The control page holds the same box and script over three rows. One stands whatever is typed, one
+hides whatever is typed, and one follows its words. The first two must raise their fault, and the
+third must raise none.
+
+- Verified by hand on 2026-12-31, by five faults planted in the built page, one at a time. The words
+  stood one row out, one row always showed, or the box gave no answer. Or no rule hid a row, or no
+  row came back. Each one raised 4 findings or more, and the page as built raised none.
+- Cost: 3.3 to 3.4 s for each `drive`, by the clock of node over six runs of the read on that day.
+  Those ran in Chromium 159.0.8154.112 on `linux amd64, 4 cores`.
+- Cost: five texts on each tab. So wrong words of one row alone are most likely unread.
+
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
 compares no two blocks that stand side by side, as the columns of a grid do.
 
 Suite `Internal: Render` of `test_rga4d.nim` holds the verdict on blocks, on cards of layers and on
-clicks on them. It holds the verdict on taps on the map too, and the control of each. It also holds
-the widths that the driver takes from the shell, and the command line of the harness. Suite
-`Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build for both uses.
+clicks on them. It holds the verdict on taps on the map and on the search box too, and the control
+of each. It also holds the widths that the driver takes from the shell, and the command line of the
+harness. Suite `Internal: Pages` holds the skeleton, and suite `Internal: Driver` holds one build
+for both uses.
 
 Two scripts run: the search box of the docket, `pages/find.nim`, and the walker of the map,
 `pages/walker.nim`. Each is Nim, which the driver compiles to JavaScript under the flags of every
