@@ -175,18 +175,26 @@ when defined(posix):
   template withoutRoot*(folder: string, body: untyped) =
     ## Run body as owner whom rights bind, since root writes whatever they say.
     ##   Folder and what it holds go to that owner, and come back.
+    ##   So does folder of temporary files where root alone may enter it, as `koch` gives each test
+    ##       file one.
     block:
-      let is_root = geteuid() == 0
-      if is_root:
+      let
+        is_root = geteuid() == 0
+        folder_shared = getTempDir().normalizedPath
+        is_private = is_root and fpOthersWrite notin folder_shared.getFilePermissions
+      proc giveAll(owner: Uid) =
+        ## Give owner folders, and all that first one holds.
+        if is_private: doAssert chown(cstring(folder_shared), owner, Gid(owner)) == 0
         for path in walkDirRec(folder).toSeq & folder:
-          doAssert chown(cstring(path), OWNER_OTHER, Gid(OWNER_OTHER)) == 0
+          doAssert chown(cstring(path), owner, Gid(owner)) == 0
+      if is_root:
+        giveAll(OWNER_OTHER)
         doAssert seteuid(OWNER_OTHER) == 0
       try: body
       finally:
         if is_root:
           doAssert seteuid(0) == 0
-          for path in walkDirRec(folder).toSeq & folder:
-            doAssert chown(cstring(path), 0, 0) == 0
+          giveAll(Uid(0))
 else:
   template withoutRoot*(folder: string, body: untyped) = body
     ## Run body, since read-only file binds each owner there.
