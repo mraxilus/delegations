@@ -1626,8 +1626,10 @@ one step, `tagger` names its error and exits 1.
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
-such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. **Unverified:**
-a disk over a network, a loss of power, and Windows, for which `nim check` alone ran.
+such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. Of 14 faults
+planted by hand that day, the suites find 12. The two others drop the answer of `fsync` or of
+`fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a loss of power,
+and Windows, for which `nim check` alone ran.
 
 **Runs that change one index take turns, so each keeps what the others changed.** A turn is a lock
 on the folder of the index, from before the read until the program ends. It is on the folder, since
