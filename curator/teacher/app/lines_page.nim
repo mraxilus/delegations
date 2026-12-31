@@ -88,6 +88,9 @@ proc numberStrange(line: string): Option[string] =
 proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
   ## Tell whether person pressed key or mouse just now; browser that cannot tell says so.
 
+proc leadTo(button: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Move focus to button with its ring, which browser leaves out once person used mouse.
+
 proc press(button: JsObject, name: Saying) =
   ## Press button for person, and answer by words that it shows.
   ##   Voice is no press to browser, which then lists no file and says so to nobody.
@@ -101,7 +104,7 @@ proc press(button: JsObject, name: Saying) =
     part.open = true  # So person sees what button says there.
   if not button.dataset.press.isUndefined and not isPressed():
     answer(proc (language: Language): string = language.pressShown(name(language)))
-    discard button.focus()
+    button.leadTo
     return
   discard button.click()
 
