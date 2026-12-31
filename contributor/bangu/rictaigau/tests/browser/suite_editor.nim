@@ -267,6 +267,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##     le papri cu cfari ta'i ke'a
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
+  WIDTH_LABEL_CUT = "340px"
+    ## le ni ganra be le se ciska poi le fanmo be ke'a cu katna pa cmene pe `TEXT_RELATIVE`
   LABELS_APART_LEAST = 9.5
     ## jdice lo traji cmalu ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
@@ -3807,9 +3809,12 @@ proc runSuite() {.async.} =
   await rowsStilled()
   expectThat $labelsPast("#editor") == "",
       "with no choice, no label passes right edge of text: " & $labelsPast("#editor")
+  text_column.style.maxWidth = cstring(WIDTH_LABEL_CUT)
+  await settled()
+  await rowsStilled()
   let cuts = ($labelsCut("#editor")).split('\n').filterIt(it.len > 0)
   expectThat cuts.len >= CUTS_LEAST,
-      "labels cut at " & WIDTH_WRAPPED & " meet floor: " & $cuts.len
+      "labels cut at " & WIDTH_LABEL_CUT & " meet floor: " & $cuts.len
   for cut in cuts:
     let
       parts = cut.split('|')
@@ -7279,7 +7284,9 @@ proc runSuite() {.async.} =
   # le linji poi gapru le se ciska cu cenba no ni clani gi'e katna no namcu to `#1920` toi
   #   .i da'i le linji cu cenba le ni clani be vo'a gi'e muvdu le se ciska
   #   .i no fonxa cu pixra pa kamju poi ganra li 15 gi'e muvdu le papri
+  #   .i pa korbi be le tanxe cu jmina le ni ganra be ri
   page.documentElement.style.scrollbarWidth = cstring"none"
+  frame.style.border = cstring"0"
   for width in WIDTHS_HEAD:
     for is_open in [false, true]:
       page.getElementById("editor").keyed("Escape", "Escape", false, false)
@@ -7305,6 +7312,7 @@ proc runSuite() {.async.} =
               (if caption.isSome: ", under a notice" else: "") & "; got `" &
               $frame.headAmissFramed & "`, `" & $frame.headFramed & "` px"
   page.documentElement.style.scrollbarWidth = cstring""
+  frame.style.border = cstring""
   frame.style.width = cstring(WIDTH_PHONE)
   ended "Header keeps its height at each width, and shows each number whole"
 

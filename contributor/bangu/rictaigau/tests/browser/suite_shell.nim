@@ -255,6 +255,10 @@ proc height(selector: cstring): float {.importjs:
 proc width(selector: cstring): float {.importjs:
   "document.querySelector(#).getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
+proc countParted(selector: cstring): int {.importjs:
+  "Array.from(document.querySelectorAll(#)).filter(function(n) { " &
+  "var w = n.getBoundingClientRect().width; return Math.abs(w - Math.round(w)) > 0.05; }).length".}
+  ## le klani be ro dacti poi le ni ganra be ke'a na mulno namcu be `px`
 proc hasDefault(key: cstring, node: JsObject): bool {.importjs: "(function(k, n) { " &
   "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, " &
   "cancelable: true })); })(#, #)".}
@@ -631,6 +635,8 @@ proc runSuite() {.async.} =
   await settled()
   expectThat controlsShown() == @[cstring("palette-open")],
       "one control shows beside text; got `" & $controlsShown() & "`"
+  # pa samtci poi mulgau le ni ganra be ro lerfu cu mipri pa selci'a poi cliva le tanxe be vo'a
+  expectThat countParted("#editor .tx") > 0, "browser gives letters their true widths"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
       $".bar".height & "`"
   expectThat wordsShown().len <= 1, "one hint alone stands at foot of view; got `" &
