@@ -16,4 +16,4 @@ srcDir = "src"
 
 requires "nim == 2.4.4"
 requires "https://github.com/status-im/nim-protobuf-serialization"
-requires "ricysoho#ec4937b656f7e63b862c7a9c00ca0571d954f180"
+requires "ricysoho#852e04b0560a9d8056ba0b9e2012a92519859603"

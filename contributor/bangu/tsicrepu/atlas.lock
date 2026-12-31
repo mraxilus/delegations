@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "ec4937b656f7e63b862c7a9c00ca0571d954f180",
+      "commit": "852e04b0560a9d8056ba0b9e2012a92519859603",
       "version": ""
     },
     "nim-faststreams": {
@@ -55,13 +55,13 @@
     "#   `protobuf_serialization` reads model that learns; rest are packages it needs.",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
-    "#   `glazier` is folder `contributor/common/glazier` of same clone, and `tallier` is folder",
-    "#     `curator/tallier`, which second and third path name.",
+    "#   `glazier` and `tallier` are folders `contributor/common/glazier` and",
+    "#     `contributor/common/tallier` of same clone, which second and third path name.",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
     "--path:\"dependencies/ricysoho/contributor/common/glazier/src\"",
-    "--path:\"dependencies/ricysoho/curator/tallier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "############# begin Atlas config section ##########",
     "--noNimblePath",
@@ -97,7 +97,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#ec4937b656f7e63b862c7a9c00ca0571d954f180\"",
+      "requires \"ricysoho#852e04b0560a9d8056ba0b9e2012a92519859603\"",
       ""
     ]
   },
