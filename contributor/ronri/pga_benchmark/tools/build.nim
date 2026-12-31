@@ -33,7 +33,7 @@
 ##   |           | timed on, keep its times, and take every other figure of each        |
 ##   |           | evaluation again; finding where C differs (`head.nim`)               |
 ##   | pages     | build every page from committed files into `build/<name>.html`       |
-##   | worded    | build every page in false language, whose messages run longer and in    |
+##   | worded    | build every page in false language, whose messages run longer and in |
 ##   |           | brackets, into `build/worded/<name>.worded.html`; finding for each   |
 ##   |           | word that page shows and no table holds (`worded.nim`)               |
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
@@ -46,10 +46,11 @@
 ##   |           | then `types`, render every page as host serves it, write what each   |
 ##   |           | draws and font faces it ships into `build/font-faces/written.json`   |
 ##   |           | for `koch drive` to judge, and fail where blocks of card touch, or   |
-##   |           | card of layers clips at narrowest width of band of shell, or click on |
-##   |           | card of layers scrolls page or draws what is not its own, or where    |
-##   |           | control page raises other cards than it expects (`render.nim`); runs |
-##   |           | `worded` too, and fails where longer message leaves its box          |
+##   |           | card of layers clips at narrowest width of band of shell, or click   |
+##   |           | on card of layers scrolls page or draws what is not its own, or      |
+##   |           | where control page raises other cards than it expects                |
+##   |           | (`render.nim`); runs `worded` too, and fails where longer message    |
+##   |           | leaves its box                                                       |
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
 ##   |           | docket, `baseline/docket.json`, which numbers each of them           |
