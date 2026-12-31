@@ -200,7 +200,8 @@ suite "Internal: Tagger":
     check pipe.getFileInfo.isSpecial  # pipe stands
 
 
-  test "runs that change index at once each write whole file, and last one wins":
+  test "runs that change index at once each keep what every other one changed":
+    # Found on 2026-12-31: of 8 runs at once, one in six was refused, and tags of others were lost.
     let
       folder = directory / "at_once"
       path = folder / "index"
@@ -213,8 +214,8 @@ suite "Internal: Tagger":
       n = COUNT_RUNS_AT_ONCE,
     )
     check answers == 0  # none is refused
-    let kept = readFile(path).readIndex
-    check kept.is_loaded and kept.index.entities.len in rows.len+1 .. rows.len+COUNT_RUNS_AT_ONCE
+    check readFile(path) == toIndex(rows & toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(
+        ("photo" & $it, @["pixra"]))).toNif  # each change, in one whole file
     check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
 
 
