@@ -839,6 +839,13 @@ func choicesShown*(language: Language, name: string, choices: openArray[string])
   of Language.Lojban: dressed(&"{name}: {listed}", IS_FALSE)
 
 
+func offerShown*(language: Language, name: string): string =
+  ## Ask whether person who steps takes setting or button that they stand on.
+  case language
+  of Language.English: dressed(&"{name}?", IS_FALSE)
+  of Language.Lojban: dressed(&"se cuxna: {name}", IS_FALSE)
+
+
 func whichShown*(language: Language, names: openArray[string]): string =
   ## Ask which of several settings person means, and name first few of them.
   let

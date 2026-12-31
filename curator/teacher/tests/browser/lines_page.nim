@@ -130,6 +130,17 @@ proc checkTyped() =
       "Which one: Copied value, Storage for each item, List grown from empty, Zeros first …?",
       "#fault-Built:checked"),
     ("purple", "I know no “purple” here.", "#work-Julia:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("previous", "Clear?", "#fault-Built:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("take", "Picture: Attractor, Julia set, Lace", "#work-Julia:checked"),
+    ("previous", "(picture attractor)", "#work-Attractor:checked"),
+    ("next", "(picture julia)", "#work-Julia:checked"),
+    ("leave", "", "#work-Julia:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("previous", "Clear?", "#work-Julia:checked"),
+    ("take", "(clear)", "#faults:not(:has(:checked))"),
+    ("undo", "Undo", "#fault-Built:checked"),
     ("keep this view", "Keep this view", ".views li:only-child"),  # Views_page too.
     ("lace", "(picture lace)", "#work-Lace:checked"),
     ("view 1", "View 1: Julia set, colours at 50%, 1 fault", "#work-Julia:checked"),  # Views_page.
@@ -144,6 +155,8 @@ proc checkTyped() =
     ("1moi se catlu",  # Views_page too.
       "1moi se catlu: julias. zei selcmi · skari: 50% · cfila: 1", ".views li"),
     ("vimcu le 2moi se catlu", "mi na jimpe zoi gy. 2moi .gy.", ".views li"),  # Views_page too.
+    ("cliva", "", "#work-Julia:checked"),  # Line before last one still waits for next language.
+    ("next", "se cuxna: pixra", "#work-Julia:checked"),
     ("vimcu", "vimcu", "#faults:not(:has(:checked))"),
     ("vimcu le 1moi se catlu", "vimcu", ".views ol:empty"),  # Views_page too.
     ("english", "(language en)", "#language-en:checked"),

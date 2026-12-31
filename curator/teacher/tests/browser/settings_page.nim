@@ -30,11 +30,12 @@ proc askLessMotion() {.importjs:
     "(window.matchMedia = (query) => ({matches: query.includes('prefers-reduced-motion')}))".}
   ## Answer page as system of person who asked for less motion does.
 
-proc sendKey(element: JsObject; kind, code, marks: cstring): bool {.importjs:
-    "((element, kind, code, marks) => !element.dispatchEvent(new KeyboardEvent(kind, " &
-        "Object.assign({code, bubbles: true, cancelable: true}, " &
-        "...marks.split(' ').filter(Boolean).map((it) => ({[it]: true}))))))(#, #, #, #)".}
-  ## Send key at place of board, with marks of its event, and tell whether page took it for itself.
+proc sendKey(element: JsObject; kind, code, key, marks: cstring): bool {.importjs:
+    "((element, kind, code, key, marks) => !element.dispatchEvent(new KeyboardEvent(kind, " &
+        "Object.assign({code, key, bubbles: true, cancelable: true}, " &
+        "...marks.split(' ').filter(Boolean).map((it) => ({[it]: true}))))))(#, #, #, #, #)".}
+  ## Send key by its place on board and by what board writes there, with marks of its event.
+  ##   Tell whether page took it for itself.
 
 proc pressUndo(element: JsObject): bool {.importjs:
     "(!#.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true, bubbles: true, " &
@@ -62,13 +63,17 @@ proc text(): string = $field().value.to(cstring)
 proc problems(): seq[string] = all(".settings li").mapIt(acts.text(it))
   ## Read what page says of lines that nobody can read.
 
+func written(code: string): string =
+  ## Give what English board writes at place; key that writes no letter gives its place again.
+  if code.startsWith("Key"): toLowerAscii(code[^1..^1]) else: code
+
 proc press(code: string, marks = ""): bool =
   ## Press key where person types into no field, with marks as `ctrlKey` and `repeat`.
-  DOCUMENT.body.sendKey("keydown", cstring(code), cstring(marks))
+  DOCUMENT.body.sendKey("keydown", cstring(code), cstring(code.written), cstring(marks))
 
 proc letGo(code: string) =
   ## Let key go.
-  discard DOCUMENT.body.sendKey("keyup", cstring(code), "")
+  discard DOCUMENT.body.sendKey("keyup", cstring(code), cstring(code.written), "")
 
 proc line(): string = acts.text(all(".settings > p")[^1])
   ## Read what page says of file.
@@ -216,7 +221,8 @@ proc checkKeys() =
       "KeyJ": "metaKey", "Digit2": "isComposing"}:
     expectThat not press(code, marks), "page leaves `" & code & "` alone with `" & marks & "`"
   for typed in [field(), byId("line")]:  # Field of lines_page too.
-    expectThat not typed.sendKey("keydown", "KeyP", ""), "letter of field is no key"
+    expectThat not typed.sendKey("keydown", "KeyP", "p", ""), "letter of field is no key"
+    expectThat not typed.sendKey("keydown", "KeyC", "c", ""), "nor is letter of button"
     expectThat not typed.pressUndo, "field keeps undo of its own"
   expectState(opening, "keys of others")
   write(text().replace("\"P\"", "\"Shift+Q\"").replace("\"L\"", "\"Ctrl+Alt+Up\""))
@@ -224,6 +230,9 @@ proc checkKeys() =
   expectThat "Play" in state(), "key acts at its new place"
   expectThat press("ArrowUp", "metaKey altKey") and "log true" in state(),
     "key takes others that person holds, and Command stands for Ctrl"
+  expectThat DOCUMENT.body.sendKey("keydown", "KeyA", "Q", "shiftKey") and "Pause" in state(),
+    "key goes by letter, as on French board that has Q in place of A"
+  expectThat press("KeyQ", "shiftKey") and "Play" in state(), "letter acts at each place"
 
   # Name key that can never act, by name that board lacks or by value that its setting lacks.
   write(TEXT_FIRST.replace("\"P\"", "\"p\"").replace("\"L\" (log flip)", "\"L\" (log flop)"))
@@ -231,6 +240,51 @@ proc checkKeys() =
     "Key L: This takes one of these: off, on."], "page names both keys; got `" & $problems() & "`"
   discard button("Start over").click()
   ended "Keys stand in text, and person moves each one there"
+
+
+proc checkButtons() =
+  ## Hold key that presses button of table, and key of editors that person gave to other act.
+  plant("Blurred", "Copied")
+  let planted = state()
+  expectThat press("KeyC") and all("#faults input:checked").len == 0, "key clears each fault"
+  expectThat "(blurred off)" in text(), "text follows key that clears; got `" & text() & "`"
+  discard button("Undo").click()
+  expectState(planted, "one undo of key that clears")
+  write(TEXT_FIRST.replace("\"2\"", "\"Ctrl+Z\""))
+  expectThat DOCUMENT.body.pressUndo() and "work-Julia" in state(),
+    "key that person gave to other act does that act alone; got `" & state() & "`"
+  discard button("Start over").click()
+  ended "Key presses button of table, and does one act alone"
+
+
+proc checkSignals() =
+  ## Hold three keys that reach each setting, and keys of undo and redo, by signals of lines_page.
+  plant("Copied")
+  let planted = state()
+  discard press("KeyC")
+  let cleared = state()
+  expectThat press("KeyU"), "page takes key of undo"
+  expectState(planted, "key of undo")
+  expectThat press("KeyR"), "page takes key of redo"
+  expectState(cleared, "key of redo")
+  for step in 1..2: discard press("KeyU", if step == 1: "" else: "repeat")
+  expectThat all("#faults input:checked").len == 0, "key of undo that stays down goes on"
+  for step in 1..2: discard press("KeyR", if step == 1: "" else: "repeat")
+  expectState(cleared, "key of redo that stays down")
+
+  # Walk with three keys alone to each setting that has values, and take its next value.
+  write("(teacher 1 (key \"F2\" (next)) (key \"F3\" (take)) (key \"F4\" (leave)))")
+  expectThat problems().len == 0, "page takes keys of signals; got `" & $problems() & "`"
+  for at, shown in ["work-Julia", "turn 0.005", "Play", "log true", "census true", "language-jbo"]:
+    for _ in 0..at: discard press("F2")
+    expectThat shown notin state(), "walk over names changes nothing; got `" & state() & "`"
+    discard press("F3")
+    discard press("F2")
+    expectThat shown in state(), "three keys give `" & shown & "`; got `" & state() & "`"
+    discard press("F4")
+    discard press("F4")
+  discard button(Message.NameSettingsReset.words(Language.Lojban, is_false = false)).click()
+  ended "Three keys that person gives to signals reach each setting"
 
 
 proc checkHeld() =
@@ -367,6 +421,8 @@ proc checkVisit() {.async.} =
     await checkText()
     checkKeys()
     checkHeld()
+    checkButtons()
+    checkSignals()
     await checkLost()
     await checkFiles()
   of 1:
