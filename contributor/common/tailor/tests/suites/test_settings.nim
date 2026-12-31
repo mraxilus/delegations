@@ -94,6 +94,21 @@ suite "Internal: Settings":
           check dialogue.told.isNone and dialogue.action == some(setting)
 
 
+  test "next alone starts walk over settings, and take opens one that it stands on":
+    # Program of settings holds no things, so step has nothing else to go over.
+    for setting in Setting:
+      var dialogue = initDialogue[Lamp, Setting](initLamp())
+      checkpoint $setting
+      for at in 0..ord(setting):
+        dialogue.receive(Signal.Next, Modality.Keys)
+        check dialogue.told.isNone and dialogue.is_choosing and dialogue.cursor == at
+      dialogue.receive(Signal.Take, Modality.Keys)
+      check dialogue.action == some(setting)
+      if setting.described.kind == Kind.Text: continue  # Steps go over letters there.
+      dialogue.receive(Signal.Next, Modality.Keys)
+      check dialogue.state.values[setting] != initLamp().values[setting]
+
+
   test "value outside its limits is refused, and says which it takes":
     let lamp = initLamp()
     for (setting, parameter) in [
