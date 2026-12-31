@@ -22,13 +22,14 @@ suite "Internal: Updates":
         progress: Progress
         came: seq[bool]
         place = 0'u32
-      progress.begin HEAD, Model.NanoFirst, 6, ROOM, is_open = true
+      check progress.begin(HEAD, Model.NanoFirst, 6, ROOM, is_open = true) == Standing.Taking
       for _ in 0..<STEPS:
         if progress.isWhole: break
         # Link breaks at times, and recorder then asks band how far it came.
         #   Band can be open to no new program by then, and still goes on with this one.
         if rng.rand(1.0) < 0.02:
-          progress.begin HEAD, Model.NanoFirst, 6, ROOM, is_open = rng.rand(1.0) < 0.5
+          let is_open = rng.rand(1.0) < 0.5
+          check progress.begin(HEAD, Model.NanoFirst, 6, ROOM, is_open) == Standing.Taking
           place = progress.next
         let count = min(uint32(BYTES_PIECE), HEAD.length - place)
         if progress.take(place, count):
@@ -48,21 +49,64 @@ suite "Internal: Updates":
     ): Standing =
       ## Say how band stands once it has head.
       var progress: Progress
-      progress.begin head, model, program, ROOM, is_open
-      progress.standing
+      progress.begin(head, model, program, ROOM, is_open)
     check HEAD.standing == Standing.Taking
     check HEAD.standing(model = Model.NanoSecond) == Standing.Refused
     check HEAD.standing(program = 7) == Standing.Refused
     check HEAD.standing(is_open = false) == Standing.Refused
-    for length in [0'u32, 6, ROOM + 4, uint32.high]:
+    for length in [0'u32, 4, 0xFC, 0x102, ROOM + 4, uint32.high]:
       check Head(model: Model.NanoFirst, program: 7, length: length).standing == Standing.Refused
-    check Head(model: Model.NanoFirst, program: 7, length: ROOM).standing == Standing.Taking
+    for length in [0x100'u32, ROOM]:
+      check Head(model: Model.NanoFirst, program: 7, length: length).standing == Standing.Taking
+
+
+  test "head that is refused ends no update that is under way, or one that is whole":
+    var progress: Progress
+    check progress.begin(HEAD, Model.NanoFirst, 6, ROOM, is_open = true) == Standing.Taking
+    check progress.take(0, 232)
+    var other = HEAD
+    other.checksum = 1
+    for (head, is_open) in [(other, false), (Head(model: Model.NanoFirst, program: 5), true)]:
+      for standing in [Standing.Taking, Standing.Whole]:
+        progress.standing = standing
+        check progress.begin(head, Model.NanoFirst, 6, ROOM, is_open) == Standing.Refused
+        check progress == Progress(head: HEAD, standing: standing, next: 232)
+        check progress.begin(HEAD, Model.NanoFirst, 6, ROOM, is_open) == standing
+    # Newer one that is let in takes its place.
+    progress.standing = Standing.Taking
+    check progress.begin(other, Model.NanoFirst, 6, ROOM, is_open = true) == Standing.Taking
+    check progress.head == other and progress.next == 0
+
+
+  test "each page is erased once, before its first byte is written":
+    for size in [4'u32, 232, 4096, 9000]:
+      var erased: set[uint16]
+      let length = 40_000'u32 div size * size
+      for place in countup(0'u32, length - size, size):
+        for page in pages(place, size):
+          check uint16(page) notin erased and page * BYTES_PAGE in place ..< place + size
+          erased.incl uint16(page)
+        for at in [place, place + size - 1]: check uint16(at div BYTES_PAGE) in erased
+      check erased.card == int((length - 1) div BYTES_PAGE + 1)
+
+
+  test "only bytes that can start board are taken for program":
+    let (start, length) = (0x1_0000'u32, 372_624'u32)
+    check isBootable(0x2004_0000, start + 0x201, start, length)
+    for (stack, entry) in [
+      (0x2004_0000'u32, start + 0x200),  # Lowest bit says how processor reads code.
+      (0x2004_0000'u32, 0x201'u32),  # Bootloader stands before program.
+      (0x2004_0000'u32, start + length + 1), (0x2004_0008'u32, start + 0x201),
+      (0x1000_0000'u32, start + 0x201), (0x2003_FFFC'u32, start + 0x201),
+      (0'u32, 0'u32), (uint32.high, uint32.high), (0x3031_3A3A'u32, 0x3030_3030'u32),
+    ]:
+      check not isBootable(stack, entry, start, length)
 
 
   test "piece out of its place, past end or of part of word is not taken":
     var progress: Progress
-    check not progress.take(0, 4)  # Nothing began.
-    progress.begin HEAD, Model.NanoFirst, 6, ROOM, is_open = true
+    check not progress.take(0, 4) and not progress.isWhole  # Nothing began.
+    discard progress.begin(HEAD, Model.NanoFirst, 6, ROOM, is_open = true)
     for (place, count) in [
       (4'u32, 4'u32), (0'u32, 0'u32), (0'u32, 6'u32), (0'u32, HEAD.length + 4),
       (0'u32, uint32.high - 3),

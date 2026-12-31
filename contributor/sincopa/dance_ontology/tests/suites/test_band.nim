@@ -13,6 +13,23 @@ import ../../capture/bands
 const PATH_CACHE = "nimcache" / "band"  ## Keep what compiler makes away from other builds.
 
 
+func isInOrder(text: string; steps: openArray[string]): bool =
+  ## Say whether text holds each step, one after other.
+  var last = -1
+  for step in steps:
+    let at = text.find(step, last + 1)
+    if at <= last: return false
+    last = at
+  true
+
+
+func body(program, name: string): string =
+  ## Cut routine out of program.
+  let start = program.find("\nproc " & name)
+  if start < 0: "" else: program[start ..< max(start, program.find("\n\n\n", start + 1))]
+
+
+
 suite "Internal: Band":
   test "program of band becomes C++ for each board, with chip of that board alone":
     for (board, chip, other) in [("Nano", "nano", "xiao"), ("Xiao", "xiao", "nano")]:
@@ -44,18 +61,6 @@ suite "Internal: Band":
     # Thread of radio waits without rest. Behind it, loop of first real board stood still for up to
     #   187 ms, and band froze. Beside it, with equal rank, loop never let radio in.
     let program = readFile("boards" / "band.nim")
-    func isInOrder(text: string; steps: openArray[string]): bool =
-      ## Say whether text holds each step, one after other.
-      var last = -1
-      for step in steps:
-        let at = text.find(step, last + 1)
-        if at <= last: return false
-        last = at
-      true
-    func body(program, name: string): string =
-      ## Cut routine out of program.
-      let start = program.find("\nproc " & name)
-      if start < 0: "" else: program[start ..< max(start, program.find("\n\n\n", start + 1))]
     check program.body("setup()").isInOrder([
       "beginRadio()", "onLost noteLost", "callOut()", "THREAD_LOOP.rank BEFORE_RADIO",
       "THREAD_CHIP.start"])
@@ -116,11 +121,43 @@ suite "Internal: Band":
     for awake in [0'u32, 119_999, 120_000]:
       check isOpen(awake, is_by_hand = true) and not isOpen(awake, is_by_hand = false)
     for awake in [120_001'u32, uint32.high]: check not isOpen(awake, is_by_hand = true)
-    # Loop asks that before it takes head, and copies nothing whose checksum differs.
+
+
+  test "band closes gaps before it sends on, and starts chip anew that stopped":
+    # Emulator drives all of that, outside this repository; here order of steps alone is held.
     let program = readFile("boards" / "band.nim")
-    check "is_open = isOpen(millis(), is_by_hand = ENDED == 0))" in program
-    check program.count("putInPlace ") == 1
-    check "if PROGRESS.standing == updates.Standing.Whole and" in program
+    check program.body("serve()").isInOrder([
+      "if MISSING_BAND.isWritten:", ".toGaps", "if is_heard and not is_heard_before:",
+      "gaps.mask = 0", "waiting = STORE_BAND.close(gaps)", "else: waiting = STORE_BAND.take"])
+    check program.body("fetchReadings()").isInOrder([
+      "ms_read = millis()", "if isDumb(ms_read, millis()):", "discard beginChip()"])
+    for name in ["PACKETS", "LIMB", "REST", "HEALTH", "MISSING", "UPDATE", "UPDATED"]:
+      checkpoint name
+      check program.body("setup()").count("SERVICE_BAND.add " & name & "_BAND\n") == 1
+
+
+  test "band puts no program in place that it did not check, and is open once since it woke":
+    let program = readFile("boards" / "band.nim")
+    check program.count("putInPlace ") == 1 and program.count("IS_OPEN =") == 2
+    check program.body("serve()").isInOrder([
+      "IS_OPEN = IS_OPEN and isOpen(millis(), is_by_hand = ENDED == 0)",
+      "if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST:",
+      "putInPlace PROGRESS.head.length"])
+    let taking = program[program.find("proc noteUpdate(") ..< program.find("proc NimMain()")]
+    check taking.isInOrder([
+      "of updates.Act.Begin:", "refusal = updates.Standing.Refused", "refusal = PROGRESS.begin(",
+      "is_open = IS_OPEN and isRoomy()", "of updates.Act.Piece:", "if PROGRESS.take(",
+      "not keep(", "PROGRESS.standing = updates.Standing.Broken", "of updates.Act.End:",
+      "if PROGRESS.isWhole:", "isReady(PROGRESS.head.length, PROGRESS.head.checksum)",
+      "if is_ready: updates.Standing.Whole else: updates.Standing.Broken", "UPDATED_BAND.write"])
+    let memory = readFile("boards" / "programs.nim")
+    check memory.body("keep*(").isInOrder([
+      "if place == 0 and MEMORY_BOARD.begin != 0: return false",
+      "for page in pages(place, count):",
+      "if MEMORY_BOARD.erase(START_NEW + page * BYTES_PAGE, BYTES_PAGE) != 0: return false",
+      "MEMORY_BOARD.write(bytes, START_NEW + place, count) == 0"])
+    check memory.body("isReady*(").isInOrder([
+      "isBootable(words[0], words[1], START_PROGRAM, length) and", ".checksum == checksum"])
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":
