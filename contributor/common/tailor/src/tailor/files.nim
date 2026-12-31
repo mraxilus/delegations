@@ -77,7 +77,7 @@ func toText*[A](key: Key[A]): string =
   "(" & NODE_KEY & " " & key.chord.toLiteral & " " & key.toLine & ")"
 
 
-func readAction*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
+func readAction*[A](spans: seq[Span], node: int): Result[Told[A]] =
   ## Read list as action with its parameters, or say what is wrong with it.
   mixin needs
   template refuse(message: Words) =
@@ -170,7 +170,7 @@ func nodes(spans: seq[Span], root: string): seq[int] =
   for list in spans.roots(root): result.add spans.nodes(list)
 
 
-func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
+func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
   ## Read list as key with action or signal that it calls.
   let given = spans[node].children
   if given.len != 3 or not spans[given[1]].is_literal or not spans[given[2]].is_list:
@@ -179,11 +179,11 @@ func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
   let
     chord = spans[given[1]].word
     signal = spans.toSignal(given[2], A)
-    read = readAction[A](text, spans, given[2])
+    read = readAction[A](spans, given[2])
   if signal.isSome: result.value = some(initKey[A](chord, signal.get))
   elif read.value.isNone: result.problem = read.problem
   else: result.value = some(initKey(chord, read.value.get.action, read.value.get.parameters))
-  if result.value.isSome: result.value.get.line = text.line(spans[node].first)
+  if result.value.isSome: result.value.get.line = spans[node].line
 
 
 func readActions*[A](text, root: string): tuple[
@@ -212,13 +212,13 @@ func readActions*[A](text, root: string): tuple[
   var chords: HashSet[string]
   for node in spans.nodes(root):
     if spans.isKey(node):
-      let read = readKey[A](text, spans, node)
+      let read = readKey[A](spans, node)
       if read.value.isNone: report(node, read.problem)
       elif chords.containsOrIncl(read.value.get.chord):
         report(node, read.value.get.chord.keyTwice)
       else: result.keys.add read.value.get
       continue
-    let read = readAction[A](text, spans, node)
+    let read = readAction[A](spans, node)
     if read.value.isSome:
       result.actions.add read.value.get
       continue

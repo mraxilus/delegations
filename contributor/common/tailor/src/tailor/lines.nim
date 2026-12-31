@@ -826,7 +826,7 @@ func say*[S, A](
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
-      read = readAction[A](text, spans, 0)
+      read = readAction[A](spans, 0)
       signal = spans.toSignal(0, A)
     if problems.len > 0: dialogue.told = some(problems[0].words)
     elif signal.isSome:
