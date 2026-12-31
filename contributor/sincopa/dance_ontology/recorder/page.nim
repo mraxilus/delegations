@@ -134,12 +134,12 @@ func document(script: string): string =
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name.toTitle.escapeMarkup}</title>
+<title>{name.escapeMarkup}</title>
 </head>
 <body>
 {STYLE}{SHEET}
 <main>
-<h1>{name.toTitle.escapeMarkup}</h1>
+<h1>{name.escapeMarkup}</h1>
 <p class="lede">{Message.Lede.say}</p>
 <p class="trouble" id="trouble" role="alert" hidden></p>
 <ol class="steps">{steps}</ol>
