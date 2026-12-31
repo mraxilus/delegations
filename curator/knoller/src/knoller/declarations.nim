@@ -11,7 +11,7 @@
 ##       E.g. field of tuple type, or parameter of routine type.
 ##     Routine declared on such line takes its own, as in `compiles(block: …)`.
 ##     Operator takes doc as routine of plain name does, from its head (`declared.heads`).
-##       Borrowed or poisoned one passes (`PRAGMAS_EXEMPT`; #2055).
+##       Borrowed or poisoned one passes, and planned one takes doc (`PRAGMAS_EXEMPT`; #2055).
 ##     Doc counts where it trails declaration's line or last line of its value or type.
 ##     It counts too where it opens line below either at deeper indent.
 ##     Routine's doc opens line below signature.
@@ -272,6 +272,7 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
     is_outlined: bool
       ## Tell whether line below doc in place opens doc too, which lexer joins to it.
     is_stacked: bool  ## Tell whether one-line borrow or forward stands under group comment (VI.1).
+    is_exempt: bool  ## Tell whether pragma leaves doc of operator nothing to add (`isExempt`).
     is_unread: bool
       ## Tell whether declaration but routine stands inside body.
       ##   There `nim doc` reads none of its doc, so it takes `#` and two spaces
@@ -412,6 +413,7 @@ const  #  List keywords that declare or continue, and spell docs that wait.
   PRAGMAS_EXEMPT = ["borrow", "error"]
     ## List pragmas that leave doc of operator nothing to add (VI.1).
     ##   Borrow does what its base type does, and message of `error` says what to call instead.
+    ##   Message that opens with `TAG_NOTE` plans operator, which takes its doc (IV.1).
     ##   Cost: borrow or poison with no comment near it passes too.
   TAG_NOTE = "TODO:"  ## Open text of doc holding design note in place of text (VIII.3).
 
@@ -704,9 +706,24 @@ func placements(source: string): seq[Placement] =
     (endPast(tokens[last].lineLast(source)), none(int))
 
   func isExempt(i: int): bool =
-    ## Decide whether signature on line `i`, over each of its lines, holds pragma of
-    ##     `PRAGMAS_EXEMPT`.
-    code[i..endSignature(i).line].join("\n").wordsPragma.anyIt(it.isWordAmong(PRAGMAS_EXEMPT))
+    ## Decide whether signature on line `i` holds pragma of `PRAGMAS_EXEMPT`, on any of its lines.
+    ##   Pragma of parameter is none of routine, and nor is value of pragma.
+    let (e, opener) = endSignature(i)
+    var j = keywords[i]
+    while j < tokens.len and tokens[j].line <= e and some(j) != opener:
+      if tokens[j].kind != KindToken.Open:
+        inc j
+        continue
+      if tokens[j].spelling(source) == "{.":
+        var is_first = true  # Token opens pragma, so it is its name.
+        for k in j+1..<partners[j]:
+          if tokens[k].kind == KindToken.Comment: continue
+          if is_first and tokens[k].spelling(source).isWordAmong(PRAGMAS_EXEMPT):
+            # Message stands after `:`, and its quotes open it.
+            let message = if k + 2 < partners[j]: tokens[k+2].spelling(source) else: ""
+            return not message.strip(chars = {'"', ' ', '\n'}).startsWith(TAG_NOTE)
+          is_first = tokens[k].kind == KindToken.Comma
+      j = max(partners[j], j) + 1
 
   func isBracketed(i, e: int): bool =
     ## Decide whether bracket opened on lines `i` to `e` of signature stays open past them.
@@ -834,10 +851,13 @@ func placements(source: string): seq[Placement] =
       break
 
   # Read each declaration that takes doc, once for each line, operator among them.
-  var found = source.declarations
+  var
+    found = source.declarations
+    exempt = newSeq[bool](lines.len)  # Line of operator that needs no doc.
   for h in source.heads:
-    if h.is_operator and not isExempt(h.line - 1):
-      found.add Declared(keyword: h.keyword, kind: KindName.Routine, line: h.line, name: h.name)
+    if not h.is_operator: continue
+    found.add Declared(keyword: h.keyword, kind: KindName.Routine, line: h.line, name: h.name)
+    exempt[h.line-1] = isExempt(h.line - 1)
   var seen: seq[int]  # Line of each declaration read, so names sharing line read once.
   for d in found:
     let i = d.line - 1
@@ -875,11 +895,12 @@ func placements(source: string): seq[Placement] =
       is_trailing: doc.isSome and code[doc.get.line].strip.len > 0,
       is_outlined: doc.isSome and doc.get.line + 1 < lines.len and opening[doc.get.line + 1],
       is_stacked: d.kind == KindName.Routine and stacked[i],
+      is_exempt: d.kind == KindName.Routine and exempt[i],
       is_unread: is_unread,
       is_optional: d.kind != KindName.Routine and code[i].wordFirst notin KEYWORDS_SECTION,
       is_above: d.kind != KindName.Routine and i > 0 and opening[i-1] and
         lines[i-1].indentWidth == indent and not is_owned,
-      is_forward: d.kind == KindName.Routine and not is_bodied and
+      is_forward: d.kind == KindName.Routine and not is_bodied and not exempt[i] and
         found.anyIt(it.kind == KindName.Routine and it.name == d.name and it.line > d.line),
       is_block: d.kind == KindName.Binding and (code[i].isOpeningBlock or code.isBlockBelow(i)),
       is_equals: endings[i] == "=" and not (i + 1 < lines.len and spanned[i+1]) and
@@ -1330,10 +1351,10 @@ func writesDoc(source: string): seq[WriteDoc] =
       )
       continue
 
-    # Pass borrow or forward under group comment.
+    # Pass borrow or forward under group comment, and operator borrowed or poisoned anywhere.
     #   Pass doc above at declaration's indent, unless block opening above, or module, owns it.
     #   Write doc where `nim doc` reads it.
-    if p.is_stacked or p.is_above: continue
+    if p.is_stacked or p.is_exempt or p.is_above: continue
     let (at, shape) = p.target(if p.is_unread: COMMENT_EMPTY else: DOC_EMPTY)
     result.add WriteDoc(
       line: p.line,
