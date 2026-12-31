@@ -472,7 +472,7 @@ proc targetsFor(jobs: openArray[Job]): (seq[Target], seq[Finding]) =
   if jobs.len == 0: return
   var toolchains = initToolchains()
   for job in jobs:
-    let bin = toolchains.binFor(job.pin)
+    let bin = toolchains.fetchBin(job.pin)
     if bin.isNone:
       result[1].add missing(job.directory, job.pin, binCached(toolchains.root, job.pin))
     else: result[0].add Target(directory: job.directory, bin: bin.get)

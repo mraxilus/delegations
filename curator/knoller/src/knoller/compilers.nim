@@ -309,8 +309,3 @@ proc fetchBin*(toolchains: var Toolchains, pin: string): Option[string] =
     if toolchains.running.isNone: toolchains.running = some(compilerRunning())
     toolchains.bins[pin] = fetchBin(pin, toolchains.running.get, toolchains.root)
   toolchains.bins[pin]
-
-
-proc binFor*(toolchains: var Toolchains, pin: string): Option[string] = toolchains.fetchBin(pin)
-  ## Forward to `fetchBin` for `curator/overseer`, which calls this name still.
-  ##   TODO: Remove with last call of overseer (#1983).

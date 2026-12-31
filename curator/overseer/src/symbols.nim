@@ -59,7 +59,7 @@ proc resolve*(root: string, tree: Tree, queries: openArray[Query]): seq[Answer] 
     if pin.isNone:
       result.add Answer(path: query.path, reason: "project pins no compiler")
       continue
-    let bin = toolchains.binFor(pin.get)
+    let bin = toolchains.fetchBin(pin.get)
     if bin.isNone:
       result.add Answer(path: query.path, reason: "no compiler serves pin `" & pin.get & "`")
       continue

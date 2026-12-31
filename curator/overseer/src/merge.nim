@@ -204,7 +204,7 @@ proc runMerge*(
   let
     nimble = merge.directory / DIRECTORY_OVERSEER.pathNimble
     pin = if fileExists(nimble): readFile(nimble).pinNim else: none(string)
-    bin = if pin.isSome: toolchains.binFor(pin.get) else: some("")
+    bin = if pin.isSome: toolchains.fetchBin(pin.get) else: some("")
   if bin.isNone:
     return (1, missing(DIRECTORY_OVERSEER, pin.get, binCached(toolchains.root, pin.get)))
 
