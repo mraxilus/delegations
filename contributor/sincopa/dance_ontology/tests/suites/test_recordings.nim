@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[random, unittest]
+import std/[random, sequtils, unittest]
 
 import protobuf_serialization except Recording
 import protobuf_serialization/std/enums
@@ -40,7 +40,9 @@ func drawn[T: object](rng: var Rand; list: var seq[T]; count: int) =
   ## Draw so many things of one kind.
   for _ in 0..<count:
     var thing: T
-    for field in thing.fields: field = rng.drawn(typeof(field))
+    for name, field in thing.fieldPairs:
+      field = rng.drawn(typeof(field))
+      when name == "at": field = field mod AT_MOST + 1  # Moment is never nought.
     when T is Motions:
       thing.values.setLen 0
       for _ in 0 ..< (thing.steps.len + 1) * thing.gauge.width:
@@ -99,8 +101,8 @@ suite "Internal: Recordings":
   test "recording reads back as it came":
     var rng = initRand(SEED)
     let recording = rng.drawn
-    check recording.written.file.bytes.readRecording == (recording, Fault.None)
-    check LINE_FORMAT.bytes.readRecording == (Recording(), Fault.None)
+    check recording.written.file.bytes.readRecording == (recording, Fault.None, 0)
+    check LINE_FORMAT.bytes.readRecording == (Recording(), Fault.None, 0)
     check Recording(bands: @[Band()]).written.file.bytes.readRecording.recording.bands.len == 1
 
 
@@ -118,7 +120,7 @@ suite "Internal: Recordings":
       at = stop
     checkSame recording, told
     check (LINE_FORMAT & Protobuf.encode(told).toPiece).bytes.readRecording ==
-      (recording, Fault.None)
+      (recording, Fault.None, 0)
 
 
   test "file that is cut gives every piece that stands whole":
@@ -130,7 +132,7 @@ suite "Internal: Recordings":
     for long in countup(LINE_FORMAT.len, file.len, 23):
       while whole < ends.len and ends[whole] <= long: inc whole
       let
-        (got, fault) = file.bytes[0..<long].readRecording
+        (got, fault, _) = file.bytes[0..<long].readRecording
         is_whole = long == LINE_FORMAT.len or (whole > 0 and ends[whole-1] == long)
       check fault == (if is_whole: Fault.None else: Fault.Cut)
       check got.count == whole
@@ -146,7 +148,7 @@ suite "Internal: Recordings":
       var changed = file
       let at = rng.rand(0..file.high)
       changed[at] = changed[at] xor (1'u8 shl rng.rand(0..7))
-      let (got, fault) = changed.readRecording
+      let (got, fault, _) = changed.readRecording
       check fault != Fault.None
       check got.count < recording.count
       for some, all in fields(got, recording):
@@ -165,17 +167,46 @@ suite "Internal: Recordings":
       .bytes.readRecording == whole.bytes.readRecording
 
 
-  test "what no recorder writes is refused":
+  test "piece that no recorder writes costs itself alone, and is counted":
+    let
+      band = Band(name: "band").toPiece
+      later = Fact(at: NOW, name: "phone").toPiece
     for piece in [
-      Arrival(band: 1, at: NOW).toPiece,  # Band that nobody told of.
-      Band(name: "\xFF\xFE").toPiece,  # Name that is no text.
+      schema.Recording(arrivals: @[schema.Arrival(band: 1, at: NOW)]),  # Band nobody told of.
+      schema.Recording(arrivals: @[schema.Arrival(band: 0)]),  # No moment.
+      schema.Recording(facts: @[schema.Fact(at: uint64.high, name: "phone")]),  # Past reach.
+      schema.Recording(facts: @[schema.Fact(at: NOW, value: "caf\xC3")]),  # Text that is cut.
+      schema.Recording(pictures: @[schema.Picture(film: 0, at: NOW)]),  # Film nobody told of.
+      schema.Recording(motions: @[
+        schema.Motions(gauge: schema.Gauge.GAUGE_TURN, at: NOW, values: @[1'f32, 2])]),
+      schema.Recording(motions: @[
+        schema.Motions(gauge: schema.Gauge.GAUGE_PRESSURE, at: NOW, steps: @[5'u32],
+          values: @[1'f32])]),
+      schema.Recording(motions: @[schema.Motions(at: NOW)]),  # No gauge.
+    ].mapIt(Protobuf.encode(it).toPiece) & @[
+      @[0x22'u8, 2, 0x08, 4].toPiece,  # Gauge that later recorder adds.
+      @[0x12'u8, 9, 0x10].toPiece,  # Packet that ends early.
+      @[0x12'u8, 2, 0x12, 0].toPiece,  # Moment in form of text.
+    ]:
+      let (got, fault, refused) = (LINE_FORMAT & band & piece & later).bytes.readRecording
+      check fault == Fault.None and refused == 1
+      check got.count == 2 and got.facts == @[Fact(at: NOW, name: "phone")]
+
+
+  test "band or film that is wrong stops reader, since what comes after counts on its place":
+    for piece in [
+      Protobuf.encode(schema.Recording(bands: @[schema.Band(name: "\xFF\xFE")])).toPiece,
+      Protobuf.encode(schema.Recording(films: @[schema.Film(file: "\xFF")])).toPiece,
       @[0x0A'u8, 3, 0x10, 0xFA, 0x01].toPiece,  # Limb 250.
       @[0x0A'u8, 9, 0x10].toPiece,  # Band that ends early.
       @[0x0A'u8, 2, 0x12, 0].toPiece,  # Limb in form of text.
-      Picture(film: 0, at: NOW).toPiece,  # Film that nobody told of.
-      Motions(gauge: Gauge.Turn, at: NOW, values: @[1'f32, 2]).toPiece,  # Two of three.
-      Motions(gauge: Gauge.Pressure, steps: @[5'u32], values: @[1'f32]).toPiece,
-      Motions(at: NOW).toPiece,  # No gauge.
     ]:
-      let (got, fault) = (LINE_FORMAT & Band().toPiece & piece).bytes.readRecording
-      check fault == Fault.Wrong and got.bands.len == 1
+      let (got, fault, refused) =
+        (LINE_FORMAT & Band().toPiece & piece & Band().toPiece).bytes.readRecording
+      check fault == Fault.Wrong and got.bands.len == 1 and refused == 0
+
+
+  test "recorder cannot write what reader refuses":
+    expect AssertionDefect: discard Motions(gauge: Gauge.Turn, at: NOW, values: @[1'f32]).toPiece
+    expect AssertionDefect: discard Fact(at: NOW, value: "caf\xC3").toPiece
+    expect AssertionDefect: discard Fact(name: "phone").toPiece
