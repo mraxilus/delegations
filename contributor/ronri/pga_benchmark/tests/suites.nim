@@ -6561,6 +6561,8 @@ suiteInProc "Internal: Render":
     check "<input type=\"search\" id=\"find\" placeholder=\"control\">" in body
     check body.count("<script>(() => {/* finder */})();</script>") == 1
       # script runs apart from names of walker
+    check body.find("(() => {/* finder */})") > body.find("id=\"row-lost\"")
+      # script finds box and every row, since it stands after them
     check "<details class=\"row\" id=\"row-found\" data-find=\"found control row\"><summary>" in
         body  # row neither fault marks takes no style
     check "data-find=\"kept control row\" style=\"display: block !important\">" in body
@@ -6585,6 +6587,8 @@ suiteInProc "Internal: Render":
       "h/control.html:0: details.row `lost control row`: Check is blind, since control raised no " &
           "`lost` here; got none.",
     ]  # read that sees nothing fails
+    check checkSearched(%*{"docket": once["control"]}, expected, "control", "h").len == 5
+      # faults of other page are three findings, and prove nothing of control, blind in both
     let page = %*{"docket": [
       {"tab": "algebra-rga4d", "typed": "g001", "kept": ["dot g003", "wedge g002"],
         "lost": ["wedge g001"]}]}
