@@ -712,8 +712,12 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   listener, with its verdict. The label leaves out each band, since twelve of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so its path stands above the heading, and links
-  the page of the repository. The path ends with the name of the project, which the line of
-  `koch name-pages` leaves out. The heading here is a finding, so it does not give that name.
+  each page above it. The build asks `koch name-pages` for the path, so the tables of pages stay the
+  one source of its links. Cost: one more run of koch at each build.
+  - The title stays in `app/shown.nim`, where `test_homes.nim` of `curator/overseer` holds it.
+    `drive` holds that the path reads as that title.
+  - The path ends with the name of the project, which that line of koch leaves out. The heading here
+    is a finding, so it does not give that name.
 
 **`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
 place of each mark and line with the values that the page says, on the axis that the page draws. It
