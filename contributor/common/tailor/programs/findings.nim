@@ -74,7 +74,7 @@ func toTerm[A](catalogue: Catalogue[A], word: string): Term =
   result = gismu.readTerm
   if not result.reading.is_tag: return
   let term = result
-  if catalogue.index.entities.anyIt(it.isSatisfying(term)): return
+  if catalogue.index.resources.anyIt(it.isSatisfying(term)): return
   result.meanings = gismu.meanings
   result.alternatives = result.meanings.mapIt(it.words.filterIt(it.kind == Kind.Gismu))
 
@@ -82,7 +82,7 @@ func toTerm[A](catalogue: Catalogue[A], word: string): Term =
 func isMeeting(tags: seq[Tagged], term: Term): bool =
   ## Tell whether tags meet term by rule of tagger.
   let kept = tags.mapIt(it.gismu.toTags).concat.mapIt(TagKept(tag: it))
-  kept.len > 0 and Entity(name: "setting", kept: kept).isSatisfying(term)
+  kept.len > 0 and Resource(name: "setting", kept: kept).isSatisfying(term)
 
 
 func isSaid[A](catalogue: Catalogue[A], setting: A, term: Term): bool =

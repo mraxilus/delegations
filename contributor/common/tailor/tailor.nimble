@@ -4,7 +4,7 @@
 #       them, as `curator/knoller` requires its profiler.
 #     Both stand in one clone, since requirement gives address of repository.
 
-version = "0.5.0"
+version = "0.5.1"
 author = "Emmanuel M. Smith"
 description = "Let every way of input reach every action of program, alone or with another."
 license = "Prosperity-3.0.0"
@@ -13,4 +13,4 @@ srcDir = "src"
 requires "nim == 2.4.4"
 
 feature "programs":
-  requires "https://github.com/mraxilus/delegations#9dd01d0728a5e207d08368eacb3ed116663c007d"
+  requires "https://github.com/mraxilus/delegations#6a301be0f0c7216e59656eb8bf1d350bee86b06e"
