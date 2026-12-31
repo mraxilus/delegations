@@ -1499,7 +1499,7 @@ of runs, the rounds of compiles and the NaN shares. Suite `Internal: Pages` cove
 
 ## Numbers and standing of proposals
 
-**A proposal keeps its number for good.** Its directory opens with the number, as
+**A proposal keeps its number for good,** except P21 below. Its directory opens with the number, as
 `01-cayley-derivation`, and its title with the citation, as `P01`. `drive` holds the numbers
 unique and without a gap, so no number goes to a second proposal. A proposal that the library
 implements stays, with status `implemented` and the library commit, and a withdrawn one stays
@@ -1507,11 +1507,17 @@ too. `drive` applies neither at pin, and each page keeps its last evaluation. So
 citation still leads to what was proposed and measured.
 
 **Numbers run in two blocks,** as the Architect ruled on 2026-11-15. The running block counts up
-from P01, and the top block counts down from P99 through P90. The top block holds each proposal
-that waits on a release outside this project when it opens, as P99 waits on Nimony. So such a
-proposal takes no number of the running block, which another delegate may be about to take.
-`drive` holds each block unique and without a gap. The cost is a bound: the running block holds 89
-proposals before it meets the top block.
+from P01, and the top block counts down from P98 through P90. The top block holds each proposal
+that waits on a release outside this project when it opens. So such a proposal takes no number of
+the running block, which another delegate may be about to take. `drive` holds each block unique and
+without a gap. The cost is a bound: the running block holds 89 proposals before it meets the top
+block.
+
+**P21 is the one proposal that changed its number,** as the Architect ruled on
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). It waited on Nimony
+as P99, and Nimony has a stable release now. So an issue, a commit or a comment before 2027 that
+cites P99 means P21. No other proposal takes P99, since two proposals would then share a citation.
+The top block is empty until the next proposal waits on a release.
 
 **A deferred proposal waits on a release outside this project,** as the Architect ruled on
 2026-11-15. It is tested and reported when it opens, and its own `proposal.md` holds its evidence,
@@ -1521,11 +1527,40 @@ it. So `evaluate all`, `evaluate stale` and the work of the `head` workflow leav
 Architect asks for each update, and the delegate then runs its evidence again. Its page and the
 list name it deferred, and show no failing chip where it has no evaluation.
 
-A deferred proposal may hold files beside those of every proposal, where its release needs them.
-P99, `nimony-port`, holds five, each as Markdown. Two are the patches of its compiler and the faults
-of Nimony that it met. The others are the figures of its runs, the record of its deviations and its
-regression program. That program is no module, since Nimony refuses the line
-`{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module.
+**A proposal can name Nimony as its compiler,** by `"compiler": "nimony"` in its `claims.json`. An
+evaluation builds with Nim 2 alone, so it leaves such a proposal out. The page and the list then say
+that it is tested apart, and its own `proposal.md` holds its evidence. It is proposed as any other
+proposal is, so `drive` holds its change to the pin, and the graph draws it. A proposal for
+Nim 2 builds on none for Nimony, since Nim 2 reads no source of Nimony. The other way stands, since
+a port takes in the text that its bases write for Nim 2.
+
+Cost: P21 replaces whole files of the library by their digests. So `drive`
+fails at a new pin that changes one of them. Somebody then ports that file again by hand, with a
+build of Nimony that no runner has. Rejected: a port that stays frozen, as while it was deferred. It
+would grow stale in silence, and nobody could implement it as it stands.
+
+An evaluation that builds with Nimony is work of
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). Its counts and its
+times come from the bench and from the reader of emitted C, so both must move to Nimony first. Until
+then, an evaluation of claims alone would show verdicts and no figure, and P21 gives more in its own
+evidence.
+
+**The port goes into the library whole, after the other proposals of layer 0,** as the Architect
+ruled on [the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). That layer
+holds each proposal with no base. Each later proposal is then written again on the port, one layer
+at a time. The reason: each proposal that lands before the port makes it larger, and those of layer
+0 need no other one. Cost: `pga_visualiser` and the bench of this project get no later proposal,
+until they build with Nimony too.
+
+A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
+and of the others.
+
+A proposal for Nimony may hold more files than another one, where its compiler needs them. P21,
+`nimony-port`, holds six, each as Markdown. Three are the faults of Nimony that it met, the figures
+of its runs and the record of its deviations. The others are its regression program, its trial on a
+page, and the typed values that the trial alone adds. That program is no module, since Nimony
+refuses the line `{.experimental: "strictFuncs".}` that `STYLE.md` asks of every module. The page of
+the trial is built by hand, since no runner has Nimony.
 
 **The Architect reads each proposal, and rules on its adoption** on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The Architect
@@ -1539,7 +1574,7 @@ project then checks each proposal that is not frozen against that head, and upda
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
-status that freezes a proposal. They cover the page and the list row of a deferred proposal too.
+status that freezes a proposal. They cover the page and the list row of a proposal tested apart too.
 
 ## Layers of proposals
 
@@ -3202,10 +3237,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- When Nimony has a release, whether to port the library again at that release, or to update P99,
-  `nimony-port`. Its open decisions also name 20 optional changes of its review. They name the
-  defects of Nimony that wait to be reported, which
-  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists.
+- Whether P05 goes into the library before P04 (#2205D2). P05 aligns a multivector to 64 bytes, and
+  P04 aligns each type to 16 at most. An earlier ruling holds P05 behind P04.
+- No fault of Nimony is reported upstream yet. Each one stands on
+  [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
