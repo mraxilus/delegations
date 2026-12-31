@@ -5018,15 +5018,15 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
 
 **A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
 Architect has boards of the kind Arduino Nano 33 BLE Sense, and one that was seen is of the first
-version (#2061). The first recording takes one on each wrist of the couple, and two phones that
-film.
+version (#2061). The first dance to record takes one on each wrist of the couple, and two phones
+that film.
 
 **The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
 board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
 `boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
 
 **One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
-its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+its motion chip and its lights, and everything else is one. The Nano serves the first dance. The
 small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
 
 | Board | Module | Core | Storage | Memory |
@@ -5035,13 +5035,12 @@ small board makes the band that the Architect wants, of the size of a fitness tr
 | Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
 
 Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its newer chip.
-Both were built on 2026-12-28. A Nano of the first version ran its program that day, and a phone
-linked it. No small board has run yet. What this section says of time, radio and power on a board is
-expected, and unmeasured, where it gives no date.
+Both were built on 2026-12-31. A Nano of the first version ran the program on 2026-12-28, and a
+phone linked it. No small board has run yet. What this section says of time, radio and power on a
+board is expected, and unmeasured, where it gives no date.
 
 - **The program of the Nano asks at start which motion chip answers.** The second version carries
-  `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`. The
-  power chip tells them apart too: `MPM3610` stands on the first one.
+  `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`.
 - **The older chip is asked each millisecond whether it has a reading.** Nothing that this project
   found says that a wire leads from its pin to the processor. Cost: a tick comes up to 1.2 ms late.
 - **The older chip reads 238 times a second by its data sheet,** since its next slower rate is 119.
@@ -5064,14 +5063,14 @@ expected, and unmeasured, where it gives no date.
 - **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
   only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
   everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
-  nobody knows. The Nano waits so too.
+  nobody knows. The newer Nano waits so too.
 - **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
   Verified by the law "each count of chip comes out as turn that it means, or as end of range".
-- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
-  first reading and its span, so the reader needs no rate.
-- **It sleeps two hours after somebody last listened,** and two taps alone wake it. A person can
-  set another time, which the recorder tells the band (`NAME_REST`). So a dancer can leave the
-  phone for a break, and the band links again by itself. Two hours take some 24 mAh, expected.
+- **It reads 208 times a second,** where the newer Nano reads 200 times. A packet holds the tick of
+  its first reading and its span, so the reader needs no rate.
+- **It sleeps two hours after somebody last listened,** and two taps alone wake it. So a dancer can
+  leave the phone for a break, and the band links again by itself. Two hours take some 24 mAh,
+  expected. A recorder can write another time to the band (`NAME_REST`), and none does yet.
   Verified by the law "band waits for its phone as long as somebody told it, and new one does
   not".
 - **A band to which nobody listened yet sleeps after five minutes.** So does one whose part does
@@ -5085,26 +5084,35 @@ expected, and unmeasured, where it gives no date.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
 reading, a thread fetches the reading, and the loop hands packets to the radio. The thread of the
-chip goes first of all, so a slow radio never delays a reading.
+chip goes first of all, so a slow radio never delays a reading. What the band decides by its clock
+stands in functions that need no board (`boards/paces.nim`), and laws drive those.
 
 - **The loop goes before the thread of the radio, and rests a millisecond after each pass**
   (`rank`). That thread waits without rest, so nothing behind it runs for sure. Three facts of the
   library force the rest of this design:
   - With equal rank, the first real Nano never called out. In 6 seconds, its radio sent 0 times
     beside the thread of the chip, and 711 times without it. A sketch read the state of the radio.
+    Measured 2026-12-28.
   - Behind the radio, the loop stood still for up to 187 ms, and the band froze twice in a minute.
-    Likely, the reports of the radio then ran over their 256 bytes, and the library waits for ever
-    for a lost one.
+    Measured on the same day. The likely cause (80%) stands in the source of the library. The
+    reports of the radio ran over their 256 bytes, and the library waits for ever for a lost one.
   - The library also waits for the radio inside a pass, and the radio cannot answer while the loop
     goes first. So the thread of the chip puts the loop behind the radio once a pass takes longer
     than 5 ms (`watchLoop`).
 - **In this order, the longest pause in each 5 seconds was 3 to 13 ms.** A steady link lost no
   packet in 3 min 20 s. Both were measured on the first real Nano, 2026-12-28. The law "loop goes
   before radio and rests after each pass, and gives way where pass lasts" reads the order in the
-  source.
+  source. The law "loop is late past what pass usually takes, and frozen past what library ever
+  waits" drives the decision itself.
 - **A band that stands still for 10 s starts anew by itself, and says so after.** The mark of how it
-  ended outlives the start. Cost: it loses what it kept, half a minute at most. No real band has
-  started anew yet.
+  ended outlives the start. Cost: it loses what it kept, half a minute at most. No file tells of
+  that, so a reader sees a second wearing and the time between. No real band has started anew yet.
+- **Three gaps of the program are known, and none has met a real band.** They wait for its next
+  version, since each new one asks the Architect to load it.
+  - A computer that holds the cable open and never reads it stops the loop, by the source of the
+    core. The band then starts anew after 10 s.
+  - A band that started anew forgets that somebody listened before, so it sleeps after five minutes.
+  - A chip that stops for good leaves a band that is linked and sends nothing.
 - **A band says each 5 seconds how it does** (`sayHealth`): its readings, its packets, its longest
   pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
   log of a phone shows which side of a link failed.
@@ -5115,10 +5123,9 @@ chip goes first of all, so a slow radio never delays a reading.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
-- **The first recording lost nothing.** One Nano sent 998 packets to a phone beside it in 64
-  seconds, and each one came. The radio held half of them 24 ms longer than the quickest one, and
-  one of them 127 ms. The two clocks parted by 15 millionths. Measured 2026-12-28, with no body
-  between.
+- **A trial of 64 seconds lost nothing.** One Nano sent 998 packets to a phone beside it, and each
+  one came. The radio held half of them 24 ms longer than the quickest one, and one of them 127 ms.
+  The two clocks parted by 15 millionths. Measured 2026-12-28, with no body between.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
   listen to leaves the board. The sound of a film then sets the clock of the band.
 - It keeps the packets of half a minute, by the rate of its chip. A limb that whips fills a packet
@@ -5126,10 +5133,12 @@ chip goes first of all, so a slow radio never delays a reading.
   the radio for seconds at a time. Verified by the law "store gives packets in order, and leaves
   out oldest ones alone where it is full".
 - It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
-  up to four packets that it took, and never says which. The reader drops what came before. Two laws
-  verify this:
+  up to four packets that it took, and never says which. The reader drops each copy, and puts one
+  that had never come in its place (`capture/tallies.nim`). The page counts its lost packets by the
+  same rule. Three laws verify this:
   - "store sends its last packets again, as many as nothing overwrote, and then goes on";
-  - "packets that band sends again after its link broke count once".
+  - "packets that band sends again after its link broke count once";
+  - "packet that radio lost as link broke takes its place once band sends it again".
 - It sets the count of packets in the radio back to zero as a link breaks. `ArduinoBLE` 2.1.1 never
   does, and it waits for ever once that count reaches four. So the program reaches a field that the
   library keeps to itself. A later library without that field stops the build.
@@ -5177,12 +5186,17 @@ that form for both (`capture/pieces.nim`).
   motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
+- A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
+  or a film that is wrong stops it, since later pieces count on the places of those. Two laws verify
+  this:
+  - "piece that no recorder writes costs itself alone, and is counted";
+  - "band or film that is wrong stops reader, since what comes after counts on its place".
 - **The type of each thing is its form in the file too.** A field takes its number from its place in
   its type, so one writer and one reader serve all ten kinds. Verified by the law "schema reads what
   recorder writes, and reader takes what schema writes".
 - Cost: a new field joins at the end of its type, and none may leave.
 - Cost: 20 bytes beside each packet. One band took 2.4 kB a second, and the motion of the phone 6.0.
-  That is 34 MB and 87 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
+  That is 34 MB and 86 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
   band and phone. A dance all night fills more bytes, and nobody has measured that.
 - Cost: the place where people danced is private. So a recording is as private as its film.
 - Unresolved: no recorder writes the sources of the phone in this form yet.
@@ -5335,7 +5349,7 @@ though radio held packets of each band another time".
   "band tells nothing past what it read, nor off sight that is short, all noise or none".
 - Cost: two films that no band links stand apart by as much as their least waits differ.
 
-A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
+A probe outside the tree rehearsed such a dance three times. Four bands on wrists woke before
 it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
 seconds before, and saw one way in five wrong, each moment for itself. The table gives how far the
 way of a forearm points off. Each figure is the range over 24 fits, of four bands to two films in
@@ -5393,13 +5407,14 @@ of the couple over the floor is off. Measured 2026-12-28.
 | standing feet alone, where the picture shows no room | 16.8 cm | 32.9 cm |
 | a phone that stands still | 2.2 cm | 4.6 cm |
 
-- Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
-  phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
-  pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Rejected for now: a fit that needs the motion chip of the phone that moves, or a band on it. The
+  turn gains nothing where the picture shows the room, and 6 cm where it does not. The pull gains
+  2 cm, and with faults of reading twice as large it lost 3 cm. A recording keeps that motion all
+  the same, since a later fit can use it.
 - Cost: the still phone of the probe knows its own place and turn exactly. A real one has to find
   them first, and no figure here holds that fault.
-- Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
-  can tell.
+- Unresolved: whether this holds on a real film. The first dance to record has both kinds of phone,
+  so it can tell.
 
 ## A camera on a stand
 
