@@ -66,6 +66,9 @@ nim r tools/build.nim drive                        # every page read, for koch d
 nim r tools/build.nim verdicts                     # rewrite simulation/verdicts.md
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
 nim r tools/build.nim states                       # rewrite couple/states.md
+nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
+nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
+nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -75,6 +78,12 @@ profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
 tools of `package-lock.json` installed by `npm ci`.
 
+The sketch of `boards` opens in the Arduino IDE, which needs the board package "Arduino Mbed OS Nano
+Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sketch is for the
+Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
+`ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
+file in Chrome or Edge, on a computer with Bluetooth.
+
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
 writes the pages of `design/` there too. What a build emits is never committed, because its lines
@@ -83,20 +92,39 @@ URL it already has, listed below.
 
 ## Published pages
 
-The project stands behind each page that it publishes. Each published title is the name of the
-work, then the name of the page. A gallery then sorts the pages of the work together.
+The project stands behind each page that it publishes. The title of each one is its whole path, and
+the same path stands as links above its short heading. `tools/title.nim` gives both to the Explorer,
+the Reference and the Simulation. The home page gets them from koch, and the page of turns from the
+probe that builds it. The pictures of the cards stand in `pages/pictures/`.
 
-The published titles are these:
+The home page links each other page. At the repository root,
+`nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,
+How to build home pages).
 
-- the Explorer, `Dance Ontology Explorer`
-- the Reference, `Dance Ontology Reference`
-- the rig viewer, `Dance Ontology Simulation`.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Dance Ontology][home] ![][home.svg] | home | how a couple can hold hands, and what bodies allow |
+| [Explorer][explorer] ![][explorer.svg] | tool | every move from any hold, played by two figures |
+| [Reference][reference] ![][reference.svg] | reference | each drawing, beside the rule it keeps |
+| [Simulation][simulation] ![][simulation.svg] | tool | how far a hold turns before arms stop it |
+| [Turns][turns] ![][turns.svg] | report | each turn or lift that joins two states |
 
-| built file, under `build/` | published at |
-| --- | --- |
-| app/artifact.html | https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt |
-| design/reference.html | https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe |
-| design/rig.html | https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa |
+Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
+`design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
+builds the last one.
+
+A page made from film stands in no file here, and neither does its title or its link.
+
+[home]: https://claude.ai/artifact/6QLu6tK2HhRhLqBkz3s8hm
+[home.svg]: pages/pictures/home.svg
+[explorer]: https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt
+[explorer.svg]: pages/pictures/explorer.svg
+[reference]: https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe
+[reference.svg]: pages/pictures/reference.svg
+[simulation]: https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa
+[simulation.svg]: pages/pictures/simulation.svg
+[turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
+[turns.svg]: pages/pictures/turns.svg
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
@@ -125,35 +153,46 @@ app/costs.nim, app/words.nim       what each act on the Explorer costs, and the 
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
-                                   proves that nothing meets; states.md says what it finds of
-                                   each state that they can hold
+                                   proves that nothing meets, and shows where each joint could
+                                   go, and takes it there by hand; states.md says what it finds
+                                   of each state that they can hold
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
                                    what a camera and a motion sensor must read off a pose,
-                                   how a sensor stands in the room, where a body lies on
+                                   how a sensor stands in the room, which way a phone looked at
+                                   each picture of its film, where a body lies on
                                    its sights, the one pose that all sources together say,
-                                   and which hands stay joined
+                                   which hands stay joined, the packets that a band sends,
+                                   and the recording that keeps all that came, just as it came
+boards/                            the program of the band that a dancer wears on a limb
+recorder/                          the page that records up to four bands, opened from disk
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
-                                   verdicts, answers, floors, states, engine, shot, system,
-                                   clean
+                                   verdicts, answers, floors, states, rises, passages,
+                                   engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
                                    holds the costs and the focus of the Explorer to real input
 tools/states.nim                   writes couple/states.md
-tests/                             the laws of the couple as points (test_couple), and of the
-                                   map of its states (test_states);
+tools/rises.nim                    writes couple/rises.json and couple/rises.md
+tools/passages.nim                 writes couple/passages.json
+tests/                             the laws of the couple as points (test_couple), of the map of
+                                   its states (test_states), of its changes of height
+                                   (test_rises), of the passages between them (test_passages),
+                                   of its fields (test_field) and of its pulls by hand
+                                   (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
-                                   (test_engine) and the planner's (test_plan); test_said, in
-                                   JavaScript; test_refused, which asks the couple as points
-                                   for what the rulings refuse; test_suites, which runs
-                                   every other suite as one binary from suites/: the laws
-                                   over every pair of frames, the tape's (test_limb) and the
-                                   workbench's gates (test_marks)
+                                   (test_engine) and the planner's (test_plan); test_said and
+                                   test_browser, in JavaScript; test_refused, which asks the
+                                   couple as points for what the rulings refuse; test_suites,
+                                   which runs every other suite as one binary from suites/:
+                                   the laws over every pair of frames, the tape's (test_limb)
+                                   and the workbench's gates (test_marks);
+                                   probes, which do once what somebody waits for, to be counted
 build/                             every page and script; ignored by git
 ```
 

@@ -8,6 +8,9 @@ errormsg: "'=dup' is not available for type <Film>, which is inferred from unava
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[options, times]
 
 import ../src/glazier

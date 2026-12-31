@@ -47,7 +47,7 @@
 ##   | `tessellate`     | Objects into those records, at drawn extent                  |
 ##   | `motors`         | Rigid motions: turn, slide, screw, and their exp and log     |
 ##   | `camera`         | Orbit, dolly, pan, projection, screen placement              |
-##   | `scene`          | Handles, labels, operations catalogue, save and load           |
+##   | `scene`          | Handles, labels, operations catalogue, save and load         |
 ##   | `history`        | Undo and redo over scene content                             |
 ##   | `orrery`         | Demo scenes at three sizes                                   |
 ##   | `picking`        | Which object pointer is over                                 |

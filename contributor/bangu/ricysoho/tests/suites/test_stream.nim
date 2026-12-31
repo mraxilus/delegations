@@ -24,7 +24,7 @@ when compileOption("profiler"):
 
 import std/[importutils, options, random, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[dictionary, forms, selmaho, stream {.all.}, tanru]
+import ../../src/ricysoho/[dictionary, forms, keys, selmaho, stream {.all.}, tanru]
 import ../../src/ricysoho/lists/[cmavo, gismu]
 from ../../src/ricysoho/prose {.all.} import writtenAt
 import ./texts_built
@@ -1596,6 +1596,7 @@ suite "Internal: Stream":
     var
       rng = initRand(SEED_RESUMED)
       texts = TEXTS_RESUMED.toSeq
+      kept: WordsKept
       count = 0
     for k in 0 ..< SAMPLES_RESUMED: texts.add rng.textMarked
     for text in texts:
@@ -1606,8 +1607,8 @@ suite "Internal: Stream":
       while true:
         var fresh = initProgressStream(is_lohu = false)
         let
-          resumed = progress.advance(blanked, text)
-          repeated = fresh.advance(blanked, text)
+          resumed = progress.advance(kept, blanked, text)
+          repeated = fresh.advance(kept, blanked, text)
         check resumed.isSome == repeated.isSome
         if resumed.isNone or repeated.isNone:
           check $progress.occurrences == $fresh.occurrences  # `Reading` ponse no nu karbi
@@ -1624,6 +1625,7 @@ suite "Internal: Stream":
     #   .i le te kancu cu te kancu ro lerfu poi zvati lo jbini be le re stuzi
     privateAccess(ProgressStream)
     privateAccess(PlaceStream)
+    var kept: WordsKept
     for unit in UNITS_REFUSED:
       let text = unit.repeat(COUNT_UNITS_REFUSED)
       var
@@ -1633,7 +1635,7 @@ suite "Internal: Stream":
       while true:
         let
           first = progress.place.at
-          refused = progress.advance(blanked, text)
+          refused = progress.advance(kept, blanked, text)
         if refused.isNone: break
         count += refused.get.start - first
         for i in blanked.writtenAt(refused.get.start): blanked[i] = ' '
@@ -1669,6 +1671,51 @@ suite "Internal: Stream":
             some(LUT_SELMAHO_BY_CMAVO[words[i]])  # `CLL 20`
       inc count
     check count == SAMPLES  # `Article IX.3` to le bandu cu ralte ro porsi toi
+
+
+  test "Written word read before gives words that it gives when read anew, at its new place":
+    # `readStream` cu ralte lo valsi va'o pa selci'a po'o
+    privateAccess(ProgressStream)
+    var
+      kept: WordsKept
+      count = 0
+    for round in 0 .. 1:
+      for words in STREAMS_RANDOM:
+        for joint in [" ", ""]:
+          let
+            text = words.join(joint)
+            reading = text.readStream
+          var progress = initProgressStream(is_lohu = false)
+          let refused = progress.advance(kept, text, text)
+          checkpoint text
+          check refused.isNone == reading.is_read  # `addWordsKept`
+          if not reading.is_read: continue
+          check $progress.occurrences == $reading.occurrences  # `addWordsKept`
+          for occurrence in progress.occurrences:
+            check text[occurrence.start ..< occurrence.finish] == occurrence.text  # `CLL 3.3`
+          inc count
+    check count >= SAMPLES  # `Article IX.3`
+
+
+  test "List of written words empties at its limit, and each word reads on as when read anew":
+    # no selci'a pe le selci'agri cu vasru so'i valsi banzu lo nu klama le jimte
+    privateAccess(WordsKept)
+    var
+      kept: WordsKept
+      occurrences: seq[Occurrence]
+      refused: ReadingStream
+    for n in 0 .. WORDS_KEPT_MOST:
+      let name = nameBuilt(n)
+      check occurrences.addWordsKept(kept, refused, name, 0, name.len)  # `WORDS_KEPT_MOST`
+      if kept.words.len == WORDS_KEPT_MOST: check n == WORDS_KEPT_MOST - 1  # `WORDS_KEPT_MOST`
+    check kept.words.len == 1 and kept.places.len == 1  # `WORDS_KEPT_MOST`
+    for n in [WORDS_KEPT_MOST, 0]:
+      let name = nameBuilt(n)
+      var anew: seq[Occurrence]
+      occurrences.setLen(0)
+      check occurrences.addWordsKept(kept, refused, name, 0, name.len)  # `addWordsKept`
+      check anew.addWordsWritten(refused, name, 0, name.len)  # `addWordsWritten`
+      check $occurrences == $anew  # `addWordsKept`
 
 
   test "Each word ends past its last letter, and bytes it spans spell it":

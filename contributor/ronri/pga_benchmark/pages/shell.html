@@ -2,8 +2,9 @@
      Tokens: title, language, body, one embed per font face;
      `src/pga_benchmark/pages/shell.nim` fills them.
      No doctype, html, head or body tags: `hosted` of that file adds them to copy that goes up.
-     Interaction is CSS: inputs read by `:has()` rules, rows open as `details`. Docket's
-     search box alone runs script, constant text in `docket.nim`. -->
+     Interaction is CSS: inputs that rules read, rows open as `details`. Rule reads input as
+     sibling, or by `:has()` on small part that holds it, and never on `body`, since browser
+     walks whole part for each such rule. -->
 <title>@TITLE@</title>
 <style>
 @font-face { font-family: "Noto Sans"; font-weight: 400;
@@ -89,26 +90,42 @@ section.block { padding-block: 28px 0; display: grid; gap: 12px;
 .tabs input { position: absolute; opacity: 0; pointer-events: none; }
 .tabs label:has(input:checked) { color: var(--ink); border-bottom-color: var(--ink); }
 .tabs label:has(input:focus-visible) { outline: 2px solid var(--bound); }
-.views { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 4px 18px;
-  padding-block: 14px 10px; border-bottom: 1px solid var(--rule); font-size: 0.9rem; }
-.views a, .views span { color: var(--ink-2); text-decoration: none; }
-.views > :first-child { font-family: var(--serif); font-weight: 600; color: var(--ink);
-  margin-right: auto; }
-.views a:hover { color: var(--bound); }
+.masthead { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 4px 24px;
+  justify-content: space-between; padding-block: 14px 10px; font-size: 0.9rem;
+  color: var(--muted); border-bottom: 1px solid var(--rule); }
+.masthead a, .views span { color: var(--ink-2); text-decoration: none; }
+.masthead a:hover { color: var(--bound); }
+.views { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .views .here { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
-.views > .here:first-child { box-shadow: none; }
 .lead { color: var(--ink-2); }
 section.view { display: grid; gap: 12px; padding-block: 16px 0;
   grid-template-columns: minmax(0, 1fr); }
-.tiles { display: grid; gap: 16px; padding-block: 12px 0;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
-.tile { display: grid; gap: 8px; align-content: start; grid-template-columns: minmax(0, 1fr);
-  padding: 18px 20px; border-radius: 8px; border: 1px solid var(--rule-strong);
-  background: var(--surface); color: var(--ink); text-decoration: none; }
-a.tile:hover { border-color: var(--bound); }
+/* Home shows each page as plate and caption, as each other home page does (#2008). */
+header.project { gap: 20px 48px; align-items: center; padding-block: 28px 20px; }
+header.project > div { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+header.project .shows { font-size: 1.15rem; }
+@media (min-width: 760px) {
+  header.project { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  header.project .plate { justify-self: end; max-width: 30rem; }
+}
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px 24px;
+  padding-block: 12px 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.tiles:has(.headline) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.every { padding-block-start: 44px; }
+.plate { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 10px;
+  background: var(--track); }
+.tile { display: grid; gap: 4px; align-content: start; grid-template-columns: minmax(0, 1fr);
+  color: var(--ink); text-decoration: none; }
+.tile .plate { margin-block-end: 10px; }
+a.tile:hover .plate { outline: 3px solid var(--bound); outline-offset: 2px; }
+a.tile:hover :is(h2, h3) { color: var(--bound); }
 .tile .headline { color: var(--ink-2); }
 .tile .headline b { display: block; font: 600 2rem/1.15 var(--mono); color: var(--ink);
   font-variant-numeric: tabular-nums; }
+.shows { color: var(--ink-2); }
+.shows::first-letter { text-transform: uppercase; }
+.state { color: var(--muted); font-size: 0.86rem; }
 .map [data-state="missing"] > rect { stroke-dasharray: 4 3; }
 table.boxes td:nth-child(2) { white-space: nowrap; }
 
@@ -395,7 +412,7 @@ table.proposals th, table.proposals .chip { white-space: nowrap; }
   background: transparent; }
 .layers .node.farther .names { display: grid; grid-template-columns: minmax(0, 1fr); }
 .layers .node.farther .names.codes { display: flex; flex-wrap: wrap; gap: 0 8px; }
-body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
+.pick:checked ~ section .layers.overview .node { opacity: 0.4; }
 .layers .segment { position: absolute; display: none; color: var(--ink-2);
   border: 0 solid currentColor; }
 .layers .segment.h { height: 0; margin-top: calc(var(--line-w) / -2);
@@ -422,9 +439,9 @@ body:has(.pick:checked) .layers.overview .node { opacity: 0.4; }
 }
 @media (max-width: 379px) { .layers-bands { --card-h: var(--card-band-narrow); } }
 .pick { display: none; }
-.pick:not(:checked) + .reading { display: none; }
-.readings:has(.pick:checked) > .hint, .readings:not(:has(.pick:checked)) .clear { display: none; }
-.reading { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); padding-block: 12px 8px;
+.pick:checked ~ .readings > .hint, .clear { display: none; }
+.pick:checked ~ .readings .clear { display: inline-block; }
+.reading { display: none; gap: 0; grid-template-columns: minmax(0, 1fr); padding-block: 12px 8px;
   border-top: 1px solid var(--rule-strong); }
 .reading .close, label.tick { cursor: pointer; }
 .reading .close { justify-self: start; font-size: 0.84rem; color: var(--bound); }
@@ -437,9 +454,8 @@ label.tick::after { content: ""; position: absolute; left: 4px; top: 0; width: 4
   border: solid var(--pick-ring, transparent); border-width: 0 2px 2px 0; transform: rotate(45deg);
   opacity: var(--pick-on, 0); }
 
-body:not(:has(#typed:checked)) .typed-only { display: none; }
-body:has(#typed:checked) .typed-off { display: none; }
-body:not(:has(#typed:checked)) details.row.typed { display: none; }
+header:has(#typed:checked) ~ * .typed-off { display: none; }
+header:not(:has(#typed:checked)) ~ * :is(.typed-only, details.row.typed) { display: none; }
 
 @media (max-width: 860px) {
   .controls { position: static; }

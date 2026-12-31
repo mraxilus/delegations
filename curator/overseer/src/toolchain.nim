@@ -58,7 +58,7 @@ const  #  Name projects that koch compiles as one program, and files that pin it
   DIRECTORY_KNOWER* = "curator/knower"
     ## Name log and scores of claims driver imports by path, so koch compiles it and it pins
     ##   driver version.
-  DIRECTORY_TALLIER* = "curator/tallier"
+  DIRECTORY_TALLIER* = "contributor/common/tallier"
     ## Name profiler whose guard driver imports by path, so koch compiles it and it pins driver
     ##   version.
   PROJECTS_IMPORTED* = [

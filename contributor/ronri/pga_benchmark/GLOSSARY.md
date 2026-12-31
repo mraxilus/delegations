@@ -157,8 +157,8 @@ The hand-written HTML that every page is built in, `pages/shell.html`.
 _Avoid_: template, layout
 
 **View**:
-One of the three pages that the home page links: Progress, Performance and Proposals. Each view
-shows the library at the pin from one side.
+One of the three pages Progress, Performance and Proposals, each of which has a figure on the home
+page. Each view shows the library at the pin from one side.
 _Avoid_: tab, dashboard, section
 
 **Library map**:

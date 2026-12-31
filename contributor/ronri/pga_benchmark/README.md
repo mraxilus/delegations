@@ -14,7 +14,12 @@ hand-rolled typed reference spends, derived from Lengyel's own forms.
 
 A home page and three views answer the question: Progress, Performance and Proposals. Each page is
 built from committed files alone. `drive` holds each file to the library at pin, and `head` holds
-the pin to library head. A bar on top of each page links the home page and the three views.
+the pin to library head. A bar on top of each page links its path, from the page of the repository
+on, and the three views.
+
+The home page shows every page by its picture, its title and its text. The table below is their
+source, and `drive` fails where a published page has no row or no picture there. The title of each
+page is its whole path, as `Delegations › Ronri › PGA Benchmark › Progress`.
 
 `drive` also renders each page, and writes every string each page draws for `koch drive` to judge.
 Then `koch drive` fails where a font face of the system draws a character beyond ASCII, or where
@@ -22,33 +27,33 @@ the browser synthesises a bold. Its own control
 page proves that the render reads text in each of the five kinds of place that it holds. `drive`
 itself fails where two blocks of a card touch, and a control page of the project proves that read.
 
-| Page | Kind | What it shows |
-|------|------|---------------|
-| [Home][home] | home | the three views, each with its headline figure |
-| [Progress][progress] | view | library map: every Cayley table, as the library holds it at pin |
-| [Performance][docket] | view | gap docket: every measurand at pin against both lower bounds |
-| [Proposals][proposals] | view | every proposal in a graph and table, and marginalia |
-| [P01 Cayley derivation][cayley-derivation] | proposal | every Cayley table from metric and 𝟙 |
-| [P02 Typed multivectors][typed-multivectors] | withdrawn | k-vector types, now P04 and P09 |
-| [P03 Partner sign][partner-sign] | proposal | sign of partner folded into its first table |
-| [P04 Basis-set forms][basis-set-forms] | proposal | operator returns exactly bases it reaches |
-| [P05 Multivector align][multivector-align] | proposal | multivector aligned to one cache line |
-| [P06 Float width][float-width] | implemented | width of each float as a build option |
-| [P07 Part scale][part-scale] | proposal | each part compared at its own scale |
-| [P08 Compound tables][compound-tables] | proposal | one table for each of five chains |
-| [P09 Object names][object-names] | proposal | names of objects over basis-set types |
-| [P10 Homogeneous scalar][homogeneous-scalar] | proposal | scalar kept with its weight |
-| [P11 Unitize general][unitize-general] | proposal | one unitize rule for any element |
-| [P12 Cayley cells][cayley-cells] | proposal | each cell of a table an array with its count |
-| [P13 Transform operator][transform-operator] | proposal | transform by the types of its operands |
-| [P14 Typed sums][typed-sums] | proposal | sum and difference of any basis-set types and scalars |
-| [P15 Narrow scale][narrow-scale] | proposal | narrowing by the zero test of `grade` |
-| [P16 Typed comparison][typed-comparison] | proposal | `=~` across two basis-set types |
-| [P17 Grade in place][grade-in-place] | proposal | `grade` writes its result with no copy |
-| [P18 Alias results][alias-results] | proposal | alias returns its result with no copy on JS |
-| [P19 Typed selection][typed-selection] | proposal | one grade of a multivector of any type |
-| [P20 Typed queries][typed-queries] | proposal | antigrade, mixed test and text of any type |
-| [P99 Nimony port][nimony-port] | deferred | the library ported to Nimony, until its release |
+| Page | State | What it shows |
+|------|-------|---------------|
+| [PGA Benchmark][home] ![][home.svg] | home | what geometric algebra costs, and how to cut it |
+| [Progress][progress] ![][progress.svg] | view | how complete the library is, table by table |
+| [Performance][docket] ![][docket.svg] | view | how far each operation is from the least cost |
+| [Proposals][proposals] ![][proposals.svg] | view | what to change next, and why |
+| [P01 Cayley derivation][p01] ![][p01.svg] | proposed | every Cayley table, built from two inputs |
+| [P02 Typed multivectors][p02] ![][p02.svg] | withdrawn | one type for each grade, now in P04 |
+| [P03 Partner sign][p03] ![][p03.svg] | proposed | the partner of an object, with no scaling |
+| [P04 Basis-set forms][p04] ![][p04.svg] | proposed | results that hold only what they can reach |
+| [P05 Multivector align][p05] ![][p05.svg] | proposed | multivectors that start on a cache line |
+| [P06 Float width][p06] ![][p06.svg] | implemented | floats of 64 or 32 bits, chosen at the build |
+| [P07 Part scale][p07] ![][p07.svg] | proposed | a comparison that still holds for far objects |
+| [P08 Compound tables][p08] ![][p08.svg] | proposed | five chains of products, each in one step |
+| [P09 Object names][p09] ![][p09.svg] | proposed | points, lines and planes, named as in the book |
+| [P10 Homogeneous scalar][p10] ![][p10.svg] | proposed | a norm and its weight, held as one value |
+| [P11 Unitize general][p11] ![][p11.svg] | proposed | one rule that gives any element unit weight |
+| [P12 Cayley cells][p12] ![][p12.svg] | proposed | cells of a Cayley table, each with a bound |
+| [P13 Transform operator][p13] ![][p13.svg] | proposed | one call that moves and turns an object |
+| [P14 Typed sums][p14] ![][p14.svg] | proposed | sums of two types, with no widening by hand |
+| [P15 Narrow scale][p15] ![][p15.svg] | proposed | narrowing that rounding noise no longer stops |
+| [P16 Typed comparison][p16] ![][p16.svg] | proposed | comparison of two types, with no widening |
+| [P17 Grade in place][p17] ![][p17.svg] | proposed | the grade of a value, read with no copy |
+| [P18 Alias results][p18] ![][p18.svg] | proposed | named operators that copy nothing on a page |
+| [P19 Typed selection][p19] ![][p19.svg] | proposed | one grade, taken from a value of any type |
+| [P20 Typed queries][p20] ![][p20.svg] | proposed | values of any type, printed as in the book |
+| [P99 Nimony port][p99] ![][p99.svg] | deferred | the library on Nimony, the new compiler of Nim |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
 library, argued in its `proposal.md` and checked by its evaluation. Each proposal has the same
@@ -82,6 +87,8 @@ When the library adds a table, each proposal that the table concerns takes it in
 | `evaluations/` | what each change or proposal measured when tried at pin | proposals |
 | `marginalia/notes.md` | notes on library source, each quoting the lines it is about | marginalia |
 | `pages/` | shell every page is built in, library map, publications | every page |
+| `pages/pictures/` | one picture for each page, by the name of its page | home |
+| `README.md` | the table of pages above | home, and the title of each page |
 
 A change, a proposal and a note quote the library, and never give a line number. A quote that
 does not occur once at pin is a finding, so no file points at lines that say something else.
@@ -113,6 +120,7 @@ The pin of tallier moves by the steps in `PROVENANCE.md`, Dependencies.
 nim r koch check                                # repository root: every check a pull request runs
 nim r koch test contributor/ronri/pga_benchmark  # this project alone, on the pinned compiler
 nim r koch drive contributor/ronri/pga_benchmark  # drive, then the verdict on font faces
+nim r koch count-costs contributor/ronri/pga_benchmark  # what each step that you wait for costs
 nim r tools/build.nim types         # type-check the render harness, with no browser
 nim r tools/build.nim drive         # project directory: drive at pin, with no verdict on font faces
 nim r tools/build.nim head          # compare pin with library head, as the daily workflow does
@@ -125,6 +133,8 @@ nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
 nim r tools/build.nim worded        # the same in a false language; name words that no table holds
+nim r tools/build.nim acts          # hold each act of a reader on three pages to its counts
+nim r tools/build.nim recount       # write those counts again, into tests/costs_<page>.nim
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
 nim r tools/build.nim batches       # the figures of tallier, held to those of this project
@@ -168,12 +178,14 @@ src/pga_benchmark/notes.nim        notes on library source, anchored by quote
 src/pga_benchmark/proposals.nim    proposal directories: record, change, claims
 src/pga_benchmark/evaluations.nim  try change or proposal on copy of library at pin
 src/pga_benchmark/head.nim         hold pin to head, and every file and page to pin
+src/pga_benchmark/files.nim        write each file that somebody keeps
 src/pga_benchmark/pages/           shell assembly, one renderer per page kind, docket's search
 src/pga_benchmark/pages/words.nim  every word that the pages show, in one table
 tools/build.nim                    driver: every verb, standard library alone
 tools/verbs.nim                    each verb that compiles project code, run through the driver
 tools/drive/                       render harness: what pages draw and ship, and crowded cards
 tests/                             suites, the testament stubs that run them, and the layout control
+tests/probes_<page>.nim             each act of a reader on one page, whose counts drive holds
 ```
 
 ## Status
@@ -191,26 +203,55 @@ checked against.
 [docket]: https://claude.ai/artifact/XyT583x9RnTKixers2q4gT
 [proposals]: https://claude.ai/artifact/CW9ZL5eotsVYrZPjMnTLoG
 
-[cayley-derivation]: https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q
-[typed-multivectors]: https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX
-[partner-sign]: https://claude.ai/artifact/2fUYLonsQo7ejouCvCnpWf
-[basis-set-forms]: https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe
-[multivector-align]: https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh
-[float-width]: https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ
+[p01]: https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q
+[p02]: https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX
+[p03]: https://claude.ai/artifact/2fUYLonsQo7ejouCvCnpWf
+[p04]: https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe
+[p05]: https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh
+[p06]: https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ
 
-[part-scale]: https://claude.ai/artifact/6hW9rjiotnjdjBVwatW5Dj
-[compound-tables]: https://claude.ai/artifact/TczTs551nkXVaWiyHzfVAn
-[object-names]: https://claude.ai/artifact/XtPy7LToDTT2P8S1FfGauX
-[homogeneous-scalar]: https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D
-[unitize-general]: https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy
-[cayley-cells]: https://claude.ai/artifact/Jjeg6CQWsiY3s8b8D7KWmE
-[transform-operator]: https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw
+[p07]: https://claude.ai/artifact/6hW9rjiotnjdjBVwatW5Dj
+[p08]: https://claude.ai/artifact/TczTs551nkXVaWiyHzfVAn
+[p09]: https://claude.ai/artifact/XtPy7LToDTT2P8S1FfGauX
+[p10]: https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D
+[p11]: https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy
+[p12]: https://claude.ai/artifact/Jjeg6CQWsiY3s8b8D7KWmE
+[p13]: https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw
 
-[typed-sums]: https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB
-[narrow-scale]: https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz
-[typed-comparison]: https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5
-[grade-in-place]: https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym
-[alias-results]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
-[typed-selection]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
-[typed-queries]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
-[nimony-port]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+[p14]: https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB
+[p15]: https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz
+[p16]: https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5
+[p17]: https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym
+[p18]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
+[p19]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
+[p20]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
+[p99]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+
+[home.svg]: pages/pictures/home.svg
+[progress.svg]: pages/pictures/progress.svg
+[docket.svg]: pages/pictures/docket.svg
+[proposals.svg]: pages/pictures/proposals.svg
+[p01.svg]: pages/pictures/cayley-derivation.svg
+[p02.svg]: pages/pictures/typed-multivectors.svg
+[p03.svg]: pages/pictures/partner-sign.svg
+
+[p04.svg]: pages/pictures/basis-set-forms.svg
+[p05.svg]: pages/pictures/multivector-align.svg
+[p06.svg]: pages/pictures/float-width.svg
+[p07.svg]: pages/pictures/part-scale.svg
+[p08.svg]: pages/pictures/compound-tables.svg
+[p09.svg]: pages/pictures/object-names.svg
+[p10.svg]: pages/pictures/homogeneous-scalar.svg
+
+[p11.svg]: pages/pictures/unitize-general.svg
+[p12.svg]: pages/pictures/cayley-cells.svg
+[p13.svg]: pages/pictures/transform-operator.svg
+[p14.svg]: pages/pictures/typed-sums.svg
+[p15.svg]: pages/pictures/narrow-scale.svg
+[p16.svg]: pages/pictures/typed-comparison.svg
+[p17.svg]: pages/pictures/grade-in-place.svg
+
+[p18.svg]: pages/pictures/alias-results.svg
+[p19.svg]: pages/pictures/typed-selection.svg
+[p20.svg]: pages/pictures/typed-queries.svg
+[p99.svg]: pages/pictures/nimony-port.svg

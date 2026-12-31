@@ -22,7 +22,7 @@ const  #  Fix sizes and words that probes read.
   COUNT_TAGS_THING = 8
     ## Bound tags of thing made here, as trial of tag page does (`app/trial.nim`), so both read
     ##   things of one shape; things take 1 to 8 in turn.
-  STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
+  STRIDE_TAGS = 7  ## Hold step through list of gismu, which that trial gives reason of.
   THING = "thing/100"  ## Hold thing in middle of index, which verbs of one thing name.
   GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
@@ -108,14 +108,17 @@ var ANSWERED = 0
 
 #[ Verbs of Tagger ]#
 
-proc answer(arguments: openArray[string], input = "", is_writing = false) =
-  ## Run verb as `tagger` does: read index file, answer, write file where verb changed index.
+proc answer(arguments: openArray[string], input = none(string), is_writing = false) =
+  ## Run verb as `tagger` does: read index file where verb asks for it, answer, write file where
+  ##     verb changed index.
   ##   Verb that exits with failure adds nothing, so its probe fails.
   ##     So does verb that writes where its probe says that it writes not, or other way round.
-  let outcome = run(arguments, TEXT_INDEX.readIndex.index, input)
-  if outcome.code != 0 or outcome.is_changed != is_writing: return
+  let
+    index = if arguments.isReadingIndex: TEXT_INDEX.readIndex.index else: Index()
+    outcome = run(arguments, index, input)
+  if outcome.code != 0 or outcome.index.isSome != is_writing: return
   ANSWERED += outcome.output.len
-  if outcome.is_changed: ANSWERED += outcome.index.toNif.len
+  if outcome.index.isSome: ANSWERED += outcome.index.get.toNif.len
 
 proc showThing() {.apart.} = answer(["show", THING])
   ## Print one thing, whose cost is nearly all read of index file.
@@ -129,7 +132,7 @@ proc tagThing() {.apart.} = answer(["tag", THING, GISMU], is_writing = true)
 
 proc tagSuggested() {.apart.} =
   ## Tag thing with each suggestion of `suggester`, and write index file.
-  answer(["tag", THING, "-"], TEXT_SUGGESTIONS, is_writing = true)
+  answer(["tag", THING, "-"], some(TEXT_SUGGESTIONS), is_writing = true)
 
 proc untagThing() {.apart.} = answer(["untag", THING, LUJVO], is_writing = true)
   ## Remove one tag, and write index file.

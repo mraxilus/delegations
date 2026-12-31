@@ -1,12 +1,12 @@
 ## Show how long each act of tag page took, and how that grows with index and text.
 ##   Two questions, each in its own part of panel:
 ##
-##   |-------|--------------------------------------------------------------------------------|
-##   | Part  | What it shows                                                                  |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
+##   | Part  | What it shows                                                                   |
+##   |-------|---------------------------------------------------------------------------------|
 ##   | acts  | last act of each kind, from its event to painted frame, split by what took it   |
 ##   | sizes | time of each kind of work over index and text of growing size, once person asks |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
 ##
 ##   Figures come from `tallier`, profiler that projects of repository share (#1698).
 ##     It is package, since project exists to tag and not to time (II.8).
@@ -18,9 +18,9 @@
 ##     Act that waits for other work, as for next act or trial, shows that wait as time of browser.
 ##   Sizes run same routines as acts do, over index made here and with elements off screen.
 ##     So trial reads and writes no tag of person (`trial.nim`).
-##     Each work runs `ROUNDS_SIZES` times, and panel shows middle one.
+##     Each work runs `ROUNDS_SIZES` times, and panel shows slowest run, then middle one.
 ##     Page takes frame between two runs, so it answers person while trial goes on.
-##     Cost: trial holds page for time of longest run, about 0.6 s at 10,000 things.
+##     Cost: trial holds page for time of longest run, about 0.7 s at 10,000 things.
 ##   Panel takes its look from `ricysoho/style`, as panel of editor of `rictaigau` does.
 ##     It takes none of its code: that one times each frame, and this page draws only on demand.
 

@@ -6,8 +6,8 @@
 ##     First part counts, over few frames: copies, arrays, elements, sizes read, runs and steps.
 ##       They are same in each frame, so few frames give them.
 ##     Second part takes times alone, for as long as picture plays.
-##     Copied value of Julia set takes 0.1 s in frame, and about three times that while it is
-##         counted; so one part alone would show cost that nobody pays.
+##     Small copy takes about three times as long while it is counted, and frame of many faults
+##         takes such copies by million; so one part alone would show cost that nobody pays.
 ##     Cost: first figures come eight frames later.
 ##   Rows and medians cover last 480 frames since pick (`READINGS`), and curves 2,048 (`TIMES`).
 ##     So slow frame stays in curve, and in `1 in 100`, after its row forgot it.
@@ -83,7 +83,13 @@ proc begin(part: Part) =
   ## Forget last part, and begin this one.
   ##   Part that counts opens its first frame at once, so act that began it is counted too.
   ##     Part that times waits for next frame of browser, since shorter one would bend curve.
+  ##   Tallier takes memory at each start for all that it may keep, so unit keeps what part reads.
+  ##     Press on fault then takes 6 ms, where defaults took 17 (Chromium 153, 2026-12-31).
   TALLY_PAGE.stop
+  for unit in Unit: TALLY_PAGE.keep(unit, rows = 1, times = 1)  # Panel reads frames alone.
+  if part == Part.Counting:
+    TALLY_PAGE.keep(Unit.Frame, rows = FRAMES_COUNTED, times = FRAMES_COUNTED)
+  else: TALLY_PAGE.keep(Unit.Frame, rows = READINGS, times = TIMES)
   TALLY_PAGE.start(is_counting = part == Part.Counting)
   if part == Part.Counting: TALLY_PAGE.frame
   TALLY_PAGE.follow

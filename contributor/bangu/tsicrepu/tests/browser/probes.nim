@@ -83,6 +83,13 @@ proc readContrast*(selector: cstring): float {.importjs: """(element => {
   return (high + 0.05) / (low + 0.05);
 })(document.querySelector(#))""".}
   ## Give contrast of text of element against page, as WCAG 2.2 defines it.
+proc widthsText*(selector: cstring): seq[float] {.importjs: """(selector =>
+  [...document.querySelectorAll(selector)].map(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().width;
+  }))(#)""".}
+  ## List width of text of each element, without padding of its box.
 proc measureHidden*(): int {.importjs: """(() => {
   const heard = document.getElementById('heard');
   heard.style.paddingTop = '1500px';
@@ -174,6 +181,8 @@ proc loadRecording*(address: cstring): Future[void] {.importjs: """(async addres
     channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length);
 })(#)""".}
   ## Decode recording of server for `comparePlayed`, at rate at which page decodes it.
+proc countRecording*(): int {.importjs: "window.recording.length@".}
+  ## Count samples that `loadRecording` decoded.
 proc comparePlayed*(first, after: int): JsObject {.importjs: """((first, after) => {
   const {samples, rate} = window.sounds_played.at(-1), around = rate / 4;
   const start = Math.max(0, first - around);
@@ -206,6 +215,58 @@ proc quieten*(share: float) {.importjs: """(share => {
 })(#)""".}
   ## Let each recording from now on come at share of its level, as from microphone without gain.
 
+proc holdDecode*() {.importjs: """(() => {
+  const own = OfflineAudioContext.prototype, decode = own.decodeAudioData;
+  const released = new Promise(done => { window.release_decode = done; });
+  let count = 0, count_given = 0;
+  window.count_decoded = () => count_given;
+  own.decodeAudioData = async function (...rest) {
+    const is_held = count++ === 0, audio = await decode.apply(this, rest);
+    if (is_held) await released;
+    count_given++;
+    return audio;
+  };
+})()""".}
+  ## Let browser hold next recording back once it is decoded, until `releaseDecode`.
+  ##   Each call counts anew, since it wraps probe of call before it.
+proc releaseDecode*() {.importjs: "window.release_decode()@".}
+  ## Give page recording that `holdDecode` held back.
+proc countDecoded*(): int {.importjs: "window.count_decoded()@".}
+  ## Count recordings that page got since `holdDecode`.
+
+
+
+#[ Worker ]#
+
+proc watchPaces*() {.importjs: """(() => {
+  const heard = document.getElementById('heard');
+  window.paces_seen = [];
+  new MutationObserver(() => {
+    const pace = heard.dataset.pace;
+    if (window.paces_seen.at(-1) !== pace) window.paces_seen.push(pace);
+  }).observe(heard, {attributeFilter: ['data-pace']});
+})()""".}
+  ## Remember each pace that worker takes from now on.
+proc pacesSeen*(): seq[cstring] {.importjs: "window.paces_seen@".}
+  ## Give those paces, in order.
+
+proc setClock*(step: int) {.importjs: """(step => {
+  if (window.clock) return window.clock.postMessage(step);
+  window.clock = new BroadcastChannel('clock');
+  const Own = Blob;
+  window.Blob = function (parts, options) {
+    const clock = '{ let step = ' + step + ', ticks = 0; ' +
+      'performance.now = () => (ticks += step); ' +
+      'new BroadcastChannel("clock").onmessage = event => { step = event.data; }; }';
+    return new Own([clock, ...parts], options);
+  };
+})(#)""".}
+  ## Let clock of worker run so many milliseconds at each look, so its machine looks quick or slow.
+  ##   First call comes before worker starts, and each later one changes its clock.
+  ##   Script of worker is made from `Blob`, so nothing else on page meets this.
+  ##   Library looks at that clock too, so window takes some steps of it.
+  ##   Cost: worker then times nothing, so panel of times shows no true time.
+
 
 
 #[ Microphone ]#
@@ -234,6 +295,38 @@ proc breakTap*(is_broken: bool) {.importjs: """(is_broken => {
   else delete own.createScriptProcessor;
 })(#)""".}
   ## Let browser refuse tap of microphone, or mend it.
+proc feedMicrophone*(kind_samples, kind_finish, kind_heard: int) {.importjs: """((...kinds) => {
+  const post = Worker.prototype.postMessage, watched = new WeakSet();
+  window.count_waiting = 0;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (!watched.has(this)) this.addEventListener('message', ({data}) => {
+      if (data.kind === kinds[2]) window.count_waiting--;
+    });
+    watched.add(this);
+    if (kinds.slice(0, 2).includes(message.kind)) window.count_waiting++;
+    return post.call(this, message, ...rest);
+  };
+  AudioContext.prototype.createScriptProcessor = function () {
+    return window.tap = this.createGain();
+  };
+})(#, #, #)""".}
+  ## Let microphone hear nothing but what `sayLive` says, and count asks that worker did not answer.
+  ##   Worker answers each ask of first two kinds with one of last kind.
+proc sayLive*(address: cstring): Future[void] {.importjs: """(async address => {
+  const context = new OfflineAudioContext(1, 1, window.tap.context.sampleRate);
+  const audio = await context.decodeAudioData(await (await fetch(address)).arrayBuffer());
+  const channels = Array.from({length: audio.numberOfChannels}, (_, i) => audio.getChannelData(i));
+  const samples = channels[0].map((_, i) =>
+    channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length);
+  for (let first = 0; first < samples.length; first += 2048) {
+    const piece = samples.slice(first, first + 2048);
+    window.tap.onaudioprocess({inputBuffer: {getChannelData: () => piece}});
+    while (window.count_waiting > 4) await new Promise(done => setTimeout(done, 1));
+  }
+})(#)""".}
+  ## Say recording of server into microphone of `feedMicrophone`, in pieces as browser gives them.
+  ##   At most four pieces wait, i.e. 0.2 s, so page falls behind on no machine.
+
 proc delayResume*() {.importjs: """(() => {
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = async function () {
@@ -242,3 +335,27 @@ proc delayResume*() {.importjs: """(() => {
   };
 })()""".}
   ## Let audio run for 0.3 s before browser says that it does.
+proc breakTracks*(is_broken: bool) {.importjs: """(is_broken => {
+  const own = AudioContext.prototype;
+  window.resume_own ??= own.resume;
+  own.resume = !is_broken ? window.resume_own : async function () {
+    window.tracks_seen.forEach(track => track.stop());
+    await window.resume_own.call(this);
+  };
+})(#)""".}
+  ## Let each track end before browser says that audio runs, as cable that person pulls then.
+proc holdMicrophone*() {.importjs: """(() => {
+  const media = navigator.mediaDevices, open = media.getUserMedia.bind(media);
+  const released = new Promise(done => { window.release_microphone = done; });
+  window.count_held = 0;
+  media.getUserMedia = async wanted => {
+    window.count_held++;
+    await released;
+    return open(wanted);
+  };
+})()""".}
+  ## Let browser ask person for microphone, who answers nothing until `releaseMicrophone`.
+proc countHeld*(): int {.importjs: "window.count_held@".}
+  ## Count how often page asked for microphone since `holdMicrophone`.
+proc releaseMicrophone*() {.importjs: "window.release_microphone()@".}
+  ## Let person allow microphone that `holdMicrophone` held back.

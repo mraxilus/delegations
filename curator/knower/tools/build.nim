@@ -1,32 +1,41 @@
-## Run one verb of knower's own, from directory of project: `system` alone.
-##   `koch list-packages curator/knower` reads it, so runner installs what suites need.
-##   | Verb   | Does                                                                       |
-##   |--------|----------------------------------------------------------------------------|
-##   | system | print packages suites need, one per line: `protobuf-compiler`, whose       |
-##   |        | `protoc` `test_claims_log` reads each line of log of claims back with      |
-##   |--------|----------------------------------------------------------------------------|
-##   Exit: 0 done, 2 usage error.
+## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
 ##
-##   Driver imports nothing past standard library.
-##     It does so since `koch list-packages` compiles and runs it before any package is restored.
+##   |---------|---------------------------------------------------------------------------|
+##   | Command | Effect                                                                    |
+##   |---------|---------------------------------------------------------------------------|
+##   | page    | build page of forecasts into `build/page/forecasts.html`                  |
+##   |         | (`tools/page.nim`)                                                        |
+##   | drive   | build page, run its suite and collect what it draws in Chromium, and      |
+##   |         | write `build/font-faces/written.json`, which `koch drive` judges          |
+##   | system  | print packages that suites and verbs need, one to line                    |
+##   |---------|---------------------------------------------------------------------------|
+##   Exit: 0 done, 1 command failed, 2 usage error.
+##
+##   Verbs of page run as own program, so this driver imports nothing past standard library.
+##     `koch list-packages` compiles and runs it before any package is restored.
 ##   `protoc` is for suite alone.
 ##     Hook writes log of claims with no `protoc`, as Architect ruled on #989 (comment 7053329096).
+##   Cost: driver runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/os
+import std/[os, osproc]
 
 
-const  #  Hold usage text, and packages that suites need.
-  USAGE = "Usage: nim r tools/build.nim system\n"  ## Hold text printed on usage error.
+const  #  Hold usage text, and packages that suites and verbs need.
+  USAGE = "Usage: nim r tools/build.nim <page|drive|system>\n"  ## Hold text printed on usage error.
   SYSTEM = [
+    ("coreutils", "`sha256sum`, which build of page names its output with"),
+    ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
     ("protobuf-compiler", "`protoc`, which `test_claims_log` reads each line of log of claims " &
       "back with"),
+    ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
   ]
-    ## List packages suites need, each with reason (Article II.8); `system` prints names alone.
+    ## List packages suites and verbs need, each with reason (Article II.8).
+    ##   Verb `system` prints names alone.
 
 
 proc main(): int =
@@ -35,6 +44,8 @@ proc main(): int =
     stderr.write USAGE
     return 2
   case paramStr(1)
+  of "page": execCmd("nim r --hints:off tools/page.nim page")
+  of "drive": execCmd("nim r --hints:off tools/page.nim drive")
   of "system":
     for (package, _) in SYSTEM: echo package
     0

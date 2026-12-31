@@ -6,8 +6,10 @@
 ##   `POST` to any other path keeps body under that path.
 ##   So no shape of data stands between page and Nim beyond text (CONTRIBUTOR.md, Data).
 ##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes.
+##     `drain` comes from file of same name in `rictaigau` (#2107), as `drained`.
 ##   Each project drives its own pages, as D1 on #1058 ruled (II.9).
-##   Copy takes fix of original when pin of `ricysoho` moves.
+##   Copy takes fix of `ricysoho` when its pin moves, and that of `rictaigau` by hand, as no pin
+##       holds it.
 ##
 ##   Chromium runs in process group of its own.
 ##   So end of run kills every process of group, then waits for each.
@@ -27,7 +29,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, errno, kill, Pid, SIGKILL, waitpid
+from std/posix import EINTR, errno, F_SETFL, fcntl, kill, O_NONBLOCK, Pid, read, SIGKILL, waitpid
 
 
 type  #  Define what page posted during one run.
@@ -42,12 +44,18 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
     ## Bound length of run of one page: far above page that loads, far below run that hangs
     ##   for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.
-  BYTES_BODY_MAX = 1 shl 26  ## Bound size of body page may post, i.e. 64 MiB.
+  BYTES_BODY_MAX = 1 shl 26
+    ## Bound size of body page may post, i.e. 64 MiB.
+    ##   Collector posts largest, about 58 kB on 2026-12-28, so bound stops only post with no end.
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--font-render-hinting=none",
   ]
     ## Hold flags of every run: headless, and no part of browser that page does not need.
+    ##   Last one keeps true width of each glyph.
+    ##     Chromium of store else rounds it to whole pixels, so text that person sees leave its box
+    ##         could pass here.
   LUT_TYPE_BY_EXTENSION = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".woff2": "font/woff2", ".ttf": "font/ttf",
@@ -112,6 +120,14 @@ proc serve(
 
 #[ Chromium ]#
 
+proc drain(handle: FileHandle) =
+  ## Read all that waits in pipe of Chromium, and drop it.
+  ##   Pipe that is full stops Chromium at its next write, and page then draws nothing more.
+  ##   It never waits, since `runPage` sets `O_NONBLOCK` on pipe.
+  var bytes: array[4096, char]
+  while read(handle, addr bytes, bytes.len) > 0: discard
+
+
 proc endGroup(process: Process) =
   ## Kill each process of group of Chromium, and wait for each to exit.
   let group = Pid(-process.processID)
@@ -152,11 +168,17 @@ proc runPage*(
     start = now()
 
   # Answer page until it ends, Chromium exits, or time runs out; then end group, then profile.
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running: poll(20)
-  process.endGroup()
-  server.close()
-  removeDir(profile)
+  #   `poll` raises what answer to request raises, so Chromium ends on that way too.
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drain
+  finally:
+    process.endGroup()
+    server.close()
+    removeDir(profile)
   if not run.is_done:
     run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
   run[]

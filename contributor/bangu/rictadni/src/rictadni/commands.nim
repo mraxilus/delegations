@@ -17,9 +17,9 @@
 ##   Verbs compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
 ##       and prints.
 ##   So suites drive every verb without file.
-##   Tag page runs same verbs in browser (`app/tagging.nim`).
+##   Tag page answers same verbs in browser (`app/tagging.nim`), through `answer`.
 ##     It reads entities verb printed from `printed`, and word `read` explains from `toExplanation`.
-##     So page never reads text of verb back.
+##     So page never reads text of verb back, and `run` alone renders lines of entities.
 ##   One suite drives built binary too, for wiring (Article IX.5).
 ##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
@@ -47,13 +47,17 @@ import ricysoho
 import ./[english, index, nif, search, tags]
 
 
-type  #  Define outcome of each verb, and all reader knows of one word.
+type  #  Define each verb, its outcome, and all reader knows of one word.
+  Verb {.pure.} = enum  ## Define verb by word that names it.
+    Tag = "tag", Untag = "untag", Find = "find", Show = "show", Read = "read"
+
   Outcome* = object  ## Define what verb answers: exit code, output, report, and index after it.
     code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Hold text for standard output.
     report*: string  ## Hold text for standard error.
-    is_changed*: bool  ## Tell whether index changed, so caller writes it.
-    index*: Index  ## Hold index after verb.
+    index*: Option[Index]
+      ## Hold index after verb that changed it, which caller then writes; `none` after each other.
+      ##   So verb that changes nothing copies no index, and no caller can write one by mistake.
     printed*: seq[Entity]
       ## Hold each entity verb printed, in its order; empty where verb prints none.
 
@@ -82,7 +86,9 @@ const  #  Fix usage, words that change what verb reads or prints, and count of m
     ## Hold text printed on usage error.
   FLAG_NIF = "--nif"  ## Hold flag before verb that prints entities as NIF.
   WORD_INPUT = "-"  ## Hold word that stands for suggestions of input.
-  COUNT_MEANINGS_SHOWN = 8  ## Count meanings report names per English term before it counts rest.
+  COUNT_MEANINGS_SHOWN = 8
+    ## Count meanings report names per English term before it counts rest.
+    ##   Of 4,725 English words of lists, 120 lead to more, and one leads to 107 (2026-12-28).
 
 
 
@@ -122,11 +128,11 @@ func describe(term: Term, is_alone = true): string =
 
 #[ Verbs ]#
 
-func readWords(words: openArray[string]): tuple[tags: seq[Tag], report: string] =
-  ## Read each word as tag; report names every refusal.
+func readWords(words: openArray[string]): tuple[kept: seq[TagKept], report: string] =
+  ## Read each word as tag that person typed, i.e. with no confidence; report names every refusal.
   for text in words:
     let reading = text.readTag
-    if reading.is_tag: result.tags.add reading.tag
+    if reading.is_tag: result.kept.add TagKept(tag: reading.tag)
     else: result.report.add reading.explain & "\n"
 
 
@@ -173,70 +179,102 @@ func readInput(input: string): tuple[kept: seq[TagKept], report: string] =
         confidence: suggestion.confidence)
 
 
+func placeVerb(arguments: openArray[string]): int =
+  ## Find place of verb: after flag `--nif` where arguments open with it, else first.
+  ##   Place can be past last argument, where none names verb.
+  if arguments.len > 0 and arguments[0] == FLAG_NIF: 1 else: 0
+
+
+func verb(arguments: openArray[string]): Option[Verb] =
+  ## Read verb that arguments name, and whose words they hold; none where they are usage error.
+  ##   So usage is told in one place, before anybody reads input or index.
+  let place = arguments.placeVerb
+  if place > arguments.high: return none(Verb)
+  let count = arguments.high - place
+  for verb in Verb:
+    if arguments[place] != $verb: continue
+    let is_fitting =
+      case verb
+      of Verb.Tag, Verb.Untag: count >= 2 and arguments[place + 1].isNameValid
+      of Verb.Find: count >= 1
+      of Verb.Show: count <= 1
+      of Verb.Read: count >= 1 and place == 0  # explains words, so flag has no entity to print
+    if is_fitting: return some(verb)
+
+
 func isReadingInput*(arguments: openArray[string]): bool =
   ## Test arguments ask for input, i.e. `tag <name> -`, so caller reads it before `run`.
   ##   Name that `tag` refuses asks for none, so usage error waits for nothing.
-  let words = if arguments.len > 0 and arguments[0] == FLAG_NIF: @arguments[1..^1] else: @arguments
-  words.len == 3 and words[0] == "tag" and words[1].isNameValid and words[2] == WORD_INPUT
+  let place = arguments.placeVerb
+  arguments.len == place + 3 and arguments[place + 2] == WORD_INPUT and
+      arguments.verb == some(Verb.Tag)
 
 
-func answer(arguments: openArray[string]; index: Index; input: string): Outcome =
-  ## Answer verb named by first argument, its entities in `printed` alone.
-  result = Outcome(index: index)
-  if arguments.len == 0:
-    return Outcome(code: 2, report: USAGE, index: index)
-  let rest = arguments[1 .. ^1]
-  case arguments[0]
-  of "tag", "untag":
-    if rest.len < 2 or not rest[0].isNameValid:
-      return Outcome(code: 2, report: USAGE, index: index)
-    if arguments.isReadingInput:
-      let (kept, report) = input.readInput
-      if report.len > 0: return Outcome(code: 1, report: report, index: index)
-      result.index.addTagsKept(rest[0], kept)
-    else:
-      let (tags, report) = readWords(rest[1 .. ^1])
-      if report.len > 0: return Outcome(code: 1, report: report, index: index)
-      if arguments[0] == "tag": result.index.addTags(rest[0], tags)
-      else: result.index.removeTags(rest[0], tags)
-    result.is_changed = result.index != index
-    let entity = result.index.entity(rest[0])
+func isReadingIndex*(arguments: openArray[string]): bool =
+  ## Test verb answers from index, so caller reads it before `run`, and else gives empty one.
+  ##   `read` asks word lists alone, and usage error asks nothing.
+  ##     So neither waits for index, and broken one stops neither.
+  ##   `case` names each verb, so compiler refuses new one until it says whether it asks.
+  ##     Verb that forgot to ask would answer from empty index, and could write it over file.
+  let verb = arguments.verb
+  if verb.isNone: return false
+  case verb.get
+  of Verb.Tag, Verb.Untag, Verb.Find, Verb.Show: true
+  of Verb.Read: false
+
+
+func answer*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
+  ## Answer verb that arguments name, its entities in `printed` alone, with no line for them.
+  ##   `read` alone gives text in `output`, since it explains words and prints no entity.
+  ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
+  ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
+  ##   `index` answers verb that asks for it (`isReadingIndex`), and each other ignores it.
+  let verb = arguments.verb
+  if verb.isNone: return Outcome(code: 2, report: USAGE)
+  let rest = arguments[arguments.placeVerb + 1 .. ^1]
+  case verb.get
+  of Verb.Tag, Verb.Untag:
+    let (kept, report) =
+      if input.isSome and arguments.isReadingInput: input.get.readInput
+      else: rest[1 .. ^1].readWords
+    if report.len > 0: return Outcome(code: 1, report: report)
+
+    # Change copy of index where outcome holds it.
+    #   JavaScript copies whole index at each binding, and twice at `some(index)` (read there).
+    result.index = some(Index())
+    result.index.get = index
+    if verb.get == Verb.Tag: result.index.get.addTagsKept(rest[0], kept)
+    else: result.index.get.removeTags(rest[0], kept.mapIt(it.tag))
+
+    # Print thing as it now is, and drop index that holds as many of its tags as before.
+    #   `tag` only adds and `untag` only removes, and neither reaches other thing.
+    let entity = result.index.get.entity(rest[0])
     if entity.isSome: result.printed = @[entity.get]
-  of "find":
-    if rest.len == 0: return Outcome(code: 2, report: USAGE, index: index)
-    let
-      terms = rest.mapIt(it.readTerm)
-      found = index.find(terms)
+    if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
+  of Verb.Find:
+    let terms = rest.mapIt(it.readTerm)
+    result.printed = index.find(terms)
     for term in terms:
       result.report.add term.describe(is_alone = terms.len == 1)
-      if term.alternatives.len > 0 and not found.anyIt(it.isSatisfying(term)):
+      if term.alternatives.len > 0 and not result.printed.anyIt(it.isSatisfying(term)):
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
-    result.printed = found
-    result.code = (if found.len > 0: 0 else: 1)
-  of "show":
-    if rest.len > 1: return Outcome(code: 2, report: USAGE, index: index)
+    result.code = (if result.printed.len > 0: 0 else: 1)
+  of Verb.Show:
     if rest.len == 0:
       result.printed = index.entities
       return
     let entity = index.entity(rest[0])
     if entity.isNone:
-      return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n",
-          index: index)
+      return Outcome(code: 1, report: "Entity should be in index; got `" & rest[0] & "`.\n")
     result.printed = @[entity.get]
-  of "read":
-    if rest.len == 0: return Outcome(code: 2, report: USAGE, index: index)
+  of Verb.Read:
     for text in rest: result.output.add explainWord(text)
     result.code = (if rest.allIt(it.readTag.is_tag): 0 else: 1)
-  else:
-    return Outcome(code: 2, report: USAGE, index: index)
 
 
-func run*(arguments: openArray[string]; index: Index; input = ""): Outcome =
-  ## Answer verb named by first argument after flag, against index read before it.
-  ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
-  let as_nif = arguments.len > 0 and arguments[0] == FLAG_NIF
-  if as_nif and arguments.len > 1 and arguments[1] == "read":
-    return Outcome(code: 2, report: USAGE, index: index)
-  result = (if as_nif: @arguments[1..^1] else: @arguments).answer(index, input)
+func run*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
+  ## Answer verb that arguments name after flag, as `answer` does, and render its entities as text.
+  let as_nif = arguments.placeVerb == 1
+  result = arguments.answer(index, input)
   if as_nif and result.code == 0: result.output = result.printed.toNif
   elif not as_nif: result.output.add result.printed.map(toLine).join

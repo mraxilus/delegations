@@ -7,6 +7,7 @@
 
 import std/[strutils, unittest]
 
+from ../../src/browser/tree import OVERHANG_BAR
 import ../../src/ricysoho/[layers, style]
 
 
@@ -14,6 +15,7 @@ const
   SET_BY_PAGE = ["k", "work", "n", "pb", "h", "bars", "gl-ch", "surface-flow"]
     ## lo cmene be lo namcu poi lo samtci pe lo papri .a pa javni be pa klesi cu ciska ke'a
   SHEET = STYLE_SHARED & STYLE_TREE  ## ro javni
+  PAGE_TREE = staticRead("../../pages/tree.html")  ## le tarmi be le papri pe lo tricu
 
 
 func namesAfter(text, opening: string): seq[string] =
@@ -63,9 +65,17 @@ suite "Internal: Style of Lojban pages":
       check ".w." & CLASS_GROUP[group] & " {" in SHEET
     for category in Category:
       checkpoint $category
-      if CLASS_MARK[category].len > 0: check ".cell i." & CLASS_MARK[category] in SHEET
+      if CLASS_MARK[category].len > 0:
+        check ".cell i." & CLASS_MARK[category] in SHEET
+        check ".bars ." & CLASS_MARK[category] & " path" in PAGE_TREE  # `toHtmlLayer`
       let hue = HUE_CATEGORY[category].multiReplace(("var(--", ""), (")", ""))
       check "--" & hue & ": " in SHEET
+
+
+  test "Numbers of the layer of bars equal those of its style":
+    check "stroke-width: 3; stroke-linecap: round" in PAGE_TREE  # `CAP_BAR`
+    check "margin-right: var(--gl-ch, " & $OVERHANG_BAR & "px)" in PAGE_TREE  # `OVERHANG_BAR`
+    check "var(--gl-ch, " & $OVERHANG_BAR & "px)" in STYLE_TREE  # `OVERHANG_BAR`
 
 
   test "Six font faces come from the store, and no rule names another family":

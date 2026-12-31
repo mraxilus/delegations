@@ -34,9 +34,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
+import std/[options, tables]
 
 import ./[forms, grammar, prose, selmaho, tanru]
+from ./grammar {.all.} import LUT_RULE_BY_NUMBER
 
 
 type  # lo klesi pe lo linji .e lo girzu
@@ -85,10 +86,9 @@ type  # lo klesi pe lo linji .e lo girzu
     rows*: int  ## lo klani be lo pagbu be lo ni gapru be'o poi le linji cu nitcu ke'a
 
   Raw = object  ## pa linji poi na ca'o se cmene
-    family: string
-    rule: string
-    number: int
-    chain: seq[string]
+    family: int  ## le ckini to `LUT_FAMILY_BY_NUMBER` toi
+    number: int  ## lo namcu pe le pamoi javni
+    chain: seq[int]  ## lo namcu pe ro javni poi le linji cu gunma ke'a
     kids: seq[int]
     parent: int
     first: int
@@ -124,48 +124,84 @@ func toCategory*(rule: string): Option[Category] =
   else: none(Category)
 
 
+func constructFamilies(): seq[int] {.compileTime.} =
+  ## dunda le pamoi namcu pe lo mintu ckini ta'i lo nu lo namcu pe pa javni cu stuna'u
+  for number in 0 ..< LUT_RULE_BY_NUMBER.len:
+    result.add number
+    for other in countdown(number - 1, 0):
+      if LUT_RULE_BY_NUMBER[other].family == LUT_RULE_BY_NUMBER[number].family:
+        result[number] = result[other]
+        break
+
+
+func constructCategories(): seq[Option[Category]] {.compileTime.} =
+  ## dunda lo klesi ta'i lo nu lo namcu pe pa javni cu stuna'u
+  for number in 0 ..< LUT_RULE_BY_NUMBER.len:
+    result.add LUT_RULE_BY_NUMBER[number].toCategory
+
+
+const
+  LUT_FAMILY_BY_NUMBER = constructFamilies()
+    ## lo ckini be ro javni
+    ##   .i le ckini cu se sinxa pa namcu
+    ##   .i ki'u bo lo nu karbi pa cmene cu nitcu so'i nu fukpi ne'i `JavaScript`
+  LUT_CATEGORY_BY_NUMBER = constructCategories()
+  FAMILY_NONE = -1  ## le ckini be lo srejge
+  FAMILY_SELBRI = LUT_FAMILY_BY_NUMBER[LUT_NUMBER_BY_RULE["selbri"]]
+  FAMILY_SUMTI = LUT_FAMILY_BY_NUMBER[LUT_NUMBER_BY_RULE["sumti"]]
+  FAMILY_TAG = LUT_FAMILY_BY_NUMBER[LUT_NUMBER_BY_RULE["tag"]]
+  FAMILY_TERM = LUT_FAMILY_BY_NUMBER[LUT_NUMBER_BY_RULE["term"]]
+  FAMILY_UNIT = LUT_FAMILY_BY_NUMBER[LUT_NUMBER_BY_RULE["tanru-unit"]]
+
+
 func isSelmaho(terminal: Terminal, selmaho: Selmaho): bool = terminal == selmaho.toTerminal
 
 
-func walk(raws: var seq[Raw], units: openArray[Unit], node: Node, family_parent: string,
-    parent: int, is_split_parent: bool): (int, int) =
+func walk(raws: var seq[Raw], units: openArray[Unit], node: Node; family_parent, parent: int;
+    is_split_parent: bool; first, last: var int) =
   ## jmina lo linji pe `node` ge'u .e lo linji pe ro jgena poi `node` vasru ke'a
-  ##   .i jarco le stuna'u pe le pamoi valsi .e le romoi valsi pe `node`
+  ##   .i `first` .e `last` cu vasru le stuna'u pe le pamoi valsi .e le romoi valsi be su'o jgena
+  ##   .i le fancu cu se to'e cuxna fa lo nu dunda lo me `(…, …)` noi se fukpi ne'i `JavaScript`
   if node.is_terminal:
     template unit: untyped = units[node.at]
       ## sinxa le genvla ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
     if parent >= 0 and unit.is_read:
       if unit.terminal.isSelmaho(Selmaho.Nu): raws[parent].has_nu = true
       if unit.terminal.isSelmaho(Selmaho.Fa): raws[parent].has_fa = true
-    return (unit.words[0], unit.words[^1])
+    first = min(first, unit.words[0])
+    last = max(last, unit.words[unit.words.high])
+    return
   # lo srejge cu ckini no javni gi'e se cmene no da
-  let here = if node.stop.isSome: "" else: node.rule.family
+  let here = if node.stop.isSome: FAMILY_NONE else: LUT_FAMILY_BY_NUMBER[node.number]
   var same = 0
   node.walkChildren(k, child):
-    if not child.is_terminal and child.rule.family == here: inc same
+    if not child.is_terminal and LUT_FAMILY_BY_NUMBER[child.number] == here: inc same
   let is_split = same >= 2
   var branch = parent
   if parent < 0 or here != family_parent or is_split_parent or is_split:
-    raws.add Raw(family: here, rule: node.rule, number: node.number, chain: @[node.rule],
-        parent: parent, is_stop: node.stop.isSome)
+    raws.add Raw(family: here, number: node.number, chain: @[node.number], parent: parent,
+        is_stop: node.stop.isSome)
     branch = raws.high
     if parent >= 0: raws[parent].kids.add branch
   else:
-    raws[branch].chain.add node.rule
-  var (first, last) = (int.high, -1)
-  node.walkChildren(k, child):
-    let (a, b) = raws.walk(units, child, here, branch, is_split)
-    first = min(first, a)
-    last = max(last, b)
+    raws[branch].chain.add node.number
+  var
+    a = int.high  # le pamoi valsi pe `node`
+    b = -1  # le romoi valsi pe `node`
+  node.walkChildren(k, child): raws.walk(units, child, here, branch, is_split, a, b)
   if branch != parent:
-    raws[branch].first = first
-    raws[branch].last = last
-  (first, last)
+    raws[branch].first = a
+    raws[branch].last = b
+  first = min(first, a)
+  last = max(last, b)
 
 
 func folded(tree: Node, units: openArray[Unit]): seq[Raw] =
   ## gunma ro porsi be lo jgena be pa ckini ta'i pa linji
-  discard result.walk(units, tree, "", -1, false)
+  var
+    first = int.high
+    last = -1
+  result.walk(units, tree, FAMILY_NONE, -1, false, first, last)
 
 
 func named(raws: var seq[Raw]) =
@@ -174,34 +210,33 @@ func named(raws: var seq[Raw]) =
     template raw: untyped = raws[k]
     var kids_selbri, kids_unit, kids_sumti, kids_tag = 0
     for kid in raw.kids:
-      case raws[kid].family
-      of "selbri": inc kids_selbri
-      of "tanru-unit": inc kids_unit
-      of "sumti": inc kids_sumti
-      of "tag": inc kids_tag
-      else: discard
+      let family = raws[kid].family
+      if family == FAMILY_SELBRI: inc kids_selbri
+      elif family == FAMILY_UNIT: inc kids_unit
+      elif family == FAMILY_SUMTI: inc kids_sumti
+      elif family == FAMILY_TAG: inc kids_tag
     if raw.is_stop:
       raw.category = none(Category)
       continue
-    raw.category = case raw.family
-      of "selbri":
+    raw.category =
+      if raw.family == FAMILY_SELBRI:
         some(if kids_selbri + kids_unit >= 2: Category.Tanru else: Category.Selbri)
-      of "tanru-unit":
+      elif raw.family == FAMILY_UNIT:
         if raw.has_nu: some(Category.Abstraction) else: none(Category)
-      of "term":
+      elif raw.family == FAMILY_TERM:
         if kids_sumti > 0 and (raw.has_fa or kids_tag > 0): some(Category.Tagged)
         else: none(Category)
-      else: raw.rule.toCategory
+      else: LUT_CATEGORY_BY_NUMBER[raw.number]
   # lo pagbu be lo tanru .e lo tcita pe lo sumti poi tcita
   for k in 0 ..< raws.len:
     let parent = raws[k].parent
     if parent < 0: continue
     let above = raws[parent].category
-    if raws[k].family in ["selbri", "tanru-unit"] and above == some(Category.Tanru) and
+    if raws[k].family in [FAMILY_SELBRI, FAMILY_UNIT] and above == some(Category.Tanru) and
         raws[k].category != some(Category.Abstraction):
       raws[k].category = some(
           if raws[k].category == some(Category.Tanru): Category.Tanru else: Category.Unit)
-    if raws[k].family == "tag" and above == some(Category.Tagged):
+    if raws[k].family == FAMILY_TAG and above == some(Category.Tagged):
       raws[k].category = none(Category)
     if raws[k].category == some(Category.Number) and above == some(Category.Number):
       raws[k].category = none(Category)
@@ -224,10 +259,11 @@ func project(shown: var seq[Bar], raws: seq[Raw], k, parent: int) =
     if parent >= 0 and shown[parent].first == raw.first and shown[parent].last == raw.last and
         shown[parent].category.isSame(category):
       if shown[parent].category == Category.Selbri: shown[parent].category = category
-      shown[parent].chain.add raw.chain
+      for number in raw.chain: shown[parent].chain.add LUT_RULE_BY_NUMBER[number]
     else:
-      shown.add Bar(category: category, rule: raw.rule, number: raw.number, chain: raw.chain,
-          first: raw.first, last: raw.last, parent: parent)
+      shown.add Bar(category: category, rule: LUT_RULE_BY_NUMBER[raw.number],
+          number: raw.number, first: raw.first, last: raw.last, parent: parent)
+      for number in raw.chain: shown[shown.high].chain.add LUT_RULE_BY_NUMBER[number]
       here = shown.high
   for kid in raw.kids: shown.project(raws, kid, here)
 
@@ -249,16 +285,17 @@ func fill(layers: var Layers, tree: Node, units: openArray[Unit]) =
     if shown[k].category == Category.Tail:
       index[k] = -1
       continue
-    var bar = shown[k]
+    index[k] = layers.bars.len
+    layers.bars.add move(shown[k])
+    template bar: untyped = layers.bars[layers.bars.high]
+      ## sinxa le linji ki'u lo nu `var` cu fukpi ri ne'i `JavaScript`
     bar.parent = if parent >= 0: index[parent] else: -1
     bar.depth = if bar.parent >= 0: layers.bars[bar.parent].depth + 1 else: 0
-    index[k] = layers.bars.len
-    layers.bars.add bar
   for k in countdown(layers.bars.high, 0):
     let parent = layers.bars[k].parent
     if parent >= 0: layers.bars[parent].height = max(layers.bars[parent].height,
         layers.bars[k].height + 1)
-  for bar in layers.bars: layers.rows = max(layers.rows, bar.height + 1)
+  for k in 0 ..< layers.bars.len: layers.rows = max(layers.rows, layers.bars[k].height + 1)
 
 
 func toLayers*(tree: Node, units: openArray[Unit]): Layers =

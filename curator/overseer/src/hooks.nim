@@ -201,6 +201,7 @@ import ./[acts, checker, closing, commits, domains, english, findings, findings_
   merges, role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
+from ./lags import ADDRESS_REPOSITORY
 from ./kinds import classify, rule
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
@@ -254,6 +255,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     prediction: string  ## Hold text after `I predict you choose`; empty where none.
     recommendation: string  ## Hold text after `I recommend`; empty where none.
     delay: string  ## Hold text after `Delay costs:`; empty where none.
+    is_on_term: bool  ## Tell whether it proposes term of glossary (`isProposing`).
+    field: string  ## Hold text after `Words of the field:`; empty where none.
 
   MarkReady* = object  ## Define act that marks one pull request ready, or takes it back to draft.
     pull*: string  ## Name pull request as call does; empty where `gh` reads it off branch.
@@ -511,6 +514,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List subcommands of `git config` that write, in form of git 2.46 onward.
   OPENING_SESSION = "https://claude.ai/code/session_"  ## Open address of thread of session.
   OPENING_GITHUB = "https://github.com/"  ## Open address of item on GitHub, before its owner.
+  LINK_OPENING = "]("  ## Separate text of inline link from its address.
+  ADDRESSES_OWN = [ADDRESS_REPOSITORY, "https://claude.ai/"]
+    ## List openings of address that leads to this repository or to page it published.
   MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
   TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
   TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
@@ -700,6 +706,15 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   PARAGRAPH_RECOMMENDATION = "I recommend "
     ## Open paragraph naming option delegate picks with chance that it is right, then why.
   PARAGRAPH_DELAY = "Delay costs:"  ## Open paragraph naming what late ruling costs.
+  PARAGRAPH_FIELD = "Words of the field:"
+    ## Open paragraph giving each word that field uses, with its source (row 72 of #1525).
+  PHRASES_TERM = [
+    "which word", "which term", "as the word", "as the words", "as the term", "as the terms",
+  ]
+    ## List phrases of question that proposes term of glossary, in lower case.
+    ##   `Which words` is none, since question on shown words opens so (Article XIII).
+  PHRASE_GLOSSARY = "glossary gains"
+    ## Spell what option says where its pick gives glossary term, lower case.
   OUTSIDE = "outside"  ## Spell word ⛔ row opens last cell with where no role acts.
   ACTOR_ARCHITECT = "Architect"  ## Spell word ⛔ row opens last cell with where Architect acts.
   SELECTOR = "️"  ## Spell variation selector some markers carry; stripped before match.
@@ -2268,6 +2283,28 @@ func optionIn(item: string): tuple[letter: char, label: string, chance: Option[i
   (result.label, result.chance) = (item[4 ..< opening].strip, some(chance))
 
 
+func isProposing(question: string): bool =
+  ## Tell whether question of decision proposes term of glossary, as `Which word names …?`.
+  ##   Phrase ends where its word does, so `Which wording` is none.
+  let text = question.toLowerAscii
+  for phrase in PHRASES_TERM:
+    var at = text.find(phrase)
+    while at >= 0:
+      let stop = at + phrase.len
+      if stop == text.len or text[stop] notin LowercaseLetters: return true
+      at = text.find(phrase, stop)
+
+
+func isSourced(text: string): bool =
+  ## Tell whether text links page outside this repository and its published pages.
+  ##   Neither one says what field calls thing.
+  var at = text.find(LINK_OPENING)
+  while at >= 0:
+    let address = text[at + LINK_OPENING.len .. ^1]
+    if address.startsWith("http") and not ADDRESSES_OWN.anyIt(address.startsWith(it)): return true
+    at = text.find(LINK_OPENING, at + LINK_OPENING.len)
+
+
 func decisionsIn(lines: openArray[string]): seq[Decision] =
   ## Read each decision of lines: its bold heading, first sentence, options and paragraphs.
   ##   Heading opens with marker and name, as `**⚠️ #310D1. Question?**`; bare `D<n>` reads too.
@@ -2313,6 +2350,7 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
           d.place = after[at + SENTENCE_HOME.len .. ^1].split(". ")[0]
       d.class = d.class.strip(leading = false, chars = {'.'})
       d.place = d.place.strip(leading = false, chars = {'.'})
+      d.is_on_term = d.question.isProposing
       result.add d
       continue
     if result.len == 0: continue
@@ -2325,9 +2363,11 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
     elif text.startsWith(PARAGRAPH_RECOMMENDATION):
       result[^1].recommendation = text.rest(PARAGRAPH_RECOMMENDATION)
     elif text.startsWith(PARAGRAPH_DELAY): result[^1].delay = text.rest(PARAGRAPH_DELAY)
+    elif text.startsWith(PARAGRAPH_FIELD): result[^1].field = text.rest(PARAGRAPH_FIELD)
     elif text.len > 4 and text.startsWith("- ") and text[2] in LowercaseLetters and
         text[3] == '.' and text[4] == ' ':
       result[^1].options.add text.optionIn
+      if PHRASE_GLOSSARY in text.toLowerAscii: result[^1].is_on_term = true
 
 
 func classQueue(d: Decision): Option[ClassDecision] =
@@ -2351,6 +2391,8 @@ func findingsDecision(d: Decision): seq[Finding] =
   ##   Every other decision asks question, then offers two to four options (#1433).
   ##     Options stand in order of chance that Architect picks each, and chances sum to 100%.
   ##     Prediction names top option, and recommendation names one with chance it is right.
+  ##   Decision that proposes term gives words of its field, each with source (row 72 of #1525).
+  ##     Common word is option too, and word of our own needs reason; reading alone holds both.
   ##   Heading opens with marker of its kind: ⚠️ asks for ruling, and ℹ️ marks fact (#1425).
   ##     So card shows at once whether it asks Architect for anything.
   ##     ℹ️ over sentence of neither form reads as fact, so missing sentence takes one finding.
@@ -2569,6 +2611,17 @@ func findingsDecision(d: Decision): seq[Finding] =
       0,
       Check.Decision,
       "Decision " & quoted & " lacks `" & PARAGRAPH_DELAY & "`.",
+    )
+  if d.is_on_term and not d.field.isSourced:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Decision " & quoted & " proposes term, so `" & PARAGRAPH_FIELD & "` gives each word that " &
+        "field uses, with link to its source (GUIDE.md, Glossary process); got `" &
+        d.field.shortened & "`.",
+      help = "search papers, standards and toolkits of field first; where none holds word, " &
+        "say so and link where you looked; write one paragraph, and no list",
     )
   if not d.question.endsWith("?"):
     result.add finding(
@@ -3544,8 +3597,8 @@ func isOption(unit: string): bool =
 
 func unitsRelayed(message: string): seq[string] =
   ## Read each unit of card or block of pull request that message gives whole, in order.
-  ##   Card is heading of decision, then each option, prediction, recommendation and cost of
-  ##       delay, or what fact chose and its alternatives.
+  ##   Card is heading of decision, then each option, words of its field, prediction,
+  ##       recommendation and cost of delay, or what fact chose and its alternatives.
   ##   Block is bold line of pull request with its sentence, then its table.
   ##   Table row opens no unit, so act that names decision reads as no card.
   var (is_card, is_block) = (false, false)
@@ -3557,8 +3610,8 @@ func unitsRelayed(message: string): seq[string] =
     elif unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit:
       (is_card, is_block) = (false, true)
     elif is_card and (unit.isOption or
-      [PARAGRAPH_PREDICTION, PARAGRAPH_RECOMMENDATION, PARAGRAPH_DELAY, ITEM_CHOSE,
-        ITEM_ALTERNATIVES].anyIt(bare.startsWith(it))
+      [PARAGRAPH_FIELD, PARAGRAPH_PREDICTION, PARAGRAPH_RECOMMENDATION, PARAGRAPH_DELAY,
+        ITEM_CHOSE, ITEM_ALTERNATIVES].anyIt(bare.startsWith(it))
     ):
       discard
     elif is_block and unit.startsWith("|"): is_block = false

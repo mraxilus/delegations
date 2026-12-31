@@ -87,6 +87,9 @@ const  #  Weigh limits and comforts, and bound steps.
   BEND_SHOWN = degToRad(10.0)  ## Read roll only of elbow bent this far: straight arm shows none.
   COS_SHOWN = cos(BEND_SHOWN)
   ORDER_ELBOWS = 0.03  ## Keep right elbow this far to right of left one (issue 375).
+  BESIDE_HEAD = RADIUS_HEAD + 0.03
+    ## Ask for grip behind head this far to side of its middle: solver asks, and does not hold.
+  BEHIND_HEAD = 0.06  ## Ask it whole from so far behind middle of body, and less nearer to it.
   APART_MOST = 1.2
   CONE_AHEAD = 0.6  ## Keep partner within this slope of straight ahead, so couple never circle.
 
@@ -235,7 +238,7 @@ func weighArm(
   let
     margin = MARGIN + guide.wider
     (cos_bend, cos_wrist) =
-      if guide.wider == 0.0: (COS_BEND, COS_WRIST)
+      if guide.wider == 0.0 or guide.is_folded[arm]: (COS_BEND, COS_WRIST)
       else: (cos(BEND_UPPER - margin), cos(WRIST_UPPER - margin))
 
   # Turn directions into chest's terms and back, by templates: nested routines would allocate.
@@ -439,6 +442,27 @@ func weighMiddle(
   equations.weighGaps(rooms, figure)
 
 
+func weighBeside(
+  equations: var Equations; figure: Figure; pose: Pose; arm: Arm; at: int, way: float
+) =
+  ## Press grip that is behind head of dancer whose arm holds it out to one side, as wish.
+  let
+    chest = figure.chests[arm.dancer]
+    from_root = pose.point(at) - chest.root
+    (aside, ahead) = (way * dot(from_root, chest.right), dot(from_root, chest.fore))
+    miss = aside - BESIDE_HEAD
+  if ahead >= 0.0 or miss >= 0.0: return
+  var row = initRow()
+  row.points[0] = at
+  row.slopes[0] = chest.right * way
+  row.bound = 1
+  row.others[arm.dancer.waist] += way * dot(from_root, chest.fore)
+  if arm.dancer == Dancer.Follow:
+    row.others[ASIDE] -= way * chest.right.x
+    row.others[APART] -= way * chest.right.y
+  equations.press(row, miss, FIRM_GUIDE * min(1.0, -ahead / BEHIND_HEAD))
+
+
 func weigh(
   equations: var Equations;
   figure: var Figure;
@@ -483,6 +507,8 @@ func weigh(
       under = min(0.0, height - guide.floor[link]) + max(0.0, height - guide.ceiling[link])
     if under != 0.0:
       equations.pressOne(at + 2, under, FIRM_GUIDE)
+    for arm in [arm(Dancer.Lead, link), arm(Dancer.Follow, figure.hold[link].get)]:
+      if guide.beside[arm] != 0.0: equations.weighBeside(figure, pose, arm, at, guide.beside[arm])
     if guide.is_led:
       let
         is_follow = guide.center == Dancer.Follow
@@ -520,7 +546,9 @@ func weigh(
     equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
 
   # Stand couple easily: some way apart, partner ahead, and each waist turned as asked.
-  let (ahead_firm, aside_firm) = if guide.is_placed: (FIRM_PLACE, FIRM_PLACE) else: (0.5, 0.7)
+  let
+    firm = FIRM_PLACE + guide.firm_place
+    (ahead_firm, aside_firm) = if guide.is_placed: (firm, firm) else: (0.5, 0.7)
   equations.pressOne(APART, pose[APART] - guide.apart, ahead_firm)
   equations.pressOne(ASIDE, pose[ASIDE] - guide.aside, aside_firm)
   if pose[APART] > APART_MOST: equations.pressOne(APART, pose[APART] - APART_MOST, FIRM_TURN)

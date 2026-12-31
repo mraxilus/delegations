@@ -483,3 +483,21 @@ func fileFontFace*(codepoints: openArray[Slice[int]]): string =
     runs.add (run, glyph)
     glyph += run.len
   fileFontFace([("cmap", tableCmap([(3, 10, subtableFormat12(runs))]))])
+
+
+template withCurl*(bin, script: string, body: untyped) =
+  ## Run body with fake `curl` first on `PATH`: script under `sh`, which fetches nothing.
+  ##   So fetch that fails is held as curl fails, with no network.
+  ##   Fake answers `--probe` by its full path first, so test skips where it cannot run.
+  createDir(bin)
+  writeFile(bin / "curl", "#!/bin/sh\n[ \"$1\" = --probe ] && exit 0\n" & script & "\n")
+  setFilePermissions(bin / "curl", {fpUserRead, fpUserWrite, fpUserExec})
+  if execCmdEx(quoteShellCommand([bin / "curl", "--probe"])).exitCode != 0:
+    # Gap: directory mounted `noexec` runs no fake, and shell would reach real curl and network.
+    #   So fake fetch is held where directory runs it (Article IX.9).
+    skip()
+  else:
+    let found = getEnv("PATH")
+    putEnv("PATH", bin & PathSep & found)
+    try: body
+    finally: putEnv("PATH", found)

@@ -33,9 +33,14 @@
 ##   |           | timed on, keep its times, and take every other figure of each        |
 ##   |           | evaluation again; finding where C differs (`head.nim`)               |
 ##   | pages     | build every page from committed files into `build/<name>.html`       |
-##   | worded    | build every page in false language, whose messages run longer and in    |
+##   | worded    | build every page in false language, whose messages run longer and in |
 ##   |           | brackets, into `build/worded/<name>.worded.html`; finding for each   |
 ##   |           | word that page shows and no table holds (`worded.nim`)               |
+##   | acts      | build pages of Progress, Performance and Proposals, and hold each act |
+##   |           | of reader there, as key press or tap, to counts that `tests/` keeps  |
+##   |           | of it; any count that moved is finding                               |
+##   | recount   | build those pages, and write those counts again, as                  |
+##   |           | `tests/costs_<page>.nim`                                             |
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
 ##   |           | no browser, no page                                                  |
 ##   | published | record URL and digest of page just published, as                     |
@@ -46,10 +51,12 @@
 ##   |           | then `types`, render every page as host serves it, write what each   |
 ##   |           | draws and font faces it ships into `build/font-faces/written.json`   |
 ##   |           | for `koch drive` to judge, and fail where blocks of card touch, or   |
-##   |           | card of layers clips at narrowest width of band of shell, or click on |
-##   |           | card of layers scrolls page or draws what is not its own, or where    |
-##   |           | control page raises other cards than it expects (`render.nim`); runs |
-##   |           | `worded` too, and fails where longer message leaves its box          |
+##   |           | card of layers clips at narrowest width of band of shell, or click   |
+##   |           | on card of layers scrolls page or draws what is not its own, or      |
+##   |           | where search box shows other rows than hold words typed, or control  |
+##   |           | page raises other cards than it expects (`render.nim`); runs         |
+##   |           | `worded` too, and fails where longer message leaves its box; runs    |
+##   |           | `acts` beside render                                                 |
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
 ##   |           | docket, `baseline/docket.json`, which numbers each of them           |
@@ -68,8 +75,9 @@
 ##   |-----------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed or finding, 2 usage error.
 ##     `nim r` exits 1 for any program that fails, so this file checks usage before handing on.
-##   Cost: `types` and `drive` need node and npm. `drive` needs Chromium, which `browser`
-##     fetches unless `PGA_CHROMIUM` names one.
+##   Cost: `types` and `drive` need node and npm. `drive`, `acts` and `recount` need Chromium,
+##     which `browser` fetches unless `PGA_CHROMIUM` names one. Counts hold for one Chromium
+##     alone, so `acts` then fails, and names both.
 
 {.experimental: "strictFuncs".}
 
@@ -82,6 +90,12 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
   PATH_VERBS = "tools" / "verbs.nim"
     ## Locate program every verb but `types` and `system` runs in, on compiler on PATH.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
+  FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
+    ## List flags of each build of verbs.
+    ##   Without stack trace, `pages` ran in 6.1 s for 9.6, and build took as long (2026-12-28).
+    ##     Release build ran in 3.0 s, but took 23 s for 6, so somebody waits longer after change.
+    ##   Cost: verb that raises names no line. Then run `nim r tools/verbs.nim <verb>`, which does.
+    ##   Twin of `FLAGS_VERBS` in `tools/verbs.nim`: this file imports `std/` alone.
   FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
     ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
     ##   Twin of `FLAGS_WORDED` in `tools/verbs.nim`: this file imports `std/` alone.
@@ -94,7 +108,8 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ("gcc", "C compiler of every build; machine build names its version (VII.11)"),
     ("valgrind", "`lackey` traces machine build, whose instructions and bytes `inspect` counts"),
     ("coreutils", "`sha256sum` store checks those font faces with"),
-    ("util-linux", "`setpriv` starts program that inspector of tallier traces for `batches`"),
+    ("util-linux", "`setpriv` starts program that tallier traces for `batches`, and browser that " &
+      "it counts for `acts`"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("libbrotli1", "`koch drive` decodes Commit Mono, which pages ship as `woff2`, through Brotli"),
   ]
@@ -106,8 +121,9 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ##   `libbrotli1` serves `koch drive`, whose verdict reads each font face page ships. Its job
     ##     installs only what project declares (CONTRIBUTOR.md, Pages and assets).
   USAGE = "Usage: nim r tools/build.nim " &
-      "<inspect|bench|baseline|guard|evaluate|restamp|pages|worded|types|published|drive|head|" &
-      "gaps|show|sweep|unitized|batches|system|clean> [name|symbol] [url|algebra|--thorough]\n"
+      "<inspect|bench|baseline|guard|evaluate|restamp|pages|worded|acts|recount|types|published|" &
+      "drive|head|gaps|show|sweep|unitized|batches|system|clean> " &
+      "[name|symbol] [url|algebra|--thorough]\n"
     ## Spell text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
   FLAG_THOROUGH = "--thorough"  ## Flag after `evaluate <name>` that measures 2D algebras too.
 
@@ -134,7 +150,7 @@ proc delegated(flags: openArray[string] = []): int =
   ## Run verb command line names in `tools/verbs.nim`, with its arguments; exit code of run.
   ##   Build of verbs takes `flags` besides its own.
   ##   Compiler is one on PATH, which koch sets to pin, so project code compiles on pin alone.
-  var arguments = @["r", "--hints:off"] & @flags & @[PATH_VERBS]
+  var arguments = @["r"] & @FLAGS_VERBS & @flags & @[PATH_VERBS]
   for index in 1..paramCount(): arguments.add paramStr(index)
   runStatus("nim", arguments)
 
@@ -192,6 +208,12 @@ proc main(): int =
     of "restamp": return delegated()
     of "pages": return delegated()
     of "worded": return delegated(FLAGS_WORDED)
+    of "acts":
+      browser()
+      return delegated()
+    of "recount":
+      browser()
+      return delegated()
     of "types": types()
     of "published": return delegated()
     of "drive":

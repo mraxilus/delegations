@@ -49,7 +49,7 @@ suite "Message":
     check visibilityMessage(LANGUAGE_DEFAULT, 2, is_shown = false) == "Hid 2 objects."
     check addedMessage(LANGUAGE_DEFAULT, "m4") == "Added `m4`."
     check savedMessage(LANGUAGE_DEFAULT, "m4") == "Saved `m4`."
-    check removedMessage(LANGUAGE_DEFAULT, "m4") == "Removed `m4`."
+    check deletedMessage(LANGUAGE_DEFAULT, "m4") == "Deleted `m4`."
     check said(NoteSceneFull) == "Scene is full."
     check said(NoteCancelled) == "Cancelled."
     check said(NoteUndoEnd) == "Nothing to undo."

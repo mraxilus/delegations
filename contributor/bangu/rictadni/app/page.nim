@@ -73,7 +73,7 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   VISITS_PAGE = 0
-    ## Count times that page cleared its text, so answer for text before is told apart.
+    ## Count times that page reset ask, so answer to ask before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
@@ -133,12 +133,13 @@ proc show(shown: Shown) =
   if shown.is_fail: readReport(is_asked = false)
 
 
-proc clearText() =
-  ## Clear what belongs to last text alone: that text, and report of its suggestions.
+proc resetAsk() =
+  ## Put ask back as it stood before person gave text: field empty, no report, and status ready.
   ##   Tagging part empties suggestions themselves (`openThing`).
-  ##   Answer that is still to come belongs to it too, so person can ask for new text at once.
+  ##   Answer that is still to come goes unread, so person can ask for new text at once.
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
-  byId("text").value = cstring("")
+  field("text").input.value = cstring("")
+  field("text").accept
   REPORT_PAGE = ""
   inc VISITS_PAGE
   byId("suggest").disabled = false
@@ -152,20 +153,22 @@ proc clearText() =
 
 proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in field, then show what reader keeps of answer.
+  ##   Field with no text says so under itself, and nothing goes out.
   ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
-  ##   Answer and refusal go unread once page cleared text, since `Keep all` would then tag thing in
+  ##   Answer and refusal go unread once page reset ask, since `Keep all` would then tag thing in
   ##       front by text of other one.
   ##     Cost: person paid for such answer.
+  let text = $field("text").input.value.to(cstring)
+  if text.strip.len == 0:
+    discard event.preventDefault()
+    field("text").refuse(Message.ProblemText.words(LANGUAGE_PAGE))
+    return
   if not WINDOW.claude.isTruthy:
     discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
     return
   discard event.preventDefault()
-  let text = $byId("text").value.to(cstring)
-  if text.strip.len == 0:
-    setStatus(Message.StatusBlank.words(LANGUAGE_PAGE), is_fail = true)
-    return
   byId("suggest").disabled = true
   let
     visit = VISITS_PAGE
@@ -255,7 +258,7 @@ proc openSample(sample: Sample) =
   ##         those of other thing alone.
   openThing(sample.name)
   suggest([])
-  clearText()
+  resetAsk()
   byId("text").value = sample.text
 
 
@@ -477,7 +480,7 @@ proc drawWords(language: Language) =
 
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
-  ##   worked example, then offer samples, and wire form, menu and keys.
+  ##   worked example, then offer samples, wire form, menu and keys, and load faces of font.
 
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
@@ -490,15 +493,14 @@ proc load() =
   let
     (index, warning) = readKept()
     name = stored(KEY_NAME, Storage.Visit)
-  let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
-      problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
-      card: byId("card"), blank: byId("card-blank"), terms: byId("terms"), found: byId("found"),
-      notice: byId("notice"))
+  let hosts = Hosts(name: field("name"), tags: byId("tags"), entry: field("entry"),
+      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
+      terms: byId("terms"), found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
       on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
-    if is_other: clearText()
+    if is_other: resetAsk()
     closeMenu())
   warn(warning)
 
@@ -522,6 +524,7 @@ proc load() =
   SAMPLES_PAGE = samplesOffered()
   drawSamples()
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
+  byId("text").listen("input", proc(event: JsObject) = field("text").accept)
   byId("menu-open").listen("click", proc(event: JsObject) =
     timed(Work.Menu, event, proc() = openMenu("")))
   byId("query").listen("input", proc(event: JsObject) =
@@ -534,6 +537,7 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  discard loadFaces()
 
 
 load()

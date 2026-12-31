@@ -66,10 +66,13 @@ type  #  Define what one question holds, and what answer to it says.
 
 
 const  #  Fix what model reads, and which answer counts.
-  CHANCE_OTHER_LEAST* = 50
+  CHANCE_REFERENT_LEAST* = 50
     ## Require as much chance that writer meant other words, i.e. more likely than not.
     ##   `PROVENANCE.md` gives share of real ones, and why bar stands lower than that of slips.
-  WORDS_BEFORE = 100  ## Show as many words before line of pronoun, where text holds them.
+  WORDS_BEFORE = 100
+    ## Show as many words before line of pronoun, where text holds them.
+    ##   Words of rule stand within so many for 92% of letter words of two books, and for 99% of
+    ##       other pronouns.
   MARKS = (opening: ">>", closing: "<<")  ## Mark pronoun that question asks for.
   PREFIX_FACT = "la'e "  ## Open answer on `di'u` that means what sentence says.
   TASKS: array[KindAsked, string] = ["""
@@ -298,7 +301,7 @@ func referentUtterance(use: Use, written: string, chance: int): Option[Referent]
 
 
 proc referent*(
-  text: string, use: Use, answer: string, chance_least = CHANCE_OTHER_LEAST
+  text: string, use: Use, answer: string, chance_least = CHANCE_REFERENT_LEAST
 ): Option[Referent] =
   ## Read answer of model as what writer meant, where that is likely not what rule gives.
   ##   Give nothing where chance is lower, or where answer names words of rule itself.

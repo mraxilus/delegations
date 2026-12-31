@@ -157,6 +157,7 @@ Verbs:
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
   build-home     home page of project from table of its README, or page of repository; print path
+  name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
@@ -207,9 +208,8 @@ proc branchOrDefault(options: Options): string =
 
 
 proc baseOrDefault(options: Options): string =
-  ## Read base from option, else env `BASE`, else `origin/main`.
-  if options.base.len > 0: return options.base
-  getEnv("BASE", "origin/" & MAIN)
+  ## Read base from option, else as `baseNamed` gives it.
+  options.base.baseNamed
 
 
 proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
@@ -281,7 +281,7 @@ proc runHook(root, event, input: string): int =
     branch_root = root.branch
     is_coordinator = branch_root == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay":
+  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay", "page":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -294,7 +294,7 @@ proc runHook(root, event, input: string): int =
       if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       refuse(checkPathEditMoved(checkout, checkout.branch, path, base, tool, data{"tool_input"}), 2)
     of "bash":
       let
@@ -327,6 +327,16 @@ proc runHook(root, event, input: string): int =
       var found = checkWake(tool, data{"tool_input"}, getTime())
       if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
       refuse(found, 2)
+    of "page":
+      # Page is known by its title in list of artifacts, so call that publishes it is read (#2008).
+      #   File that hook cannot read leaves links unread, and tool then refuses it by itself.
+      let
+        call = data{"tool_input"}
+        path = call.pathIndex
+        text =
+          try: (if path.len > 0: readFile(path) else: call{"content"}.getStr)
+          except IOError: ""
+      refuse(checkPublished(root.readTree, tool, call, text), 2)
     of "relay":
       # Coordinator takes card and block from transcript, so their form is read as it arrives
       #     (row 65 of #1525).
@@ -515,7 +525,7 @@ proc runHook(root, event, input: string): int =
       if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
       let
         (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       found.add checkScope(
         landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
       )
@@ -527,7 +537,7 @@ proc runHook(root, event, input: string): int =
     refuse(found, 1)
   of "msg":
     let
-      earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
+      earlier = subjects(root, baseNamed())
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
@@ -908,8 +918,10 @@ proc run(options: Options): int =
     #     Sentence counts it.
     #     Knoller prints and counts it same way.
     #   Exit code ignores notes, and is 1 for unsettled file, as knoller's is (`codeFix`).
+    #   Files are written before any line prints, whole or not at all (`writeFiles` of knoller).
+    #     So line that says `fixed` is true, and run that system refuses prints reason alone.
     #   Suite holds each line and code (`test_fixes.nim`).
-    #     This verb only echoes lines, writes, and returns code, which no suite runs.
+    #     This verb only writes, echoes lines, and returns code, which `test_hooks.nim` drives.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once (`fixes.renames`).
     #     One read serves semantic pass and fixers alike.
@@ -943,12 +955,15 @@ proc run(options: Options): int =
       (written, fixed, refused, left, warned, _) = fix
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
+    if not options.is_dry_run:
+      let refusal = writeFiles(written.mapIt((options.root / it.path, it.content)))
+      if refusal.len > 0:
+        stderr.writeLine "koch fix: " & refusal
+        return 2
     for line in linesFix(
       fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if not options.is_dry_run:
-      for e in written: writeFile(options.root / e.path, e.content)
     return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
@@ -1002,6 +1017,25 @@ proc run(options: Options): int =
     if found.len == 0:
       echo built.path
       return 0
+  of "name-pages":
+    # Second argument names file of rows that repository never holds, as `build-home` takes it.
+    options.takeOnly({Root}, has_project = true)
+    let
+      tree = options.root.readTree
+      directory = options.project.strip(chars = {'/'})
+      extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+      pages = tree.pagesProject(directory) & extra.concat
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
+    if options.rest.len > 1 or pages.len == 0:
+      return options.command.refused(
+        "verb takes project whose README.md names its pages, and one file of rows; got `" &
+          options.project & "`"
+      )
+    stdout.write directory.names(pages, tree.addressRepository)
+    return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
     options.takeOnly({Root}, has_project = true)
@@ -1054,7 +1088,11 @@ proc run(options: Options): int =
     options.takeOnly({Root, Write})
     let tree = options.root.readTree
     if options.is_write:
-      for path in writeRowsRules(options.root, tree): echo path
+      let (paths, refusal) = writeRowsRules(options.root, tree)
+      if refusal.len > 0:
+        stderr.writeLine "koch stamp: " & refusal
+        return 2
+      for path in paths: echo path
     else: echo tree.stampRules
     return 0
   else:

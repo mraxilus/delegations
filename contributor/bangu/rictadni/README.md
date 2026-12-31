@@ -60,10 +60,10 @@ nim r tools/build.nim drive                       # build tag page, run its suit
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
-`suggester` and the suites compile with TLS. The suites also run the command `openssl`, which
-makes a test root for each run, and they need `protoc` to compile. `suggester` needs
+`suggester` and the suites compile with TLS. The suites also run `curl`, and the command
+`openssl`, which makes a test root for each run. They need `protoc` to compile. `suggester` needs
 `ca-certificates` when it runs. The verbs `lists` and `head` also need the Debian package
-`lojban-common`, and `translations` needs `curl`. The verb `system` declares all of them.
+`lojban-common`, and `translations` needs `curl` too. The verb `system` declares all of them.
 
 Every build also needs the Nim package `ricysoho`, at the commit that `atlas.lock` pins.
 `suggester`, the verb `examples` and the suites also need the Nim package
@@ -225,9 +225,16 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 ## Pages
 
-The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
-things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
-by to find a text.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [rictadni][home] ![][home.svg] | home | tags on any text or file, in Lojban words that find it |
+
+[home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
+[home.svg]: pages/pictures/rictadni.svg
+
+The project has one page, so this page is its home page too. The tag page tries each function of the
+project. It tags a thing, reads each tag, and finds tagged things by a gismu, a lujvo or an English
+word. It also asks for the gismu that a person might search by to find a text.
 
 It takes the style that every Lojban page here shares, from [`ricyso'o`](../ricysoho/README.md).
 The text stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the
@@ -239,7 +246,8 @@ front as a thing of its name, with its text. The fifth, Alice, comes only after 
 `translations`, because this repository holds no copy of that translation.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
-`Try sizes` shows how that time grows with the index and with the text.
+`Try sizes` shows how that time grows with the index and with the text, the slowest of three runs
+first.
 
 It has two front ends, which share one source, `pages/tagger.html`:
 
@@ -256,9 +264,8 @@ It has two front ends, which share one source, `pages/tagger.html`:
   `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
   answers only requests of its own host and origin, and no other site may frame it. It has no
   token, so each user of your machine can spend your key through it.
-- **As an Artifact on claude.ai.** The published page is at
-  `https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr`, and only its owner can open it. It asks
-  Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
+- **As an Artifact on claude.ai.** Only its owner can open the published page, which the table above
+  links. It asks Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
 page. They also run each act with the verbs of `tagger`, compiled the same way.

@@ -66,6 +66,11 @@ const  # lo stodi pe le cipra pe le papri
       "default future tense"
     ## le smuni be zo ba ne'i `cmavo.txt`
   SHELL = staticRead("../../pages/editor.html")  ## le calku be le papri
+  README = staticRead("../../README.md")  ## le selci'a poi vasru le liste be ro papri
+  NAME_PROJECT = "rictaigau"  ## le cmene be le selgu'a
+  PATH_PICTURE = "pages/pictures/rictaigau.svg"  ## le pixra poi sinxa le papri ne'i pa karda
+  SEPARATOR_PATH = " › "  ## le sinxa poi fendi le cmene pe le pluta
+  LENGTH_PATH = 3  ## le klani be le cmene be le sorcu .e le klesi .e le selgu'a
   UNITS = ["> 4 ms", "4 ms"]  ## lo namcu .e le gradu be ri cu mintu ne'i ro bangu
   TAGS_VOID = ["br", "input", "link", "meta"]  ## lo dacti poi ponse no fanmo sinxa
   COUNT_SHOWN_LEAST = 85
@@ -197,6 +202,24 @@ func shownWords(shell: string): seq[Shown] =
     open.add (name, tag.attribute("data-caption"), is_named)
 
 
+func between(text, opening, ending: string): string =
+  ## le pagbu be `text` be'o poi zvati le jbini be `opening` .e `ending`
+  ##   .i dunda le kunti selci'a va'o lo nu pa ri na zvati `text`
+  let
+    start = text.find(opening) + opening.len
+    stop = text.find(ending, start)
+  if start < opening.len or stop < 0: "" else: text[start..<stop]
+
+
+func untagged(markup: string): string =
+  ## le selci'a be `markup` poi pa prenu cu viska ke'a
+  var is_tag = false
+  for letter in markup:
+    if letter == '<': is_tag = true
+    if not is_tag: result.add letter
+    if letter == '>': is_tag = false
+
+
 func isDotted(token: string): bool =
   ## jdice lo du'u `token` cu vasru lo sinxa be lo stuzi po'o mu'u `●○` to `#1256` toi
   token.len > 0 and token.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
@@ -221,6 +244,24 @@ suite "Internal: Editor":
       check CAPTIONS[label][Language.English].len > 0
       check CAPTIONS[label][Language.Lojban].len > 0
       check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
+
+
+  test "Heading of page opens with name of project, and table of pages gives it, with picture":
+    for language in Language:
+      check CAPTIONS[Caption.Heading][language].startsWith(NAME_PROJECT)
+    check README.count("| [" & CAPTIONS[Caption.Heading][Language.English] &
+        "][papri] ![][pixra] |") == 1
+    check README.count("[pixra]: " & PATH_PICTURE & "\n") == 1
+
+
+  test "Title of page is path to project, and links of that path stand above heading":
+    let
+      title = SHELL.between("<title>", "</title>").split(SEPARATOR_PATH)
+      (opening, heading) = (SHELL.find("<div class=\"path-page\""), SHELL.find("<h1"))
+    check title.len == LENGTH_PATH and title[^1] == NAME_PROJECT
+    check opening in 0..<heading and SHELL.count("class=\"path-page\"") == 1
+    check SHELL[opening..<heading].between("<nav>", "</nav>").untagged ==
+        title[0 .. ^2].join(SEPARATOR_PATH)
 
 
   test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":
@@ -254,7 +295,9 @@ suite "Internal: Editor":
 
 
   test "Shell takes each word it shows from table of captions, or names its language":
-    let shown = SHELL.shownWords
+    # `koch name-pages` cu ciska le cmene poi le samtci cu jarco ke'a
+    #   .i pa drata cipra cu tcidu ri to `#2008` toi
+    let shown = SHELL.replace(SHELL.between("<title>", "</title>"), "").shownWords
     for item in shown:
       checkpoint item.text
       if item.caption.len > 0:
