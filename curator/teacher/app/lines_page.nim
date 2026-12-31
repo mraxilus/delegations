@@ -37,10 +37,18 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   PART: string  ## Hold words that voice wrote into field last, before they were whole.
 
 
-proc answer(saying: Saying) =
-  ## Show answer in place of last one.
+proc show(saying: Saying) =
+  ## Show words in place of last answer.
   ANSWER_SAID = saying
   ANSWER.replaceChildren(make("span", text = saying(language())))
+
+
+proc answer(saying: Saying) =
+  ## Show answer in place of last one.
+  ##   Walk over settings ends as answer names it no more, since `take` would run what nobody sees.
+  ##     Its place stays, so next step asks for same setting again.
+  TALK.is_choosing = false
+  show(saying)
 
 
 proc answerForm(form: string) =
@@ -53,7 +61,7 @@ proc answerForm(form: string) =
 
 proc sayLine*() =
   ## Write answer anew, in language that page shows now.
-  if not ANSWER_SAID.isNil: answer(ANSWER_SAID)
+  if not ANSWER_SAID.isNil: show(ANSWER_SAID)
 
 
 proc buttonNamed(line: string): Option[tuple[button: JsObject, name: Saying]] =
@@ -144,7 +152,7 @@ proc sayAnswer() =
   elif TALK.last.isSome: answerForm(TALK.state.toForm(TALK.last.get.action))
   elif TALK.is_choosing:
     let setting = TALK.choices[TALK.cursor].action  # Setting takes its value at once, so none waits.
-    answer(proc (language: Language): string = language.offerShown(setting.name(language)))
+    show(proc (language: Language): string = language.offerShown(setting.name(language)))
   elif TALK.action.isSome:
     let setting = TALK.action.get
     answer(proc (language: Language): string =
