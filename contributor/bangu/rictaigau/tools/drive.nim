@@ -103,8 +103,8 @@ const  # lo stodi pe le minde po'u `drive`
     ##   .i no canko cu zasti
     ##   .i `sandbox` noi `root` na ka'e pilno ke'a na selpli
     ##   .i no da poi na du le papri cu selpli
-    ##   .i va'o lo nu `--font-render-hinting` na selcu'a kei le samtci poi le sorcu cu sabji ke'a cu
-    ##       mulgau le ni ganra be ro lerfu to `#2139` toi
+    ##   .i va'o lo nu `--font-render-hinting` na selcu'a kei le samtci poi le sorcu cu sabji ke'a
+    ##       cu mulgau le ni ganra be ro lerfu to `#2139` toi
     ##   .i ku'i le samtci pe pa prenu na go'i
   TYPES_CONTENT = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -222,13 +222,15 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},
     )
     start = now()
-  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
-    poll(20)
-    process.outputHandle.drained
-  process.endGroup()
-  server.close()
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drained
+  finally:  # pa nu fliba cu sisti ro pruce pe le girzu ji'a
+    process.endGroup()
+    server.close()
   removeDir(profile)
   if not run.is_done:
     run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
