@@ -50,7 +50,7 @@ type  #  Define what project says of its code, and code on its way to roles.
   Frame = object  ## Define what stands open around place in code: bracket, call or write.
     bracket: char  ## Hold its bracket, or blank for what ends with its statement.
     name: string  ## Hold path that stands before it, or none where it is no call.
-    opening: string  ## Hold text of literal that is its first argument, as it stands or converted.
+    named: string  ## Hold text of literal that names attribute, as it stands or converted.
     argument, indent: int  ## Count commas so far, and blanks before line that it opens on.
     is_branching: bool  ## Tell whether `if` or its like stands in it, so its colons end nothing.
     is_statement: bool  ## Tell whether it is command that opens statement, so its commas end none.
@@ -95,6 +95,9 @@ const  #  Name where code hands text to reader, and where it does something else
     "getPropertyValue", "matches", "querySelector", "querySelectorAll",
   ]
     ## List calls whose literal names thing that they look up or make.
+
+  CALLS_ATTRIBUTE = ["setAttribute", "setAttributeNS"]
+    ## List calls that write attribute by its name; second one takes name space before it.
 
   CALLS_CONVERTING = ["", "String", "cstring"]
     ## List calls that give text on as other type; bracket alone is one.
@@ -393,6 +396,9 @@ func isNamed(path: string, names: openArray[string]): bool =
         path.continuesWith(name, at): return true
   false
 
+func placeNamed(frame: Frame): int = ord(frame.name.isNamed([CALLS_ATTRIBUTE[1]]))
+  ## Tell which argument names attribute, counted from 0.
+
 
 func role(frame: Frame, dialect: Dialect, conventions: Conventions): Role =
   ## Tell what call does with literal of its present argument; project's own word goes first.
@@ -409,10 +415,10 @@ func role(frame: Frame, dialect: Dialect, conventions: Conventions): Role =
   elif is_error or name in CALLS_AUTHOR[dialect] or name.isNamed([REPORTS_BROWSER]) or
       name.isNamed(conventions.calls_author): Role.Exempt
   elif name.isNamed(CALLS_NAMING): Role.Named
-  elif name.isNamed(["setAttribute"]):
-    if frame.argument == 0: Role.Named
-    elif frame.opening.len == 0: Role.Loose  # Variable names attribute, so nothing is known.
-    elif frame.opening.toLowerAscii in ATTRIBUTES_SHOWN: Role.Shown
+  elif name.isNamed(CALLS_ATTRIBUTE):
+    if frame.argument <= frame.placeNamed: Role.Named
+    elif frame.named.len == 0: Role.Loose  # Variable names attribute, so nothing is known.
+    elif frame.named.toLowerAscii in ATTRIBUTES_SHOWN: Role.Shown
     else: Role.Named
   else:
     for call in CALLS_SHOWING:
@@ -499,8 +505,8 @@ func takeLiteral(
   for at in countdown(walk.frames.high, 0): decide walk.frames[at]
   if result == Role.Loose and is_converted: result = Role.Shown
   for at in countdown(walk.frames.high, 0):
-    if walk.frames[at].argument == 0 and walk.frames[at].opening.len == 0:
-      walk.frames[at].opening = literal.text
+    if walk.frames[at].argument == walk.frames[at].placeNamed and walk.frames[at].named.len == 0:
+      walk.frames[at].named = literal.text
     if walk.frames[at].name notin CALLS_CONVERTING: break
 
 
