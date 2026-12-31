@@ -265,7 +265,10 @@ proc cellsShown(message: Message): seq[string] =
 
 proc checkOpening() =
   ## Hold that page counts steps from its first frame on, before person picks anything.
+  ##   Until first figures, curve has no axis, so no mark of rate has place to stand at.
   var steps: array[Stage, int]
+  expectThat all(".mark").len > 0 and not all(".mark").anyIt(it.isShown),
+    "curve shows no mark before its first figures"
 
   template counted(stage: Stage, steps_stage: untyped) = steps[stage] = steps_stage
     ## Keep steps of stage in last frame; attractor takes same count in each one.
@@ -277,6 +280,7 @@ proc checkOpening() =
     let shown = cellsShown(LUT_NAME_BY_STAGE[stage])
     expectThat shown.len == 3 and shown[2] == SPOKEN.countShown(steps[stage]),
       "first figures give steps of `" & $stage & "`; got `" & $shown & "`"
+  expectThat all(".mark").anyIt(it.isShown), "first figures give marks their places"
   ended "Page counts steps from its first frame on"
 
 
