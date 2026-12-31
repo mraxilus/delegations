@@ -461,6 +461,15 @@ suite "Internal: Lines of settings":
     check dialogue.state.values[Setting.Timer] == "on"
 
 
+  test "question that line left open ends with next line that asks none":
+    for line in ["zzz", "undo", "light 35", "glow 6"]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say("off", Modality.Text)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.between.len == 0
+
+
   test "words that no phrase holds lead on by what program finds":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("bright 35", Modality.Text)
