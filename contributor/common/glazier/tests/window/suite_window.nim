@@ -1,0 +1,371 @@
+## Hold window by opening one: its sizes at some scale of screen, what it draws and what it hears.
+##   `tools/window.nim` builds suite and runs it on screen of each scale, on Linux and under Wine.
+##     It names scale in `GLAZIER_SCALE`, so suite asks for number that it did not read off SDL3.
+##   Each act of person goes through system itself (`hands.nim`), and fingers through queue of SDL3.
+##   Not covered: real card, screen of real density, two screens, macOS, and Wayland.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, options, os, strutils, unittest]
+
+import ../../src/glazier/[extents, opengl, sdl3, windows]
+import ./hands
+
+
+const  #  Fix window that suite opens, and how long it listens.
+  TITLE = "Glazier under test"
+  SIZE: Extent = (640, 400)
+  SIZE_LEAST: Extent = (320, 200)
+  ROUNDS_MOST = 500  ## Bound waits that bring no event while system passes act on.
+  MILLISECONDS_ROUND = 20  ## Wait so long in each; 1 is cut to 0 on Windows.
+
+let SCALE = getEnv("GLAZIER_SCALE", "1").parseFloat  ## Hold scale of screen, as driver set it.
+
+
+when not defined(windows):
+  # Stand in for one answer of system, since no screen here changes its scale while program runs.
+  #   Linker takes this one before that of library, which answers still where nothing is told.
+  #   Windows links library whole, so it has room for no second one.
+  {.passC: "-D_GNU_SOURCE".}
+  let NEXT {.header: "<dlfcn.h>", importc: "RTLD_NEXT".}: pointer
+    ## Name each library after this program, where search for routine begins.
+
+  var  #  Set what system says next; mutable, since each test writes it.
+    SCALE_TOLD = 0'f32  ## Hold scale; 0 leaves that of system.
+    DENSITY_TOLD = 1'f32  ## Hold pixels for each unit of SDL3; 2 plays system that counts points.
+    FLAGS_TOLD = 0'u64  ## Hold flags that window has on top of its own.
+
+  proc symbolOf(library: pointer, name: cstring): pointer {.header: "<dlfcn.h>", importc: "dlsym".}
+    ## Find routine that library after this program holds under name.
+
+
+  proc scaleOfScreen(window: HandleWindow): cfloat
+    {.cdecl, exportc: "SDL_GetWindowDisplayScale".} =
+    ## Answer in place of SDL3.
+    if SCALE_TOLD != 0: return SCALE_TOLD
+    let own = NEXT.symbolOf("SDL_GetWindowDisplayScale")
+    cast[proc (window: HandleWindow): cfloat {.cdecl.}](own)(window)
+
+
+  proc flagsOfWindow(window: HandleWindow): uint64 {.cdecl, exportc: "SDL_GetWindowFlags".} =
+    ## Answer in place of SDL3, since screen with no manager of windows lets none fill it.
+    let own = NEXT.symbolOf("SDL_GetWindowFlags")
+    FLAGS_TOLD or cast[proc (window: HandleWindow): uint64 {.cdecl.}](own)(window)
+
+
+  proc densityOfScreen(window: HandleWindow): cfloat
+    {.cdecl, exportc: "SDL_GetWindowPixelDensity".} = DENSITY_TOLD
+    ## Answer in place of SDL3, for system that counts window in points, as macOS does.
+
+
+  proc sizeInPixels(window: HandleWindow; width, height: ptr cint): bool
+    {.cdecl, exportc: "SDL_GetWindowSizeInPixels".} =
+    ## Answer likewise, from size that window has in units of SDL3.
+    window.getWindowSize(width, height)
+    width[] = cint(float(width[]) * DENSITY_TOLD)
+    height[] = cint(float(height[]) * DENSITY_TOLD)
+    true
+
+
+proc open(is_scaled = true): Window =
+  ## Open window of suite, and stop where system gives none.
+  var opened = openWindow(TITLE, SIZE, SIZE_LEAST, is_scaled)
+  doAssert opened.isSome, "Window must open; got `" & failure() & "`."
+  move opened.get
+
+
+proc openShown(): Window =
+  ## Open window, show it whole on its screen, and give it keyboard.
+  result = open()
+  result.show
+  result.fit(SIZE)
+  result.focus(TITLE)
+  var event: Event
+  while result.takeEvent(event): discard
+
+
+proc await(window: Window, kind: EventKind, is_waiting = true): Option[Event] =
+  ## Take events until one of this kind comes; none where queue stays without it.
+  ##   `is_waiting` waits for each one, and else queue is asked for what stands in it.
+  var
+    event: Event
+    rounds = 0
+  while rounds < ROUNDS_MOST:
+    let is_taken =
+      if is_waiting: window.awaitEvent(event, MILLISECONDS_ROUND)
+      else: window.takeEvent(event)
+    if not is_taken: inc rounds
+    elif event.kind.toEventKind == kind: return some(event)
+
+
+proc isFilled(window: Window): bool =
+  ## Fill window with one colour, and tell whether each corner of it took that.
+  let drawn = window.sizeDrawn
+  viewport(0, 0, int32(drawn.width), int32(drawn.height))
+  clearColor(1, 0.5, 0, 1)
+  clear(COLOR_BUFFER_BIT)
+  for (x, y) in [(0, 0), (drawn.width - 1, 0), (0, drawn.height - 1),
+      (drawn.width - 1, drawn.height - 1)]:
+    var pixel: array[3, uint8]
+    pixelStorei(PACK_ALIGNMENT, 1)
+    readPixels(int32(x), int32(y), 1, 1, RGB, UNSIGNED_BYTE, addr pixel)
+    if pixel != [255'u8, 128, 0]: return false
+  true
+
+proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
+  ## Read how SDL3 does one thing, by its name.
+
+
+proc back(window: Window, event: Event, is_waiting = true): Event =
+  ## Post event and take it again, past those that system sends meanwhile.
+  window.postEvent(event)
+  let taken = window.await(event.kind.toEventKind, is_waiting)
+  check taken.isSome
+  if taken.isSome: result = taken.get
+
+
+proc hold() =
+  ## Run suite inside routine, so each window closes at end of its test.
+  ##   Variable of test at top of module lives until program ends.
+  suite "Internal: Window":
+    test "a window opens at its size of layout, on a screen of any scale":
+      let window = open()
+      check window.scale == SCALE
+      check window.sizeLaid == SIZE
+      check window.sizeDrawn == (int(round(640 * SCALE)), int(round(400 * SCALE)))
+      check (window.handle.getWindowFlags and WINDOW_RESIZABLE) != 0  # So person can size it.
+
+
+    test "a window that is hidden takes a size past its screen, as a picture of it needs":
+      when defined(windows): skip()  # System there cuts each window to its screen.
+      else:
+        var opened = openWindow(TITLE, (4000, 2500))
+        check opened.isSome and opened.get.sizeLaid == (4000, 2500)
+
+
+    test "a window of one size follows no scale, and stays so":
+      var window = open(is_scaled = false)
+      check window.scale == 1.0
+      check window.sizeDrawn == SIZE and window.sizeLaid == SIZE
+      check not window.followScale
+
+
+    test "it draws by OpenGL 3.3 core or later, into each pixel of the screen":
+      let window = open()
+      check ($getString(VERSION)).split({' ', '.'})[0..1].join.parseInt >= 33
+      check window.isFilled
+
+
+    test "each frame fills the window, also after a new size and past its first frame":
+      let window = openShown()
+      window.waitScreen(false)
+      for size in [SIZE, (900, 333), (400, 600), SIZE]:
+        window.resize(size)
+        for _ in 1..2:
+          check window.isFilled
+          window.present
+
+
+    test "a window that its owner let go is closed, and another one opens":
+      for _ in 1..2:
+        block:
+          let window = open()
+          check isStarted(INIT_VIDEO) and window.sizeLaid == SIZE
+        check not isStarted(INIT_VIDEO)  # System behind window ends with last one.
+
+
+    test "a window larger than its screen is cut to the room there, and stands in it":
+      let window = openShown()
+      window.fit (9000, 9000)
+      var room: Rect
+      check getDisplayUsableBounds(window.handle.getDisplayForWindow, addr room)
+      var x, y, width, height: cint
+      window.handle.getWindowPosition(addr x, addr y)
+      window.handle.getWindowSize(addr width, addr height)
+      check x >= room.x and y >= room.y
+      check x + width <= room.x + room.w and y + height <= room.y + room.h
+      check width > room.w div 2 and height > room.h div 2  # So it is cut, and not left small.
+      when not defined(windows):  # No manager frames window here, so room for its title is guessed.
+        check y == room.y + cint(32 * SCALE)
+
+
+    test "a window that fits stands in the middle of the room":
+      let window = openShown()
+      var room: Rect
+      check getDisplayUsableBounds(window.handle.getDisplayForWindow, addr room)
+      var x, y, width, height, top, left, bottom, right: cint
+      window.handle.getWindowPosition(addr x, addr y)
+      window.handle.getWindowSize(addr width, addr height)
+      window.handle.getWindowBordersSize(addr top, addr left, addr bottom, addr right)
+      if top == 0: top = cint(32 * SCALE)
+      check window.sizeLaid == SIZE
+      check abs((x - left - room.x) - (room.x + room.w - right - x - width)) <= 2 + left + right
+      check abs((y - top - room.y) - (room.y + room.h - bottom - y - height)) <= 2
+
+
+    test "a new size of layout comes at once":
+      let window = openShown()
+      window.resize (500, 300)
+      check window.sizeLaid == (500, 300)
+      window.resize (10, 10)
+      check window.sizeLaid == SIZE_LEAST
+      check window.await(EventKind.WindowResized).isSome
+
+
+    test "the pointer of a person stands where the program laid that pixel out":
+      let window = openShown()
+      var last = none(tuple[x, y: int])
+      for (x, y) in [(30, 40), (601, 377), (333, 199)]:
+        window.pointAt(x, y)
+        let moved = window.await(EventKind.MouseMotion)
+        check moved.isSome
+        if moved.isNone: continue
+        check abs(moved.get.motion.x * SCALE - float(x)) < 0.001
+        check abs(moved.get.motion.y * SCALE - float(y)) < 0.001
+        if last.isSome:  # Way since event before is one of layout too.
+          check abs(moved.get.motion.xrel * SCALE - float(x - last.get.x)) < 0.001
+          check abs(moved.get.motion.yrel * SCALE - float(y - last.get.y)) < 0.001
+        last = some((x, y))
+        # Press and turn say same place, so each kind is carried.
+        click()
+        for kind in [EventKind.MouseButtonDown, EventKind.MouseButtonUp]:
+          let pressed = window.await(kind)
+          check pressed.isSome and pressed.get.button.button.toMouseButton == MouseButton.Left
+          check pressed.isSome and abs(pressed.get.button.x * SCALE - float(x)) < 0.001
+          check pressed.isSome and abs(pressed.get.button.y * SCALE - float(y)) < 0.001
+        turnWheel()
+        let turned = window.await(EventKind.MouseWheel)
+        check turned.isSome and turned.get.wheel.y == 1
+        check turned.isSome and abs(turned.get.wheel.mouse_x * SCALE - float(x)) < 0.001
+        check turned.isSome and abs(turned.get.wheel.mouse_y * SCALE - float(y)) < 0.001
+
+
+    test "a key says its place on the keyboard, and what it prints":
+      let window = openShown()
+      for (hand, code, printed) in [
+        (Hand.A, Scancode.A, uint32(ord('a'))), (Hand.Enter, Scancode.Return, 13'u32),
+        (Hand.Escape, Scancode.Escape, 27'u32),
+      ]:
+        press(hand)
+        for (kind, is_down) in {EventKind.KeyDown: true, EventKind.KeyUp: false}:
+          let pressed = window.await(kind)
+          check pressed.isSome and pressed.get.key.scancode.toScancode == code
+          check pressed.isSome and pressed.get.key.keycode == printed
+          check pressed.isSome and pressed.get.key.is_down == is_down
+
+
+    test "characters come as the layout of the person composes them":
+      let window = openShown()
+      check startTextInput(window.handle)
+      press(Hand.A)
+      let typed = window.await(EventKind.TextInput)
+      check typed.isSome and $typed.get.text.text == "a"
+
+
+    test "an act that a script posts comes back as it was posted, and names the window":
+      let
+        window = open()
+        id = window.handle.windowId
+      var event: Event
+      check $getHint(HINT_TOUCH_MOUSE) == "0"  # So finger and pen come once, as themselves.
+      check $getHint(HINT_PEN_MOUSE) == "0"
+      for (x, is_waiting) in [(0.0'f32, false), (12.5'f32, true), (639.0'f32, false)]:
+        event.motion = MouseMotionEvent(x: x, y: x / 2, xrel: -x, yrel: 3)
+        event.kind = uint32(EventKind.MouseMotion)
+        let motion = window.back(event, is_waiting).motion
+        check motion.window_id == id
+        for (got, posted) in {motion.x: x, motion.y: x / 2, motion.xrel: -x, motion.yrel: 3'f32}:
+          check abs(got - posted) < 0.001
+        for kind in [EventKind.MouseButtonDown, EventKind.MouseButtonUp]:
+          event.button = MouseButtonEvent(button: uint8(MouseButton.Right), x: x, y: 7)
+          event.kind = uint32(kind)
+          let button = window.back(event, is_waiting).button
+          check button.window_id == id and button.button.toMouseButton == MouseButton.Right
+          check abs(button.x - x) < 0.001 and abs(button.y - 7) < 0.001
+        event.wheel = MouseWheelEvent(y: -2, mouse_x: x, mouse_y: 9)
+        event.kind = uint32(EventKind.MouseWheel)
+        let wheel = window.back(event, is_waiting).wheel
+        check wheel.window_id == id and wheel.y == -2
+        check abs(wheel.mouse_x - x) < 0.001 and abs(wheel.mouse_y - 9) < 0.001
+      for kind in [EventKind.FingerDown, EventKind.FingerMotion, EventKind.FingerUp,
+          EventKind.FingerCanceled]:
+        # Finger stands at share of window, so it is same at any scale.
+        event.finger = FingerEvent(finger_id: 7, x: 0.25, y: 0.75)
+        event.kind = uint32(kind)
+        let finger = window.back(event).finger
+        check (finger.x, finger.y, finger.finger_id) == (0.25'f32, 0.75'f32, 7'u64)
+        check finger.window_id == id
+      for kind in [EventKind.KeyDown, EventKind.KeyUp]:
+        event.key = KeyboardEvent(scancode: uint32(ord(Scancode.F5)), modifiers: MODIFIER_SHIFT)
+        event.kind = uint32(kind)
+        let key = window.back(event).key
+        check key.window_id == id and key.scancode.toScancode == Scancode.F5
+        check key.modifiers == MODIFIER_SHIFT
+      event.text = TextInputEvent(text: "∧")
+      event.kind = uint32(EventKind.TextInput)
+      let text = window.back(event).text
+      check text.window_id == id and $text.text == "∧"
+
+
+    when not defined(windows):
+      test "a window on a screen of another scale keeps its size of layout and its middle":
+        proc middle(window: Window): (int, int) =
+          ## Find middle of window on screen.
+          var x, y, width, height: cint
+          window.handle.getWindowPosition(addr x, addr y)
+          window.handle.getWindowSize(addr width, addr height)
+          (int(x + width div 2), int(y + height div 2))
+        var window = openShown()
+        let middle_before = window.middle
+        for told in [2.0, 1.25, 1.0, 1.5]:
+          SCALE_TOLD = told
+          let is_new = told != window.scale
+          check window.followScale == is_new
+          check window.scale == told
+          check window.sizeLaid == SIZE
+          check window.sizeDrawn == (int(round(640 * told)), int(round(400 * told)))
+          check abs(window.middle[0] - middle_before[0]) <= 1
+          check abs(window.middle[1] - middle_before[1]) <= 1
+          check not window.followScale  # Second read finds nothing new.
+        SCALE_TOLD = 0
+
+
+      test "a window that fills its screen keeps the size of the system at another scale":
+        for flags in [WINDOW_FULLSCREEN, WINDOW_MAXIMIZED]:
+          var window = openShown()
+          let drawn = window.sizeDrawn
+          (SCALE_TOLD, FLAGS_TOLD) = ((if SCALE == 2: 1'f32 else: 2'f32), flags)
+          check window.followScale
+          check window.sizeDrawn == drawn
+          check window.sizeLaid == drawn.sizeLaid(window.scale)
+          (SCALE_TOLD, FLAGS_TOLD) = (0'f32, 0'u64)
+
+
+      test "where the system counts in points, a place in the window is one of layout already":
+        (SCALE_TOLD, DENSITY_TOLD) = (2'f32, 2'f32)
+        let window = open()
+        check window.sizeLaid == SIZE and window.sizeDrawn == (1280, 800)
+        var width, height: cint
+        window.handle.getWindowSize(addr width, addr height)
+        check (width, height) == (640'i32, 400'i32)
+        var event, taken: Event
+        event.motion.x = 100
+        event.kind = uint32(EventKind.MouseMotion)
+        window.postEvent(event)
+        while pollEvent(addr taken) and taken.kind.toEventKind != EventKind.MouseMotion: discard
+        check taken.motion.x == 100  # Read off queue of SDL3 itself, which counts in points.
+        (SCALE_TOLD, DENSITY_TOLD) = (0'f32, 1'f32)
+
+
+      test "a scale that the system cannot tell leaves the last one":
+        var window = open()
+        SCALE_TOLD = -1
+        check not window.followScale
+        check window.scale == SCALE and window.sizeLaid == SIZE
+        SCALE_TOLD = 0
+
+
+hold()

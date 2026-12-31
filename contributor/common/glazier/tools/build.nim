@@ -1,38 +1,60 @@
 ## Answer verbs of glazier's own, from directory of project: `nim r tools/build.nim <verb>`.
-##   |--------|---------------------------------------------------------|
-##   | Verb   | Does                                                    |
-##   |--------|---------------------------------------------------------|
-##   | system | print packages that parts and suites need, one per line |
-##   |--------|---------------------------------------------------------|
-##   Exit: 0 done, 2 usage error.
+##   |--------|---------------------------------------------------------------------------|
+##   | Verb   | Does                                                                      |
+##   |--------|---------------------------------------------------------------------------|
+##   | drive  | build SDL3, and run each suite that opens window (`tools/window.nim`)     |
+##   | system | print packages that parts and suites need, one per line                   |
+##   | wine   | do same as `drive` for Windows, under Wine                                |
+##   |--------|---------------------------------------------------------------------------|
+##   Exit: 0 done, 1 build or suite failed, 2 usage error.
 ##
 ##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs it
 ##       before any package is restored.
+##     So verbs that open window run as program of their own.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/os
+import std/[os, osproc]
 
 
 const  #  Fix usage and packages.
-  USAGE = "Usage: nim r tools/build.nim <system>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/build.nim <drive|system|wine>\n"  ## Hold text printed on usage error.
   SYSTEM = [
-    ("gcc", "C compiler of each suite"),
+    ("cmake", "configures and builds SDL3, and unpacks its archive"),
+    ("coreutils", "`sha256sum`, which holds that archive to its digest"),
+    ("curl", "fetches that archive"),
+    ("gcc", "C compiler of each suite, and of SDL3"),
+    ("libgl-dev", "headers of OpenGL, and library that window links"),
+    ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
+    ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
+    ("libxext-dev", "headers of extensions that this part of SDL3 asks for"),
+    ("libxfixes-dev", "headers by which window hears of text that other program copied"),
+    ("libxi-dev", "headers by which window takes fingers"),
+    ("libxrandr-dev", "headers by which window tells one screen from next one"),
     ("nodejs", "runs suites on backend of page"),
+    ("xdotool", "moves pointer and presses keys as person does, in suite of window"),
+    ("xvfb", "screen for run on machine that has none"),
     ("zlib1g-dev", "deflate and checksum of PNG file; codec is external concern"),
   ]
     ## List packages, each with reason (Article II.8); `system` prints names alone.
+    ##   `builds.nim` lists those of window too, for each user; `test_builds.nim` compares both.
+    ##   `wine` asks for two more, which no runner installs, since they weigh 1.1 GB there.
 
 
 proc main(): int =
   ## Run verb that first argument names.
-  if paramCount() != 1 or paramStr(1) != "system":
+  case (if paramCount() == 1: paramStr(1) else: "")
+  of "drive": execCmd("nim r --hints:off tools/window.nim drive")
+  of "wine": execCmd("nim r --hints:off tools/window.nim wine")
+  of "system":
+    for (package, _) in SYSTEM: echo package
+    0
+  else:
     stderr.write USAGE
-    return 2
-  for (package, _) in SYSTEM: echo package
+    2
 
 
 when isMainModule:

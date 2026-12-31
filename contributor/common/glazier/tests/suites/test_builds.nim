@@ -1,0 +1,90 @@
+## Hold what steps of build read and say, over text that `cmake` and SDL3 wrote.
+##   Not covered here: fetch, build and run themselves, which `tools/window.nim` does.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, strutils, unittest]
+
+import ../../src/glazier/builds
+
+
+const  #  Hold what SDL3 3.2.30 wrote on 2026-12-31.
+  LINES_NEEDED = [
+    ("#define SDL_VIDEO_OPENGL 1", "libgl-dev"),
+    ("#define SDL_VIDEO_OPENGL_GLX 1", "libgl-dev"),
+    ("#define SDL_VIDEO_DRIVER_X11_XFIXES 1", "libxfixes-dev"),
+    ("#define SDL_VIDEO_DRIVER_X11_XINPUT2 1", "libxi-dev"),
+    ("#define SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH 1", "libxi-dev"),
+    ("#define SDL_VIDEO_DRIVER_X11_XRANDR 1", "libxrandr-dev"),
+  ]  ## Hold lines that window needs, each with package whose headers bring it.
+  CONFIG = """
+/* Enable OpenGL support */
+#define SDL_VIDEO_OPENGL 1
+/* #undef SDL_VIDEO_OPENGL_ES */
+#define SDL_VIDEO_OPENGL_ES2 1
+#define SDL_VIDEO_OPENGL_GLX 1
+/* #undef SDL_VIDEO_OPENGL_WGL */
+#define SDL_VIDEO_OPENGL_EGL 1
+#define SDL_VIDEO_DRIVER_X11_DYNAMIC_XFIXES "libXfixes.so.3"
+#define SDL_VIDEO_DRIVER_X11_DYNAMIC_XINPUT2 "libXi.so.6"
+#define SDL_VIDEO_DRIVER_X11_DYNAMIC_XRANDR "libXrandr.so.2"
+#define SDL_VIDEO_DRIVER_X11_XFIXES 1
+#define SDL_VIDEO_DRIVER_X11_XINPUT2 1
+#define SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH 1
+#define SDL_VIDEO_DRIVER_X11_XRANDR 1
+"""  ## Hold what `cmake` writes of OpenGL and of X11 where each package is installed.
+  DESCRIPTION = """
+prefix=/usr/local
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: sdl3
+Version: 3.2.30
+Requires.private:
+Conflicts:
+Libs: -L${libdir}  -lSDL3 -mwindows  -lm -lkernel32 -luser32 -lshell32
+Libs.private:
+Cflags: -I${includedir}
+"""  ## Hold what SDL3 for Windows says of itself.
+
+
+
+suite "Internal: Builds":
+  test "a config of SDL3 passes only where it holds each part that a window needs":
+    check findingParts(CONFIG) == ""
+    for (line, package) in LINES_NEEDED:
+      let name = line.splitWhitespace[1]
+      for lacking in [CONFIG.replace(line & "\n", ""),
+          CONFIG.replace(line & "\n", "/* #undef " & name & " */\n")]:
+        let finding = findingParts(lacking)
+        check "`" & name & "`" in finding and "`" & package & "`" in finding
+    check findingParts("") != ""  # So config that nobody wrote never passes.
+    check findingParts(CONFIG.splitLines.reversed.join("\n")) == ""  # Longer name comes first.
+
+
+  test "no other line of a config stands in for one that a window needs":
+    for line in CONFIG.splitLines:
+      check findingParts(line) != ""
+      if len(line) == 0: continue
+      var is_needed = false
+      for (needed, _) in LINES_NEEDED: is_needed = is_needed or needed == line
+      check (findingParts(CONFIG.replace(line & "\n", "")) == "") == not is_needed
+
+
+  test "a program for Windows links each library that SDL3 names, and no folder of its own":
+    check DESCRIPTION.flagsLibraries ==
+        ["-lSDL3", "-mwindows", "-lm", "-lkernel32", "-luser32", "-lshell32"]
+    check "".flagsLibraries.len == 0
+
+
+  test "a scale of the screen reaches Windows as dots to the inch":
+    for (scale, density) in {"1": 96, "1.25": 120, "1.5": 144, "2": 192, "3": 288}:
+      check densityScreen(scale) == density
+
+
+  test "the driver of glazier names each package that a window needs":
+    # Driver imports no module, so it lists them itself, and list for users stands in `builds`.
+    const driver = staticRead("../../tools/build.nim")
+    for (package, reason) in PACKAGES[Host.Linux]:
+      check "(\"" & package & "\", \"" & reason & "\")" in driver

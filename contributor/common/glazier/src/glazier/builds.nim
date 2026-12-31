@@ -1,0 +1,262 @@
+## Stand ready what program with window is built from, and give flags that compile and link it.
+##   SDL3 stands in no package of Ubuntu 24.04, so it is built here from sources of its release.
+##     Archive comes from site of its publisher, and its digest binds each byte.
+##     Rejected: clone at tag, which can move, and which holds history that nobody reads.
+##     Rejected: library files that publisher built for Windows, since program would then need one
+##         beside it, and person can move program without that.
+##   Everything lands under `build/` of project, so no step needs root, and other project sees none.
+##   Program of project runs these steps, as `tools/window.nim` here does.
+##     Driver cannot, since it runs before any package is restored (CONTRIBUTOR.md, Dependencies).
+##     Cost: `system` of driver names packages itself; `PACKAGES` here says which ones and why.
+##   Cost: cold tree fetches 16 MB, and takes 38 s for each system, on 4 cores (2026-12-31).
+##   Steps run on Linux, for Linux and for Windows.
+##
+##   Order: `prepareSdl3` -> `flagsWindow` -> build of program -> `prepareWine` -> `commandWindow`.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, os, osproc, strformat, strutils]
+
+
+type Host* {.pure.} = enum  ## Define system that program is built for.
+  Linux,
+  Windows,  ## Run program under Wine on this machine.
+
+const  #  Pin sources, and name where products land.
+  VERSION_SDL3* = "3.2.30"
+    ## Name release of SDL3, newest of series that is maintained still; its licence is zlib's.
+    ##   Its archive states commit `f5e5f6588`, which tag of that release named on 2026-12-31.
+  URL_SDL3 = "https://www.libsdl.org/release/SDL3-" & VERSION_SDL3 & ".tar.gz"
+  DIGEST_SDL3 = "4c3b09330d866dc52eb65b66259a6684ad387252ca8c57901b3a2b534eb42e3d"
+    ## Bind archive by SHA-256, as it came on 2026-12-31.
+  BUILD = "build"
+  BUILD_WINDOWS = BUILD / "windows"
+  PREFIXES_SDL3: array[Host, string] = [BUILD / "sdl3", BUILD_WINDOWS / "sdl3"]
+    ## Name where SDL3 is installed for each system; cache of runner holds first one.
+  FILE_MADE = "made.txt"
+    ## Name file that says what prefix was made from; written last, so half of one says nothing.
+  STACK_BYTES = 8 * 1024 * 1024
+    ## Give program as much stack on Windows as Linux gives, so run on one speaks for other.
+    ##   Linker gives 2 MiB where nobody tells it.
+  DENSITY_WHOLE = 96  ## Count dots to inch at which Windows calls scale of screen 100%.
+  SCREEN_BORROWED = "-screen 0 3000x1900x24"
+    ## Give run screen that holds each window it asks for, since Wine cuts window to its screen.
+
+  PARTS_SDL3 = [
+    ("SDL_VIDEO_OPENGL", "libgl-dev"),
+    ("SDL_VIDEO_OPENGL_GLX", "libgl-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XFIXES", "libxfixes-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XINPUT2", "libxi-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH", "libxi-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XRANDR", "libxrandr-dev"),
+  ]
+    ## List parts that window needs of SDL3 on Linux, each with package whose headers give it.
+    ##   `cmake` leaves out part whose header is missing, and says nothing.
+    ##   GLX is how X11 opens window of OpenGL. XFixes tells of text that other program copied.
+    ##     XInput2 brings fingers. XRandR tells one screen from next one.
+
+  PACKAGES*: array[Host, seq[(string, string)]] = [
+    @[
+      ("cmake", "configures and builds SDL3, and unpacks its archive"),
+      ("coreutils", "`sha256sum`, which holds that archive to its digest"),
+      ("curl", "fetches that archive"),
+      ("libgl-dev", "headers of OpenGL, and library that window links"),
+      ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
+      ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
+      ("libxext-dev", "headers of extensions that this part of SDL3 asks for"),
+      ("libxfixes-dev", "headers by which window hears of text that other program copied"),
+      ("libxi-dev", "headers by which window takes fingers"),
+      ("libxrandr-dev", "headers by which window tells one screen from next one"),
+      ("xvfb", "screen for run on machine that has none"),
+    ],
+    @[
+      ("g++-mingw-w64-x86-64-posix", "compiles SDL3 and program for Windows"),
+      ("wine", "runs that program on this machine"),
+    ],
+  ]
+    ## List packages of Ubuntu that steps need, each with its reason.
+    ##   Those for Windows come on top of those for Linux.
+
+
+
+#[ Commands ]#
+
+proc run*(command: string, arguments: openArray[string]) =
+  ## Run command from folder of project, and raise where it fails.
+  let
+    process = startProcess(command, args = arguments, options = {poParentStreams, poUsePath})
+    code = process.waitForExit
+  process.close
+  if code != 0: raise newException(OSError, &"`{command}` failed; got exit code `{code}`.")
+
+
+proc digest*(path: string): string =
+  ## Read SHA-256 of file; empty where no file can be read there.
+  if not fileExists(path): return ""
+  let (written, code) = execCmdEx("sha256sum " & quoteShell(path))
+  if code == 0: written.split(' ')[0] else: ""
+
+
+proc fetch*(url, path, digest_pinned: string) =
+  ## Fetch file once, and refuse each byte that its digest does not bind.
+  if path.digest == digest_pinned: return
+  createDir path.parentDir
+  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", path, url])
+  let digest_got = path.digest
+  if digest_got != digest_pinned:
+    raise newException(OSError, &"File `{url}` must have digest `{digest_pinned}`; got " &
+      &"`{digest_got}`.")
+
+
+
+#[ SDL3 ]#
+
+func findingParts*(config: string): string =
+  ## Say which part SDL3 leaves out of window, by config that `cmake` wrote; empty where none.
+  for (name, package) in PARTS_SDL3:
+    var line_found = ""
+    for line in config.splitLines:
+      if name in line.splitWhitespace:
+        line_found = line.strip
+        break
+    if line_found != "#define " & name & " 1":
+      return &"SDL3 must hold `{name}` for window; got `{line_found}`. Install `{package}`."
+  ""
+
+
+func made(host: Host): string =
+  ## Say what prefix is made from, so one that says other words is made anew.
+  result = &"SDL3 {VERSION_SDL3}, {DIGEST_SDL3}, {host}\n"
+  if host == Host.Linux:
+    for (name, _) in PARTS_SDL3: result.add name & "\n"
+
+proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir() & "=."
+  ## Give flag that begins each path in program at project, so it names no folder of this machine.
+
+
+proc prepareSdl3*(host: Host) =
+  ## Build SDL3 for system into its prefix, unless it stands there already.
+  ##   Linux loads it as library, and program for Windows holds it whole.
+  let (prefix, path_made) = (PREFIXES_SDL3[host], PREFIXES_SDL3[host] / FILE_MADE)
+  if fileExists(path_made) and readFile(path_made) == host.made: return
+
+  # Fetch and unpack sources anew, so nothing of older build reaches this one.
+  let
+    archive = BUILD / "archives" / URL_SDL3.extractFilename
+    root = getCurrentDir() / BUILD / "sdl3_" & toLowerAscii($host)
+    sources = root / "SDL3-" & VERSION_SDL3
+  fetch(URL_SDL3, archive, DIGEST_SDL3)
+  removeDir root
+  createDir root
+  run("cmake", ["-E", "chdir", root, "cmake", "-E", "tar", "xf", getCurrentDir() / archive])
+
+  # Read what `cmake` found before anything is compiled, since it stops for no missing part.
+  var options = @["-S", sources, "-B", root / "made", "-DCMAKE_BUILD_TYPE=Release",
+    "-DSDL_TEST_LIBRARY=OFF"]
+  if host == Host.Windows:
+    options.add [
+      "-DCMAKE_TOOLCHAIN_FILE=" &
+      sources / "build-scripts" / "cmake-toolchain-mingw64-x86_64.cmake",
+      "-DCMAKE_C_FLAGS=" & flagPathsCut(), "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON",
+    ]
+  run("cmake", options)
+  if host == Host.Linux:
+    let finding = findingParts(readFile(
+      root / "made" / "include-config-release" / "build_config" / "SDL_build_config.h"
+    ))
+    if len(finding) > 0: raise newException(OSError, finding)
+
+  # Build and install, and say so last, so prefix that is half made is made again.
+  run("cmake", ["--build", root / "made", "-j", $countProcessors()])
+  removeDir prefix
+  run("cmake", ["--install", root / "made", "--prefix", getCurrentDir() / prefix])
+  copyFile(sources / "LICENSE.txt", prefix / "LICENSE.txt")
+  writeFile(path_made, host.made)
+  removeDir root
+
+
+func flagsLibraries*(description: string): seq[string] =
+  ## Read which libraries SDL3 for Windows calls, off description that it installs of itself.
+  ##   It names dozen, and list moves with its version.
+  ##   Flag that names its own prefix is left out, since that one is where it was configured for.
+  for line in description.splitLines:
+    if not line.startsWith("Libs:"): continue
+    for flag in line["Libs:".len .. ^1].splitWhitespace:
+      if "${" notin flag: result.add flag
+
+
+proc flagsWindow*(host: Host): seq[string] =
+  ## Give flags by which Nim compiles program with window, once SDL3 stands.
+  ##   Program for Windows holds each library, that of its compiler too, so it runs from any folder.
+  let prefix = getCurrentDir() / PREFIXES_SDL3[host]
+  result = @["--passC:-I" & prefix / "include", "--passL:-L" & prefix / "lib"]
+  case host
+  of Host.Linux: result.add "--passL:-Wl,-rpath," & prefix / "lib"
+  of Host.Windows:
+    let description = readFile(prefix / "lib" / "pkgconfig" / "sdl3.pc")
+    result.add [
+      "-d:mingw", "--passC:" & flagPathsCut(),
+      "--passL:-static -Wl,--stack," & $STACK_BYTES & " " & description.flagsLibraries.join(" "),
+    ]
+
+
+
+#[ Runs ]#
+
+func densityScreen*(scale: string): int =
+  ## Give scale of screen, as `1.5`, in dots to inch, as registry of Windows holds it.
+  int(round(float(DENSITY_WHOLE) * scale.parseFloat))
+
+
+proc settingsWine(scale: string): seq[string] =
+  ## Give environment of Wine whose screen has this scale.
+  ##   Letters past ASCII name files then, as on Windows itself.
+  ##   Wine keeps its own notes back, and asks for neither .NET nor browser as it starts.
+  @[
+    "LC_ALL=C.UTF-8", "WINEDEBUG=-all", "WINEDLLOVERRIDES=mscoree,mshtml=",
+    "WINEPREFIX=" & getCurrentDir() / BUILD_WINDOWS / "wine_" & scale,
+  ]
+
+
+proc prepareWine*(scale: string) =
+  ## Make system of Wine whose screen has this scale, and wait until no program runs in it.
+  ##   Call it before each run. Wine ties programs of one system to screen of first one.
+  ##     So window of next one, on screen of its own, stops program as it closes (Wine 9.0).
+  let
+    prefix = BUILD_WINDOWS / "wine_" & scale
+    path_whole = prefix / FILE_MADE
+    folder_server = "/run/user/" & execCmdEx("id -u")[0].strip
+    settings = settingsWine(scale)
+  if not dirExists(folder_server):
+    raise newException(OSError, &"Wine of Ubuntu must have folder `{folder_server}` for its " &
+      &"server; got none. Make it by `mkdir -p -m 700 {folder_server}`.")
+  if not fileExists(path_whole):
+    removeDir prefix
+    createDir BUILD_WINDOWS
+    let command = settings & @["xvfb-run", "-a", "wine"]
+    run("env", command & @["wineboot", "--init"])
+    run("env", command & @[
+      "reg", "add", "HKCU\\Control Panel\\Desktop", "/v", "LogPixels", "/t", "REG_DWORD", "/d",
+      $densityScreen(scale), "/f",
+    ])
+    writeFile(path_whole, scale & "\n")
+  run("env", settings & @["wineserver", "--wait"])
+
+
+proc commandWindow*(
+  host: Host,
+  program: string,
+  arguments: openArray[string] = [],
+  scale = "1",
+  settings: openArray[string] = [],
+): string =
+  ## Compose command that runs program on screen of its own, whose scale is this one.
+  ##   Screen is never that of person, since run can move pointer and take keyboard.
+  ##   `settings` are words of environment, as `NAME=value`.
+  let borrowed = @["xvfb-run", "-a", "-s", SCREEN_BORROWED]
+  quoteShellCommand(
+    case host
+    of Host.Linux:
+      @["env", "SDL_VIDEO_X11_SCALING_FACTOR=" & scale] & @settings & borrowed & program
+    of Host.Windows: @["env"] & settingsWine(scale) & @settings & borrowed & @["wine", program]
+  ) & " " & arguments.quoteShellCommand

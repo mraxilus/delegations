@@ -4,18 +4,25 @@
 ##   | Module           | Holds                                                | Links   |
 ##   |------------------|------------------------------------------------------|---------|
 ##   | `alternates.nim` | letter in form that suits its neighbours             | nothing |
+##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3    |
 ##   | `films.nim`      | film as file, i.e. animated PNG                      | zlib    |
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
 ##   | `shapes.nim`     | box, border, line and shadow in pixels               | nothing |
+##   | `windows.nim`    | window of system, with its scale and its events      | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   |------------------|------------------------------------------------------|---------|
 ##   Umbrella is for program that opens window, and links what each of its modules links.
 ##     Cost: program that opens none imports module it needs alone, as `glazier/pictures`.
-##   Two modules stand outside it, since test or build of program takes them, and no window does.
-##     `words.nim` makes shown words longer, so test can ask whether their box holds them.
-##     `literals.nim` finds words that source writes itself, past table that should hold them.
+##
+##   Five modules stand outside it.
+##     `sdl3.nim` and `opengl.nim` bind libraries one to one, and share too plain words.
+##     Test or build of program takes others, and no window does.
+##       `builds.nim` stands SDL3 ready, and gives flags that compile program with window.
+##       `words.nim` makes shown words longer, so test can ask whether their box holds them.
+##       `literals.nim` finds words that source writes itself, past table that should hold them.
 ##
 ##   Order of types, each built from those before it:
 ##     Save -> saves
@@ -26,8 +33,10 @@
 ##          -> Box -> shapes
 ##     Glyphs -> Kerning -> kerning
 ##     Alternates -> alternates
+##     [Extent, Frame] -> Window -> windows
+##     Window -> Answer -> dialogs
 ##
-##   TODO: Add window of system, controls and comparison of both front-ends.
+##   TODO: Add controls, words said aloud, and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
 
 {.experimental: "strictFuncs".}
@@ -35,6 +44,8 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./glazier/[alternates, films, kerning, letters, pictures, saves, shapes]
+import ./glazier/[
+  alternates, dialogs, films, kerning, letters, pictures, saves, shapes, windows
+]
 
-export alternates, films, kerning, letters, pictures, saves, shapes
+export alternates, dialogs, films, kerning, letters, pictures, saves, shapes, windows

@@ -1,0 +1,42 @@
+## Derive sizes and places of window, in pixels of layout, in those of screen, and in units of SDL3.
+##   Person sets scale of screen in system, as 150% on small and dense one.
+##     Pixel of layout is what page calls `px`, and is as many of screen as that scale says.
+##     SDL3 counts window in units of its own: pixels of screen on Windows and X11, else points.
+##   Arithmetic alone stands here, so suite holds it with no window; `windows.nim` asks system.
+
+{.experimental: "strictFuncs".}
+
+import std/math
+
+
+type  #  Define size and box, both in whole units.
+  Extent* = tuple[width, height: int]  ## Define size of window or of what it shows.
+  Frame* = tuple[x, y, width, height: int]  ## Define box on screen, in units of SDL3.
+
+
+func sizeLaid*(drawn: Extent, scale: float): Extent =
+  ## Give whole pixels of layout that size in pixels of screen holds, one each way at least.
+  ##   Window that is minimised can report no size at all.
+  (max(int(round(float(drawn.width) / scale)), 1), max(int(round(float(drawn.height) / scale)), 1))
+
+
+func sizeScaled*(size: Extent, factor: float): Extent =
+  ## Grow size by factor, with half of one going up, as browser does.
+  (int(round(float(size.width) * factor)), int(round(float(size.height) * factor)))
+
+
+func middle*(frame: Frame): tuple[x, y: int] =
+  ## Find middle of box.
+  (frame.x + frame.width div 2, frame.y + frame.height div 2)
+
+
+func standing*(size: Extent, about: tuple[x, y: int], room: Frame): Frame =
+  ## Stand window of this size about that place, cut to room of screen and moved into it.
+  ##   So window ends whole on one screen, and its new size never gives it scale of another.
+  let (width, height) = (min(size.width, room.width), min(size.height, room.height))
+  (
+    clamp(about.x - width div 2, room.x, room.x + room.width - width),
+    clamp(about.y - height div 2, room.y, room.y + room.height - height),
+    width,
+    height,
+  )
