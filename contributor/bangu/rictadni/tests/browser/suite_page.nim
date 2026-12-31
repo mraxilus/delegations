@@ -190,6 +190,12 @@ proc nextFrame(): Future[void] {.importjs:
     "(new Promise((done) => requestAnimationFrame(() => done())))".}
   ## Wait for next frame.
 
+
+proc painted(): Future[void] {.importjs:
+    "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
+  ## Wait till browser painted, and till page did what it put off until then.
+  ##   Page asks before suite does, and browser keeps that order, so no clock decides verdict.
+
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
   ## Make event of field changed by typing, as browser makes it.
 
@@ -837,6 +843,18 @@ proc checkExample() =
       "`" & selector & "` names language of page"
   expectThat all("#tiles .gloss").allIt(it.attribute("lang") == "en"), "gloss names its language"
   ended "Page without runtime shows worked example by same reader, index kept, and models asked"
+
+
+proc checkFaces() {.async.} =
+  ## Check page asks for each of its font faces by itself, before person acts.
+  ##   Browser asks for face only once text is drawn with it, so first card would wait for one.
+  await painted()
+  let faces = DOCUMENT.fonts.toArray.to(seq[JsObject])
+  expectThat faces.len > 0, "page holds font faces of its own"
+  for face in faces:
+    expectThat $face.status.to(cstring) != "unloaded", "face is asked for before first act; got `" &
+        $face.family.to(cstring) & " " & $face.weight.to(cstring) & "`, which waits for its text"
+  ended "Page asks for each font face once it is painted, so no act waits for one"
 
 
 proc checkFront() =
@@ -1800,6 +1818,7 @@ proc runSuite(mode: string) {.async.} =
   else:
     INDEX_EXPECTED = indexStored()
     checkExample()
+    await checkFaces()
     checkFront()
     checkTagging()
     checkCard()
