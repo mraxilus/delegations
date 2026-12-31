@@ -72,13 +72,11 @@ const  #  Fix what finger does, and how its speed is read.
   SPEED_RUN_LEAST = 30.0  ## Let part run on from finger that is faster than this.
   SPEED_RUN_MOST = 17000.0  ## Take faster finger for one of this speed.
 
-const  #  Fix how part follows finger, between its moves and past last one.
-  SECONDS_BEHIND = 0.005  ## Draw finger where it was so long before frame.
-  SECONDS_AHEAD = 0.008  ## Draw it at most so long past its last move.
+const  #  Fix how part follows finger, which browser draws ahead of its last move.
+  SECONDS_AHEAD = 0.008  ## Draw finger so long past its last move, where it is by next picture.
   SHARE_AHEAD = 0.5  ## Draw it no further ahead than this share of time between its last two moves.
   SECONDS_MOVES = (least: 0.002, most: 0.020)
     ## Take two moves for one motion where they stand so far apart, and else add last one alone.
-  SECONDS_FOLLOW = 0.035  ## Leave part alone once finger rested so long.
 
 const  #  Fix how part runs on once finger let go.
   SLOWDOWN = 2.7559e-5 * 1e6 * 96.0
@@ -87,6 +85,9 @@ const  #  Fix how part runs on once finger let go.
     ##   Windows can tell it real size of its screen, and no call of SDL does, so 96 stands there.
   SLOWDOWN_TIME = 2300.0  ## Take time of run from speed by this one, so it ends sooner.
   SECONDS_RUN_MOST = 2.0  ## Let no run take longer.
+  SECONDS_FRAME = 1.0 / 60.0
+    ## Let run whose first frame comes two of these late set out one before that frame.
+    ##   Finger that rested before it lifted would send part on by leap else.
   HEIGHTS_RUN_MOST = 3.0  ## Let part run by so many heights of window at most.
   CURVE_RUN = (x_first: 0.2, x_last: 0.55)  ## Set places of controls along time of run.
   PIXELS_FRAME_LEAST = 0.1  ## Leave out step of run that is not longer than this.
@@ -119,6 +120,7 @@ type  #  Define what moves part, and how far each of them has it.
   Run = object  ## Define way of part once finger let it go.
     way: float  ## Hold how far it goes from where it was.
     done: float  ## Hold how far it went.
+    has_begun: bool  ## Tell whether frame showed any of it.
     speed: float  ## Hold speed at which it set out, that of run before it included.
     curve: Curve
     started, seconds: float
@@ -138,7 +140,6 @@ type  #  Define what moves part, and how far each of them has it.
     moves: array[2, Move]  ## Hold its last two moves, newest first.
     count_moves: int  ## Count those of one motion.
     seen: float  ## Hold how far it had moved part by last frame.
-    turn: float  ## Hold how far it moved part in last frame that brought move.
     shown: float  ## Hold how far part went under it.
 
   Scroll* = object
@@ -338,22 +339,21 @@ func pull(finger: var Finger; by, now: float) =
   finger.count_moves = min(finger.count_moves + 1, 2)
 
 
-func follow(finger: var Finger, now: float): float =
-  ## Say by how many pixels part goes in this frame, so it stands where finger is by then.
-  ##   Moves come between frames, so place of finger is read off line through last two.
+func follow(finger: var Finger): float =
+  ## Say by how many pixels part goes in this frame, so it stands where finger is by next picture.
+  ##   Place of finger is read off line through its last two moves.
   ##   Part never turns back while finger goes on, where that line went too far.
   let
     (last, before) = (finger.moves[0], finger.moves[1])
     fresh = last.moved - finger.seen
     span = last.now - before.now
+  if fresh == 0.0: return 0.0
   finger.seen = last.moved
-  if fresh != 0.0: finger.turn = fresh
-  elif now - last.now > SECONDS_FOLLOW: return 0.0
+  result = fresh
   if finger.count_moves == 2 and span >= SECONDS_MOVES.least:
-    let at = min(now - SECONDS_BEHIND, last.now + min(SECONDS_AHEAD, SHARE_AHEAD * span))
-    result = last.moved + (last.moved - before.moved) * (at - last.now) / span - finger.shown
-  else: result = fresh
-  if result * finger.turn < 0.0: result = 0.0
+    let ahead = min(SECONDS_AHEAD, SHARE_AHEAD * span)
+    result = last.moved + (last.moved - before.moved) * ahead / span - finger.shown
+  if result * fresh < 0.0: result = 0.0
   finger.shown += result
 
 
@@ -486,7 +486,7 @@ func lift*(scroll: var Scroll; finger: int; height, now: float; is_cancelled = f
   if is_cancelled: return false
   if not taken.has_moved: return not taken.has_stopped
   if not taken.is_scrolling: return false
-  scroll.top += taken.follow(last.now + SECONDS_BEHIND + SECONDS_AHEAD)
+  scroll.top += taken.moves[0].moved - taken.seen  # Moves that no frame showed come as they are.
   if now - last.now >= SECONDS_LIFT: return false
 
   # Add speed of run that it stopped, where both go one way and are fast.
@@ -505,10 +505,13 @@ func step*(scroll: var Scroll; now, least, most: float): float =
   ## Bring part to this moment, and say where it stands; once in each frame.
   ##   `least` and `most` are its ends, where it stops.
   if scroll.finger.isSome:
-    if scroll.finger.get.is_scrolling: scroll.top += scroll.finger.get.follow(now)
+    if scroll.finger.get.is_scrolling: scroll.top += scroll.finger.get.follow
   elif scroll.run.isSome:
     template run: Run = scroll.run.get
       ## Name run in its place, since it keeps how far it went.
+    if not run.has_begun and now - run.started >= 2.0 * SECONDS_FRAME:
+      run.started = now - SECONDS_FRAME
+    run.has_begun = true
     let share = (now - run.started) / run.seconds
     if share >= 1.0: scroll.run = none(Run)  # Browser too leaves out last step.
     elif share > 0.0:
@@ -523,8 +526,11 @@ func step*(scroll: var Scroll; now, least, most: float): float =
       if scroll.asked.isNone and now >= scroll.glide.get.started + scroll.glide.get.seconds:
         scroll.glide = none(Glide)
     if scroll.asked.isSome:
-      let (aim, mover) = scroll.asked.get
-      scroll.glide = scroll.glide.setOut(scroll.top, clamp(aim, least, most), mover, now)
+      let
+        (aim, mover) = scroll.asked.get
+        goal = clamp(aim, least, max(least, most))
+      scroll.glide = scroll.glide.setOut(scroll.top, goal, mover, now)
+      if scroll.glide.isNone: scroll.top = goal  # It is there but for hundredth of pixel.
       scroll.asked = none((float, Mover))
   scroll.top = clamp(scroll.top, least, max(least, most))
   scroll.top
