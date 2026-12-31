@@ -1,0 +1,16 @@
+<!-- pa jufra ne'i le papri .e le linji be ro pagbu be ri .e le korbi -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<path d="M38 52H74M92 52H128M146 52H182M200 52H262" stroke="#f5f4dd" stroke-width="16"
+stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M200 84H262" stroke="#61a882" stroke-width="6" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<path d="M146 108H262" stroke="#61a882" stroke-width="6" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<path d="M92 132H262" stroke="#61a882" stroke-width="6" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<path d="M38 156H262" stroke="#61a882" stroke-width="6" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<path d="M286 36V68" stroke="#f7b953" stroke-width="6" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+</svg>

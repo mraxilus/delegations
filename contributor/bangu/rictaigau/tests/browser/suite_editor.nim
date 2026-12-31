@@ -151,9 +151,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNT_PARAGRAPHS_FAR = 200
     ## lo klani be lo ju'agri pe pa selci'a poi zmadu le se viska to `#1457D1` toi
     ##   .i le ni clani be ro ju'agri kei cu zmadu le ni clani be le se viska
-  COUNT_SENTENCES_LABELED = 12
+  COUNT_SENTENCES_LABELED = 10
     ## lo klani be lo jufra pe pa ju'agri poi ponse lo so'i cmene to `#1457D4 a` toi
     ##   .i le klani be lo cmene pe ri cu zmadu lo vomei be le klani pe pa jufra
+    ##   .i le papri cu pixra ro jufra ca le pamoi nu pixra
+    ##   .i ki'u bo pa jufra poi denpa cu jmina pa nu ganra
   WAIT_MOST = 6000
     ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
@@ -3261,8 +3263,9 @@ proc runSuite() {.async.} =
   expectThat attributed("#card-said", "aria-live") == "polite" and
       displayed("#card-said") != "none" and displayed(".side") == "none",
       "line that screen reader speaks stands ready before first card opens"
-  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English] and
-      $DOCUMENT.title.to(cstring) == shown("h1 .sub"), "title is English"
+  let title = $DOCUMENT.title.to(cstring)
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.English] and
+      title.startsWith(shown(".path-page") & " › "), "heading is English, and title opens with path"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
   expectThat attributed("[data-reading=\"meaning\"]", "aria-pressed") == "true" and
@@ -3434,8 +3437,8 @@ proc runSuite() {.async.} =
   expectThat $stored() == "jbo", "page remembers Lojban"
   expectThat languagesAmiss("jbo") == "", "root and each word of shell name Lojban; got `" &
       $languagesAmiss("jbo") & "`"
-  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban] and
-      $DOCUMENT.title.to(cstring) == shown("h1 .sub"), "title is Lojban"
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.Lojban] and
+      $DOCUMENT.title.to(cstring) == title, "heading is Lojban, and title stays path"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
   expectThat shown(cstring("#" & attributed("#editor", "aria-labelledby"))) ==
@@ -5056,6 +5059,9 @@ proc runSuite() {.async.} =
     drawn(model, none((int, int, bool)))
     layouts_draw.add layoutsCounted()
     labels_draw.add queryAll("#editor b.auto").len
+    expectThat queryAll("#editor .unit").len == count and queryAll("#editor .unit.off").len == 0,
+        "draw holds each sentence, since one that waits costs layout of its own; got `" &
+        $queryAll("#editor .unit.off").len & "` that wait of `" & $count & "`"
     await settled()
   expectThat labels_draw[0] > 0 and labels_draw[1] >= 4 * labels_draw[0],
       "longer text names more labels; got `" & $labels_draw & "`"
@@ -7093,7 +7099,7 @@ proc runSuite() {.async.} =
       page = begun.contentDocument
       title = $page.querySelector("h1 .sub").textContent.to(cstring)
     expectThat $page.documentElement.lang.to(cstring) == code and $stored() == kept and
-        title == CAPTIONS[Caption.Title][languageFirst($code, [])], "page that keeps `" & kept &
+        title == CAPTIONS[Caption.Heading][languageFirst($code, [])], "page that keeps `" & kept &
         "` in browser that asks for `" & $asked & "` starts in `" & $code & "`; got `" &
         $page.documentElement.lang.to(cstring) & "`, `" & title & "` and keeps `" & $stored() & "`"
     begun.remove()

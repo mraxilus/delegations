@@ -4907,6 +4907,10 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ##   .i ku'i le valsi .e le linji pe ro ju'agri poi `is_touched` cu tolcnino
   LINE_HELD: Line = (-1, false, NaN)  ## le linji poi le papri cu jgari ke'a to `lineHeld` toi
   CARET_HELD = -1  ## le stuzi be le korbi ca lo nu le papri cu cfari lo nu jgari
+  IS_UNIT_SWAPPED = false
+    ## le papri pu basti pa pagbu ca le ca pixra to `unitsLoaded` toi
+    ##   .i ba bo le samtci cu ka'e muvdu le se viska lo nu le selci'a poi cnita cu stali
+    ##   .i la'e di'u cu na nu da poi na du le papri cu muvdu le se viska to `caretReleased` toi
   SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -4999,7 +5003,7 @@ proc unitsLoaded(flow: Flow) =
   ##   .i pa darno pagbu poi jgari pa pu pixra cu se vimcu ji'a to `staled` toi
   ##   .i le temci cu zenba ta'i le klani be lo pagbu pe lo girzu poi jibni po'o
   ##   .i le liste be lo pagbu poi darno cu cnino
-  flow.raf_load = 0
+  (flow.raf_load, IS_UNIT_SWAPPED) = (0, false)
 
   # pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra gi'e fendi le nu ganra
   #   .i le papri cu tcidu le ni clani be ro pagbu be ri pu lo nu ri fendi
@@ -5127,11 +5131,13 @@ proc unitsLoaded(flow: Flow) =
   if is_ahead_wanted and ahead.get.revision == flow.revision:
     let shown = (view: ahead.get.view, u: ahead.get.u)
     shown.view.swappedIn(shown.u, ahead.get.element)
+    IS_UNIT_SWAPPED = true
     flow.shownUnits(@[shown])
     let built = if found.get != shown: found else: next
     if built.isSome: aheadBuilt(built.get)
   elif found.get.view.isPatchable(found.get.u):
     found.get.view.patched(found.get.u)
+    IS_UNIT_SWAPPED = true
     flow.shownUnits(@[found.get])
   else: aheadBuilt(found.get)
   flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
@@ -10246,7 +10252,7 @@ proc wiredEditor() =
   #   .i ca la'e di'u le samtci cu benji le nu muvdu ba le nu cenba
   #   .i se ki'u bo le papri cu tcidu le stuzi pe le se viska pu lo nu ri xruti le linji
   discard EDITOR.observed(proc() =
-    caretReleased()
+    if not IS_UNIT_SWAPPED: caretReleased()
     if now() >= TIME_HELD_END or IS_REVEALING: return
     # pa linji poi na ponse le korbi cu stali secau lo nu karbi le stuzi be ri
     if CARET_HELD < 0 or caretOffset() == CARET_HELD: lineHeld(LINE_HELD)
@@ -10266,7 +10272,7 @@ proc wiredEditor() =
     IS_TOUCHED = event.isTouch)
   DOCUMENT_PAGE.listened("pointermove", Work.Pointing, proc(event: JsObject) =
     if not event.isTouch: discard event.tracked)
-  for bar in DOCUMENT_PAGE.queryAll(".bar"):
+  for bar in DOCUMENT_PAGE.queryAll(".bar, .path-page"):
     bar.listened("focusin", Work.Controls, proc(event: JsObject) = quieted(false))
   # le samtci cu ralte le se ciska pu lo nu le papri cu cliva
   #   .i pa fonxa cu ka'e sisti le papri gi'e cupra no `pagehide` ba lo nu ri mipri le papri
