@@ -83,7 +83,13 @@ proc begin(part: Part) =
   ## Forget last part, and begin this one.
   ##   Part that counts opens its first frame at once, so act that began it is counted too.
   ##     Part that times waits for next frame of browser, since shorter one would bend curve.
+  ##   Tallier takes memory at each start for all that it may keep, so unit keeps what part reads.
+  ##     Press on fault then takes 6 ms, where defaults took 17 (Chromium 153, 2026-12-31).
   TALLY_PAGE.stop
+  for unit in Unit: TALLY_PAGE.keep(unit, rows = 1, times = 1)  # Panel reads frames alone.
+  if part == Part.Counting:
+    TALLY_PAGE.keep(Unit.Frame, rows = FRAMES_COUNTED, times = FRAMES_COUNTED)
+  else: TALLY_PAGE.keep(Unit.Frame, rows = READINGS, times = TIMES)
   TALLY_PAGE.start(is_counting = part == Part.Counting)
   if part == Part.Counting: TALLY_PAGE.frame
   TALLY_PAGE.follow
