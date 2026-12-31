@@ -27,16 +27,17 @@ import ../src/works/posters
 import ./[
   browser,
   costs,
+  languages,
   panel,
   picks,
   poster_page,
   shown,
   undo,
+  wording,
 ]
 
 
-const  #  Fix language, budget of frame, and size of chart.
-  LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
+const  #  Fix budget of frame, and size of chart.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
   MS_SHOWN = 500.0  ## Give time from one drawing of panel to next, so that person can read it.
   HEIGHT_CHART = 64
@@ -50,10 +51,6 @@ const  #  Fix language, budget of frame, and size of chart.
   ]
     ## Hold notation of each picture, which is no word of table (Article XIII).
     ##   Lace adds on ring of `teacher.nim`: cell, then its north, east, south and west.
-
-func choiceShown(group, value: string): string = group & "-" & value
-  ## Name radio or check box on page, by its group and its value.
-
 
 type View = object  ## Define what page knows of its frames, beside what person picked.
   revision_measured: int  ## Hold revision of picks that figures of panel belong to.
@@ -122,15 +119,14 @@ proc dropFigures() =
 proc showPicks() =
   ## Show picks: colours of page, words under picture, radio, check boxes, and place of slider.
   ##   Figures of picks before go, where these ones have another revision.
-  let name = LUT_NAME_BY_WORK[PICKED.work].words(LANGUAGE)
   DOCUMENT.documentElement.setAttribute("data-work", cstring($PICKED.work))
-  byId("picture").setAttribute("aria-label", cstring(name))
-  byId("about").textContent = cstring(LUT_LINE_BY_WORK[PICKED.work].words(LANGUAGE))
+  byId("picture").label(LUT_NAME_BY_WORK[PICKED.work])
+  byId("about").say(LUT_LINE_BY_WORK[PICKED.work])
   byId("notation").textContent = cstring(LUT_NOTATION_BY_WORK[PICKED.work])
   byId("veil").className = cstring(if Fault.Blurred in PICKED.faults: "veil on" else: "veil")
-  byId(choiceShown("work", $PICKED.work)).checked = true
-  for fault in Fault: byId(choiceShown("fault", $fault)).checked = fault in PICKED.faults
-  let planted = cstring(LANGUAGE.plantedShown(PICKED.faults.len))
+  byId(idChoice("work", $PICKED.work)).checked = true
+  for fault in Fault: byId(idChoice("fault", $fault)).checked = fault in PICKED.faults
+  let planted = cstring(language().plantedShown(PICKED.faults.len))
   if byId("planted").textContent.to(cstring) != planted:  # Person who hears page hears each write.
     byId("planted").textContent = planted
   byId("clear").setAttribute("aria-disabled", cstring($(PICKED.faults == {})))
@@ -151,9 +147,10 @@ proc walkRows(faults: Faults) =
   if is_laid_out: PAGE.is_even = not PAGE.is_even
   for fault in Fault:
     if is_rebuilt:
-      let line = make("small")
-      line.textContent = ROWS[fault].lastElementChild.textContent  # Words of table would be copies.
-      ROWS[fault].lastElementChild.replaceWith(line)
+      let (line, line_old) = (make("small"), ROWS[fault].lastElementChild)
+      line.textContent = line_old.textContent  # Words of table would be copies.
+      line.dataset.word = line_old.dataset.word  # Else change of language misses new line.
+      line_old.replaceWith(line)
     if is_laid_out:
       ROWS[fault].style.marginRight = cstring(if PAGE.is_even: "0.01px" else: "0")
       width += ROWS[fault].offsetWidth.to(int)
@@ -252,9 +249,7 @@ proc switchMotion(is_paused: bool) =
   PAGE.is_paused = is_paused
   if is_paused: stopMeasuring()
   measureFrames()
-  byId("pause").textContent = cstring(
-    (if is_paused: Message.NamePlay else: Message.NamePause).words(LANGUAGE)
-  )
+  byId("pause").say(if is_paused: Message.NamePlay else: Message.NamePause)
   showWaits()
   ask()
 
@@ -262,25 +257,13 @@ proc switchMotion(is_paused: bool) =
 
 #[ Entry ]#
 
-proc makeChoice(kind, group, value, words: string; take: proc ()): JsObject =
-  ## Make label that holds radio or check box of group and its words, and wire pick of it.
-  result = make("label")
-  let choice = make("input")
-  choice.id = cstring(choiceShown(group, value))
-  choice["type"] = cstring(kind)
-  choice.name = cstring(group)
-  choice.value = cstring(value)
-  choice.listen("change", proc (event: JsObject) = take())
-  result.append(choice, make("span", text = words))
-
-
 proc addRows() =
   ## Add one row for each work and for each fault, faults of browser under heading of their own.
   for work in WorkDrawn.low..WorkDrawn.high:
     closureScope:
       let work_row = work
       byId("works").append makeChoice(
-        "radio", "work", $work_row, LUT_NAME_BY_WORK[work_row].words(LANGUAGE),
+        "radio", "work", $work_row, make("span", LUT_NAME_BY_WORK[work_row]),
         proc () =
           var chosen = PICKED.now
           chosen.work = work_row
@@ -290,19 +273,27 @@ proc addRows() =
     closureScope:
       let fault_row = fault
       if fault_row == Fault.low:
-        byId("faults").append make("p", "group", Message.HeadFaultsWork.words(LANGUAGE))
+        byId("faults").append make("p", Message.HeadFaultsWork, "group")
       if fault_row == Fault.LaidOut:
-        byId("faults").append make("p", "group", Message.HeadFaultsBrowser.words(LANGUAGE))
+        byId("faults").append make("p", Message.HeadFaultsBrowser, "group")
       ROWS[fault_row] = makeChoice(
-        "checkbox", "fault", $fault_row, LUT_NAME_BY_FAULT[fault_row].words(LANGUAGE),
+        "checkbox", "fault", $fault_row, make("span", LUT_NAME_BY_FAULT[fault_row]),
         proc () =
           var chosen = PICKED.now
           if fault_row in chosen.faults: chosen.faults.excl fault_row
           else: chosen.faults.incl fault_row
           pick(chosen)
       )
-      ROWS[fault_row].append make("small", text = LUT_LINE_BY_FAULT[fault_row].words(LANGUAGE))
+      ROWS[fault_row].append make("small", LUT_LINE_BY_FAULT[fault_row])
       byId("faults").append(ROWS[fault_row])
+
+
+proc sayValues() =
+  ## Say each sentence that holds value, in language that page shows now.
+  byId("budget").textContent = cstring(language().budgetShown(BUDGET))
+  sayPanel()
+  showPicks()
+  sayPoster()
 
 
 proc clear() =
@@ -317,12 +308,12 @@ proc main() =
   ## Open page on its first picture, and draw until person pauses it.
   if servedPoster(): return  # Worker runs this script too, and has no page.
   STUDIO_PAGE.prepare
-  DOCUMENT.documentElement.lang = cstring($LANGUAGE)
+  speak(language())
+  prepareLanguages(sayValues)
   for (id, width, height) in [("picture", SIDE, SIDE), ("chart", LEVELS_MAX, HEIGHT_CHART)]:
     byId(id).width = width
     byId(id).height = height
   PICTURE = byId("picture").context2d
-  byId("budget").textContent = cstring(LANGUAGE.budgetShown(BUDGET))
   addRows()
   preparePanel()
   byId("log").listen("click", proc (event: JsObject) = turnScale())
@@ -334,7 +325,7 @@ proc main() =
     PAGE.is_census_open = event.target.open.to(bool)
     measureFrames()  # Frame has stage more, or less, from now on.
     ask())
-  showPicks()
+  sayValues()
   prepareUndo(proc (): Picks = PICKED.now, restore)
   preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
   if isMotionReduced(): switchMotion(true)

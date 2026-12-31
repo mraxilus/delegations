@@ -576,7 +576,8 @@ takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
 - Verified by hand, 2026-12-31: thirteen faults planted in `writes.nim` each fail a test. The
   release build of `29fb78c8` ran on a disk of 64 KB with no block free. It left both of its files
   as they were, and exited 2. With room, it wrote both.
-- Cost: `koch fix` writes by itself, with `writeFile`, until it calls `writeFiles`.
+- `koch fix` and `koch stamp --write` call `writeFiles` too, and `suites/test_hooks.nim` of
+  `curator/overseer` holds both.
 
 ## Git
 

@@ -37,7 +37,7 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
   LABEL_WORDS = "- **Words:**"
   FOLDERS_LEFT = ["dependencies", "build", "binaries", "nimcache", "testresults"]
     ## Hold folders that no copy takes, since each is made again.
-  EXTENSIONS_LINES = [".nim", ".nimble", ".cfg"]
+  EXTENSIONS_LINES = [".nim", ".nimble", ".cfg", ".html"]
   LINE_ATLAS = "############# begin Atlas config section ##########"
     ## Hold line of `nim.cfg` from which Atlas writes paths of its own.
   PACKAGES_ALWAYS = ["gcc", "nodejs"]  ## Hold packages that every rest compiles and runs with.
@@ -50,8 +50,10 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
     (path: "app/page.nim", backend: "js", options: ""),
     (path: "app/poster_terminal.nim", backend: "c", options: ""),
     (path: "app/terminal.nim", backend: "c", options: ""),
+    (path: "tests/browser/guard_page.nim", backend: "c", options: ""),
     (path: "tests/browser/suite_page.nim", backend: "js", options: "-d:teacher.modulus=5"),
     (path: "tests/probes.nim", backend: "c", options: ""),
+    (path: "tests/probes_page.nim", backend: "js", options: "-d:tallier.is_page_guarded=true"),
     (path: "tests/programs/frame.nim", backend: "c", options: OPTIONS_INSPECTED),
     (path: "tools/build.nim", backend: "c", options: ""),
     (path: "tools/drive/collector.nim", backend: "js", options: ""),
@@ -114,8 +116,25 @@ proc files(folder: string): seq[string] = walkDirRec(folder).toSeq
   ## List each file of copy; link to packages is no folder of it.
 
 
+func linesUnder(lines: openArray[string], at: int): int =
+  ## Count lines under line at place that go with it: those that stand deeper, bracket that closes
+  ##     them, and doc under that.
+
+  func depth(line: string): int = line.len - line.strip(trailing = false).len
+    ## Count spaces that open line.
+
+  let depth_top = lines[at].depth
+  for next in at+1..lines.high:
+    let line = lines[next].strip
+    if line.len == 0: continue  # Blank line goes only where deeper one comes after it.
+    if lines[next].depth < depth_top: break
+    if lines[next].depth == depth_top and line[0] notin {']', ')'}: break
+    result = next - at
+
+
 proc leaveOut(folder: string, part: Part): seq[string] =
-  ## Do in copy what `README.md` says: delete files of part, then each line that holds its word.
+  ## Do in copy what `README.md` says: delete files of part, then each line that holds its word,
+  ##     with lines that go with it.
   ##   Give each word that marks no line, each comment that is cut, and each line left that names
   ##       file that is gone.
   let before = folder.files
@@ -136,12 +155,17 @@ proc leaveOut(folder: string, part: Part): seq[string] =
   for path in left:
     if path.splitFile.ext notin EXTENSIONS_LINES: continue
     let lines = readFile(path).splitLines
-    var lines_left: seq[string]
+    var
+      lines_left: seq[string]
+      count_going = 0  # Lines that go with line above them.
     for at, line in lines:
+      if count_going == 0 and part.words.anyIt(line.isMarked([it])):
+        count_going = 1 + lines.linesUnder(at)
       let words = part.words.filterIt(line.isMarked([it]))
       if words.len > 0 and lines.isCut(at, part.words):
         result.add &"`{path.relativePath(folder)}` loses half of comment: {line.strip}"
-      if words.len == 0: lines_left.add line
+      if count_going > 0: dec count_going
+      else: lines_left.add line
       for word in words: words_used.incl word
     writeFile(path, lines_left.join("\n"))
     if path.lastPathPart == NAME_SELF: continue  # This suite asks for each file before it reads it.

@@ -31,7 +31,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, sequtils, strutils]
+import std/[asyncjs, jsffi, math, sequtils, strutils]
 
 import ../../app/page/[exchanges, files, words]
 from ../../app/page/browser import countBelow, scrollToEnd
@@ -70,6 +70,8 @@ const  #  Fix what each mode reads, and what it expects.
   ROOM_MOST = 10.0
     ## Fix most pixels that line leaves free past letters that start next one.
     ##   Space after pause takes 6 of them, and margins of two buttons take 3.
+  STEP_LAYOUT = 1.0 / 64.0
+    ## Hold pixels of step that Chromium lays text out in, so no width has smaller part of pixel.
   SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
@@ -176,6 +178,18 @@ proc checkPlayed() {.async.} =
   discard byId("clear").click()
   expectThat countPlaying() == 0, "page that is emptied plays nothing"
 
+
+
+proc checkGlyphs() =
+  ## Hold that browser gives each glyph its true width, as browser of person does.
+  ##   Fault that it pins: Chromium of store rounds each to whole pixels, unless flag forbids it.
+  ##     Text that person sees leave its box could then pass here (#2139).
+  ##   Text can come to whole width by chance, so one with part of pixel is enough.
+  ##   Siblings: `curator/knower/tests/browser/suite_page.nim` (#2133), and suite of page of
+  ##       `rictadni` (#2142), which hold same (II.9).
+  let widths = widthsText(".path a, .brand, .row .chip")
+  expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT), "text has part of pixel; got `" &
+      $widths & "`"
 
 
 proc checkWidth() =
@@ -627,6 +641,7 @@ proc runStretched() {.async.} =
 proc run() {.async.} =
   ## Run mode that `body` names, then end run.
   let mode = $DOCUMENT.body.getAttribute(cstring("data-mode")).to(cstring)
+  checkGlyphs()
   case mode
   of "recordings": await runRecordings()
   of "paced": await runPaced()

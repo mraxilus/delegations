@@ -7,6 +7,7 @@
 import std/[math, options, sequtils, strutils, unittest]
 import ../../app/[drawing {.all.}, shown]
 import ../../src/knower/[blocks, claims_log, claims_measures, claims_page]
+import ../browser/figures_extreme
 import ./fixtures_claims
 
 
@@ -261,19 +262,68 @@ suite "Internal: Parts of page":
   test "weeks say where ranges start, and page of no whole week draws none":
     let page = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 35) &
       ranges("curator", "2026-12-08", 40, missed = 10)).figuresPage.get
-    check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("2026-12-07", "", 35)
+    check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("2026-12-07", "", 35, false)
     let drawn = Part.Weeks.draw(page, PLAIN, "abc")
     check drawn.between("<h3>", "</h3>") == @["Points off", "Right order", "Results in range"]
     check "30 Nov " & MINUS & "5, no clear answer yet; 7 Dec " & MINUS & "3, no clear answer yet" in
       drawn
+    # Ranges start in second week, so their one mark stands there, at three quarters of plot.
+    let ranged = drawn.split("<div class=\"week\">")[^1]
+    check "Results in range, week by week: 7 Dec " in ranged and "30 Nov 9" notin ranged
+    check ranged.between("<i class=\"dot", ";").mapIt(it.split("left:")[^1]) == @["75.00%"]
+    check ranged.count("title=\"Week of 7 Dec: ") == 1
     # Week that runs and has too few claims takes no mark, so last mark is of whole week.
     let running = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 29))
       .figuresPage.get
-    check Part.WeeksRead.draw(running, PLAIN, "abc") == PLAIN.weeksShown("", "2026-12-07", 40)
+    check Part.WeeksRead.draw(running, PLAIN, "abc") ==
+      PLAIN.weeksShown("", "2026-12-07", 40, false)
     let young = (claims("curator", "2026-12-01", 20) & claims("curator", "2026-12-08", 20))
       .figuresPage.get
     check Part.WeeksRead.draw(young, PLAIN, "abc").len == 0
     check "class=\"dot" notin Part.Weeks.draw(young, PLAIN, "abc")
+
+
+  test "weeks show last 12 alone, say where some came before, and name three days or four":
+    let extreme = figuresExtreme()
+    for count in 1..extreme.weeks.len:
+      var page = extreme
+      page.weeks.setLen count
+      let own = page.weeks[max(0, count - 12) .. ^1]
+      for plot in Part.Weeks.draw(page, PLAIN, "abc").split("<div class=\"week\">")[1..^1]:
+        let days = plot.between("class=\"tick\"", "</b>").mapIt(it.split('>')[^1])
+        check plot.count("<i class=\"dot") == own.len
+        check days.len in min(own.len, 3)..4
+        check days[0] == PLAIN.dayShown(own[0].monday, has_year = false)
+        check days == days.filterIt(it in own.mapIt(PLAIN.dayShown(it.monday, has_year = false)))
+      check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("",
+        (if count == extreme.weeks.len: "" else: extreme.weeks[^1].monday), own[^1].count,
+        count > 12)
+    # Week that ranges start in is named only where its mark stands among these.
+    for (start, said) in [(47, ""), (48, ""), (49, extreme.weeks[49].monday)]:
+      var page = extreme
+      for i in 0..<start: page.weeks[i].coverage = none(Measure)
+      check Part.WeeksRead.draw(page, PLAIN, "abc") ==
+        PLAIN.weeksShown(said, "", page.weeks[^1].count, true)
+
+
+  test "axis of weeks has seven lines at most, and holds each band and goal between its ends":
+    for trait in TRAITS_WEEK:
+      for (low, high) in
+          [(0.0, 1.0), (0.45, 0.55), (0.3, 0.9), (0.2, 0.9), (-0.99, 0.5), (-0.1, 0.2)]:
+        var page = figuresExtreme()
+        let own = some(measure(low, (low + high) / 2, high))
+        for week in page.weeks.mitems: (week.gap, week.order, week.coverage) = (own, own, own)
+        let
+          plot = Part.Weeks.draw(page, PLAIN, "abc").split("<div class=\"week\">")[ord(trait)+1]
+          lines = plot.between("<i class=\"line\"", "</b>").mapIt(it.split('>')[^1])
+          ends = [lines[0], lines[^1]].mapIt(it.multiReplace((MINUS, "-"), ("%", "")).parseFloat)
+        check lines.len in 2..7
+        # Step stays that of trait where axis has room for it, and grows no more than it must.
+        let
+          (least, most) = (min(low, LUT_GOAL_BY_TRAIT[trait]), max(high, LUT_GOAL_BY_TRAIT[trait]))
+          step = (ends[1] - ends[0]) / float(lines.len - 1)
+        check int(step.round) == (if most - least > 1.25: 50 elif most - least > 0.65: 20 else: 10)
+        check ends[0] <= 100 * least + 1e-9 and 100 * most - 1e-9 <= ends[1]
 
 
   test "name of role never writes markup":

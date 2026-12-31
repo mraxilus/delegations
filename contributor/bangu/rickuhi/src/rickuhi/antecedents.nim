@@ -66,9 +66,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 
-import ricysoho
+import ricysoho except rule
 
 import ./[bridi, pronouns, utterances]
 
@@ -106,12 +106,17 @@ type  #  Define what search holds as it walks tree.
 
 
 const  #  Name rules and words that search reads.
-  RULE_LETTERS = "lerfu-string"  ## Name rule of letter words, which `ri` skips (7.6).
-  RULE_SELBRI = "selbri"
-  RULE_INVERTED = "selbri-2"  ## Name rule whose `co` puts main word first (5.8).
-  RULE_UNIT = "tanru-unit"  ## Name rule whose `cei` assigns pro-bridi to its first child.
-  RULE_UNIT_INNER = "tanru-unit-2"  ## Name rule of one word, or of `nu`, `me` or `moi` with theirs.
-  RULES_BARE = ["linkargs", "tag", RULE_FREE]  ## Name rules in selbri that hold none of its words.
+  RULE_LETTERS = LUT_NUMBER_BY_RULE["lerfu-string"]
+    ## Name rule of letter words, which `ri` skips (7.6).
+  RULE_SELBRI = LUT_NUMBER_BY_RULE["selbri"]
+  RULE_INVERTED = LUT_NUMBER_BY_RULE["selbri-2"]
+    ## Name rule whose `co` puts main word first (5.8).
+  RULE_UNIT = LUT_NUMBER_BY_RULE["tanru-unit"]
+    ## Name rule whose `cei` assigns pro-bridi to its first child.
+  RULE_UNIT_INNER = LUT_NUMBER_BY_RULE["tanru-unit-2"]
+    ## Name rule of one word, or of `nu`, `me` or `moi` with theirs.
+  RULES_BARE = [LUT_NUMBER_BY_RULE["linkargs"], LUT_NUMBER_BY_RULE["tag"], RULE_FREE]
+    ## Name rules in selbri that hold none of its words.
   SELMAHOS_BARE = [Selmaho.Nu, Selmaho.Me, Selmaho.Moi, Selmaho.Nuha]
     ## Name selma'o whose selbri says more than any word in it, as `nu` of event does.
   TERMINALS_NAMING = [
@@ -166,9 +171,8 @@ func isTopic(terminal: TerminalNif, word: string): bool =
 
 func isPossessor(node: Node): bool =
   ## Test whether node opens with possessor that relative clause describes.
-  node.rule == RULE_TAIL and node.children.len > 1 and not node.children[0].is_terminal and
-    node.children[0].rule == RULE_SIMPLE and not node.children[1].is_terminal and
-    node.children[1].rule == RULE_CLAUSES
+  node.isRule(RULE_TAIL) and node.children.len > 1 and node.children[0].isRule(RULE_SIMPLE) and
+    node.children[1].isRule(RULE_CLAUSES)
 
 
 
@@ -191,36 +195,34 @@ func initials(node: Node, terminals: openArray[TerminalNif]): string =
     let words = terminal.wordsBare
     if words.len > 0 and terminal.terminal in TERMINALS_NAMING: result.add words[0].letters[0]
     return
-  if node.rule in RULES_BARE: return
-  if node.rule == RULE_UNIT_INNER:
+  if node.isRule(RULES_BARE): return
+  if node.isRule(RULE_UNIT_INNER):
     for child in node.children:
       if child.is_terminal and SELMAHOS_BARE.anyIt(terminals[child.at].isSelmaho(it)):
         return $LETTER_BARE
-  if node.rule == RULE_UNIT: return node.children[0].initials(terminals)
-  if node.rule == RULE_INVERTED and node.children.len > 1:
+  if node.isRule(RULE_UNIT): return node.children[0].initials(terminals)
+  if node.isRule(RULE_INVERTED) and node.children.len > 1:
     return node.children[^1].initials(terminals) & node.children[0].initials(terminals)
   for child in node.children: result.add child.initials(terminals)
 
 
 func isLetters(node: Node): bool =
   ## Test whether node is simple sumti of letter words.
-  not node.is_terminal and node.rule == RULE_SIMPLE and not node.children[0].is_terminal and
-    node.children[0].rule == RULE_LETTERS
+  node.isRule(RULE_SIMPLE) and node.children[0].isRule(RULE_LETTERS)
 
 
 func isPronoun(node: Node, terminals: openArray[TerminalNif]): bool =
   ## Test whether node is simple sumti of letter words or of `ri` alone.
-  if node.is_terminal or node.rule != RULE_SIMPLE: return
+  if not node.isRule(RULE_SIMPLE): return
   let word = node.wordKoha(terminals)
   node.isLetters or (word.isSome and word.get.letters == WORD_RI)
 
 
 func isAssigning(node: Node, at: int): bool =
   ## Test whether child `at` of node holds relative clauses of sumti before it, where `goi` stands.
-  let child = node.children[at]
-  if at == 0 or node.stop.isSome or child.is_terminal or child.rule != RULE_CLAUSES: return
-  node.rule == RULE_TAIL_INNER or (
-    (node.rule == RULE_TAIL or node.rule in RULES_SUMTI) and not node.children[0].is_terminal
+  if at == 0 or not node.children[at].isRule(RULE_CLAUSES): return
+  node.isRule(RULE_TAIL_INNER) or (
+    (node.isRule(RULE_TAIL) or node.isRule(RULES_SUMTI)) and not node.children[0].is_terminal
   )
 
 
@@ -228,8 +230,7 @@ func lettersWritten(node: Node, terminals: openArray[TerminalNif]): string =
   ## Write cmavo of letter words and of subscript after them, as assignment holds them.
   var words: seq[string]
   for child in node.children:
-    if child.is_terminal or (child.rule != RULE_LETTERS and not child.isSubscript(terminals)):
-      continue
+    if not child.isRule(RULE_LETTERS) and not child.isSubscript(terminals): continue
     for leaf in child.leaves: words.add terminals[leaf].wordsBare.mapIt(it.letters)
   words.join(" ")
 
@@ -255,7 +256,7 @@ func initialsSpelled(node: Node, terminals: openArray[TerminalNif]): string =
 func core(node: Node): Node =
   ## Get simple sumti where node adds no word to it, else node that adds one.
   result = node
-  while not result.is_terminal and result.rule != RULE_SIMPLE and result.children.len == 1:
+  while not result.is_terminal and not result.isRule(RULE_SIMPLE) and result.children.len == 1:
     result = result.children[0]
 
 
@@ -263,11 +264,10 @@ func read(search: Search, node: Node, name: var Name) =
   ## Read name or description that sumti opens with, past its gadri, quantifier and possessor.
   for child in node.children:
     if child.is_terminal and search.terminals[child.at].terminal == $TERMINAL_CMENE or
-        (not child.is_terminal and child.rule == RULE_SELBRI):
+        child.isRule(RULE_SELBRI):
       name.initials.add child.initials(search.terminals)
       name.finish = child.leaves[^1] + 1
-    elif not child.is_terminal and child.rule in [RULE_TAIL, RULE_TAIL_INNER]:
-      search.read(child, name)
+    elif child.isRule(RULE_TAIL, RULE_TAIL_INNER): search.read(child, name)
 
 
 func antecedentLetters(search: Search, node: Node): Option[Slice[int]] =
@@ -310,7 +310,7 @@ func assign(search: var Search, node: Node, at: int) =
       not it.is_terminal or not search.terminals[it.at].isSelmaho(Selmaho.Vuho)
     ).mapIt(it.leaves).concat
   var owner = some((leaves[0]..leaves[^1]).bytes(search.terminals))
-  if node.rule == RULE_TAIL_INNER:  # Gadri stands outside node, so find name that ends here.
+  if node.isRule(RULE_TAIL_INNER):  # Gadri stands outside node, so find name that ends here.
     let ending = search.names.filterIt(it.finish == leaves[^1] + 1)
     if ending.len == 0: return
     owner = some((ending[^1].first ..< ending[^1].finish).bytes(search.terminals))
@@ -318,10 +318,10 @@ func assign(search: var Search, node: Node, at: int) =
 
   # Read each clause, since `zi'e` can put other ones before that of `goi`.
   for clause in node.children[at].children:
-    if clause.is_terminal or clause.rule != RULE_CLAUSE: continue
+    if not clause.isRule(RULE_CLAUSE): continue
     let
       opener = search.terminals[clause.children[0].leaves[0]]
-      terms = clause.children.filterIt(not it.is_terminal and it.rule != RULE_FREE)
+      terms = clause.children.filterIt(not it.is_terminal and not it.isRule(RULE_FREE))
     if opener.wordsBare[0].letters != WORD_ASSIGN or terms.len == 0: continue
     let
       right = terms[0].core
@@ -381,9 +381,9 @@ func walk(search: var Search, node: Node, is_core = false) =
     search.pass
     return
   let
-    is_sumti = node.rule in RULES_SUMTI and node.stop.isNone
-    count_inner = node.children.countIt(not it.is_terminal and it.rule in RULES_SUMTI)
-    is_extending = is_sumti and node.rule != RULE_SIMPLE and count_inner == 1
+    is_sumti = node.isRule(RULES_SUMTI)
+    count_inner = node.children.countIt(it.isRule(RULES_SUMTI))
+    is_extending = is_sumti and not node.isRule(RULE_SIMPLE) and count_inner == 1
 
   # Pass through rule that adds no word, so one sumti counts once.
   if is_extending and node.children.len == 1:
@@ -393,7 +393,7 @@ func walk(search: var Search, node: Node, is_core = false) =
   # Find antecedent of `ri` before `ri` itself counts.
   #   NIF spells each word as lists do, with no capital of stress and no comma.
   let
-    is_simple = is_sumti and node.rule == RULE_SIMPLE
+    is_simple = node.isRule(RULE_SIMPLE)
     word = (if is_simple: node.wordKoha(search.terminals) else: none(WordNif))
     is_ri = word.isSome and word.get.letters == WORD_RI
   var referent = none(Slice[int])

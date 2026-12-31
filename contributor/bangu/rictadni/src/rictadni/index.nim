@@ -85,6 +85,13 @@ func entity*(index: Index, name: string): Option[Entity] =
   else: none(Entity)
 
 
+func countTags*(index: Index, name: string): int =
+  ## Count tags entity named `name` keeps; 0 where index holds none, and with no copy of it.
+  let at = index.position(name)
+  if at < index.entities.len and index.entities[at].name == name: index.entities[at].kept.len
+  else: 0
+
+
 
 #[ Changing ]#
 

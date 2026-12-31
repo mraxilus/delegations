@@ -10,10 +10,11 @@
 ##   Proposals close on it. Each proposal's evaluation overlays its changed functions. Docket
 ##     counts which operations would then stand at bound, one bar per count.
 ##   Rows carry CSS hooks rather than script: class per filter, custom property per sort key.
-##     Dropdowns name them, and `:has()` rules body generates read chosen option. So one list
-##     here spells option and rule alike. Search box is only script. Row hides while its words
-##     lack any word typed, as Architect chose at cost of script. Script is Nim, `find.nim`,
-##     which driver compiles to JavaScript and passes in; rule it applies is `search.isFound`.
+##     Dropdowns name them, and rules body generates read chosen option, by `:has()` on controls
+##     alone. So one list here spells option and rule alike.
+##     Search box is only script. Row hides while its words lack any word typed, as Architect chose
+##     at cost of script. Script is Nim, `find.nim`, which driver compiles to JavaScript and passes
+##     in; rule it applies is `search.isFound`.
 ##   Rules docket alone draws with ride in its body, `STYLE`; shell keeps rules pages share.
 ##     So change to docket's look moves docket's digest alone, and no other page needs publishing.
 ##     Cost: docket's look reads from two files.
@@ -805,21 +806,22 @@ func bodyDocket*(
     html.add "</select></label></div>"
     var rules: string
     for (key, _) in SORTS:
-      rules.add "body:has(#sort option[value=\"" & key & "\"]:checked) details.row { order: " &
-          "var(--o-" & key & "); }\n"
+      rules.add ".controls:has(#sort option[value=\"" & key & "\"]:checked)~.algebra " &
+          "details.row { order: var(--o-" & key & "); }\n"
     for (name_class, _, _) in SHOWS:
-      rules.add "body:has(#show option[value=\"" & name_class & "\"]:checked) " &
+      rules.add ".controls:has(#show option[value=\"" & name_class & "\"]:checked)~.algebra " &
           "details.row:not(." & name_class & ") { display: none; }\n"
     for name in names_operation:
-      rules.add "body:has(#operation option[value=\"" & name & "\"]:checked) " &
+      rules.add ".controls:has(#operation option[value=\"" & name & "\"]:checked)~.algebra " &
           "details.row:not(.operation-" & name & ") { display: none; }\n"
     for kind in KINDS:
       if kind notin kinds: continue
-      rules.add "body:has(#typed:checked):has(#operand option[value=\"" & kind & "\"]:checked) " &
-          "details.row:not(.operand-" & kind & ") { display: none; }\n"
+      rules.add "header:has(#typed:checked)~.controls:has(#operand option[value=\"" & kind &
+          "\"]:checked)~.algebra details.row:not(.operand-" & kind & ") { display: none; }\n"
     for sheet in sheets:
-      rules.add "body:has(#algebra-" & sheet.name & ":checked) :is(#operation, #operand) " &
-          "option:not(.in-" & sheet.name & ", [value=\"all\"]) { display: none; }\n"
+      rules.add ".tabs:has(#algebra-" & sheet.name & ":checked)~.controls " &
+          ":is(#operation, #operand) option:not(.in-" & sheet.name &
+          ", [value=\"all\"]) { display: none; }\n"
     (html, rules)
 
   func htmlHead(axis: Axis): string =
@@ -883,7 +885,7 @@ func bodyDocket*(
   let (controls, rules_controls) = renderControls(sheets, every)
   var rules = "<style>"
   for sheet in sheets:
-    rules.add "body:has(#algebra-" & sheet.name & ":checked) .algebra:not(.algebra-" & sheet.name &
+    rules.add ".tabs:has(#algebra-" & sheet.name & ":checked)~.algebra:not(.algebra-" & sheet.name &
         ") { display: none; }\n"
   result.add rules & rules_controls & STYLE & "</style>"
   for index, sheet in sheets:
