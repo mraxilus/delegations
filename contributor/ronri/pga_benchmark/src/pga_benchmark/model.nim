@@ -1,6 +1,8 @@
 ## Derive bytes one call moves, from counts read out of C and sizes of what it reads and writes.
-##   Bytes moved are what memory sees: operands read and result written. Memory also sees
-##   whole-object zero fills, whole-object copies and intermediates materialised.
+##   Bytes moved are sum of five causes:
+##     - operands read, and result written;
+##     - whole-object zero fills, and whole-object copies;
+##     - intermediates materialised.
 ##   Sizes come from type stems C names:
 ##     - library's dense multivector is 8 × 2^dimensions, and its typed motor half that;
 ##     - typed reference objects are their Nim sizes;
