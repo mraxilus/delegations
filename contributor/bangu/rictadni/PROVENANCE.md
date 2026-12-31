@@ -1282,31 +1282,39 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 123 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31.
+took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
+10 to 12 s of them, by three runs there.
 
-**The drive holds each act of the page to what it cost before.** `tests/probes_page.nim` works the
-built page as a person does, over an index of 200 things. The guard for pages of `tallier` counts
-each act there. `tests/browser/guard_page.nim` then compares the counts with
-`tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The subcommand
-`recount` writes the counts again, and the commit that holds them says what the change buys.
+**The drive holds 21 acts of the page, and its load, to what they cost before.**
+`tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
+guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
+counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The
+subcommand `recount` writes the counts again, and the commit that holds them says what the change
+buys.
 
-- **The counts are exact.** They are the words of script that ran, the copies, the nodes, the passes
-  of styles and of layout, and the elements styled. Verified by hand, 2026-12-31: 58 fresh browsers
-  gave the same counts. In 18 of them, six busy loops ran beside on a machine of four cores.
-- **An act that leaves no mark on the page fails too,** since a broken act would only look cheaper.
-- Verified by hand, 2026-12-31, with three breaks of the page. The guard names each count of a menu
-  that is listed twice, and of one layout more. It stops at an × that removes no tag.
+- **The counts are exact.** They are the calls, the words of script that ran, the copies, the nodes,
+  the passes of styles and of layout, and the elements styled. Verified by hand, 2026-12-31: 36
+  fresh browsers gave the same counts. In 18 of them, six busy loops ran beside on a machine of four
+  cores.
+- **An act that leaves no mark on the page fails too.** A broken act would only look cheaper, and
+  the next `recount` would keep it so.
+- Verified by hand, 2026-12-31, with nine breaks of the page, each in one act. Four made it dearer,
+  and five left its work out. The guard named the act each time.
 - **The page that is counted holds no Alice, and a fixed path.** Alice stands on the machine of a
   person alone, and koch gives the path. So neither one moves a count. Cost: no probe opens Alice.
 - **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
   pointer does. Without both, some styles of one act counted in the next one.
-- Cost: `openThing` and `openSample` count no styles and no layouts. Both close the menu. Where a
-  part that hides holds the focus, Chromium takes one empty pass of styles more in some runs. The
-  guard of `tallier` can leave that pass out later (#2221).
+- Cost: six acts count no styles and no layouts, and the load counts no nodes either. The answer of
+  the model comes in a promise, so its act is one of them. The five others hide the part that holds
+  the focus: `closeMenu`, `openThing`, `closeCard`, `openSample` and `keepAll`. Chromium takes one
+  empty pass of styles more there in some runs, which `tallier` can leave out later (#2221).
+- Cost: work that an act puts into a promise or a later timer counts in no act, but in that of the
+  model. No other act works so while the panel of times is closed.
 - Cost: the counts are of Chromium of the store, so a new one asks for a `recount`. Where
   `RICTADNI_CHROMIUM` names another browser, the guard does not run, and the drive says so.
-- Cost: the panel of times, the report and the copy of the command have no probe.
-- The guard takes 7 to 9 s of the drive, by three runs by hand on that machine, 2026-12-31.
+- Cost: the panel of times, its trial, the report and the copy of the command have no probe. Nor has
+  the run that a server puts in the page. The keys `/`, Control with `k` and Escape have none,
+  since each runs the routine of a button.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -1869,8 +1877,8 @@ What the probes hold, and what they leave out:
   instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
   six others run 0.02 to 2.8 million. Cost: a small rise in one subcommand is a small part of its
   count.
-- **`tests/probes_page.nim` counts the same subcommands as JavaScript, in the tag page** (Drive of
-  the tag page). Both programs take their index from `tests/things.nim`.
+- **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
+  page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
   settings of `suggester`, its headers and its plain output.
 - Cost: no probe reads the longest text of `suggester`, of 64 KiB, or its longest page, of 4 MiB.
