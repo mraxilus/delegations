@@ -134,6 +134,8 @@ suite "Internal: Literals of Markup":
       checkpoint text
       check markup("<style>.a::after{content:'" & text & "'}</style>") == @["on"]  # CSS 4.3.7
     check markup("<style>.a::after{content:'\\'of'}</style>") == @["'of"]
+    check markup("<style>.a::after{CONTENT:'Of'}</style>") == @["Of"]
+    check markup("<style translate=no>.a::after{content:'of'}</style>").len == 0
     check markup("<style>/* two */ .a::after{content:'on'} /* mesh */ .b::after{content:'off'}") ==
         @["on", "off"]
     check markup("<style>.a::after{content:'on\\") == @["on"]
@@ -151,7 +153,11 @@ suite "Internal: Literals of Markup":
     check wordsMarkup("<b>\n</b><script>\ntoast('of which');</script>", CONVENTIONS) ==
         @[(3, "of which")]
     check markup("<script>row.title = 'of which';</script>") == @["of which"]
-    check markup("<script type=module>row.title = 'of which';</script>") == @["of which"]
+    for kind in ["module", "text/javascript", "application/javascript", "Text/ECMAScript"]:
+      check markup("<script type=" & kind & ">row.title = 'of which';</script>") == @["of which"]
+    check wordsMarkup("<b>\n<i onclick=\"toast('of which')\">3</i>", CONVENTIONS) ==
+        @[(2, "of which")]
+    check script("row.innerHTML = \"<script>toast('of which')</script>\";") == @["of which"]
     check markup("<script type='application/json'>{\"a\": \"Say what it is.\"}</script>").len == 0
     check markup("<script>let one = '<b>'; let two = 'of which';</script>").len == 0
     check script("row.innerHTML = '<script>row.title = \"of which\";</script>';") == @["of which"]
@@ -173,6 +179,25 @@ suite "Internal: Literals of Markup":
       check markup(source).len == 0
     check markup("<b>@WORD:NameSave@ here</b>") == @["@WORD:NameSave@ here"]
     check markup("<b>me@host and you@host</b>").len == 1
+
+
+  test "a text that the project keeps passes wherever it stands alone":
+    let source = "<b title=PGAS>PGAS</b><style>.a::after{content:'PGAS'}</style>PGAS of which"
+    check source.wordsMarkup(CONVENTIONS).mapIt(it.text) == @["PGAS of which"]
+    check script("row.innerHTML = '<b>PGAS</b>'; toast('PGAS'); const a = 'It is PGAS.';") ==
+        @["It is PGAS."]
+
+
+  test "words come in the order of the source, whatever holds them":
+    let source = "<script>toast('one of')</script>\n<b title='two of'>three of</b>\n" &
+        "<i onclick=\"toast('four of')\">five of</i>"
+    check source.wordsMarkup(CONVENTIONS) ==
+        @[(1, "one of"), (2, "two of"), (2, "three of"), (3, "four of"), (3, "five of")]
+    check script("toast(`${'one of'} two of ${'three of'}`); toast('four of');") ==
+        @["… two of …", "one of", "three of", "four of"]
+
+
+  test "a comment passes, and so does what stands in place of a tag":
     for comment in ["<!-- mesh -->", "<!---->", "<!-->", "<!--->", "<!-- a > b -- > -->"]:
       checkpoint comment
       check markup(comment & "of which") == @["of which"]  # HTML 13.2.5.43
@@ -203,7 +228,8 @@ suite "Internal: Literals of Script":
       "context.fillText($, 0, 0)", "context.strokeText($, 0, 0)", "new Notification($)",
       "row.setAttribute('aria-label', $)", "row.setAttribute(String('aria-label'), $)",
       "row.setAttribute('TITLE', $)", "document.write($)", "toast?.($)", "toast!($)",
-      "toast<string>($)", "toast<Map<string, number[]>>($)", "row.append?.($)", "row.setAttribute(\n  \"title\",\n  $)",
+      "toast<string>($)", "toast<Map<string, number[]>>($)", "row.append?.($)",
+      "row.setAttribute(\n  \"title\",\n  $)",
       "find('.row').append($)", "row?.append($)", "rows[0].append($)",
       "registration.showNotification($)", "new SpeechSynthesisUtterance($)",
     ]:
@@ -233,7 +259,8 @@ suite "Internal: Literals of Script":
       for write in ["row.$ = 'close it';", "row.$='close it'", "find('.row').$ += 'close it';",
           "row.$ =\n  'close it';",
           "row.$ = is_open\n? 'close it'\n: name;", "row.$ = is_open\n  ? 'close it'\n  : name;",
-          "row!.$ ??= 'close it';", "row.$ ||= 'close it';", "row.$ = is_open\n  && 'close it';", "if (a) { row.$ = 'close it' }"]:
+          "row!.$ ??= 'close it';", "row.$ ||= 'close it';", "row.$ = is_open\n  && 'close it';",
+          "if (a) { row.$ = 'close it' }"]:
         checkpoint write.replace("$", name)
         check script(write.replace("$", name)) == @["close it"]
       for read in ["if (row.$ === 'close it') a();", "row.$ != 'close it'", "a(row.$, 'close it')",
@@ -336,7 +363,8 @@ suite "Internal: Literals of Script":
       "a = b.replace(/'/g, c);", "a = /[/']/;", "a = /\\/'/;", "/'/.test(a);", "a = (/'/);",
       "a = 1 / 2 + '/';", "a = b / c + '/';", "a = f(b) / c + '/';", "a = b[c] / d + '/';",
       "a = b! / c + '/';", "a = b[0]! / c + '/';", "a = f(b)! / c + '/';", "a = !/'/.test(b);",
-      "return !/'/.test(b);", "return!/'/.test(b);", "a = 'b' / c + '/';", "a = b++ / c + '/';", "a = b-- / c + '/';", "a = $b / c + '/';",
+      "return !/'/.test(b);", "return!/'/.test(b);", "a = 'b' / c + '/';",
+      "a = b++ / c + '/';", "a = b-- / c + '/';", "a = $b / c + '/';",
       "a = /b/ / c + '/';", "{ a = 1; }", "}", "a = 1 / 2;\nb = 3 / 4;",
       "const a = /toast\\('/; b.hidden = true;",
       "a = b.replace(/[/'\"]/g, c); // toast('d')\n", "return /'/.test(a) ? 1 / 2 : 'close it';",
@@ -375,7 +403,8 @@ suite "Internal: Literals of Nim":
       "row.setAttribute(\"aria-label\", $)", "row.setAttribute(cstring(\"aria-label\"), $)",
       "row.setAttribute(cstring\"title\", $)", "row.title = try: f() except ValueError: $",
       "row.title =\n  try: f()\n  except ValueError: $", "row.title = block: $",
-      "gui.text try: name except ValueError: $", "gui.text a of Leaf, $", "discard make(\"span\", \"row\", $)",
+      "gui.text try: name except ValueError: $", "gui.text a of Leaf, $",
+      "discard make(\"span\", \"row\", $)",
       "row.title =\n  if is_open: $\n  else: name", "row.title = (if a: name else: $)",
       "toast(\n  $\n)", "toast((if a in [\"b\"]: $ else: name))",
       "rows[0].append $", "find(name).append $", "gui.text a in b, $", "gui.text a notin {b, c}, $",
