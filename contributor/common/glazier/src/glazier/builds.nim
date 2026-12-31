@@ -342,6 +342,8 @@ proc fetchFaces*(folder: string, names: openArray[string]) =
   ##   `koch fetch-assets` fetches and checks them, since repository names each one with its digest.
   ##   `.woff2` is unpacked beside itself, so page and window draw letter from one file.
   ##     Name ends in `.otf` or `.ttf` then, as its outlines are.
+  ##   Licence of font faces lands beside them, as its terms ask, in `LICENSE.txt`.
+  ##     Each one of store is under it. Cost: one under other terms would need this changed.
   ##   Run that finds each file right writes none.
   ##   Folder keeps what else it holds, so give it one under `build/` that nothing else fills.
   if names.len == 0: return  # Koch without name prints each row that it has.
@@ -358,6 +360,7 @@ proc fetchFaces*(folder: string, names: openArray[string]) =
 
   # Lay each one down, then form for window of one that is packed.
   createDir folder
+  writeChanged(folder / "LICENSE.txt", readFile(currentSourcePath().parentDir / "FONTS.md"))
   for i, name in names:
     let bytes = readFile(paths[i])
     writeChanged(folder / name, bytes)
