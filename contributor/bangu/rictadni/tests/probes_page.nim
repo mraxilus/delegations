@@ -27,6 +27,7 @@ const  #  Fix how often each act runs, and length of frame.
   MS_FRAME = 16.0  ## Move clock by one frame of usual screen.
   MODEL_STUB = "claude-stub"  ## Hold name of model that stub of runtime answers as.
   ROWS = "#found [data-name]"  ## Select each thing that menu lists.
+  LINE = "read " & GISMU  ## Hold line that names act and its word.
   ENGLISH = "book"  ## Hold English word that is no tag, and that leads to gismu.
 
 
@@ -109,6 +110,12 @@ proc findTag() {.apart.} =
   passTime(MS_FRAME)
 
 
+proc typeLine() {.apart.} =
+  ## Write line of act into field of menu, which finds no thing then.
+  write("#query", LINE)
+  passTime(MS_FRAME)
+
+
 proc typeName(name: cstring) {.apart.} =
   ## Name thing in front, as each key pressed there does.
   write("#name", name)
@@ -152,6 +159,12 @@ proc findRead() {.apart.} = act("#card .actions button:last-child")
 proc typeText(text: cstring) {.apart.} =
   ## Change text of thing in front, as paste does; key pressed there asks same of page.
   write("#text", text)
+  passTime(MS_FRAME)
+
+
+proc typeSettings(text: cstring) {.apart.} =
+  ## Change text of settings on its card, as each key pressed there does.
+  write("#card .settings", text)
   passTime(MS_FRAME)
 
 
@@ -313,6 +326,27 @@ proc main() {.async.} =
     await point("#keep")
     probePage keepAll: act("#keep")
     require(isHidden("#keep"), "keepAll")
+
+    # Say act as line, then open settings and change their text; page keeps none of it after.
+    act("#menu-open")
+    await drawn()
+    typeLine()
+    require(count("#found [data-line]") == 1 and count("#found .row") == 1, "typeLine")
+    await drawn()
+    probePage runLine:
+      "#query".find.press("Enter")
+      passTime(MS_FRAME)
+    require(not isHidden("#card") and isHidden("#palette-back"), "runLine")
+    act("#menu-open")
+    await point("#found [data-act=settings]")
+    probePage openSettings: act("#found [data-act=settings]")
+    let text_settings = "#card .settings".find.value
+    await point("#card .settings")
+    typeSettings(text_settings & "(")
+    require(count("#card .problems li") > 0, "typeSettings")
+    write("#card .settings", text_settings)
+    require(count("#card .problems li") == 0, "typeSettings")
+    act("#card .close")
 
 
 probeLoad openPage
