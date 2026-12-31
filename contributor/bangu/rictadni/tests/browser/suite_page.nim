@@ -882,8 +882,8 @@ proc checkFront() =
 proc checkTags(name: string) =
   ## Check page shows and keeps index `run` gives, with thing of name in front.
   let
-    entity = INDEX_EXPECTED.entity(name)
-    tags = if entity.isSome: entity.get.tags.mapIt($it) else: @[]
+    resource = INDEX_EXPECTED.resource(name)
+    tags = if resource.isSome: resource.get.tags.mapIt($it) else: @[]
   expectThat nameInFront() == name, "thing in front is `" & name & "`"
   expectThat texts("#tags .chip") == tags, "tags are those of `run`, in form it prints; got `" &
       $texts("#tags .chip") & "` for `" & $tags & "`"
@@ -1194,7 +1194,7 @@ proc checkFocus() =
   all("#tags .remove")[0].clickFocused
   expectThat byId("tags").isFocused, "list takes focus once thing holds no tag"
   INDEX_EXPECTED = run(@["untag", NAME_TAGGED] &
-      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index.get
+      INDEX_EXPECTED.resource(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   tagTyped(WORDS_TAGGED.join(" "))
   INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index.get
@@ -1256,7 +1256,7 @@ proc checkMenu() =
   expectThat isShown("palette-back"), "`/` opens menu"
   expectThat DOCUMENT.activeElement == byId("query"), "field of menu takes focus"
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
-  expectThat rows() == INDEX_EXPECTED.entities.mapIt(it.name),
+  expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
   expectThat acts() == @["Copy", "Profile"], "menu offers each act that has something to act on"
   expectThat all("#found .row")[0].attribute("data-act") == "Copy",

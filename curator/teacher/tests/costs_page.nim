@@ -15,33 +15,44 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "HeadlessChrome/153.0.8010.12 1280x800",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 47_646, Words: 3_079_780, WordsFirst: 285_930, WordsMiddle: 272_840,
-      WordsMost: 285_930, Copies: 5_748, Nodes: 935, Styles: 11, Layouts: 11,
+      Calls: 11, CallsInside: 732_522, Words: 26_577_875, WordsFirst: 2_461_345,
+      WordsMiddle: 2_403_107, WordsMost: 2_420_199, Copies: 143_737, Nodes: 1_111, Styles: 11,
+      Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
       Calls: 11, CallsInside: 4_017_553, Words: 242_442_877, WordsFirst: 19_713_237,
       WordsMiddle: 19_713_143, WordsMost: 45_284_037, Copies: 393_649, Nodes: 3, Styles: 1,
-      Layouts: 1,
+      Layouts: 1, ElementsStyled: 11,
     ]),
     CostPage(name: "drawJulia of probes_page", counts: [
       Calls: 11, CallsInside: 7_914_338, Words: 607_901_046, WordsFirst: 53_011_131,
       WordsMiddle: 52_943_599, WordsMost: 78_459_782, Copies: 393_694, Nodes: 2, Styles: 1,
-      Layouts: 1,
+      Layouts: 1, ElementsStyled: 26,
     ]),
     CostPage(name: "drawLace of probes_page", counts: [
       Calls: 45, CallsInside: 759_045, Words: 143_153_324, WordsFirst: 2_598_554,
       WordsMiddle: 2_593_356, WordsMost: 28_211_783, Copies: 400_011, Nodes: 28, Styles: 2,
-      Layouts: 2,
+      Layouts: 2, ElementsStyled: 45,
     ]),
+    CostPage(name: "openPage of probes_page", counts: [
+      Calls: 1, CallsInside: 11_912_999, Words: 650_320_622, WordsFirst: 650_320_622,
+      WordsMiddle: 650_320_622, WordsMost: 650_320_622, Copies: 391_768, Nodes: 0, Styles: 0,
+      Layouts: 0, ElementsStyled: 0,
+    ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [
-      Calls: 11, CallsInside: 8_628_084, Words: 504_042_745, WordsFirst: 45_742_755,
-      WordsMiddle: 45_829_683, WordsMost: 45_830_315, Copies: 163_970, Nodes: 44, Styles: 11,
-      Layouts: 11,
+      Calls: 11, CallsInside: 9_268_465, Words: 525_763_011, WordsFirst: 47_951_601,
+      WordsMiddle: 47_780_823, WordsMost: 47_781_459, Copies: 293_495, Nodes: 44, Styles: 11,
+      Layouts: 11, ElementsStyled: 77,
     ]),
     CostPage(name: "turnColours of probes_page", counts: [
       Calls: 11, CallsInside: 1_479_304, Words: 99_961_066, WordsFirst: 48_279_519,
       WordsMiddle: 2_603_733, WordsMost: 28_216_834, Copies: 408_062, Nodes: 1, Styles: 1,
-      Layouts: 11,
+      Layouts: 11, ElementsStyled: 5,
+    ]),
+    CostPage(name: "typeLine of probes_page", counts: [
+      Calls: 11, CallsInside: 10_640_711, Words: 572_680_275, WordsFirst: 52_091_855,
+      WordsMiddle: 52_057_585, WordsMost: 52_060_099, Copies: 541_335, Nodes: 77, Styles: 11,
+      Layouts: 11, ElementsStyled: 99,
     ]),
   ],
 )

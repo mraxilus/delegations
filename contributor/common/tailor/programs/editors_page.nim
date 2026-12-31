@@ -454,7 +454,7 @@ proc press(setting: Setting, modality: Modality, by_activation = none(Modality))
         if row.setting == some(setting): OPEN = row.place
     HELD = if HELD == some(setting): none(Setting) else: some(setting)
     point(setting, modality)
-    settle(some(takesShown(setting.described.helps, setting.described)))
+    settle(some(takesShown(setting.described)))
 
 
 proc turnBranch(topic: Topic) =
@@ -553,7 +553,7 @@ proc said(line: string, modality: Modality) =
   let is_open = TALK.action.isSome and TALK.last == RAN_LAST and TALK.told.isNone
   if is_open: HELD = if setting.get.isSwitch: none(Setting) else: setting
   settle(
-    if is_open: some(takesShown(setting.get.described.helps, setting.get.described))
+    if is_open: some(takesShown(setting.get.described))
     else: none(Words))
 
 
@@ -935,7 +935,7 @@ proc swiped(direction: Direction) =
     TALK.leave
     FOCUS = some(setting)
   else: point(setting, Modality.Swipes)
-  draw(some(takesShown(setting.described.helps, setting.described)))
+  draw(some(takesShown(setting.described)))
 
 
 proc tapped() =

@@ -102,7 +102,10 @@ proc main(): int =
     if a.name == b.name and a.numbers.toOpenArray == b.numbers.toOpenArray: inc count
   confirm(count == course.network.weights.len and count == again.weights.len,
     "File gives " & $count & " arrays of weights back.")
-  confirm(not fileExists(path & ".part"), "No part of file stays beside it.")
+  confirm(toSeq(walkFiles(path.parentDir / "glazier_*.part")).len == 0,
+    "No part of file stays beside it.")
+  confirm((try: (course.network.write("/dev/full"); false) except IOError: true),
+    "Network that full disk does not take is no silent loss.")
 
   # Drop numbers of one array, as file that keeps them elsewhere does.
   var file = Protobuf.decode(cast[seq[byte]](readFile(path)), schema.Network)
