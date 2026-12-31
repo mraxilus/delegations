@@ -1932,43 +1932,52 @@ signatures an edit defines or sits in, and a header that closes at its own inden
 
 ## Costs of pages
 
-**Each act of a reader takes one frame of 16 ms or less, but for the first tap on the map.** Each
-figure is a median of 21 acts, in Chromium 159.0.8154.112 at 1280 x 800, on
-`linux amd64, 4 cores` on 2026-12-31. It holds the script, the styles and the layout, and no paint.
-The opening is a median of 11, up to the second picture.
+**Each act of a reader in this table takes 53 ms or less, but for the first tap on the map.** Each
+figure is a median of 21 acts, then the slowest of them. They ran in Chromium 159.0.8154.112 at
+1280 x 800, on `linux amd64, 4 cores` on 2026-12-31. Each holds the script, the styles and the
+layout, and no paint. An opening is a median of 11, up to the second picture. The first tap is a
+median of 15, each on a fresh page.
 
-| Act | Before, `5f677697c` | Now, `8378564e5` |
+| Act | Before, `5f677697c` | Now, `dfc54cf12` |
 | --- | ---: | ---: |
-| A key in the search box that hides most rows | 76.1 ms | 12.6 ms |
-| A key that shows each row again | 78.2 ms | 14.9 ms |
-| A click on a card of the layers | 75.4 ms | 14.5 ms |
-| A second click, which clears it | 66.0 ms | 4.8 ms |
-| A tap on the library map | 35.3 ms | 10.3 ms |
-| The first tap on that map | 89 ms | 58 ms |
-| The opening of Performance | 519 ms | 268 ms |
-| The opening of Proposals | 685 ms | 252 ms |
-| The opening of Progress | 216 ms | 202 ms |
+| A key in the search box that hides most rows | 83.0, 86.6 ms | 15.1, 20.5 ms |
+| A key that shows each row again | 83.5, 97.8 ms | 19.0, 33.8 ms |
+| Another order of the rows | 82.1, 111.8 ms | 11.7, 16.2 ms |
+| The tick that shows typed rows | 95.7, 114.3 ms | 22.2, 30.8 ms |
+| Another algebra | 124.1, 148.9 ms | 50.9, 70.4 ms |
+| A click on a card of the layers | 76.7, 125.3 ms | 15.0, 21.5 ms |
+| A second click, which clears it | 67.9, 85.1 ms | 5.1, 6.2 ms |
+| A tap on the library map | 36.3, 55.3 ms | 10.6, 35.7 ms |
+| The first tap on that map | 82 ms | 60 ms |
+| The opening of Performance | 535 ms | 275 ms |
+| The opening of Proposals | 685 ms | 253 ms |
+| The opening of Progress | 217 ms | 203 ms |
 
 **A rule reads an input as a sibling, or by `:has()` on the small part that holds it.** Performance
-held 124 rules under `body:has()` over 41,896 elements, and Proposals held 214. A trace of one key
-gave about 1 ms of styles for each such rule that found nothing. So the browser likely walks the
-whole page for each one, and the times above fell once no rule asked `body`. Now `.tabs` and
+held 124 rules under `body:has()` over 41,896 elements, and Proposals held 214. By the times above,
+each one cost 0.3 to 0.5 ms at each act. A trace of one key showed the time in the selectors that
+found nothing. So the browser likely walks the whole page for each such rule. Now `.tabs` and
 `.controls` stand before the sections that they rule, and the radios of the proposals open their
 form.
 
 - Rejected: a script that marks the chosen part with a class. The page then needs that script for
   each filter, and a page whose script fails shows every row.
-- Cost: the order of the parts now carries meaning. A part that moves before its controls would
-  follow them no more.
+- Cost: the order of the parts now carries meaning. A part that moves before its controls follows
+  them no more, and a test holds that order.
 - The labels lost a rule for a radio with focus. Those radios draw no box, so none ever had focus.
 
 Verified by hand on 2026-12-31. Two builds drew alike in 992 states of Performance at two widths,
 and in 159 states of Proposals at three. Each part had the same box, order, colour and mark. The map
-held the same elements after 3,110 taps and walks. A planted fault in one rule of each page showed.
+held the same elements after 3,110 taps and walks. Its tags stand in another order, and none lies
+over another. A planted fault in one rule of each page showed.
 
-Verified by `test_rga4d.nim`, suite `Internal: Pages`: each `:has()` stands on one of six small
-parts. **No check counts these acts yet** (Costs of probes). The elements whose styles an act works
-out are as many as before, so a count of them does not show such a rule.
+Verified by a `reviewer` that day: all 25 pages drew alike at rest, in 5 settings each. Chromium
+alone ran all of this, so Firefox and Safari are untested.
+
+Verified by `test_rga4d.nim`, suite `Internal: Pages`. Each `:has()` of the shell, of the map, of
+Performance and of Proposals stands on one of five small parts. Each input of Performance stands
+before the part that it rules. **No check counts these acts yet** (Costs of probes). The elements
+whose styles an act works out are as many as before, so a count of them does not show such a rule.
 
 ## Shown words
 
@@ -2708,14 +2717,14 @@ grew. Verified by `test_rga4d.nim`, suite `Internal: Lineages`, over each span o
 
 **The script is Nim, `pages/walker.nim`, compiled to JavaScript** (#1514D6). It holds the wiring of
 the page alone, and its rules are in `hops.nim`, which the suites run natively. Cost: the script is
-224,549 bytes, against 28,935 bytes for the search box of the docket. Tables of type information
-take the largest part, most of them for types of the DOM. The figures are `build/walker.js` and
-`build/find.js` at `8378564e5`, under `-d:release`, read on 2026-12-31. A frame holds its element,
-and a handle into one list of elements might cut those tables (unmeasured).
+224,278 bytes, against 28,925 bytes for the search box of the docket. Tables of type information
+take about two fifths of it, most of them for types of the DOM. The figures are `build/walker.js`
+and `build/find.js` at `dfc54cf12`, under `-d:release`, read on 2026-12-31. A frame holds its
+element, and a handle into one list of elements might cut those tables (unmeasured).
 
-**The first tap reads the map, and no later one searches it.** `readMap` lists what lights with each
-box, cell and line. So a tap marks elements, and compares no places and no names. At load, that read
-would delay the opening by about 10 ms.
+**The first tap reads the map, and no later one searches what lights.** `readMap` lists that for
+each box, cell and line, so a tap marks elements. A tap on a text still compares its place with each
+box. At load, that read would delay the opening by about 10 ms.
 
 **A tap lays the page out twice.** The width of a tag follows its text, and only a layout gives it.
 So `drawTags` draws every tag, then measures every tag, then places every tag.
