@@ -23,6 +23,9 @@ class Screen : Activity() {
   private lateinit var stage: FrameLayout
   private lateinit var book: FrameLayout
   private var page: WebView? = null
+  private val opening = Runnable { openPage() }
+  /** Say whether somebody can see app now. */
+  private var isShown = false
   private var film: Film? = null
   private var degrees = 0
   /** Runs once person answered what phone asked. */
@@ -47,28 +50,33 @@ class Screen : Activity() {
         if (at != ORIENTATION_UNKNOWN) degrees = (at + 45) / 90 * 90 % 360
       }
     }
-    openPage()
     need(basics()) { House.radio.look() }
   }
 
-  /** Open page; one that breaks is opened anew, and recording never notices. */
+  /** Open page; one that breaks is opened anew while somebody looks, and recording goes on. */
   @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
   private fun openPage() {
-    book.removeAllViews()
+    if (page != null) return
     page = WebView(this).apply {
       settings.javaScriptEnabled = true
       addJavascriptInterface(Phone(), "phone")
       setBackgroundColor(Color.TRANSPARENT)
       webViewClient = object : WebViewClient() {
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-          openPage()
-          view.destroy()  // It is off screen now.
+          closePage()
+          if (isShown) House.main.postDelayed(opening, MS_ANEW)
           return true
         }
       }
       loadUrl("file:///android_asset/phone.html")
     }
     book.addView(page)
+  }
+
+  private fun closePage() {
+    book.removeAllViews()
+    page?.destroy()  // It is off screen now.
+    page = null
   }
 
   /** Pass what page asks to core, one letter for each byte, as `talks` lays it; browser calls this
@@ -153,6 +161,7 @@ class Screen : Activity() {
   // Leave of person.
 
   private companion object {
+    const val MS_ANEW = 2000L  // Browser that breaks for good then leaves processor to bands.
     val PLACES = listOf(
       Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
   }
@@ -194,6 +203,8 @@ class Screen : Activity() {
   override fun onStart() {
     super.onStart()
     House.screen = this
+    isShown = true
+    openPage()
     page?.onResume()
     page?.resumeTimers()
     turning.enable()
@@ -202,6 +213,8 @@ class Screen : Activity() {
 
   override fun onStop() {
     super.onStop()
+    isShown = false
+    House.main.removeCallbacks(opening)
     page?.onPause()
     page?.pauseTimers()  // `onPause` alone lets page run on, and ask core all night.
     turning.disable()
@@ -211,9 +224,7 @@ class Screen : Activity() {
 
   override fun onDestroy() {
     if (House.screen === this) House.screen = null
-    book.removeAllViews()
-    page?.destroy()
-    page = null
+    closePage()
     super.onDestroy()
   }
 }

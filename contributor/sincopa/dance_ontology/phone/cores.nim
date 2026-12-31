@@ -536,7 +536,10 @@ func ask*(core: var Core; at: uint64; ask: Ask): Sight =
   of Want.Stop: core.stop at
   of Want.Save:
     if core.phase == Phase.Waiting and not core.is_filming: core.finish at
-  of Want.Film: core.duties.add(if ask.number != 0: Duty.Film else: Duty.Cut)
+  of Want.Film:
+    # Film that broke still writes its last pictures for while, and next one waits for that.
+    if ask.number == 0: core.duties.add Duty.Cut
+    elif not core.is_filming: core.duties.add Duty.Film
   of Want.Widen:
     core.is_wide = ask.number != 0
     core.duties.add(if core.is_wide: Duty.Widen else: Duty.Narrow)
