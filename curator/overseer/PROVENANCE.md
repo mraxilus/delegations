@@ -1715,11 +1715,23 @@ what `checkCommits` holds for each commit: the grammar, the scope that the branc
 event runs the check again after a rename. The Architect ruled this check on 2026-10-04.
 
 - `scopeRequired` in `commits.nim` names the scope for both checks, so the two cannot drift.
+- The form of a title is its grammar, its width, and no closing keyword before an issue. The title
+  alone decides each of them, so `checkTitleForm` holds them. The hooks `body` and `bash` call it
+  before a title is posted, on a create, an update and a rename (section Hooks on messages).
+- The hooks read no scope, since only a create names the branch that the scope needs. Of the 86
+  runs of `role.yml` that failed up to 2026-12-31, 73 still have a log. The width of a title failed
+  in 33 of them, its grammar in 7, and its scope in none.
+- Cost: a rename through the `issues` endpoint names no pull request, so the hook reads no title
+  there. `check-role` reads it at the `edited` event.
 - Cost: the merge adds ` (#N)` to the title, so a subject on `main` can pass `SUBJECT_MAX` by a
   few runes. `check-commits` reads no subject of a merge commit, so no check reads that width.
 - Verified by `suites/test_role.nim`. Titles in form pass, and so does a branch outside the
   grammar. The title of #463 fails, as do a final period, a capital summary, a scope off its
-  branch, and a width over the limit.
+  branch, and a width over the limit. Verified by `suites/test_hooks.nim`: a title of each fault
+  is refused before each call, and a title that only the shell knows is refused as unread.
+- Verified by hand through koch built from the branch, on 2026-12-31. `koch hook body` refuses a
+  rename by the GitHub tool to 105 characters, and passes one in form. No suite reads that call of
+  `koch.nim`.
 
 ## Body of a pull request
 
@@ -4911,6 +4923,8 @@ through `gh api` as it counts the call of a tool.
 - The words split as the shell splits them. Quotes are honoured, and the text of a heredoc is
   skipped. A file resolves against the directory of the call, moved by each `cd` before it.
 - An edit of a review comment takes the rules of a reply, because both are review comments.
+- A rename of a pull request holds no body, so it is no post, and the hook still reads its title
+  (section Role).
 - The role line reads the branch of the primary checkout, as `body` does, and not the checkout
   of the call. A subagent never posts, so each post speaks for the delegate.
 - Cost: a mutation through `gh api graphql` reads as no post, so reading holds its body.
