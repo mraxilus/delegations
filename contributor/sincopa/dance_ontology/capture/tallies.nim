@@ -7,6 +7,7 @@
 ##   | Tally   | number and tick of last packets of band, and how many never came |
 ##   | tell    | what packet is, which tally then knows too                       |
 ##   | isBlank | whether nothing came yet                                         |
+##   | restart | count from next packet on, as recording starts                   |
 ##   | gaps    | oldest packets that never came, from some number on              |
 ##   |---------|------------------------------------------------------------------|
 ##
@@ -37,11 +38,13 @@ type
     Next,  ## Say that it follows them, over gap where some are missing.
     Late,  ## Say that it closes part of gap.
     Copy,  ## Say that it came before.
+    Early,  ## Say that band took it before count began, so it belongs to nothing that is counted.
     Anew  ## Say that it is first one that tally knows of, since band woke.
 
   Tally* = object  ## Define what came from one band.
     lost*: int  ## Count packets that never came, over each time that band was awake.
     first, last: uint32  ## Hold number of first and of latest packet since band woke.
+    floor: uint32  ## Hold number from which packets count; nought where each one does.
     kept: array[int(KEPT), Option[tuple[sequence: uint32, tick: uint64]]]
       ## Hold last packets, each at its number modulo length.
 
@@ -54,6 +57,17 @@ func find(tally: Tally, sequence: uint32): Option[uint64] =
 
 func isBlank*(tally: Tally): bool = tally.find(tally.last).isNone
   ## Say whether no packet came yet, since latest one is always kept.
+
+
+func latest*(tally: Tally): uint32 = tally.last
+  ## Get number of latest packet, which is nought where none came.
+
+
+func restart*(tally: var Tally) =
+  ## Count from next packet on, as recording starts now.
+  ##   Gap that is open already may close later, with packets that recording never knew of.
+  tally.lost = 0
+  if not tally.isBlank: tally.floor = tally.last + 1
 
 
 func isLate(tally: Tally; sequence: uint32; tick: uint64): bool =
@@ -80,10 +94,11 @@ func tell*(tally: var Tally; sequence: uint32; tick: uint64): Coming =
       if told.get == tick: Coming.Copy else: Coming.Anew
     elif tally.isLate(sequence, tick): Coming.Late
     else: Coming.Anew
+  if result in {Coming.Copy, Coming.Late} and sequence < tally.floor: result = Coming.Early
 
   # Count gap that packet opens, or its part of gap that it closes.
   case result
-  of Coming.Copy: return
+  of Coming.Copy, Coming.Early: return
   of Coming.Next:
     tally.lost += int(sequence - tally.last) - 1
     tally.last = sequence
@@ -101,7 +116,7 @@ func gaps*(tally: Tally, start: uint32): Gaps =
   ## Find oldest packets that never came, among those that tally keeps and from this number on.
   ##   Mask of nought says that there is none.
   if tally.isBlank: return
-  var first = max([start, tally.first, tally.last - min(tally.last, KEPT - 1)])
+  var first = max([start, tally.first, tally.floor, tally.last - min(tally.last, KEPT - 1)])
   while first < tally.last and tally.find(first).isSome: inc first
   result.first = first
   for i in 0'u32 ..< min(64'u32, tally.last - min(first, tally.last)):

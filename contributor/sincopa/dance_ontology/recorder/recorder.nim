@@ -7,8 +7,8 @@
 ##     Cost: page that is closed or that dies loses dance. Browser asks before it closes.
 ##     Cost: four bands and four minutes take 2.3 MB, by what first real band took (2026-12-28).
 ##   Band that goes out of reach is linked again by itself, and then sends what it kept.
-##     So stop waits for each band that still holds part of dance, or until person saves anyway.
-##       It waits for gaps too, but few seconds at most, since band may have forgotten those.
+##     So stop waits for each band that still holds part of dance (`capture/stops`), or until person
+##         saves anyway.
 ##     Band also sends its last few packets again, which file keeps and reader drops.
 ##   Page asks band again for each packet that never came (`capture/recalls`).
 ##     Band whose program is older than that is recorded without it.
@@ -24,7 +24,7 @@
 import std/[asyncjs, dom, math, options, strutils, times]
 
 import ./[bluetooth, places, strips, words]
-import ../capture/[bands, packets, recalls, recordings, tallies, waits]
+import ../capture/[bands, packets, recalls, recordings, stops, tallies, waits]
 
 
 type  #  Define cards, and recording that they fill.
@@ -48,6 +48,7 @@ type  #  Define cards, and recording that they fill.
     count: int  ## Count readings since figures were last written.
     readings: int  ## Hold how many came each second between last two writings.
     wait: Wait  ## Hold how long radio held its packets.
+    stop: Stop  ## Hold how far band is with what it held as recording was stopped.
     place: Option[int]  ## Hold place among bands of recording; none until it is told of.
 
   Tape = object  ## Define recording as it stands in memory, piece after piece.
@@ -56,7 +57,6 @@ type  #  Define cards, and recording that they fill.
     bands: int  ## Count bands told of.
     started: DateTime
     ms_started: float
-    ms_stopped: float
     seconds: int  ## Hold how long it took; counts on while it runs.
 
 
@@ -64,7 +64,6 @@ const
   LANGUAGE_PAGE = Language.English  ## Name language of page, which has one so far.
   MS_SECOND = 1000  ## Write figures once each second, and look for lost band as often.
   MS_RETRY = 150  ## Wait so long before band is told its limb again.
-  MS_GAPS = 5000.0  ## Let recording that was stopped wait so long for packets that never came.
   TURN_MOST = 15.0  ## Draw turn up to so many radians per second: arm in fast spin.
   LEVEL_LEAST = 40.0  ## Draw loudness from level of quiet room.
   LEVEL_MOST = 165.0  ## Draw loudness up to clap by band.
@@ -283,13 +282,12 @@ proc finish() =
 
 proc isWaited(): bool =
   ## Say whether some band of this recording still holds part of it.
-  let is_patient = msNow() - TAPE_PAGE.get.ms_stopped < MS_GAPS
   for place in Place:
     template card: untyped = CARDS[place]
       ## Alias card, since `let` of object copies it.
     if card.place.isNone: continue
-    let is_gapped = not card.missing.isNil and card.tally.gaps(0).mask != 0
-    if not place.isCaughtUp or (is_gapped and is_patient): return true
+    let is_asked = not card.missing.isNil
+    if card.stop.isHeld(card.tally, place.isCaughtUp, is_asked, msNow()): result = true
 
 
 proc writeFigures() =
@@ -348,6 +346,14 @@ proc arrive(place: Place, data: Data) =
     bytes = data.toBytes
   template held: untyped = CARDS[place]
     ## Alias card, since `let` of object copies it.
+
+  # Read what packet tells, and leave out one that band took before recording began.
+  let
+    packet = bytes.unpack
+    coming =
+      if packet.isNone: Coming.Copy
+      else: held.tally.tell(packet.get.sequence, packet.get.tick)
+  if coming == Coming.Early: return
   if RECORDER_NOW != Recorder.Idle:
     if held.place.isNone:
       # Tell of band before its first packet, so reader knows whose it is.
@@ -356,11 +362,6 @@ proc arrive(place: Place, data: Data) =
       keep Band(name: $held.device.name, limb: place.limb).toPiece
     let at = uint64((msOrigin() + ms) * 1000.0)
     keep Arrival(band: held.place.get, at: at, packet: bytes).toPiece
-
-  # Read what packet tells, unless band sent it before.
-  let packet = bytes.unpack
-  if packet.isNone: return
-  let coming = held.tally.tell(packet.get.sequence, packet.get.tick)
   if coming == Coming.Copy: return
 
   # Read how long radio held it, against packet that it held least.
@@ -371,7 +372,7 @@ proc arrive(place: Place, data: Data) =
     held.wait = initWait(ms, ms_tick)
     held.strip = Strip()  # Its columns count from nought again.
     held.recall = Recall()
-  of Coming.Late, Coming.Copy: discard  # Late one says nothing of newest reading.
+  of Coming.Late, Coming.Copy, Coming.Early: discard  # Late one says nothing of newest reading.
   held.count += packet.get.count
   held.strip.add packet.get
   place.askFrame
@@ -537,11 +538,11 @@ proc toggle() =
     keep LINE_FORMAT
     for card in CARDS.mitems:
       card.place = none(int)
-      card.tally.lost = 0
+      card.stop = Stop()
+      card.tally.restart
     RECORDER_NOW = Recorder.Recording
     keepAwake(true)
   of Recorder.Recording:
-    TAPE_PAGE.get.ms_stopped = msNow()
     TAPE_PAGE.get.seconds = int((msNow() - TAPE_PAGE.get.ms_started) / MS_SECOND)
     if isWaited(): RECORDER_NOW = Recorder.Waiting else: finish()
   of Recorder.Waiting: finish()
