@@ -262,7 +262,9 @@ suite "Internal: Font Faces of Store":
     within project:
       fetchFaces("build/fonts", ["leaf.woff2", "Plain.ttf", "round.woff2"])
       check names("build/fonts") ==
-          ["Plain.ttf", "leaf.otf", "leaf.woff2", "round.ttf", "round.woff2"]
+          ["LICENSE.txt", "Plain.ttf", "leaf.otf", "leaf.woff2", "round.ttf", "round.woff2"]
+      # Terms of each font face ask for their text beside it, wherever its folder goes.
+      check "SIL OPEN FONT LICENSE Version 1.1" in readFile("build/fonts/LICENSE.txt")
       check readFile("build/fonts/leaf.woff2") == LEAF_WOFF2
       check readFile("build/fonts/leaf.otf") == LEAF_WOFF2.unpackWoff2
       check readFile("build/fonts/Plain.ttf") == "plain"

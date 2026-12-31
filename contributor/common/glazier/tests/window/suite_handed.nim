@@ -35,6 +35,7 @@ suite "Folder for a Person":
     let text = readFile(getAppDir() / "README.txt")
     check text.count("\r\n") == 2 and text.count('\n') == 2
     check "Prosperity" in readFile(getAppDir() / "LICENSE.md")
+    check "SIL OPEN FONT LICENSE" in readFile(getAppDir() / "fonts" / "LICENSE.txt")
     for (part, words) in PARTS:
       checkpoint part
       check words in readFile(getAppDir() / "licences" / part & ".txt")
