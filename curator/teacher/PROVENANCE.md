@@ -549,8 +549,9 @@ keeps what they typed.
 
 - **A browser lists the files of a person only after they pressed something**, and a voice is no
   press. So the page asks for that press, and moves the focus to the button. Without this it said
-  "Open views" while nothing opened. A file that goes out needs no press. Verified in Chromium 153
-  without any gesture, 2026-12-31.
+  "Open views" while nothing opened. The page asks for the ring too, since a browser draws none once
+  the person used the mouse. A file that goes out needs no press. Verified in Chromium 153 without
+  any gesture, 2026-12-31.
 - **Cost:** a browser can send the sound to a server of its maker, and the page cannot tell.
 - **Cost:** the page asks for English, since neither one offers Lojban. A Lojban line works typed.
 - **Unverified:** a real microphone, and the real host. The suite stands in for both. Its host has
