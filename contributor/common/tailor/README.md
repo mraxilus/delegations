@@ -18,9 +18,10 @@ what two test pages showed.
 ## How to use it
 
 **For settings, write one table, as a constant.** Each row names a setting in both languages, and
-says what it takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim`
-derives its actions, its words and its file. A row with no value is a button, and the program says
-in `pressed` what it does.
+says what it takes. The text of its enum member is one plain word, as `glow`, since the file holds
+it bare. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its
+actions, its words and its file. A row with no value is a button, and the program says in `pressed`
+what it does.
 
 A program in one language leaves the cells of the other one empty, and names its own to `faults`. An
 amount can hold a fraction and stand below zero, as its bounds say. `src/tailor/topics.nim` then

@@ -176,6 +176,11 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     now, so a note that holds this one word needs `write finish`.
   - Verified by `test_lines.nim` and `test_settings.nim`, over each signal, and by the drive for
     undo, the next step, take and leave.
+- **The name of an action is one plain word, and the build refuses another one.** The writer puts it
+  bare, so `(reset view)` would call an action `reset`. `key` is refused too, since it opens the
+  node of a key. The other words of a row can be any words, as "set back". Rejected: a name in
+  marks, since a person who writes the file would have to know which names take them.
+  - Found by `contributor/ronri/pga_visualiser`, and verified by `test_settings.nim`.
 - **An action that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
 - **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
@@ -509,6 +514,9 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **A key goes by its letter, and by its place where it has none.** Y and Z change places on a
   German keyboard, and A and Q on a French one. Cost: Alt on a Mac writes a sign in place of a
   letter, so the place stands in for it there. Verified by the drive, with a German Z.
+  - A key that a person holds to steer a view is no action here, since an action runs once. Such a
+    key goes by its place, where the hand rests, and the program reads it itself. That is how
+    `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
 - **Limit: the page does not show which name `take` and `next` stand on**, so a person cannot see
   that walk. The one button shows its own.
 - **The text of the person is written after each signal**, one value for each setting that changed.
