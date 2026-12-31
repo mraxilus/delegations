@@ -43,7 +43,8 @@ import {
   driveLabelWorn,
 } from './label';
 import {
-  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse,
+  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse, drivePathFollowed,
+  drivePathHosted,
 } from './chrome';
 import { driveTypeDecoded, driveTypeDrawn, driveTypeLigatures, driveTypeRoles } from './type';
 import { readFontFaces, writeFontFaces } from './font_faces';
@@ -288,6 +289,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Sweeps viewport and puts it back; kept beside other chrome checks rather than among
   //   drawer's, since what it reads is row above drawer and not drawer itself.
   await driveChipRowFits(page);
+  await drivePathFollowed(page);
   // After help, so tab strip exists to be asked which font face it is drawn in.
   await driveTypeRoles(page);
   await driveTypeDrawn(page);
@@ -445,6 +447,7 @@ async function driveHosted(browser: Browser): Promise<void> {
     await drivePointerPick(page);
     await driveHoverFollowsMouse(page);
     await driveMenuHung(page);
+    await drivePathHosted(page);
   });
   await driveSampled(page, { as_host: true });
   await driveKeysKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);

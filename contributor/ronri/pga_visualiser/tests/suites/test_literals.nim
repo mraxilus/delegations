@@ -176,6 +176,7 @@ suite "Literals":
         path = page[page.find("<nav class=\"path\"") ..< page.find("</nav>")]
       check path.count("href=\"" & ADDRESS_REPOSITORY & "\"") == 1
       check path.contains(">" & NAME_REPOSITORY & "</a>")
+      check path.contains(" aria-hidden=\"true\"> " & MARK_PATH)  # Screen reader hears names alone.
       check path.endsWith("> " & MARK_PATH & " </span>" & NAME_DOMAIN)
 
 

@@ -550,7 +550,8 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover under that mouse, and once finger has tapped sheet beside it.
     count_clicked_sheet, count_clicked_view: int
       ## Count selected objects after click of that mouse, which moved nothing since finger.
-    is_repository_asked: bool  ## Tell whether tap on path asked for page of repository.
+    is_asked_tapped, is_asked_spaced, is_asked_entered: bool
+      ## Tell whether tap, Space and Enter on path asked for page of repository.
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -3214,7 +3215,12 @@ proc driveTouch(
       drive.count_clicked_view = len(panel.selection)
       is_over = true
   of TouchStage.Path:
-    # Tap link above name, which frame loop of this run opens no browser for.
+    # Tap link above name, then step off it and back, and press each key that presses button.
+    #   Frame loop of this run opens no browser, and leaves request standing.
+    const lut_key_by_step = [
+      (Scancode.Tab, 9'u32, 0'u16), (Scancode.Tab, 9'u32, MODIFIER_SHIFT),
+      (Scancode.Space, 32'u32, 0'u16), (Scancode.Return, 13'u32, 0'u16),
+    ]
     if phase == 0:
       let place = ScreenPosition(
         x: float(panel.box_path[0]) + 0.5 * float(panel.box_path[2]),
@@ -3222,8 +3228,16 @@ proc driveTouch(
       )
       window.pushFinger(EventKind.FingerDown, place)
       window.pushFinger(EventKind.FingerUp, place)
-    if phase == 2 * FRAMES_TOUCH_READ:
-      drive.is_repository_asked = panel.is_repository_asked
+    let (step, frame) = (phase div FRAMES_TOUCH_READ - 2, phase mod FRAMES_TOUCH_READ)
+    if step in 0..lut_key_by_step.high and frame in 0..1:
+      let (scancode, keycode, modifiers) = lut_key_by_step[step]
+      if frame == 0:
+        if step == 0: drive.is_asked_tapped = panel.is_repository_asked
+        if step == 3: drive.is_asked_spaced = panel.is_repository_asked
+        panel.is_repository_asked = false
+      window.pushKey(scancode, keycode, modifiers, is_down = frame == 0)
+    if step > lut_key_by_step.high:
+      drive.is_asked_entered = panel.is_repository_asked
       is_over = true
   of TouchStage.Done: discard
 
@@ -4836,9 +4850,10 @@ proc verdictDriven(
         &"{drive.count_clicked_view} after one on empty space",
     )
     report(
-      "a tap on the path above the name asks for the page of the repository",
-      drive.is_repository_asked,
-      &"asked {drive.is_repository_asked}",
+      "a tap or Enter on the path above the name asks for the page of the repository, and no Space",
+      drive.is_asked_tapped and drive.is_asked_entered and not drive.is_asked_spaced,
+      &"asked by a tap {drive.is_asked_tapped}, by Enter {drive.is_asked_entered}, by Space " &
+        &"{drive.is_asked_spaced}",
     )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
