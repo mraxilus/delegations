@@ -197,7 +197,7 @@ func listed*(editor: Editor): seq[Setting] = editor.curation.listed
 func toFile*(editor: Editor): string =
   ## Write whole file of new person, with its keys.
   let keys = KEYS_FIRST.mapIt(initKey(it[0], it[1], [it[2]])) & @[
-    initKey[Setting]("Ctrl+Z", Command.Undo), initKey[Setting]("Ctrl+Y", Command.Redo)
+    initKey[Setting]("Ctrl+Z", Signal.Undo), initKey[Setting]("Ctrl+Y", Signal.Redo)
   ]
   editor.settings.toFile(ROOT, editor.listed, keys)
 

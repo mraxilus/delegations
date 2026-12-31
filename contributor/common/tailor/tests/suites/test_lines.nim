@@ -461,16 +461,16 @@ suite "Internal: Lines of settings":
     check dialogue.state.values[Setting.Timer] == "on"
 
 
-  test "command in brackets does what its word does, and action of same name goes first":
-    for command in Command:
+  test "signal in brackets does what its word does, and action of same name goes first":
+    for signal in Signal:
       var (word, exact) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
         initDialogue[Lamp, Setting](initSettings[Setting]()))
       for line in ["glow off", "light 35", "timer"]:
         word.say(line, Modality.Text)
         exact.say(line, Modality.Text)
-      word.say($command, Modality.Text)
-      exact.say("(" & $command & ")", Modality.Text)
-      checkpoint $command
+      word.say($signal, Modality.Text)
+      exact.say("(" & $signal & ")", Modality.Text)
+      checkpoint $signal
       check word == exact
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("glow off", Modality.Voice)

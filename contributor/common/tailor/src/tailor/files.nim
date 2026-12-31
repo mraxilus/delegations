@@ -5,8 +5,8 @@
 ##   Action that makes thing can name it first, as `(draw line2 22 88)`, so names outlive reload.
 ##     Cost: order of actions can count, so program writes them in order that gives its state back.
 ##   Key is node that holds action, as `(key "Alt+T" (theme flip))`, so person binds any action.
-##     Key can hold command too, as `(key "F2" (next))`, so person who has few keys picks each one.
-##     Cost: action of program hides command of same name.
+##     Key can hold signal too, as `(key "F2" (next))`, so person who has few keys picks each one.
+##     Cost: action of program hides signal of same name.
 ##   One action changes in place, and each other byte stays, comments of person among them.
 ##   Broken node loses itself alone: list that nobody closed gives up nodes that it swallowed.
 ##     Cost: key that nobody closed and that lacks its action takes next node for it.
@@ -30,7 +30,7 @@ type  #  Define action as text gives it.
     parameters*: seq[Parameter]
     line*: int
 
-  Command* {.pure.} = enum
+  Signal* {.pure.} = enum
     ## Define what line or key can ask of dialogue itself, by its name in text.
     Undo = "undo"
     Redo = "redo"
@@ -40,11 +40,11 @@ type  #  Define action as text gives it.
     Finish = "finish"
     Leave = "leave"
 
-  Key*[A] = object  ## Define key that calls action, or command where it names none.
+  Key*[A] = object  ## Define key that calls action, or signal where it names none.
     chord*: string  ## Name key and those held with it, as `Alt+T`.
     action*: Option[A]
     parameters*: seq[Parameter]
-    command*: Option[Command]
+    signal*: Option[Signal]
 
 
 const  #  Name nodes that are no action of program.
@@ -57,14 +57,14 @@ func initKey*[A](chord: string, action: A, parameters: openArray[Parameter]): Ke
   Key[A](chord: chord, action: some(action), parameters: parameters.toSeq)
 
 
-func initKey*[A](chord: string, command: Command): Key[A] =
+func initKey*[A](chord: string, signal: Signal): Key[A] =
   ## Build key that asks something of dialogue itself.
-  Key[A](chord: chord, command: some(command))
+  Key[A](chord: chord, signal: some(signal))
 
 
 func toLine*[A](key: Key[A]): string =
   ## Write what key calls as line in brackets, so page says it to dialogue.
-  if key.action.isSome: toText($key.action.get, key.parameters) else: "(" & $key.command.get & ")"
+  if key.action.isSome: toText($key.action.get, key.parameters) else: "(" & $key.signal.get & ")"
 
 
 func toText*[A](key: Key[A]): string =
@@ -120,13 +120,13 @@ func readAction*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] 
   Result[Told[A]](value: some(told))
 
 
-func toCommand*[A](spans: seq[Span], node: int, action: typedesc[A]): Option[Command] =
-  ## Read list as command, where it holds one name and program has no action of that name.
+func toSignal*[A](spans: seq[Span], node: int, action: typedesc[A]): Option[Signal] =
+  ## Read list as signal, where it holds one name and program has no action of that name.
   let given = spans.words(node)
   if given.len != 1 or given[0].is_list or given[0].is_literal or
       A.toSeq.anyIt($it == given[0].word): return
-  for command in Command:
-    if $command == given[0].word: return some(command)
+  for signal in Signal:
+    if $signal == given[0].word: return some(signal)
 
 
 func isFlat(spans: seq[Span], node: int): bool =
@@ -171,16 +171,16 @@ func nodes(spans: seq[Span], root: string): seq[int] =
 
 
 func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
-  ## Read list as key with action or command that it calls.
+  ## Read list as key with action or signal that it calls.
   let given = spans[node].children
   if given.len != 3 or not spans[given[1]].is_literal or not spans[given[2]].is_list:
     result.problem = Message.KeyUnfit.words
     return
   let
     chord = spans[given[1]].word
-    command = spans.toCommand(given[2], A)
+    signal = spans.toSignal(given[2], A)
     read = readAction[A](text, spans, given[2])
-  if command.isSome: result.value = some(initKey[A](chord, command.get))
+  if signal.isSome: result.value = some(initKey[A](chord, signal.get))
   elif read.value.isNone: result.problem = read.problem
   else: result.value = some(initKey(chord, read.value.get.action, read.value.get.parameters))
 

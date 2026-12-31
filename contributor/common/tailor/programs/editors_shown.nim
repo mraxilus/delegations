@@ -29,7 +29,7 @@ type  #  Define messages and commands of page.
     # Reasons of topics.
     ReasonAlone, ReasonEmpty, ReasonHeld, ReasonSorts, ReasonWhole
 
-  CommandPage* {.pure.} = enum  ## Define what line can ask of page itself, past settings.
+  Command* {.pure.} = enum  ## Define what line can ask of page itself, past settings.
     Undo, Redo, StartOver, Listen, Quiet, Eyes, Swipes, OneButton, Save, Editor, Text, Project,
     Ways, Lojban, English
 
@@ -117,27 +117,27 @@ const  #  Hold words of page.
       "It holds all of them, so it tells none apart.", "ro cuxna cu zvati lo klesi"
     ],
   ]
-  LUT_NAME_BY_COMMAND: array[CommandPage, Words] = [
-    CommandPage.Undo: ["Undo", "xruti"],
-    CommandPage.Redo: ["Redo", "krefu"],
-    CommandPage.StartOver: ["Start over", "krefu lo krasi"],
-    CommandPage.Listen: ["Listen", "tirna"],
-    CommandPage.Quiet: ["Stop listening", "tirna sisti"],
-    CommandPage.Eyes: ["Eyes", "kanla"],
-    CommandPage.Swipes: ["Swipes", "sakli"],
-    CommandPage.OneButton: ["One button", "pa batke"],
-    CommandPage.Save: ["Save the file", "sorcu lo vreji"],
-    CommandPage.Editor: ["Editor", "cuxna"],
-    CommandPage.Text: ["As text", "lerpoi"],
-    CommandPage.Project: ["Developer", "finti"],
-    CommandPage.Ways: ["Ways in", "tadji"],
-    CommandPage.Lojban: ["In Lojban", "la .lojban."],
-    CommandPage.English: ["In English", "glico bangu"],
+  LUT_NAME_BY_COMMAND: array[Command, Words] = [
+    Command.Undo: ["Undo", "xruti"],
+    Command.Redo: ["Redo", "krefu"],
+    Command.StartOver: ["Start over", "krefu lo krasi"],
+    Command.Listen: ["Listen", "tirna"],
+    Command.Quiet: ["Stop listening", "tirna sisti"],
+    Command.Eyes: ["Eyes", "kanla"],
+    Command.Swipes: ["Swipes", "sakli"],
+    Command.OneButton: ["One button", "pa batke"],
+    Command.Save: ["Save the file", "sorcu lo vreji"],
+    Command.Editor: ["Editor", "cuxna"],
+    Command.Text: ["As text", "lerpoi"],
+    Command.Project: ["Developer", "finti"],
+    Command.Ways: ["Ways in", "tadji"],
+    Command.Lojban: ["In Lojban", "la .lojban."],
+    Command.English: ["In English", "glico bangu"],
   ]
   SYNONYMS = [
-    ("go back", CommandPage.Undo), ("quiet", CommandPage.Quiet), ("reset", CommandPage.StartOver),
-    ("save", CommandPage.Save), ("settings text", CommandPage.Text), ("smaji", CommandPage.Quiet),
-    ("sorcu", CommandPage.Save), ("voksa", CommandPage.Listen),
+    ("go back", Command.Undo), ("quiet", Command.Quiet), ("reset", Command.StartOver),
+    ("save", Command.Save), ("settings text", Command.Text), ("smaji", Command.Quiet),
+    ("sorcu", Command.Save), ("voksa", Command.Listen),
   ]
     ## List other words by which person names command.
 
@@ -150,16 +150,16 @@ static:
 func words*(shown: Shown): Words = LUT_WORDS_BY_SHOWN[shown]
   ## Read words of message in each language.
 
-func words*(command: CommandPage): Words = LUT_NAME_BY_COMMAND[command]
+func words*(command: Command): Words = LUT_NAME_BY_COMMAND[command]
   ## Read name of command in each language.
 
 
-func toCommand*(line: string): Option[CommandPage] =
+func toCommand*(line: string): Option[Command] =
   ## Read line that names command, and holds nothing else.
   ##   `English` alone names none, since search finds setting of glosses by it.
-  if line.toLanguage == some(Language.Lojban): return some(CommandPage.Lojban)
+  if line.toLanguage == some(Language.Lojban): return some(Command.Lojban)
   let bare = line.bared
-  for command in CommandPage:
+  for command in Command:
     for name in command.words:
       if name.bared == bare: return some(command)
   for (text, command) in SYNONYMS:

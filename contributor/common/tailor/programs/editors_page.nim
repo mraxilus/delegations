@@ -33,7 +33,7 @@ type  #  Define views of page, and rows that search finds.
   Found = object  ## Define what search offers at one row.
     setting: Option[Setting]
     parameter: Option[Parameter]  ## Hold value that row would put.
-    command: Option[CommandPage]
+    command: Option[Command]
     place: Topic  ## Hold topic that setting is shown in.
     is_line: bool  ## Tell whether whole line of person runs it.
 
@@ -497,29 +497,29 @@ proc turnLanguage(language: Language) =
   drawGrid()
 
 
-proc run(command: CommandPage) =
+proc run(command: Command) =
   ## Do what line asks of page itself.
   case command
-  of CommandPage.Undo, CommandPage.Redo:
-    TALK.turnBack(is_redo = command == CommandPage.Redo)
+  of Command.Undo, Command.Redo:
+    TALK.turnBack(is_redo = command == Command.Redo)
     settle()
-  of CommandPage.StartOver:
+  of Command.StartOver:
     var state = TALK.state
     state.settings = initSettings[Setting]()
     TALK.replace(state)
     settle(some(Shown.FirstAgain.words))
-  of CommandPage.Listen: turnVoice(true)
-  of CommandPage.Quiet: turnVoice(false)
-  of CommandPage.Eyes: turnEyes(not IS_EYES)
-  of CommandPage.Swipes: turnSwipes(not IS_SWIPES)
-  of CommandPage.OneButton: turnSingle(not IS_SINGLE)
-  of CommandPage.Save: discard byId("save").click()
-  of CommandPage.Editor: openView(View.Editor)
-  of CommandPage.Text: openView(View.Text)
-  of CommandPage.Project: openView(View.Project)
-  of CommandPage.Ways: openView(View.Ways)
-  of CommandPage.Lojban, CommandPage.English:
-    turnLanguage(if command == CommandPage.Lojban: Language.Lojban else: Language.English)
+  of Command.Listen: turnVoice(true)
+  of Command.Quiet: turnVoice(false)
+  of Command.Eyes: turnEyes(not IS_EYES)
+  of Command.Swipes: turnSwipes(not IS_SWIPES)
+  of Command.OneButton: turnSingle(not IS_SINGLE)
+  of Command.Save: discard byId("save").click()
+  of Command.Editor: openView(View.Editor)
+  of Command.Text: openView(View.Text)
+  of Command.Project: openView(View.Project)
+  of Command.Ways: openView(View.Ways)
+  of Command.Lojban, Command.English:
+    turnLanguage(if command == Command.Lojban: Language.Lojban else: Language.English)
     draw()
 
 
@@ -578,13 +578,13 @@ proc isTaken(node: JsObject, modality: Modality): bool =
   elif node.hasAttribute("data-topic").to(bool):
     turnBranch(($node.data("topic")).splitWhitespace)
   elif node.hasAttribute("data-command").to(bool):
-    let command = CommandPage(($node.data("command")).parseInt)
+    let command = Command(($node.data("command")).parseInt)
     clearLine()
     run(command)
   elif node.hasAttribute("data-letter").to(bool):
     TALK.pick(TALK.choices[($node.data("letter")).parseInt], modality)
     settle()
-  elif id == "undo" or id == "redo": run(if id == "undo": CommandPage.Undo else: CommandPage.Redo)
+  elif id == "undo" or id == "redo": run(if id == "undo": Command.Undo else: Command.Redo)
   elif id == "yes":
     TALK.take(modality)
     settle()
@@ -665,7 +665,7 @@ proc search(query: string) =
   for row in ROWS.mitems: row.place = place(row.setting.get)
   ROWS.keepItIf((let place = it.place; not NAMED.anyIt(place.isUnder(it) and place != it)))
   if ROWS.len == 0 and NAMED.len == 0:
-    for command in CommandPage:
+    for command in Command:
       if words.allIt(command.words.join(" ").isOpening(it)): ROWS.add Found(command: some(command))
   if ROWS.len == 0 or CATALOGUE.toTopic(QUERY).isSome: return
 
@@ -1110,15 +1110,15 @@ proc isKeyTaken(event: JsObject): bool =
   #   One without modifier waits outside fields, and so does command, since field has own undo.
   #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
   for binding in FILE_KEYS:
-    let is_waiting = is_typing and (binding.command.isSome or not (is_control or is_alt))
+    let is_waiting = is_typing and (binding.signal.isSome or not (is_control or is_alt))
     if binding.chord != chord or is_waiting: continue
-    let is_going = binding.command.isSome or
+    let is_going = binding.signal.isSome or
         binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
     if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
     return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)
-    run(if is_redo: CommandPage.Redo else: CommandPage.Undo)
+    run(if is_redo: Command.Redo else: Command.Undo)
     return true
   if (is_control and key.toLowerAscii == "k") or (key == "/" and not is_typing):
     openView(View.Editor)
@@ -1498,7 +1498,7 @@ proc wireFields() =
   WINDOW.listen("pointermove", proc (event: JsObject) =
     if IS_EYES: looked(event.clientX.to(float), event.clientY.to(float)))
   wireFile(FILE_SAVED, proc (): string = TEXT_FILE, fileOpened)
-  byId("reset").listen("click", proc (event: JsObject) = run(CommandPage.StartOver))
+  byId("reset").listen("click", proc (event: JsObject) = run(Command.StartOver))
   let pane = byId("view-text")
   pane.listen("dragover", proc (event: JsObject) = event.prevented)
   pane.listen("drop", proc (event: JsObject) =

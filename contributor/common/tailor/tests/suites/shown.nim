@@ -12,7 +12,7 @@ func textsShown*(): seq[Words] =
   ## List each text of tables, and one of each routine that gives message.
   result.add Message.mapIt(it.words)
   result.add desks_shown.Shown.mapIt(desks_shown.words(it)) & Framed.mapIt(frames_shown.words(it))
-  result.add editors_shown.Shown.mapIt(editors_shown.words(it)) & CommandPage.mapIt(it.words)
+  result.add editors_shown.Shown.mapIt(editors_shown.words(it)) & Command.mapIt(it.words)
   result.add LUT_NAME_BY_DIRECTION.toSeq & LUT_NAME_BY_MODALITY.toSeq & LUT_NAME_BY_KIND.toSeq &
       LUT_NAME_BY_ACTION.toSeq & LUT_NAME_BY_LOOK.toSeq
   for setting in Setting:

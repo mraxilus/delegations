@@ -248,7 +248,7 @@ suite "Internal: File of settings":
     let keys = @[
       initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
       initKey("Alt+Up", Setting.Light, [initAmount(5, is_step = true)])
-    ] & Command.toSeq.mapIt(initKey[Setting]("F" & $(ord(it) + 1), it))
+    ] & Signal.toSeq.mapIt(initKey[Setting]("F" & $(ord(it) + 1), it))
     for _ in 1..SAMPLES:
       let
         lamp = generator.lampAny

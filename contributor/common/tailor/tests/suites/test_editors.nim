@@ -305,17 +305,17 @@ suite "Internal: State of editor":
       check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
-  test "each key of new person runs its action, or its command":
+  test "each key of new person runs its action, or its signal":
     let keys = FIRST.toFile.readSettings(ROOT, FIRST.settings).keys
     for key in keys.filterIt(it.action.isSome):
       checkpoint key.toText
       let dialogue = key.toLine.said
       check some(dialogue.last.get.action) == key.action
       check dialogue.state.settings.values != FIRST.settings.values
-    let commands = keys.filterIt(it.command.isSome)
-    check commands.mapIt(it.command.get) == @[Command.Undo, Command.Redo]
+    let signals = keys.filterIt(it.signal.isSome)
+    check signals.mapIt(it.signal.get) == @[Signal.Undo, Signal.Redo]
     var dialogue = "dark".said
-    for (key, value) in zip(commands, ["auto", "dark"]):
+    for (key, value) in zip(signals, ["auto", "dark"]):
       dialogue.say(key.toLine, Modality.Keys)
       check dialogue.value(Setting.Theme) == value
 
@@ -332,7 +332,7 @@ suite "Internal: State of editor":
 
 suite "Internal: Commands of page":
   test "each name of command, as page shows it, calls that command":
-    for command in CommandPage:
+    for command in Command:
       for name in command.words:
         checkpoint name
         check name.toCommand == some(command)
@@ -344,11 +344,11 @@ suite "Internal: Commands of page":
     for line in ["la .lojban.", "la.lojban.", "la  lojban", "Lojban!", "lojbo", " In Lojban. "]:
       checkpoint line
       check line.toLanguage == some(Language.Lojban)
-      check line.toCommand == some(CommandPage.Lojban)
+      check line.toCommand == some(Command.Lojban)
     for line in ["English", "english.", "in  English?"]:
       checkpoint line
       check line.toLanguage == some(Language.English)
-    check "in  English?".toCommand == some(CommandPage.English)
+    check "in  English?".toCommand == some(Command.English)
     check "English".toCommand.isNone  # Search finds setting of glosses by it.
     for line in ["", ".", "lo.jban", "lojban size", "la"]:
       checkpoint line

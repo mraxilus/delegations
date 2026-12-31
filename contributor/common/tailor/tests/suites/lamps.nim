@@ -37,7 +37,7 @@ type  #  Define lamp by its settings.
     Speed = "speed"
     Clear = "clear"
 
-  Turn* {.pure.} = enum  ## Define setting that takes name of command.
+  Turn* {.pure.} = enum  ## Define setting that takes name of signal.
     Take = "take"
 
 
