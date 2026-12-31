@@ -39,7 +39,8 @@ const  #  Fix bounds of checks, and elements that hold values.
   PLAIN = Voice(language: LANGUAGE_PAGE)  ## Hold voice of page in words of table.
   ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
     ## Hold address of page of repository, which root `README.md` names.
-  ADDRESS_ARTIFACT = "https://claude.ai/artifact/"  ## Open address of each published page.
+  ADDRESS_DOMAIN = "https://claude.ai/artifact/NG94TzLpnEhC4gzGneLG6N"
+    ## Hold address of page of domain, which `README.md` of curator names.
   SELECTOR_VALUES = "td b, .line b, .tick, .value, .figure > b"
     ## Select elements that hold value alone, which stands in no table of words.
   SELECTOR_NAMES = "tbody th, .curve h3, .limits a, .path a, .path span"
@@ -59,9 +60,6 @@ proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
 
 proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
   ## Read computed style of element.
-
-proc styleBefore(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
-  ## Read computed style of what style sheet puts before element.
 
 proc runsOfText(): JsObject {.importjs:
     "(() => { const runs = []; const walker = document.createTreeWalker(document.body, 4); " &
@@ -226,24 +224,21 @@ proc checkLanguage() =
 
 proc checkPath() =
   ## Hold that path stands above heading, links each page above this one, and reads as title.
-  ##   Build takes path from `koch name-pages`, so page above that has no link fails here.
+  ##   Build takes path from tables of pages, so page above that has no link there fails here.
+  ##   Text comes as page draws it (`innerText`), so name that style hides is missed.
   let
     path = all(".path")[0]
-    names = path.all("a, span:not([aria-hidden])")
     addresses = path.all("a").mapIt(it.attribute("href"))
+    shown = ($path.innerText.to(cstring)).splitWhitespace.join(" ")
   expectThat path.getClientRects().length.to(int) > 0 and
     $path.styleOf.visibility.to(cstring) == "visible", "page shows its path"
   expectThat path.box.bottom <= all("h1")[0].box.top, "path stands above heading"
-  expectThat names.len == 3 and addresses.len == names.len - 1,
-    "each name of path but last is link; got `" & addresses.join(" ") & "`"
-  expectThat addresses[0] == ADDRESS_REPOSITORY, "path opens with page of repository"
-  expectThat addresses.deduplicate.len == addresses.len and
-    addresses.allIt(it.startsWith(ADDRESS_ARTIFACT)), "each link of path names page of its own"
+  expectThat addresses == @[ADDRESS_REPOSITORY, ADDRESS_DOMAIN],
+    "path links page of repository, then page of domain; got `" & addresses.join(" ") & "`"
   for link in path.all("a"):
     expectThat "underline" in $link.styleOf.textDecorationLine.to(cstring),
       "link `" & link.text & "` looks as one"
-  expectThat path.text.splitWhitespace.join(" ") == $DOCUMENT.title.to(cstring),
-    "path reads as title; got `" & path.text & "`"
+  expectThat shown == $DOCUMENT.title.to(cstring), "path reads as title; got `" & shown & "`"
   ended "Path of page stands above its heading"
 
 
