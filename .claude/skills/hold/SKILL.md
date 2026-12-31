@@ -1,6 +1,6 @@
 ---
 name: hold
-description: Stop at the first safe point, save everything, and wake once after the usage resets
+description: Finish small work that you began, save everything, and wake once after the usage resets
 when_to_use: The Architect asks you to hold or to stop until the usage resets
 ---
 

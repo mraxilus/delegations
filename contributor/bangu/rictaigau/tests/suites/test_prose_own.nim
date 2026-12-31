@@ -59,12 +59,23 @@ func readingMarked(text: Text): ReadingMarked =
   if text.text.strip.len > 0: text.text.readTextMarked else: ReadingMarked()
 
 
+func isAddress(line: string): bool =
+  ## jdice lo du'u `line` cu dunda pa judri pa cmene po'o mu'a `[papri]: https://…`
+  ##   .i ri vasru no prosa
+  ##   .i pa liste be lo papri cu pilno ri ki'u lo nu pa judri na banzu pa linji to `#2008` toi
+  let (at, parts) = (line.find("]: https://"), line.splitWhitespace)
+  line.startsWith('[') and at > 1 and parts.len == 2 and parts[0].len == at + 2
+
+
 proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table[string,
     seq[string]]] =
   ## tcidu ro selci'a pe le vi selgu'a pa roi gi'e dunda ro linji pe ro datnyvei
   ##   .i le re flalu pe le cipra cu pilno le se tcidu
   for path in pathsProse():
-    let content = readFile(DIRECTORY_PROJECT / path)
+    # pa kunti linji cu basti ro judri
+    #   .i se ki'u bo ro stuzi be lo srera cu stali
+    let content = readFile(DIRECTORY_PROJECT / path).splitLines.mapIt(
+      if path in RECORDS and it.isAddress: "" else: it).join("\n")
     result.lines[path] = content.splitLines
     for text in texts(path, content): result.readings.add (text, text.readingMarked)
 
@@ -81,6 +92,12 @@ proc show(found: seq[Error]) =
 
 
 suite "Internal: Prose of project, in lojban":
+  test "Line that gives address to name is no prose, and each other line is":
+    check "[papri]: https://claude.ai/artifact/abc".isAddress
+    for line in ["[papri]: https://claude.ai/artifact/abc .i mi klama", "[papri]: mi klama",
+        "[mi klama]: https://claude.ai/artifact/abc", "ni'o [papri]: https://claude.ai/a", "", "["]:
+      check not line.isAddress
+
   test "Each prose block of each record, and each comment of code and page, reads as lojban":
     var found: seq[Error]
     for (text, marked) in PROJECT.readings: found.add text.errors(marked)

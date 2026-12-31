@@ -818,6 +818,16 @@ func offerAimAt*(
 
 #[ Furniture Picked ]#
 
+const LATTICES_MAX* = (RIBBONS_MAX - 3) div (2 * LINES_GRID_MAX)
+  ## Bound how many picked planes are ruled, so that their lines fit what one frame holds.
+  ##   Lattice lays two families of lines, and one line for each axis of world comes after them.
+  ##     Without bound, about 50 planes picked together overflow it from just under 320 units, where
+  ##         lattice has most lines (repository issue 2042).
+  ##   By planes, never by lines laid: lines change with distance, so grids would come and go.
+  ##   Cost: plane picked before these shows no grid.
+static: doAssert LATTICES_MAX >= 1, "Frame must hold lines of one lattice, and axes."
+
+
 proc addLatticesPicked*(
   meshes: var Meshes,
   scratch: var DrawScratch,
@@ -826,13 +836,16 @@ proc addLatticesPicked*(
   picked: Selection,
   placed: PlacementsHeld = PlacementsNone(),
 ) =
-  ## Lay lattice on every visible finite plane picked; see `tessellate.addLattice`.
+  ## Lay lattice on visible finite planes picked; see `tessellate.addLattice`.
   ##   One loop both front-ends' furniture runs, so which plane is ruled is decided once.
   ##   Here rather than in `tessellate`, which holds no scene: selection is what asks.
   ##   `placed` is frame's placements, where caller has them: plane is read as placed.
   ##     Its frame is read from there in place rather than spanned again.
   ##     Pass nothing and each plane's kind and frame are read from its multivector.
-  for position in 0..<picked.len:
+  ##   Last `LATTICES_MAX` picked are ruled, so newest pick always shows its grid.
+  var count_ruled = 0
+  for position in countdown(picked.len - 1, 0):
+    if count_ruled == LATTICES_MAX: return
     let handle = picked.at(position)
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
     when placed is PlacementsWhole:
@@ -844,3 +857,4 @@ proc addLatticesPicked*(
       let m = scene.geometryAt(handle)
       if classify(m) != some(Kind.Plane) or isHorizon(m): continue
       meshes.addLattice(scratch, scale.extentFurniture, scale, m)
+    inc count_ruled

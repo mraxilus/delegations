@@ -498,8 +498,8 @@ func elements*(m: Multivector): lent array[Basis, float] = m.elements
   ## Read elements of multivector.
   ##   `lent` saves copy inline; `let e = m.elements` copies only where `m` can change (read in JS).
 
-
 func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every element written.
+  ## Multiply scalar and multivector through exterior product, i.e. 𝐬 ∧ 𝐦.
 ```
 
 ```nim body

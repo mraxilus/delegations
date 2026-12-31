@@ -5,7 +5,6 @@
 import ./fixtures
 import ../../src/pga_visualiser/[boundary, share]
 when not defined(js):
-  import std/times
   import ../../src/desktop/sampler
 
 
@@ -219,20 +218,28 @@ suite "Share":
         # Spins on exterior products alone, so most busy samples land inside PGA.
         #   Loop around each product is not PGA's, so bound sits well below that share.
         #     Shares of this loop and of rejected sum: `PROVENANCE.md`, PGA share.
-        #   Clock read once for 256 products: `cpuTime` is system call, about as dear as one.
+        #   Samples drained once for 256 products, since each drain is time that is not PGA's.
+        #   Loop ends by its samples, and by no span of time: loaded machine gives fewer in each.
+        #     Bound on products ends one whose sampler gives none, after 40 s, and check then fails.
+        #     Worst loaded run gave one sample for 10 million products (repository issue 2068).
+        #     Cost: nothing holds rate of samples, since load lowers it too.
+        const
+          count_wanted = 40  # At mean share of 86%, they fall to half once in 10 million runs.
+          spins_most = 1_000_000_000
         discard drainSamples()
         check startSampling()
         var
           product = POINTS[0]
           spins = 0
-        let seconds_started = cpuTime()
-        while cpuTime() - seconds_started < 0.4:
+          counts: CountsShare
+        while counts.busy < count_wanted and spins < spins_most:
           for _ in 0..<256:
             product = POINTS[spins mod SAMPLES] ∧ LINES[spins mod SAMPLES]
             inc spins
+          for owner, count in drainSamples(): counts[owner] += count
         stopSampling()
-        let counts = drainSamples()
+        for owner, count in drainSamples(): counts[owner] += count
         checkpoint &"{counts} over {spins} products, {product}"
-        check counts.busy >= 40
+        check counts.busy >= count_wanted
         check counts.percent(Owner.Pga) > 50.0
         check drainSamples().busy == 0

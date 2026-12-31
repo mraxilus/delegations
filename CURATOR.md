@@ -156,8 +156,8 @@ and the shared allowance. This section adds only what differs for a curator.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
-  `curator` when a workflow that it watches (duty 9) concludes failure on `main`, so a red `main`
-  reaches the queue. Read the run anyway, since a run cancelled, still queued or never triggered
+  `curator` when a workflow that it watches (duty 9) fails or is stopped on `main`. So a red
+  `main` reaches the queue. Read the run anyway, since a run still queued or never triggered
   concludes nothing. A red `main` is the first work of the delegate.
 
 ## Duties
@@ -486,11 +486,10 @@ merged with `main`, as the runner does.
 
 ## Checks reference
 
-`koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build `./koch` with `nim c koch`. `./koch` alone lists each verb and option. Every check is a module
-under `curator/overseer/src/`, tested under `curator/overseer/tests/`. Koch holds the dispatch
-alone. No check exempts an article of the constitution, so each edit of an article re-stamps
-every record (duty 1).
+`koch.nim` at the root is the entry point of every check, and holds the dispatch alone. Run it as
+`nim r koch <verb>`. With no verb, it lists each verb and option. Every check is a module under
+`curator/overseer/src/`, tested under `curator/overseer/tests/`. No check exempts an article of the
+constitution, so each edit of an article re-stamps every record (duty 1).
 
 | Verb | Reads | Does |
 |------|-------|------|
@@ -504,9 +503,9 @@ every record (duty 1).
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
 | `check-schemas` | schemas changed, and base | each against the version base shipped |
 | `check-role` | a pull request's body, title and labels | branch's role; title and body in form |
-| `claims` | rows of the log of claims outside the tree | moves them into the log of the branch |
+| `claims` | rows of the log of claims outside the tree | commits them to the log of the branch |
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
-| `roll` | the log of claims of a project | rolls each row that can change no more into its prior |
+| `roll` | the log of claims of a project | rolls each settled row into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
@@ -516,19 +515,21 @@ every record (duty 1).
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
 | `count-costs` | probes of a project | prints what each one costs |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
-| `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
+| `fetch-deps` | changed projects' `atlas.lock` | checkouts that match the lock |
 | `fetch-assets` | files named, against the store | fetches and checks each, prints its path |
-| `build-home` | table of pages of one project, or of all | writes the home page |
-| `list-packages` | koch, and projects with a `system` verb | prints OS packages to install |
+| `build-home` | tables of pages | writes one home page |
+| `name-pages` | tables of pages | prints each title and its path |
+| `list-importers` | imports and search paths | each project that imports one |
+| `list-packages` | koch, and projects with a `system` verb | OS packages to install |
 | `list-projects` | changed paths, pins | projects whose code changed, as JSON for the matrix |
-| `stamp` | charter, except its process | prints the stamp; `--write` sets every `Rules` row to it |
+| `stamp` | charter but its process | prints the stamp; `--write` sets every `Rules` row to it |
 
 Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
 projects whose code changed. A verb refuses an option or an argument that it does not read.
 
-`check` leaves out `check-role`, because `check-role` reads a pull request rather than the
-tree. Only the runner can supply its body, as `ROLE_BODY` from the event payload, and its labels, as
-`ROLE_LABELS` from the API.
+`check` leaves out `check-role`, because it reads a pull request and no tree. Only the runner can
+supply its body, as `ROLE_BODY` from the event payload, and its labels, as `ROLE_LABELS` from the
+API.
 
 `check` runs the cheap static checks first. A finding there stops the run, except one that duty 3
 holds apart.

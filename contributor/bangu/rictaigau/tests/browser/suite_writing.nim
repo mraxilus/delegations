@@ -59,6 +59,8 @@ const  # lo stodi pe le cipra
   TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
+  SHARE_CLEAR = 0.5
+    ## le pagbu be le ni ganra be le se ciska be'o poi le mlana na gapru ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
@@ -572,12 +574,15 @@ proc runSuite() {.async.} =
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
   #   .i le se ciska cu cnita le mlana ca le vi cipra
   #   .i ki'u bo pa mlana poi katna le se ciska cu muvdu ro valsi to `suite_editor.nim` toi
+  #   .i ro valsi poi se cuxna cu zvati le zunle xadba
+  #   .i ki'u bo pa valsi poi cnita le mlana cu muvdu ji'a to `asided` .e `suite_editor.nim` toi
   block:
     DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
     var counts: array[2, seq[(string, seq[int])]]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
       await textWritten(paragraphsPlain(count))
-      let words = wordsIn(1)
+      let words = wordsIn(1).filterIt(it.getBoundingClientRect().right.to(float) <
+          SHARE_CLEAR * editor.getBoundingClientRect().right.to(float))
       expectThat words.len >= LINES_LEAST, "paragraph holds words to choose; got `" & $words.len &
           "`"
       # pa valsi poi pu se kalri cu ponse le klesi `seen` ne'i ro pagbu gi'e na cenba ro roi

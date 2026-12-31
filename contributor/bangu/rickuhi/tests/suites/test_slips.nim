@@ -16,6 +16,7 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
 import ../../src/rickuhi/slips
+import ./digests
 
 
 const  #  Fix corpora, and floors under what passes.
@@ -25,16 +26,19 @@ const  #  Fix corpora, and floors under what passes.
     ## List words that take others out of text, or quote them unread.
   TEXTS_JOINED = 50  ## Join as many texts of corpora, to fill several passages.
   DRAWS_TEXT = 3  ## Bound how many slips each text of corpora takes.
-  COUNT_TEXTS_LEAST = 1000  ## Require as many texts of corpora that read, without such word.
-  COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts.
-  COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends.
-  COUNT_CHANGES_LEAST = 400  ## Require as many changes at random that leave text that reads.
+  COUNT_TEXTS_LEAST = 1000
+    ## Require as many texts of corpora that read, without such word; run gave 1,687.
+  COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts; run gave 195.
+  COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends; run gave 1,973.
+  COUNT_CHANGES_LEAST = 400
+    ## Require as many changes at random that leave text that reads; run gave 630.
   MARKS_PAIRED = [
     ("\"", "\""), ("`", "`"), ("“", "”"), ("„", "“"), ("«", "»"), ("(", ")"), ("[", "]"),
   ]  ## List pairs of quote marks and brackets.
   DRAWS_MARKED = 2  ## Bound how many slips each of those texts takes beside marks.
   WORDS_MARKED = 12  ## Bound words of text that takes marks.
-  COUNT_SLIPS_MARKED_LEAST = 500  ## Require as many planted slips beside marks that answer mends.
+  COUNT_SLIPS_MARKED_LEAST = 500
+    ## Require as many planted slips beside marks that answer mends; run gave 595.
   DIGEST_TASK = 2744617301796990861'u64
     ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
 
@@ -56,7 +60,7 @@ func answered(flags: varargs[JsonNode]): string = $(%*{"slips": flags})
   ## Write answer as model does.
 
 
-proc slipsText(text, answer: string, chance_least = CHANCE_LEAST): seq[Slip] =
+proc slipsText(text, answer: string, chance_least = CHANCE_SLIP_LEAST): seq[Slip] =
   ## Read answer to first question on text.
   text.slips(text.passages[0], answer, chance_least)
 
@@ -66,12 +70,6 @@ func lines(question: string): seq[string] =
   for line in question.splitLines:
     let number = $(result.len + 1) & ". "
     if line.startsWith(number): result.add line[number.len..^1]
-
-
-func digest(text: string): uint64 =
-  ## Give FNV-1a of text, so change of one byte shows.
-  result = 0xcbf29ce484222325'u64
-  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
 proc textsReading(): seq[string] =
@@ -178,7 +176,7 @@ suite "Internal: Passages":
       ("sentence", "integer"), ("written", "string"), ("meant", "string"), ("chance", "integer"),
     ]
     check flag["required"].to(seq[string]) == types.mapIt(it[0])
-    check CHANCE_LEAST == 80
+    check CHANCE_SLIP_LEAST == 80
 
 
 
@@ -378,8 +376,8 @@ suite "Internal: Slips":
   test "Flag counts from least chance, which caller can set":
     let text = "mi viska lo troci"
     for (chance, chance_least, count) in [
-      (CHANCE_LEAST, CHANCE_LEAST, 1), (CHANCE_LEAST - 1, CHANCE_LEAST, 0), (100, CHANCE_LEAST, 1),
-      (101, CHANCE_LEAST, 0), (50, 50, 1), (49, 50, 0),
+      (CHANCE_SLIP_LEAST, CHANCE_SLIP_LEAST, 1), (CHANCE_SLIP_LEAST - 1, CHANCE_SLIP_LEAST, 0),
+      (100, CHANCE_SLIP_LEAST, 1), (101, CHANCE_SLIP_LEAST, 0), (50, 50, 1), (49, 50, 0),
     ]:
       checkpoint $chance
       let answer = answered(flagged(1, "lo troci", "lo tricu", chance))

@@ -58,10 +58,10 @@ import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unico
 
 import ricysoho/[layers, nif, prose, samples]
 
-import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, lists]
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../src/browser/[draw, lessons]
 from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, toParagraphs
-import ./[drive, meanings, page]
+import ./[browser_compile, drive, meanings, page]
 
 
 const  # lo stodi pe le sabji samtci .e le cipra pe le papri

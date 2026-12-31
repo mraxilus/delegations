@@ -132,34 +132,46 @@ type  #  Define search: words under way, and places where one ended.
     link: int  # Last step taken; `LINK_NONE` where end has none.
 
 const  #  Fix chance of each thing that listener and speaker do.
+  #   Lower and higher values of each rate move at most 14 of 5,616 words that come back, i.e. half
+  #       and twice for most of them (`PROVENANCE.md`, Numbers of speech).
   CHANCE_SURE* = 80
     ## Take word of as much chance as said; `PROVENANCE.md` gives share of right ones.
   RATE_UNCLEAR = 0.116  # First four fit listener before it was taught; newer ones gain nothing.
   RATE_WRONG = 0.013
   RATE_LOST = 0.020
   RATE_ADDED = 0.036  # Listener adds unclear sound alone, so each clear one stands for sound said.
-  SOUNDS_ALIKE = 8  # Share wrong sound among as many; no count stands behind it.
-  RATE_KIND_WRONG = 0.05  # Unclear vowel that is consonant, or reverse; no count behind it.
+  SOUNDS_ALIKE = 8  # Share wrong sound among as many; any from 4 to 27 moves 5 words at most.
+  RATE_KIND_WRONG = 0.05  # Unclear vowel that is consonant, or reverse; quarter of it moves 5.
   RATE_GUESS_RIGHT = 0.65  # Guess that names sound said; other sounds share rest evenly.
-  RATE_PAUSE_FORCED = 0.97  # Pause before `i`, and after name, which must close with one (4.8).
-  RATE_PAUSE_VOWEL = 0.8  # Pause before other word that opens with vowel.
-  RATE_PAUSE_OTHER = 0.12
-  RATE_COINED = 0.006  # Word that is compound outside lists and texts.
+  RATE_PAUSE_FORCED = 0.97
+    # Pause before `i`, and after name, which must close with one (4.8); recordings hold 14 of 14.
+  RATE_PAUSE_VOWEL = 0.8
+    # Pause before other word that opens with vowel; 0.6 brings 5 words more, which is noise.
+    #   None of 3 such words of recordings has pause, which this rate gives once in 125.
+  RATE_PAUSE_OTHER = 0.12  # Pause before each other word; recordings hold 19 before 130.
+  RATE_COINED = 0.006
+    # Word that is compound outside lists and texts, i.e. half of share in texts of parser.
+    #   Lower one brings up to 9 more words, and higher one gives chances that fit better.
 
 const  #  Fix how texts weigh against sounds, and how far search looks.
   SHARE_HABITS = 0.6
     # Weigh words by as much of weight that texts give, since texts are few and sounds are plain.
-  COUNT_UNSEEN = 0.3  # Count word that no text holds as often.
-  DISCOUNT = 0.75  # Take as much from each count of pair, for pairs that no text holds.
-  PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
-  PATHS_MOST = 1500  # Bound words under way at each mark.
+    #   0.45 loses 44 of 5,616 words, 0.75 loses 5, and 1 loses 64.
+  COUNT_UNSEEN = 0.3  # Count word that no text holds as often; half and twice move 7 words.
+  DISCOUNT = 0.75
+    # Take as much from each count of pair, for pairs that no text holds, as Kneser and Ney do.
+    #   0.5 loses 6 words, and 0.9 brings 8, with chances that fit less.
+  PARTS_MOST = 3
+    # Bound parts of compound that search builds, so row of short words makes no false long one.
+    #   Of 1,864 compounds of corpora and of two books, 24 hold more, which texts can still give.
+  PATHS_MOST = 1500  # Bound words under way at each mark; twice as many bring back 1 more.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
-  GRAIN = float(1 shl 20)  # Round weight to one part of so many.
+  GRAIN = float(1 shl 20)  # Round weight to one part of so many; 2^10 to 2^30 give same words.
   WEIGHT_READ_MOST = 6.0
     # Take row that parser reads where it is up to 400 times less likely than first one.
   SHARE_COMPOUNDS = 4
     # Leave one path of as many to compounds; else name crowds words out with rows of rafsi that
-    #   parser never takes, and no word ends after it.
+    #   parser never takes, and no word ends after it; one of 2 and one of 8 move 2 words.
   ROOT = 0  # Node where each word starts.
   STEM = 1  # Node where each part of compound starts.
   STEM_NONE = 0
@@ -183,11 +195,22 @@ func isNucleus(sound: Sound): bool = sound < COUNT_NUCLEI
   ## Test whether sound makes syllable.
 
 
+const  #  Find sound by its letters, with no copy of them, since texts and lists hold thousands.
+  LUT_SOUND_BY_LETTER = block:
+    var lut: array[char, Option[Sound]]
+    for sound, letters in SOUNDS:
+      if letters.len == 1: lut[letters[0]] = some(Sound(sound))
+    lut
+  DIPHTHONGS = toSeq(SOUNDS.low..SOUNDS.high).filterIt(SOUNDS[it].len == 2)
+
+
 func soundAt(letters: string, at: int): Option[Sound] =
   ## Give sound whose letters start there, diphthong before vowel; none where lojban lacks letter.
-  for length in [2, 1]:
-    let found = SOUNDS.find(letters.substr(at, at + length - 1))
-    if found >= 0: return some(Sound(found))
+  if at < letters.high:
+    for sound in DIPHTHONGS:
+      if SOUNDS[sound][0] == letters[at] and SOUNDS[sound][1] == letters[at+1]:
+        return some(Sound(sound))
+  LUT_SOUND_BY_LETTER[letters[at]]
 
 
 func toSounds(letters: string): seq[Sound] =

@@ -16,7 +16,7 @@ type  #  Define words of page by message and language.
     # Title that opens part, and what stands under it before reader acts.
     Costs, Hint,
     # Heads of columns, each short word over figures.
-    Act, Stage, Runs, Median, Slowest,
+    Act, Stage, Runs, Slowest, Median,
     # Names of acts, each as reader does it.
     ActView, ActFilter, ActStart, ActDrawing, ActLeave, ActLand, ActUndo, ActReset,
     # Names of stages, each as page does it inside act.
@@ -31,8 +31,8 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   Message.Act: [Language.English: "what you do"],
   Message.Stage: [Language.English: "what the page does for it"],
   Message.Runs: [Language.English: "times"],
-  Message.Median: [Language.English: "median, ms"],
   Message.Slowest: [Language.English: "slowest, ms"],
+  Message.Median: [Language.English: "median, ms"],
   Message.ActView: [Language.English: "open a view"],
   Message.ActFilter: [Language.English: "filter the frames"],
   Message.ActStart: [Language.English: "start from a frame"],
@@ -82,5 +82,5 @@ func framesShown*(
     let frames =
       if count == 1: "The last frame of a move"
       else: &"The last {language.countShown(count)} frames of moves"
-    &"{frames} took {median} ms in the median, and {slowest} ms at most. " &
+    &"{frames} took {slowest} ms at most, and {median} ms in the median. " &
         &"In the median, {browser} ms of a frame went to style, layout and paint."

@@ -1721,10 +1721,13 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
   ##   None too where any coefficient of it is not finite, as window reads infinity from `1e999`.
   ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
+  ##     Copy is zero, and names none, where every coefficient of it is subnormal.
   var even: Multivector
   for b in MultivectorEven.bases: even[b] = m[b]
-  if not even.isFinite or even.isHorizon: return
-  some(exp(log(even.scaleFree)).toMotor)
+  if not even.isFinite: return
+  let scaled = even.scaleFree
+  if scaled.isHorizon: return
+  some(exp(log(scaled)).toMotor)
 
 
 func placedAtMotor*(camera: Camera, motor: Motor): Camera =

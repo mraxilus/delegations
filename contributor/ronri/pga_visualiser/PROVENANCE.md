@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 656b240b303d893c |
+| Rules   | 638cfd2002db417d |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -1081,7 +1081,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,192 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -1089,6 +1089,10 @@ repaired in this repository, so no commit holds it. The stand-in of the marker s
 the loop of a plane in the algebra, as the reference of the marker suite does. The stand-in of the
 lattice sums four points along each line and takes the distance of each, and adds no record. So its
 records stay one for each line, and only the count of calls reads that fault.
+
+**The bound on the ruled planes costs 4 calls for each frame**, beside a plain walk of the picks. A
+number of a line in floats saves 2. So the baseline of the lattice stands 18 calls over the one
+before them. Verified by a count of the page with each change alone, 2026-12-28.
 
 **Time does not read the fault of the lattice.** With its stand-in, the moving grid read 15.4 to
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
@@ -2274,10 +2278,11 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
-of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
-it cost about as much as one product. With a read for each product, the share then read 44 to 59%
-in 12 runs.
+**The loop that the suite samples ends once it has 40 samples, and takes no sum.** The kernel drops
+samples beside other loops that are busy. So a loop of 0.4 s gave as few as 1 of 100 (repository
+issue 2068). It takes the samples once for 256 products, since each act beside a product is time
+that is not PGA's. A bound of a billion products ends a loop whose sampler gives none. Cost: no test
+holds the rate of the samples, since a loaded machine lowers it too.
 
 The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
 95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
@@ -2287,9 +2292,11 @@ Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, clos
 sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
-desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
-runs of 100 on 2026-12-22.
+desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s.
+
+On Linux, the sampler counts a loop of products as PGA's. Over 250 runs on 2026-12-28, PGA held 86%
+of 40 samples on average, and 65% at least. Beside 8 busy loops, on 4 cores, the average of 120 runs
+was the same, and the test passed 20 runs of 20. The loop of 0.4 s lost half its samples there.
 
 Verified by driven check: the page from a file says why once, and the served page agrees with the
 engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
@@ -2354,7 +2361,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `shaders`, `share`, `shown` |
+|  |  | `motors`, `saving` on native alone, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `gui`, `gui_shim.cpp`, |
 |  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
 |  |  | `font_tables`, `renderer`, `sampler`, `opengl`, `sdl3`, |
@@ -2856,18 +2863,25 @@ and not a property of any object. Rejected: a point that shines on the others, a
 and 6 carried, under which that point itself drew flat. The saving is three floats fewer for each
 point record, and no relighting pass for each edit.
 
-**Furniture**, the world axes and the lattice on each selected plane, reaches `extent_furniture`,
+**Furniture**, the world axes and the lattices on selected planes, reaches `extent_furniture`,
 which is `FACTOR_CLIP_FAR` orbit distances. It is drawn as **fog about the eye**, not a halo about
 the origin. A halo makes the origin a place the reader may not leave. It is not the far clip, which
 also reaches the farthest object of the scene. The demo reaches millions of units. A lattice sized
 to that puts its cell at a hundred thousand, with no line under any camera in the system of Sol.
 
 **The world rules no ground.** Its origin is Sol, and no plane through it is anybody's floor.
-`framing.addLatticesPicked` rules each visible finite plane that is selected, and the grid chip
+`framing.addLatticesPicked` rules the visible finite planes that are selected, and the grid chip
 turns those lattices on and off. `tessellate.addLattice` lays lines in the plane's own frame
 (`boundary.frame`), on multiples of the cell from its anchor, the foot of the world origin. So a
 plane whose normal is a world axis is ruled along the other two, and its lines stay where the world
 puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that has none.
+
+**The last 41 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
+store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
+over 50 planes overflows the store from just under 320 units, where a lattice has most lines. That
+ends the window, and stops the page. The bound counts planes and not lines, because the lines
+change with the distance, and grids would come and go as the camera moves. The last ones are ruled
+so that a new pick always shows its grid.
 
 The fog holds full strength within `FRACTION_GRID_FADE_START` at 0.06 of the extent, and is gone by
 `FRACTION_GRID_FADE_END` at 0.20. Those are 1.14 and 3.8 orbit distances. At 0.03 and 0.12 the
@@ -3077,9 +3091,9 @@ the eye off an orthonormal frame.
 
 Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
 squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
-are a weight no more than a billionth of the bulk, and the infinity that the window reads from
-`1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the page. `--drive-fields` types
-it and infinity into each coefficient of the motor and of an object.
+are a weight no more than a billionth of the bulk, subnormal coefficients alone, and the infinity
+that the window reads from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the
+page. `--drive-fields` types it and infinity into each coefficient of the motor and of an object.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
@@ -5323,7 +5337,28 @@ cycle that `inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byt
 never wrote.
 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
-and replaces the caller's only on complete success. It is native-only.
+and replaces the caller's only on complete success. It is native-only. A file that cannot be opened
+or read says so, and the scene stands.
+
+**The window says that a file is saved only once the system has each byte of it.**
+`saving.saveWhole` writes each scene, picture and film that the window saves. It reads the answer of
+`fflush` and then of `fclose`, since the last 4 KiB of a file reach the system only there. The
+`close` of the standard library drops that answer. The `fclose` of Wine 9.0 answers zero on a full
+disk, and nobody tried the one of Windows. So with either alone, a small scene is lost on a full
+disk while the window says that it is saved.
+
+The file is written over the old one, whose bytes are held in memory until then. It is cut to its
+new length last. So a save that fails puts the old bytes back where they stood, and no other program
+can take their room. Where nothing stood, it leaves nothing.
+
+The cost is memory for the old file, so one over 1 GiB is refused. A program killed during a save
+leaves the two mixed. A disk that copies on write or compresses can refuse the old bytes too. A file
+that cannot be read is refused, since nothing could be put back.
+
+Rejected: a file beside the path that is renamed over it. It replaced a file that is read-only, a
+link that names nothing yet, and a file of a person that had that other name. It also refused a
+name past 250 bytes. Not done: `fsync`, so a loss of power right after a save can still cost it. The
+page needs none of this: the browser saves a download, and answers for it.
 
 **A load raises the revision of the scene, and a refused file does not.** The load goes through
 `restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
@@ -5337,6 +5372,15 @@ reloaded and compared in creation order: label, ink, visibility and 16 coefficie
 comparisons. The desktop saves the browser-written file again byte-identical, all 2245 bytes. Both
 parsers read hand-built files of versions 1 and 2 alike, and refuse a file one version ahead and
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
+
+Each of twelve faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
+limit on the size of a file, which fails a write at the same calls as a full disk. One case wraps
+`fclose` at link time, so that it answers zero as that of Wine does. One needs an ordinary user, and
+skips for root. `--drive-load` saves a scene and a picture into a folder that does not stand.
+
+Verified by runs on 2026-12-28, on a disk of 8 KiB. A file that does not fit leaves what stood
+there, or nothing where nothing stood, on Linux and under Wine. On Linux, it does so while another
+file takes room.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene

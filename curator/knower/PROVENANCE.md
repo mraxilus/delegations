@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-19 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 656b240b303d893c |
+| Rules   | 638cfd2002db417d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
@@ -358,6 +358,10 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
+- One read of the logs serves the tables of `start` (`tablesTree`), and one serves all that
+  `figures` prints (#2030). A read takes most of the time of a table. With one read for each table,
+  the slowest of 81 starts took 318 ms and the middle one 277 ms. With one read for all, they took
+  129 and 113 ms. That was a build of koch on four cores, 2026-12-28.
 - Each level counts each judgement of its row, the lowest of its call too. A delegate starts each
   judgement from its cell there, the one that it doubts too, as #1962D2 a rules. The legend of the
   table says so.
@@ -410,9 +414,9 @@ one row.
   `596b045e1`, three claims hold two marks, all on `builder`.
 - Cost: a cell can stay thin, as `none` at 51% to 60% with 26 judgements. A tally of a prior keeps
   no form, so a roll that leaves a form under 150 rows gives the kind one row again.
-- Cost: `ratesTree` and `formsTree` together take 5 to 12 ms longer at each start. The slowest of
-  their 27 reads took 237 ms, and 252 ms before. Three alternated pairs of nine reads gave this over
-  the logs of `596b045e1`. It was a release build of Nim 2.4.4, on four cores, on 2026-12-28.
+- Cost: the tables of rates and of forms together take 5 to 12 ms longer at each start. The slowest
+  of their 27 reads took 237 ms, and 252 ms before. Three alternated pairs of nine reads gave this
+  over the logs of `596b045e1`. It was a release build of Nim 2.4.4, on four cores, on 2026-12-28.
 - Verified by `suites/test_claims_scores.nim`, against cells and scores that the test keeps by hand.
   Each of 14 faults put into the code on purpose fails it. They change the limit, the window, the
   form, the kind, the state, the name, the row of numbers, or what `start` passes.
@@ -465,11 +469,9 @@ with no result gives none. A cell under 3 calls takes `-`.
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms. Over those of `8ed9b01b4`, six alternated pairs put the spread at 102 to 113 ms. Reading
-  the last position moved it 1.9 ms on average, and the unchanged rates 1.8 ms. Each figure is the
-  median of nine runs of nine reads in a debug build of Nim 2.4.2. A four-core Xeon ran them at
-  2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+- Cost: `start` and the verb read the logs three times, once for each table. Over the logs of
+  `aacb392b1`, the slowest of 81 such reads of all three took 331 ms, and the median 289 ms. It ran
+  in the build of koch, `release` at `-O1`, on a four-core Xeon at 2.10 GHz on 2026-12-28.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -478,15 +480,29 @@ with no result gives none. A cell under 3 calls takes `-`.
 **Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
 at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
 claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
-held 90% at a stated 71%, and those of `none` held 70% at 81%.
+held 89% at a stated 70%, and those of `none` held 69% at 80%.
 
 - The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
-  other cell. Field 23 of a row stores it. An older row takes its form from its words
-  (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
-- `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
-  to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
-  the critic read. So a new row of a table takes its form from its column. A judgement whose
-  row names no form maps by the form of its words, and its field 23 stays unspecified.
+  other cell. Field 23 of a row stores it. An older row takes its form by a guess from its words
+  (`guessForm`). No rewrite gives it one, as `union` keeps both forms of a rewritten row.
+- The type of `guessForm` says that its form is a guess, and how often such a guess agrees with the
+  delegate. Its figures come from 1,336 claims at `aacb392b1` whose delegates wrote the form
+  themselves. A guess of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of
+  `other` on 98 of 133.
+  - The rule comes from the measurer of #1515. That one agreed on 1,130 of the 1,336, and its
+    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the verb, at `asks
+    for`, at `names X as a fault` and at a claim about one finding.
+  - Cost: the new rule was written with sight of part of those claims, so its shares read too high.
+    Forty-four older claims that the old rule read as `other` were marked by hand first. The new
+    rule agrees with 39 of these marks, and the old one with 23.
+  - Cost: only an older claim takes the guess, and older claims word themselves otherwise. Of 269
+    older guesses of `other`, 56 say `0 findings` or `no findings`, and of the 133 newer ones, 1
+    does. So the share of `other` is the least sure of the three.
+  - Cost: the map and each score weigh a guess as much as a form that a delegate wrote.
+  - Rejected: no guess. Then 1,592 of 2,928 claims would name no form. Each measure of the page of
+    #2012 that compares claims of one form would lose them.
+- A new row of a table takes its form from its column. A judgement whose row names no form maps by
+  the guess, and its field 23 stays unspecified.
 - `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
@@ -495,13 +511,14 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   follows claim 9. A judgement at 0% or 100% enters neither the fit nor a row of a form, since it
   takes no baseline score. Its log odds would make a gap infinite. Verified by
   `suites/test_claims_log.nim` and `suites/test_claims_scores.nim`.
-- At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
-  `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
-- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
-  of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
-  The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
-  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
-  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
+- At `93b3ce496`, the fit gives a slope of 1.07, and intercepts of +1.18 for `some`, −0.70 for
+  `none` and −0.04 for `other`. So a `none` at 90% maps to 84%, and a `some` at 70% to 89%.
+- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`, whose
+  forms its own rule guessed. A map of each form beat one map by 0.044 bits a claim, band [+0.024,
+  +0.063], in each of three tests. The rate of each form alone trailed it by 0.027, with a band
+  that holds 0. A correction of each delegate gained nothing. The research found that forecasting
+  programs on Metaculus fit such a map after the forecast. Such a map beats a history given in
+  context (arXiv 2509.24988).
 - Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
   of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
   tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
@@ -515,7 +532,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
   wakes runs no `prompt`, so the notice waits.
 - Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
-  the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
+  the gaps. The read with its table of gaps took 98 ms at the slowest of 81 runs, and 94 ms at the
+  median. They ran over the logs of `aacb392b1`, in the build of koch.
 - Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
   `suites/test_claims_log.nim`, `curator/overseer/tests/suites/test_findings_log.nim` and
   `curator/overseer/tests/suites/test_hooks.nim`. The map suite fits 3,000 draws of each form of a
@@ -534,6 +552,144 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 - Cost: 90 rows are the fewest that fit a map for each form, and a real log holds thousands. So a
   step whose cost grows with the square of the rows shows less here than at a start. A log of 450
   rows took 1 min 54 s to count, and this one 31 s, on 4 busy cores, 2026-12-27.
+
+## Measures of forecasts
+
+**`claims_measures.nim` measures how well delegates forecast, for the page of knower (#2012).** Each
+measure answers one question that the research on superforecasters asks. The header of the module
+lists them. They read the logs alone, so the page needs no other source.
+
+- `gapHeld` is the share held less the mean figure. Superforecasters are off by 1 point, and other
+  forecasters by 4 (Mellers and others, 2015, Table 1).
+- `orderPairs` takes one claim that held and one that missed, of one kind and form. It gives how
+  often the first one carries the higher figure. Atanasov and Himmelstein (2023) find that this
+  trait marks the best forecasters most, and other papers name less noise.
+- `gainPast` sets the figure against the share that claims of its kind and form held before, in
+  other projects. A gain of 0 says that both score alike, and not that the figure says nothing. By
+  hand on 2026-12-28, a logistic fit over ten folds of whole calls scored 34.4 points with that
+  share alone. With the figure beside it, it scored 38.9.
+- Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
+  weights from 5 to 80 moved the gain of all delegates by 0.27 points at most. Its band held 0 at
+  each weight, so no weight changes the answer.
+- `coverage` gives the share of ranges at 90% that hold their result. Its goal is 90% and not 100%,
+  so ranges that are too wide miss it too. It counts each range with a result, of any unit.
+- A measure is thin (`is_thin`) under 30 claims or 10 calls, and the order under 10 hits or 10
+  misses. Claims that all agree give a band of no width, however few they are. By luck, 12% of true
+  forecasters hold 20 ranges of 20. With under 10 calls, one of them carries over a tenth of the
+  measure.
+- `dotsHeld` draws the curve of shares held. A dot joins neighbouring figures until it holds 20
+  claims. Its band is the exact chance of its own claims, were each figure true.
+  - A share moves by whole claims, so the band holds over 90% of the chance. `beyond` holds the
+    rest. On the logs at `62d5f2951`, 19 of the 57 dots of roles stand outside their band. The sum
+    of `beyond` gives 3.6, were each figure true.
+  - The band takes the claims of one call as independent. Over whole calls, the band of the gap of
+    all delegates is 6% wider than over single claims. For one delegate, it is 21% narrower to 16%
+    wider.
+  - Rejected: the curve that never falls, of Dimitriadis, Gneiting and Jordan (2021). It takes no
+    steps, whose choice moves each dot. But its band judges the line and no dot, so a dot of two
+    claims outside that band reads as proven.
+  - Rejected: dots of one claim or more. A delegate of 38 claims then has eight dots, and luck
+    explains each one.
+- Choice: ranges at 90% alone. Rows before 2026-11-26 state 80%, and at `237ad22e1` 167 such ranges
+  stand beside 2,340 at 90%. One share over both would answer no question.
+- Choice: a pick of the Architect stays out, since it gives a chance to each option.
+- Rejected: a rank of roles by score. The score of one half of the claims of a role hardly
+  tells that of the other half. Their correlation is 0.22, over ten delegates and 150 splits.
+- Rejected: the score that figures lose once rounded to fewer levels, as Friedman and others
+  measure it (draft of 2017). #2012D1 joins two designs that do not show it. At `237ad22e1`, five
+  levels between 50% and 100% lost nothing, and three lost 0.7 points.
+- Rejected: a comparison of `orderPairs` with the figure of superforecasters. Their figures run from
+  0% to 100%, and those here start at 50%.
+
+**The band of each measure resamples whole calls.** The claims of one call share its report, so they
+hold or miss together.
+
+- On 2026-12-28, a simulation drew 400 logs of known truth at each size, three claims to a call. It
+  ran with ties inside a call and without them. At 30 claims, a 90% band held the truth in 82% to
+  84% of the logs. At 100 and at 300, it did so in 85% to 93%. So a band under 100 claims is a
+  little too narrow.
+- Cost: on 2026-12-28, all measures of all roles and weeks took 0.5 s in a release build.
+
+**The delegate marks its own claims, so its share held can read too high.** `marksChecked` counts
+the only check that the log holds (section Blocks of subagents). Of 201 judgements that a delegate
+marked as hits, the resolver refused 7, on two days of November. No later claim has a second mark.
+
+- Verified by `suites/test_claims_measures.nim`, against second methods written apart. By hand on
+  2026-12-28, the suite fails on each of 61 faults put on purpose into the module.
+- By hand at `237ad22e1`, a script in Python gives the same gap, order, gain and coverage. It read
+  each delegate of 30 claims or more, and no band.
+
+## Page of forecasts
+
+**`tools/page.nim` builds one page from the logs of the tree, and the page runs no script (#2012).**
+`claims_page.nim` gathers each figure, `app/drawing.nim` draws each part as text of HTML, and
+`pages/forecasts.html` holds the frame and the style. `app/shown.nim` holds each word.
+
+- #2012D1 joins the cards of delegates with one table. So the page opens with the curve of all
+  delegates and four figures. Then come one table, a small curve for each role, and the weeks.
+- A row joins every delegate of one role, as each delegate is one run of a model. The logs at
+  `62d5f2951` hold 29 delegates of 20 roles.
+- Choice: the table and the curves stand apart. Twelve rows then take about 530 px, so one look down
+  a column compares them. Cost: each name stands twice.
+  - Rejected: a curve inside each row, where the same look takes about 1,550 px.
+  - Rejected: wide cards with a curve and four marks, which have no columns.
+- Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and marks hide
+  their bands. A pane beside a chat is about 720 px wide, so it keeps the rows.
+- **Cost: a roll takes claims from the page.** The prior keeps no day, call or figure of a claim, so
+  no band and no curve can read it (Roll of the log). Each log rolls on its own, so weeks up to the
+  last day rolled can hold the claims of some roles alone. The page says so, and how many claims the
+  rolls took.
+  - In a trial on the logs at `62d5f2951`, every row before 2026-12-01 was rolled, and 2,364 of
+    2,965 claims stayed. The gap read +6.5 in place of +7.3. The score over the past share read
+    −1.1 in place of −0.2.
+  - The warning that delegates mark their own claims stands on every page. That roll took each mark
+    that a second reader checked, and the warning weighs more then.
+- A mark says its verdict by its shape, its hue and hidden words. A full round is good, a diamond
+  falls short, and a ring gives no clear answer yet. The two hues have a contrast of 1.08, so shape
+  alone tells them apart for who sees no hue.
+- Choice: a trait that should stand at its goal is good where its whole band is within 5 points of
+  it. Other forecasters are off by 4 points, and superforecasters by 1. So a good measure is off by
+  1 point more than other forecasters at most. No paper gives such a bound for ranges or for one
+  mark of a curve, so both take the same one.
+  - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
+    another one short, and the good one had the lower band.
+- A thin measure gives no clear answer (section Measures of forecasts).
+- Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
+  picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
+- Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
+  a role as text. The weeks give the first and the last one, and their label gives each one to a
+  listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
+- Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
+- The page is the home page of the project (#2008), so its path stands above the heading, and links
+  the page of the repository. The path ends with the name of the project, which the line of
+  `koch name-pages` leaves out. The heading here is a finding, so it does not give that name.
+
+**`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
+place of each mark and line with the values that the page says, on the axis that the page draws. It
+holds the look of each mark against the key. `suites/test_drawing.nim` holds which value and which
+words stand together.
+
+- `suites/test_shown.nim` holds each word that gives a direction, a value or a side, letter for
+  letter. Every other suite reads its words from the table, so a wrong word there agrees with
+  itself. Cost: a change of such a word changes the suite too.
+- New rows of a log change what the page draws. So no check of `drive` needs a verdict or a part
+  that the rows of one day give. `drive` also passes on the two trials of a roll, of one log and of
+  every log.
+- Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
+  `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
+  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
+- Not covered: the theme that a system names where the viewer names none.
+
+**The store of the repository holds each font face, with its address and its digest**
+(`curator/overseer/src/assets.nim`). The built page carries each one whole, so it takes 2.8 MB.
+
+- **Noto Sans** 2.013, in the weights 400 and 600, from `notofonts/notofonts.github.io`.
+- **Noto Serif** 2.013, in the weight 600, from the same source.
+- **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
+- Each one is under the SIL Open Font License 1.1, as `curator/teacher/PROVENANCE.md`, Font faces,
+  verified by hand on 2026-12-24.
+- Choice: `blocks.nim` writes the markers of claims as codepoints. The check of coverage reads each
+  character of a project that ships font faces, and no page draws these four.
 
 ## Blocks of subagents
 

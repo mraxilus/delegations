@@ -174,6 +174,11 @@ html { scroll-padding: 72px 0 96px; }
   padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .bar { padding-inline: 32px; } }
+.place { font-size: 12px; line-height: 16px; color: var(--muted); }
+.place a { display: inline-block; margin-block: -4px; padding-block: 4px; color: inherit;
+  text-underline-offset: 3px; }
+.place a:hover { color: var(--accent-ink); }
+.place a:focus-visible { outline-offset: -2px; }
 .brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
 .tools { display: flex; align-items: center; gap: 14px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
@@ -395,6 +400,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ## le linji poi cnita lo valsi
     ##   .i ro valsi cu du pa tanxe be lo selci'a
     ##   .i ro linji .e ro cmene cu zvati lo bartu be le selci'a
+    ##   .i `.bars path` pe `pages/tree.html` cu fukpi le tarmi be ro klesi be lo linji
     ##   .i `content-visibility` cu fanta lo nu le skami cu stuzi le selci'a pe pa girzu poi darno
     ##       le se viska to `#1489` toi
     ##   .i `isolation` cu ralte pa liste be lo dacti poi stuzi ne'i ro pagbu

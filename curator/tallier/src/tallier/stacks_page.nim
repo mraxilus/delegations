@@ -101,7 +101,7 @@ func readSymbol*(line: string): string =
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] =
   ## Name routines behind work of that measure.
-  var callers: seq[Caller]
+  var works: seq[Caller]
   let has_bytes = measure in {Measure.Copies, Measure.Allocations}
   for site in SITES.values:
     if site.measure.to(int) != ord(measure): continue
@@ -114,6 +114,5 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       routines.add routine
       if routines.len == ROUTINES_MAX: break
     let bytes = if has_bytes: some(int(site.bytes.to(float))) else: none(int)
-    callers.addWork(routines, int(site.count.to(float)), bytes)
-  callers.sortByCount
-  some(callers)
+    works.add Caller(routines: routines, count: int(site.count.to(float)), bytes: bytes)
+  some(works.joinCallers)

@@ -126,7 +126,7 @@ suite "Internal: Commands":
         Suggestion(gismu: "ractu".word.get, gloss: "rabbit"),
       ]
       arguments = ["tag", "alice", "-"]
-      first = run(arguments, Index(), suggestions.toNif)
+      first = run(arguments, Index(), some(suggestions.toNif))
     check arguments.isReadingInput and isReadingInput(["--nif", "tag", "alice", "-"])  # asks input
     check first.code == 0 and first.is_changed and first.report == ""  # done, nothing to report
     check first.output == "alice\tcukta ractu\n"  # line of thing, as words typed print it
@@ -136,7 +136,7 @@ suite "Internal: Commands":
     ]  # each gismu, with confidence where suggestion has one
     let typed = run(["tag", "alice", "cukta"], Index())
     check typed.index.entity("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]  # person
-    let again = run(arguments, typed.index, suggestions.toNif)
+    let again = run(arguments, typed.index, some(suggestions.toNif))
     check again.index.entity("alice").get.kept[0].confidence.isNone  # tag typed stays as typed
     for (input, reason) in [
       ("", "Text should read as NIF; reader says `"),  # `suggester` that kept nothing
@@ -144,7 +144,7 @@ suite "Internal: Commands":
       (first.index.toNif, "Node should be `(stidi gismu gloss percent)`"),  # index in its place
       (newSeq[Suggestion]().toNif, "Input should hold one suggestion at least; got none."),
     ]:
-      let refused = run(arguments, first.index, input)
+      let refused = run(arguments, first.index, some(input))
       check refused.code == 1 and refused.output == ""  # refused, nothing printed
       check not refused.is_changed and refused.index == first.index  # and nothing changed
       check refused.report.startsWith(reason) and refused.report.endsWith("\n")  # says why
@@ -152,8 +152,10 @@ suite "Internal: Commands":
         @["tag", "", "-"], @["untag", "alice", "-"], @["find", "alice", "-"], @["show", "-"], @[]]:
       check not words.isReadingInput  # each other line of words waits for no input
     for words in [@["untag", "alice", "-"], @["tag", "alice", "-", "cukta"]]:
-      let refused = run(words, first.index, suggestions.toNif)
+      let refused = run(words, first.index, some(suggestions.toNif))
       check refused.code == 1 and refused.report == readTag("-").explain & "\n"  # `-` is no tag
+    let page = run(arguments, first.index)  # caller with no input, as page is
+    check page.code == 1 and page.report == readTag("-").explain & "\n" and not page.is_changed
 
 
   test "flag `--nif` prints entities of verb as NIF, which reads back whole, and changes no more":

@@ -57,6 +57,10 @@ type
       ##   It hangs on each block that program took before, so neighbour moves it.
     calls_shared*, calls_allocator*: int  ## Count calls that led into each of both parts.
     least*, most*: int  ## Give instructions of its cheapest and its dearest call.
+    instructions_each*: seq[int]
+      ## List what each call ran in program itself, in order, for marked routine alone.
+      ##   Libraries and allocator stand out, as each moves with machine or with neighbour.
+      ##   Cost: list grows with calls, so routine with no mark has none.
 
   Total = object  ## Define what ran until now, with parts of it that stand apart.
     whole, shared, allocator: Work
@@ -178,10 +182,15 @@ func close(trace: var Trace, slot: uint) =
     if trace.is_allocator[entered.symbol]: dec trace.depth_allocator
     dec trace.depths[entered.symbol]
     if trace.depths[entered.symbol] > 0: continue
-    let work = trace.total.whole - entered.total.whole
+    let
+      work = trace.total.whole - entered.total.whole
+      shared = trace.total.shared - entered.total.shared
+      allocator = trace.total.allocator - entered.total.allocator
     share.whole += work
-    share.shared += trace.total.shared - entered.total.shared
-    share.allocator += trace.total.allocator - entered.total.allocator
+    share.shared += shared
+    share.allocator += allocator
+    if trace.symbols[entered.symbol].is_apart:
+      share.instructions_each.add work.instructions - shared.instructions - allocator.instructions
     share.calls_shared += trace.total.calls_shared - entered.total.calls_shared
     share.calls_allocator += trace.total.calls_allocator - entered.total.calls_allocator
     share.least = if share.calls == 1: work.instructions else: min(share.least, work.instructions)
@@ -211,7 +220,7 @@ func settle(trace: var Trace, address: uint) =
 
 #[ Lines ]#
 
-func readLine(line: string): tuple[address: uint, bytes: int] =
+func readLine(line: openArray[char]): tuple[address: uint, bytes: int] =
   ## Read address and bytes, which stand after mark; `fromHex` of library takes copy of text.
   var at = 3
   while at < line.len and line[at] != ',':
@@ -267,7 +276,7 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
   if owner >= 0: trace.shares[owner].own += work
 
 
-func read*(trace: var Trace, line: string) =
+func read*(trace: var Trace, line: openArray[char]) =
   ## Read one line of trace; line of valgrind itself says nothing here.
   if line.len < 5 or line[2] != ' ' or line[0] notin {'I', ' '}: return
   let (address, bytes) = line.readLine

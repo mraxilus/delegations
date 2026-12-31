@@ -1,0 +1,133 @@
+## Hold each word that both pages show: names of media, answers to voice and file, and grid.
+##   Words of one page alone stand in table of that page.
+##   Lojban here is choice of model, and no skilled reader has checked it.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/strformat
+
+import ../src/tailor
+
+
+type Framed* {.pure.} = enum  ## Define each message that both pages show, and that holds no value.
+  # Tabs, and pane of text.
+  ViewText, ViewWays, SaveFile, OpenFile, CopyFile, StartOver,
+  # Line, languages, and ways to turn on.
+  LineLabel, LanguagesLabel, LettersLabel, Space, Yes, No, MoreWays, Eyes, Swipes, OneButton,
+  # What page answers.
+  NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
+  CannotSave, Copied, CannotCopy,
+  # Grid of acts and media.
+  AboutVoice, Alone, Together, NotYet,
+  # Names of what stands beside medium that gave it.
+  GaveAct, GaveGo
+
+
+const  #  Hold words that both pages show.
+  SEPARATOR_PATH* = " › "  ## Separate names in title of page, as koch writes its path.
+  LUT_WORDS_BY_FRAMED*: array[Framed, Words] = [
+    Framed.ViewText: ["As text", "lerpoi"],
+    Framed.ViewWays: ["Ways in", "tadji"],
+    Framed.SaveFile: ["Save the file", "sorcu lo vreji"],
+    Framed.OpenFile: ["Open a file", "tcidu lo vreji"],
+    Framed.CopyFile: ["Copy", "fukpi"],
+    Framed.StartOver: ["Start over", "krefu lo krasi"],
+    Framed.LineLabel: ["Write or say what to do", "ko ciska ja cusku lo se minde"],
+    Framed.LanguagesLabel: ["Language of the page", "bangu cuxna"],
+    Framed.LettersLabel: ["Letters to press", "lerfu batke"],
+    Framed.Space: ["space", "canlu bu"],
+    Framed.Yes: ["Yes", "go'i"],
+    Framed.No: ["No", "na go'i"],
+    Framed.MoreWays: ["More ways in", "drata tadji"],
+    Framed.Eyes: ["Eyes", "kanla"],
+    Framed.Swipes: ["Swipes", "sakli"],
+    Framed.OneButton: ["One button", "pa batke"],
+    Framed.NotListening: ["Not listening.", "na tirna"],
+    Framed.MicrophoneRefused: [
+      "The microphone is refused here. Type the same words instead.",
+      "lo nu tirna cu na se curmi .i ko ciska lo valsi"
+    ],
+    Framed.HeardNothing: [
+      "Heard nothing. Press the microphone to try again.",
+      "no da se tirna .i ko za'u re'u troci"
+    ],
+    Framed.StoppedHidden: [
+      "It stopped, since the page was hidden.", "lo nu tirna cu sisti ki'u lo nu lo papri cu mipri"
+    ],
+    Framed.HearsNothing: [
+      "This view hears nothing. Type the same words instead.",
+      "lo papri cu na kakne lo nu tirna .i ko ciska lo valsi"
+    ],
+    Framed.Saved: ["The file is saved.", "lo vreji cu se sorcu"],
+    Framed.NotSaved: ["Not saved.", "lo vreji cu na se sorcu"],
+    Framed.CannotSave: [
+      "This view cannot save. Copy the text instead.",
+      "lo papri cu na kakne lo nu sorcu .i ko fukpi lo lerpoi"
+    ],
+    Framed.Copied: ["Copied the text.", "lo lerpoi cu se fukpi"],
+    Framed.CannotCopy: [
+      "This view cannot copy. Select the text instead.",
+      "lo papri cu na kakne lo nu fukpi .i ko cuxna lo lerpoi"
+    ],
+    Framed.AboutVoice: [
+      "Voice needs a browser that can hear you, and it hears English alone. Your pointer stands " &
+          "in for your eyes until a tracker moves it.",
+      "lo papri cu tirna lo glico po'o .i lo degji cu basti lo kanla"
+    ],
+    Framed.Alone: ["alone", "sepli"],
+    Framed.Together: ["together with another way", "kansa lo drata"],
+    Framed.NotYet: ["not yet", "za'o na co'e"],
+    Framed.GaveAct: ["act", "se zukte"],
+    Framed.GaveGo: ["go", "minde"],
+  ]
+  LUT_NAME_BY_MEDIUM*: array[Medium, Words] = [
+    Medium.Touch: ["Touch", "pencu"],
+    Medium.Keys: ["Keys", "lerfu batke"],
+    Medium.Text: ["Text", "lerpoi"],
+    Medium.Voice: ["Voice", "voksa"],
+    Medium.Eyes: ["Eyes", "kanla"],
+    Medium.Swipes: ["Swipes", "sakli"],
+    Medium.Button: ["One button", "pa batke"],
+  ]
+  LUT_NAME_BY_KIND*: array[Kind, Words] = [
+    Kind.Thing: ["thing", "dacti"],
+    Kind.Place: ["place", "stuzi"],
+    Kind.Direction: ["direction", "farna"],
+    Kind.Stroke: ["stroke", "linji"],
+    Kind.Amount: ["amount", "klani"],
+    Kind.Text: ["words", "valsi"],
+  ]
+
+static:
+  for framed, words in LUT_WORDS_BY_FRAMED:
+    for language, text in words:
+      doAssert text.len > 0, &"Message holds words; got none for `{framed}` in `{language}`."
+
+
+func words*(framed: Framed): Words = LUT_WORDS_BY_FRAMED[framed]
+  ## Read words of message in each language.
+
+
+func heardWords*(line: string): Words =
+  ## Repeat line that page heard, where nothing came of it.
+  [&"Heard “{line}”.", &"se tirna zoi gy. {line} .gy."]
+
+
+func problemShown*(line: int, words: Words): Words =
+  ## Name problem at its line of file.
+  [&"Line {line}: {words[Language.English]}",
+      &"lo {line} moi linji cu srera .i {words[Language.Lojban]}"]
+
+
+func openedFile*(name: string): Words =
+  ## Say which file page opened.
+  [&"Opened {name}.", &"se tcidu zoi gy. {name} .gy."]
+
+
+func marksCounted*(count, total: int): Words =
+  ## Count cells of grid that one medium alone filled.
+  let verb = if count == 1: "is" else: "are"
+  [&"{count} of {total} {verb} full so far.", &".i {count} pi'e {total}"]

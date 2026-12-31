@@ -71,6 +71,14 @@ suite "Internal: Texts":
     check said == "coi klama gerku".toSaid
 
 
+  test "Words of text, each as text of its own, join to same text":
+    for text in ["coi", "lo klama cu xagrai", PASSAGE.text]:
+      let said = text.toSaid
+      check said.splitSaid.joinSaid == said
+      check said.splitSaid == text.words.mapIt(it.toSaid)
+      check said.spansWord.mapIt(it.len).foldl(a + b) == said.len
+
+
   test "Syllables of word spell it whole, and one that holds vowel stands in capitals":
     for (word, at, syllables) in [
       ("cifylisri", 5, "ci,fy,LI,sri"),  # Pair that may open word opens syllable (3.9).

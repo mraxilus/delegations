@@ -707,7 +707,7 @@ suite "lines of figures":
       result.date = date
 
     func table(claims: seq[Claim]; prior: seq[Tally] = @[]): seq[string] =
-      ## Format table of base rates of window of claims, as `ratesTree` reads one log.
+      ## Format table of base rates of window of claims, as `tablesTree` reads one log.
       claims.talliesRecent(prior).linesBase
 
     func expected(claims: seq[Claim]; prior: seq[Tally] = @[]): seq[string] =
@@ -1078,7 +1078,7 @@ suite "spread of each kind":
 
 suite "figures of tree":
   test "verb and start read each log of tree, and name fault of tree, row or field":
-    # `koch figures` prints `linesTree`, and `start` prints `ratesTree`, so suite runs both over
+    # `koch figures` prints `linesTree`, and `start` prints `tablesTree`, so suite runs both over
     #     tree of its own.
     #   Each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.
     let
@@ -1088,12 +1088,12 @@ suite "figures of tree":
     var resolver = initClaim(0.75, State.Miss)
     resolver.marker = Marker.Resolver
     expect IOError: discard linesTree(root, "")  # no repository
-    check spreadTree(root).len == 0  # `ratesTree` names that fault
-    check ratesTree(root)[0].startsWith("Logs of claims give no base rate; git failed")
+    check root.tablesTree.spread.len == 0  # `tablesTree` names that fault
+    check root.tablesTree.rates[0].startsWith("Logs of claims give no base rate; git failed")
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     check linesTree(root, "") == @["No log of claims in tree holds row."]
-    check ratesTree(root).len == 0
-    check spreadTree(root).len == 0
+    check root.tablesTree.rates.len == 0
+    check root.tablesTree.spread.len == 0
     createDir(log.parentDir)
     writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     let marks = @[
@@ -1105,27 +1105,29 @@ suite "figures of tree":
     check linesTree(root, "") == marks
     check linesTree(root, "Kind") == marks & marks.mapIt(
       if it.startsWith(" "): it else: "reviewer / " & it)
-    check ratesTree(root) == @[LEGEND_BASE,  # marks of delegate alone, one row of table
+    check root.tablesTree.rates == @[LEGEND_BASE,  # marks of delegate alone, one row of table
       "| kind     | 51-60% | 61-70% | 71-80%    | 81-90% | 91-98% | held   | " &
         "claim score | numbers | number score |",
       "| -------- | ------ | ------ | --------- | ------ | ------ | ------ | " &
         "----------- | ------- | ------------ |",
       "| reviewer | -      | -      | 100% of 1 | -      | -      | 1 of 1 | " &
         "58.5        | -       | -            |"]
-    check spreadTree(root).len == 0  # rows give no tokens, cost or time
+    check root.tablesTree.spread.len == 0  # rows give no tokens, cost or time
     writeFile(log, HEADER_LOG & ["a", "b", "c"].mapIt(
       initCall("surveyor", it, 400_000, 0.25).lineClaim & "\n").join)
-    check spreadTree(root) == uncounted([LEGEND_SPREAD,
+    check root.tablesTree.spread == uncounted([LEGEND_SPREAD,
       "| kind     | calls | tokens           | cost                | timed | time |",
       "| -------- | ----- | ---------------- | ------------------- | ----- | ---- |",
       "| surveyor | 3     | 400k, 400k, 400k | $0.25, $0.25, $0.25 | 0     | -    |"])
+    check linesTree(root, "", has_tables = true) ==
+      linesTree(root, "") & root.tablesTree.forms & root.tablesTree.spread
     writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard linesTree(root, "")
-    check ratesTree(root)[0].startsWith("Logs of claims give no base rate; Quoted text")
-    check spreadTree(root).len == 0  # row that reads no way, which `ratesTree` names
-    check formsTree(root).len == 0
+    check root.tablesTree.rates[0].startsWith("Logs of claims give no base rate; Quoted text")
+    check root.tablesTree.spread.len == 0  # row that reads no way, which `tablesTree` names
+    check root.tablesTree.forms.len == 0
     removeDir(root)
 
 
@@ -1142,14 +1144,14 @@ suite "figures of tree":
     for k, date in ["2026-12-09", "2026-12-12"]:
       numbers[k].kind = "reviewer"
       (numbers[k].delegate, numbers[k].call, numbers[k].date) = ("d".idNamed, "z" & $k, date)
-    check formsTree(root).len == 0  # no repository
+    check root.tablesTree.forms.len == 0  # no repository
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
-    check formsTree(root).len == 0  # no judgement
+    check root.tablesTree.forms.len == 0  # no judgement
     createDir(log.parentDir)
     let rows = @numbers & judgements.reversed.mapIt(it.toClaim)
     writeFile(log, HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join)
-    check formsTree(root) == judgements.linesGaps
-    let cells = ratesTree(root)[3 .. ^1].mapIt(it.split('|').mapIt(it.strip))
+    check root.tablesTree.forms == judgements.linesGaps
+    let cells = root.tablesTree.rates[3 .. ^1].mapIt(it.split('|').mapIt(it.strip))
     check cells.mapIt(it[1]) ==
       @["some", "none", "other", "numbers"].mapIt("reviewer " & it)
     check cells.mapIt(it[4]) == @["93% of 150 ↑", "67% of 150 ↓", "80% of 150", "-"]
@@ -1247,7 +1249,7 @@ suite "figures of tree":
     noticeStop(root, session, refused, logged = some(2))  # reflection of earlier turn
     check takeNotice(session) == ""
     noticeStop(root, session, refused, logged = some(2), is_reply = true)  # reply reads refusal
-    check takeNotice(session) == root.formsTree.join("\n")
+    check takeNotice(session) == root.tablesTree.forms.join("\n")
     noticeStop(root, session, current, logged = some(2))
     check takeNotice(session).startsWith("Gap of each form, over last 150 judgements")
     check takeNotice(session) == ""  # given once

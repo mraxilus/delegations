@@ -10,7 +10,7 @@
 ##   | drive    | build page, run its suite and collect what it draws in Chromium, and      |
 ##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
 ##   | measure  | build page, and print time of its frame for each work and fault           |
-##   | system   | print packages that verbs need, one to line                               |
+##   | system   | print packages that verbs and suites need, one to line                    |
 ##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
@@ -33,11 +33,18 @@ const  #  Fix usage, options of builds, and system packages.
     ## Hold binary of terminal program; root `.gitignore` covers it.
   PATH_TERMINAL_BLOCKS = PATH_TERMINAL & "_blocks"  ## Hold binary that counts blocks.
   SYSTEM = [
+    ("binutils", "`objdump` and `readelf`, by which inspection of tallier reads program"),
     ("coreutils", "`sha256sum`, which build of page names its output with"),
-    ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
+    ("gcc", "compiles each program"),
     ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
+    ("nodejs", "runs each suite that is compiled as script"),
+    ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
+    ("util-linux", "`setpriv`, which stops inspected program once its reader dies"),
+    ("valgrind", "`lackey`, under which inspection counts what each routine ran"),
   ]
-    ## Hold packages that verbs need, each with reason (Article II.8); `system` prints names alone.
+    ## Hold packages that verbs and suites need, each with reason (Article II.8).
+    ##   Inspection reads machine code of `gcc` too, and counts calls of script in `nodejs`.
+    ##   `system` prints names alone.
 
 
 
