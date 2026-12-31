@@ -69,6 +69,7 @@ nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
 nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
+nim r tools/build.nim programs                     # that program for the cable, and for the app
 nim r tools/build.nim kotlin                       # compile the Kotlin of the app
 nim r tools/build.nim app                          # the whole app of a phone, signed
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
@@ -85,6 +86,11 @@ Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sk
 Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
 `ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
 file in Chrome or Edge, on a computer with Bluetooth.
+
+`programs` makes two files in `build/boards/`, with the command line tool of Arduino in the folder
+that `DANCE_ARDUINO` names. The cable loads `band_cable.bin` once. The app carries `band.bin`, and
+gives it to each band over Bluetooth later. A sketch that the IDE loads runs too, but takes no
+program over Bluetooth.
 
 `app` makes `build/android/dance_recorder.apk`, which records the bands, the music and a film of a
 whole night. `kotlin` and `drive` need Java 17 or later, and they fetch 155 MB once. `app` needs

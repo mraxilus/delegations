@@ -5206,15 +5206,45 @@ Program 6 is that of commit `474e4827a`, and all of this section ran on 2026-12-
 
 **The Nano takes a new program over the radio, so its cable is for the first one alone**
 (`capture/updates.nim`, `boards/programs.nim`). A person who has to open a housing and find a
-computer puts each update off. The band keeps the new program in the upper half of its memory while
-the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
-one, and starts anew.
+computer puts each update off.
 
-- In the emulator, program 6 took a program 7 of 372,816 bytes over two links that broke, and came
-  back as program 7. That is the size of the real one. Each link went on where the last one had
-  ended.
-- It refused a program of its own number. A program with a wrong checksum left program 6 running,
-  and so did a file with the bootloader before it.
+**Its memory holds two whole programs, and one write of four bytes says which one starts**
+(`capture/slots.nim`). A new program goes into the slot that is free, while the old one runs. The
+band checks it there, and then adds one line to a record. A small starter reads that record at each
+start (`boards/starter.nim`). So nothing is ever copied over a program that runs, and the power can
+go at any moment.
+
+| From | Bytes | What |
+| --- | ---: | --- |
+| `0x00000` | 65,536 | the bootloader of Arduino, which starts whatever stands next |
+| `0x10000` | 4,096 | the starter, 1,920 bytes of it used |
+| `0x11000` | 8,192 | the record, in two pages that take turns |
+| `0x13000` | 483,328 | the first slot |
+| `0x89000` | 483,328 | the second slot |
+
+- **The line counts only once its checksum stands, and that word is written last.** Verified by the
+  law "power that goes at any moment leaves band that starts old program or new one, whole". It cuts
+  each of 2,000 updates after each write and amid it, and lets the band live on with what is left.
+- **A new program starts three times at most before it proves itself, and then the old one comes
+  back.** It proves itself once a phone has listened for 10 s, since only then can a next program
+  reach it. Verified by the law "program that never proves itself is started three times, and then
+  old one comes back".
+- The real program did the same in the emulator, on 2026-12-31. The power went at eight moments: at
+  three pieces of the new program, at each word of the line, and at both marks. The old program
+  came back from the first five, and the new one from the other three. A program that broke at its
+  start gave way to the old one by itself.
+- There, a band went from program 7 to 8 to 9, from slot to slot, each over a link that broke. Each
+  link went on where the last one had ended. It refused a program of a lower number.
+- Cost: each program is linked twice, since it runs only where the linker laid it. The app carries
+  both, 750 kB (`capture/bundles.nim`).
+- Cost: a program may take 483,328 bytes, half of what is left. It takes 373,000 now, and nearly all
+  of that is the system and the radio of Arduino.
+- Rejected: to copy the new program over the old one, as one build before this did. That copy took
+  12 s, and a band that lost its power in them had no program at all.
+- Rejected: a copy that a starter takes up again after such a loss. It needs one build alone, but
+  keeps the 12 s, and no old program is left to go back to.
+- A sketch that the Arduino IDE loads has no starter before it, and lies where the record would. So
+  it takes no program, and writes no record (`isPlaced`).
 - **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
   that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
   Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
@@ -5223,23 +5253,23 @@ one, and starts anew.
     update over the radio.
 - **It takes no bytes that cannot start the board** (`isBootable`). A checksum proves only that the
   bytes are those that were sent. The first two words of a program say where its stack and its code
-  begin, and both have to lie where this board has them.
+  begin, and both have to lie where this slot has them.
 - Laws hold what the band takes, above all these four:
   - "program comes whole, each byte once and in order, though answers go missing";
   - "head that is refused ends no update that is under way, or one that is whole";
   - "only bytes that can start board are taken for program";
   - "each page is erased once, before its first byte is written".
-- Cost: `band.nim` and `programs.nim` need a board, so suites read there only the order of steps.
-  The emulator alone drives them, and no check runs it.
-- Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
-  program, and only its cable brings one back. A press of its button in them does the same. So the
-  light stands white, and whoever updates a band waits until it takes its colour again.
-- Cost: an older program comes back by the cable alone.
+- Cost: `band.nim`, `programs.nim` and `starter.nim` need a board, so suites read there only the
+  order of steps. The emulator alone drives them, and no check runs it.
+- Cost: an older program comes back by the cable alone, once a newer one proved itself.
 - Unresolved: whether the real radio stays linked while the board erases its memory. The processor
   stands still at each page then, for 85 ms by
   [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
+- Unresolved: a word that is half written can read as another value at each start, as some makers of
+  memory warn. No model here does that.
 - The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
-  tried to write that sum from here.
+  tried to write that sum from here. Its two slots would hold some 397,000 bytes each, and its
+  program takes 340,000.
 
 **Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
 old recording knows what it reads. A board keeps its program for as long as nobody loads another
