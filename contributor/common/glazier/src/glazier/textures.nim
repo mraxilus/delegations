@@ -209,7 +209,8 @@ void main() {
     ##   Each setting of OpenGL is put back, so it stands between any two calls of program.
     ##   Scissor, mask of colours and frame buffer stay as program set them, so it can cut picture.
     ##     Canvas of program must be as large as window, since box is counted in that.
-    ##   Runs for each frame: 33 calls of OpenGL, two more for each capability that is on, and no heap.
+    ##   Runs for each frame, with nothing on heap: 33 calls of OpenGL, and two more for each
+    ##       capability that program has on.
     texture.check(window.number)
     for edge in [frame.x, frame.y, frame.width, frame.height]:
       doAssert abs(edge * window.scale) <= PLACE_MOST, "Box of picture must stand within `" &
