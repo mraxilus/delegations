@@ -303,8 +303,8 @@ func renderNim*(line: string): string =
 
 #[ Block Rendering ]#
 
-func splitCells(row: string): seq[string] =
-  ## Split pipe table row into trimmed cells.
+func splitCells*(row: string): seq[string] =
+  ## Split pipe table row into trimmed cells; `rows.nim` reads table of pages by it.
   var inner = row.strip
   if inner.startsWith("|"): inner = inner[1 .. ^1]
   if inner.endsWith("|"): inner = inner[0 ..< ^1]

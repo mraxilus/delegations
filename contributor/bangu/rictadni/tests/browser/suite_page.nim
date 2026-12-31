@@ -294,6 +294,9 @@ proc ink(element: JsObject): string =
   let style = WINDOW.getComputedStyle(element)
   $style.color.to(cstring)
 
+proc lengthRead(length: string): float = length.replace("px", "").parseFloat
+  ## Read length of style, as `2px`, as number.
+
 proc isFailing(): bool = byId("status").ink == byId("entry-problem").ink
   ## Test status is drawn in colour of failure, as line of refused words is.
 
@@ -838,10 +841,13 @@ proc checkExample() =
 
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
+  ##   Path over name of page holds one link, and that alone stands outside list.
+  expectThat texts(".bar a") == @["Delegations"], "path links page of repository alone"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
     if not element.checkVisibility().to(bool): continue
-    if element.closest(cstring("#tags, #tiles")).isNull: controls.add $element.id.to(cstring)
+    if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
+      controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
   expectThat isShown("card-blank"), "line in place of card says what click does"
   discard all("#tags .chip")[0].click()
@@ -1273,6 +1279,40 @@ proc checkMenu() =
   expectThat byId("entry").isFocused, "field of tags takes focus, so person tags thing at once"
   checkTags(NAME_STORED)
   ended "Arrows walk rows of menu, and Enter puts thing of row in front"
+
+  # Find path of page over its name, on one line, both in height that bar has with no path.
+  #   Notice can make bar higher by itself, so it is empty while suite reads that height.
+  let
+    (bar, notice) = (all(".bar")[0], byId("notice"))
+    (path, link, name) = (all(".bar nav")[0], all(".bar nav a")[0], all(".bar h1")[0])
+    size = ($WINDOW.getComputedStyle(path).fontSize.to(cstring)).lengthRead
+  expectThat path.offsetHeight.to(float) < 2 * size, "path stays on one line beside notice"
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+      name.getBoundingClientRect().top.to(float) + 0.5, "path stands over name of page"
+  let said = notice.textContent
+  notice.textContent = cstring""
+  let height = bar.offsetHeight.to(int)
+  path.hidden = true
+  let height_bare = bar.offsetHeight.to(int)
+  path.hidden = false
+  expectThat height == height_bare,
+    "path makes bar no higher; got `" & $height & "` px in place of `" & $height_bare & "`"
+
+  # Reach link of path by finger from edge of page, and by key with whole ring in window.
+  let box = link.getBoundingClientRect()
+  expectThat DOCUMENT.elementFromPoint(box.left.to(float) + box.width.to(float) / 2, 1) == link,
+    "finger hits link of path from edge of page on"
+  discard link.focus()
+  let
+    ring = WINDOW.getComputedStyle(link)
+    reach = ($ring.outlineWidth.to(cstring)).lengthRead +
+        ($ring.outlineOffset.to(cstring)).lengthRead
+    top = link.getBoundingClientRect().top.to(float) - reach
+  expectThat link.matches(cstring(":focus-visible")).to(bool), "link that has focus shows ring"
+  expectThat top >= 0, "ring of link stays in window; got top of `" & $top & "` px"
+  discard link.blur()
+  notice.textContent = said
+  ended "Path of page stands over its name on one line, and finger and key reach its link"
 
   # Open thing of row by click, from button of bar.
   discard byId("menu-open").click()
