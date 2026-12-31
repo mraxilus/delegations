@@ -10,6 +10,7 @@
 ##   | drive    | build page, run its suite and collect what it draws in Chromium, and      |
 ##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
 ##   | measure  | build page, and print time of its frame for each work and fault           |
+##   | baseline | build page, and write what its acts cost to `tests/costs_page.nim`        |
 ##   | system   | print packages that verbs and suites need, one to line                    |
 ##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -27,7 +28,9 @@ import std/[os, osproc]
 
 
 const  #  Fix usage, options of builds, and system packages.
-  USAGE = "Usage: nim r tools/build.nim <page|terminal|blocks|drive|measure|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <page|terminal|blocks|drive|measure|" &
+      "baseline|" &
+      "system>\n"
     ## Hold text printed on usage error.
   PATH_TERMINAL = "binaries" / "works"
     ## Hold binary of terminal program; root `.gitignore` covers it.
@@ -70,6 +73,7 @@ proc main(): int =
   of "blocks": compileTerminal(PATH_TERMINAL_BLOCKS, "-d:useMalloc")
   of "drive": execCmd("nim r --hints:off tools/page.nim drive")
   of "measure": execCmd("nim r --hints:off tools/page.nim measure")
+  of "baseline": execCmd("nim r --hints:off tools/page.nim baseline")
   of "system":
     for (name, _) in SYSTEM: echo name
     0

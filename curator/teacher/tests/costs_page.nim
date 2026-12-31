@@ -1,0 +1,47 @@
+## Hold what routines of `probes_page.nim` cost machine.
+##   `tools/guard.nim` of tallier wrote it, so edit nothing here.
+##     Write it again where change is meant, or where compiler or tracer moved.
+
+{.experimental: "strictFuncs".}
+
+import tallier/guards_page
+
+
+const COSTS* = BaselinePage(  ## Hold build, then each routine.
+  nim: "2.4.4",
+  compiler: "V8 15.3.76.4 --no-opt --no-maglev --no-sparkplug --random-seed=1 --expose-gc " &
+    "--min-semi-space-size=512 --max-semi-space-size=512",
+  flags: "-d:release",
+  tracer: "HeadlessChrome/153.0.8010.12 1280x800",
+  costs: @[
+    CostPage(name: "chooseLanguage of probes_page", counts: [
+      Calls: 11, CallsInside: 47_646, Words: 3_079_780, WordsFirst: 285_930, WordsMiddle: 272_840,
+      WordsMost: 285_930, Copies: 5_748, Nodes: 935, Styles: 11, Layouts: 11,
+    ]),
+    CostPage(name: "drawAttractor of probes_page", counts: [
+      Calls: 11, CallsInside: 4_017_586, Words: 242_443_782, WordsFirst: 19_714_142,
+      WordsMiddle: 19_713_143, WordsMost: 45_284_037, Copies: 393_654, Nodes: 3, Styles: 1,
+      Layouts: 1,
+    ]),
+    CostPage(name: "drawJulia of probes_page", counts: [
+      Calls: 11, CallsInside: 7_914_338, Words: 607_901_046, WordsFirst: 53_011_131,
+      WordsMiddle: 52_943_599, WordsMost: 78_459_782, Copies: 393_694, Nodes: 2, Styles: 1,
+      Layouts: 1,
+    ]),
+    CostPage(name: "drawLace of probes_page", counts: [
+      Calls: 45, CallsInside: 759_045, Words: 143_153_324, WordsFirst: 2_598_554,
+      WordsMiddle: 2_593_356, WordsMost: 28_211_783, Copies: 400_011, Nodes: 28, Styles: 2,
+      Layouts: 2,
+    ]),
+    CostPage(name: "plantFault of probes_page", counts: [
+      Calls: 11, CallsInside: 8_628_084, Words: 504_042_745, WordsFirst: 45_742_755,
+      WordsMiddle: 45_829_683, WordsMost: 45_830_315, Copies: 163_970, Nodes: 44, Styles: 11,
+      Layouts: 11,
+    ]),
+    CostPage(name: "turnColours of probes_page", counts: [
+      Calls: 11, CallsInside: 1_479_304, Words: 99_961_066, WordsFirst: 48_279_519,
+      WordsMiddle: 2_603_733, WordsMost: 28_216_834, Copies: 408_062, Nodes: 1, Styles: 1,
+      Layouts: 11,
+    ]),
+  ],
+)

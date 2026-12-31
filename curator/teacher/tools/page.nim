@@ -1,17 +1,18 @@
-## Build page of works, drive it and time it: `nim r tools/page.nim <page|drive|measure>`, from
-##     project directory.
+## Build page of works, drive it and time it: `nim r tools/page.nim <command>`, from project
+##     directory.
 ##
-##   |---------|----------------------------------------------------------------------------|
-##   | Command | Effect                                                                     |
-##   |---------|----------------------------------------------------------------------------|
-##   | page    | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`    |
-##   |         | and each font face of store into `pages/works.html`, and write             |
-##   |         | `build/page/works.html`                                                    |
-##   | drive   | build page, and second one in false language, run                          |
-##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that both     |
-##   |         | draw, and write `build/font-faces/written.json` for `koch drive`           |
-##   | measure | build page, and print median time of frame for each work and fault         |
-##   |---------|----------------------------------------------------------------------------|
+##   |----------|---------------------------------------------------------------------------|
+##   | Command  | Effect                                                                    |
+##   |----------|---------------------------------------------------------------------------|
+##   | page     | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`   |
+##   |          | and each font face of store into `pages/works.html`, and write            |
+##   |          | `build/page/works.html`                                                   |
+##   | drive    | build page, and second one in false language, run                         |
+##   |          | `tests/browser/suite_page.nim` in each mode, collect strings that both    |
+##   |          | draw, and write `build/font-faces/written.json` for `koch drive`          |
+##   | measure  | build page, and print median time of frame for each work and fault        |
+##   | baseline | build page, and write what its acts cost to `tests/costs_page.nim`        |
+##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
 ##   Sibling: `contributor/bangu/rictadni/tools/page.nim`, whose steps of build and collection this
@@ -40,13 +41,17 @@ import ./drive
 
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|drive|measure>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/page.nim <page|drive|" &
+      "baseline|" &
+      "measure>\n"
+    ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "works.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
+  PATH_GUARD = "tests" / "browser" / "guard_page.nim"  ## Hold suite that holds costs of page.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_PAGE = DIRECTORY_PAGE / "works.html"  ## Hold page as built, which ships.
   PATH_PAGE_FALSE = DIRECTORY_PAGE / "works_false.html"
@@ -317,6 +322,24 @@ proc prepareDrive(): string =
   findChromium()
 
 
+proc runGuard(chromium: string): int =
+  ## Hold acts of built page to their baseline; exit code of suite.
+  execCmd("nim r --hints:off " & [PATH_GUARD, chromium, PATH_PAGE].quoteShellCommand)
+
+
+proc writeBaseline(): int =
+  ## Build page, and write what its acts cost, by command of tallier.
+  ##   This tool imports no baseline, so it writes one also where old one compiles no more.
+  const command = "dependencies/tallier/curator/tallier/tools/guard.nim"
+  if writePage() != 0: return 1
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+  execCmd("nim r --hints:off " & [
+    command, "--chromium:" & chromium, "--page:" & PATH_PAGE, "tests/probes_page.nim",
+    "tests/costs_page.nim",
+  ].quoteShellCommand)
+
+
 proc collectPage(chromium: string): JsonNode =
   ## Collect page, and write each font face it inlines beside `written.json`; `nil` where it fails.
   let page = chromium.collected(readFile(PATH_PAGE))
@@ -345,6 +368,7 @@ proc runDrive(): int =
   for run in RUNS_SUITE:
     let page = readFile(run.is_false.path)
     if not chromium.runSuite(page, run.mode, run.width, run.height): result = 1
+  if chromium.runGuard != 0: result = 1
   if result != 0: return result
 
   # Collect page, then control page that `koch drive` writes, which must declare no font face.
@@ -386,6 +410,7 @@ proc main(): int =
   of "page": writePage()
   of "drive": runDrive()
   of "measure": runMeasure()
+  of "baseline": writeBaseline()
   else:
     stderr.write USAGE
     2
