@@ -1237,6 +1237,10 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ca la'e di'u le samtci cu benji le nu muvdu ba le nu cenba
   .i se ki'u bo le papri cu tcidu le stuzi pe le se viska pu lo nu le papri cu xruti le linji
       Verified by `browser/suite_shell.nim`.
+  .i ba lo nu le papri cu basti pa pagbu kei le samtci cu ka'e muvdu le se viska lo nu le selci'a
+      poi cnita cu stali
+  .i la'e di'u cu sisti no nu jgari to `IS_UNIT_SWAPPED` toi
+      Verified by `browser/suite_writing.nim`.
   .i ku'i pa batke poi muvdu le korbi cu cfari pa cnino nu jgari to `caretShown` .e `#1561` toi
       Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa nu klama lo darno cu jarco lo pagbu poi na pu se pixra
