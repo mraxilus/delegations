@@ -1,12 +1,15 @@
 # tailor
 
 A tailor fits a coat to one person. This project fits a program to the ways in which one person can
-give commands. A program lists its acts once. Touch, keys, text, voice, eyes, swipes and one button
-then each reach every act, alone or together.
+give input. A program lists its actions once. Touch, keys, text, voice, eyes, swipes and one button
+then each reach every action, alone or together.
 
-- **A program gives three things:** its acts, what an act can take now, and what an act does.
-- **A medium gives parts**, as a thing, a place or an amount. It never changes a value itself.
-- **The act runs** once each part is there, and somebody gave a deliberate signal.
+- **A program gives three things:** its actions, what an action can take now, and what an action
+  does.
+- **A modality gives parameters**, as a thing, a place or an amount. It never changes a value
+  itself.
+- **The action runs** once each parameter is there, and somebody gave a deliberate signal, the
+  activation.
 
 The Architect asked for it on [settings and ways of input
 (#1935)](https://github.com/mraxilus/delegations/issues/1935). The definition stands there, with
@@ -15,10 +18,11 @@ what two test pages showed.
 ## How to use it
 
 **For settings, write one table.** Each row names a setting in both languages, and says what it
-takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its acts,
-its words and its file. A program in one language leaves the cells of the other one empty, and names
-its own to `faults`. An amount can hold a fraction and stand below zero, as its bounds say.
-`src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives the rows of a menu.
+takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its
+actions, its words and its file. A program in one language leaves the cells of the other one empty,
+and names its own to `faults`. An amount can hold a fraction and stand below zero, as its bounds
+say. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives the rows of a
+menu.
 
 The file of settings is a text, so a page can keep it in the storage of the browser. Where the
 browser gives a first value, as a language, put it in after each read:
@@ -30,9 +34,9 @@ if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
 
 `withSettings` then writes what the person chose, and leaves that value out.
 
-**For any other program, write an enum of acts, a type for the state, and a few routines.** The
+**For any other program, write an enum of actions, a type for the state, and a few routines.** The
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
-one that uses every kind of part.
+one that uses every kind of parameter.
 
 **To require it, name this repository in the nimble file of your project.** Atlas then clones it
 whole, and no requirement names a folder. So add the path of `contributor/common/tailor/src` in that
@@ -46,24 +50,24 @@ import std/options
 import tailor
 import desks
 
-var dialogue = initDialogue[Desk, Act](TEXT_FIRST.toDesk.desk)
+var dialogue = initDialogue[Desk, Action](TEXT_FIRST.toDesk.desk)
 
-dialogue.begin(Act.Move, Medium.Keys)              # press M
-dialogue.aim("27".toPoint.get, Medium.Eyes)        # look at clock: nothing runs
-dialogue.take(Medium.Keys)                         # press Enter: clock is thing
-dialogue.aim("45".toPoint.get, Medium.Eyes)        # look at row 4, column 5
-dialogue.take(Medium.Keys)                         # press Enter: act runs
-dialogue.say("put the cup right of the note", Medium.Voice)
-echo dialogue.state.toFile                         # each act that leads to this desk
+dialogue.begin(Action.Move, Modality.Keys)         # press M
+dialogue.aim("27".toPoint.get, Modality.Eyes)      # look at clock: nothing runs
+dialogue.take(Modality.Keys)                       # press Enter: clock is thing
+dialogue.aim("45".toPoint.get, Modality.Eyes)      # look at row 4, column 5
+dialogue.take(Modality.Keys)                       # press Enter: action runs
+dialogue.say("put the cup right of the note", Modality.Voice)
+echo dialogue.state.toFile                         # each action that leads to this desk
 ```
 
-| Signal | Says | Runs the act |
+| Signal | Says | Runs the action |
 | --- | --- | --- |
-| `begin` | which act, for the thing in hand | where that thing was the last part |
-| `give` | one part, whole | where the part was the last one |
-| `aim` | where the hand stands | never |
-| `step` | next thing, act, amount, letter or cell | as a direction alone |
-| `take` | what the hand or the step stands on | where the part was the last one |
+| `begin` | which action, for a thing given before | where that thing was the last parameter |
+| `give` | one parameter, whole | where the parameter was the last one |
+| `aim` | where the input focus stands | never |
+| `step` | next thing, action, amount, letter or cell | as a direction alone |
+| `take` | what the input focus or the step stands on | where the parameter was the last one |
 
 ## Build and test
 

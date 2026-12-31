@@ -6,7 +6,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[os, sequtils, strutils, unittest]
-import ../../../tallier/src/tallier/guards
+import ../../../../contributor/common/tallier/src/tallier/guards
 import ../../src/[commits, costs, findings, layout, plan]
 import ./fixtures
 
@@ -18,6 +18,7 @@ const  #  Name project of cases, and script that stands for koch.
   FAILING = "none"  ## Stand for counts of probes that fail.
   SCRIPT = """
 #!/bin/sh
+env | grep -v '^_=' > "${3#--root:}/environment"
 project="${3#--root:}/$2"
 if [ ! -f "$project/counts" ]; then
   i=0
@@ -32,6 +33,7 @@ echo "Hint: line of compiler, as it stands between counts"
 cat "$project/counts"
 """
     ## Print counts that project holds in tree at `--root`, or fail as koch does.
+    ##   It leaves its environment in that tree, but for `_`, which some shells set.
     ##   Failure writes more than pipe holds, so check that reads streams in turn never ends.
 
 
@@ -174,6 +176,17 @@ suite "Costs beside base":
     check "`28` for `27`" in named[0].render
     check found(root, "Cost: read: sign is read too").len == 0
     check fileExists(root / ".git" / DIRECTORY_COSTS / COUNTS)
+
+
+  test "both sides run in one environment, so length of folder moves no count (#2159)":
+    # Case as found (glazier, 2026-12-31): variable of 17 bytes moved count by 128 bytes read.
+    #   Environment stands above stack, so its length moves place of stack.
+    #   Shell writes its folder into `PWD`, and tree of base stands deeper than tree of branch.
+    let root = repoCounted(text(cost("countUp", 100)), text(cost("countUp", 100)))
+    defer: removeDir(root)
+    check root.found.len == 0
+    let (now, before) = (root / "environment", root / ".git" / DIRECTORY_COSTS / "environment")
+    check readFile(now).len > 0 and readFile(now) == readFile(before)
 
 
   test "branch is held to commit it forked from, so probe that `main` made cheaper blames it not":

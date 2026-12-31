@@ -1,12 +1,12 @@
 ## Show how long each act of tag page took, and how that grows with index and text.
 ##   Two questions, each in its own part of panel:
 ##
-##   |-------|--------------------------------------------------------------------------------|
-##   | Part  | What it shows                                                                  |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
+##   | Part  | What it shows                                                                   |
+##   |-------|---------------------------------------------------------------------------------|
 ##   | acts  | last act of each kind, from its event to painted frame, split by what took it   |
 ##   | sizes | time of each kind of work over index and text of growing size, once person asks |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
 ##
 ##   Figures come from `tallier`, profiler that projects of repository share (#1698).
 ##     It is package, since project exists to tag and not to time (II.8).

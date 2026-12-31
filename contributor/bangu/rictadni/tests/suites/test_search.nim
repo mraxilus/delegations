@@ -151,6 +151,11 @@ proc termsRandom(english: openArray[string]): seq[Term] =
   for _ in 1..rand(1..3): result.add termRandom(english)
 
 
+func words(entity: Entity): seq[Word] =
+  ## Gather every gismu any tag of entity holds, sorted, none twice.
+  entity.tags.mapIt(it.gismu).concat.deduplicate.sorted
+
+
 proc termsHeld(entity: Entity): seq[Term] =
   ## Draw one or two terms, each gismu entity holds, so query finds entity.
   for _ in 1..rand(1..2): result.add readTerm($entity.words.sample)

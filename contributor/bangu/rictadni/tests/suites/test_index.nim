@@ -374,6 +374,8 @@ suite "Internal: Index":
       check once.entity(sample.name).isSome  # entity is made where index holds none
       for tag in sample.tags:
         check tag in once.entity(sample.name).get.tags  # every tag given is held
+      for index in [sample.index, once]:
+        check index.countTags(sample.name) == index.tagsHeld(sample.name).len  # 0 where none held
 
 
   test "tag held keeps its confidence, or its lack of one, where it is added again":

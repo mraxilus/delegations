@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import ../../tallier/src/tallier/probes
+import ../../../contributor/common/tallier/src/tallier/probes
 import ../src/[hooks, kinds, prose]
 import ./suites/fixtures
 

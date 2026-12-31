@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -560,7 +560,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1).
+printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
+are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -2912,6 +2913,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2960,16 +2966,26 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
@@ -3101,11 +3117,14 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
-  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
-  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
-  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
-  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
+  in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
+  13. Some reach it through the clone of another package, and the curator projects import it by
+  path. Verified by `suites/test_plan.nim`.
+- A search path counts by the name of the project, and not by its folder. The clone of an importer
+  holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
+  importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
 - Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
@@ -3147,7 +3166,7 @@ project.
   nothing.
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
-  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - The suites of `curator/knoller` and `contributor/common/tallier` read their own `README.md`.
   - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
@@ -3684,7 +3703,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
@@ -3818,12 +3837,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
-  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
-  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
-  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
-  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
+- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
+  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
+  a copy, then a dry run, exited 0.
+
+**A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
+knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
+run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
+stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
+both verbs of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No

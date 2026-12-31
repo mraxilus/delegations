@@ -109,13 +109,16 @@ var ANSWERED = 0
 #[ Verbs of Tagger ]#
 
 proc answer(arguments: openArray[string], input = none(string), is_writing = false) =
-  ## Run verb as `tagger` does: read index file, answer, write file where verb changed index.
+  ## Run verb as `tagger` does: read index file where verb asks for it, answer, write file where
+  ##     verb changed index.
   ##   Verb that exits with failure adds nothing, so its probe fails.
   ##     So does verb that writes where its probe says that it writes not, or other way round.
-  let outcome = run(arguments, TEXT_INDEX.readIndex.index, input)
-  if outcome.code != 0 or outcome.is_changed != is_writing: return
+  let
+    index = if arguments.isReadingIndex: TEXT_INDEX.readIndex.index else: Index()
+    outcome = run(arguments, index, input)
+  if outcome.code != 0 or outcome.index.isSome != is_writing: return
   ANSWERED += outcome.output.len
-  if outcome.is_changed: ANSWERED += outcome.index.toNif.len
+  if outcome.index.isSome: ANSWERED += outcome.index.get.toNif.len
 
 proc showThing() {.apart.} = answer(["show", THING])
   ## Print one thing, whose cost is nearly all read of index file.

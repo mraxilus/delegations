@@ -81,9 +81,10 @@
 .chevron { flex: none; width: 7px; height: 7px; margin: 0 12px 0 1px; border: solid var(--muted);
   border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
 [aria-expanded=true] > .chevron { transform: rotate(135deg) translate(-2px, 2px); }
-.value { margin-left: auto; padding-left: 16px; overflow: hidden; color: var(--muted);
-  white-space: nowrap; text-overflow: ellipsis; }
-.value:empty { padding: 0; }
+.value { min-width: calc(16px + 3em); margin-left: auto; padding-left: 16px;
+  color: var(--muted); text-align: right; }
+#value-heading { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.value:empty { min-width: 0; padding: 0; }
 .next { padding-left: 8px; white-space: nowrap; }
 .next:empty { display: none; }
 .row > .told { padding-left: calc(20px + var(--depth, 0) * var(--step)); }
@@ -130,7 +131,7 @@
 .lujvo { margin-left: 6px; font-weight: 400; font-size: 14px; color: var(--ink-soft); }
 .holds, .remark { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .remark { color: var(--muted); }
-.topics button { flex: none; min-height: 32px; padding: 3px 12px; border: 1px solid var(--rule);
+.topics button { max-width: 50%; min-height: 32px; padding: 3px 12px; border: 1px solid var(--rule);
   border-radius: 8px; background: none; color: var(--ink-soft); font-size: 13px; }
 .topics button:hover { border-color: var(--muted); color: var(--ink); }
 summary { min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
@@ -268,8 +269,11 @@ summary { min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: poi
         r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4 4"
         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <label for="line" class="unseen" data-shown="LineLabel"></label>
-      <input id="line" type="text" aria-controls="menu" autocomplete="off" autocapitalize="off"
-        spellcheck="false" maxlength="200">
+      <div class="entry">
+        <input id="line" type="text" aria-controls="menu" autocomplete="off" autocapitalize="off"
+          spellcheck="false" maxlength="200" placeholder=" " aria-describedby="hint">
+        <span id="hint" data-shown="Search"></span>
+      </div>
       <button id="voice" type="button" aria-pressed="false"><svg width="14" height="18"
         viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" aria-hidden="true"><rect x="4.2" y="1" width="5.6" height="9.4"

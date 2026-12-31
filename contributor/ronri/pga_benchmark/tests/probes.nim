@@ -3,7 +3,7 @@
 ##     Each probe does one step of verb that code of this project does, on small fixture.
 ##     Verb that times code waits by intent, so it has none (PROVENANCE.md, Costs of probes).
 ##   Reader waits on key press in search box of docket, and on tap on library map.
-##     Probe holds rules of both alone, since no check counts browser yet (#1951).
+##     Probe holds rules of both alone. `probes_docket.nim` and its siblings count both in browser.
 ##   Each probe reads fixture alone: no file, time or random number.
 ##     So edit of proposal, shell or library moves no count, and edit of fixture does.
 ##     Cost: step that grows with real input alone, as with length of shell, moves no count here.

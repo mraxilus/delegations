@@ -1,11 +1,11 @@
-// Drive page of settings by real events, one medium at time and then two together; not Nim because
+// Drive page of settings by real events, one modality at time, then two together; not Nim because
 //   Playwright's API gives trusted press, touch and key, which no import reaches.
 //   Suites hold values, topics and lines, so this holds only that events reach them, and what page
 //   shows of them.
 
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import { findWordsLoose, report, Seat } from './pages.js';
+import { findWordsLoose, report, Seat, WIDTHS } from './pages.js';
 
 const PAGE = 'build/page/editor.html';
 const PAGE_FALSE = 'build/page/editor_false.html';
@@ -68,14 +68,14 @@ class Desk extends Seat {
     return await this.page.getAttribute(selector, 'aria-expanded') === 'true';
   }
 
-  /** Open each topic on way to setting, and setting itself, by act that medium makes on row. */
+  /** Open each topic on way to setting, and setting itself, by what modality does on row. */
   async reach(setting: Setting, take: (selector: string) => Promise<void>): Promise<void> {
     for (const topic of TOPICS[setting])
       if (!(await this.isOpen(branch(topic)))) await take(branch(topic));
     if (!SWITCHES.includes(setting) && !(await this.isOpen(row(setting)))) await take(row(setting));
   }
 
-  /** Change each setting of menu by act that medium makes on what stands in menu. */
+  /** Change each setting of menu by what modality does on what stands in menu. */
   async changeAll(take: (selector: string) => Promise<void>): Promise<void> {
     const changes = { typeface: 'mono', size: '+1', labels: 'role', spacing: '-1', theme: 'dark' };
     for (const setting of SETTINGS) {
@@ -88,11 +88,11 @@ class Desk extends Seat {
     }
   }
 
-  /** Hold that medium alone changed each setting of menu. */
-  async checkEach(medium: string): Promise<void> {
-    const marks = await this.page.$$eval(`tr:not([hidden]) [id^="mark-"][id$="-${medium}"]`,
+  /** Hold that modality alone changed each setting of menu. */
+  async checkEach(modality: string): Promise<void> {
+    const marks = await this.page.$$eval(`tr:not([hidden]) [id^="mark-"][id$="-${modality}"]`,
       (all) => all.map((node) => node.className));
-    report(`${medium} alone changed each of ${SETTINGS.length} settings`,
+    report(`${modality} alone changed each of ${SETTINGS.length} settings`,
       marks.length === SETTINGS.length && marks.every((mark) => mark === 'alone'), marks.join());
   }
 
@@ -127,7 +127,7 @@ async function driveEditorTouch(browser: Browser): Promise<void> {
   report('press writes file', await seat.value('theme') === 'dark' &&
     await seat.value('size') === '27' && await seat.value('heading') === 'three sentencex',
   await seat.file());
-  report('answer names act and who gave it', await seat.told() === '(theme dark)Touch',
+  report('answer names action and who gave it', await seat.told() === '(theme dark)Touch',
     await seat.told());
 
   // Read each setting off text that it changes.
@@ -170,7 +170,7 @@ async function driveEditorTouch(browser: Browser): Promise<void> {
   await press('#control-size [data-change="+1"]');
   await page.hover(row('size'));
   const mark = await page.$eval(row('size'), (node) => getComputedStyle(node).boxShadow);
-  report('setting in hand keeps its mark under pointer', mark.includes('inset'), mark);
+  report('setting in focus keeps its mark under pointer', mark.includes('inset'), mark);
   await count();
   report('undo leads back to first values', await seat.value('theme') === 'auto' &&
     await seat.value('heading') === 'three sentences', await seat.file());
@@ -400,7 +400,7 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   report('look alone changes nothing', await seat.value('bars') === 'on', await seat.file());
   await seat.keys('Space');
   report('eyes give setting and key gives value',
-    /act: Eyes · ?.*Keys|act: Eyes.*Keys/.test(await seat.told()) &&
+    /action: Eyes · ?.*Keys|action: Eyes.*Keys/.test(await seat.told()) &&
     await seat.value('bars') === 'off', await seat.told());
   await page.mouse.click(...await seat.middle(row('bars')));
   report('press of eyes does nothing', await seat.value('bars') === 'off', await seat.told());
@@ -731,6 +731,7 @@ async function driveEditorWords(browser: Browser): Promise<void> {
     await seat.rows());
   await seat.line('in english');
   report('line turns language back', (await seat.rows()).startsWith('Text'), await seat.rows());
+  await seat.checkExample();
 
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
@@ -738,7 +739,7 @@ async function driveEditorWords(browser: Browser): Promise<void> {
     const other = await Desk.start(browser, {}, path);
     for (const topic of ['ciska', 'ciska-lerfu']) await other.page.click(branch(topic));
     await other.page.click(row('typeface'));
-    for (const width of [1280, 780, 390]) {
+    for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
       for (const language of ['jbo', 'en']) {
         for (const view of ['editor', 'text', 'project', 'ways']) {

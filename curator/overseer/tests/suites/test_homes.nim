@@ -134,12 +134,15 @@ suite "Naming":
 
   test "page of knower and of teacher holds its path as title in its table of words":
     # Drive of each page holds that its path reads as that title.
+    #   Row holds cell for each language, on one line or on several (#2166).
+    #   Case as found: teacher gained cell of Lojban, so its row took four lines and test read none.
     for directory in ["curator/knower", "curator/teacher"]:
       let title = directory.titlePath(
         readFile(ROOT / directory / "README.md").pages(directory & "/README.md"), 0)
-      checkpoint title
-      check "Message.Title: [Language.English: \"" & title & "\"]," in
-        readFile(ROOT / directory / "app" / "shown.nim")
+      let cells = readFile(ROOT / directory / "app" / "shown.nim").split("Message.Title: [")[1]
+        .split(']')[0].split("Language.")[1..^1]
+      checkpoint title & ": " & $cells
+      check cells.len > 0 and cells.allIt("\"" & title & "\"" in it)
 
 
   test "path above heading links page of repository and home page, and leaves page itself out":
