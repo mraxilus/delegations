@@ -27,7 +27,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tables, times]
 
 import ../src/pga_benchmark/[
-  changes, gaps, guard, head, inspector, model, notes, proposals, trace
+  changes, files, gaps, guard, head, inspector, model, notes, proposals, trace
 ]
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
@@ -388,7 +388,7 @@ proc bench() =
       "plain": digestCache(BUILD / "cache_" & name, pga),
       "alloc": digestCache(BUILD / "cache_alloc_" & name, pga),
     }
-    writeFile(recorded, pretty(measurements) & "\n")
+    writeKept(recorded, pretty(measurements) & "\n")
     echo "Recorded ", recorded
 
 
@@ -398,8 +398,9 @@ proc baseline() =
   createDir BASELINE
   for (name, _, _) in CONFIGS:
     for kind in ["static", "machine"]:
-      copyFile(BUILD / kind & "_" & name & ".json", BASELINE / kind & "_" & name & ".json")
-      echo "Recorded ", BASELINE / kind & "_" & name & ".json"
+      let recorded = BASELINE / kind & "_" & name & ".json"
+      writeKept(recorded, readFile(BUILD / kind & "_" & name & ".json"))
+      echo "Recorded ", recorded
 
 
 proc guarded(): seq[Finding] =
@@ -462,8 +463,8 @@ proc gaps() =
   ## Regenerate gaps: their list, and docket that numbers each of them.
   let (text, ids) = generated()
   createDir BASELINE
-  writeFile(PATH_GAPS, text)
-  writeFile(PATH_DOCKET, ids)
+  writeKept(PATH_GAPS, text)
+  writeKept(PATH_DOCKET, ids)
   echo "Wrote ", PATH_GAPS, " and ", PATH_DOCKET
 
 
@@ -912,7 +913,7 @@ proc renderedChecked(
   var paths: seq[string]
   for name, page in built.pairs:
     let path = BUILD_HOSTED / name & ".html"
-    writeFile(path, hosted(page))
+    writeKept(path, hosted(page))
     paths.add path
   var paths_worded: seq[string]
   for name in built.keys: paths_worded.add BUILD_WORDED / name & ".worded.html"
@@ -976,7 +977,7 @@ proc publishedAt(name, url: string) =
     raise newException(ValueError, "No page named `" & name & "`.")
   var entries = publications()
   entries[name] = %*{"url": url, "digest": digestPage(built[name])}
-  writeFile(PATH_PUBLICATIONS, pretty(entries) & "\n")
+  writeKept(PATH_PUBLICATIONS, pretty(entries) & "\n")
   echo "Recorded ", name, " at ", url
   for other, page in built.pairs:
     if other != name and entries{other, "digest"}.getStr != digestPage(page):
@@ -1036,7 +1037,7 @@ proc tried(
     if document.isNil:
       findings.add why
       continue
-    writeFile(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
+    writeKept(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
     echo "Recorded ", DIRECTORY_EVALUATIONS / candidate.name & ".json"
 
 
@@ -1101,7 +1102,7 @@ proc restamp() =
     if why.len > 0: return
     let moved = restamped(document, digests, pin)
     if moved != document:
-      writeFile(path, pretty(moved) & "\n")
+      writeKept(path, pretty(moved) & "\n")
       echo "Restamped ", path
 
   proc digestOfBuild(
@@ -1297,7 +1298,7 @@ proc sweep() =
     swept[$dimensions&"d"] = medians
   let recorded = %*{"schema": 1, "kind": "sweep", "taken": documents[0]{"taken"},
       "runs": RUNS_BENCH, "dimensions": swept, "digest_c": digests}
-  writeFile(PATH_SWEEP, pretty(recorded) & "\n")
+  writeKept(PATH_SWEEP, pretty(recorded) & "\n")
   echo "Recorded ", PATH_SWEEP
   var header = "measurand".alignLeft(26)
   for dimensions in SWEEP: header.add ($dimensions & "d").align(10)
@@ -1464,7 +1465,7 @@ proc unitized() =
   var sizes = newJArray()
   for take in takes: sizes.add take{"sizes"}
   let recorded = %*{"schema": 1, "kind": "unitized", "taken": takes[0]{"taken"}, "takes": sizes}
-  writeFile(PATH_UNITIZED, pretty(recorded) & "\n")
+  writeKept(PATH_UNITIZED, pretty(recorded) & "\n")
   echo "Recorded ", PATH_UNITIZED
 
 
