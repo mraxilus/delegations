@@ -447,6 +447,9 @@ proc openBrowser(host: Host): Client =
         (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
         "--disable-smooth-scrolling",  # Scroll by key would run on into next count.
+        "--font-render-hinting=none",
+          # Chromium 153 of store else rounds each letter to whole pixels, and text wraps elsewhere
+          #     than for viewer (#2139). No test holds it, since 159 of drive rounds none.
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
         "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
     )
