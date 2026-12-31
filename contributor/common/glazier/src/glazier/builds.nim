@@ -140,8 +140,9 @@ func made*(host: Host): string =
   if host == Host.Linux:
     for (name, _) in PARTS_SDL3: result.add name & "\n"
 
-proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir() & "=."
+proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir().quoteShell & "=."
   ## Give flag that begins each path in program at project, so it names no folder of this machine.
+  ##   Path alone is quoted: `cmake` hands flag to shell, and strips quotes around whole of it.
 
 
 proc isStanding*(host: Host): bool =
@@ -211,10 +212,14 @@ func flagsLibraries*(description: string): seq[string] =
 proc flagsWindow*(host: Host): seq[string] =
   ## Give flags by which Nim compiles program with window, once SDL3 stands.
   ##   Program for Windows holds each library, that of its compiler too, so it runs from any folder.
+  ##   Nim hands each one to shell, so one that names folder is quoted whole.
   let prefix = getCurrentDir() / PREFIXES_SDL3[host]
-  result = @["--passC:-I" & prefix / "include", "--passL:-L" & prefix / "lib"]
+  result = @[
+    "--passC:" & quoteShell("-I" & prefix / "include"),
+    "--passL:" & quoteShell("-L" & prefix / "lib"),
+  ]
   case host
-  of Host.Linux: result.add "--passL:-Wl,-rpath," & prefix / "lib"
+  of Host.Linux: result.add "--passL:" & quoteShell("-Wl,-rpath," & prefix / "lib")
   of Host.Windows:
     let description = readFile(prefix / "lib" / "pkgconfig" / "sdl3.pc")
     result.add [
