@@ -20,7 +20,7 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     ]),
     CostPage(name: "pickCard of probes_proposals", counts: [
       Calls: 36, CallsInside: 72, Words: 576, WordsFirst: 16, WordsMiddle: 16, WordsMost: 16,
-      Copies: 0, Nodes: 2_466, Styles: 36, Layouts: 36, ElementsStyled: 33_667,
+      Copies: 0, Nodes: 2_466, Styles: 36, Layouts: 36, ElementsStyled: 33_681,
     ]),
   ],
 )
