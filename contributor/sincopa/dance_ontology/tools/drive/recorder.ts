@@ -17,6 +17,7 @@ type Bands = {
   run: (seconds: number) => void;
   choose: (band: number | null) => void;
   part: (band: number, isGone: boolean) => void;
+  lose: (isLossy: boolean) => void;
   hold: (band: number, isHeld: boolean) => void;
   fail: (band: number | null) => void;
   locks: () => number;
@@ -59,6 +60,15 @@ async function run(page: Page, seconds: number): Promise<void> {
   for (let second = 0; second < seconds; second += 1) {
     await page.evaluate(() => { window.bands.run(1); });
   }
+}
+
+
+/** Let radio lose nothing while seconds go by, so page closes each gap that it had. */
+async function settle(page: Page, seconds: number): Promise<void> {
+  await page.evaluate(() => { window.bands.lose(false); });
+  await run(page, seconds);
+  for (const place of PLACES) await says(page, `card-${place}-lost`, /^nothing lost$/);
+  await page.evaluate(() => { window.bands.lose(true); });
 }
 
 
@@ -164,10 +174,10 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
     await stands(page, place, 'Linked');
   }
   await told(page, '1,2,3,4');
-  await run(page, 6);
+  await run(page, 5);
+  await settle(page, 3);
   for (const place of PLACES) {
     await says(page, `card-${place}-readings`, /^(19|20|21)\d readings a second$/);
-    await says(page, `card-${place}-lost`, /^nothing lost$/);
     await says(page, `card-${place}-behind`, /^up to date$/);
   }
 
@@ -181,9 +191,9 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await stands(page, GONE, 'Linked');
   await run(page, 1);
   await says(page, `card-${GONE}-behind`, /^\d+\.\d s behind$/);
-  await run(page, SECONDS - COMES - 1);
+  await run(page, SECONDS - COMES - 4);
+  await settle(page, 3);
   await says(page, `card-${GONE}-behind`, /^up to date$/);
-  await says(page, `card-${GONE}-lost`, /^nothing lost$/);  // Radio lost two that came again.
   check(await page.isDisabled('#wearing') && await page.isDisabled('#card-0-move') &&
     await page.isDisabled('#card-0-remove'), 'no band moves while it records', 'enabled');
   check(await page.evaluate(() => window.bands.locks()) === 1, 'screen stays on', 'none');
@@ -205,10 +215,15 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await page.waitForSelector('html[data-recorder="Waiting"]');
   await run(page, 1);
   await saved(page, async () => {
-    await page.evaluate((band) => { window.bands.part(band, false); }, GONE);
+    // Lose nothing more, so page saves once each gap that it has is closed.
+    await page.evaluate((band) => {
+      window.bands.lose(false);
+      window.bands.part(band, false);
+    }, GONE);
     await stands(page, GONE, 'Linked');
     await run(page, SECONDS_SHORT - 9);
   }, RECORDED_SHORT);
+  await page.evaluate(() => { window.bands.lose(true); });
   await page.waitForSelector('html[data-recorder="Idle"]');
 
   // Save without band that never comes back, where person asks for that.

@@ -7,6 +7,7 @@
 ##   | level         | how loud its room is at level of this number                      |
 ##   | `bands.run`   | let so many seconds go by, for boards and for clock of page       |
 ##   | `bands.part`  | take band out of reach, or bring it back                          |
+##   | `bands.lose`  | let radio lose packets, as it does from start, or none            |
 ##   | `bands.hold`  | let writes to band hang, or let them end                          |
 ##   | `bands.fail`  | let band break off as page asks what it offers                    |
 ##   |---------------|------------------------------------------------------------------|
@@ -14,7 +15,8 @@
 ##   Boards gather and keep by code that real ones run (`boards/gathering`).
 ##     So page gets very bytes that board sends, and only radio and chips are made up here.
 ##   Radio is made as reader of `ArduinoBLE` and of Chromium finds it, and nobody measured it yet.
-##     It holds each packet for while, and loses every second one that it holds as link breaks.
+##     It holds one packet at time, for while, and loses each ninth one that it takes.
+##       So page has to find gaps and to ask for them, or its file is not whole.
 ##     It takes one write at time, and refuses second one.
 ##     Each link gives page new things to listen to.
 ##   Time goes by only as `run` says, so test waits for none (Article IX.12).
@@ -58,21 +60,24 @@ when defined(js):
     COUNT = 4  ## Stand in for so many bands.
     KEPT = 400  ## Keep so many packets, as board does.
     MS_STEP = 5  ## Let time go by in steps of one reading.
-    STEPS_AIR = 40  ## Let radio hold each packet for so many steps: 0.2 s.
-    HELD_MOST = 4  ## Let radio hold so many at once, as that of board does.
+    STEPS_AIR = 4  ## Let radio hold each packet for so many steps: 20 ms.
+    EACH_LOST = 9  ## Let radio lose one packet in so many.
 
   type Band = object  #  Define stand-in as its board and its link stand.
     gathering: Gathering
     store: Store[KEPT]
     number: int  ## Count readings so far.
     is_near, is_linked, is_heard: bool
-    air: seq[tuple[number: int, packet: Bytes]]  ## Hold packets that radio took and did not send.
+    air: tuple[number: int, packet: Bytes]  ## Hold packet that radio took and did not send yet.
+    gaps: Gaps  ## Hold what page still misses.
+    taken: int  ## Count packets that radio took.
     tell: proc(bytes: seq[byte])
 
   #  Hold boards and clock, which browser's stand-ins and test both reach.
   var
     BANDS: array[COUNT, Band]
     MS_NOW = 0.0
+    IS_LOSSY = true  ## Say whether radio loses packets.
 
 
   proc step(band: int) =
@@ -86,12 +91,18 @@ when defined(js):
     if packet.len > 0: board.store.keep packet
     inc board.number
     if not (board.is_near and board.is_linked and board.is_heard): return
-    if board.air.len > 0 and board.number - board.air[0].number >= STEPS_AIR:
-      let sent = board.air[0].packet
-      board.air.delete 0
-      board.tell(@(sent.data.toOpenArray(0, sent.len - 1)))
-    if board.air.len < HELD_MOST and board.store.len > 0:
-      board.air.add (board.number, board.store.take)
+    if board.air.packet.len > 0 and board.number - board.air.number >= STEPS_AIR:
+      let sent = board.air.packet
+      board.air.packet.len = 0
+      if board.taken mod EACH_LOST > 0 or not IS_LOSSY:
+        board.tell(@(sent.data.toOpenArray(0, sent.len - 1)))
+    if board.air.packet.len == 0:
+      # Close gaps first, as program of band does.
+      var packet = board.store.close(board.gaps)
+      if packet.len == 0: packet = board.store.take
+      if packet.len > 0:
+        inc board.taken
+        board.air = (board.number, packet)
 
 
   proc run(seconds: float) =
@@ -104,9 +115,11 @@ when defined(js):
   proc expose(
     run: proc(seconds: float); now: proc(): float; hear: proc(band: int; tell: proc(b: seq[byte]));
     link: proc(band: int; is_linked: bool); near: proc(band: int): bool;
-    part: proc(band: int; is_near: bool); service, packets, limb: cstring; count: int
+    part: proc(band: int; is_near: bool); miss: proc(band: int; bytes: seq[byte]);
+    lose: proc(is_lossy: bool);
+    service, packets, limb, missing: cstring; count: int
   ) {.importjs: """
-((run, now, hear, link, isNear, part, SERVICE, PACKETS, LIMB, count) => {
+((run, now, hear, link, isNear, part, miss, lose, SERVICE, PACKETS, LIMB, MISSING, count) => {
   const limbs = new Array(count).fill(0);
   const linked = new Array(count).fill(false);
   const busy = new Array(count).fill(false);
@@ -136,6 +149,7 @@ when defined(js):
         busy[band] = false;
         if (!linked[band]) throw new DOMException('GATT Server is disconnected.', 'NetworkError');
         if (name === LIMB) limbs[band] = bytes[0];
+        if (name === MISSING) miss(band, Array.from(bytes));
       };
       return it;
     };
@@ -174,6 +188,7 @@ when defined(js):
   performance.now = now;
   window.bands = {
     run,
+    lose,
     limbs,
     linked,
     locks: () => locks,
@@ -197,7 +212,7 @@ when defined(js):
       devices[band].dispatchEvent(new Event('gattserverdisconnected'));
     },
   };
-})(#, #, #, #, #, #, #, #, #, #)""".}
+})(#, #, #, #, #, #, #, #, #, #, #, #, #)""".}
     ## Put stand-ins where page looks for Bluetooth and for its clock, and give test its handles.
 
 
@@ -213,12 +228,14 @@ when defined(js):
       proc(band: int): bool = BANDS[band].is_near,
       proc(band: int; is_near: bool) =
         BANDS[band].is_near = is_near
-        # Lose every second packet that radio holds, as real one did while band caught up.
-        for i, held in BANDS[band].air:
-          let sent = held.packet
-          if i mod 2 == 1: BANDS[band].tell(@(sent.data.toOpenArray(0, sent.len - 1)))
-        BANDS[band].air = @[]
+        BANDS[band].air.packet.len = 0
+        BANDS[band].gaps.mask = 0
         if not is_near:
           BANDS[band].is_linked = false
           BANDS[band].is_heard = false,
-      NAME_SERVICE, NAME_PACKETS, NAME_LIMB, COUNT)
+      proc(band: int; bytes: seq[byte]) =
+        var written: array[BYTES_GAPS, uint8]
+        for i in 0..<min(bytes.len, BYTES_GAPS): written[i] = bytes[i]
+        BANDS[band].gaps = written.toGaps,
+      proc(is_lossy: bool) = IS_LOSSY = is_lossy,
+      NAME_SERVICE, NAME_PACKETS, NAME_LIMB, NAME_MISSING, COUNT)
