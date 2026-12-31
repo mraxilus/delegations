@@ -577,9 +577,9 @@ a page that somebody serves from their own machine keeps its plain name, and sta
 ## Costs of the Explorer
 
 **A part at the foot of the Explorer shows what each act costs, and measures only while open.**
-`curator/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes them as two
-tables. The first table has a row for each act of the reader. The second has one for each stage
-inside an act. A last line gives the frames of the moves that played.
+`contributor/common/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes
+them as two tables. The first table has a row for each act of the reader. The second has one for
+each stage inside an act. A last line gives the frames of the moves that played.
 
 - **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
   `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a

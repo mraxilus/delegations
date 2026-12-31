@@ -77,7 +77,7 @@ nim r tools/build.nim shot                         # screenshot helper, for node
 
 The first three run from the repository root, and the rest from this directory. This needs
 git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
-profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
+profiler `contributor/common/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
 tools of `package-lock.json` installed by `npm ci`.
 
