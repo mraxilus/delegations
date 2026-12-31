@@ -27,7 +27,7 @@
 
 import std/[options, os, sequtils, strutils]
 from ../../knoller/src/knoller/pools import mapParallel
-import ../../tallier/src/tallier/guards
+import ../../../contributor/common/tallier/src/tallier/guards
 import ./[commits, findings, layout, merge, plan, projects, tree]
 
 

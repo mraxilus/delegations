@@ -6,7 +6,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[os, sequtils, strutils, unittest]
-import ../../../tallier/src/tallier/guards
+import ../../../../contributor/common/tallier/src/tallier/guards
 import ../../src/[commits, costs, findings, layout, plan]
 import ./fixtures
 
