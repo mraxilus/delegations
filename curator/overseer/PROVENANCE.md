@@ -2091,16 +2091,28 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **A row is any row whose first cell links a published page.** So koch knows no heading and no word
   of the table, and a project writes it in Lojban where its records are.
 - **The first row is the home page.** Its title and its text open that page, and its text stands on
-  the page of the repository too.
+  the page of the repository and on that of the domain too.
+- **The page of the repository shows one row for each domain,** as the Architect asked on
+  2026-12-31 (#2008). A picture stands on one side, and the list of its projects on the other. The
+  picture and the name open the page of the domain. The name of a project opens its home page.
+  - Each name keeps its text beside it, so a reader who knows no name still finds a project.
+    Rejected: names alone, which fit in one line and tell a new reader nothing.
+  - The keyboard and a screen reader skip the picture, since the name beside it opens the same page.
+  - Rejected: the card of each project, which this page showed first. It needed 1,700 pixels at a
+    width of 1280, and the page of each domain now shows those cards.
 - **The page of the repository takes no list of its own.** It walks the curator projects, then
   `common`, then each other domain by name, as the Architect ordered them (#2008). The root
   `README.md` holds its address, which each home page links.
 - **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
-  The page of the repository shows the name of the project, since each one is a delegate. A project
-  with no page stands on a line below the cards, with a link to its folder.
-- **Each domain has a page of its own, whose cards show screenshots,** as the Architect ruled on
-  2026-12-31 (#2008D7 a). It takes the same cards as the page of the repository, for the projects
-  of one domain. The `README.md` of the domain holds its address, which the path of each page links.
+  A card of a domain shows the name of the project, since each one is a delegate. A project with no
+  page stands on a line below the cards, with a link to its folder.
+- **Each domain has a page of its own, with one card for each of its projects,** as the Architect
+  ruled on 2026-12-31 (#2008D7 a). The `README.md` of the domain holds its address, which the path
+  of each page links. The page opens with the picture of its row on the page of the repository.
+- **A card shows a screenshot where a person uses the page as a program, and a drawing elsewhere,**
+  as the Architect asked on 2026-12-31 (#2008).
+  - The project says so itself, with the line `[shot]: shot.png` in its `README.md`. GitHub shows no
+    definition that nothing uses. Rejected: a list in koch, which each such project would wait on.
   - A screenshot stands beside the page as `shots/<project>.png`, and nowhere in the repository.
     Each project publishes its own beside its home page, and the server copies it from there.
   - Rejected: a screenshot in the repository. Each change of a page would add a binary file that
@@ -2108,6 +2120,14 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - Rejected: a screenshot that koch takes. It would build each project, and choose what to show.
   - Cost: nothing says when a screenshot lags its page, so each project keeps that by hand.
   - Cost: koch never sees the file. So a card whose screenshot is missing shows bare ground.
+- **The picture of a domain is a drawing of overseer,** in `pages/pictures/`, since a page of cards
+  is no program. Each one draws one idea that its projects share:
+  - `curator`: three niches with one exhibit each, as a curator keeps many works in one order.
+  - `common`: three circles that share one centre.
+  - `bangu`: speech that holds the tree of its sentence.
+  - `ronri`: the cells that rule 90 of a cellular automaton grows from one cell.
+  - `sincopa`: beats at equal steps, with the accent between two of them.
+  - Cost: a new domain needs a drawing before koch builds its page or that of the repository.
 - **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
   and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
@@ -2144,7 +2164,6 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     Where a colour lies outside sRGB, koch cuts its strength, and Chromium clips its channels.
 - **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
   script, and two pictures never share a name.
-- **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
 - **A page ships its font faces whole,** as Article X.8 asks, so it weighs 1.9 MB. A character that
   one of the two Noto faces lacks is refused, with its row. No page here has a script.
 - **`koch check-files` reports a page that a record links and no table names.** The branch that
@@ -2155,14 +2174,15 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **The pages above the projects and the home page of overseer stand side by side** in
   `curator/overseer/build/`, each under its own name. So none replaces another.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
-  and each finding. It also holds the order of the cards, their language and each file written.
-  It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
-  such a call through the hook file. The suite failed for each of 50 faults planted in `homes.nim`
-  and in `home.html`, one at a time, 2026-12-28.
+  and each finding. It also holds the order of the rows, the picture of each card, their language
+  and each file written. It holds the title and the links of a call that publishes, and
+  `suites/test_hooks.nim` sends such a call through the hook file. The suite failed for each of 50
+  faults planted in `homes.nim` and in `home.html`, one at a time, 2026-12-28. It failed for each of
+  10 more in the rows and the cards, 2026-12-31.
 - Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
   that the light warms each colour, that grounds look apart, and that text has the contrast that
   WCAG asks. It failed for each of 32 faults planted in `colours.nim`, 2026-12-28.
-- Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
+- Verified by hand in Chromium, 2026-12-31, at 390, 820 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
   page. A project with live figures still draws its own, as pga_benchmark does.

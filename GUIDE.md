@@ -759,9 +759,12 @@ one source, and koch builds all three from it.
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
-   - Publish one screenshot of your project beside it, as `shot.png`. It is the picture of your
-     card on the page of your domain. It is 1280 wide and 800 high, and comes from the built page
-     that shows best what the project does. Take it again where that page changes its look.
+   - Where a person uses a page of yours as a program, as an editor, the card of your project shows
+     a screenshot of it. That card stands on the page of your domain. Each other card shows the
+     picture of step 2.
+   - Publish such a screenshot beside your home page, as `shot.png`. It is 1280 wide and 800 high,
+     and comes from the built page. Take it again where that page changes its look. Then write the
+     line `[shot]: shot.png` below your table, which GitHub does not show.
    - A project of one page puts it beside that page. No screenshot goes into the repository.
 4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
    Explorer`. The list of pages and the tab of a browser show that title. So each page there says
@@ -791,8 +794,12 @@ one source, and koch builds all three from it.
    `repository.html` there.
    - The first address in the `README.md` of a domain is that of its page. The path of each page
      below it then links it, and the hook asks for that link.
-   - The tool `copy_file` copies `shot.png` of each home page to `shots/<project>.png` beside the
-     page of the domain. A card with no screenshot shows bare ground.
+   - The page of the repository gives each domain one row. Its picture and its name open the page of
+     the domain. Each name in its list opens the home page of that project.
+   - Each domain has one picture, `curator/overseer/pages/pictures/<domain>.svg`, which both pages
+     show. Draw it by step 2, from what the projects of the domain have in common.
+   - Where a project defines `shot`, copy its `shot.png` to `shots/<project>.png` beside the page of
+     the domain. The tool `copy_file` does so. Until then, that card shows bare ground.
 10. **Read the list of all published pages each time you publish.** The tool that lists artifacts
     gives it. Each page of your project stands in the table or in the file of step 5, or goes.
 
