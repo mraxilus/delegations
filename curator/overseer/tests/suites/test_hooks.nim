@@ -5454,6 +5454,62 @@ suite "Hooks":
       check code == 0 and "curator/overseer" in output
 
 
+  test "koch writes each file of run whole, or none where file system refuses one (#2138)":
+    # Case held (2026-12-31): fix of file of 3,813 bytes took 4,097, under limit of 4,096.
+    #   Run kept first 4,096, said that it fixed file, and exited 0.
+    # Limit on size of file stands in for full disk, since system refuses bytes past either.
+    # Domain: both verbs that write over kept file, each over one file that fits and one that
+    #     does not.
+    when defined(windows): skip()  # Gap: shell of Windows holds no limit on size of file.
+    else:
+      const
+        head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n"
+        breach = "\n\nfunc add(a:int,b:int):int =\n  ## Add.\n  a+b\n"
+        record = "# Record\n\n| Field | Value |\n| --- | --- |\n| Rules | none |\n"
+        size_limit = 4096
+      let
+        root = repoTemp()
+        texts = {
+          "curator/overseer/src/a.nim": head & breach,
+          "curator/overseer/src/b.nim": head & breach.repeat(84),
+          "curator/overseer/PROVENANCE.md": record,
+          "curator/knoller/PROVENANCE.md":
+            (record & "\n" & "Line of record.\n".repeat(256))[0..<size_limit-2] & "\n",
+        }
+      defer: removeDir(root)
+      for project in ["overseer", "knoller"]:
+        let path = "curator/" & project & "/" & project & ".nimble"
+        root.writeInto(path, "requires \"nim == 2.4.4\"\n")
+      for (path, text) in texts:
+        check text.len < size_limit
+        root.writeInto(path, text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'feat(curator): add projects'")
+      discard root.git("update-ref refs/remotes/origin/main HEAD")
+      discard root.git("checkout -q -b curator/x")
+
+      # Shell counts limit in blocks of 512 bytes, and signal of that limit would end run.
+      for (call, grown, said) in [
+        ("fix curator/overseer", "curator/overseer/src/b.nim", " fixed."),
+        ("stamp --write", "curator/knoller/PROVENANCE.md", "curator/overseer/PROVENANCE.md"),
+      ]:
+        let
+          run = "BASE= " & kochBuilt().quoteShell & " " & call
+          limited = "trap '' XFSZ; ulimit -f " & $(size_limit div 512) & "; " & run
+          (refusal, code) = execCmdEx("sh -c " & limited.quoteShell, workingDir = root)
+        checkpoint refusal
+        check refusal.startsWith("koch " & call.split(' ')[0] & ": System refuses file, so run ")
+        check refusal.endsWith("; got `./" & grown & "`.\n") and refusal.count('\n') == 1
+        check code == 2
+        check texts.allIt(readFile(root / it[0]) == it[1])
+
+        # Same run writes both files whole where nothing limits it.
+        let (output, code_whole) = execCmdEx(run, workingDir = root)
+        check code_whole == 0 and output.strip.endsWith(said)
+        check readFile(root / grown).len > size_limit
+        discard root.git("checkout -q -- .")
+
+
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
     # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
     #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
