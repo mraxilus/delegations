@@ -1926,6 +1926,9 @@ proc rowsPositioned(): seq[int] {.importjs: "(function() { var editor = " &
   ## le klani be ro valsi .e ro ri poi le selma'o .a le glico valsi be ke'a cu ponse pa dacti
   ##     gi'a stuzi ku'o .e ro pagbu poi vasru lo cmene
   ##   .i ji'a le klani be ro pagbu poi stuzi ki'u no da .e ro pagbu poi vasru gi'e stuzi
+proc drawnBeside(node: JsObject, part: cstring): cstring {.importjs: "getComputedStyle(#, #).content".}
+  ## le lerpoi poi `CSS` cu pixra ke'a ne'i `part` pe pa dacti to `none` va'o lo nu ri mipri toi
+  ##   .i lo datni pe pa dacti cu na jarco lo du'u `CSS` cu pixra ri
 proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
   "document.querySelectorAll('[id=editor] .tk:has(> .col > .w)')).map(function(n) { " &
   "return 1 + Array.from(n.querySelectorAll('*')).filter(function(e) { " &
@@ -3588,13 +3591,17 @@ proc runSuite() {.async.} =
   discard DOCUMENT.querySelector("#lesson .close").click()
   expectThat chosenKey() == "" and not attributed(".page", "class").contains("carded"),
       "close button closes card"
-  discard DOCUMENT.getElementById("show-english").click()
-  let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
-      cstring(".col"))
-  expectThat not cstring("no-english").isLayerHidden and
-      $column.querySelector(".ann").getAttribute("data-english").to(cstring) == "market",
-      "switch of glosses shows English gloss under word"
-  discard DOCUMENT.getElementById("show-english").click()
+  let beside = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
+      cstring(".col")).querySelector(".ann")
+  for (switch, part, gloss) in [("show-english", "::after", "market"),
+      ("show-gloss", "::before", "BRIVLA")]:
+    expectThat beside.drawnBeside(cstring(part)) == "none", "page draws no text of `" & switch &
+        "` while it is off"
+    discard DOCUMENT.getElementById(cstring(switch)).click()
+    expectThat beside.drawnBeside(cstring(part)) == cstring("\"" & gloss & "\""),
+        "switch `" & switch & "` draws `" & gloss & "` under word; got `" &
+        $beside.drawnBeside(cstring(part)) & "`"
+    discard DOCUMENT.getElementById(cstring(switch)).click()
   ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
 
   expectThat not DOCUMENT.getElementById("show-structure").checked.to(bool) and
