@@ -53,7 +53,7 @@ when BOARD_BAND == Board.Nano:
 
   import ./[nano, programs]
   from ../capture/slots import ROOM, other
-  from ../capture/updates import begin, isWhole, take, toHead, toNumber
+  from ../capture/updates import MS_LAST, begin, isWhole, take, toHead, toNumber
 else: import ./xiao
 
 
@@ -205,7 +205,6 @@ const
   MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
   MS_HEALTH = 5_000'u32  ## Say so often how band does.
   LETTERS_HEALTH = 220  ## Say it in so many letters at most, which one answer of radio holds.
-  MS_LAST = 2_000'u32  ## Start new program so long after it was found right.
   MS_PROOF = 10_000'u32
     ## Take program as good once somebody has listened for so long.
     ##   Recorder that hears nothing for eight seconds makes its link anew, so packets came.

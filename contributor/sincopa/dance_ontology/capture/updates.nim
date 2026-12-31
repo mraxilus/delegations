@@ -36,6 +36,8 @@ const
   BYTES_WORD = 4  ## Write program by words, as memory of board takes it.
   BYTES_PAGE* = 0x1000'u32  ## Erase memory by so many bytes, as board takes no less.
   BYTES_LEAST = 0x100'u32  ## Take no program that is shorter than its own list of interrupts.
+  MS_LAST* = 2_000'u32
+    ## Let band start new program so long after it was found right, so recorder can read that.
   MEMORY = 0x2000_0000'u32 .. 0x2004_0000'u32
     ## Hold where working memory of either board lies, whose end stack may start at.
 
