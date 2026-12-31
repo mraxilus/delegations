@@ -37,7 +37,7 @@ type  #  Define words of page by message and language.
     # Search for bands, and card of band.
     LooksForBands, LookForBands, StopLooking, Nearby, Add, VeryNear, RadioIsOff, BrokenNight,
     # Newer program for band.
-    OlderProgram, UpdateBand, PressButton, StartsProgram, UpdateFailed,
+    OlderProgram, UpdateBand, PressButton, UpdateWaits, StartsProgram, UpdateFailed,
     # What person sets, and log for whoever mends app.
     More, BandsSleep, KeepPlace, CopyLog, StartLogAnew,
     # What went wrong.
@@ -125,6 +125,7 @@ const
     Message.UpdateBand: [Language.English: "Update the band"],
     Message.PressButton: [Language.English: "Press the button on the band once. The update then " &
         "goes on by itself."],
+    Message.UpdateWaits: [Language.English: "The update goes on after this recording."],
     Message.StartsProgram: [Language.English: "The band has its new program, and starts it now."],
     Message.UpdateFailed: [Language.English: "The update did not go through. Hold the band " &
         "beside the phone, and try again."],

@@ -320,7 +320,8 @@ suite "Internal: Cores":
       check (came > 0) == is_under_way
       house.run 60
       check house.worlds[0].program == PROGRAM_BAND and house.worlds[0].kept.len == came
-      check house.want(Want.Look).phase == Phase.Recording
+      let sight = house.want(Want.Look)
+      check sight.phase == Phase.Recording and sight.worn[0].renewing == Renewing.Waiting
       house.want Want.Stop
       house.run 40
       check house.want(Want.Look).phase == Phase.Idle

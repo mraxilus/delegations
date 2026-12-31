@@ -493,13 +493,15 @@ func toWorn(core: Core; member: Member; now: float): Worn =
   if link.isLinked: result.behind = int(max(link.wait.behind(now), 0.0))
   if link.renewal.length > 0:
     result.share = int(100 * uint64(link.renewal.place) div link.renewal.length)
+  let is_held = core.phase != Phase.Idle
   result.renewing = case link.renewal.stage
     of Stage.None:
       let is_older = link.program in PROGRAM_LEAST ..< core.newest and
         link.model in {Model.NanoFirst, Model.NanoSecond}
       if is_older: Renewing.Older else: Renewing.None
-    of Stage.Wanted, Stage.Chosen, Stage.Begun, Stage.Sending, Stage.Ended: Renewing.Sending
-    of Stage.Refused: Renewing.Refused
+    of Stage.Wanted, Stage.Chosen, Stage.Begun, Stage.Sending, Stage.Ended:
+      if is_held: Renewing.Waiting else: Renewing.Sending
+    of Stage.Refused: (if is_held: Renewing.Waiting else: Renewing.Refused)
     of Stage.Whole: Renewing.Whole
     of Stage.Failed: Renewing.Failed
 

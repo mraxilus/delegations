@@ -43,7 +43,7 @@ type
     None, Joining, Linked, Broken
 
   Renewing* {.pure.} = enum  ## Define how program of band stands.
-    None, Older, Sending, Refused, Whole, Failed
+    None, Older, Sending, Refused, Waiting, Whole, Failed
 
   Notice* {.pure.} = enum  ## Define what app tells person of once.
     None, NoRadio, NoLocation, NoAnswer, Refused, Full, Broke, NoCamera, FilmBroke, SoundBroke,
