@@ -16,7 +16,7 @@
 ##   Meet in 3D fails cleanly (ray parallel, hit behind eye) instead of wrongly.
 ##
 ##   |------------|-------------------------------------------------------------------|
-##   | Kind      | Tested against                                                    |
+##   | Kind       | Tested against                                                    |
 ##   |------------|-------------------------------------------------------------------|
 ##   | Point      | Projected marker, by pixel distance.                              |
 ##   | Line       | Projected drawn segment, by distance to its nearest point.        |
@@ -1453,9 +1453,9 @@ func isShownCentrally*(
   ## Report whether `m` is in view, in sense camera framing selection has to satisfy:
   ##
   ##   |--------|---------------------------------------------------------------------|
-  ##   | Point  | Its dot fits inside centred box.                                     |
-  ##   | Line   | It merely crosses centred box.                                       |
-  ##   | Plane  | Its disc is centred in centred box, and its rim is on screen.        |
+  ##   | Point  | Its dot fits inside centred box.                                    |
+  ##   | Line   | It merely crosses centred box.                                      |
+  ##   | Plane  | Its disc is centred in centred box, and its rim is on screen.       |
   ##   |--------|---------------------------------------------------------------------|
   ##
   ##   Three readings, following what each shape is drawn at rather than grade.

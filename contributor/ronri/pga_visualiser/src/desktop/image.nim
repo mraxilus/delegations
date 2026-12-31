@@ -8,8 +8,8 @@
 ##   |----------|---------------------------------------------------------------|
 ##   | Chunk    | Carries                                                       |
 ##   |----------|---------------------------------------------------------------|
-##   | IHDR     | Width, height, 8 bits per channel, truecolour, no interlace.   |
-##   | IDAT     | Zlib stream of scanlines, each prefixed by filter byte 0.      |
+##   | IHDR     | Width, height, 8 bits per channel, truecolour, no interlace.  |
+##   | IDAT     | Zlib stream of scanlines, each prefixed by filter byte 0.     |
 ##   | IEND     | Nothing; marks end of file.                                   |
 ##   |----------|---------------------------------------------------------------|
 ##

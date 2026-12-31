@@ -1289,19 +1289,19 @@ func removeObject*(scene: var Scene, handle: int) =
 ##   Little-endian because it is what every file written so far contains, so rule cost no
 ##   format version.
 ##
-##   |----------|--------------------------------------------------------------|
-##   | Bytes    | Field                                                        |
-##   |----------|--------------------------------------------------------------|
-##   | 4        | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
-##   | 1        | Format version.                                              |
-##   | 1        | Basis count (terms per multivector); must match this build's |
-##   |          |   own count, or file was saved under different PGA dimension |
-##   |          |   or metric and cannot be read here.                         |
-##   | 4        | Object count, little-endian `uint32`.                          |
+##   |------------|--------------------------------------------------------------|
+##   | Bytes      | Field                                                        |
+##   |------------|--------------------------------------------------------------|
+##   | 4          | Magic `PGAS` catches wrong file at glance; `RGAS` read too.  |
+##   | 1          | Format version.                                              |
+##   | 1          | Basis count (terms per multivector); must match this build's |
+##   |            |   own count, or file was saved under different PGA dimension |
+##   |            |   or metric and cannot be read here.                         |
+##   | 4          | Object count, little-endian `uint32`.                        |
 ##   | per object | Ink (1), visibility (1), label length (1) then that many     |
-##   |          |   bytes, one little-endian `float` per basis term, radius as |
-##   |          |   one more little-endian `float`.                            |
-##   |----------|--------------------------------------------------------------|
+##   |            |   bytes, one little-endian `float` per basis term, radius as |
+##   |            |   one more little-endian `float`.                            |
+##   |------------|--------------------------------------------------------------|
 ##
 ## Only live objects are written, in order created, whole of what version 3 added.
 ##   Handle numbers mean nothing once reloaded.
@@ -1312,24 +1312,24 @@ func removeObject*(scene: var Scene, handle: int) =
 ## Every version ever written is still readable.
 ##   Scene file is reader's own work; build refusing it has destroyed it.
 ##
-##   |---------|-------------------------------------------------------------------|
-##   | Version | Read as                                                           |
-##   |---------|-------------------------------------------------------------------|
-##   | 7       | Exactly.                                                          |
-##   | 6       | Exactly, except one byte follows each object's radius, saying     |
-##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.        |
-##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at      |
-##   |         |   ordinal 7; every hue past it moves one down; see                |
-##   |         |   `upgradedFrom5`.                                                |
-##   | 4       | Exactly; see `upgradedFrom4`.                                     |
+##   |---------|------------------------------------------------------------------------|
+##   | Version | Read as                                                                |
+##   |---------|------------------------------------------------------------------------|
+##   | 7       | Exactly.                                                               |
+##   | 6       | Exactly, except one byte follows each object's radius, saying          |
+##   |         |   whether it shone; read and dropped; see `upgradedFrom6`.             |
+##   | 5       | As 6, and palette had one more structural ink, `Algebra`, at           |
+##   |         |   ordinal 7; every hue past it moves one down; see                     |
+##   |         |   `upgradedFrom5`.                                                     |
+##   | 4       | Exactly; see `upgradedFrom4`.                                          |
 ##   | 3       | Exactly, except every object is drawn at `RADIUS_OBJECT_DEFAULT`, size |
-##   |         |   version 3 drew everything at; see `upgradedFrom3`.              |
-##   | 2       | Exactly, except object sequence is handle order, so scene whose       |
-##   |         |   objects were removed and re-added replays out of build order.   |
-##   |         |   Byte-identical to version 3 but for version itself.             |
-##   | 1       | Geometry, label and visibility exactly; colours one hue along     |
-##   |         |   for three that were retired; see `upgradedFrom1`.               |
-##   |---------|-------------------------------------------------------------------|
+##   |         |   version 3 drew everything at; see `upgradedFrom3`.                   |
+##   | 2       | Exactly, except object sequence is handle order, so scene whose        |
+##   |         |   objects were removed and re-added replays out of build order.        |
+##   |         |   Byte-identical to version 3 but for version itself.                  |
+##   | 1       | Geometry, label and visibility exactly; colours one hue along          |
+##   |         |   for three that were retired; see `upgradedFrom1`.                    |
+##   |---------|------------------------------------------------------------------------|
 ##
 ## Old file is upgraded to today's shape, never read in old build's dialect.
 ##   Reading is written once, against `VERSION_SCENE`.

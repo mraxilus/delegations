@@ -10,9 +10,9 @@
 ##   | forward     | 𝐐 ⟇ 𝐟 ⟇ ~∘𝐐            | Unit direction eye looks along.            |
 ##   | axis_right  | 𝐐 ⟇ 𝐫 ⟇ ~∘𝐐            | Unit direction of view's +x.               |
 ##   | axis_up     | 𝐐 ⟇ 𝐮 ⟇ ~∘𝐐            | Unit direction of view's +y.               |
-##   | pivot       | eye + depth * forward   | Point orbit turns about.                   |
-##   | azimuth     | arctan2(-fʸ, -fˣ)       | Angle about world up.                      |
-##   | elevation   | arcsin(-fᶻ)             | Angle above horizon.                       |
+##   | pivot       | eye + depth * forward  | Point orbit turns about.                   |
+##   | azimuth     | arctan2(-fʸ, -fˣ)      | Angle about world up.                      |
+##   | elevation   | arcsin(-fᶻ)            | Angle above horizon.                       |
 ##   |-------------|------------------------|--------------------------------------------|
 ##
 ##   `𝐨`, `𝐟`, `𝐫` and `𝐮` are `EYE_REFERENCE`, `FORWARD_REFERENCE`, `RIGHT_REFERENCE` and
