@@ -172,6 +172,24 @@ suite "Internal: Saves":
     removeDir(directory / "one")
 
 
+  test "turn on file is held until program ends, by whichever path, and other file waits not":
+    # Second question of one program opens folder again, so system treats it as other run.
+    let (first, second) = (directory / "first", directory / "second")
+    createDir(first)
+    createDir(second)
+    createSymlink("first", directory / "link")
+    createSymlink(".." / "first" / "file", second / "file")
+    waitTurn(first / "file", ms_most = 0)
+    for path in [first / "file", directory / "link" / "file", second / "file"]:
+      checkpoint path
+      expect OSError: waitTurn(path, ms_most = 0)  # each leads to file whose turn is held
+    waitTurn(second / "other", ms_most = 0)  # folder of its own
+    check (first / "file").problem("new") == ""  # holder of turn saves
+    removeFile(directory / "link")
+    for folder in [first, second]: removeDir(folder)
+    check names().len == 0
+
+
   test "save takes name with no folder, which stands in folder that program runs in":
     let before = getCurrentDir()
     setCurrentDir(directory)

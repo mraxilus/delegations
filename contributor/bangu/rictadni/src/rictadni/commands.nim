@@ -223,6 +223,16 @@ func isReadingIndex*(arguments: openArray[string]): bool =
   of Verb.Read: false
 
 
+func isChangingIndex*(arguments: openArray[string]): bool =
+  ## Test verb can change index, so caller lets no other run change it from read to save.
+  ##   Usage error changes nothing, as `isReadingIndex` has it.
+  let verb = arguments.verb
+  if verb.isNone: return false
+  case verb.get
+  of Verb.Tag, Verb.Untag: true
+  of Verb.Find, Verb.Read, Verb.Show: false
+
+
 func answer*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
   ## Answer verb that arguments name, its entities in `printed` alone, with no line for them.
   ##   `read` alone gives text in `output`, since it explains words and prints no entity.

@@ -8,6 +8,8 @@
 ##         `rictadni_<letters>.writing`.
 ##   Each answer of C library is read here through `importc`, so no flag is needed.
 ##     Rejected: `-d:nimPreviewCheckedFlush` in `nim.cfg`, which reaches script of page too.
+##   Runs that change one file take turns, else each would write over what others changed.
+##     Rejected: file that marks turn, which run that is killed leaves behind.
 ##   Rejected for now: `glazier/saves`, which pinned clone lacks (`PROVENANCE.md`, Command line).
 
 {.experimental: "strictFuncs".}
@@ -15,10 +17,14 @@
 import std/[os, oserrors, tempfiles]
 
 when defined(posix):
-  from std/posix import EINVAL, ELOOP, ENOTSUP, fchmod, fsync, Mode, stat, Stat, umask
+  from std/posix import EINVAL, ELOOP, ENOTSUP, EWOULDBLOCK, fchmod, fsync, Mode, O_CLOEXEC,
+      O_RDONLY, open, stat, Stat, umask
 
 
-const LINKS_MOST {.used.} = 40  ## Bound links that path leads through, as Linux does.
+const  #  Bound links that path leads through, and wait for other runs.
+  LINKS_MOST {.used.} = 40  ## Bound links, as Linux does.
+  MS_TURN_MOST = 10_000  ## Bound wait for turn; run of index of 10,000 things takes 15 ms.
+  MS_TURN_ASKED = 1  ## Set ms between questions for turn, too short for person to see.
 
 
 {.push header: "<stdio.h>", importc, sideEffect.}
@@ -35,6 +41,16 @@ proc rename(path, path_new: cstring): cint {.used.}
   ## Give file other name in one step, whatever had that name, with answer 0 where system did.
   ##   Library of Windows refuses name that is taken, so `moveFile` serves there.
 {.pop.}
+
+when defined(posix):
+  {.push header: "<sys/file.h>", importc.}
+  let  #  Name lock that one program holds alone, asked for with no wait.
+    LOCK_EX: cint
+    LOCK_NB: cint
+
+  proc flock(file, act: cint): cint {.sideEffect.}
+    ## Lock what handle stands for, with answer 0 where system did; end of program frees it.
+  {.pop.}
 
 
 template need(is_done: bool) =
@@ -80,6 +96,27 @@ proc pathFollowed(path: string): string =
     raiseOSError(OSErrorCode(ELOOP))
 
 
+proc folder(path: string): string =
+  ## Name folder of path as system does, since it follows link before `..` behind it.
+  let head = path.splitPath.head
+  (if head.len > 0: head else: ".").expandFilename
+
+
+proc waitTurn*(path: string, ms_most: int = MS_TURN_MOST) {.raises: [OSError].} =
+  ## Wait until no other run changes file at path, and hold turn until this program ends.
+  ##   Turn is lock on folder, since each save puts new file at path, and folder stays.
+  ##     Cost: runs over two files of one folder wait for each other too.
+  ##   File system that has no lock gives none, and system that is not POSIX, so last run wins there.
+  ##   Turn past bound raises, as where other run is stopped and not ended.
+  when defined(posix):
+    let handle = open(cstring(path.pathFollowed.folder), O_CLOEXEC or O_RDONLY)
+    if handle < 0: return  # Folder that person may write and not read has no turn.
+    for _ in 0 .. ms_most div MS_TURN_ASKED:
+      if flock(handle, LOCK_EX or LOCK_NB) == 0 or int32(osLastError()) != EWOULDBLOCK: return
+      sleep MS_TURN_ASKED
+    raise newException(OSError, "Other run holds it")
+
+
 proc saveFile*(path, text: string, is_private = false) {.raises: [OSError].} =
   ## Save text at path whole, or raise `OSError` and leave what stood there.
   ##   Two runs that save at once each write second file of their own, and last rename wins.
@@ -87,12 +124,9 @@ proc saveFile*(path, text: string, is_private = false) {.raises: [OSError].} =
   ##   Private file is for its writer alone, and link at its path is replaced, never followed.
   ##     So nobody else who may write folder leads text elsewhere.
   if path.isTaken(is_followed = not is_private): raise newException(OSError, "Not a plain file")
-  # Ask system for folder, since it follows link before `..` behind it.
   let
     target = if is_private: path else: path.pathFollowed
-    head = target.splitPath.head
-    folder = (if head.len > 0: head else: ".").expandFilename
-    (file, path_new) = createTempFile("rictadni_", ".writing", folder)
+    (file, path_new) = createTempFile("rictadni_", ".writing", target.folder)
   var is_open = true
   try:
     file.give(text)

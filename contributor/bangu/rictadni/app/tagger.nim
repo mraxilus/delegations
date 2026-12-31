@@ -20,7 +20,8 @@
 ##   File is NIF (`nif.nim`). File of form before it reads too, and first change writes it as NIF.
 ##     Cost: `tagger` of version before 0.2.0 refuses file once it is NIF.
 ##   Index is saved whole or stays as it was (`saves.nim`), and refused save or answer exits 1.
-##   Cost: concurrent `tagger` runs race; last rename wins and other change is lost.
+##   Runs that can change index take turns from read to save, so each keeps what others changed.
+##     Cost: `tag` and `untag` make folder of index even where they refuse word.
 
 {.experimental: "strictFuncs".}
 
@@ -69,13 +70,27 @@ proc pathsIndex(arguments: var seq[string]): Paths =
       written: written)
 
 
+func explain(path: string, error: ref OSError): string =
+  ## Say that index takes no change, with first line of error of system.
+  path & ": Index should take its change whole; got `" & error.msg.splitLines[0] &
+      "`. It stays as it was."
+
+
 proc main(): int =
   ## Read input and index where verb asks, answer it, write index where changed, print answer.
   var arguments = commandLineParams()
   let
     paths = pathsIndex(arguments)
     input = if arguments.isReadingInput: some(stdin.readAll) else: none(string)
-      # Reading input waits, so it comes before index is read.
+      # Reading input waits, so it comes before turn is taken and index is read.
+  if arguments.isChangingIndex:
+    let folder = paths.written.splitPath.head
+    try:
+      if not folder.dirExists: createDir(folder)
+      waitTurn(paths.written)
+    except OSError as error:
+      stderr.writeLine paths.written.explain(error)
+      return 1
   var before: Index
   if arguments.isReadingIndex and fileExists(paths.read):
     let loaded = readFile(paths.read).readIndex
@@ -86,12 +101,9 @@ proc main(): int =
     before = loaded.index
   let outcome = run(arguments, before, input)
   if outcome.index.isSome:
-    try:
-      createDir(paths.written.parentDir)
-      saveFile(paths.written, outcome.index.get.toNif)
+    try: saveFile(paths.written, outcome.index.get.toNif)
     except OSError as error:
-      stderr.writeLine paths.written & ": Index should take its change whole; got `" &
-          error.msg.splitLines[0] & "`. It stays as it was."
+      stderr.writeLine paths.written.explain(error)
       return 1
   let is_printed = outcome.output.isPrinted
   stderr.write outcome.report

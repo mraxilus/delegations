@@ -157,7 +157,7 @@ suite "Internal: Commands":
     check page.code == 1 and page.report == readTag("-").explain & "\n" and page.index.isNone
 
 
-  test "each verb that answers from index asks for it, and `read` and usage errors do not":
+  test "each verb that answers from index asks for it, and `tag` and `untag` alone change it":
     let index = indexSample()
     for words in [
       @["tag", "alice", "cukta"], @["tag", "alice", "-"], @["untag", "photo", "pixra"],
@@ -169,6 +169,9 @@ suite "Internal: Commands":
       checkpoint $words
       let is_asking = run(words, index).code != 2 and words[0] != "read"
       check words.isReadingIndex == is_asking and isReadingIndex(@["--nif"] & words) == is_asking
+      let is_changing = is_asking and words[0] in ["tag", "untag"]
+      check words.isChangingIndex == is_changing
+      check isChangingIndex(@["--nif"] & words) == is_changing
       if not is_asking:
         let (held, empty) = (run(words, index), run(words, Index()))
         check (held.code, held.output, held.report, held.printed) ==
