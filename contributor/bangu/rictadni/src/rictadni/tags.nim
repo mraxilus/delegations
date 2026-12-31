@@ -9,7 +9,7 @@
 ##   | RefusalTag          | why text is no tag                                          |
 ##   | explain             | that reason, as sentence                                    |
 ##   | `$`                 | lujvo form 4.12 scores lowest, or gismu itself              |
-##   | tanruUnits          | tag folded into tanru units, as `ricysoho` folds tanru |
+##   | tanruUnits          | tag folded into tanru units, as `ricysoho` folds tanru      |
 ##   | toTanru, readTanru  | words joined by `+`, as lujvo list writes tanru             |
 ##   |---------------------|-------------------------------------------------------------|
 ##
