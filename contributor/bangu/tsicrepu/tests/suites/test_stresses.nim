@@ -8,6 +8,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[math, options, os, random, sequtils, strutils, tempfiles, unittest]
+from std/posix import getrlimit, RLimit, setrlimit, SIG_IGN, SIGXFSZ, signal
 
 import protobuf_serialization
 
@@ -26,6 +27,10 @@ const  #  Fix random vowels, and form of part in repository.
   HOLD = 0.01  ## Fix how much square of weights counts beside loss, as fit has it.
   FRAMES_EACH = 3  ## Count frames of each sound.
   WEIGHTS = [2.0, -1.0, 0.5, 0.0, 0.02, 0.0]  ## Fix curve that random vowels follow.
+  BYTES_MODEL = 10_000  ## Count bytes of file that stands for model; part has fewer.
+  BYTES_LEFT = 100  ## Count bytes that disk still takes after model, i.e. less than part has.
+
+let RLIMIT_FSIZE {.header: "<sys/resource.h>", importc.}: cint  ## Name limit on size of file.
 
 
 func loss(curve: Curve, vowels: seq[Vowel]): float =
@@ -45,6 +50,22 @@ func normal(vowels: seq[Vowel]): seq[Vowel] =
       middle = numbers.sum / float(vowels.len)
       spread = sqrt(numbers.mapIt((it - middle)^2).sum / float(vowels.len))
     for vowel in result.mitems: vowel.numbers[i] = float32((vowel.numbers[i] - middle) / spread)
+
+
+template withLimit(bytes: int, body: untyped) =
+  ## Run body while system refuses each byte of file past limit, as disk does that gets full.
+  ##   Only root can make such disk, and programs that body starts keep limit too.
+  ##   Signal that would end process then is ignored, so each call answers with its error.
+  var was, limited: RLimit
+  doAssert getrlimit(RLIMIT_FSIZE, was) == 0
+  let handler = signal(SIGXFSZ, SIG_IGN)
+  limited = was
+  limited.rlim_cur = bytes
+  doAssert setrlimit(RLIMIT_FSIZE, limited) == 0
+  try: body
+  finally:
+    doAssert setrlimit(RLIMIT_FSIZE, was) == 0
+    discard signal(SIGXFSZ, handler)
 
 
 
@@ -162,3 +183,45 @@ suite "Internal: Stresses":
     let (first, second) = (readFile(paths[0]), readFile(paths[1]))
     check first[0] == 'a' and second[0] == 'b' and first[1..^1] == second[1..^1]
     check toSeq(walkDir(directory)).len == 4
+
+
+  test "File of both that disk does not take whole never serves, and next run makes it":
+    let directory = createTempDir("tsicrepu_", "")
+    defer: removeDir(directory)
+    let model = directory / "a"
+    writeFile(model, "a".repeat(BYTES_MODEL))
+    var whole: Option[string]
+    withLimit(BYTES_MODEL + BYTES_LEFT): whole = model.completeModel(directory)
+    check whole.isNone
+    check toSeq(walkDir(directory)).len == 1
+    check model.completeModel(directory).isSome  # So limit alone stopped first run.
+
+
+  test "File of both that lacks its end is made anew":
+    let directory = createTempDir("tsicrepu_", "")
+    defer: removeDir(directory)
+    let model = directory / "a"
+    writeFile(model, "a".repeat(BYTES_MODEL))
+    let
+      path = model.completeModel(directory).get
+      whole = readFile(path)
+    writeFile(path, whole[0..<BYTES_MODEL])
+    check model.completeModel(directory) == some(path)
+    check readFile(path) == whole
+
+
+  test "Text of part that disk does not take whole leaves old one":
+    let directory = createTempDir("tsicrepu_", "")
+    defer: removeDir(directory)
+    writeFile(directory / "empty", "")
+    let
+      part = (directory / "empty").completeModel(directory).get
+      path = directory / "stress.txtpb"
+      text = readFile(PATH_PART)
+    var is_written = true
+    writeFile(path, "old")
+    withLimit(text.len - 1): is_written = part.writePart(path)  # Header alone comes on top of text.
+    check not is_written
+    check readFile(path) == "old"
+    check part.writePart(path)
+    check readFile(path) == text

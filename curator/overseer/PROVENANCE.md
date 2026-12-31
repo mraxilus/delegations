@@ -3418,12 +3418,13 @@ both. A project that declares nothing installs nothing, so the jobs of
 - Unverified on the runner for `test` until a job of a project that declares packages runs it.
   The lines are the ones that `drive` runs.
 
-**The jobs `test`, `drive` and `check-costs` run on `ubuntu-24.04`, the release that the machine
-baselines name.** They build and run the code of a project, so the toolchain of the image reaches
-what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of
-Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu
-26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark
-gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
+**The jobs `test`, `drive`, `check-costs` and `build-windows` run on `ubuntu-24.04`, the release
+that the machine baselines name.** They build and run the code of a project, so the toolchain of the
+image reaches what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind
+3.22.0 of Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to
+Ubuntu 26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of
+pga_benchmark gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines
+(#848).
 
 - Verified from the logs of the runner. Image `ubuntu-24.04` 20261101.360.1 drove pga_benchmark
   green on 2026-11-04, and image `ubuntu-26.04` 20261101.186.1 gave the 8 findings on 2026-11-09.
@@ -3571,7 +3572,8 @@ dispatch of `tools/build.nim` and selects the projects that name `drive`, the de
 `directoriesNode` uses one step earlier. `verbsDispatch` reads the dispatch of koch and of a project
 driver alike, with the opening line as an argument. Koch cases over parsed options, and a
 project driver over its first argument. Cost: a project that spells the verb otherwise is
-passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
+passed by in silence. So CONTRIBUTOR.md names `drive`, `head` and `system` outright, and `GUIDE.md`
+names `system-windows`.
 
 **It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
 `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
@@ -6222,6 +6224,34 @@ pin of `curator/overseer`. The gate reads its verdict, and a run that names neit
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
+
+**`build-windows` builds the program of a project for Windows on Linux, and `drive-windows` runs it
+on `windows-latest`** (#1969). A project gains both by the verb `system-windows` of its driver, as
+it gains `drive` by that verb. `GUIDE.md`, How to run programs on Windows, says what a project
+writes.
+
+- **A person gets this very program,** so the run tests it. The action also refuses a program that
+  asks for a library which neither its folder nor Windows holds. The folder of Mesa would else give
+  that library here, as `libstdc++-6.dll`. Rejected: a build on Windows itself,
+  which tests another program. Rejected: Wine on the runner. Its packages and the compiler take
+  1.1 GB, and Wine has its own dialogs, registry and driver.
+- **Windows Server 2025 gives a program a desktop,** of 1024 by 768 pixels. Windows alone gives the
+  calls of OpenGL 1.1, so the window of `contributor/ronri/pga_visualiser` stops at
+  `glCreateShader`. With `opengl32.dll` of Mesa 26.3.3 beside it, each of its 26 runs passed.
+  Verified on the runner by runs 52262501227 and 52265212222, 2026-12-28.
+- **Mesa comes from MSYS2,** whose `pacman` stands on the runner and checks a signature. Cost: its
+  version moves by itself, as that of a package of Ubuntu does.
+- The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
+  the project needs it.
+- Cost: two jobs more for a change of such a project, of about 4 min each. Its drive takes longer,
+  so a delegate waits no longer.
+- Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
+- Cost: `koch check` runs neither job, so only the runner shows their result.
+- Cost: where the build of one project fails, GitHub skips the runs of each other one.
+- Verified by `suites/test_plan.nim` for the packages and the selection of a project.
+- Verified on the runner by run 52267979433, 2026-12-28. It refused a program that asks for
+  `libstdc++-6.dll`. A run that never ends stopped at its limit of 40 s, and the two runs beside it
+  passed.
 
 **`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
 projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one
