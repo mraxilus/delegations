@@ -84,7 +84,7 @@
 ##     Push hook refuses push of such branch while its rows wait (`checkWaitingPush`).
 ##     Cost: push after turn that wrote rows runs `koch claims` first.
 ##       Pass of `koch check` holds for commit of log, so push needs no second one (#1551).
-##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
+##     Other checkout takes none; `commitWaiting` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
 ##       Ready pull request can keep that commit, which never goes out.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
@@ -1275,7 +1275,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   ##   Work branch takes rows of its project (`projectsTaken`), so they ride in current pull
   ##       request (#1491).
   ##     Row keeps project that wrote it, whatever log takes it.
-  ##   `waiting` stays, so `claimsMoved` frees each row once `HEAD` holds it.
+  ##   `waiting` stays, so `commitWaiting` frees each row once `HEAD` holds it.
   ##   Path is empty for checkout outside grammar, and nothing moves.
   result.path = branch.pathLog
   if result.path.len == 0 or not fileExists(waiting): return
@@ -1514,7 +1514,7 @@ proc removeRows(waiting: string; rows: openArray[string]) =
   moveFile(written, waiting)
 
 
-proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
+proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: string] =
   ## Move rows of branch waiting outside tree into its log (`moveClaims`), then commit that log
   ##     alone (`commitClaims`).
   ##   Rows of branch leave `waiting` once `HEAD` holds each, so removed worktree loses none.

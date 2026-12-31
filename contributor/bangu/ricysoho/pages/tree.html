@@ -10,7 +10,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>@WORD:Title@</title>
+<title>@TITLE@</title>
 <meta name="claude:search" content="@WORD:Search@">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -179,7 +179,10 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 <body>
 <main class="page" lang="en">
   <header class="bar">
-    <h1 class="brand" data-caption="Title">ricyso'o: Lojban trees</h1>
+    <div>
+      <div class="place" data-unlisted>@PATH@</div>
+      <h1 class="brand" data-caption="Heading">ricyso'o: Lojban trees</h1>
+    </div>
     <div class="chips" role="group" data-label="Languages" aria-label="Language of the page">
       <button class="chip" type="button" lang="en" data-language="en">English</button>
       <button class="chip" type="button" lang="jbo" data-language="jbo">la lojban.</button>

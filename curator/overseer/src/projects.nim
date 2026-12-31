@@ -1,7 +1,7 @@
 ## Drive every project's tests through testament (Article IX.6) and run tools in projects.
-##   One verb per project: `testament pattern "tests/t*.nim"` in project directory.
+##   One run per test file: `testament pattern tests/test_<name>.nim` in project directory.
 ##     Compiler is named by absolute path, so testament resolves it from any cwd.
-##     Output streams through untouched; failure becomes finding at project's tests directory.
+##     Output of each file prints whole as it ends; failure becomes finding at that file.
 ##   Rejected: per-project build file (make, `config.nims`), which repeats one line per project.
 ##     It adds second toolchain or compiler-VM glue.
 ##     Koch holds verb once.
@@ -16,15 +16,18 @@
 ##     Atlas records compiler it ran under.
 ##     Mixing them reports environment mismatch.
 ##
-##   Three projects run at once, and stubs of one project run serially.
-##     Rejected: one testament per stub, four at once, which cut `dance_ontology` less `trigid`
-##         from 52 s to 17 s.
-##       Concurrent runs in one project share `testresults/`, and slowest stub bounds project.
+##   Test files run `FILES_BESIDE` at once, whichever project each belongs to.
+##     So project with several files waits for longest one, and no longer for their sum.
+##     File that builds what others of its project link runs before them (`LUT_FIRST_BY_PROJECT`).
+##     Each file gets temporary folder of its own (`testFiles`), so fixed name in it meets none.
+##     Runs of one project share `testresults/pattern.json`, which nobody reads.
+##     Cost: two files that write to one path of their project break each other.
+##       Nothing checks for it, and run that passes shows nothing, since fault depends on moment.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, osproc, sequtils, streams, strtabs, strutils, tempfiles]
+import std/[algorithm, os, osproc, sequtils, streams, strtabs, strutils, tables, tempfiles]
 from ../../knoller/src/knoller import NIM
 from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
@@ -77,9 +80,17 @@ const  #  Name verbs that build driver of project answers and packages of koch, 
     ##         as well.
 
 
-  PROJECTS_BESIDE = 3
-    ## Count projects whose suites run at once.
-    ##   Fourth gains little on 4 cores, since longest project took 120 s of 127 s of six.
+  FILES_BESIDE = 4
+    ## Count test files that run at once.
+    ##   Machine of delegate and runner of GitHub hold 4 cores each.
+  LUT_FIRST_BY_PROJECT* = {
+    "contributor/sincopa/dance_ontology": "tests/test_engine.nim"
+  }.toTable
+    ## Give test file of project that builds what its other ones link, so it runs before them.
+    ##   Each file of `dance_ontology` that links engine builds it where it is absent.
+    ##     Two of them at once clone it into one folder, and one fails, as seen on 2026-12-28.
+    ##   Project whose row names file that it lacks runs its files in turn.
+    ##     So rename of file breaks none, and suite names row that is out of date.
 
 
 type
@@ -87,9 +98,12 @@ type
     directory*: string  ## Name project directory, repository-relative.
     bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
 
-  Testing = object  ## Define one project whose suites run beside those of other one.
+  Testing = object  ## Define one run of testament beside others.
     root: string
     target: Target
+    files: seq[string]
+      ## List test files that it runs in turn, relative to project; one, but where row of
+      ##     `LUT_FIRST_BY_PROJECT` names none of them.
 
 
 func pathTool*(bin, tool: string): string =
@@ -112,16 +126,18 @@ proc pathNim*(bin: string): string =
   if bin.len == 0: findExe(NIM) else: bin / NIM
 
 
-proc envChild(bin: string): StringTableRef =
+proc envChild(bin: string; folder_temporary = ""): StringTableRef =
   ## Build environment putting toolchain first on PATH; `nil` inherits this process's own.
+  ##   Folder is where child writes its temporary files; empty leaves that to machine.
   ##   Naming tool by path is not enough: Atlas resolves `nim` through PATH.
   ##     So toolchain's own Atlas still reads whichever compiler PATH holds.
   ##     It reports environment mismatch against lock.
   ##       Measured 2026-09-06, same Atlas warning appearing under one PATH and silent under other.
-  if bin.len == 0: return nil
+  if bin.len == 0 and folder_temporary.len == 0: return nil
   result = newStringTable(modeCaseSensitive)
   for key, value in envPairs(): result[key] = value
-  result["PATH"] = bin & PathSep & getEnv("PATH")
+  if bin.len > 0: result["PATH"] = bin & PathSep & getEnv("PATH")
+  if folder_temporary.len > 0: result["TMPDIR"] = folder_temporary
 
 
 proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""): int =
@@ -139,9 +155,10 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
 
 
 proc runCaptured*(
-  directory, program: string; arguments: openArray[string]; bin = ""
+  directory, program: string; arguments: openArray[string]; bin = ""; folder_temporary = ""
 ): tuple[output: string, code: int] =
   ## Run program with arguments in directory, and hold all that it prints, with its exit code.
+  ##   Temporary files of program go to folder, where caller gives one.
   ##   It reads no input, since nobody writes any.
   ##   Threads may call it side by side, so shell moves into directory and writes to file.
   ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
@@ -157,7 +174,7 @@ proc runCaptured*(
   let process = startProcess(
     "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
       path.quoteShellPosix & " 2>&1",
-    env = envChild(bin),
+    env = envChild(bin, folder_temporary),
     options = {poEvalCommand, poParentStreams},
   )
   defer: process.close
@@ -268,24 +285,33 @@ proc packagesSystem*(
       if package notin result.packages: result.packages.add package
 
 
-proc argumentsTestament(target: Target): seq[string] =
-  ## Spell call of testament over each test file of project, on compiler of its toolchain.
-  @["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"]
-
-
-proc testSuites(testing: Testing): int {.gcsafe.} =
-  ## Run testament over project, and give its exit code.
-  ##   Prints line as it starts, then all that testament printed, in one write once it ends.
-  ##     So two projects never mix their lines, and run that is stopped has shown each ended one.
+proc testFiles(testing: Testing): seq[int] {.gcsafe.} =
+  ## Run testament over each file in turn, and give its exit codes.
+  ##   Prints line as each starts, then all that testament printed, in one write once it ends.
+  ##     So two files never mix their lines, and run that is stopped has shown each ended one.
+  ##   Each file writes its temporary files to folder of its own.
+  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
+  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
+  ##     Folder of file that failed stays where it holds anything, for reader of what it left.
   let target = testing.target
-  echo "== " & target.directory & " starts"
-  let (output, code) = runCaptured(
-    testing.root / target.directory, target.bin.toolIn("testament"), target.argumentsTestament,
-    target.bin,
-  )
-  stdout.write "== " & target.directory & "\n" & output
-  stdout.flushFile
-  code
+  for file in testing.files:
+    let
+      name = target.directory & "/" & file
+      folder = createTempDir("koch_", "_tests")
+    echo "== " & name & " starts"
+    let (output, code) = runCaptured(
+      testing.root / target.directory,
+      target.bin.toolIn("testament"),
+      ["--nim:" & target.bin.pathNim, "pattern", file],
+      target.bin,
+      folder,
+    )
+    var said = "== " & name & "\n" & output
+    if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
+    else: said.add "Temporary files of `" & name & "` stay in `" & folder & "`.\n"
+    stdout.write said
+    stdout.flushFile
+    result.add code
 
 
 proc bytesTests(root: string, target: Target): int =
@@ -294,36 +320,48 @@ proc bytesTests(root: string, target: Target): int =
     if path.endsWith(".nim"): result += int(getFileSize(path))
 
 
-proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
-  ## Run testament over `tests/t*.nim` in each project, each on toolchain its pin names.
+proc filesTest(root: string, target: Target): seq[string] =
+  ## List test files of project, sorted, relative to it.
   ##   Pattern covers `test_<name>.nim` (Article V.9) and older `t<name>.nim` alike, until
   ##     every project carries full form.
-  ##   One project prints as it runs, and several run `PROJECTS_BESIDE` at once.
-  ##     Each then prints whole as it ends, so order of output varies, and that of findings not.
-  ##     Cost: signal that stops koch stops no testament, so each one that runs goes on to its end.
-  var codes: seq[int]
-  if targets.len == 1:
-    echo "== " & targets[0].directory
-    codes.add runIn(
-      root / targets[0].directory,
-      targets[0].bin.toolIn("testament"),
-      targets[0].argumentsTestament,
-      targets[0].bin,
-    )
-  else:
-    # Start project with most tests first, so long one seldom runs alone at end.
-    #   Cost: bytes rank time roughly, since testament runs no test of `tests/browser/`.
+  for path in walkFiles(root / target.directory / "tests/t*.nim"):
+    result.add "tests/" & path.extractFilename
+  result.sort
+
+
+proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
+  ## Run testament over each test file of each project, each on toolchain its pin names.
+  ##   `FILES_BESIDE` files run at once, those of project with most tests first.
+  ##     So long one seldom runs alone at end.
+  ##     Cost: bytes rank time roughly, since testament runs no test of `tests/browser/`.
+  ##   File that builds what others link runs before every other one.
+  ##     Cost: files of other projects wait for it too.
+  ##   Order of output varies, and that of findings follows targets, then files.
+  ##   Cost: signal that stops koch stops no testament, so each one that runs goes on to its end.
+  var first, runs: seq[Testing]
+  for target in targets.sortedByIt(-root.bytesTests(it)):
     let
-      sizes = targets.mapIt(root.bytesTests(it))
-      order = toSeq(0..targets.high).sortedByIt(-sizes[it])
-      tested = order.mapIt(Testing(root: root, target: targets[it])).mapParallel(
-        testSuites, threads = PROJECTS_BESIDE)
-    for k in 0..targets.high: codes.add tested[order.find(k)]
-  for k, code in codes:
-    if code == 0: continue
-    result.add finding(
-      targets[k].directory & "/tests",
-      0,
-      Check.Testament,
-      "Testament failed; got exit `" & $code & "`.",
-    )
+      files = root.filesTest(target)
+      file_first = LUT_FIRST_BY_PROJECT.getOrDefault(target.directory)
+    if files.len == 0: echo "== " & target.directory & " holds no test file"
+    if file_first.len > 0 and file_first notin files:
+      runs.add Testing(root: root, target: target, files: files)
+      continue
+    for file in files:
+      let run = Testing(root: root, target: target, files: @[file])
+      if file == file_first: first.add run else: runs.add run
+  let codes = first.mapParallel(testFiles, threads = FILES_BESIDE) &
+    runs.mapParallel(testFiles, threads = FILES_BESIDE)
+
+  # Name each file that failed, by project in order that caller gave.
+  for target in targets:
+    for k, run in first & runs:
+      if run.target.directory != target.directory: continue
+      for i, code in codes[k]:
+        if code == 0: continue
+        result.add finding(
+          target.directory & "/" & run.files[i],
+          0,
+          Check.Testament,
+          "Testament failed; got exit `" & $code & "`.",
+        )
