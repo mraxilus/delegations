@@ -27,7 +27,7 @@ type  #  Define what project says of its code, and code on its way to roles.
     calls_showing*: seq[Call]  ## List routines that hand text to reader.
     calls_naming*: seq[string]  ## List routines whose literal names thing that they look up.
     calls_author*: seq[string]  ## List routines whose text is for person who works on code.
-    literals_kept*: seq[string]  ## List whole literals that are name, format or notation.
+    literals_kept*: seq[string]  ## List whole texts that are name, format or notation.
 
   Dialect* {.pure.} = enum  ## Define languages of code that are read.
     Nim, Script

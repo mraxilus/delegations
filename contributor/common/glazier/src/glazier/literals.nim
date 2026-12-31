@@ -31,7 +31,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, strutils]
 
 import ./[markup, roles]
 
@@ -136,11 +136,11 @@ func wordsCode(
 
 #[ Findings ]#
 
-func toFindings(found: seq[Found], source: string): seq[Finding] =
-  ## Give each word with line that it stands on, in order of source and once each.
-  let ordered = found.sorted.deduplicate(isSorted = true)
+func toFindings(found: seq[Found], source: string, conventions: Conventions): seq[Finding] =
+  ## Give each word with line that it stands on, in order of source, but those that project keeps.
   var (line, i) = (1, 0)
-  for (at, text) in ordered:
+  for (at, text) in found.sorted:
+    if text in conventions.literals_kept: continue
     while i < min(at, source.len):
       if source[i] == '\n': inc line
       inc i
@@ -154,20 +154,20 @@ func wordsMarkup*(source: string, conventions = Conventions()): seq[Finding] =
   var found = page.found
   for (at, script) in page.scripts:
     found.add script.wordsCode(at, Dialect.Script, conventions, is_whole = false)
-  found.toFindings(source)
+  found.toFindings(source, conventions)
 
 
 func wordsScript*(source: string, conventions = Conventions()): seq[Finding] =
   ## List words that script or TypeScript hands to reader itself.
-  source.wordsCode(0, Dialect.Script, conventions, is_whole = false).toFindings(source)
+  source.wordsCode(0, Dialect.Script, conventions, is_whole = false).toFindings(source, conventions)
 
 
 func wordsNim*(source: string, conventions = Conventions()): seq[Finding] =
   ## List words that Nim hands to reader itself, in page or in window.
-  source.wordsCode(0, Dialect.Nim, conventions, is_whole = false).toFindings(source)
+  source.wordsCode(0, Dialect.Nim, conventions, is_whole = false).toFindings(source, conventions)
 
 
 func wordsNimWhole*(source: string, conventions = Conventions()): seq[Finding] =
   ## List words of Nim whose every literal reaches reader, as module that draws panels.
   ##   Passed over: text for person who works on code, and literal that names thing.
-  source.wordsCode(0, Dialect.Nim, conventions, is_whole = true).toFindings(source)
+  source.wordsCode(0, Dialect.Nim, conventions, is_whole = true).toFindings(source, conventions)

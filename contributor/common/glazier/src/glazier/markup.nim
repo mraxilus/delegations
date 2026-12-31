@@ -28,11 +28,12 @@ type  #  Define words found, and what markup is taken apart into.
   Found* = tuple[at: int, text: string]
     ## Define text found, by index where it stands in what holds it.
 
-  Page* = object  ## Define what markup holds: words that it writes itself, and its scripts.
+  Page* = object  ## Define what markup holds: words that it writes itself, and code that it runs.
     found*, scripts*: seq[Found]
 
-  Element = tuple[name: string, is_kept: bool]
-    ## Define element that stands open around place in markup, and whether it holds data.
+  Element = tuple[name: string, is_kept, is_foreign: bool]
+    ## Define element that stands open around place in markup.
+    ##   It tells whether it holds data, and whether it stands in SVG or MathML.
 
   Tag = object  ## Define one tag of markup.
     name: string
@@ -239,6 +240,8 @@ func wordsStyle(style: string, start: int): seq[Found] =
   var
     plain = style
     at = plain.find("/*")
+
+  # Blank comments, then look for property in small letters, since style sheet takes both cases.
   while at >= 0:
     let last = min(plain.findOrEnd("*/", at + 2) + 1, plain.high)
     for i in at..last:
@@ -246,7 +249,8 @@ func wordsStyle(style: string, start: int): seq[Found] =
     at = plain.find("/*", last)
 
   # Read each string of value, and pass those of address.
-  at = plain.find(property)
+  let lowered = plain.toLowerAscii
+  at = lowered.find(property)
   while at >= 0:
     var i = at + property.len
     while i < plain.len and plain[i] in Whitespace: inc i
@@ -274,7 +278,7 @@ func wordsStyle(style: string, start: int): seq[Found] =
             inc i
           if text.isShown: result.add (start + opened, text.told)
         inc i
-    at = plain.find(property, at + property.len)
+    at = lowered.find(property, at + property.len)
 
 
 func endLoose(open: var seq[Element], name: string) =
@@ -296,6 +300,7 @@ func endLoose(open: var seq[Element], name: string) =
 
 func readPage*(source: string): Page =
   ## List words that markup writes itself: in text, in attributes and in style sheets.
+  ##   Give its scripts too, and what its attributes run on events.
   ##   Element and its attributes pass where it is not translated, i.e. where it or nearest one
   ##       around it that says so carries `translate="no"` (HTML 3.2.6.2).
   ##   Fragment that ends inside tag is read to its end, since code can join rest to it.
@@ -334,10 +339,12 @@ func readPage*(source: string): Page =
     let
       is_kept_around = open.len > 0 and open[^1].is_kept
       is_kept_here = tag.isKept(is_kept_around)
-      is_foreign = open.anyIt(it.name in ["math", "svg"]) or tag.name in ["math", "svg"]
+      is_foreign = tag.name in ["math", "svg"] or (open.len > 0 and open[^1].is_foreign)
     if not is_kept_here: result.found.add tag.wordsTag
+    for (at, name, value) in tag.attributes:
+      if name.startsWith("on"): result.scripts.add (at, value)  # Event runs it (HTML 8.1.8).
     if tag.name notin ELEMENTS_EMPTY and not (tag.is_whole and is_foreign):
-      open.add (tag.name, is_kept_here)
+      open.add (tag.name, is_kept_here, is_foreign)
 
     # Read what holds no element: style sheet, script, and text of title or of field.
     if tag.name notin ["script", "style", "textarea", "title"] or (tag.is_whole and is_foreign):
@@ -349,9 +356,11 @@ func readPage*(source: string): Page =
     ): inc last
     let held = source[i..<last]
     case tag.name
-    of "style": result.found.add held.wordsStyle(i)
+    of "style":
+      if not is_kept_here: result.found.add held.wordsStyle(i)
     of "script":
-      if tag.attribute("type").toLowerAscii in ["", "module", "text/javascript"]:
+      let kind = tag.attribute("type").toLowerAscii  # Any other type is data (HTML 4.12.1).
+      if kind in ["", "module"] or "javascript" in kind or "ecmascript" in kind:
         result.scripts.add (i, held)
     elif not is_kept_here and held.isShown: result.found.add (i + held.opening, held.told)
     i = last
