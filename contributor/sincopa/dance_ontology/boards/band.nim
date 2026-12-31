@@ -22,9 +22,9 @@
 ##     Chip that stops for good is started anew too, with nothing lost but its silence.
 ##   Radio loses packets that it took, so recorder names those that never came (`NAME_MISSING`).
 ##     Band sends them again before any new one, from what it still holds.
-##   Radio sends each packet in one piece, which band has to ask for (`askWhole`).
-##     It cuts each one into ten else, and phone at times grants one piece for each meeting.
-##       Band then fell behind on every link of that kind, until phone gave link up.
+##   Radio sends each packet in one piece where phone agrees, and band asks for that (`askWhole`).
+##     It cuts each one into ten else, and first real band then fell behind on six links of eight.
+##       Phone most likely grants one piece for each meeting on links of that kind (inferred).
 ##   Nano takes new program over radio too, for two minutes after hand started it (`programs`).
 ##     Old one stays beside it, and comes back where new one never proves itself.
 ##   Band says each five seconds how it does, to phone that asks and to computer on its cable.
@@ -150,6 +150,7 @@ proc offer(service: var Service) {.importcpp: "BLE.setAdvertisedService(#)".}
 proc hold(service: var Service) {.importcpp: "BLE.addService(#)".}
 proc hurry(least, most: uint16) {.importcpp: "BLE.setConnectionInterval(@)".}
 proc callOut() {.importcpp: "BLE.advertise()".}
+proc stopCalling() {.importcpp: "BLE.stopAdvertise()".}
 proc isLinked(): bool {.importcpp: "BLE.connected()".}
 proc unlink() {.importcpp: "BLE.disconnect()".}
 proc poll() {.importcpp: "BLE.poll()".}
@@ -245,10 +246,8 @@ var
   THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
   MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
   IS_BEHIND: bool  ## Say that loop was put behind radio.
-  MS_FREE: uint32  ## Hold when radio last let packet go or held none, or when nobody listened.
-  HELD_BEFORE: uint8  ## Hold how many packets radio held at end of last pass.
-  IS_WHOLE: bool  ## Say that radio sends each packet in one piece.
-  IS_BROKEN: bool  ## Say that band broke link off that brings nothing through.
+  WATCH: Watch  ## Hold what band knows of its link, over all passes of loop.
+  IS_WHOLE: bool  ## Say that radio took wish to send packets whole; phone can agree on less.
   MS_AGAIN: uint32  ## Hold when band last had to send packet again.
   ENDED: uint32  ## Hold how band ended before it started anew, or nought.
   HEALTH: tuple[readings, sent, again, passes, pause: uint32]
@@ -377,21 +376,11 @@ proc startStuck() =
 proc give(packet: var Bytes) =
   ## Give packet to radio, and leave it empty once radio took it.
   ##   Radio holds few packets at time, or it loses some (`heldMost`).
-  ##   Link that brings none through for long is broken off, and phone links anew.
-  ##     Count of packets that radio holds is then wrong, or phone is out of reach.
-  ##     Band whose link stands on even then starts anew.
-  if packet.len == 0: return
-  case handing(PACKETS_HELD, heldMost(IS_WHOLE, millis() - MS_AGAIN), millis() - MS_FREE)
-  of Handing.Hold: discard
-  of Handing.Give:
-    if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
-    packet.len = 0
-    inc HEALTH.sent
-  of Handing.Break:
-    if IS_BROKEN: startStuck()
-    IS_BROKEN = true
-    MS_FREE = millis()
-    unlink()
+  ##     Library also waits where radio is full, which holds four, and so never is here.
+  if packet.len == 0 or PACKETS_HELD >= heldMost(IS_WHOLE, millis() - MS_AGAIN): return
+  if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
+  packet.len = 0
+  inc HEALTH.sent
 
 
 proc sayHealth(is_heard: bool) =
@@ -540,7 +529,6 @@ proc serve() =
     ms_heard {.global.} = 0'u32  # Hold when somebody last listened, or board woke.
     is_proven {.global.} = false  # Say that somebody has listened since power came.
     minutes_told {.global.} = 0'u16  # Hold what recorder said of sleep.
-    ms_called {.global.} = 0'u32  # Hold when band last began to call out, or was linked.
   when BOARD_BAND == Board.Nano:
     var
       ms_listened {.global.} = 0'u32  # Hold when somebody began to listen.
@@ -573,13 +561,16 @@ proc serve() =
     elif millis() - ms_heard > uint32(minutesAwake(is_proven, minutes_told)) * MS_MINUTE:
       stopHearing()
       FLAGS_CHIP.set SLEEPY
-  if not isLinked():
-    PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
-    IS_BROKEN = false
-    if millis() - ms_called > MS_CALL:  # Radio that stopped calling out tells nobody.
-      ms_called = millis()
-      callOut()
-  else: ms_called = millis()
+  if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
+  case WATCH.way(isLinked(), is_heard, PACKETS_HELD, millis())
+  of Way.Stay: discard
+  of Way.Call:
+    callOut()
+    if isLinked(): stopCalling()  # Phone that came meanwhile stays only one.
+  of Way.Break:
+    unlink()
+    return
+  of Way.StartAnew: startStuck()
   if is_heard and not is_heard_before:
     waiting.len = 0
     gaps.mask = 0
@@ -588,8 +579,6 @@ proc serve() =
     letOthers()
   is_heard_before = is_heard
   sayHealth is_heard
-  # Answer to phone that just asked to listen is in radio already, and is not stuck there.
-  if PACKETS_HELD == 0 or PACKETS_HELD < HELD_BEFORE or not is_heard: MS_FREE = millis()
   if not is_heard: return
   if waiting.len == 0:
     stopOthers()
@@ -600,7 +589,7 @@ proc serve() =
     else: waiting = STORE_BAND.take
     letOthers()
   give waiting
-  HELD_BEFORE = PACKETS_HELD
+  WATCH.held = PACKETS_HELD
 
 
 proc loop() {.exportc.} =

@@ -5,8 +5,9 @@
 ##   |----------|----------------------------------------------------------------------|
 ##   | Pace     | how long loop takes for pass that it is in                           |
 ##   | pace     | that, by moment at which pass began                                  |
-##   | Handing  | what loop does with packet that waits for radio                      |
-##   | handing  | that, by how many packets radio holds, and since when it let none go |
+##   | Watch    | what band knows of its link, to get out of one with nobody there     |
+##   | Way      | what band does about its link now                                    |
+##   | way      | that, once in each pass                                              |
 ##   | heldMost | how many packets radio may hold, by when one was last lost           |
 ##   | isDumb   | whether chip has stopped, by when it gave its last reading           |
 ##   | isOpen   | whether band takes new program now                                   |
@@ -25,6 +26,7 @@ const
   MS_USUAL* = 5'u32  ## Put loop behind radio once pass takes longer: usual one takes under one.
   MS_FROZEN* = 10_000'u32  ## Start anew once pass takes so long: library waits second at most.
   MS_STUCK* = 5_000'u32  ## Break link on which radio brought no packet through for so long.
+  MS_UNHEARD* = 60_000'u32  ## Break link over which nobody asked for packets for so long.
   MS_TRUST* = 10_000'u32  ## Give radio one packet at time for so long after it lost one.
   MS_CALL* = 10_000'u32  ## Let band that is alone call out anew so often.
   MS_DUMB* = 2_000'u32  ## Start chip anew that gave no reading for so long.
@@ -37,10 +39,17 @@ type
     Long,  ## Say that library waits for radio, which loop has to let in.
     Frozen  ## Say that pass never ends, so that band has to start anew.
 
-  Handing* {.pure.} = enum  ## Define what loop does with packet that waits for radio.
-    Hold,
-    Give,
-    Break  ## Say that link brings none through, so that phone has to link anew.
+  Way* {.pure.} = enum  ## Define what band does about its link.
+    Stay,
+    Call,  ## Say that it is alone, and calls out anew.
+    Break,  ## Say that link brings nothing through, so that phone has to link anew.
+    StartAnew  ## Say that link stands on even then, so that band has to start anew.
+
+  Watch* = object  ## Define what band knows of its link, to get out of one with nobody there.
+    held*: uint8  ## Hold how many packets radio held at end of last pass.
+    moved: uint32  ## Hold when radio last let packet go or held none, or when hearer came or went.
+    called: uint32  ## Hold when band last called out, or was linked.
+    is_heard, is_broken: bool
 
 
 func pace*(began, now: uint32): Pace =
@@ -64,11 +73,26 @@ func heldMost*(is_whole: bool; ms_since: uint32): uint8 =
   if is_whole and ms_since > MS_TRUST: 2 else: 1
 
 
-func handing*(held, most: uint8; ms_since: uint32): Handing =
-  ## Say what to do with packet, where radio holds so many already, and may hold so many.
-  ##   Radio last let one go, or held none, so many milliseconds ago.
-  ##   Library waits where radio is full, which holds four, and so never is here.
-  if held < most: Handing.Give elif ms_since > MS_STUCK: Handing.Break else: Handing.Hold
+func way*(watch: var Watch; is_linked, is_heard: bool; held: uint8; now: uint32): Way =
+  ## Say what band does about its link now, where radio holds so many packets.
+  ##   Library that misses report of end takes link as standing for ever, and calls nobody.
+  ##     It cannot break such link either, so band then starts anew.
+  ##   Cost: answer that phone asks for counts as packet that went, and so puts end off.
+  if not is_linked:
+    (watch.is_heard, watch.is_broken, watch.moved) = (false, false, now)
+    if now - watch.called <= MS_CALL: return Way.Stay
+    watch.called = now
+    return Way.Call
+  watch.called = now
+  let is_moving = is_heard and (held == 0 or held < watch.held)
+  if is_moving: watch.is_broken = false  # Link that could not be broken came back to life.
+  if is_moving or is_heard != watch.is_heard: watch.moved = now
+  watch.is_heard = is_heard
+  let most = if is_heard or watch.is_broken: MS_STUCK else: MS_UNHEARD
+  if now - watch.moved <= most: return Way.Stay
+  if watch.is_broken: return Way.StartAnew
+  (watch.is_broken, watch.moved) = (true, now)
+  Way.Break
 
 
 func isDumb*(last, now: uint32): bool = now - last > MS_DUMB
