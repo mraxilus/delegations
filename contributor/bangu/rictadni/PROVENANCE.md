@@ -1145,8 +1145,10 @@ Each act is an event that the page listens for: a click, `input`, `keydown` or `
 glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
 text that leaves its box for a person could pass here. In each mode, the suite reads three texts of
 the bar, and fails where each one is a whole number of pixels wide. Verified by hand, 2026-12-31:
-the name of the page is 61 px wide without the flag, and 59.44 px with it. No other test of the
-suite changed its result with the flag. The guard comes from `curator/knower` (#2133).
+the name of the page is 61 px wide without the flag, and 59.44 px with it.
+
+No other test of the suite changed its result with the flag. The guard comes from `curator/knower`
+(#2133).
 
 **The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
 Chromium at its next write. Then the page draws nothing more, and a test fails far from the cause.
