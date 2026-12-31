@@ -283,7 +283,7 @@ func pageBody(parts: Parts): string =
         &"A confirmed card now shows another still: `{id}`.  Its confirmation goes " &
         "back until the Architect confirms it again."
     &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}">""" &
-        &"""<div class="art{stepping}">{art}{badge}{says}</div>""" &
+        &"""<div class="art{stepping}">{art}<span class="badges">{says}{badge}</span></div>""" &
         &"""<figcaption><code>{escapeMarkup(id)}</code>""" &
         &"""<b>{escapeMarkup(label)}</b>{noted}{fix}</figcaption></figure>"""
 
@@ -672,9 +672,13 @@ func pageBody(parts: Parts): string =
   .tally { font: .82rem var(--mono); color: var(--dim); margin: .6rem 0 0; }
   .tally b { color: var(--ink); }
   .pic .art { position: relative; }
-  .badge { position: absolute; top: 0; right: 0; font: 600 .58rem/1 var(--sans);
-    text-transform: uppercase; letter-spacing: .08em; padding: .2rem .3rem;
-    border-radius: 2px; font-style: normal; }
+  /* Badges share one row, and longer one takes row of its own where both do not fit. */
+  .badges { position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap;
+    gap: .15rem; pointer-events: none; }
+  .badge { font: 600 .58rem/1 var(--sans); text-transform: uppercase;
+    letter-spacing: .08em; padding: .2rem .3rem; border-radius: 2px;
+    font-style: normal; }
+  .badge.approved, .badge.rejected, .badge.changes { margin-left: auto; }
   .badge.approved { background: var(--approved); color: var(--card); }
   .badge.rejected { background: var(--rejected); color: var(--card); }
   /* Cell is green only where Architect approved it *and* simulation reaches all of it.
@@ -686,12 +690,13 @@ func pageBody(parts: Parts): string =
   .pic.rejected { border-color: var(--rejected); background: var(--rejected-wash); }
   .pic.rejected .art svg { opacity: .38; }
   .badge.changes { background: var(--changes); color: var(--card); }
-  .badge.model, .badge.nomodel, .badge.unsure { right: auto; left: 0;
-    background: var(--card); }
+  .badge.model, .badge.nomodel, .badge.unsure { background: var(--card); }
+  .frames .badge { position: absolute; top: 0; left: 0; }
   .badge.unsure { color: var(--changes-ink); border: 1px solid var(--changes); }
   .badge.model { color: var(--approved); border: 1px solid var(--approved); }
   .badge.nomodel { color: var(--rejected); border: 1px solid var(--rejected); }
   .pic.changes { border-color: var(--changes); background: var(--changes-wash); }
+  .pic.changes .art { padding-top: 2.3rem; }
   .pic .fix { color: var(--changes-ink); font: .62rem/1.35 var(--sans); }
   .pic { overflow: hidden; }
   .steps > input { position: absolute; width: 1px; height: 1px; opacity: 0; }
