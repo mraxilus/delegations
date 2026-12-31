@@ -441,6 +441,16 @@ own two. The audit runs `checkBanners` of knoller on each kind of Nim syntax.
   in `.nim`, `.nims` and `.nimble`, and cfg reads none. A banner at either end of a file, and a
   banner beside a banner, pass.
 
+**`checkForm` also calls `checkAlignment` of knoller on each kind of Nim syntax (I.4).** It reports
+each row of ASCII alone that does not fill the columns of its comment table. The record of knoller
+gives the rule, under Comment tables.
+
+- Banners and tables are read off fenced lines, as the command line of knoller reads them, since no
+  fixer writes inside a fence. A fence costs a read of the tokens, so a file whose source gives no
+  finding skips that read.
+- Verified by `suites/test_form.nim`: a banner and a table inside a fence pass, and the same ones
+  after the fence do not.
+
 - Rejected: an exemption for URLs by pattern, which guesses at intent. Rejected: an exemption
   for any single-token line, which admits machine output of any length. Rejected:
   `splitLines`, which swallows CRLF.
