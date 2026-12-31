@@ -56,7 +56,8 @@ type  #  Define words of page by message and language.
     # Acts of person.
     NameTurn, NamePause, NamePlay
     NameUndo, NameRedo
-    NamePoster, LinePosterDrawn, LinePosterAsked, LinePosterCrowded, LinePosterFailed
+    NamePoster, LinePosterDrawn, LinePosterFailed
+    LineFileAsked, LineFileCrowded
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -445,17 +446,17 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "The page draws the large picture now.",
       Language.Lojban: "le papri ca'o zbasu le barda pixra",
     ],
-    Message.LinePosterAsked: [
-      Language.English: "Confirm the file to save it.",
-      Language.Lojban: "ko zanru le datnyvei tezu'e lo nu ralte ri",
-    ],
-    Message.LinePosterCrowded: [
-      Language.English: "Too many files. Try again in a moment.",
-      Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
-    ],
     Message.LinePosterFailed: [
       Language.English: "This browser cannot save the large picture.",
       Language.Lojban: "le vi samtci cu na ka'e ralte le barda pixra",
+    ],
+    Message.LineFileAsked: [
+      Language.English: "Confirm the file to save it.",
+      Language.Lojban: "ko zanru le datnyvei tezu'e lo nu ralte ri",
+    ],
+    Message.LineFileCrowded: [
+      Language.English: "Too many files. Try again in a moment.",
+      Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
     ],
     Message.HeadCensus: [
       Language.English: "Brightness of the picture",
