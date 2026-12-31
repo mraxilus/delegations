@@ -90,12 +90,12 @@ suite "Posters of terminal":
       STUDIO_SUITE.draw(work, 0, [], {}, false)
       check readPixels(path) == STUDIO_SUITE.toScene(work).draw
 
-    # Refuse what is no picture, and say what file could not be written.
+    # Refuse what is no picture, and say which file could not be written, and why.
     for arguments in ["", "lace", "texts texts.png", &"lace {folder}/a.png more"]:
       let (printed, code) = execCmdEx(&"cd {folder} && {program} {arguments}")
       check code == 2
       check printed.startsWith("Usage: ")
-    const error_absent = OSErrorCode(2)  # Number of Linux for path that does not exist.
-    check execCmdEx(&"{program} lace {folder}/none/a.png") == (&"Poster should be written to " &
-      &"`{folder}/none/a.png`; got `{osErrorMsg(error_absent)}`.\n", 1)
+    for path, error in {&"{folder}/none/a.png": 2, "/dev/full": 28}.items:  # Numbers of Linux.
+      check execCmdEx(&"{program} lace {path}") == (&"Poster should be written to `{path}`; " &
+        &"got `{osErrorMsg(OSErrorCode(error))}`.\n", 1)
     check folder.walkDir.toSeq.countIt(it.path.endsWith(".png")) == 3
