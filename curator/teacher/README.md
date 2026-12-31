@@ -73,7 +73,7 @@ for each part, by steps 1 and 2 of this list.
   hold the cost of a frame.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
   `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
-  `tests/probes_page.nim`, `tests/suites_works.nim`,
+  `tests/probes_page.nim`, `tests/suites_works.nim`, `tests/test_lojban.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
   `tests/test_refusals.nim`, `tests/test_s*.nim`, `tests/test_timeline.nim`,
   `tests/test_views.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
@@ -126,9 +126,9 @@ for each part, by steps 1 and 2 of this list.
 
 - **It shows** a page in two languages. The person chooses one, and the browser keeps the choice.
   The table of words has a second column, and each sentence that counts has a second form.
-- **Files:** `app/languages.nim`, `tests/browser/language_page.nim`.
+- **Files:** `app/languages.nim`, `tests/browser/language_page.nim`, `tests/test_lojban.nim`.
 - **Words:** `languages`, `lojban`, `nameShown`, `NAME_BY_LANGUAGE`, `chooseLanguage`,
-  `language_page`.
+  `language_page`, `ricysoho/src`, `Ricysoho is folder`, `ricysoho too`.
 - **What stays:** each module of the page keeps what it said last, so that it can say it again. A
   page in one language reads that no more, as `COUNTS_SHOWN` and `LINE_SAID`.
 

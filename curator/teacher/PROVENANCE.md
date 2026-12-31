@@ -404,8 +404,13 @@ language with a decimal comma, and a project that needs one adds its own branch.
 
 **A model wrote the Lojban, and no skilled reader has checked it** (Article XIII.10).
 
-- **The grammar is checked.** The parser of `contributor/bangu/ricysoho`, at `260cc08d9`, reads each
-  of the 156 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
+- **The grammar is checked at each change.** `test_lojban.nim` runs the parser of
+  `contributor/bangu/ricysoho` over each text, and over each sentence that holds a value. A suite
+  may import that parser, and a program may not
+  ([the ruling (#2153)](https://github.com/mraxilus/delegations/issues/2153)). Cost: a sentence with
+  a value stands in the suite by hand, so a new one needs its line.
+- **A bare number after a name is no grammar,** as in `se catlu 2`. So a row and a line take an
+  ordinal, as `2moi se catlu`. The parser found both.
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
@@ -871,9 +876,10 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 **Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
 prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
 and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads the settings and
-the lines (Settings), and `curator/bouncer` checks each identifier (Views).
+the lines (Settings), and `curator/bouncer` checks each identifier (Views). One suite runs the
+parser of `contributor/bangu/ricysoho` (Languages).
 
-Atlas restores one clone from `atlas.lock`, and that clone holds all six. So `atlas.config` names
+Atlas restores one clone from `atlas.lock`, and that clone holds all seven. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
 
 - **Cost:** the start hook of koch counts the later commits of tallier alone. A change to one of the
@@ -1093,10 +1099,6 @@ here (Article XI.2).
 
 - **How does a key reach an act that is no setting,** as undo or clear? The file of tailor binds a
   key to a setting with its value. A line reaches those acts by the words of their buttons.
-- **How can a test of this project run the parser of Lojban?** Article XIII.10 asks for such a test.
-  A curator project imports no contributor project outside `contributor/common/`, and the parser
-  stands in `contributor/bangu/`
-  ([the question (#2153)](https://github.com/mraxilus/delegations/issues/2153)).
 - **Which count would name `Called` in the panel and in the report?** Inspect and the guard of the
   page name it, each in a run of its own. No import counts the calls of a routine while a person
   watches.
