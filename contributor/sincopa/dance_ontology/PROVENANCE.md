@@ -5238,7 +5238,6 @@ one, and starts anew.
 - Unresolved: whether the real radio stays linked while the board erases its memory. The processor
   stands still at each page then, for 85 ms by
   [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
-- Unresolved: no recorder sends a program yet.
 - The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
   tried to write that sum from here.
 
@@ -5247,6 +5246,112 @@ old recording knows what it reads. A board keeps its program for as long as nobo
 one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
 axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
 packet says which board and which program made it".
+
+## The app of a phone
+
+**One app records a whole night: the bands, the music, how the phone moves, and a film** (`phone/`).
+A person wears the bands, starts it as the night begins, and puts the phone in a pocket. It goes on
+while the screen is off. A page in a browser cannot do that, since a phone stops the page.
+
+**All that the app decides stands in one core of Nim, and Android gives it hands and ears alone.**
+The Architect ruled so on #2112: Kotlin where Android calls classes of its own, and Nim for the
+rest.
+
+| Part | What it does | Language |
+| --- | --- | --- |
+| `cores.nim` and the modules that it imports | decides everything | Nim |
+| `bridge.nim` | lets Android reach the core, and writes the disk | Nim |
+| `view.nim`, `page.nim`, `talks.nim` | the page that a person sees | Nim, in the page |
+| `android/` | radio, microphone, camera, motion, place and service | Kotlin |
+
+- **The phone tells what happened, and does what the core asks** (`Event`, `Duty`, `Errand`). So a
+  suite runs a whole night with neither a phone nor a band, on a clock that it moves.
+- **The core asks one question of one band at a time, and waits for its answer.** Android drops a
+  second question that comes while the first one is open.
+- **A band that was worn before joins by itself on its limb,** once the search hears it. The phone
+  then waits for it through each break, and nobody presses anything.
+- **The page asks the core how all stands, and holds nothing of its own.** Android throws a page
+  away as it likes, and a new one shows the same thing at once. Cost: four asks each second.
+- Each byte crosses from the page to the core as a letter above 255. A letter of value nought ends a
+  string in some code, and no phone was here to show whether it does so on that way.
+
+**The core keeps the raw data, whatever breaks.**
+
+- A packet goes into the recording as it came, with the moment at which it came.
+- The sound is FLAC, which gives back each sample (`capture/flacs.nim`). A second program,
+  `ffmpeg` 6.1, read the same samples out of it on 2026-12-31. A file of sound ends after ten
+  minutes, so an app that dies costs less.
+- **What the disk refuses goes back to the core, and each second brings a new try.** A recording
+  that ended gives up after a minute, and says so. Cost: memory holds the rest meanwhile, up to some
+  300 MB each hour, expected.
+- A phone with less than 500 MB left stops the recording by itself, and saves it.
+- After *Stop*, the app waits until each band has told what it held (`capture/stops.nim`). A band
+  that is out of reach gets 45 s, and a person can save without it.
+
+Two laws hold most of it:
+
+- "night with four bands is recorded whole, over breaks in which bands leave";
+- "disk that refuses for while loses nothing, and one that refuses for good ends recording".
+
+`tools/drive/phone.ts` drives the built page against the core with four bands, and opens
+the page anew while the recording goes on.
+
+**A night of four hours went through the library as a phone calls it, and came back whole.** A
+program in Java stood for the phone. It gave the library four bands, sound of 48,000 samples a
+second and two motion chips from five threads at once, on 2026-12-31:
+
+| Figure | Value |
+| --- | ---: |
+| Packets that came, and packets in the file | 768,000 of 768,000 |
+| Time to record it | 185 s |
+| Memory at most, that of Java included | 195 MB |
+| Size of all files | 787 MB |
+
+- That program is outside the repository, and no check runs it. The sound was a hum with little
+  noise, so a real night takes more room.
+
+**The app ran on Android 13, and recorded the real program of the band over Bluetooth.** Google's
+emulator 37.3 ran Android here, without the help of a fast processor. Its virtual radio joined the
+emulator of the band (The program of a band). A test inside the app pressed what the page presses.
+All of it ran on 2026-12-31:
+
+| What was tried | What came of it |
+| --- | --- |
+| 30 s of a band, sound, motion and place | 644 of 644 packets, and each source at its own pace |
+| 74 s, of them 20 s out of reach | 1,573 of 1,573 packets, and one break of 22 s |
+| 53 s, of them 20 s with the screen off | a whole file, and the app went on |
+| an app that was killed as it recorded | a file that reads whole up to then |
+| program 7 for a band that ran program 6 | the band came back as program 7 |
+
+- The update took some 200 s at 9 pieces a second, and readings came in all the while. The app was
+  killed at 88%, and the next start of it went on from there.
+- Cost: the virtual radio takes 27 bytes at once, by its own word. A bridge of ours told the band
+  251, as the radio of the board does. So these runs do not show how much a real link carries.
+- The browser of that Android died at each page, also at one of a single line. So the page is held
+  by its drive in Chromium alone.
+- The first of these runs led to one rule: **a link that cuts each packet is made anew after 8
+  s.** A phone that did not settle on large messages cuts so, and a night of such packets would hold
+  nothing. Verified by the law "link that cuts each packet is made anew, until packets come whole".
+- **The library leaves the signals of the processor alone** (`phone/bridge.nim.cfg`). Nim takes
+  them for itself by default, and Java needs one of them for its own checks. The first run died of
+  that within a second.
+
+**The tools of the app come from the shared store, or from the person who makes it**
+(`tools/android.nim`). The compiler of Kotlin and the library of Android come from the store by
+their digests, and `drive` compiles the Kotlin at each check. So a call that Android does not have
+turns the check red. A whole app needs four things more: the build tools of Google, its native kit,
+the program of the band and the key.
+
+- Rejected: Gradle, the usual way. It fetches tools by itself, and this app has six classes.
+- Rejected: to write the numbers that cross twice. `phone/codes.nim` writes them for Kotlin, and the
+  law "library exports each routine that Kotlin calls, with same arguments, and no other" reads both
+  sides.
+- `phone/manifest.nim` writes what Android reads of the app, with the reason for each leave.
+- A phone takes a new app over an old one only where one key signed both. So the key is never lost,
+  and never comes here.
+- Cost: no check starts the app, since that Android takes nine minutes to start.
+- Unresolved: a real phone. Its microphone, its camera and its habits with an app that nobody looks
+  at are its own.
 
 ## A recording
 
@@ -5275,7 +5380,6 @@ that form for both (`capture/pieces.nim`).
   That is 34 MB and 86 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
   band and phone. A dance all night fills more bytes, and nobody has measured that.
 - Cost: the place where people danced is private. So a recording is as private as its film.
-- Unresolved: no recorder writes the sources of the phone in this form yet.
 
 **One page records up to four bands** (`recorder/`). A person connects each band on the card of its
 limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
@@ -5989,16 +6093,17 @@ holds the title of the Explorer to title case.
 Chromium through Playwright. Rejected: an absolute path for either in `design/shot.nim`, which pins
 a version in the least durable place there is (issue 62).
 
-`tools/build.nim` declares `git`, `binutils`, `nodejs`, `libbrotli1` and `chromium` as data, each
-with what it is for and whether an installer takes it (`SYSTEM`, of `Package`). Each field of a
+`tools/build.nim` declares each package of the system that the build needs, as data (`SYSTEM`, of
+`Package`). Each one says what it is for, and whether an installer takes it. Each field of a
 `Package` and of a source clone (`Clone`) is named and required, so an entry cannot leave one out. A
-`system` verb prints those that an installer takes, one to a line: `git`, `binutils`, `nodejs` and
-`libbrotli1`. The `shot` verb prints `chromium` as what the helper needs, since a person runs the
-helper by hand.
+`system` verb prints those that an installer takes, one to a line,
+which are all but `chromium`. The `shot` verb prints `chromium` as what the helper needs, since a
+person runs the helper by hand. The verb `kotlin` needs the Java runtime and `unzip` (The app of a
+phone).
 
 `libbrotli1` serves `koch drive`, which reads the `cmap` of each font face that a page ships
 (Drive). The two font faces of Commit Mono ship as `woff2`, which keeps its tables in one Brotli
-stream. Verified by a run of `nim r tools/build.nim system` on 2026-10-23, which prints the four
+stream. Verified by a run of `nim r tools/build.nim system` on 2026-12-31, which prints the six
 names.
 
 `shot.nim` takes Playwright from `DANCE_PLAYWRIGHT`, or from the bare module name that node

@@ -69,6 +69,8 @@ nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
 nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
+nim r tools/build.nim kotlin                       # compile the Kotlin of the app
+nim r tools/build.nim app                          # the whole app of a phone, signed
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -83,6 +85,12 @@ Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sk
 Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
 `ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
 file in Chrome or Edge, on a computer with Bluetooth.
+
+`app` makes `build/android/dance_recorder.apk`, which records the bands, the music and a film of a
+whole night. `kotlin` and `drive` need Java 17 or later, and they fetch 155 MB once. `app` needs
+clang, the linker `lld` and `zip`. It takes four things from the folder that `DANCE_ANDROID` names,
+as `tools/android.nim` lists them. The key that signs the app is one of them, and it never comes
+into the repository.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -160,11 +168,14 @@ capture/                           each source of a dance as a stream or as span
                                    and the recording that keeps all that came, just as it came
 boards/                            the program of the band that a dancer wears on a limb
 recorder/                          the page that records up to four bands, opened from disk
+phone/                             the app that records a whole night on a phone of Android: its
+                                   core, its page, and in android/ the classes that Android calls
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
-tools/build.nim                    this project's verbs: pages, assets, types, drive,
+tools/android.nim                  make the app out of its parts, or compile its Kotlin alone
+tools/build.nim                    this project's verbs: pages, assets, types, kotlin, app, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, states, rises, passages,
                                    engine, shot, system, clean
