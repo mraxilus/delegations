@@ -622,8 +622,13 @@ program leaves the folder in the place of temporary files.
   steps. Over ten lengths of the id, three of nine steps moved 2 to 19 of the 304 routines in the
   probes of glazier. They moved by 216 bytes read at most, and never in the code of the program
   itself (by hand, 2026-12-31). `test_inspections.nim` holds the name.
-  - Cost: a `TMPDIR` or an environment of another length still moves them. Guard gives such a
-    library a band, and `koch check-costs` counts both of its sides in one environment.
+  - Cost: a `TMPDIR` or an environment of another length still moves them. So does the folder of the
+    caller, which the shell gives to the program as `PWD`. Guard gives such a library a band, and
+    `koch check-costs` counts both of its sides in one environment and one folder.
+  - The folders of a script and of a page keep the plain id, since no count there hangs on a stack.
+- **Valgrind runs with no door for a debugger, by `--vgdb=no`.** It else makes three pipes in the
+  folder of temporary files, and one that is killed leaves them there. The counts are the same with
+  both. `test_inspections.nim` holds that a killed command leaves no file.
 - **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
   write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
   An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
@@ -745,11 +750,15 @@ a tally.** `curator/teacher` found that such a press took 17 ms, in
 - **Compiled, a list gives its block back before it takes another.** Nim else grows or shrinks it in
   its place, and the allocator counts nothing. A start beside a tally that measured then read -4
   allocations there, and a shorter `keep` gave no memory back (review, 2026-12-31).
+  - Cost: under `--mm:refc`, the collector gives that block back later. So a tally that measured
+    beside a much shorter `keep` read 17.8 MB less memory held (by hand, 2026-12-31).
 - **A page keeps the cost of a stage for each kind of start:** times alone, counts, or a trace too.
   Cost: a figure from cold code. Over 41 starts it read 0.8 to 1.3 µs at the first one, and 0.7 to
   1.4 µs later, so no later figure is surer.
-- **Compiled, each start reads that cost again.** It takes 0.6 ms, and the figure grows with each
-  thread that counted: 4 to 6 times after 63 of them (review, 2026-12-31).
+- **Compiled, each start reads that cost again.** The figure grows with each thread that counted,
+  as 4 to 6 times after 63 of them (review, 2026-12-31). That read takes 0.3 ms with times alone,
+  0.7 ms with counts, and 2.1 to 2.5 ms with the time of the processor. Each is a median of 41
+  starts with three stages (2026-12-31).
 - Rejected: a quarter of the stages for that read. A first start took 2 to 4 ms less, but times
   alone then read 0.6 to 1.6 µs, where they read 0.3 to 1.0 µs. No figure tells which one is right.
 - Where the clock stands still, no start looks for that cost, since none can show.
