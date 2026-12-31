@@ -58,6 +58,7 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     center*: Dancer  ## Name dancer who turns, whose crown grips are carried over.
     apart*, aside*: float  ## Hold where follow is asked to stand.
     is_placed*: bool  ## Say whether follow is held there, or only eased there.
+    firm_place*: float  ## Hold how much more firmly than score holds them, for each metre.
     carry*: array[Arm, Carry]  ## Hold where each arm is kept.
     depth*: array[Arm, float]  ## Hold how far past its wrist hand touches what it holds.
     firm_carry*: array[Arm, float]  ## Hold how firmly it is kept there; nought where hold decides.

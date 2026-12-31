@@ -1,0 +1,22 @@
+<!-- Proposals in layers, each linked to those that need it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<path d="M52 52C88 52 88 76 124 76M52 100C88 100 88 124 124 124M52 148C88 148 88 124 124 124M124
+76C160 76 160 40 196 40M124 76C160 76 160 120 196 120M124 124C160 124 160 120 196 120M124 124C160
+124 160 160 196 160M196 120C232 120 232 100 268 100M196 160C232 160 232 140 268 140"
+stroke="#e4a969" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M52 100C88 100 88 76 124 76M124 76C160 76 160 80 196 80M196 80C232 80 232 60 268 60"
+stroke="#632300" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="52" cy="52" r="12" fill="#fff0dd"/>
+<circle cx="52" cy="100" r="12" fill="#632300"/>
+<circle cx="52" cy="148" r="12" fill="#fff0dd"/>
+<circle cx="124" cy="76" r="12" fill="#632300"/>
+<circle cx="124" cy="124" r="12" fill="#fff0dd"/>
+<circle cx="196" cy="40" r="12" fill="#fff0dd"/>
+<circle cx="196" cy="80" r="12" fill="#632300"/>
+<circle cx="196" cy="120" r="12" fill="#fff0dd"/>
+<circle cx="196" cy="160" r="12" fill="#fff0dd"/>
+<circle cx="268" cy="60" r="12" fill="#632300"/>
+<circle cx="268" cy="100" r="12" fill="#fff0dd"/>
+<circle cx="268" cy="140" r="12" fill="#fff0dd"/>
+</svg>

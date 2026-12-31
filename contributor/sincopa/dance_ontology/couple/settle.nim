@@ -546,7 +546,9 @@ func weigh(
     equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
 
   # Stand couple easily: some way apart, partner ahead, and each waist turned as asked.
-  let (ahead_firm, aside_firm) = if guide.is_placed: (FIRM_PLACE, FIRM_PLACE) else: (0.5, 0.7)
+  let
+    firm = FIRM_PLACE + guide.firm_place
+    (ahead_firm, aside_firm) = if guide.is_placed: (firm, firm) else: (0.5, 0.7)
   equations.pressOne(APART, pose[APART] - guide.apart, ahead_firm)
   equations.pressOne(ASIDE, pose[ASIDE] - guide.aside, aside_firm)
   if pose[APART] > APART_MOST: equations.pressOne(APART, pose[APART] - APART_MOST, FIRM_TURN)

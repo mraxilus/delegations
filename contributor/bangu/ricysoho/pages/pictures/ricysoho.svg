@@ -1,0 +1,10 @@
+<!-- le tarmi poi vasru lo tanxe .i ro pagbu be pa jufra cu zvati le pagbu poi vasru ke'a -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<rect x="26" y="22" width="268" height="156" rx="20" fill="#123424"/>
+<rect x="46" y="38" width="176" height="124" rx="16" fill="#34674d"/>
+<rect x="62" y="54" width="122" height="92" rx="13" fill="#61a882"/>
+<rect x="76" y="68" width="62" height="64" rx="10" fill="#f5f4dd"/>
+<rect x="238" y="38" width="40" height="124" rx="13" fill="#61a882"/>
+<rect x="90" y="84" width="32" height="32" rx="7" fill="#f7b953"/>
+</svg>

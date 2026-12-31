@@ -20,8 +20,8 @@ type  #  Define words of page by message and language.
     is_dressed*: bool  ## Tell whether each message stands in brackets, and longer.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Head of page: text that search of claude.ai reads, and link to page of whole repository.
-    Title, Search, NameProject, NameRepository
+    # Head of page: its title, text that search of claude.ai reads, and path above its heading.
+    Title, Search, NameRepository, NameDomain, NameProject
     # Curve of all delegates: how to read it, its name for who hears it, and names of its axes.
     LineCurve, LineColours, NameAll, AxisSaid, AxisHeld
     # Four figures beside it: what each one counts, and mark to read it against.
@@ -47,15 +47,16 @@ const  #  Hold language of page, and its words.
   LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
   MINUS* = "\u2212"  ## Hold sign of negative number, as wide as plus.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.Title: [Language.English: "Knower: forecasts of delegates"],
+    Message.Title: [Language.English: "Delegations › Curator › Knower"],
     Message.Search: [
       Language.English: "How well AI delegates forecast the work of their subagents, measured as " &
           "studies of superforecasters measure people. One curve of all claims, a table with a " &
           "row for each role, a small curve for each, and the weeks. A calibration dashboard " &
           "with blue dots, orange diamonds and grey rings."
     ],
+    Message.NameRepository: [Language.English: "Delegations"],
+    Message.NameDomain: [Language.English: "Curator"],
     Message.NameProject: [Language.English: "Knower"],
-    Message.NameRepository: [Language.English: "All projects"],
     Message.LineCurve: [
       Language.English: "Before each piece of work, a delegate says how sure it is of each " &
           "claim. Each mark joins claims of about the same figure, and a larger one holds more. " &

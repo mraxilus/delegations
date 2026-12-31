@@ -13,7 +13,7 @@ import std/[
 ]
 from std/unicode import runeLen
 
-import tallier except Gap, Tally  # Names of `gaps.nim` and `trace.nim` win.
+import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `trace.nim` win.
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
@@ -21,8 +21,8 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, search,
-  shell, worded, words,
+  completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, rows,
+  search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -4257,40 +4257,104 @@ suiteInProc "Internal: Pages":
     check countAtBound(sheetDocket(81, 12, %*{}), ids_docket) == (0, 1)  # over it
 
 
-  test "every page opens with bar to home and each view, linked where published":
+  test "every page opens with its path and each view, linked where published":
     let
       urls = {"home": "https://x/h", "docket": "https://x/d"}.toTable
-      docket = htmlViews(urls, "docket")
-      proposal = htmlViews(urls, "proposals", is_view = false)
-    check "<a href=\"https://x/h\">PGA Benchmark</a>" in docket  # home linked first
-    check words(Message.ViewHome) == words(Message.TabHome)  # home has one title (II.10)
+      docket = htmlBar(urls, "docket")
+      proposal = htmlBar(urls, "proposals", is_view = false)
+      path_home = "<nav aria-label=\"Path\"><a href=\"" & URL_REPOSITORY & "\">Delegations</a>" &
+          "<span aria-hidden=\"true\"> › </span>Ronri"
+    check path_home & "<span aria-hidden=\"true\"> › </span><a href=\"https://x/h\">" &
+        "PGA Benchmark</a></nav>" in docket  # path links repository and home
+    check path_home & "</nav>" in htmlBar(urls, "home")  # home leaves itself out of its path
+    check "PGA Benchmark</nav>" in htmlBar(initTable[string, string](), "docket")
+      # unpublished home named, unlinked
     check "<a class=\"here\" aria-current=\"page\" href=\"https://x/d\">Performance</a>" in
         docket  # view page is marked as current page
     check "<span>Progress</span>" in docket  # unpublished view named, unlinked
     check "<span class=\"here\">Proposals</span>" in proposal  # its view marked, not page
     check docket.find("Progress") < docket.find("Performance") and
         docket.find("Performance") < docket.find("Proposals")  # views in order
-    let link = "<a href=\"" & URL_REPOSITORY & "\">Delegations</a></nav>"
-    check link in htmlViews(urls, "home")  # home leads back to page of repository, last in bar
-    for (name, _) in VIEWS:
-      if name == "home": continue
-      check "Delegations" notin htmlViews(urls, name)  # and no view does
-    check "Delegations" notin proposal  # nor page of one proposal
 
 
-  test "home shows one card per view, its figure, and link where view is published":
-    let body = bodyHome(
-      [
-        Card(name: "a", title: "Map", url: "https://x/a", figure: "2/4", measure: "boxes",
-          text: "What."),
-        Card(name: "b", title: "Docket", figure: "1/1", measure: "at bound", text: "How."),
-      ],
-      "bd6b23c590d7",
-    )
-    check "<a class=\"tile\" href=\"https://x/a\"><h2>Map</h2><p class=\"headline\"><b>2/4</b> " &
-        "boxes</p><p>What.</p></a>" in body  # published view linked
-    check "<div class=\"tile\"><h2>Docket</h2>" in body  # unpublished one unlinked
+  test "title of page is its whole path, whose parts are those of bar":
+    check titlePath() == "Delegations › Ronri › PGA Benchmark"  # home ends path
+    check titlePath(toData("P04 Basis-set forms")) ==
+        "Delegations › Ronri › PGA Benchmark › P04 Basis-set forms"  # as hook of koch asks
+
+
+  test "home shows picture, title and text of each page, and figure of each view":
+    const drawing = "<svg/>"
+    let
+      map = Row(title: "Map", url: "https://x/a", state: "view", shows: "what `it` is")
+      sums = Row(title: "P14 Sums", state: "proposed", shows: "sums")
+      body = bodyHome(
+        Card(row: Row(title: "Home", shows: "what costs")),
+        [Card(row: map, drawing: drawing, figure: "2/4", measure: "boxes")],
+        [Card(row: sums)],
+        "bd6b23c590d7",
+      )
+      plate = "<img class=\"plate\" alt=\"\" width=\"320\" height=\"200\" src=\"" &
+          "data:image/svg+xml;base64,PHN2Zy8+\">"
+    check "<li><a class=\"tile\" href=\"https://x/a\">" & plate & "<h2>Map</h2><p class=\"" &
+        "headline\"><b>2/4</b> boxes</p><p class=\"shows\">what <code>it</code> is</p></a></li>" in
+        body  # published view linked, with its figure and no state
+    check "<li><div class=\"tile\"><div class=\"plate\"></div><h3>P14 Sums</h3><p class=\"" &
+        "shows\">sums</p><p class=\"state\">proposed</p></div></li>" in body
+      # unpublished proposal unlinked, on bare ground, with its state and no figure
+    check "<h1>PGA Benchmark</h1><p class=\"shows\">what costs</p>" in body  # head says what it is
     check "pga <code>bd6b23c</code>" in body  # pin named
+
+
+  test "row of page gives its title, address, state, text and picture, and no other row does":
+    let rows = rows(
+      "| Page | State | Shows |\n|---|---|---|\n| [A][a] ![][a.svg] | view | what |\n" &
+      "| [B][b] ![][b.svg] | proposed |\n| [C](https://x/c) | view | what |\n\n" &
+      "| `src/` | sources | build |\n\n[a]: https://x/a\n[a.svg]: pages/a.svg\n"
+    )
+    check rows == @[
+      Row(title: "A", url: "https://x/a", state: "view", shows: "what", picture: "pages/a.svg")
+    ]  # row that lacks cell, row with no picture and row of other table name none
+    check rows.row("https://x/a").title == "A" and rows.row("https://x/b") == Row()
+    check [Row(title: "A")].row("") == Row()  # unpublished page has no address to find it by
+
+
+  test "table of pages names each published page, its picture and state of its proposal":
+    let
+      rows = [
+        Row(title: "A", url: "u/a", state: "proposed", picture: "a.svg"),
+        Row(title: "B", url: "u/b", state: "view"),
+      ]
+      urls = {"a": "u/a", "b": "u/b", "c": "u/c"}.toTable
+      found = checkRows(rows, urls, {"a": "withdrawn"}.toTable, "README.md").mapIt(it.message)
+    check found.len == 3
+    check found.anyIt("holds, `withdrawn`; got `proposed` for `a`" in it)  # record moved on
+    check found.anyIt("names its picture; got none for `b`" in it)
+    check found.anyIt("got none for `c`" in it)
+    check checkRows(rows[0..0], {"a": "u/a"}.toTable, {"a": "proposed"}.toTable, "r").len == 0
+
+
+  test "each published page has row, picture on ground of its domain, and title as page has it":
+    const
+      rows = rows(staticRead("../README.md"))
+      published = staticRead("../pages/published.json")
+      drawings = block:
+        var drawings: seq[string]
+        for row in rows: drawings.add staticRead("../" & row.picture)
+        drawings
+      colours = ["#b57324", "#895412", "#e4a969", "#fff0dd", "#632300"]
+        ## List colours of `ronri`, ground first, as table of `GUIDE.md` gives them.
+    check rows.len == parseJson(published).len  # one row for each page, and no other
+    for name, page in parseJson(published).pairs:
+      check rows.row(page{"url"}.getStr).picture == "pages/pictures/" & name & ".svg"
+    check rows[0].title == words(Message.ViewHome)  # koch takes name of project from first row
+    for i, (_, message) in VIEWS: check rows[i+1].title == words(message)  # bar and card agree
+    for i, drawing in drawings:
+      check " width=\"320\" height=\"200\" viewBox=\"0 0 320 200\">\n<rect width=\"320\" " &
+          "height=\"200\" fill=\"" & colours[0] & "\"/>" in drawing  # ground fills it
+      check "<text" notin drawing  # card says it beside picture
+      check drawings.find(drawing) == i  # no two pages share picture
+      for part in drawing.split('#')[1 .. ^1]: check "#" & part[0..<6] in colours
 
 
   test "deferred proposal page says it is tested apart, with no failing chip for its evaluation":
@@ -6491,16 +6555,17 @@ suiteInProc "Internal: Render":
 
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
-      bar = VIEWS.mapIt(words(it[1])).join  # titles bar of every page draws, all ASCII
-      bar_home = bar & words(Message.ViewRepository)  # home alone draws link of repository
+      bar = (@TITLES_PATH & VIEWS.mapIt(it[1])).mapIt(words(it)).join
+        ## Join titles that bar of every page draws, all ASCII.
+      short = bar.filterIt(it != 'D')  # First letter of path, and of no view.
       whole = %*{"home": {"runs": [
-        {"codepoints": bar_home.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
-      unlinked = %*{"home": {"runs": [
         {"codepoints": bar.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
+      unlinked = %*{"home": {"runs": [
+        {"codepoints": short.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
       past = %*{"home": {"runs": [{"codepoints": [0x2227]}, {"codepoints": [0x2228]}]}}
     check checkWritten(whole, ["home"], "h", "f/written.json").len == 0  # every string written
     let missed = checkWritten(unlinked, ["home"], "h", "f/written.json")
-    check missed.len == 1 and "got `Dti` of bar" in missed[0].message  # last link unwritten
+    check missed.len == 1 and "got `D` of bar" in missed[0].message  # path written in part
     let found = checkWritten(past, ["home"], "h", "f/written.json").mapIt(it.render)
     check found.len == 2  # ASCII string unwritten, and mixed string written past ASCII alone
     check found[0].startsWith("h/home.html:0: Collector writes every string page draws")

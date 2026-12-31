@@ -174,6 +174,11 @@ html { scroll-padding: 72px 0 96px; }
   padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .bar { padding-inline: 32px; } }
+.place { font-size: 12px; line-height: 16px; color: var(--muted); }
+.place a { display: inline-block; margin-block: -4px; padding-block: 4px; color: inherit;
+  text-underline-offset: 3px; }
+.place a:hover { color: var(--accent-ink); }
+.place a:focus-visible { outline-offset: -2px; }
 .brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
 .tools { display: flex; align-items: center; gap: 14px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;

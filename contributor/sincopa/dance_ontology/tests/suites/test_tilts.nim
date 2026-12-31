@@ -16,7 +16,9 @@ const
   MOMENTS = 160  ## Draw 16 seconds, ten moments each: less would show too few feet.
   SEEDS = 2  ## Draw each far stand so often.
   STATURES: array[Dancer, float] = [Dancer.Lead: 1.80, Dancer.Follow: 1.66]
-  SHARES: array[Mark, float] = [Mark.Foot: 0.078, Mark.Hip: 0.53, Mark.Chest: 0.82, Mark.Ear: 0.932]
+  SHARES: array[Landmark, float] = [
+    Landmark.Foot: 0.078, Landmark.Hip: 0.53, Landmark.Chest: 0.82, Landmark.Ear: 0.932,
+  ]
   OPENING = degToRad(42.0)  ## Open camera so far from top to bottom, as phone held sideways.
   ASPECT = 16.0 / 9.0
   LEAN = degToRad(5.0)  ## Let dancer lean so far, on spread, each way.
@@ -55,12 +57,12 @@ func danced(rng: var Rand; cameras: openArray[Camera]; swaps = 0.0; far = 4.2): 
       for mark, share in SHARES:
         let
           high = share * STATURES[who]
-          over = high - SHARES[Mark.Foot] * STATURES[who]
+          over = high - SHARES[Landmark.Foot] * STATURES[who]
           seen = camera.seen(feet + (over * lean[0], over * lean[1], high))
         if seen.isNone: continue
         both[who].marks[mark] = some([
           seen.get.across + rng.gauss(0.0, MISS), seen.get.down + rng.gauss(0.0, MISS)])
-    for mark in Mark:
+    for mark in Landmark:
       if rng.rand(1.0) < swaps: swap both[Dancer.Lead].marks[mark], both[Dancer.Follow].marks[mark]
     for who in Dancer: result.add both[who]
 
@@ -145,10 +147,10 @@ suite "Internal: Tilts":
       glimpses = rng.danced([camera])
     var (feet, few, turned) = (glimpses, glimpses, glimpses)
     for i in 0..glimpses.high:
-      for mark in Mark.Hip..Mark.Ear:
+      for mark in Landmark.Hip..Landmark.Ear:
         feet[i].marks[mark] = none(array[2, float])
         if i mod 8 > 0: few[i].marks[mark] = none(array[2, float])  # Body shows now and then.
-      for mark in Mark:
+      for mark in Landmark:
         if turned[i].marks[mark].isSome:
           let seen = turned[i].marks[mark].get
           turned[i].marks[mark] = some([-seen[0], -seen[1]])
@@ -165,7 +167,7 @@ suite "Internal: Tilts":
     check glimpses.tilted(STATURES, camera.focal).isSome
     for count in [GLIMPSES_LEAST, GLIMPSES_LEAST - 1, 0]:  # Second half keeps so many feet.
       var kept = glimpses
-      for i in MOMENTS + count ..< kept.len: kept[i].marks[Mark.Foot] = none(array[2, float])
+      for i in MOMENTS + count ..< kept.len: kept[i].marks[Landmark.Foot] = none(array[2, float])
       check kept.tilted(STATURES, camera.focal).isSome == (count == GLIMPSES_LEAST)
     check newSeq[Glimpse]().tilted(STATURES, camera.focal).isNone
     for focal in [0.0, -1.0, NaN, Inf]:
@@ -175,7 +177,7 @@ suite "Internal: Tilts":
     for high in [0.0, 0.1, -1.4, NaN, Inf]:  # Lens under feet sees nobody stand on floor.
       expect AssertionDefect: discard glimpses.tilted(STATURES, camera.focal, some(high))
     for wrong in [NaN, Inf]:
-      for mark in [Mark.Foot, Mark.Ear]:
+      for mark in [Landmark.Foot, Landmark.Ear]:
         var spoiled = glimpses
         spoiled[7].marks[mark] = some([0.1, wrong])
         expect AssertionDefect: discard spoiled.tilted(STATURES, camera.focal)

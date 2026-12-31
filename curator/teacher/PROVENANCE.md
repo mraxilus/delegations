@@ -350,6 +350,14 @@ also builds the page in a false language, which puts each message in brackets an
 A word with no brackets, or one that leaves its box, fails the drive. The page has no control for
 the language, since it has one language.
 
+**The path of the page stands above its heading,** and links the page of the repository (#2008).
+
+- It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
+  here names the works, so it does not give that name.
+- Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
+- Cost: the drive compares the path with the title of the page alone. A test of `curator/overseer`
+  holds that title against the rule of paths, and it reads no copy of this project.
+
 **Build and drive.** `tools/build.nim` names each verb and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
 
