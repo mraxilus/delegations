@@ -85,7 +85,7 @@ import {
 } from './pins';
 import { driveRings, driveRingsTimed } from './rings';
 import {
-  driveAllowance, driveKinds, driveMoving, driveSceneryBound, driveSceneryEvery,
+  driveAllowance, driveKinds, driveMoving, driveSceneryBound, driveSceneryEvery, driveSceneryPicked,
 } from './scenery';
 import { driveGround } from './ground';
 import { driveBufferCovered } from './buffer';
@@ -486,6 +486,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);
+  await driveSceneryPicked(page);
   await driveMoving(page, SIZE_VIEW.width);
   await drivePinPick(page);
   await drivePinAnchor(page);

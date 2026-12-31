@@ -140,17 +140,27 @@ type  # lo klesi pe le pixra be lo tricu
 
 
 const  # lo stodi pe le pixra be lo tricu
-  COLUMN* = 144  ## lo ni lo rajypau pe pa karda cu ganra
-  WIDTH_PLACE* = 136  ## lo ni lo tanxe .e lo karda cu ganra
-  HEIGHT_BOX* = 40  ## lo ni lo tanxe cu rajycla
-  HEIGHT_CARD = 58  ## lo ni lo karda cu rajycla
-  ROW* = 64  ## lo ni re lampinpoi be lo tanxe cu darno
-  MARGIN = 10  ## lo kutkoi poi sruri le pixra
-  LETTERS_MOST = 15  ## lo du'u pa karda cu ciska su'e xo kau lerfu pe le valsi
+  WIDTH_PLACE* = 136
+    ## lo ni lo tanxe .e lo karda cu ganra to `px` toi
+    ##   .i ri banzu `LABEL_MOST` .e `CHAIN_MOST`
+  COLUMN* = WIDTH_PLACE + 8
+    ## lo ni lo rajypau pe pa karda cu ganra
+    ##   .i li 8 cu ni kunti jbini re karda
+  HEIGHT_BOX* = 40  ## lo ni lo tanxe poi vasru re linji be lo selci'a cu rajycla
+  HEIGHT_CARD = 58  ## lo ni lo karda poi vasru ci linji be lo selci'a cu rajycla
+  ROW* = HEIGHT_BOX + 24
+    ## lo ni re lampinpoi be lo tanxe cu darno
+    ##   .i lo linji poi jorne re tanxe cu carna ne'i li 24
+  MARGIN = 10  ## lo kutkoi poi sruri le pixra gi'e zmadu le ni ganra be ro linji
+  LETTERS_MOST = 15
+    ## lo du'u pa karda cu ciska su'e xo kau lerfu pe le valsi
+    ##   .i 15 lerfu cu ganra ji'i `114 px` to se merli de'i `2026-12-28` toi
   LABEL_MOST = 17
     ## lo du'u pa tanxe cu ciska su'e xo kau lerfu pe le javni poi traji lo ka jibni lo valsi
+    ##   .i li 17 cu ganra su'e `128 px` to se merli de'i `2026-12-28` toi
   CHAIN_MOST = 21
     ## lo du'u pa tanxe cu ciska su'e xo kau lerfu pe le javni poi traji lo ka bartu ne'i le porsi
+    ##   .i li 21 cu ganra su'e `134 px` to se merli de'i `2026-12-28` toi
   TAG_ERROR = "srera"  ## lo tcita be lo srera jgena to `nif.nim` toi
   TAG_EXPECTS = "nitcu"
     ## lo tcita be lo genvla poi le gerna ka'e tcidu ke'a ca lo nu sisti to `nif.nim` toi
@@ -167,7 +177,9 @@ const  # lo stodi pe le pixra be lo tricu
   LABEL_INCOMPLETE = "na mulno"
     ## lo cmene be lo srejge poi na mulno
     ##   .i `Architect` cuxna ke'a bu'u `#1124`
-  HEIGHT_BRACKET = 30  ## lo ni lo linji poi selxra ne'a lo karda cu rajycla
+  HEIGHT_BRACKET = 30
+    ## lo ni lo linji poi selxra ne'a lo karda cu rajycla
+    ##   .i ri vasru le linji .e pa linji be lo selci'a
   CLASSES_JOINED = [$Selmaho.Zei, $Selmaho.Bu]
     ## lo cmene be lo selma'o poi jorne re valsi pu lo nu le gerna cu tcidu ri
     ##   .i no ri cu mapti pa stuzi poi le gerna cu sisti bu'u ke'a

@@ -1,0 +1,11 @@
+<!-- Tags of page, each as large as chance that reader looks for it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<circle cx="78" cy="104" r="40.6" fill="#f7b953"/>
+<circle cx="156" cy="64" r="34.1" fill="#f5f4dd"/>
+<circle cx="160" cy="142" r="29.5" fill="#f5f4dd"/>
+<circle cx="224" cy="104" r="24.1" fill="#61a882"/>
+<circle cx="224" cy="48" r="18.7" fill="#61a882"/>
+<circle cx="230" cy="156" r="15.2" fill="#61a882"/>
+<circle cx="272" cy="78" r="10.8" fill="#61a882"/>
+</svg>

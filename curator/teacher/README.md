@@ -160,7 +160,10 @@ page too.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Teacher](https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn) | home | example for new projects |
+| [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
+
+[home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
+[home.svg]: pages/pictures/teacher.svg
 
 ## Status
 

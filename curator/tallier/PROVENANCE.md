@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 656b240b303d893c |
+| Rules   | 638cfd2002db417d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
@@ -55,8 +55,9 @@ The figure is that of the whole process, so it holds each thread, as the copies 
 this one starts has a clock of its own.
 
 - A start asks for it, with counts or without. The kernel sums the threads at each read, which takes
-  0.16 µs, against 0.02 µs for the clock. So one stage takes 0.35 µs more. Rejected: to take it with
-  each count. A stage with counts would then cost 3.7 times as much, and one importer asked for it.
+  0.16 µs, against 0.02 µs for the clock (2026-12-25). So one stage takes 0.35 µs more. Rejected: to
+  take it with each count. A stage with counts would then cost 3.7 times as much, and one importer
+  asked for it.
 - Rejected: `cpuTime` of the standard library. It reads the thread that asks alone, so a stage whose
   work runs in a pool reads as idle.
 - Cost: beside a thread that works, a stage that waits reads as work. Read by hand on 2026-12-26, in
@@ -89,6 +90,10 @@ it then held more than it took.
 step of its page with no row read as the share of the browser. `ms_browser` holds only the time from
 a message that is posted in the frame until the engine hands it over. Cost: a script that no stage
 names, and that runs between the two, counts in that share too.
+
+- The type of that share says only that a browser gave the figure. A `Coverage` for it would say
+  `at least` or `whole`, and it is neither, so the doc of the field says `at most`.
+- A layout that a stage forces counts in that stage, and not there.
 
 **Four units cover the types of project**: a frame, an act, a run and a batch of calls. An act has a
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
@@ -239,6 +244,8 @@ stack would leave with their lock held, so the next thread would wait for good.
   raise in the program itself.
 - **A block counts once the C library gave it.** A program that asks for `high(csize_t)` bytes gets
   no block and no error. Two such sizes in one sum made the next stage raise an `OverflowDefect`.
+- **A trace gives back the last error of the system.** The kernel can refuse it pages, and a program
+  can copy between its own call and its read of `errno`.
 - **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
   moment, and does not live in the child. Before, 12 of 600 children waited for good. The module
   gives its handler as it loads, since a handler of the program can copy, and runs in its turn.
@@ -286,10 +293,11 @@ wrapper stands. Without a flag, both measures are absent.
 
   | 5,000,000 short texts for each thread | Neither flag | `-d:nimAllocStats` | `-d:useMalloc` |
   | --- | ---: | ---: | ---: |
-  | 1 thread | 148 ms | 243 ms | 160 ms |
-  | 4 threads | 324 ms | 3,612 ms | 387 ms |
+  | 1 thread | 70 and 60 ms | 139 and 106 ms | 80 and 77 ms |
+  | 4 threads | 161 and 132 ms | 1,389 and 1,130 ms | 175 and 169 ms |
 
-  Each value is the median of five runs in turns, on 4 cores, 2026-12-24. Tallier was absent.
+  Each cell gives the slowest of five runs, then the middle one. They ran in turns on 4 cores beside
+  other work, 2026-12-28. Tallier was absent.
 - Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
   memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
@@ -351,8 +359,8 @@ of them in a frame with that fault, against 0 without it.
 
 **The time of those reads is the layout that they forced.** dance_ontology missed that figure
 (#1698). Its slowest stage put the focus back, and each count there was 0. In Chromium, 58 calls on
-a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms.
-So the time tells what the count alone cannot.
+a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms
+(2026-12-25). So the time tells what the count alone cannot.
 
 - Rejected: `forcedStyleAndLayoutDuration` of a long animation frame. It names a script and no
   stage, and stands only for a frame past 50 ms.
@@ -365,16 +373,22 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
 
 - **The call that moves the focus runs handlers of the page inside.** So tallier reads a size right
   before it, and times that read alone. Rejected: the time of the whole call. A handler that held
-  the page for 20 ms then read as layout.
+  the page for 20 ms then read as layout. The drive holds eight such calls.
+- **A selection moves the focus only where it lands in a part that a person can edit**, and that has
+  no focus yet. Any other call of it runs no handler, so tallier times that call whole.
+  - Rejected: a read of a size before each of them. It forced a layout for calls that need none, as
+    those of an editor that puts its selection back. The drive holds six calls that move nothing.
 - **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
-  page would lay itself out for tallier alone.
+  page would lay itself out for tallier alone. Cost: it does so where an element takes no focus, as
+  a disabled button or one that no style shows. That call then holds the layout of the next read.
 - Cost: the time of a computed style escapes. The page reads `width` from the object that
   `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
   object, since routines of the browser refuse one.
 - Cost: a read of a size before a computed style adds a layout, where the style needs none. Read by
   hand on 2026-12-26, in Chromium 159, on 20,000 rows of new widths. A colour took 24 ms, and 86 ms
   after such a read.
-- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`.
+- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`. A read
+  of `innerWidth` in a frame forces layout of the page around it, and escapes too.
 - Assumed: Firefox and Safari force layout at the same calls. Nobody tried them.
 
 **Memory held is absent on a page.** The figure of Chromium stood still in a trial, unless a flag of
@@ -445,8 +459,16 @@ page locks it, nobody is named, since the text could then hold anything.
 
 **The table of stacks grows, so each count keeps its name.** One run of knoller over its own source
 made 41 million copies. With a table of 4,096 stacks, 53% of them stood with no name, and with this
-one none does. One traced copy takes 0.88 µs either way. The kernel gives the pages, so no count of
-the program holds them. Rejected: a bound that the importer sets, since nobody knows it beforehand.
+one none does. One traced copy takes 0.88 µs either way (2026-12-25). The kernel gives the pages, so
+no count of the program holds them. Rejected: a bound that the importer sets, since nobody knows it
+beforehand.
+
+- Where the kernel gives no more pages, a stack that has its place keeps its name, and a new one has
+  none. Verified by `test_targets.nim`, whose program takes its own memory away.
+- One read of the callers sorts the stacks, so those of one caller stand together. Rejected: a walk
+  over all callers for each stack. One read of 100,000 stacks with 31,263 callers took 23 s so, and
+  takes 0.23 s now (2026-12-28). Rejected: a table of callers, whose modules made a page that asks
+  for them 27 kB larger.
 
 **The trace serves a pool of threads, and no tally belongs to several.** curator/knoller missed
 stages inside its pool (#1698). The trace names the routine on each thread, and a pool of one thread
@@ -473,7 +495,9 @@ tallier, and each hook of a type. The routine that called such a one stands ther
 - Cost: a library names its own routines alone, and passes by those of the program.
 - Cost: the compiler spells a few names alike, as a setter `bar=` and the operator `|=`. The header
   of `routines.nim` lists them, with the name that each one reads as.
-- Cost: each stack takes 224 bytes until the next trace begins, so trace one act, and no whole day.
+- Cost: each stack takes 300 to 600 bytes until the next trace begins, so trace one act, and no
+  whole day. Its place takes 224, and a quarter of the table or more stays free. The memory of a
+  program grew by 310 bytes for each of 3,008 stacks, and by 586 for each of 100,008 (2026-12-27).
 - Cost: a script grows by 10 kB before any tool shortens it, from 115 to 125 kB in one trial.
 - Verified by `test_callers.nim`, on both targets: a routine, an operator, an instance of a generic
   and a closure each stand behind their copies.
@@ -592,6 +616,18 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
+  write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
+  An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
+  waits on the pipe. That is three runs of each in turns, on 4 cores beside other work, 2026-12-28.
+  - Rejected: both ends on one core by `taskset`, and a larger pipe alone. In a trial of the pipe
+    by itself, they took 9.0 to 9.2 s and 8.1 to 8.9 s. A pipe with neither took 9.0 to
+    10.8 s, and one with the rest 4.1 to 5.6 s.
+  - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
+  - Cost: no test holds the rest, since only its time would show it, and no count.
+- **A line stands where it was read, and nobody copies it.** So the reader of a line takes a stretch
+  of characters, and no text of its own. Cost: a line that is a text already takes 3 instructions
+  more, as each one of the probe `readTrace` is.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
@@ -599,8 +635,8 @@ program leaves the folder in the place of temporary files.
   caller.
 - Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
   thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
-- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
-  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: valgrind writes a line for each instruction and each access, so an inspection reads about 3
+  million instructions in a second.
 - Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
 - Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
 - Cost: only x86-64 is read, since the names of its instructions tell their width.
@@ -706,6 +742,28 @@ Instructions there moved by up to 95%, so nobody holds them.
 - Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
 - Cost: another version of the C library is untried.
 
+**Three figures tell a slow call from a slow routine: the first call, the middle one and the
+dearest one.** One key press in ten that does more work leaves the middle call as it was, and a
+person feels it. [The guard for pages (#1951)](https://github.com/mraxilus/delegations/issues/1951)
+asked for both figures side by side.
+
+- **The first call stands apart**, since it can do work that no later one repeats. In the dearest
+  figure, it would hide each later call that costs less than it does.
+- Each figure is one call that ran. So the lower of two middle calls stands there, and no mean.
+- **A routine that ran once has that call in all three**, since its dearest call is its only one.
+  Guard then tells a rise of it once, as `Instructions`. Rejected: 0, which reads as a call with no
+  work, and as a rise once the routine runs twice. Rejected: `Option`, since `koch check-costs`
+  reads each count as a number, in one loop.
+- They count the instructions of the program alone. A band would hide a small rise, and the work of
+  the allocator and of libraries needs one.
+- Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
+  factor that holds for each program, and a baseline shows each rise without one.
+- Cost: the calls must take equal input. Else the dearest one tells of its input, and of no fault.
+- Cost: the reader of the trace keeps what each call ran, by 25 instructions for each return of a
+  marked routine.
+- Verified by `test_guards.nim`: one slow call of ten raises the dearest call, and moves no other
+  one.
+
 **The mark `{.apart.}` says what Guard holds.** It puts the routine in a section of its own, which
 the table of symbols names. Rejected: each routine of the program. gcc decides which ones it puts
 inline, and the set-up of the program would stand among them.
@@ -714,13 +772,39 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
-routine can move the count of an old one. It puts a routine with one caller inline, and it splits
-another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
-instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
+**Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. Each flag stops one way:
 
-- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
-- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
+| What gcc does | Flag that stops it | Alone | Beside | Program |
+| --- | --- | ---: | ---: | --- |
+| puts a routine of one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
+| splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
+| puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
+| copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
+
+The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
+flag gone. The code is that of one file, and gcc counts it from 10,000 of its own units at least. So
+the third way needs a large file. The flag against it is a `--param` of gcc.
+
+- [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
+  showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
+  changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
+  212,429 on both. Its three neighbours whose code is the same on both read alike too.
+- **The fourth way needs only neighbours that call the same routine**, in a file of any size. gcc
+  weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
+  routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
+- Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
+  order that hangs on all callers. Only a build that puts none of them inline would stop it, and
+  that is too far from the program that ships.
+- Rejected: `ipa-cp-unit-growth`, which lifts the limit on copies and leaves that weighing. The 59
+  probes moved with it.
+- Rejected: `-fno-ipa-cp`. It moved the same 2 probes, and takes more from the build.
+- Rejected: `-fno-inline-functions-called-once`, the third flag of pga_benchmark. It changed no
+  count of those programs, and none of the probes of `curator/overseer`.
+- Cost: the program that ships keeps the limit and the copies. So it can hold calls that Guard does
+  not count, and copies that Guard never runs.
+- One inspection of the probes of `curator/overseer` took 17.6 and 18.3 s with the last two flags.
+  It took 19.6 and 18.5 s without them.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
@@ -740,12 +824,219 @@ new gcc asks for a new baseline.
   routine that is new or gone. It also holds a neighbour that takes memory first, and each refusal.
 - Verified by hand, 2026-12-25: the generated programs, clang and the sets of processor features.
 
+## Guard of a page
+
+**Guard counts the acts of a page in the engine of Chromium, over the page as it ships.** [The
+request (#1951)](https://github.com/mraxilus/delegations/issues/1951) asked for it, since most
+projects ship a page. The program of probes is one more script in that page, and marks nothing of
+the page itself.
+
+**A marked routine stops the page before and after its work, and Guard reads the counts between
+both.** A page that is stopped runs no script, so no frame and no timer adds to a count. Rejected:
+counts read between two commands to the browser, as a frame can run between them.
+
+- **The work moves into a routine inside the marked one.** The engine sets its counts back at each
+  read, and then loses the rest of each routine that is open. The inner one opens after the first
+  read, so it counts whole.
+- Cost: a marked routine inside another one would cut the count of that one, so Guard refuses it.
+- Rejected: `Profiler.getBestEffortCoverage`, which sets nothing back. It gives calls, and no
+  stretch inside a routine.
+
+**The work of a script is counted in words, which are its names and numbers.** The engine tells how
+often each stretch of a script ran, and no instruction. Each word counts as often as the shortest
+stretch around it. A loop with one turn more calls nothing, so calls alone miss it.
+
+- Cost: the engine counts the body of a loop, and neither its condition nor its step. So each of
+  those counts once for each start of the loop, and a loop with no body shows no turn.
+- **`words.nim` tells strings, templates, patterns and comments from code.** A script that
+  was made small stands on one line. There, a pattern with a quote, or a template with `//`, would
+  hide the rest. Rejected: a slash that is always a sign. It hid 40 to 90% of the words of five such
+  scripts (review, 2026-12-27).
+- Verified by hand against the parser `acorn`, 2026-12-28: 7,100 of 7,102 scripts from packages of
+  Node give the same places, over 16.7 million words. The other two are one file that is not UTF-8,
+  which stands there twice.
+- Cost: a slash after `}` opens a pattern, though a value can end there. `of` is always a word of
+  the language, though a script can name a variable so. None of those scripts shows either one.
+- Rejected: lines. A bundle that was made small stands on one line.
+- Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
+  branch that runs less often splits one, and would read as more work.
+- Rejected: signs in place of words, since a name that got longer would then cost more.
+
+**These things stand still, so that each fresh browser gives the same counts:**
+
+- **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
+  The browser holds its own time too, so `Temporal` stands still, but not in a program that waits.
+  A span is read as Chromium reads it, so a timer with no end runs at once.
+- **What the page does by itself as it opens.** Guard waits until each file came, before the first
+  call. Without that, a page that asks for a script after it loaded read 19 words in 5 of 12
+  browsers, and 316 in 7. The browser tells the end of some files to somebody else alone. These are
+  the script of a `Worker` and a page of another origin inside the page, so Guard waits for neither.
+- **The tiers of the engine that optimise** (Article VII.11). They put one routine into another, and
+  its count then stops.
+- **Garbage**, which the engine collects before each call, with room for 512 MB more. Without the
+  collection, two of 14 calls lost each of the 4,000 nodes that they made, and more. Without the
+  room, a call that made 6,000 nodes read 4,535.
+- **Where the engine still collects inside a call, its cost names `Nodes` under `uncounted`.** An
+  object that nobody holds shows it, since it goes too. Typed arrays start it at 70 MB, and not at
+  50. Rejected: to refuse such a call. A picture of `curator/teacher` that is copied many times
+  then gave a refusal, and no longer its copies.
+- **Layout**, which the page brings up to date before and after each call. Without that, one call of
+  15 read a layout more, since the browser drew while the page was stopped.
+- **The start of random numbers**, the language, the zone of time and the window. The language comes
+  by the environment, since the browser puts that over its option `--lang`.
+
+A layout that the work leaves to the browser so counts in that work. The page would else pay for it
+later, and nobody would see it.
+
+**Guard counts a page in two fresh browsers before it writes a baseline, and refuses counts that
+differ.** Where a later count moved, it counts once more, and refuses that too. So a page that moves
+by itself is never read as a dearer one. The review of 2026-12-28 found these pages, and nothing
+here holds them still:
+
+- A call that opens or moves a page inside the page. The browser takes the new page in while the
+  outer one is stopped, and ten runs gave nine results. The clock itself counts nowhere there, since
+  its text tells it apart.
+- A page whose start hangs on work beside it. That is a database, a picture that is decoded, a
+  channel to all pages, or two files of which either can come first. From 1 run in 12 to half of
+  them differed.
+- A number from `crypto`, or a time from a mark of `performance`.
+- Cost: a baseline takes twice as long to write. A count that moves in one browser of six passes
+  both runs seven times in ten.
+- Rejected: two browsers for each guard. It would double the wait of each drive, for a page whose
+  baseline two browsers gave already.
+
+- Rejected: bytes on the heap. Of 153 calls, 59 read otherwise in a second browser, by 48 bytes in
+  the middle and by 136 kB at most. Cost: Article VII.10 asks for bytes, and Guard of a page has
+  none.
+- Cost: the counted build is not the one that a person runs, since the interpreter runs it alone.
+- Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
+  call. So a page that draws after an `await` draws nothing inside `passTime`. `probePage` holds the
+  first three.
+- Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
+
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** Nine
+things count as one:
+
+- an error that nobody catches, in a promise too, unless the page catches it later;
+- a script or a style that does not come as the page opens;
+- a page that leaves for another one, or goes back;
+- a page that is gone, as where its memory ran out;
+- a silence of 120 seconds, and a page that asks for file after file for as long;
+- a marked routine that runs after the program ended, as in one that waits and never says so;
+- a marked routine that is `async`, since it returns before its work is done;
+- a count of `probePage` that is open as the program ends, or while another one opens;
+- a wait that is open as the program ends, since a helper that nobody follows goes on by it.
+
+A program that waits for a timer, and that nobody hands to `followProgram`, ends in silence. Nothing
+moves the clock after its end, so Guard cannot tell it from one that is done.
+
+Two things that look like one are none:
+
+- An image or data that does not come stops nothing, since a page can ask for one that is not there.
+- A timer that asks for itself with no wait gets four milliseconds from the sixth on, as each
+  browser gives it. Else `passTime` would never end.
+
+**Guard speaks to the browser itself, over a pipe.** So it needs no Node, no Playwright and no port,
+and a project with a drive of any kind can call it. Rejected: a helper in TypeScript for the drives
+that use Playwright. The curator asks for counts of each project from Nim, and two projects drive
+their page with no Playwright. A shell runs the browser, as it runs a compiled program, and stops it
+where its reader dies.
+
+- **The browser leads a process group of its own, and the shell kills that group.** Else a child of
+  the browser writes into the folder after the shell removed it. So 18 of 25 kills left a folder
+  behind, and now none of 30 does. The shell does so too where the browser ends by itself, since 8
+  of 40 starts that Chromium gave up left one.
+- The shell and Guard try ten times to remove the folder, since a child that dies can still write.
+  With one try, 1 of 60 kills left a folder. That is too rare for a test, so none holds it.
+- **The browser runs in its folder, and takes `.` for its temporary files.** It names a socket by
+  that path, which holds 107 bytes, so a longer `TMPDIR` once stopped it.
+- Cost: a guard that is killed while it compiles the probes leaves the folder of that build.
+- Verified by hand, 2026-12-28, on the built page of `curator/teacher`: 13 of its 14 planted faults
+  fail the guard, on each of its three pictures. The page with no fault passes. `Blurred` alone
+  escapes, since the process of the graphics does that work.
+- Verified by hand there: three browsers at once gave the same counts over 153 calls. One count of
+  its frames and turns takes 3.3 to 4.7 s, with the build of the probes.
+- Verified by driven check in Chromium: seven planted faults, each named by the counts that it
+  raises. One of them slows one frame of ten. The drive also holds the laws of the clock, each
+  refusal, nine pages that fail, and a guard that is killed or interrupted.
+- Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
+  that walks each sign.
+- Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
+
+## Programs that wait for their page
+
+**A program can wait for its page, and each call after the wait counts.** Three importers asked for
+it on [their issue (#2051)](https://github.com/mraxilus/delegations/issues/2051). Their pages draw
+the answer of a `Worker` or of a promise. `awaitPage` asks the page again at each picture of the
+browser, and `followProgram` hands Guard the promise of the program. So Guard knows the end, by
+whatever the program waits.
+
+- **Guard refuses `awaitPage` in a program that it does not follow**, before it opens a browser.
+  That program would end at its first wait, and lose each later call in silence. A helper that
+  nobody follows, beside a program that Guard follows, lost four calls of five in 6 of 7 runs
+  (review, 2026-12-28). So a wait that is open at the end is refused too, in 8 of 8 runs. Cost: a
+  program or a helper that waits for another promise alone, and that nobody hands over, still ends
+  so.
+- Rejected: to follow each open wait, with no promise. A program that awaited another promise lost
+  two calls of three in silence, and a baseline held the third one (review, 2026-12-28).
+- **A wait ends after the next picture of the browser**, since observers of the page run with it.
+  Else such an observer runs before the next call or after it, by chance. A page that draws one row
+  for each callback then gave two counts over 20 programs (review, 2026-12-28).
+- **The time of the browser never stands still in such a program**, so `Temporal` goes on there. A
+  paused page answers nothing. Rejected: a pause that ends at the first wait. The browser then
+  counts its own time, which moves only while the page is idle, and draws no picture meanwhile. An
+  observer of size told nothing in 20 of 20 programs so, and in none of 25 without a pause.
+- Cost: the browser drops the callback of a `ResizeObserver` that comes due while Guard stops the
+  page. Where a marked routine started it, Guard refused 2 to 25 of 25 programs, and more on a
+  loaded machine (2026-12-28). Started by no marked routine, or inside `probePage`, all 25 passed,
+  loaded or not. A `Worker`, a promise, a picture, a scroll and an
+  `IntersectionObserver` passed 25 times both ways. Where a marked routine resizes the element of an
+  observer, 1 browser of 90 counted otherwise.
+- Cost: `seconds` bounds all waits between two marked calls together, since a page can ask for file
+  after file for ever.
+- Rejected: a question after each task of least priority. It kept one processor at work, and its
+  garbage filled the room of the engine in 7 s.
+- Cost: work that the message itself does counts in no marked routine, and in `probePage` alone.
+- Verified by driven check: a `Worker` answers three times, and two waits are open at once. One wait
+  is a promise of the page, and one program starts as another ends. A page that leaves in a wait,
+  that raises there, or that is never ready is refused.
+
+**`probePage` counts the script of the page between two moments**, since a page can draw its answer
+in the turn in which the answer comes. Two importers measured that order on their own pages, and no
+marked routine holds such a drawing. The count closes by the stop of a marked routine, and opens by
+one of its own.
+
+- **It leaves out the calls and the words of the program.** A wait asks the page as often as the
+  browser draws, so they would count otherwise in each run. Cost: a node that the program makes
+  counts, since the browser does not say who asked for it.
+- **It leaves out styles and layouts, and its cost names both under `uncounted`.** The browser draws
+  by its own time while the program waits. One page gave 12 passes of styles in one browser, and 11
+  in the other. A bare 0 would read as a count that somebody took. Rejected: an `Option` for each
+  count, since each baseline that stands would then need a new form.
+- **A long wait keeps its nodes.** While each task of least priority asked, a wait of 8 s lost 8,000
+  of 8,000, and both browsers agreed (review, 2026-12-28). At one question for each picture, waits
+  of 8, 25 and 60 s gave 8,000.
+- **It closes however the block ends**, as by `continue`, `return` or an error. Else one early end
+  lost its own call and each later one in silence (review, 2026-12-28).
+- **Two of one name that wait at once are refused**, where a marked routine may call itself. Both
+  would else read as one call.
+- In 24 fresh browsers, one page gave the same calls, words and nodes for four answers.
+- Rejected: a time of the browser that stands still. A paused page gets no answer of its `Worker`.
+- Cost: an observer that runs with a picture can fall into one run and not into the next. Guard then
+  refuses the page, since it counts in two browsers.
+- Verified by driven check: an answer that draws twice as much raises words and nodes under the name
+  of the count. A block that ends early counts in each of its three ways. Guard refuses a marked
+  routine inside, a second count at once, and one that is open at the end or opens after it. A page
+  that collects garbage in the block gives no nodes, and says so.
+
 ## Tests
 
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
 runs three allocators, and one build with no optimiser. `test_collector.nim` runs the same suites
 with a collector and no thread. `test_page.nim` runs what a page runs, under Node. `test_clock.nim`
 is the one that reads the real clock, and no limit on time decides its verdict.
+
+The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koch test`.
 
 `test_example.nim` runs the example of `README.md` as it stands there. `test_valgrind.nim` and
 `test_inspections.nim` run programs under valgrind, so they hold counts to a second tool.
@@ -768,7 +1059,12 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
-The code that fourteen of them touched was needless, and is gone.
+The code that fourteen of them touched was needless, and is gone. On 2026-12-27, 54 more stood in
+both halves of Guard: 52 turn a test red, and two change no figure.
+
+A review then found more than ten that no test caught. Each of those now has a test, or its code is
+gone. On 2026-12-28, 64 stood in the half for pages, and 63 turn a test red. The last one takes the
+repeat from the removal of a folder.
 
 ## Toolchain
 

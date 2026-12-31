@@ -429,6 +429,76 @@ jobs:
 
 
 
+suite "Limit of time":
+  const text_jobs = """
+name: x
+
+jobs:
+  # Comment of job.
+  first:
+    runs-on: x
+    timeout-minutes: 10
+    steps:
+      - run: a
+
+  second:
+    timeout-minutes: 45  # Slowest run took 15 min.
+    runs-on: x
+
+env:
+  other: x
+"""
+    ## Hold workflow of two jobs, each with limit of its own, and one key after them.
+
+
+  func unlimited(workflow: string): seq[tuple[line: int, echoed: string]] =
+    ## Read line of each finding on limits, with what it echoes.
+    for f in checkLimits("x.yml", workflow):
+      doAssert f.rule == "koch.job-limit"
+      result.add (f.line, f.message.split("got ")[^1])
+
+
+  test "each job names limit, and job that names none is finding at its line":
+    check unlimited(text_jobs).len == 0
+    check unlimited(text_jobs.replace("  ", "    ")).len == 0  # Four spaces to level.
+    check unlimited(text_jobs.replace("    timeout-minutes: 10\n", "")) == @[(5, "`` for `first`.")]
+    check unlimited(text_jobs.replace("    timeout-minutes: 45", "    # x")) ==
+      @[(11, "`` for `second`.")]
+    check unlimited("name: x\n").len == 0  # No job.
+    check unlimited("jobs:\n  a:\n").len == 1  # Job with no key.
+
+
+  test "limit of step bounds no job, and limit is whole number below default of GitHub":
+    let step = text_jobs.replace("    timeout-minutes: 10\n", "")
+      .replace("      - run: a\n", "      - run: a\n        timeout-minutes: 10\n")
+    check unlimited(step) == @[(5, "`` for `first`.")]
+    # Domain: each end of range, and form that holds no number.
+    for good in ["1", "359"]:
+      check unlimited(text_jobs.replace(" 10\n", " " & good & "\n")).len == 0
+    for bad in ["0", "360", "1000", "99999999999999999999", "-5", "1.5", "${{ inputs.limit }}", ""]:
+      check unlimited(text_jobs.replace(" 10\n", " " & bad & "\n")) ==
+        @[(5, "`" & bad & "` for `first`.")]
+    let twice = text_jobs.replace(" 10\n", " 10\n    timeout-minutes: 20\n")
+    check unlimited(twice) == @[(5, "`10, 20` for `first`.")]  # GitHub refuses key named twice.
+
+
+  test "workflow whose jobs this reader cannot read is finding, and never silence":
+    # Domain: each form of key `jobs` that YAML takes beside one that tree uses.
+    for text in ["\"jobs\":\n  a:\n    runs-on: x\n", "jobs :\n  a:\n    runs-on: x\n",
+      "jobs: {a: {runs-on: x}}\n", "  jobs:\n    a:\n      runs-on: x\n"]:
+      let found = checkLimits("x.yml", text)
+      check found.mapIt((it.rule, it.line)) == @[("koch.job-limit", 0)]
+      for f in found: check "reads no job" in f.brief
+    check checkLimits("x.yml", "name: x  # Holds no jobs.\n").len == 0  # Comment names no job.
+
+
+  test "job that calls workflow takes no limit, and step that uses action is no such job":
+    let called = "jobs:\n  a:\n    uses: ./.github/workflows/b.yml\n"
+    check unlimited(called).len == 0
+    check unlimited("jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n").len == 1
+
+
+
 suite "Watch":
   test "one failed call of GitHub at any place delays the report, and never loses it":
     # Case: run 45649185975 stopped on "GraphQL: Something went wrong" on 2026-11-25 (#1401).
@@ -464,11 +534,25 @@ suite "Watch":
   test "a run that is not red reports nothing, and waits for nothing":
     whereDrivable:
       let script = readFile(PATH_WATCH).scriptReport
-      for conclusion in ["success", "cancelled", "skipped"]:
+      for conclusion in ["success", "skipped"]:
         let trace = drive(script, conclusion = conclusion)
         check trace.code == 0
         check trace.reports.len == 0
         check trace.sleeps.len == 0
+
+
+  test "a run that something stopped is red too, as one whose job passed its limit of time":
+    # Case: run 51070587340 concluded `cancelled` once its `drive` passed 30 min on 2026-12-22.
+    whereDrivable:
+      let workflow = readFile(PATH_WATCH)
+      for conclusion in ["failure", "cancelled", "timed_out", "startup_failure"]:
+        let trace = drive(workflow.scriptReport, conclusion = conclusion)
+        check trace.code == 0
+        check trace.reports == @["create"]
+      # Condition of job stands outside step, so its text is held here: it lets those runs in.
+      for quiet in ["success", "skipped"]:
+        check "github.event.workflow_run.conclusion != '" & quiet & "'" in workflow
+      check "workflow_run.conclusion ==" notin workflow
 
 
   test "a report finds the open issue of its own workflow, and never that of another":

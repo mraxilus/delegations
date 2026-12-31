@@ -191,12 +191,12 @@ suite "Configurations":
     check formatted("a.nim", FORMAL, Dialect.Module).source.contains("when IS_CONFORMAL:")
       # no defaults, no order
     let outcome = outcome(
-      [("pga/algebra.nim", ALGEBRA), ("pga/cayleys.nim", FORMAL)], [], is_check = true,
+      [("pga/algebra.nim", ALGEBRA), ("pga/cayleys.nim", FORMAL)], [], is_dry_run = true,
       nimbles = {"pga/algebra.nim": "pga.nimble", "pga/cayleys.nim": "pga.nimble"}.toTable,
     )
     check outcome.lines.anyIt(it == "pga/cayleys.nim:3: configuration-block to fix")
     let part = outcome(
-      [("pga/cayleys.nim", FORMAL)], [], is_check = true,
+      [("pga/cayleys.nim", FORMAL)], [], is_dry_run = true,
       nimbles = {"pga/cayleys.nim": "pga.nimble"}.toTable,
     )
     check not part.lines.anyIt("configuration-block" in it)

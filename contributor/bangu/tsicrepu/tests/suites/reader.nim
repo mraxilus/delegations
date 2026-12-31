@@ -8,7 +8,7 @@ when compileOption("profiler"):
 
 import std/[hashes, random, sequtils]
 
-import ../../app/teaching/[alignments, readings]
+import ../../app/teaching/[alignments, readings, texts]
 import ../../src/tsicrepu
 
 
@@ -16,13 +16,20 @@ const  #  Fix form of speech.
   FRAMES_SOUND = 2..4  ## Bound frames of one sound; extra one of single frame has no weight.
   FRAMES_SILENCE = 1..6  ## Bound frames of silence after sound, so that same sounds stay apart.
   FRAMES_PAUSE = 20..100  ## Bound frames of pause, which one silence in ten is, i.e. 0.4 to 2 s.
-  CHANCE_SAID = 0.9'f32  ## Fix chance of what is said, whose rest is silence.
+  FRAMES_LONG* = 40  ## Fix frames of long pause.
+  CHANCE_SAID* = 0.9'f32  ## Fix chance of what is said, whose rest is silence.
 
-type Speech* = object
-  ## Define speech with what it says.
-  frames*: seq[Shares]
-  scores*: Scores
-  places*: seq[Slice[int]]  ## Give frames of each sound.
+type  #  Define speech, and words of text that speaker says more than once.
+  Speech* = object  ## Define speech with what it says.
+    frames*: seq[Shares]
+    scores*: Scores
+    places*: seq[Slice[int]]  ## Give frames of each sound.
+
+  Again* = object  ## Define text, and words of it that speaker says again.
+    said*: seq[Said]
+    sounds*: seq[int]
+    words*: Slice[int]
+    span*: Slice[int]  ## Give sounds of these words.
 
 
 func toShares*(reading: int): Shares =
@@ -48,3 +55,21 @@ func speak*(sounds: seq[int], take = 0): Speech =
     result.frames.add newSeqWith(
       state.rand(if is_pause: FRAMES_PAUSE else: FRAMES_SILENCE), SILENCE.toShares)
   result.scores = result.frames.toScores
+
+
+func speakClosely*(parts: varargs[seq[int]]): Speech =
+  ## Make speech whose sounds follow each other at once, with long pause after each part.
+  for part in parts:
+    for i, sound in part:
+      if i > 0 and part[i-1] == sound: result.frames.add SILENCE.toShares  # Else both are one.
+      result.places.add result.frames.len..result.frames.len+2
+      result.frames.add newSeqWith(3, sound.toShares)
+    result.frames.add newSeqWith(FRAMES_LONG, SILENCE.toShares)
+  result.scores = result.frames.toScores
+
+
+func other*(sounds: openArray[int]; state: var Rand): int =
+  ## Draw plain letter that differs from each of these sounds.
+  while true:
+    result = Phone(role: Role.Plain, sound: state.rand(Sound.B..Sound.Z)).reading
+    if result notin sounds: return

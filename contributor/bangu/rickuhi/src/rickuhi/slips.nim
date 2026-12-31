@@ -13,11 +13,11 @@
 ##   Parser marks no such slip, so `repairs` cannot find it, and model alone does.
 ##     Code cuts text and checks answer, and names no model, as `picks` does.
 ##     Cost: model reads whole text, and all of it leaves machine where service answers.
-##   Passage holds about `WORDS_PASSAGE` words, as in measurement behind `CHANCE_LEAST`.
+##   Passage holds about `WORDS_PASSAGE` words, as in measurement behind `CHANCE_SLIP_LEAST`.
 ##     Question shows last line of passage before it too, since slip shows by meaning around it.
 ##     Cost: model misses slip that only page further up shows.
 ##   Answer flags words as they stand, words that writer meant, and chance that they are slip.
-##     Flag counts where chance is `CHANCE_LEAST` or more, since most flags under it are no slip.
+##     Flag counts from chance `CHANCE_SLIP_LEAST` up, since most flags under it are no slip.
 ##     Flag counts in sentence that parser reads, since `faults` marks each other one.
 ##       Cost: slip in marked sentence stays unseen until its fault is mended, so mend faults first.
 ##   Quote marks and brackets at ends of words stay as text has them.
@@ -66,11 +66,15 @@ type  #  Define what one question holds, and what answer to it flags.
 
 
 const  #  Fix what model reads, and which flag counts.
-  CHANCE_LEAST* = 80
+  CHANCE_SLIP_LEAST* = 80
     ## Require as much chance of flag; `PROVENANCE.md` gives share of real ones on two books.
     ##   Caller sets other bar by argument, and no figure stands behind one between 50 and 80.
-  WORDS_PASSAGE = 100  ## Close passage once it holds as many words.
-  WORDS_LINE = 60  ## Cut longer sentence at each `.i` and `ni'o`, as in long quotation.
+  WORDS_PASSAGE = 100
+    ## Close passage once it holds as many words; figures hold for this length, and none compares
+    ##     others.
+  WORDS_LINE = 60
+    ## Cut longer sentence at each `.i` and `ni'o`, as in long quotation.
+    ##   Of 171 sentences of corpora and of two books past it, 143 hold quotation or bracket.
   LENGTH_MEANT = 200
     ## Bound bytes that change puts in; longest of 625 flags that model gave had 43.
     ##   Longer one is no change of few words, so no reading of text goes to it.
@@ -264,7 +268,7 @@ func isMended(text: string, line: Line, slip: Slip): bool =
 
 
 proc slips*(
-  text: string, passage: Passage, answer: string, chance_least = CHANCE_LEAST
+  text: string, passage: Passage, answer: string, chance_least = CHANCE_SLIP_LEAST
 ): seq[Slip] =
   ## Read answer of model as slips of passage, in order of text.
   ##   Leave out flag that changes no word, or whose words line holds never or more than once.

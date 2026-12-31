@@ -112,6 +112,19 @@ func toSyllables*(word: string, at: int): string =
   heards.toLeaves.toText.strip(chars = {'.'})
 
 
+func spansWord*(said: openArray[Said]): seq[Slice[int]] =
+  ## Give sounds of each word.
+  for i, sound in said:
+    if i == 0 or sound.word != said[i-1].word: result.add i..i else: result[^1].b = i
+
+
+func splitSaid*(said: openArray[Said]): seq[seq[Said]] =
+  ## Split text into its words, each as text of its own.
+  for sounds in said.spansWord:
+    result.add said[sounds]
+    for sound in result[^1].mitems: sound.word = 0
+
+
 func joinSaid*(texts: openArray[seq[Said]]): seq[Said] =
   ## Join sounds of texts as one text, whose words count on from text to text.
   for said in texts:

@@ -8,7 +8,8 @@
 
 import std/[options, sets, strutils, unittest]
 
-import ../../src/ricysoho/[forms, grammar, layers, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[forms, grammar, layers {.all.}, prose, selmaho, stream, tanru]
+from ../../src/ricysoho/grammar {.all.} import LUT_RULE_BY_NUMBER
 import ./corpora
 
 
@@ -23,6 +24,13 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klani be lo selci'a poi le gerna cu sisti bu'u ke'a
     ##   .i le selci'a cu se tcidu ta'i lo nu sinxa lo srera
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 82
+  BARS_TAG = [
+    ("mi klama ca le djedi", Category.Tagged, 2, 4), ("mi klama bai do", Category.Tagged, 2, 3),
+    ("fa mi klama", Category.Tagged, 0, 1), ("ba ku mi klama", Category.Tag, 0, 0),
+    ("mi ca klama", Category.Tag, 1, 1),
+  ]
+    ## lo selci'a ce'o lo klesi be le linji pe le tcita be ri be'o ce'o le pamoi valsi ce'o le romoi
+    ##     valsi pe le linji
   GROUPS_SELMAHO = [
     (Selmaho.Koha, Group.Sumti),  # `CLL 7.1`
     (Selmaho.Le, Group.Sumti),  # `CLL 6.2`
@@ -138,6 +146,29 @@ suite "Internal: Bars of text":
         of Category.Tag: check family == "tag"
         of Category.Number: check family in ["quantifier", "number", "mex"]
         of Category.Free: check family == "free"
+
+
+  test "Tag with its sumti takes one bar, and a tag with no sumti takes a bar of its own":
+    for (text, category, first, last) in BARS_TAG:
+      checkpoint text
+      var count = 0
+      for bar in text.readTextMarked.toLayers.bars:
+        if bar.category notin [Category.Tag, Category.Tagged]: continue
+        check (bar.category, bar.first, bar.last) == (category, first, last)  # `named`
+        inc count
+      check count == 1  # `named`
+
+
+  test "Two rules share a family number where their names share a family, over all rules":
+    var count = 0
+    for a, rule_a in LUT_RULE_BY_NUMBER:
+      check LUT_CATEGORY_BY_NUMBER[a] == rule_a.toCategory  # `constructCategories`
+      for b, rule_b in LUT_RULE_BY_NUMBER:
+        let is_same = rule_a.toFamily == rule_b.toFamily
+        check (LUT_FAMILY_BY_NUMBER[a] == LUT_FAMILY_BY_NUMBER[b]) == is_same
+          # `constructFamilies`
+        if is_same and a != b: inc count
+    check count > 0  # `Article IX.3`
 
 
   test "Kind of rule follows its family alone, and each bar outside selbri and term takes it":

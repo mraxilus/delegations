@@ -1,0 +1,9 @@
+<!-- Tortoise of tale passes ears of hare that sleeps, on hill of page. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<path d="M70 176L44 104M84 176L82 92" stroke="#61a882" stroke-width="20" stroke-linecap="round"/>
+<path d="M172 138V160M240 138V160M252 134Q276 134 284 112" stroke="#61a882" stroke-width="22"
+stroke-linecap="round" fill="none"/>
+<path d="M144 142A62 62 0 0 1 268 142Z" fill="#f7b953"/>
+<path d="M0 166Q80 150 160 160T320 156V200H0Z" fill="#f5f4dd"/>
+</svg>

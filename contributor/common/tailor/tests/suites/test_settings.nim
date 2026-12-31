@@ -1,0 +1,356 @@
+## Test program of settings that table alone gives: each value by steps, and file that keeps bytes.
+##   Lamp has one setting of each kind, so its table covers each branch of module.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, random, sequtils, strutils, unittest]
+
+import ../../src/tailor
+
+import ./lamps
+
+
+const
+  SAMPLES = 1500  #  Count random states, and random files that hold broken bytes.
+  TEXT_KEPT = "(.nif27)\n(lamp 1\n  #mine#\n  (light   20) #why#\n  (fan 3)\n)\n"
+    #  Hold file with comments, uneven spaces, and node that lamp lacks.
+
+
+type Plain {.pure.} = enum  ## Define lamp of program that shows English alone.
+  Light = "light"
+  Shade = "shade"
+  Label = "label"
+
+
+func described(plain: Plain): Described =
+  ## Read row of lamp, with each cell of lojban empty.
+  result = Setting(ord(plain)).described
+  result.shown[Language.Lojban] = ""
+  result.helps[Language.Lojban] = ""
+  for value in result.values.mitems: value.shown[Language.Lojban] = ""
+
+
+func valuesAll(setting: Setting): seq[string] =
+  ## List every value of setting; text gives some.
+  let about = setting.described
+  case about.kind
+  of Kind.Amount:
+    if about.is_smooth: @["1E-13", "0.37", "1", "2.0000000000000004", "250.5", "500000000"]
+    else: setting.needs.slots[0].scale.listed(100).mapIt(it.toText)
+  of Kind.Text: @["", "a", "ko'a", "Mi tavla do.", "a\"b\\c (d) #e#"]
+  else: about.names
+
+
+func initLamp(values: varargs[(Setting, string)]): Lamp =
+  ## Build lamp whose person chose those values.
+  result = initSettings[Setting]()
+  for (setting, value) in values:
+    result.values[setting] = value
+    result.chosen.incl setting
+
+
+proc lampAny(generator: var Rand): Lamp =
+  ## Give lamp whose person chose random value for each setting.
+  for setting in Setting:
+    result.values[setting] = generator.sample(setting.valuesAll)
+    result.chosen.incl setting
+
+
+func read(text: string): auto = readSettings(text, "lamp", initLamp())
+  ## Read file of lamp of new person.
+
+
+func changed(text: string, lamp: Lamp): string =
+  ## Write values that text lacks or holds otherwise.
+  text.withSettings("lamp", text.read.settings, lamp)
+
+
+suite "Internal: Settings":
+  test "steps alone reach every value of every setting from every other":
+    for setting in Setting:
+      # Board of letters is tested with notes of desk, and steps of smooth amount in its suite.
+      if setting in {Setting.Label, Setting.Reach}: continue
+      let values = setting.valuesAll
+      for start in values:
+        for goal in values:
+          var dialogue = initDialogue[Lamp, Setting](initLamp((setting, start)))
+          dialogue.begin(setting, Medium.Keys)
+          let by = if values.find(goal) > values.find(start): Direction.Right else: Direction.Left
+          for _ in 1..abs(values.find(goal) - values.find(start)):
+            dialogue.step(by, Medium.Keys)
+          check dialogue.state.values[setting] == goal
+          check dialogue.told.isNone and dialogue.act == some(setting)
+
+
+  test "value outside its limits is refused, and says which it takes":
+    let lamp = initLamp()
+    for (setting, part) in [
+      (Setting.Light, initAmount(61)), (Setting.Light, initAmount(-1)),
+      (Setting.Light, initAmount(12)), (Setting.Light, initAmount(3, is_step = true)),
+      (Setting.Tilt, initAmount(-3.5)), (Setting.Tilt, initAmount(0.25)),
+      (Setting.Tilt, initAmount(0.2, is_step = true)), (Setting.Reach, initAmount(0)),
+      (Setting.Reach, initAmount(NaN)), (Setting.Reach, initAmount(0.2, is_step = true)),
+      (Setting.Shade, initThing("wood")), (Setting.Timer, initThing("paper")),
+      (Setting.Label, initText('a'.repeat(21)))
+    ]:
+      let outcome = lamp.ran(setting, [part])
+      checkpoint $setting & " " & part.toText
+      check outcome.state == lamp and outcome.problem.isSome
+    check lamp.ran(Setting.Label, [initText('a'.repeat(20))]).problem.isNone
+
+
+  test "step stops at last amount, and says so once it goes nowhere":
+    let
+      step = initAmount(50, is_step = true)
+      last = initLamp().ran(Setting.Light, [step]).state
+    check last.values[Setting.Light] == "60"
+    check last.ran(Setting.Light, [step]).problem ==
+        some(Scale(low: 0, high: 60, step: 5).amountUnfit)
+
+
+  test "value that drag gives stays between two steps, and step goes on to next one":
+    let dragged = initLamp().ran(Setting.Reach, [initAmount(0.37)]).state
+    check dragged.values[Setting.Reach] == "0.37"
+    for (by, goal) in [(0.5, "0.5"), (-0.5, "1E-13"), (1.0, "1")]:
+      let stepped = dragged.ran(Setting.Reach, [initAmount(by, is_step = true)])
+      check stepped.state.values[Setting.Reach] == goal and stepped.problem.isNone
+
+
+  test "flip walks each value of list and comes back":
+    for setting in [Setting.Shade, Setting.Timer, Setting.Glow]:
+      var lamp = initLamp()
+      let first = lamp.values[setting]
+      var seen: seq[string]
+      for _ in setting.described.values:
+        lamp = lamp.ran(setting, [initThing(FLIP)]).state
+        seen.add lamp.values[setting]
+      check seen.deduplicate.len == setting.described.values.len and seen[^1] == first
+    check initLamp().ran(Setting.Light, [initThing(FLIP)]).problem.isSome
+
+
+  test "row of table that breaks rule is named":
+    let whole = Setting.Light.described
+    check whole.faults.len == 0
+    for change in 0..11:
+      var row = if change in 3..4: Setting.Shade.described else: whole
+      case change
+      of 0: row.kind = Kind.Place
+      of 1: row.step = 7
+      of 2: row.first = "61"
+      of 3: row.values.add row.values[0]
+      of 4: row.values[0].name = FLIP
+      of 5: row.helps[Language.Lojban] = ""
+      of 6: row.low = -61
+      of 7: row.high = 1e15
+      of 8: row.first = "20.0"
+      of 9: row.steps[0].by = 7
+      of 10: row.is_smooth = true
+      else: row.first = "x"
+      if change == 10:
+        row.first = "0.123"  # Smooth amount can open between two steps, and other one cannot.
+        check row.faults.len == 0
+        row.is_smooth = false
+      checkpoint $change
+      check row.faults.len == 1
+
+
+  test "program in one language leaves cells of other one empty, and its lines still read":
+    for each in Plain:
+      checkpoint $each
+      check each.described.faults.len == 1
+      check each.described.faults({Language.English}).len == 0
+      check each.described.faults({Language.Lojban}).len == 1
+    for (line, act, value) in [("light 35", Plain.Light, "35"), ("glass", Plain.Shade, "glass"),
+        ("shade cloth", Plain.Shade, "cloth"), ("label my own lamp", Plain.Label, "my own lamp")]:
+      var dialogue = initDialogue[Settings[Plain], Plain](initSettings[Plain]())
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.told.isNone and dialogue.state.values[act] == value
+
+
+  test "each name that page shows gives its setting and value, in both languages":
+    for language in Language:
+      for setting in Setting:
+        let about = setting.described
+        for value in about.values:
+          var dialogue = initDialogue[Lamp, Setting](initLamp())
+          let line = about.shown[language] & " " & value.shown[language]
+          checkpoint line
+          dialogue.say(line, Medium.Voice)
+          check dialogue.told.isNone and dialogue.state.values[setting] == value.name
+
+
+suite "Internal: File of settings":
+  test "every state goes out and comes back whole, with its keys":
+    var generator = initRand(0)
+    let keys = @[
+      Key[Setting](chord: "Alt+G", act: Setting.Glow, parts: @[initThing(FLIP)]),
+      Key[Setting](chord: "Alt+Up", act: Setting.Light, parts: @[initAmount(5, is_step = true)])
+    ]
+    for _ in 1..SAMPLES:
+      let
+        lamp = generator.lampAny
+        back = lamp.toFile("lamp", Setting.toSeq, keys).read
+      check back.problems.len == 0 and back.settings == lamp and back.keys == keys
+
+
+  test "change rewrites its value alone":
+    let after = TEXT_KEPT.changed(initLamp((Setting.Light, "35")))
+    check after == TEXT_KEPT.replace("20", "35")
+    let added = after.changed(initLamp((Setting.Light, "35"), (Setting.Timer, "on")))
+    check added == after.replace("(fan 3)", "(fan 3)\n  (timer on)")
+    check TEXT_KEPT.changed(initLamp()) == TEXT_KEPT
+
+
+  test "change goes to last of two like nodes, since that one counts":
+    let after = "(lamp 1 (light 20) (light 30))".changed(initLamp((Setting.Light, "35")))
+    check after == "(lamp 1 (light 20) (light 35))"
+
+
+  test "value that touches its name comes apart from it":
+    let after = "(lamp 1 (timer\"off\"))".changed(initLamp((Setting.Timer, "on")))
+    check after == "(lamp 1 (timer on))"
+
+
+  test "added node stands past comment of last one, on its line":
+    for (text, expected) in [
+      ("(lamp 1\n  (light 30) #big, for my eyes#\n)",
+        "(lamp 1\n  (light 30) #big, for my eyes#\n  (glow off)\n)"),
+      ("(lamp 1\n  (light 30) #a# #b#\n  #keys#\n)",
+        "(lamp 1\n  (light 30) #a# #b#\n  (glow off)\n  #keys#\n)"),
+      ("(lamp 1 #mine#)", "(lamp 1 #mine#\n  (glow off))"),
+      ("(lamp 1 (light 30) #open", "(lamp 1 (light 30)\n  (glow off) #open"),
+    ]:
+      let after = text.changed(text.read.settings.ran(Setting.Glow, [initThing("off")]).state)
+      check after == expected
+      check after.read.settings.values[Setting.Glow] == "off"
+
+
+  test "file that lost its list gets new one, and old one counts less once it is whole again":
+    let lamp = initLamp((Setting.Glow, "off"))
+    check "".changed(lamp) == "(.nif27)\n(lamp 1\n  (glow off)\n)\n"
+    check "hello".changed(lamp) == "hello\n(lamp 1\n  (glow off)\n)\n"
+    for text in ["(lam 1\n (glow on)\n (light 30)\n)\n", "(lam 1\n (glow on)\n (light 30)\n",
+        "(lam 1\n (glow on)\n (light 30)\n)\n#open"]:
+      let after = text.changed(lamp)
+      checkpoint after
+      check after.read.settings == lamp
+      let mended = after.replace("(lam 1", "(lamp 1").read.settings
+      check mended == initLamp((Setting.Glow, "off"), (Setting.Light, "30"))
+
+
+  test "change lands in file that holds random broken bytes, and no change moves no byte":
+    var
+      generator = initRand(1)
+      count = 0
+    for _ in 1..SAMPLES:
+      var text = generator.lampAny.toFile("lamp", Setting.toSeq)
+      for _ in 0 .. generator.rand(3):
+        let at = generator.rand(text.high)
+        if generator.rand(1) == 0: text.delete(at..at)
+        else: text.insert($generator.sample("()#\" \nx1"), at)
+      var problems: seq[Problem]
+      count += ord(text.readSpans(problems).findLists("lamp").len == 0)
+      let
+        lamp = generator.lampAny
+        after = text.changed(lamp)
+      checkpoint text & "\n->\n" & after
+      check after.read.settings == lamp
+      check text.changed(text.read.settings) == text
+    check count >= SAMPLES div 10  # Fewer would mean that hardly any sample lost list of lamp.
+
+
+  test "broken node loses itself alone":
+    let read = ("(.nif27)\n(lamp 1\n (light 99)\n (glow off)\n (hat 3)\n (label \"x)\n" &
+        " (shade (timer on))\n)").read
+    check read.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+    check read.problems.mapIt(it.line).deduplicate.len == 4
+    let open = "(lamp 1\n (light 35\n (glow off)\n (timer on)\n)".read
+    check open.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+
+    # Key that nobody closed gives back what it swallowed, and mark that is missing too.
+    for broken in ["(key \"Alt+T\" (glow flip)", "(key \"Alt+T\" (glow flip",
+        "(key \"Alt+T (glow flip))", "(key", "(label \"my (own) lamp)"]:
+      let read = ("(lamp 1\n " & broken & "\n (glow off)\n (timer on)\n)").read
+      checkpoint broken
+      check read.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+      check read.problems.len > 0 and read.keys.len == 0
+
+
+  test "step in file is refused, so that file gives same state at each read":
+    for (node, setting) in [("(light +5)", Setting.Light), ("(light -5)", Setting.Light),
+        ("(glow flip)", Setting.Glow)]:
+      let read = ("(lamp 1 " & node & ")").read
+      checkpoint node
+      check read.settings == initLamp()
+      check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
+
+
+  test "setting that file lacks has its first value, whatever stood before":
+    let
+      before = initLamp((Setting.Light, "35"), (Setting.Glow, "off"), (Setting.Shade, "cloth"))
+      read = "(lamp 1 (light 3) (glow))".readSettings("lamp", before)
+    check read.settings == initLamp((Setting.Light, "35"), (Setting.Glow, "off"))
+    check "".readSettings("lamp", before).settings == before
+
+
+  test "value that person chose is told apart from first one and from guess of page":
+    var guessed = initSettings[Setting]()
+    guessed.values[Setting.Shade] = "glass"
+    for (text, chosen) in [
+      ("", {}), ("(lamp 1)", {}),
+      ("(lamp 1 (light 20) (shade paper))", {Setting.Light, Setting.Shade}),
+      ("(lamp 1 (light 3) (glow on))", {Setting.Glow}),
+      ("(lamp 1 (light) (glow flip))", {})
+    ]:
+      checkpoint text
+      check text.readSettings("lamp", guessed).settings.chosen == chosen
+
+    # Broken node keeps choice from before, so page puts no guess over it as person types.
+    let typed = "(lamp 1 (shade gla))".readSettings("lamp", initLamp((Setting.Shade, "cloth")))
+    check typed.settings == initLamp((Setting.Shade, "cloth"))
+
+
+  test "file takes each value that person chose, and no guess of page":
+    var guessed = initSettings[Setting]()
+    guessed.values[Setting.Shade] = "glass"
+    for text in ["", "(lamp 1 #mine#)"]:
+      # Other setting changes, and guess stays out of file.
+      let other = guessed.ran(Setting.Glow, [initThing("off")]).state
+      check text.withSettings("lamp", guessed, guessed) == text
+      check "shade" notin text.withSettings("lamp", guessed, other)
+
+      # Person picks very value that page guessed, or one that table gives first.
+      for setting in Setting:
+        let
+          chosen = guessed.ran(setting, [guessed.part(setting)]).state
+          after = text.withSettings("lamp", guessed, chosen)
+          read = after.readSettings("lamp", initSettings[Setting]()).settings
+        checkpoint after
+        check chosen.values == guessed.values and chosen.chosen == {setting}
+        check read.values[setting] == guessed.values[setting] and read.chosen == {setting}
+
+
+  test "value that person has not finished keeps last one, and its broken node stays":
+    let
+      before = initLamp((Setting.Light, "35"))
+      typed = "(lamp 1 (light 3) (glow on))"
+      read = typed.readSettings("lamp", before)
+    check read.settings == initLamp((Setting.Light, "35"), (Setting.Glow, "on"))
+    check read.problems.len == 1
+    let after = typed.withSettings("lamp", before, initLamp((Setting.Light, "35"), (Setting.Glow,
+        "off")))
+    check after == "(lamp 1 (light 3) (glow off))"
+
+
+  test "newer edition, two acts on one key and other files are named":
+    for (text, words) in [
+      ("(lamp 9 (glow on))", Message.EditionNewer.words),
+      ("(lamp 1 (key \"Alt+G\" (glow flip)) (key \"Alt+G\" (light +5)))", "Alt+G".keyTwice),
+      ("(lamp 1 (key Alt+G (glow flip)))", Message.KeyUnfit.words),
+      ("(lamp 1 (key \"Alt+G\" glow))", Message.KeyUnfit.words),
+      ("(lamp 1 (key \"Alt+G\" (fan 3)))", "fan".actUnknown),
+      ("hello", "lamp".rootMissing), ("", "lamp".rootMissing)
+    ]:
+      checkpoint text
+      check text.read.problems.mapIt(it.words) == @[words]

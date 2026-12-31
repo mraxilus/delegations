@@ -25,6 +25,7 @@ jobs:
   role-line:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       BODY: ${{ github.event.comment.body || github.event.issue.body }}
       KIND: ${{ github.event_name }}

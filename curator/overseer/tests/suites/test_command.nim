@@ -82,3 +82,18 @@ suite "Refusals":
     check options.unread({}) == @["--all", "a", "b"]
     check options.unread({}, has_project = true) == @["--all"]
     check options.unread({All}) == @["a", "b"]
+
+
+  test "`list-packages` reads options of plan only beside `--costs`, and with no project":
+    for (arguments, unread) in {
+      @["--root:x", "--form:line"]: @[],
+      @["--all"]: @["--all"],
+      @["--base:x"]: @["--base"],
+      @["--costs", "--all", "--base:x"]: @[],
+      @["--costs", "--recent"]: @["--recent"],
+      @["curator/tallier"]: @[],
+      @["curator/tallier", "--costs"]: @["--costs"],
+    }:
+      checkpoint arguments.join(" ")
+      let options = (@["list-packages"] & arguments).parseOptions.options
+      check options.unread(options.flagsPackages, has_project = true) == unread

@@ -20,7 +20,10 @@ const  #  Choose clock, and bound reads that search for its step.
     ## Say whether suite moves clock, in place of real one.
   READS_STEP = 200_000
     ## Bound reads that search for step, since stopped clock of driven page never moves.
-  STEPS_READ = 4  ## Count steps read, of which smallest one stands.
+  STEPS_READ = 4
+    ## Count steps read, of which smallest one stands.
+    ##   Step reads too long where system takes program off its processor, which four in row hardly
+    ##       meet. More of them would hold start longer, as each takes 1 ms in Firefox.
   HAS_PROCESSOR* = defined(linux) and not defined(js)
     ## Say whether target gives time of processor.
 

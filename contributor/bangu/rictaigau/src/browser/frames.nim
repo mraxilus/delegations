@@ -32,10 +32,15 @@ const  # lo stodi pe le liste be lo temci be lo pixra
     ## le temci poi le liste cu ralte ke'a to `s` toi
     ##   .i ri clani lo nu ralte pa nu denpa
     ##   .i ku'i ri cmalu lo nu ri cliva ba so'u snidu
+    ##   .i ti fukpi le namcu pe `pga_visualiser` ki'u lo nu re liste cu simsa
   FRAMES_WINDOW* = int(SECONDS_WINDOW * RATE_LEAST)
     ## le klani be lo pixra poi le liste cu ralte ke'a
-  MS_BUCKET* = 0.5  ## le ni clani be pa tanxe to `ms` toi
-  RATE_SLOWEST = 1.0  ## le klani be lo pixra ca pa snidu pe le romoi lerpoi
+  MS_BUCKET* = 0.5
+    ## le ni clani be pa tanxe to `ms` toi
+    ##   .i le temci be pa pixra pe `RATE_LEAST` cu vasru lo 16 tanxe
+  RATE_SLOWEST = 1.0
+    ## le klani be lo pixra ca pa snidu pe le romoi lerpoi
+    ##   .i pa pixra poi temci za'u pa snidu cu zvati le romoi tanxe gi'e cusku lo ka masno po'o
   BUCKETS* = int(1000.0 / RATE_SLOWEST / MS_BUCKET) + 2
     ## le klani be lo tanxe
     ##   .i le romoi lerpoi cu zvati le tanxe poi lidne le romoi tanxe

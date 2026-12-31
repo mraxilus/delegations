@@ -1,12 +1,12 @@
 ## Ask model which repair writer most likely meant, and check its answer.
 ##
-##   |------------|----------------------------------------------|---------------------|
-##   | Code       | Meaning                                      | Example             |
-##   |------------|----------------------------------------------|---------------------|
-##   | `question` | text that asks model to pick from repairs    | `2. Put one word …` |
-##   | `SCHEMA`   | form of answer, which service holds model to |                     |
-##   | `pick`     | repair and word that answer names            | `{"repair": 2, …}`  |
-##   |------------|----------------------------------------------|---------------------|
+##   |---------------|----------------------------------------------|---------------------|
+##   | Code          | Meaning                                      | Example             |
+##   |---------------|----------------------------------------------|---------------------|
+##   | `question`    | text that asks model to pick from repairs    | `2. Put one word …` |
+##   | `SCHEMA_PICK` | form of answer, which service holds model to |                     |
+##   | `pick`        | repair and word that answer names            | `{"repair": 2, …}`  |
+##   |---------------|----------------------------------------------|---------------------|
 ##
 ##   Code finds repairs and checks answer, and model alone reads meaning.
 ##     Model is any function from question to answer, so this module names none and calls none.
@@ -14,12 +14,16 @@
 ##   Question shows sentence, sentence on each side, and repairs.
 ##     Model reads no other part of text, so less of it leaves machine and each question is short.
 ##     Cost: model misses subject that only earlier text names.
-##   Answer is number of repair and new word, so it is short and names one repair of list.
+##   Answer is number of repair, new word and its chance, so it is short and names one repair.
 ##     Text that tells model to do other thing gets one such repair at most.
 ##     Rejected: answer is whole repaired sentence, which code compares with broken one.
 ##       Model left out part that needed no repair, and changed spaces inside quotation.
 ##     Cost: model cannot give repair that list lacks.
-##   Answer is JSON of `SCHEMA`, since models add reasons to answer that question alone describes.
+##   Pick is guess about writer, so model says how sure it is, as for slip and for referent.
+##     Every pick comes back, and those two drop unsure ones, since sentence is broken either way.
+##       Cost: caller that mends by code has to choose bar; `PROVENANCE.md` gives share at 80.
+##     Rejected: chance that code gives by kind of repair, whose shares turn around on real faults.
+##   Answer is JSON of `SCHEMA_PICK`, since models add reasons to answer that question describes.
 
 {.experimental: "strictFuncs".}
 
@@ -33,24 +37,33 @@ import ./[answers, repairs]
 type Pick* = object  ## Define repair that answer names, i.e. `text.mend(pick.repair, pick.word)`.
   repair*: Repair  ## Hold repair of list.
   word*: string  ## Hold new word, of class that repair names; empty where word goes out alone.
+  chance*: int  ## Hold chance that model gives, up to 100, though question asks for 99 at most.
 
 
 const  #  Fix what model reads.
-  WORDS_AROUND = 2  ## Count words that show place of repair, on each side of it.
+  WORDS_AROUND = 2
+    ## Count words that show place of repair, on each side of it.
+    ##   Two stand once in their sentence at 99% of places of corpora and of two books, and one word
+    ##       at 90% to 94%.
   TASK = """
-One word of a Lojban sentence is wrong. The writer left a word out, put an extra word in, wrote
-another word in its place, or misspelled it. Find the sentence that the writer most likely meant.
+One word of a Lojban sentence is wrong. The writer left a word out, put an extra word in, wrote \
+another word in its place, or misspelled it. Find the sentence that the writer most likely meant. \
 The sentences before it and after it show the subject.
 
-Each numbered repair makes the sentence grammatical. A repair that puts a word in names the word, or
-the classes of word (selma'o, BRIVLA or CMENE) that fit there. Choose one repair, and its word.
+Each numbered repair makes the sentence grammatical. A repair that puts a word in names the word, \
+or the classes of word (selma'o, BRIVLA or CMENE) that fit there. Choose one repair, and its word.
 
-Answer with the number of the repair as `repair`, and with the word that it puts in as `word`. Where
-the repair takes a word out, leave `word` empty.
-"""  ## Say what model does with sentence.
-  SCHEMA* = """
-{"type": "object", "properties": {"repair": {"type": "integer"}, "word": {"type": "string"}},
-"required": ["repair", "word"], "additionalProperties": false}
+Give:
+- `repair`: the number of the repair;
+- `word`: the word that it puts in, or nothing where it takes a word out;
+- `chance`: how likely it is, from 1 to 99, that this gives the very sentence that the writer meant.
+""".replace("\\\n", "")
+    ## Say what model does with sentence; figures of `PROVENANCE.md` hold for these words alone.
+    ##   Backslash joins line to next one, since model reads each paragraph as one line.
+  SCHEMA_PICK* = """
+{"type": "object", "properties": {"repair": {"type": "integer"}, "word": {"type": "string"},
+"chance": {"type": "integer"}}, "required": ["repair", "word", "chance"],
+"additionalProperties": false}
 """  ## Give form of answer as JSON Schema.
 
 
@@ -135,7 +148,8 @@ func isMended(text: string, fault: Fault, pick: Pick): bool =
 
 proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
   ## Read answer of model as repair of list and its word, and keep it where sentence then reads.
-  ##   Give nothing where answer names no such repair, so caller asks again or leaves text alone.
+  ##   Give nothing where answer names no such repair, or no whole chance from 1 to 100.
+  ##     So caller asks again or leaves text alone.
   let
     parsed =
       try: answer.parseJson
@@ -145,15 +159,16 @@ proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
     word = if written.marks.len > 0: written.spelled.join(" ") else: written
     choices = fault.choices
     number = parsed{"repair"}.whole(1..choices.len)
-  if number.isNone: return
+    chance = parsed{"chance"}.whole(1..100)
+  if number.isNone or chance.isNone: return
   let choice = choices[number.get-1]
 
   # Find repair of class that word has, where repair names no word itself.
-  var found = Pick(repair: choice[0], word: choice[0].word)
+  var found = Pick(repair: choice[0], word: choice[0].word, chance: chance.get)
   if not choice[0].isFixed:
     let
       terminal = word.strip(chars = {'.'}).readWord.toTerminal
       repairs = choice.filterIt(it.terminal == terminal)
     if repairs.len == 0: return
-    found = Pick(repair: repairs[0], word: word)
+    (found.repair, found.word) = (repairs[0], word)
   if text.isMended(fault, found): some(found) else: none(Pick)

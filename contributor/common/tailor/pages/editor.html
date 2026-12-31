@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<!-- Shell of page of editor; `tools/page.nim` fills title, style, font faces, script and path.
+     Words come from `programs/editors_shown.nim` and `programs/frames_shown.nim` as page opens:
+     `data-shown` names each message.
+     Text in `#sample` is data: Lojban sentences with their glosses, which settings change. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor settings proof</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@STYLE@
+:root { --c-pred: light-dark(#277c99, #77d2f5); --c-sumti: light-dark(#991451, #faa9c1);
+  --c-link: light-dark(#513f91, #9d95d3); }
+:root[data-look=light] { color-scheme: light; }
+:root[data-look=dark] { color-scheme: dark; }
+:root[data-look=paper] { color-scheme: light; --bg: #efece4; --surface: #f8f6f0; --ink: #29251e;
+  --ink-soft: #4a4438; --muted: #665f50; --rule: #cdc6b5; --line: #e0dacb; --edge: #d5cebd;
+  --wash: #eae6db; --note: #e6e1d4; --accent-wash: #dfe2e6; }
+@media (min-width: 981px) { html { scroll-padding-top: 130px; } }
+.bar { position: sticky; top: 0; z-index: 10; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 40px;
+  align-items: start; width: 100%; max-width: 1280px; margin: 0 auto; padding: 32px 32px 48px; }
+.work:has(#view-text:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
+.stage { position: sticky; top: 76px; display: grid; gap: 20px; }
+#sample { --size: 26px; --gap: var(--size); --weight: 0em; --slant: 0deg; --width: 100%;
+  max-width: calc(var(--width) + 20px); min-height: 320px; max-height: calc(100vh - 240px);
+  margin-left: -20px; padding: 0 0 12px 20px; overflow: auto;  /* Room for letters that lean. */
+  mask-image: linear-gradient(to top, transparent, #000 20px); }
+#sample[data-typeface=serif] { font-family: var(--serif); }
+#sample[data-typeface=sans] { font-family: var(--sans); }
+#sample[data-typeface=mono] { font-family: var(--mono); }
+#sample.swiped { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  border-radius: 8px; outline: 2px dashed var(--accent); outline-offset: 10px; }
+#sample.edged { margin-left: 0; max-width: var(--width); padding: 20px;
+  outline: 1px solid var(--rule); outline-offset: -1px;
+  border-radius: 8px; }
+#sample-heading { min-height: 26px; margin-bottom: var(--gap); font-size: 17px;
+  color: var(--muted); overflow-wrap: anywhere; }
+.sentence { display: flex; flex-wrap: wrap; gap: 6px calc(var(--size) * .5);
+  margin-bottom: var(--gap); }
+.phrase { display: inline-flex; flex-wrap: wrap; column-gap: calc(var(--size) * .4); }
+.word { display: inline-block; font-size: var(--size); line-height: 1.3;
+  -webkit-text-stroke: var(--weight) currentColor; transform: skewX(calc(-1 * var(--slant))); }
+.word small { display: none; font: 13px/1.35 var(--sans); color: var(--muted);
+  -webkit-text-stroke: 0; transform: skewX(var(--slant));
+  transform-origin: 0 calc(50% - var(--size) * .65); }  /* Middle of word, so nothing moves. */
+.glossed .word small { display: block; }
+.mark { display: none; flex-basis: 100%; margin-top: 5px; padding-top: 3px;
+  border-top: 3px solid var(--rule); font: 13px/1.35 var(--sans); color: var(--muted); }
+.barred .mark { display: block; }
+.mark i { display: none; font-style: normal; }
+[data-labels=meaning] .mark .meaning, [data-labels=role] .mark .role { display: inline; }
+.coloured .a { color: var(--c-sumti); }
+.coloured .b { color: var(--c-pred); }
+.coloured .c { color: var(--c-link); }
+.last { display: grid; gap: 8px; align-content: start; min-height: 46px; }
+#told { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+#told code { margin-right: 10px; font: 700 14px var(--mono); color: var(--ink); }
+#told span + span::before { content: " · "; }
+#ask { display: flex; gap: 8px; }
+#ask button, .control button.plain { min-height: 40px; padding: 6px 14px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 14px; }
+#ask button:hover, .control button.plain:hover { border-color: var(--muted); }
+.board > .ask-line { position: sticky; top: 45px; z-index: 4; min-height: 60px;
+  border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0;
+  background: var(--surface); color: var(--muted); }
+.ask-line > svg { flex: none; }
+#line { color: var(--ink); }
+#menu { padding: 6px 0; }
+#menu, #none { --step: 22px; }
+.told { position: relative; display: flex; align-items: center; width: 100%; min-height: 44px;
+  padding: 0 18px 0 calc(17px + var(--depth, 0) * var(--step)); border: 0; background: none;
+  font-size: 16px; text-align: left; }
+.told::before, .control::before { content: ""; position: absolute; top: 0; bottom: 0; left: 23px;
+  width: calc(var(--depth, 0) * var(--step)); pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px var(--step)); }
+.told:hover { background: var(--wash); }
+.told:focus-visible { outline-offset: -2px; }
+.branch { font-weight: 600; }
+.chevron { flex: none; width: 7px; height: 7px; margin: 0 12px 0 1px; border: solid var(--muted);
+  border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+[aria-expanded=true] > .chevron { transform: rotate(135deg) translate(-2px, 2px); }
+.value { margin-left: auto; padding-left: 16px; overflow: hidden; color: var(--muted);
+  white-space: nowrap; text-overflow: ellipsis; }
+.value:empty { padding: 0; }
+.next { padding-left: 8px; white-space: nowrap; }
+.next:empty { display: none; }
+.row > .told { padding-left: calc(20px + var(--depth, 0) * var(--step)); }
+.held, .chosen, .chosen > .told { background: var(--accent-wash); }
+.held > .told:hover, .chosen > .told:hover { background: none; }
+.focused, .focused > .told { box-shadow: inset 3px 0 0 var(--accent); }
+.scanned { outline: 3px solid var(--accent) !important; outline-offset: -2px; }
+.switch { flex: none; width: 42px; height: 24px; margin-left: 12px; padding: 3px;
+  border-radius: 99px; background: var(--rule); }
+.switch::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%;
+  background: light-dark(#fff, #e4e8ef); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+[aria-checked=true] > .switch { background: light-dark(#3f4859, #7f8aa0); }
+[aria-checked=true] > .switch::before { margin-left: 18px; }
+#none { margin: 0; padding: 12px 20px 20px; color: var(--muted); }
+.control { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 2px 18px 14px calc(20px + var(--depth, 0) * var(--step)); }
+.held .tabs { background: color-mix(in oklab, var(--ink) 14%, var(--surface)); }
+.control button.plain { min-width: 40px; padding: 6px 8px; font-size: 16px; }
+.control input[type=text] { flex: 1; min-width: 0; width: 0; min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 16px; }
+.control input[type=range] { flex: 1; min-width: 0; width: 0; min-height: 40px;
+  accent-color: var(--ink-soft); }
+#letters { flex-basis: 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px; }
+#letters button { min-width: 0; min-height: 40px; padding: 4px 2px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); }
+#letters .wide { font-size: 12px; overflow-wrap: anywhere; }
+#letters .stepped { border-color: var(--accent); background: var(--accent-wash); }
+.eyed #menu * { cursor: none; }
+#view-project > div { display: grid; max-width: 1280px; gap: 28px 40px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
+.about-places { display: grid; gap: 10px; grid-column: 1 / -1; }
+.panel { display: grid; gap: 14px; align-content: start; }
+.panel h2 { margin: 0; font: 600 17px/1.4 "Noto Serif", serif; }
+.topics { margin: 0; padding: 0; list-style: none; border: 1px solid var(--edge);
+  border-radius: 10px; background: var(--surface); }
+.topics li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between;
+  padding: 9px 12px 9px 16px; }
+.topics li + li { border-top: 1px solid var(--line); }
+.topics li.deeper { padding: 4px 12px 9px 40px; border-top-color: transparent; }
+.topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-weight: 600; }
+.topic small, #tags small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.topic .arrow { font-weight: 400; color: var(--muted); }
+.lujvo { margin-left: 6px; font-weight: 400; font-size: 14px; color: var(--ink-soft); }
+.holds, .remark { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.remark { color: var(--muted); }
+.topics button { flex: none; min-height: 32px; padding: 3px 12px; border: 1px solid var(--rule);
+  border-radius: 8px; background: none; color: var(--ink-soft); font-size: 13px; }
+.topics button:hover { border-color: var(--muted); color: var(--ink); }
+summary { min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+#as-text[open] { display: grid; gap: 12px; }
+#left-out .topics { max-height: 420px; margin-top: 8px; overflow: auto; }
+.adding { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--edge);
+  border-radius: 10px; background: var(--surface); }
+.adding label { display: grid; gap: 5px; font-size: 14px; color: var(--ink-soft); }
+.adding select, .adding input { width: 100%; min-height: 42px; padding: 6px 12px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink);
+  font: 16px var(--sans); }
+.adding ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.adding ul:empty, #describe-note:empty, #added:empty { display: none; }
+.adding .over { margin: 4px 0 -4px; font-size: 13px; color: var(--muted); }
+#tags li { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 11px;
+  border-radius: 99px; background: var(--wash); font-size: 14px; }
+#tags li.broader { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
+#spots { display: grid; gap: 8px; }
+#describe-note { font-size: 14px; }
+.buttons button:disabled { opacity: .45; cursor: default; border-color: var(--rule); }
+#added { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+#places { display: block; width: 100%; height: min(460px, 60vh); padding: 14px 16px;
+  border: 1px solid var(--edge); border-radius: 10px; background: var(--surface);
+  font: 14px/1.6 var(--mono); white-space: pre; overflow: auto; resize: vertical; }
+#file { height: min(560px, 60vh); flex: none; resize: vertical; }
+.problems { margin: 0; padding-left: 20px; color: var(--fail); font-size: 14px; }
+.problems:empty { display: none; }
+@media (max-width: 980px) {
+  .work, .work:has(#view-text:not([hidden])) { display: flex; flex-direction: column;
+    align-items: stretch; gap: 20px; padding-block: 0; }
+  #view-project > div { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .board > .ask-line { position: static; }
+  .stage { display: contents; }
+  #sample { position: sticky; z-index: 5; top: var(--bar, 45px); min-height: 0; max-height: 34vh;
+    max-width: none; padding-block: 14px 0; border-bottom: 1px solid var(--line);
+    background: var(--bg); mask-image: none; }
+  .ways, .help-mode { order: 1; }
+  .last { order: 2; position: sticky; bottom: 0; z-index: 5; min-height: 0; margin-inline: -32px;
+    padding: 10px 32px; border-top: 1px solid var(--line); background: var(--bg); }
+  .last:has(#told:empty):has(#ask[hidden]) { display: none; }
+}
+@media (max-width: 860px) { :root { --bar: 92px; } }
+@media (max-width: 700px) {
+  #views { flex-wrap: wrap; }
+  #views button { padding-inline: 6px; }
+  .work, .lower > div { padding-inline: 16px; }
+  #sample { max-height: 28vh; }
+  .last { margin-inline: -16px; padding-inline: 16px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .control button.plain, #letters button { min-height: 44px; }
+}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+<header class="bar">
+  <div class="place">
+    @PATH@
+    <h1 class="brand" data-shown="Brand"></h1>
+  </div>
+  <div class="tabs" id="views" role="tablist">
+    <button type="button" role="tab" id="tab-editor" data-view="editor" data-shown="ViewEditor"
+      aria-controls="view-editor"></button>
+    <button type="button" role="tab" id="tab-text" data-view="text" data-shown="ViewText"
+      aria-controls="view-text"></button>
+    <button type="button" role="tab" id="tab-project" data-view="project"
+      data-shown="ViewProject" aria-controls="view-project"></button>
+    <button type="button" role="tab" id="tab-ways" data-view="ways" data-shown="ViewWays"
+      aria-controls="view-ways"></button>
+  </div>
+  <div class="tools">
+    <button id="undo" class="find" type="button"><span></span> <kbd>Ctrl+Z</kbd></button>
+    <button id="redo" class="find" type="button"><span></span> <kbd>Ctrl+Y</kbd></button>
+  </div>
+</header>
+
+<main class="work" id="work">
+  <div class="stage">
+    <div id="sample" lang="jbo" data-is="data">
+      <div id="sample-heading" lang="en"></div>
+      <div class="sentence">
+        <span class="phrase"><span class="word a">mi<small lang="en">I</small></span><span
+          class="mark" lang="en"><i class="meaning">talker</i><i class="role">x1</i></span></span>
+        <span class="phrase"><span class="word b">tavla<small lang="en">talk</small></span><span
+          class="mark" lang="en"><i class="meaning">talks to</i><i
+          class="role">selbri</i></span></span>
+        <span class="phrase"><span class="word a">do<small lang="en">you</small></span><span
+          class="mark" lang="en"><i class="meaning">listener</i><i
+          class="role">x2</i></span></span>
+      </div>
+      <div class="sentence">
+        <span class="phrase"><span class="word c">le<small lang="en">the</small></span><span
+          class="word b">mlatu<small lang="en">cat</small></span><span class="mark"
+          lang="en"><i class="meaning">eater</i><i class="role">x1</i></span></span>
+        <span class="phrase"><span class="word c">cu<small lang="en">·</small></span><span
+          class="word b">citka<small lang="en">eat</small></span><span class="mark"
+          lang="en"><i class="meaning">eats</i><i class="role">selbri</i></span></span>
+        <span class="phrase"><span class="word c">le<small lang="en">the</small></span><span
+          class="word b">finpe<small lang="en">fish</small></span><span class="mark"
+          lang="en"><i class="meaning">food</i><i class="role">x2</i></span></span>
+      </div>
+      <div class="sentence">
+        <span class="phrase"><span class="word a">do<small lang="en">you</small></span><span
+          class="mark" lang="en"><i class="meaning">goer</i><i class="role">x1</i></span></span>
+        <span class="phrase"><span class="word b">klama<small lang="en">go</small></span><span
+          class="mark" lang="en"><i class="meaning">goes to</i><i
+          class="role">selbri</i></span></span>
+        <span class="phrase"><span class="word c">le<small lang="en">the</small></span><span
+          class="word b">zarci<small lang="en">market</small></span><span class="mark"
+          lang="en"><i class="meaning">destination</i><i class="role">x2</i></span></span>
+      </div>
+    </div>
+    <div class="last">
+      <p id="told" role="status"></p>
+      <div id="ask" hidden><button id="yes" type="button" data-shown="Yes"></button><button
+        id="no" type="button" data-shown="No"></button></div>
+    </div>
+    <div class="ways"><span data-shown="MoreWays"></span>
+      <button id="eyes" class="chip" type="button" aria-pressed="false"
+        data-shown="Eyes"></button>
+      <button id="swipes" class="chip" type="button" aria-pressed="false"
+        data-shown="Swipes"></button>
+      <button id="single" class="chip" type="button" aria-pressed="false"
+        data-shown="OneButton"></button>
+    </div>
+    <p id="eyes-help" class="help-mode" data-shown="HelpEyes" hidden></p>
+    <p id="swipes-help" class="help-mode" data-shown="HelpSwipes" hidden></p>
+    <p id="single-help" class="help-mode" data-shown="HelpButton" hidden></p>
+  </div>
+
+  <section class="board" id="view-editor" role="tabpanel" aria-labelledby="tab-editor">
+    <div class="ask-line">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5"
+        r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4 4"
+        stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <label for="line" class="unseen" data-shown="LineLabel"></label>
+      <input id="line" type="text" aria-controls="menu" autocomplete="off" autocapitalize="off"
+        spellcheck="false" maxlength="200">
+      <button id="voice" type="button" aria-pressed="false"><svg width="14" height="18"
+        viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" aria-hidden="true"><rect x="4.2" y="1" width="5.6" height="9.4"
+        rx="2.8"/><path d="M1.2 8.2a5.8 5.8 0 0 0 11.6 0M7 14v3"/></svg></button>
+      <div class="tabs" id="languages" role="group"></div>
+      <span id="found" class="unseen" role="status"></span>
+    </div>
+    <div id="menu" role="group"></div>
+    <p id="none" data-shown="NothingFound" hidden></p>
+  </section>
+
+  <section class="sheet" id="view-text" role="tabpanel" aria-labelledby="tab-text" hidden>
+    <p data-shown="AboutText"></p>
+    <textarea id="file" aria-labelledby="tab-text" spellcheck="false" autocapitalize="off"
+      autocomplete="off" data-is="data"></textarea>
+    <p id="file-state" role="status"></p>
+    <ul id="file-problems" class="problems"></ul>
+    <div class="buttons">
+      <button id="save" type="button" data-shown="SaveFile"></button>
+      <button id="open" type="button" data-shown="OpenFile"></button>
+      <button id="copy" type="button" data-shown="CopyFile"></button>
+      <button id="reset" type="button" data-shown="StartOver"></button>
+      <input id="pick" type="file" accept=".nif,.txt" aria-labelledby="open" hidden>
+    </div>
+  </section>
+</main>
+
+<section class="lower" id="view-project" role="tabpanel" aria-labelledby="tab-project"
+  hidden><div>
+  <div class="about-places">
+    <p><span data-shown="AboutTags"></span> <span id="possible"></span></p>
+    <p id="answer" role="status"></p>
+  </div>
+  <div class="panel">
+    <h2 id="kept-count"></h2>
+    <ul id="tree" class="topics"></ul>
+    <details id="left-out"><summary id="left-count"></summary><ul id="left"
+      class="topics"></ul></details>
+    <div class="buttons"><button id="propose" type="button"></button></div>
+  </div>
+  <div class="panel">
+    <h2 data-shown="AddSetting"></h2>
+    <div class="adding">
+      <label><span data-shown="WhichSetting"></span> <select id="which"></select></label>
+      <label><span data-shown="HowDescribed"></span> <input id="describe" type="text"
+        maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="over" data-shown="ItsTags"></p>
+      <ul id="tags"></ul>
+      <p class="over" data-shown="ItsPlaces"></p>
+      <ul id="spots"></ul>
+      <p id="describe-note" role="status"></p>
+      <div class="buttons"><button id="adding" type="button" data-shown="AddToMenu"></button></div>
+      <div id="added" role="status"></div>
+    </div>
+    <details id="as-text"><summary data-shown="SameAsText"></summary>
+      <label for="places" class="unseen" data-shown="PlacesLabel"></label>
+      <textarea id="places" spellcheck="false" autocapitalize="off" autocomplete="off"
+        data-is="data"></textarea>
+      <p id="places-state" role="status"></p>
+      <ul id="places-problems" class="problems"></ul>
+      <div class="buttons"><button id="places-reset" type="button"
+        data-shown="StartOver"></button></div>
+    </details>
+  </div>
+</div></section>
+
+<section class="lower" id="view-ways" role="tabpanel" aria-labelledby="tab-ways" hidden><div>
+  <p><span data-shown="AboutWays"></span> <span id="marks-count"></span></p>
+  <table><tbody id="marks"></tbody></table>
+  <div class="keyed">
+    <span><i class="alone"></i><span data-shown="Alone"></span></span>
+    <span><i class="together"></i><span data-shown="Together"></span></span>
+    <span><i></i><span data-shown="NotYet"></span></span>
+  </div>
+  <p data-shown="AboutVoice"></p>
+</div></section>
+</div>
+<div id="gaze" hidden></div>
+<script>
+@SCRIPT@
+</script>
+</body>
+</html>

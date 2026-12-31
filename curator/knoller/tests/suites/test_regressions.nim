@@ -585,7 +585,7 @@ suite "Regressions":
 
 
   test "11. each report prints at its line in file as given (#521)":
-    let outcome = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_check = true)
+    let outcome = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_dry_run = true)
     check outcome.lines == @[
       "tests/suites/test_mesh.nim:3: missing-doc to fix",  # routine giving place
       "tests/suites/test_mesh.nim:5: expression-spacing to fix",
@@ -607,9 +607,9 @@ suite "Regressions":
       "tests/suites/test_mesh.nim:29: expression-spacing to fix",
       "18 findings in 1 file: 18 auto.",
     ]  # line 538 prints as 27, where fixed text holds it at 34, after seven lines inserted
-    let written = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_check = false).written
+    let written = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_dry_run = false).written
     check written[0][1].splitLines[33].startsWith("          else: generator.rand(0.5..3.0)) * ")
-    check outcome(written, [], is_check = false).lines == @["0 findings."]  # second run
+    check outcome(written, [], is_dry_run = false).lines == @["0 findings."]  # second run
 
 
   test "12. stub inside category of `tests` takes stub rules, as testament reads it (#443)":
@@ -620,15 +620,15 @@ suite "Regressions":
       STUB.replace(" -r ", " ").replace("\"\"\"\ninclude", "\"\"\"\n\n" & HEAD & "include") & "\n"
     for path in ["tests/rga3d/test_rga3d.nim", "tests/test_rga3d.nim"]:
       let nimbles = {path: "pga.nimble"}.toTable  # nimble file of PGA library, at its root
-      check outcome([(path, STUB)], [], is_check = true, nimbles = nimbles).lines == @[
+      check outcome([(path, STUB)], [], is_dry_run = true, nimbles = nimbles).lines == @[
         path & ": file-ending to fix",
         path & ": strictfuncs to fix",
         path & ":3: stub-keys to fix",
         "3 findings in 1 file: 3 auto.",
       ]  # stub of category reports as stub directly under `tests` does
-      let written = outcome([(path, STUB)], [], is_check = false, nimbles = nimbles).written
+      let written = outcome([(path, STUB)], [], is_dry_run = false, nimbles = nimbles).written
       check written == @[(path, wanted)]
-      let again = outcome(written, [], is_check = false, nimbles = nimbles)
+      let again = outcome(written, [], is_dry_run = false, nimbles = nimbles)
       check again.lines == @["0 findings."]  # second run
 
 
@@ -673,7 +673,7 @@ suite "Regressions":
     let
       files = [("pga/algebra.nim", HEAD & ALIASES), ("tests/suites.nim", GRADES)]
       nimbles = {"pga/algebra.nim": "pga.nimble", "tests/suites.nim": "pga.nimble"}.toTable
-      outcome = outcome(files, [], is_check = false, nimbles = nimbles)
+      outcome = outcome(files, [], is_dry_run = false, nimbles = nimbles)
       written = outcome.written.toTable["tests/suites.nim"]
     check outcome.lines.filterIt("landmark-alias" in it) == @[
       "tests/suites.nim:6: landmark-alias fixed",
@@ -684,13 +684,13 @@ suite "Regressions":
     ]  # rule 9: lines 142, 148 and 261 of `tests/suites.nim`
     check written.count("Grade.vector") == 3 and written.count("GradeAnti.vectorAnti") == 2
     check "Grade(1)" notin written
-    let again = outcome(outcome.written, [], is_check = false, nimbles = nimbles)
+    let again = outcome(outcome.written, [], is_dry_run = false, nimbles = nimbles)
     check not again.lines.anyIt("landmark-alias" in it)  # second run
 
 
   test "20. name breaking cut and constructor called both ways stay for hand (#443)":
     let
-      outcome = outcome([("pga/a.nim", CUTS)], [], is_check = true,
+      outcome = outcome([("pga/a.nim", CUTS)], [], is_dry_run = true,
         nimbles = {"pga/a.nim": "pga.nimble"}.toTable)
       left = outcome.lines.filterIt("name-cut: " in it or "conversion-prefix: " in it)
     const cut = " help=\"rename it to put its words in the order of the cut\""

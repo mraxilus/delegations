@@ -1605,6 +1605,7 @@ when not defined(js):
   #   JS build then never warns about imports nothing on its path uses.
   #   `endians` joins them because byte order is property of file.
   import std/[endians, os, syncio]
+  import ./saving
 
   proc writeLittle[T](file: File, value: T) =
     ## Write one multi-byte field in file's little-endian order.
@@ -1629,12 +1630,8 @@ when not defined(js):
     true
 
 
-  proc saveScene*(scene: Scene, path: string, language: Language): string =
-    ## Write every live object to `path`, in format documented above; report outcome.
-    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
-    let file = open(path, fmWrite)
-    defer: file.close
-
+  proc writeScene(file: File, scene: Scene) =
+    ## Write every live object to `file`, in format documented above.
     discard file.writeChars(MAGIC_SCENE, 0, len(MAGIC_SCENE))
     file.write char(VERSION_SCENE)
     file.write char(ord(Basis.high) + 1)
@@ -1655,11 +1652,20 @@ when not defined(js):
       for b in Basis: file.writeLittle(geometry[b])
       file.writeLittle(one.radius)
 
-    sceneSavedMessage(language, path, scene.len)
+
+  proc saveScene*(scene: Scene, path: string, language: Language): string =
+    ## Write every live object to `path`, in format documented above; report outcome.
+    ##   Save that fails says so, and leaves file that stood there; see `saving.saveWhole`.
+    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
+    let is_saved = path.saveWhole(file): file.writeScene(scene)
+    if is_saved: sceneSavedMessage(language, path, scene.len)
+    else: fileUnwrittenMessage(language, path)
 
 
-  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
-    ## Replace scene's contents with what `path` holds; report outcome for display.
+  proc readScene(
+    scene: var Scene; file: File; path: string; language: Language; now: float
+  ): string =
+    ## Replace scene's contents with what `file` holds; report outcome for display.
     ##   Parses into scene of own and replaces caller's only on complete success.
     ##     So bad or foreign file leaves scene untouched rather than half-overwritten.
     ##   `now` is clock arrival is staggered from (see `bornReplaying`).
@@ -1667,12 +1673,6 @@ when not defined(js):
     ##   Reads every version down to `VERSION_SCENE_LEAST`; see format table.
     ##   Exceeds 60-line default: format is strict sequence of fixed-size fields.
     ##     Each field needs own guard against truncated or foreign file.
-    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
-    if not fileExists(path): return fileAbsentMessage(language, path)
-
-    let file = open(path, fmRead)
-    defer: file.close
-
     var magic = newString(len(MAGIC_SCENE))
     if file.readChars(magic) != len(MAGIC_SCENE) or not isSceneMagic(magic):
       return fileForeignMessage(language, path)
@@ -1750,6 +1750,18 @@ when not defined(js):
     staging.continueInks()
     scene.restoreFrom staging
     fileLoadedMessage(language, path, int(count))
+
+
+  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
+    ## Replace scene's contents with file at `path`; report outcome for display.
+    ##   File that is refused, or cannot be read, leaves scene untouched; see `readScene`.
+    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
+    if not fileExists(path): return fileAbsentMessage(language, path)
+    var file: File
+    if not file.open(path, fmRead): return fileUnreadMessage(language, path)
+    defer: file.close
+    try: scene.readScene(file, path, language, now)
+    except IOError: fileUnreadMessage(language, path)
 
 
 const  #  Open each picker on its first operation.

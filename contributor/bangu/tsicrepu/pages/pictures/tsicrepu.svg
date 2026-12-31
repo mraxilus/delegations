@@ -1,0 +1,19 @@
+<!-- Voice that project hears, as separate syllables, one of them marked. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<circle cx="66" cy="100" r="14" fill="#f7b953"/>
+<path d="M103.4 73.3A46 46 0 0 1 103.4 126.7" stroke="#f5f4dd" stroke-width="11"
+stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M131.1 53.5A80 80 0 0 1 131.1 146.5" stroke="#f5f4dd" stroke-width="11"
+stroke-opacity=".7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M158.8 33.8A114 114 0 0 1 158.8 166.2" stroke="#f5f4dd" stroke-width="11"
+stroke-opacity=".45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="186.5" cy="14" r="7.5" fill="#61a882"/>
+<circle cx="206.9" cy="54.9" r="7.5" fill="#61a882"/>
+<circle cx="214" cy="100" r="7.5" fill="#61a882"/>
+<circle cx="206.9" cy="145.1" r="7.5" fill="#61a882"/>
+<circle cx="186.5" cy="186" r="7.5" fill="#61a882"/>
+<circle cx="239.3" cy="44.5" r="7.5" fill="#f7b953"/>
+<circle cx="248" cy="100" r="7.5" fill="#61a882"/>
+<circle cx="239.3" cy="155.5" r="7.5" fill="#61a882"/>
+</svg>
