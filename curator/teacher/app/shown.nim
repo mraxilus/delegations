@@ -6,13 +6,17 @@
 ##   Lojban counts as `Topic: number`, since it has no plural.
 ##     Cost of Lojban: such line is label, and no sentence that person could say aloud.
 ##
-##   False language dresses each message in brackets, and makes it longer.
-##     Drive reads page in it: word with no brackets came past table, and long one leaves its box.
+##   False language puts each message between two marks, and makes it longer (`glazier/words`).
+##     Drive reads page in it: word with no marks came past table, and long one leaves its box.
+##     Suite reads sources too, for each word that they write themselves (`tests/test_shown.nim`).
 ##     It is build flag and no member of `Language`, since member would ship with page.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, strformat, strutils]
+
+when not defined(js) or defined(works.is_false_language):  # Page that ships reads none of it.
+  import pkg/glazier/words as longer
 
 import ../src/works/[faults, stages]
 
@@ -704,14 +708,11 @@ static:
 
 
 func dressed(text: string, is_false: bool): string =
-  ## Wrap words for false language, in brackets and longer, or give them as they stand.
-  ##   Longer by measure of `GUIDE.md`, How to show words: three times up to 10 letters, twice up to
-  ##       30, and half as long again past that.
-  if not is_false: return text
-  let count = (if text.len <= 10: 2 * text.len elif text.len <= 30: text.len else: text.len div 2)
-  result = "[" & text & " "
-  while result.len < text.len + count: result.add "more "
-  result = result.strip & "]"
+  ## Make words longer for false language, between two marks, or give them as they stand.
+  ##   Page that ships holds nothing of it, so script asks for false language when it is built.
+  when defined(js) and not IS_FALSE: text
+  else:
+    if is_false: text.lengthen else: text
 
 
 func words*(message: Message, language: Language, is_false = IS_FALSE): string =
