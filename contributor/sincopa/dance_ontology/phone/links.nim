@@ -190,24 +190,30 @@ func weighed*(link: var Link, loud: int) =
   link.asked = Thing.None
 
 
-func heard*(link: var Link; now: float; bytes: openArray[byte]): Option[Packet] =
-  ## Take packet, and give it back opened where it is new.
+func heard*(
+  link: var Link;
+  now: float;
+  bytes: openArray[byte]
+): tuple[coming: Coming, packet: Option[Packet]] =
+  ## Take packet, say what it is to those before it, and open it.
+  ##   One that nobody can open passes for copy, and has no packet.
   ##   Hot path: 14 times each second for each band.
+  result.coming = Coming.Copy
   if link.came > 0: link.longest = max(link.longest, now - link.heard)
   link.heard = now
   inc link.came
-  let packet = bytes.unpack
-  if packet.isNone: return
-  (link.program, link.model) = (packet.get.program, packet.get.model)
-  let
-    coming = link.tally.tell(packet.get.sequence, packet.get.tick)
-    tick = float(packet.get.tick + uint64(packet.get.span)) / 1000.0
-  case coming
-  of Coming.Copy: return
+  result.packet = bytes.unpack
+  if result.packet.isNone: return
+  template packet: untyped = result.packet.get
+    ## Alias packet, since `let` of object copies it.
+  (link.program, link.model) = (packet.program, packet.model)
+  let tick = float(packet.tick + uint64(packet.span)) / 1000.0
+  result.coming = link.tally.tell(packet.sequence, packet.tick)
+  case result.coming
+  of Coming.Copy, Coming.Early: discard
   of Coming.Next: link.wait.add now, tick
   of Coming.Late: discard  # It says nothing of newest reading.
   of Coming.Anew: (link.wait, link.recall) = (initWait(now, tick), Recall())
-  packet
 
 
 

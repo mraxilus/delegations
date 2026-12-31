@@ -31,6 +31,7 @@ type
     gaps: Gaps
     program: int  ## Hold number of program that band runs.
     progress: Progress
+    answer: Standing  ## Hold what band tells of head that came last.
     kept: seq[byte]  ## Hold what came of new program.
     limb: Limb
     minutes: int
@@ -87,9 +88,10 @@ proc answer(world: var World; link: var Link; errand: Errand; ms: int) =
       for i, value in errand.bytes: bytes[i] = value
       world.gaps = bytes.toGaps
     of Thing.Update:
+      world.answer = Standing.None
       case updates.Act(errand.bytes[0])
       of updates.Act.Begin:
-        world.progress.begin(
+        world.answer = world.progress.begin(
           errand.bytes[1..^1].toHead.get, Model.NanoFirst, uint32(world.program), ROOM,
           is_open = ms - world.ms_woke < 120_000)
         if world.progress.next == 0: world.kept.setLen 0
@@ -104,7 +106,9 @@ proc answer(world: var World; link: var Link; errand: Errand; ms: int) =
     of Thing.None, Thing.Packets, Thing.Health, Thing.Updated, Thing.Loudness: discard
     link.answered errand.thing, true, [], now
   of Order.Read:
-    var bytes = @[uint8(ord(world.progress.standing))]
+    let standing =
+      if world.answer == Standing.Refused: Standing.Refused else: world.progress.standing
+    var bytes = @[uint8(ord(standing))]
     for shift in countup(0, 24, 8): bytes.add uint8((world.progress.next shr shift) and 0xFF)
     link.answered errand.thing, true, bytes, now
     if world.progress.standing == Standing.Whole:
@@ -146,7 +150,8 @@ proc drive(
           world.ms_free = ms + 20
           if world.rng.rand(1.0) >= world.loss:
             let packet = link.heard(now, packed.data.toOpenArray(0, packed.len - 1))
-            if packet.isSome: world.came.add packet.get.sequence
+            if packet.coming notin {Coming.Copy, Coming.Early}:
+              world.came.add packet.packet.get.sequence
 
     # Let phone answer, and ask it for next thing.
     if world.waits.len > 0 and ms >= world.waits[0].ms and

@@ -147,7 +147,7 @@ func wearings*(recording: Recording): seq[Wearing] =
       if packet.isNone: continue
       case tally.tell(packet.get.sequence, packet.get.tick)
       of Coming.Next: discard
-      of Coming.Copy: continue
+      of Coming.Copy, Coming.Early: continue
       of Coming.Late:
         # Put it in its place. It waited long, so it says nothing of clock.
         var i = packets.len

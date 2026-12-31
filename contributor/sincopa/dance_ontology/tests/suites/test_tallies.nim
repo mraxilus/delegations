@@ -51,7 +51,28 @@ suite "Internal: Tallies":
         if not came[k]: inc missing
       check tally.lost - lost_before == missing
       lost_before = tally.lost
-    for coming in Coming: check counts[coming] >= WAKES
+    for coming in {Coming.Next, Coming.Late, Coming.Copy, Coming.Anew}:
+      check counts[coming] >= WAKES
+    check counts[Coming.Early] == 0  # Nobody started count anew.
+
+
+  test "count that starts anew knows nothing of packets before it, and asks for none of them":
+    var tally: Tally
+    tally.restart
+    check tally.isBlank
+    for i in [10'u32, 11, 13, 14, 17]: discard tally.tell(i, 1_000_000 + 70_000 * uint64(i))
+    check tally.lost == 3 and tally.gaps(0) == Gaps(first: 12, mask: 0b11001)
+    check tally.gaps(0).first > 10  # Nor is packet asked for that came before first one.
+    tally.restart
+    check tally.lost == 0 and tally.gaps(0).mask == 0
+    for i in [12'u32, 14, 16, 17]:  # Two come late, and two again.
+      check tally.tell(i, 1_000_000 + 70_000 * uint64(i)) == Coming.Early
+    check tally.lost == 0
+    check tally.tell(20, 2_400_000) == Coming.Next and tally.lost == 2
+    check tally.gaps(0) == Gaps(first: 18, mask: 0b11)
+    check tally.tell(18, 2_260_000) == Coming.Late and tally.lost == 1
+    # Band that woke anew counts from nought again, and each of its packets counts.
+    check tally.tell(0, 1_000_005) == Coming.Anew and tally.tell(1, 1_070_000) == Coming.Next
 
 
   test "band that was heard only from some packet on can send ones before that":
