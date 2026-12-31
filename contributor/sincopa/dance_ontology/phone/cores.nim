@@ -16,9 +16,6 @@
 ##   Band that was worn before joins by itself once search hears it.
 ##     Phone forgets addresses of bands as it starts anew, so app looks for them, and dials none.
 ##   Search takes whole radio of phone, so it ends before first link opens.
-##     Two links that opened beside it starved within seconds, on first real phone.
-##       Band brought three packets each second then, of sixteen, and link broke after ten seconds.
-##       Search is likely cause, and not proven: band had waited alone for minutes too, each time.
 ##     Search beside link listens for tenth of time alone, and only where person asks for it.
 ##     Cost: band that is heard first waits up to four seconds for others.
 ##   Recording ends once nothing more comes: camera has closed its file, and bands hold nothing.
@@ -422,7 +419,7 @@ func tell*(core: var Core; at: uint64; event: Event; address: string; thing: Thi
     if is_on == core.is_on: return
     core.is_on = is_on
     core.diary.note at, "Bluetooth is " & (if is_on: "on" else: "off")
-    # Bands that are worn come back by themselves, and search would starve them.
+    # Bands that are worn come back by themselves, and search would take their radio.
     if not is_on: core.is_searching = false  # Phone ended search by itself.
     elif core.members.len == 0: core.search at
   of Event.Denied:

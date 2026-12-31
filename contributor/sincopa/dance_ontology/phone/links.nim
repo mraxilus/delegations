@@ -85,6 +85,9 @@ type
 
 const
   MS_AGAIN = 300.0  ## Try again so long after link broke.
+  MS_GONE = 3000.0
+    ## Try again so long after phone cut link itself, which Android says is done at once.
+    ##   Its radio takes up to two and half seconds, and sooner try gets old link, which is dead.
   MS_OFF = 3000.0  ## Look so often whether Bluetooth is on again.
   MS_SIZE = 2000.0  ## Wait so long for phone to say how large messages may be; some never do.
   MS_STEP = 40_000.0  ## Give up try that phone never answers; it gives up by itself after 30 s.
@@ -157,15 +160,16 @@ func found*(link: var Link; offers: set[Thing]; now: float) =
 func broke*(link: var Link, now: float) =
   ## Take that link is gone, whoever ended it, or that try for one failed.
   if link.step in {Step.Resting, Step.Lost}: return
-  let was_linked = link.isLinked or link.step == Step.Cutting
+  let was = link.step
   if link.isLinked: inc link.breaks
   link.renewal.broke
   link.asked = Thing.None
-  if not link.is_proven:
+  # Give up what never answered, or is no band; link that stood and broke shows that band is near.
+  if not link.is_proven and was in {Step.Opening, Step.Cutting}:
     link.enter Step.Lost, now
     return
-  link.is_patient = not was_linked  # Quick try first, and then one that waits.
-  link.due = now + MS_AGAIN
+  link.is_patient = was == Step.Opening  # Quick try first, and one that waits once that fails.
+  link.due = now + (if was == Step.Cutting: MS_GONE else: MS_AGAIN)
   link.enter Step.Resting, now
 
 
