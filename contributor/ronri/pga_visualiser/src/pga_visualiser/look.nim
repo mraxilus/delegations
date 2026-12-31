@@ -237,8 +237,8 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
     face: Face.Mono, size: 9, spacing: 0.06, line: 1.45, ink: Tone.Faint,
     border: Tone.Border, pad_x: 5, radius: RADIUS_PILL,
   )
-  result[Control.Message] = Look(
-    face: Face.Mono, size: 11.5, ink: Tone.Body,
+  result[Control.Message] = Look(  # Line of 12 pixels, which operator of other font face leaves so.
+    face: Face.Mono, size: 11.5, line: 12.0 / 11.5, ink: Tone.Body,
     fill: Tone.SurfaceSolid, border: Tone.Border, pad_x: 13, pad_y: 8, radius: 10,
   )
   result[Control.Tip] = Look(

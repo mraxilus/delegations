@@ -502,7 +502,7 @@ interface Dropped { control: HTMLElement; key: string | undefined; at: number }
 let focus_dropped: Dropped | null = null;
 
 // What pointer presses: name of object is among them, though it takes no focus.
-const SELECTOR_PRESSED = 'button, input, select, .object-label';
+const SELECTOR_PRESSED = 'a[href], button, input, select, .object-label';
 
 function controlsOf(within: HTMLElement): HTMLElement[] {
   return Array.from(within.querySelectorAll<HTMLElement>(SELECTOR_PRESSED));
@@ -533,7 +533,10 @@ document.addEventListener('focusin', () => { focus_dropped = null; });
 document.addEventListener('pointerdown', () => { focus_dropped = null; }, { capture: true });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
-  resumeLeft(e.shiftKey);
+  if (resumeLeft(e.shiftKey)) {
+    e.preventDefault();
+    return;
+  }
   // Bring row that Tab is about to land in back, and leave move itself to browser.
   //   List is entered at its first row from search, and at its last one from heading under it.
   if (!isDrawerObjectsOpen()) return;
@@ -736,6 +739,8 @@ function buildObjectRow(handle: number | null) {
       nimSetVisible(handle, !was_visible);
       nameVisibility(!was_visible); // Local flip, no full rebuild.
       row.classList.toggle('hidden-object', was_visible);
+      // Say what row now draws, so undo finds it changed and draws it again.
+      signatures_row.set(String(handle), signatureOfObjectRow(String(handle)));
       relabelSelectionMenu();
       refreshUndoRedoButtons();
     });

@@ -1172,9 +1172,6 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     width_rest =
       if is_searching: width_shown + width_select + 2.0 * GAP_COLUMN else: 0.0
     width_field = column.width - width_rest
-  if panel.is_search_focus_wanted:
-    gui.focusNext()
-    panel.is_search_focus_wanted = false
   # Offer way to empty field inside it, and lay it out first, so press on it reaches no text.
   let
     look_clear = LUT_LOOK_BY_CONTROL[Control.FieldClear]
@@ -1187,6 +1184,10 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     Spoken.Button.say(
       x_clear, top, width_clear, height_field, words(SayListClear), words(SayListClear)
     )
+  # Ask for keyboard right before field, since it goes to whatever is laid out next.
+  if panel.is_search_focus_wanted:
+    gui.focusNext()
+    panel.is_search_focus_wanted = false
   if clear.is_pressed:
     panel.search[0] = '\0'
     panel.is_search_focus_wanted = true  # Reader types next search at once.
@@ -2982,7 +2983,7 @@ proc layoutMessage*(panel: var Panel, now: float) =
   )
 
   # Write lines, each centred.
-  var y = TOP_MENU + border() + look.pad_y
+  var y = TOP_MENU + border() + look.pad_y + look.leading
   for first, count_line in Control.Message.lines(text, width_text):
     let line = cast[cstring](addr text[first])
     Control.Message.writeAt(

@@ -71,20 +71,26 @@ document.addEventListener('mousedown', (e) => {
 //   Kept as pointer goes down, since drag and choice off list end in no click.
 let controls_left: Dropped[] = []; // Every control as press found it, in order that Tab walks.
 let index_left = 0; // Which of them was pressed.
+let is_beside = false; // Whether last press fell beside each control, and beside view.
 
 function keepLeft(target: EventTarget | null) {
+  // Press beside controls leaves place of Tab where it was, as in window.
+  //   Browser would set out from text that was pressed, or from start of what scrolls.
   const pressed = target instanceof Element
     ? target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
+  is_beside = pressed === null && target !== canvas;
+  if (is_beside) return;
   const controls = pressed === null ? [] : controlsOf(document.body);
   index_left = pressed === null ? 0 : controls.indexOf(pressed);
   controls_left = controls.map(toDropped);
 }
 
-function resumeLeft(is_back: boolean) {
+function resumeLeft(is_back: boolean): boolean {
+  // Set out from control that was left, and tell whether Tab has landed already.
   // Bring row of that control back first, since list drops rows out of view.
   const key = focus_dropped !== null ? focus_dropped.key : controls_left[index_left]?.key;
   if (key !== undefined && isDrawerObjectsOpen() && !isRowStanding(key)) revealObjectRow(key);
-  if (document.activeElement !== document.body) return;
+  if (document.activeElement !== document.body) return false;
   // Pressed one comes first, then nearest one on either side; what takes no focus is passed by.
   const among = is_back
     ? controls_left.slice(index_left) : controls_left.slice(0, index_left + 1).reverse();
@@ -93,8 +99,16 @@ function resumeLeft(is_back: boolean) {
     control?.focus({ preventScroll: true });
     if (control === undefined || document.activeElement !== control) continue;
     controls_left = []; // Used up: from here browser knows where it is.
-    return;
+    return false;
   }
+  // Nothing was left, so take first stop, or last one, where browser would go by press alone.
+  if (!is_beside) return false;
+  const stops = is_back ? controlsOf(document.body).reverse() : [canvas];
+  for (const stop of stops) {
+    stop.focus();
+    if (document.activeElement === stop) return true;
+  }
+  return false;
 }
 
 window.addEventListener('pointerdown', (e) => { keepLeft(e.target); }, { capture: true });
@@ -104,6 +118,11 @@ window.addEventListener('click', (e) => {
 }, { capture: true });
 document.addEventListener('focusin', (e) => {
   if (e.target !== controls_left[index_left]?.control) controls_left = [];
+  is_beside = false;
+});
+// Keep control that press beside it takes focus from; press on another one is kept already.
+document.addEventListener('focusout', (e) => {
+  if (is_beside && e.relatedTarget === null && e.target !== canvas) keepLeft(e.target);
 });
 
 // Tell whether view answers its keys: Tab brought focus there, or no control holds any.
@@ -127,11 +146,11 @@ document.addEventListener('keydown', (e) => {
   }
   // Typing in field is not shortcut: coefficient or label is edited with very.
   //   keys these bind, and ctrl+z inside input already means browser's own undo.
-  //   Escape alone is answered there. Search field answers its own first (`objects_section.ts`),
-  //   and box of row takes no text, so escape there sheds what stands, as below.
-  if (e.target instanceof HTMLInputElement) {
-    if (e.key !== 'Escape' || e.defaultPrevented) return;
-    if (e.target.type !== 'checkbox') { leaveField(e.target); return; }
+  //   Escape alone is answered there. Search field answers its own first (`objects_section.ts`).
+  //   Box of row takes no text, so every shortcut holds there as on button.
+  if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') {
+    if (e.key === 'Escape' && !e.defaultPrevented) leaveField(e.target);
+    return;
   }
 
   if (e.key === 'Escape') {

@@ -1596,20 +1596,41 @@ static void keepStops() {
 
 // Find place that Tab sets out from once keyboard is on no stop, as after row was removed.
 //   Browser goes on from where focused control stands, or stood. So one that still stands serves
-//     itself, and nearest one behind it that does serves where it is gone.
+//     itself, and nearest one behind it that can take keyboard now serves where it is gone.
 static int placeLeft(int way) {
   const int still = placeOfId(stops, id_kept);
   if (still >= 0) return still;
   const int gone = placeOfId(stops_kept, id_kept);
   int nearest = -1, from = -1;
   for (int at = 0; at < stops_kept.Size && gone >= 0; ++at) {
-    if (!stops_kept[at].is_stop) continue;
     const int place = placeOf(stops_kept, at), stands = placeOfId(stops, stops_kept[at].id);
-    if (stands < 0 || (way > 0 ? place >= gone : place <= gone)) continue;
+    if (stands < 0 || !stops[stands % 0x10000].is_stop) continue;
+    if (way > 0 ? place >= gone : place <= gone) continue;
     if (nearest < 0 || (way > 0 ? place > nearest : place < nearest))
       nearest = place, from = stands;
   }
   return from;
+}
+
+// Let right and middle button take keyboard from control, as in browser: Tab then sets out from
+//   control under pointer, or from where keyboard was where none lies there.
+//   Field answers both itself (`pressAside`). On Windows page refuses middle one.
+static void leaveAside() {
+#ifdef _WIN32
+  const bool is_middle = false;
+#else
+  const bool is_middle = ImGui::IsMouseClicked(2);
+#endif
+  if (is_list_open || (!ImGui::IsMouseClicked(1) && !is_middle)) return;
+  ImGuiContext& g = *ImGui::GetCurrentContext();
+  g.NavCursorVisible = false;
+  g.NavId = 0;
+  for (const Stop& stop : stops) {
+    if (stop.id != g.HoveredId) continue;
+    ImGui::FocusWindow(stop.window);  // Control that takes keys needs its sheet to hold them.
+    ImGui::SetNavID(stop.id, ImGuiNavLayer_Main, 0,
+                    ImGui::WindowRectAbsToRel(stop.window, stop.box));
+  }
 }
 
 // Move keyboard to next stop, or to one before, past 3D view, which stands before every sheet.
@@ -1634,11 +1655,25 @@ static void stepFocus(int way) {
   landOn(stops[found]);
 }
 
-// Scroll part that focused control stands in, by as much as browsers do for each key.
-static void scrollFocused(int key) {
-  ImGuiContext& g = *ImGui::GetCurrentContext();
-  ImGuiWindow* window = g.NavWindow;
-  if (window == nullptr || (window->Flags & ImGuiWindowFlags_ChildWindow) == 0) return;
+// Hold where pointer pressed last: part, by its window, and control there, or 0.
+static struct { ImGuiID window, control; } pressed_last = {};
+
+// Find part that key scrolls: one that focused control stands in, or else one pressed last.
+//   Browser forgets press once control that it met is gone, and view that holds keyboard scrolls
+//     nothing.
+static ImGuiWindow* partKeyed() {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  if (guiIsFocused()) return g.NavWindow;
+  if (is_view_held || pressed_last.window == 0) return nullptr;
+  if (pressed_last.control != 0 && placeOfId(stops, pressed_last.control) < 0) return nullptr;
+  return ImGui::FindWindowByID(pressed_last.window);
+}
+
+// Scroll that part by as much as browsers do for each key.
+static void scrollByKey(int key) {
+  ImGuiWindow* window = partKeyed();
+  if (window == nullptr || !window->Active || (window->Flags & ImGuiWindowFlags_ChildWindow) == 0)
+    return;
   // Share for page stands in `glide.SHARE_PAGE` too, for wheel; change both together.
   const float line = 40.0f, page = 0.875f * window->Size.y, whole = window->ScrollMax.y;
   const float moved = key == SDLK_HOME ? -whole : key == SDLK_END ? whole
@@ -1699,7 +1734,7 @@ bool guiIsTouched() { return ImGui::GetIO().MouseSource == ImGuiMouseSource_Touc
 static void takeStep();
 static ImGuiID id_unlisted = 0;  // Field whose list was shut this frame.
 void guiFrameEnd() {
-  if (key_sought != 0 && !is_key_alted) scrollFocused(key_sought);
+  if (key_sought != 0 && !is_key_alted) scrollByKey(key_sought);
   key_sought = 0;
   takeStep();
   if (asked.kind == ASK_FOCUS) {
@@ -1712,13 +1747,24 @@ void guiFrameEnd() {
       }
   }
   asked.kind = ASK_NOTHING;
+  leaveAside();
+  if (!is_list_open &&
+      (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2))) {
+    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    pressed_last = {g.HoveredWindow == nullptr ? 0 : g.HoveredWindow->ID, g.HoveredId};
+  }
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
   keepStops();
   // Finger that tapped control is no pointer over it, and mouse still lies where it was.
   if (guiIsTouched()) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
-  ImGui::Render();
+  // Dear ImGui goes back to control that sheet held last, where press meets none of them.
+  //   Browser stays with one that keyboard left, so let go, and Tab sets out from there.
   ImGuiContext& context = *ImGui::GetCurrentContext();
+  const bool is_beside = !is_list_open && ImGui::IsMouseClicked(0) && context.ActiveId == 0 &&
+    context.HoveredId == 0;
+  ImGui::Render();
+  if (is_beside) context.NavId = 0;
   // Leave keyboard on field whose list was shut, which Dear ImGui hands to what press met.
   for (const Stop& stop : stops)
     if (id_unlisted != 0 && stop.id == id_unlisted) {
@@ -1804,6 +1850,7 @@ void guiPressView() {
 
 void guiIdPush(int id) { ImGui::PushID(id); }
 void guiIdPop() { ImGui::PopID(); }
+unsigned int guiIdHere() { return ImGui::GetCurrentWindow()->IDStack.back(); }
 
 // Ring box that holds keyboard, as style sheet's outline does.
 //   Ring reaches past edge of sheet that box fills, and stays inside part that scrolls or clips it.
@@ -1835,10 +1882,12 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
              float offset, bool is_hand, bool is_stop) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   addStop(ImGui::GetID(id), x, y, width, height, false, is_stop);
-  ImGui::SetCursorScreenPos(ImVec2(x, y));
+  // Browser gives pixel that edge cuts to box as well, so pointer finds it there.
+  const ImVec2 from(ImFloor(x), ImFloor(y));
+  ImGui::SetCursorScreenPos(from);
   const bool is_pressed = ImGui::InvisibleButton(
-    id, ImVec2(ImMax(width, 1.0f), ImMax(height, 1.0f)), ImGuiButtonFlags_EnableNav) ||
-    isAsked(ImGui::GetItemID(), ASK_PRESS);
+    id, ImVec2(ImMax(ImCeil(x + width) - from.x, 1.0f), ImMax(ImCeil(y + height) - from.y, 1.0f)),
+    ImGuiButtonFlags_EnableNav) || isAsked(ImGui::GetItemID(), ASK_PRESS);
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
   // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
   const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
@@ -1878,7 +1927,12 @@ bool guiIsFocusWithin(float top, float bottom) {
 }
 
 // Hand keyboard to next field drawn, as `/` does to search of objects.
-void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
+//   Field that it finds text in takes whole of it, so what is typed next replaces that.
+static int frame_sought = -1;  // Frame that asked so.
+void guiFocusNext() {
+  ImGui::SetKeyboardFocusHere(0);
+  frame_sought = ImGui::GetFrameCount();
+}
 
 // Ask Dear ImGui what lies under pointer, whatever it is busy with.
 //   It says that nothing does while button is held on item, and while key has moved its focus.
@@ -2272,6 +2326,7 @@ struct Letters { int face_wanted; float size, left, top; };
 // Find gap between letters that point is nearest to, by byte.
 //   Dear ImGui finds it by its own widths (`pushField`): 5 pixels off at end of longest name.
 //   Above letters it is start of text, and under them its end, wherever along point stands.
+//   Middle of letter goes to gap after it, as Chromium 161 has it.
 static int placeAt(ImVec2 point, const Letters& letters, const char* text) {
   if (point.y < letters.top) return 0;
   if (point.y >= letters.top + heightOf(letters.face_wanted, letters.size))
@@ -2283,7 +2338,7 @@ static int placeAt(ImVec2 point, const Letters& letters, const char* text) {
     at += ImTextCharFromUtf8(&letter, at, nullptr);
     const float next = walkLetters(faceOf(letters.face_wanted), letters.size, 0.0f, false, true,
                                    text, at, [](const ImFontGlyph*, float, float, ImFontBaked*) {});
-    if (point.x - letters.left < 0.5f * (reach + next)) break;
+    if (point.x - letters.left < 0.5f * (reach + next) - 1.0f / 64.0f) break;
     reach = next;
     place = (int)(at - text);
   }
@@ -2424,7 +2479,8 @@ static Letters lettersOf(ImGuiID id, int face_wanted, float size, float x, float
 
 // Edit text in place, its box drawn by caller; report whether it changed.
 //   Search clears on Escape, then leaves, as page's does; other field takes back what it held.
-//   Text keeps clear of `room` at right end, where button of caller stands.
+//   Text keeps clear of `room` at right end, where button of caller stands. Pointer that meets no
+//     button there meets field, at end of what it shows.
 bool guiFieldText(const char* id, float x, float y, float width, float height, int face_wanted,
                   float size, float pad_x, float pad_y, float radius, const float* ink,
                   const char* hint, char* buffer, int capacity, float room) {
@@ -2446,15 +2502,24 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   if (!is_returned) typedMeet(id_field, buffer);
   char before[BYTES_TYPED];
   std::snprintf(before, sizeof(before), "%s", buffer);
+  ImGuiContext& g = *ImGui::GetCurrentContext();
+  const ImVec2 pointer = g.IO.MousePos;
+  if (room > 0.0f && g.HoveredId == 0 && pointer.x >= x + width - room && pointer.x < x + width)
+    g.IO.MousePos.x = x + width - room - 1.0f;
   // `|` lays field out where it was written too, which `||` would skip.
   bool is_changed = is_written | is_returned | ImGui::InputTextEx(
     id, is_search ? hint : nullptr, buffer, capacity, ImVec2(width - room, height),
     ImGuiInputTextFlags_NoUndoRedo | (is_search ? ImGuiInputTextFlags_EscapeClearsAll : 0));
+  // Dear ImGui gives field asked for by program marks that it was left with, one frame later.
+  ImGuiInputTextState* state = ImGui::GetInputTextState(id_field);
+  if (ImGui::IsItemActivated() && state != nullptr &&
+      ImGui::GetFrameCount() - frame_sought <= 2) state->SelectAll();
   keepCaret(ImGui::GetItemID(), was_entered);
   markReturned(id_field);
   const Letters letters = lettersOf(id_field, face_wanted, size, x, y, pad_x, pad_y);
   markByPointer(id_field, letters, before, buffer);
   pressAside(id_field, letters, buffer, false);
+  g.IO.MousePos = pointer;
   is_changed |= followKeys(id_field, before, buffer, false, is_search);
   leaveQuietly();
   addStop(ImGui::GetItemID(), x, y, width, height, true, true);
@@ -2518,8 +2583,12 @@ static int answerNumber(ImGuiInputTextCallbackData* data) {
       from = ImMin(state.GetSelectionStart(), state.GetSelectionEnd());
       until = ImMax(state.GetSelectionStart(), state.GetSelectionEnd());
     }
-    return data->EventChar > 127 ||
+    const bool is_refused = data->EventChar > 127 ||
       !isLetterTaken(state.TextA.Data, state.TextLen, from, until, (int)data->EventChar);
+    // Letter that field refuses still takes what is marked with it, as in browser.
+    if (is_refused && from != until && strokes_count == 0)
+      strokes_held[strokes_count++] = {STROKE_ERASE_LEFT, false};
+    return is_refused;
   }
   char text[64];
   double from = 0.0;

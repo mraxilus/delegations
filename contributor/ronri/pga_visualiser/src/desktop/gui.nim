@@ -361,6 +361,9 @@ proc idPush*(id: cint) {.importc: "guiIdPush", sideEffect.}
 proc idPop*() {.importc: "guiIdPop", sideEffect.}
   ## Pop id pushed by `idPush`.
 
+proc idHere*(): cuint {.importc: "guiIdHere", sideEffect.}
+  ## Read id that ids pushed so far make, which tells one row from next.
+
 proc pressOf*(
   id: cstring; x, y, width, height, radius, offset: cfloat; is_hand, is_stop: bool
 ): cint {.importc: "guiPress", sideEffect.}

@@ -2097,6 +2097,7 @@ proc handleEvent(
       #   Chord that missed every branch above falls through rather than orbiting by
       #   accident.
       let key = keyFor(event.key.scancode)
+      if key.isNone: gui.key(cast[cint](event.key.keycode), is_alted = false)
       if key.isSome:
         # Hold key that moves view: `driveHeld` moves camera every frame until release.
         #   Key that acts does so once; auto-repeat is harmless, `holdKey` being

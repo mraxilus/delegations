@@ -668,6 +668,8 @@
     transition: opacity var(--anim) var(--ease);
     z-index: 5;
   }
+  /* Operator comes from another font face, which would make its line taller. */
+  .toast:not(.actionable) { line-height: 12px; }
   .toast.show { opacity: 1; }
   /* Toast carrying something to tap has to be reachable, so it takes pointer events back
      from rule above -- and it stays until dismissed rather than expiring, since link
