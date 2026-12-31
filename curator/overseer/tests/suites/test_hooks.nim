@@ -8,7 +8,9 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, homes, hooks, lags, markdown, merges, transcripts, tree]
+import ../../src/[
+  findings, findings_log, homes, hooks, lags, markdown, merges, projects, transcripts, tree
+]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -5457,6 +5459,32 @@ suite "Hooks":
       )
       checkpoint output
       check code == 0 and "curator/overseer" in output
+
+
+  test "each flag of `list-projects` keeps project alone that carries what flag names":
+    # Domain: each flag that filters, over one project that carries all that flags name, and one
+    #     that carries none.
+    let root = repoTemp()
+    defer: removeDir(root)
+    for name in ["overseer", "teacher"]:
+      root.writeInto("curator" / name / name & ".nimble", "requires \"nim == 0.0.1\"\n")
+    var script = "case paramStr(1)\n"
+    for subcommand in [SUBCOMMAND_DRIVEN, SUBCOMMAND_HEAD, SUBCOMMAND_SYSTEM_WINDOWS]:
+      script.add "of \"" & subcommand & "\": discard\n"
+    root.writeInto("curator/teacher/tools/build.nim", script & "else: discard\n")
+    root.writeInto("curator/teacher/tests/probes.nim", "discard\n")
+    for path in ["package.json", "package-lock.json"]:
+      root.writeInto("curator/teacher" / path, "{}\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(curator): add two projects'")
+    discard root.git("update-ref refs/remotes/origin/main HEAD")
+    for flag in ["", "--costs", "--drive", "--head", "--node", "--windows"]:
+      let (output, code) = execCmdEx(
+        kochBuilt().quoteShell & " list-projects --all " & flag, workingDir = root
+      )
+      checkpoint flag & ": " & output
+      check code == 0 and "curator/teacher" in output
+      check ("curator/overseer" in output) == (flag.len == 0)
 
 
   test "koch writes each file of run whole, or none where file system refuses one (#2138)":
