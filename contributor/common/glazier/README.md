@@ -3,9 +3,9 @@
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart.
 
-**Two groups of parts are here today.** The first draws letters, boxes and lines in the pixels of a
-browser. The second writes a picture and a film, and saves any file. The others stand in
-`contributor/ronri/pga_visualiser`.
+**Three groups of parts are here today.** The first draws letters, boxes and lines in the pixels of
+a browser. The second writes a picture and a film, and saves any file. The third tests the words
+that a person reads. The others stand in `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -25,7 +25,9 @@ which the other parts arrive.
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
-| `glazier` | each part of a window that is here, so all of these today | the same |
+| `glazier/literals` | each word that a source writes itself, with its line | nothing |
+| `glazier/words` | a shown word made longer, for a test of its box | nothing |
+| `glazier` | each part that a running window takes, so all but the two before this row | the same |
 
 ## How to use it
 
@@ -174,6 +176,61 @@ proc saveScene(path: string, scene: Scene) =
   `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film. Any other file
   goes to a person as a `Blob`.
 
+### Shown words
+
+A program keeps each word that a person reads in one table (Article XIII). `glazier/literals` finds
+a word that stands outside it, and `glazier/words` shows which box would cut a longer one.
+
+```nim
+import glazier/literals
+
+const CONVENTIONS = Conventions(
+  calls_showing: @[("toast", 0..0), ("make", 2..2), ("gui.", ARGUMENTS_ALL)],
+  calls_naming: @["byId"]
+)
+
+for (line, text) in readFile("src/menu.ts").wordsScript(CONVENTIONS):
+  echo "src/menu.ts:", line, ": ", text  # Build then stops, or suite fails.
+```
+
+| Routine | Reads |
+| --- | --- |
+| `wordsMarkup` | HTML: its texts, its attributes, its style sheets and its scripts |
+| `wordsScript` | a script or TypeScript, where it hands text to the page |
+| `wordsNim` | Nim, where it hands text to a page or a window |
+| `wordsNimWhole` | a module of Nim whose every text reaches a person |
+
+- **Name your own helpers in `Conventions`**, since only the calls of a browser are known. Each
+  entry of `calls_showing` says which arguments a person reads, counted from 0. A name such as
+  `gui.` takes each routine of that module.
+- **A whole sentence counts wherever it stands, and so does text between two tags.** It opens with a
+  capital or with a value, and ends with its mark. Three kinds of sentence pass:
+  - one for a person who works on the code, as an assertion, an error or a line of the console. Name
+    other such routines in `calls_author`;
+  - one that code compares, or finds a member by;
+  - one that `literals_kept` names.
+- **Name a text that is a format or a name in `literals_kept`**, as `PGAS`. It then passes wherever
+  it stands alone, in code and in markup.
+- **Mark data with `translate="no"`.** Its element then passes, and a browser that translates the
+  page leaves it alone too.
+- **A token such as `@WORD:Save@` passes**, for a build that fills it from the table.
+- **A label that goes through a variable passes unseen.** So read the page once with longer words
+  as well. Each text that the table gave then stands between `«` and `»`.
+
+```nim
+import glazier/words
+
+const IS_LONG {.booldefine: "works.is_long".} = false  # Page that ships never sets it.
+
+func shown(message: Message): string =
+  ## Give words of message, or longer ones to page under test.
+  when IS_LONG: message.words.lengthen(is_markup = true) else: message.words
+```
+
+- **A word is two letters in a row**, in any script. So `ms` is one, and `×`, `12 / 40` and `𝐦 ∧ 𝐧`
+  hold none and never grow.
+- **Set `is_markup` where a text holds tags**, so no tag repeats and none counts.
+
 ## Authority replicated
 
 - **Letters and shapes:** [Skia](https://skia.org) at its milestone 159, as Chromium draws with it
@@ -183,6 +240,9 @@ proc saveScene(path: string, scene: Scene) =
   headers of both modules name.
 - **Pictures and films:** the [Portable Network Graphics Specification, Third
   Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
+- **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and
+  [WAI-ARIA 1.3](https://w3c.github.io/aria/), for the attributes that a person reads, and for how
+  tags are read.
 
 ## Build and test
 
@@ -197,7 +257,8 @@ This project publishes no page.
 
 ## Status
 
-Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0.
-Letters, shapes, kerning and alternates pass on ARM too, in an emulator. The page refuses them.
-**Unverified:** a true Windows machine, and macOS. No project imports it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
+but those that write files passes on ARM too, in an emulator. On a page, those that test words work,
+and the others fail the build. **Unverified:** a true Windows machine, and macOS. No project imports
+it yet.
 Unreviewed by a human.
