@@ -699,7 +699,8 @@ words stand together.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
   `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
   into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time. By
-  hand on 2026-12-31, they failed on each of 23 faults in how the page grows with its logs.
+  hand on 2026-12-31, they failed on each of 32 faults in how the page grows with its logs. Four of
+  the first 23 had passed at first, and so had five of the 18 that the review of #2133 planted.
 - Not covered: the theme that a system names where the viewer names none.
 
 **The store of the repository holds each font face, with its address and its digest**
