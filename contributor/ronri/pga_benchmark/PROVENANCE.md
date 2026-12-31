@@ -1955,7 +1955,7 @@ median of 15, each on a fresh page.
 
 **A rule reads an input as a sibling, or by `:has()` on the small part that holds it.** Performance
 held 124 rules under `body:has()` over 41,896 elements, and Proposals held 214. By the times above,
-each one cost 0.3 to 0.5 ms at each act. A trace of one key showed the time in the selectors that
+each one cost 0.3 to 0.6 ms at each act. A trace of one key showed the time in the selectors that
 found nothing. So the browser likely walks the whole page for each such rule. Now `.tabs` and
 `.controls` stand before the sections that they rule, and the radios of the proposals open their
 form.
