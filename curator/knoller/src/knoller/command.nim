@@ -21,7 +21,7 @@
 ##     So warning never glues to first of them.
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
 ##   Fix writes only file that changes; `--dry-run` writes none, and reports each change due.
-##     Where system refuses room for one, run writes none, and says so (`writes.nim`).
+##     Where system refuses to write one, run writes none, and says so (`writes.nim`).
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
 ##     Finding left is `manual`, as every check of knoller reads fixed text (`checkSource`),

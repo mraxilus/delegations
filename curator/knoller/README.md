@@ -67,8 +67,10 @@ knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...
   a stub reads it. The rules `stub-keys`, `stub-header` and `profiler-import` read a stub this way.
 - Knoller writes only the files that change. With `--dry-run`, it writes no file and reports each
   change that is due.
-- Where the system refuses room for one of those files, as on a full disk, the run writes none of
-  them. Each one is then as it was, and the run says so on stderr and exits 2.
+- Where the system refuses to write one of those files, the run writes none of them. A full disk
+  does so, and so does a file that you may not write. Each file is then as it was, and the run says
+  why on stderr and exits 2. Where a file can hold a part of both texts all the same, a second line
+  names it.
 - After the fix, every check reads the text that the fixers leave. Each finding there stays for
   the hand, and fails the run. A fence keeps its lines from the fixers, and from the checks of
   layout that `koch fix` clears, with `not-over-binary`. It never keeps them from a check that the
