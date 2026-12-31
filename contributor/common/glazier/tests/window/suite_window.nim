@@ -149,9 +149,13 @@ when not defined(windows):
     {.header: "<SDL3/SDL.h>", importc: "SDL_SetHintWithPriority".}
     ## Set hint though environment holds it.
 
-proc readInteger(name: Enum, value: ptr cint)
-  {.header: "<SDL3/SDL_opengl.h>", importc: "glGetIntegerv".}
-  ## Read number that OpenGL holds.
+when not defined(windows):
+  proc readInteger(name: Enum, value: ptr cint) {.header: "<GL/gl.h>", importc: "glGetIntegerv".}
+    ## Read number that OpenGL holds.
+else:
+  proc readInteger(name: Enum, value: ptr cint)
+    {.dynlib: "opengl32", importc: "glGetIntegerv", sideEffect, stdcall.}
+    ## Read number that OpenGL holds; program for Windows links no library of it.
 
 proc readAttribute(attribute: uint32, value: ptr cint): bool
   {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
