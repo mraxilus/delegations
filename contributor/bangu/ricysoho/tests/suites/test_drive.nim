@@ -58,6 +58,19 @@ exec sleep infinity
 """
     ## le fukpi be `Chromium`
     ##   .i `runPage` benji lo judri be le papri le fukpi ta'i le romoi sumti
+  FAKE_TALKING = """#!/bin/sh
+# Fake of Chromium: write more than pipe of system holds, then report whether write ended.
+for argument; do address=$argument; done
+if timeout 60 head -c 1000000 /dev/zero; then code=0; else code=1; fi
+curl -s -m 60 -X POST --data $code "${address}done" > /dev/null
+exec sleep 60
+"""
+    ## le fukpi poi ciska li 1000000
+    ##   .i pa tubnu pe `Linux` cu vasru li 65536
+    ##   .i `timeout` cu fanmo le nu ciska va'o lo nu no da cu tcidu le tubnu
+    ##   .i se ki'u bo pa srera cu fliba gi'e na denpa `TIMEOUT_PAGE`
+    ##   .i va'o lo nu da tcidu le tubnu kei le nu ciska cu temci ji'i `0.3 s`
+    ##   .i se ki'u bo pa masno skami cu dunda le mintu jalge
 
 
 
@@ -82,3 +95,12 @@ suite "Internal: Backend of driven checks":
     check run.code == 0
     check not is_alive
     check not dirExists(DIRECTORY_FAKE / "profile")
+
+
+  test "Run reads what Chromium writes, so full pipe stops no page":
+    removeDir(DIRECTORY_FAKE)
+    createDir(DIRECTORY_FAKE)
+    let fake = DIRECTORY_FAKE / "chromium"
+    writeFile(fake, FAKE_TALKING)
+    setFilePermissions(fake, {fpUserRead, fpUserWrite, fpUserExec})
+    check runPage(fake, "", DIRECTORY_FAKE).code == 0
