@@ -15,18 +15,29 @@ on #964, #1049, #1191 and #1515. #1522 makes them a project of its own.
 ```sh
 nim r koch test curator/knower  # this project alone: every suite, as one program
 nim r koch check                # every check a pull request runs
+
+cd curator/knower
+nim r tools/build.nim page      # build the page into build/page/forecasts.html
+nim r tools/build.nim drive     # build it, and read what Chromium draws of it
 ```
 
-This needs the compiler that the project pins in `knower.nimble`, and `protoc`, which
-`tools/build.nim` declares.
+This needs the compiler that the project pins in `knower.nimble`, and the packages that
+`nim r tools/build.nim system` names. `drive` fetches Chromium from the store of the repository.
+Set `KNOWER_CHROMIUM` to use another one.
 
 ## Published pages
 
-None. Knower publishes no page.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Knower][home] ![][home.svg] | home | how sure each delegate is, and how often that comes true |
+
+[home]: https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN
+[home.svg]: pages/pictures/knower.svg
 
 ## Status
 
-The project holds the parse of blocks of predictions and reflections, with its suite. It holds
-the log of claims, its prior, its scores and the map of each form, with their suites. The read of
-a transcript stays in `curator/overseer`, which the parse imports.
+The project holds the parse of blocks of predictions and reflections, with its suite. It holds the
+log of claims, its prior, its scores and the map of each form, with their suites. It measures how
+well delegates forecast, and builds one page of those measures. The read of a transcript stays in
+`curator/overseer`, which the parse imports.
 Unreviewed by a human.

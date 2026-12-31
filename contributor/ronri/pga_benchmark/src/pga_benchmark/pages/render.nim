@@ -88,8 +88,8 @@ import std/[algorithm, json, options, os, sequtils, sets, strutils, sugar]
 
 import ../[guard, markdown]
 from ./layers import ID_PICK_NONE, STYLE_UNPICK
-from ./shell import VIEWS
-from ./words import MARK_MESSAGE_CLOSE, MARK_MESSAGE_OPEN, words
+from ./shell import TITLES_PATH, VIEWS
+from ./words import MARK_MESSAGE_CLOSE, MARK_MESSAGE_OPEN, Message, words
 
 
 type  # Define cards, boxes and cards of layers of control page.
@@ -730,15 +730,17 @@ func checkWritten*(
 ): seq[Finding] =
   ## Turn each page whose strings lack character of bar into finding at its page.
   ##   Turn file where no string mixes ASCII with characters past it into finding at file.
-  ##   Bar of every page draws title of home and of each view (`VIEWS`), all ASCII.
+  ##   Bar of every page draws titles of its path (`TITLES_PATH`) and of each view (`VIEWS`), all
+  ##     ASCII. Home names itself in its heading in place of its path.
   ##   Document maps page name to its `runs`, each with `codepoints`; page absent wrote nothing.
-  var bar: seq[int]
-  for (_, message) in VIEWS:
-    for character in words(message):
-      if character != ' ' and ord(character) notin bar: bar.add ord(character)
   var is_mixed = false
   for page in pages:
-    var drawn: HashSet[int]
+    var
+      bar: seq[int]
+      drawn: HashSet[int]
+    for message in @TITLES_PATH & VIEWS.mapIt(it[1]):
+      for character in words(message):
+        if character != ' ' and ord(character) notin bar: bar.add ord(character)
     for run in written{page, "runs"}.getElems:
       var is_ascii, is_past = false
       for codepoint in run{"codepoints"}.getElems:

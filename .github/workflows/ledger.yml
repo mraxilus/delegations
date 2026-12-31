@@ -51,6 +51,7 @@ concurrency:
 jobs:
   unchecked:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Read what GitHub records, then open or add to one issue
         env:

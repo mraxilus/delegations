@@ -32,6 +32,7 @@ jobs:
       contains(github.event.issue.labels.*.name, 'architect') ||
       contains(github.event.pull_request.labels.*.name, 'architect')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}

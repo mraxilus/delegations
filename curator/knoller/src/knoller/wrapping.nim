@@ -161,8 +161,10 @@ const  #  List keywords that fix where line may break, and steps of indent.
     ## List keywords opening block head whose `:` ending line opens body on next line.
   OPERATORS_IGNORED = [".", ":", "::", "="]
     ## List operator tokens ending line that continue no expression: field, type, assignment.
-  PASSES_MAX = 16
+  PASSES_MAX = 3
     ## Bound passes call fixer takes; one rewrite can let call sharing its line be read.
+    ##   Files settle in two (`PROVENANCE.md`, Chosen numbers), so third finds nothing left.
+    ##   Higher bound hides rewrite that never settles: chain names file unsettled past its rounds.
 
 
 func scan(source: string): Scan =
@@ -531,7 +533,7 @@ func kept(s: Scan; lead: string; a, b: int; trail: string): Option[seq[string]] 
       return none(seq[string])
     if k > a and t.line > s.lasts[k - 1] and t.kind == KindToken.Operator:
       return none(seq[string])
-  let shift = lead.len - s.lines[line_first].indentWidth
+  let shift = lead.indentWidth - s.lines[line_first].indentWidth
   var shaped = @[lead & s.lines[line_first][s.offset(a) .. ^1]]
   for line in line_first + 1 .. line_last:
     let

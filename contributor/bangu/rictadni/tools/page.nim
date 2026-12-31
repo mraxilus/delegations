@@ -20,10 +20,10 @@
 ##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
 ##   Style is `ricysoho/style`, one for each page of lojban projects, as #1605D4 ruled.
 ##   Work is sample of menu that git may hold no copy of, i.e. Alice, as #819D3 ruled.
-##     Reader `works` comes from build of `ricysoho`, by path into its clone, as `tools/lists.nim`
-##         reads its lists; page of build on runner holds no work, since runner fetches none.
-##     List of works, `NAMES_WORKS`, is private there, so import opens that module.
-##       Cost: it breaks where parser renames list; copy here would drift in silence instead.
+##     Its text comes from `tools/translations` of `ricysoho`, by path into its clone, as
+##         `tools/lists.nim` reads its lists.
+##     Page of build on runner holds no work, since runner fetches none.
+##     `works` takes nothing from build of page of `ricysoho`, as D1 on #1058 ruled (#2033).
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
 ##   This file takes their steps of build and collection (II.9).
 ##   Each project drives its own pages, as D1 on #1058 ruled.
@@ -40,23 +40,28 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, sequtils, strutils, tables]
+import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 import ricysoho/style
 
-from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page {.all.} as page_parser import
-  NAMES_WORKS, Work, works
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
-  DIRECTORY_TRANSLATIONS, TRANSLATIONS, fetchTranslation
+  DIRECTORY_TRANSLATIONS, TRANSLATIONS, fetchTranslation, readTranslation
 import ../app/words
 import ../src/rictadni/suggestions
 import ./[drive, examples]
 
 
-type Job = object  ## Define one module to compile to JavaScript.
-  source: string  ## Hold path of module.
-  output: string  ## Hold path of script it becomes.
-  flags: seq[string]  ## Hold flags of this compile alone.
+type  #  Define what build compiles, and what it puts in menu.
+  Job = object  ## Define one module to compile to JavaScript.
+    source: string  ## Hold path of module.
+    output: string  ## Hold path of script it becomes.
+    flags: seq[string]  ## Hold flags of this compile alone.
+
+  Work = object
+    ## Define sample of menu that person fetched, as page shows it; suite builds one (`test_page`).
+    name*: string  ## Hold its name, which thing takes too.
+    text*: string  ## Hold its text, one blank line between two paragraphs.
+    source*: string  ## Hold who made it, and where.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|translations|drive>\n"
@@ -72,9 +77,10 @@ const  #  Fix paths, tokens and names of page build and drive.
   DEFINE_STRETCHED = "-d:rictadni.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/words.nim`).
   WIDTHS_STRETCHED = [1280, 390]
-    ## Hold widths of window that suite reads stretched words at: wide screen, and phone.
-  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
-  WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
+    ## Hold widths of window that suite reads stretched words at: small laptop, and phone.
+    ##   Style of page changes at 760 px, so each form of it is read.
+  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite, i.e. of phone 390 px wide.
+  WIDTH_WINDOW = WIDTHS_STRETCHED[0]  ## Hold width of window of each run on page as it ships.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"
@@ -106,6 +112,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
   TOKEN_WORKS = "@WORKS@"  ## Hold token of works fetched, as JSON, in shell.
+  NAMES_WORKS = [("alis", "la .alis.")]
+    ## Hold each work of menu: its name in `TRANSLATIONS`, and name that menu shows.
   NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
   SKELETON_HOSTED = (
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" " &
@@ -113,6 +121,12 @@ const  #  Fix paths, tokens and names of page build and drive.
     "</body></html>",
   )
     ## Hold skeleton host of Artifact wraps page in; shell holds none, so drive wraps it alike.
+
+
+static:  # Refuse work that parser has no translation of, as where it renames one.
+  for (name_translation, _) in NAMES_WORKS:
+    doAssert TRANSLATIONS.anyIt(it.name == name_translation),
+      "Work should be translation of `ricysoho`; got `" & name_translation & "`."
 
 
 
@@ -228,6 +242,18 @@ func filledTokens(shell, script, works: string): string =
       raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
           "comment and once as content of its element.")
     result = result.replace(">" & token & "<", ">" & text & "<")
+
+
+proc works(root: string): seq[Work] =
+  ## Read each work that stands under root and has digest of its pin.
+  ##   Sibling: `works` of `ricysoho/tools/page.nim`, whose page shows same works (II.9).
+  for (name_translation, name) in NAMES_WORKS:
+    for translation in TRANSLATIONS:
+      if translation.name != name_translation: continue
+      let paragraphs = translation.readTranslation(root)
+      if paragraphs.isNone: continue
+      result.add Work(name: name, text: paragraphs.get.join("\n\n"),
+          source: translation.title & ", " & translation.url)
 
 
 proc toJson(works: openArray[Work]): string =

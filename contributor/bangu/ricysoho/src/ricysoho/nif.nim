@@ -69,6 +69,8 @@
 ## ni'o lo se tcidu poi sinxa ro srera to `readTextMarked` .e `#859` toi cu ciska ji'a re klesi be
 ##     lo jgena
 ##   .i lo srejge cu selkra lo tcita po'u `srera`
+##   .i lo srejge cu zvati lo genja gi'a nenri lo jgena poi vasru zo lu .a zo to .a zo tu'e to
+##       `#1931` toi
 ##   .i lo stuzi poi le gerna cu sisti bu'u ke'a se lidne le tcita
 ##   .i lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a se lidne le stuzi pe le nu sisti
 ##   .i va'o lo nu no javni poi selcme cu ca'o kalri kei le re stuzi cu mintu
@@ -242,13 +244,16 @@ const  # lo stodi pe le ciska be fi `NIF`
     ## lo tcita be lo pagbu poi no genvla cu vasru ke'a
     ##   .i zo rivbi gismu gi'e selsmu zoi gy. x1 avoids x2 .gy.
     ##   .i le gerna cu rivbi le pagbu
+  DIGITS_ESCAPE = "0123456789ABCDEF"
+    ## lo lerfu pe li 16 ta'i le tarmi pe `NIF`
+    ##   .i `toHex` cu zbasu pa selci'a ro nu pilno
   DISTANCE_QUOTED = 2
     ## lo vujnu be lo namcu pe lo se sitna bei lo namcu pe lo cmavo be zoi gy. ZOI .gy.
     ##   .i lo famvla cu zvati lo jbini be le re valsi
 
 
-func escaped(text: string, is_identifier: bool): string =
-  ## ciska lo selci'a
+func addEscaped(written: var string, text: string, is_identifier: bool) =
+  ## ciska lo selci'a le fanmo be `written`
   ##   .i lo basysni `\xx` basti ro stuzi poi `NIF` na vasru ke'a ta'i lo nu stali
   ##   .i `\xx` ciska lo stuzi ta'i re lerfu pe li 16 gi'e pilno lo brale'u
   ##
@@ -262,16 +267,24 @@ func escaped(text: string, is_identifier: bool): string =
       if ord(c) >= 128: true
       elif is_identifier: c in KEPT_IDENTIFIER
       else: ord(c) >= ord(' ') and ord(c) != 127 and (c notin CONTROLS or c in KEPT_STRING)
-    if is_kept: result.add c
+    if is_kept: written.add c
     else:
-      result.add '\\'
-      result.add toHex(ord(c), 2)
+      written.add '\\'
+      for digit in [ord(c) shr 4, ord(c) and 15]: written.add DIGITS_ESCAPE[digit]
+
+
+func escaped(text: string, is_identifier: bool): string = result.addEscaped(text, is_identifier)
+  ## ciska lo selci'a ta'i lo nu `addEscaped` ciska
 
 
 func toLiteral*(text: string): string =
   ## ciska pa selci'a ta'i lo lerpoi pe `NIF`
   ##   .i pa drata selgu'a poi ciska `NIF` ka'e pilno ri to `#1605` toi
-  '"' & escaped(text, is_identifier = false) & '"'
+  ##   .i le fancu cu zbasu pa selci'a po'o
+  result = newStringOfCap(text.len + 2)
+  result.add '"'
+  result.addEscaped(text, is_identifier = false)
+  result.add '"'
 
 
 func tag(name: string): string =
@@ -347,7 +360,7 @@ func addSpeech(text: var string, leaf: LeafSpeech) =
   text.add ' '
   text.add $leaf.finish
   text.add " \""
-  text.add escaped(leaf.letters.replace('\'', 'h'), is_identifier = false)
+  text.addEscaped(leaf.letters.replace('\'', 'h'), is_identifier = false)
   text.add "\" "
   text.add $leaf.time_start
   text.add ' '
@@ -384,7 +397,7 @@ func addLeaf(text: var string, terminal: TerminalNif) =
     text.add ' '
     text.add $word.finish
     text.add " \""
-    text.add escaped(
+    text.addEscaped(
       if is_kept or is_quoted: word.letters else: word.letters.replace('\'', 'h'),
       is_identifier = false,
     )

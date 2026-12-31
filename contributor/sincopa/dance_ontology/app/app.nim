@@ -251,12 +251,14 @@ func inked(said: string): string =
     result.add tag("span", "style=\"color: " & ink & "\"", escaped(run.text))
 
 
-func button(action, value, classes, body: string): string =
+func button(action, value, classes, body: string; is_idle = false): string =
   ## Form button carrying action page should take when it is clicked.
+  ##   Idle one has nothing to act on yet: it looks dim, and click on it does nothing.
+  ##     Mark says so, and not `disabled`, by which browser would drop focus of whoever pressed it.
   tag(
     "button",
     "class=\"" & classes & "\" data-action=\"" & action &
-    "\" data-value=\"" & escaped(value) & "\"",
+    "\" data-value=\"" & escaped(value) & "\"" & (if is_idle: " aria-disabled=\"true\"" else: ""),
     body,
   )
 
@@ -362,8 +364,10 @@ func renderElsewhere(source: Frame): string =
   tag("section", "class=\"panel muted\"", tag("h3", "", "not from here &middot; " & $count) & rows)
 
 
-func renderHistory(danced: seq[Step]): string =
+func renderHistory(danced: seq[Step], motion: Motion): string =
   ## Show sequence danced so far, with ways back out of it.
+  ##   Both ways are idle until first move leaves, since they would take nothing back.
+  let is_idle = danced.len == 0 and motion != Motion.Leaving
   var rows = ""
   for index in countdown(danced.high, 0):
     rows.add tag(
@@ -373,7 +377,7 @@ func renderHistory(danced: seq[Step]): string =
     )
   tag("section", "class=\"panel\"",
     tag("h3", "", "danced &middot; " & $danced.len) &
-    button("undo", "", "flat", "undo") & button("reset", "", "flat", "reset") &
+    button("undo", "", "flat", "undo", is_idle) & button("reset", "", "flat", "reset", is_idle) &
     # Newest first, because that is end you are dancing from.
     # Numbered from far end, so "1." is first move danced rather than last.
     tag("ol", "class=\"history\" reversed", rows))
@@ -521,9 +525,9 @@ func renderBodyStage(
     MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
 
-func renderLists(current: Frame, danced: seq[Step]): string =
+func renderLists(current: Frame; danced: seq[Step]; motion: Motion): string =
   ## List what current frame allows, what it does not, and what was danced.
-  renderMoves(current) & renderElsewhere(current) & renderHistory(danced)
+  renderMoves(current) & renderElsewhere(current) & renderHistory(danced, motion)
 
 
 func renderDance(picture, lists: string): string =
@@ -828,6 +832,12 @@ proc paintStage() =
   put(section, markup, held)
 
 
+proc offerWaysBack() =
+  ## Let reader take back move that just left, while lists stay as they are until it lands.
+  for control in document.querySelectorAll("[data-action='undo'], [data-action='reset']"):
+    control.removeAttribute("aria-disabled")
+
+
 proc render() =
   ## Draw whole page from session state.
   let
@@ -839,7 +849,8 @@ proc render() =
       of View.Matrix: MARKUP_MATRIX
     body =
       if VIEW_SHOWN != View.Dance: picture
-      else: renderDance(picture, TALLY_PAGE.stage(Stage.Lists, renderLists(CURRENT, HISTORY)))
+      else: renderDance(picture, TALLY_PAGE.stage(
+        Stage.Lists, renderLists(CURRENT, HISTORY, MOTION_NOW)))
   put(document.getElementById("app"), renderControls(VIEW_SHOWN) & body, held)
 
 
@@ -928,7 +939,9 @@ proc dance(key: string, next: seq[Frame] = @[]) =
   MOTION_NOW = Motion.Leaving
   FRAME_TAKEN = target
   if VIEW_SHOWN == View.Dance:  # Other view shows no move, so it draws no start of one.
-    measureAct(Stage.Leave): paintStage()
+    measureAct(Stage.Leave):
+      paintStage()
+      offerWaysBack()
   followMove(isPlaying)
 
   discard setTimeout(proc () =
@@ -1009,6 +1022,7 @@ proc handle(event: Event) =
   let node = event.target.closest("button")
   if node == nil:
     return
+  if node.getAttribute("aria-disabled") != nil: return
   let
     action = $node.getAttribute("data-action")
     value = $node.getAttribute("data-value")

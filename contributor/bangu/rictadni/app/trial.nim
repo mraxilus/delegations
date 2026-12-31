@@ -33,13 +33,21 @@ import ./[browser, profile, shown, tagging, words]
 
 
 const  #  Fix sizes, rounds, and what trial works on.
-  THINGS_SIZES = [10, 100, 1_000, 10_000]  ## Count things of index, at each size.
-  KIBIBYTES_SIZES = [1, 4, 16, 64]  ## Count KiB of text, at each size; reader cuts text past last.
-  ROUNDS_SIZES = 3  ## Count runs of each work at each size; panel shows middle one.
+  THINGS_SIZES = [10, 100, 1_000, 10_000]
+    ## Count things of index, at each size: tenfold each time, so growth with index reads off row.
+    ##   Last is size of index that search is timed on too (PROVENANCE.md, Figures).
+  KIBIBYTES_SIZES = [1, 4, 16, BYTES_PASSAGE_MAX div 1024]
+    ## Count KiB of text, at each size: fourfold each time, up to cap that reader cuts text at.
+  ROUNDS_SIZES = 3
+    ## Count runs of each work at each size; panel shows slowest, then middle one.
+    ##   Three is fewest whose middle is neither slowest nor fastest, and person waits for each.
   WORKS_THINGS = [Work.Load, Work.Tag, Work.Menu, Work.Find]  ## Hold works that index grows.
   WORKS_TEXT = [Work.Ask, Work.Answer]  ## Hold works that text grows.
-  TAGS_THING_MOST = 8  ## Bound tags of thing made here; things take 1 to 8 in turn.
-  STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
+  TAGS_THING_MOST = 8
+    ## Bound tags of thing made here; things take 1 to 8 in turn, as those of that index do.
+  STRIDE_TAGS = 7
+    ## Hold step through list of gismu from tag to tag, so things that stand together differ.
+    ##   It shares no factor with 1,341 gismu walked, so walk meets each before it repeats one.
   TAG_TRIAL = "cukta"  ## Hold gismu that trial tags with and finds.
 
 var TALLY_TRIAL: Tally[Work]
@@ -69,15 +77,21 @@ proc initIndexTrial(count: int): Index =
     result.entities.add Entity(name: name(at), kept: kept)
 
 
+proc initField(): Field =
+  ## Make field with its line, hidden as that of page is.
+  result = Field(input: make("input"), problem: make("p", "problem"))
+  result.problem.hidden = true
+
+
 proc initHosts(frame: JsObject): Hosts =
   ## Make elements that tagging part draws into, off screen, in boxes of same style as page.
   let (front, menu) = (make("div", "text"), make("div", "palette"))
-  result = Hosts(name: make("input"), tags: make("ul", "strip"), entry: make("input"),
-      problem: make("p", "problem"), suggested: make("ul", "tiles"), keep: make("button"),
-      card: make("section", "card"), blank: make("p"), terms: make("ul", "terms"),
-      found: make("ul", "palette-list"), notice: make("p", "notice"))
-  discard front.append(result.name, result.tags, result.entry, result.problem, result.suggested,
-      result.keep, result.notice)
+  result = Hosts(name: initField(), tags: make("ul", "strip"), entry: initField(),
+      suggested: make("ul", "tiles"), keep: make("button"), card: make("section", "card"),
+      blank: make("p"), terms: make("ul", "terms"), found: make("ul", "palette-list"),
+      notice: make("p", "notice"))
+  discard front.append(result.name.input, result.name.problem, result.tags, result.entry.input,
+      result.entry.problem, result.suggested, result.keep, result.notice)
   discard menu.append(result.terms, result.found)
   discard frame.append(front, menu, result.card, result.blank)
 
@@ -106,8 +120,9 @@ proc cell(work: Work, at: int): JsObject =
 
 proc drawSizes*() =
   ## Draw table of sizes, with each cell empty until trial fills it.
-  let table = byId("profile-sizes")
-  discard table.replaceChildren()
+  let (table, note) = (byId("profile-sizes"), make("caption"))
+  note.write(LANGUAGE_PAGE.noteRounds(ROUNDS_SIZES))
+  discard table.replaceChildren(note)
   for (message, sizes, works) in [
     (Message.SizesThings, @THINGS_SIZES, @WORKS_THINGS), (Message.SizesText, @KIBIBYTES_SIZES,
     @WORKS_TEXT),
@@ -130,7 +145,8 @@ proc drawSizes*() =
 
 
 proc trySizes*(text, answer: string) {.async.} =
-  ## Run each work at each size, smallest first, and write middle time into its cell.
+  ## Run each work at each size, smallest first, and write its slowest time and its middle one.
+  ##   Slowest stands first, since person who repeats act notices that one (VII.13).
   ##   Text is worked example's, repeated up to each size.
   ##   Tagging part holds thing of trial only while one run goes on, and gives page back after it.
   ##   Button says that it is off while trial runs, and keeps focus, so keyboard keeps its place.
@@ -173,9 +189,11 @@ proc trySizes*(text, answer: string) {.async.} =
             swap(idle, TALLY_PAGE)
             swap(held, TAGGING_PAGE)
             times[round] = TALLY_TRIAL.reading(Unit.Run).get.whole[Measure.Time].get(0)
-          times.sort
-          cell(work, at).textContent =
-            cstring(LANGUAGE_PAGE.milliseconds(times[ROUNDS_SIZES div 2]))
+          times.sort(SortOrder.Descending)
+          discard cell(work, at).replaceChildren(
+            make("span", "", LANGUAGE_PAGE.milliseconds(times[0])),
+            make("span", "", LANGUAGE_PAGE.milliseconds(times[ROUNDS_SIZES div 2])),
+          )
   TALLY_TRIAL.stop
   discard frame.remove()
   discard button.removeAttribute(cstring("aria-disabled"))

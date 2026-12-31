@@ -8,6 +8,9 @@ errormsg: "'=copy' is not available for type <Film>; requires a copy"
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[options, times]
 
 import ../src/glazier

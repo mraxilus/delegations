@@ -976,7 +976,9 @@ func occurrenceEnded*(text: string, first, last: int): Occurrence =
   )
 
 
-func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
+func readUnits(
+    read: var ReadingParts, words_kept: var WordsKept, text: string, is_lohu = false
+) =
   ## tcidu lo selci'a sepi'o le porsi be lo valsi be'o .e lo javni pe `CLL 19.16` gi'e fendi le
   ##     selci'a lo pagbu ta'i le porsi be lo pamoi valsi
   ##   .i ranji lo nu tcidu ba ro srera
@@ -990,6 +992,9 @@ func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi
   ##   .i va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a to
   ##       `readStream` toi
+  func compareStart(word: Occurrence, at: int): int = cmp(word.start, at)
+    ## karbi le krasi be pa valsi pa stuzi
+
   template occurrences: untyped = read.reading.occurrences
     ## lo datcme be lo valsi pe le se tcidu
   template units: untyped = read.reading.units
@@ -1004,7 +1009,7 @@ func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
     refused: seq[Occurrence]
     progress = initProgressStream(is_lohu)
   while true:
-    let refusal = progress.advance(blanked, text)
+    let refusal = progress.advance(words_kept, blanked, text)
     if refusal.isNone: break
     template stream: untyped = refusal.get
       ## lo datcme be lo nu to'e curmi
@@ -1117,6 +1122,10 @@ func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
       run.add w
       inc w
     units.add Unit(words: run, is_read: false, refusal: RefusalText.Erasure)
+  for (at, by) in progress.judged:
+    # zo zoi ponse le koivla poi le porsi be lo valsi cu pu ckini ke'a
+    #   .i lo koivla poi na se tcidu valsi cu se basti lo bavla'i valsi .a le fanmo be le selci'a
+    reach.judge(occurrences.lowerBound(at, compareStart), occurrences.lowerBound(by, compareStart))
   for k in 0 ..< units.len:
     template words: untyped = units[k].words
       ## lo datcme be lo valsi pe le pagbu
@@ -1230,8 +1239,10 @@ func readTextMarked*(text: string): ReadingMarked =
   ##   .i se ki'u bo le tricu poi `readText` dunda ke'a du le genja ba zo su noi romoi
   ##   .i zo fa'o poi fanmo le selci'a ku'o .e ro selci'avla poi se lidne zo fa'o zvati lo fanmo be
   ##       le genja gi'e se lidne le selci'a
-  var parts: ReadingParts
-  parts.readUnits(text)
+  var
+    parts: ReadingParts
+    words_kept: WordsKept
+  parts.readUnits(words_kept, text)
   swap(result.occurrences, parts.reading.occurrences)
   swap(result.units, parts.reading.units)
   result.size = parts.reading.size
@@ -1263,7 +1274,8 @@ func readTextMarked*(leaves: openArray[LeafSpeech]): ReadingMarked =
 
 
 func readParts(
-    parts_read: var ReadingParts, charts: var ChartsKept, text: string; is_live, is_lohu: bool
+    parts_read: var ReadingParts, charts: var ChartsKept, words_kept: var WordsKept, text: string;
+    is_live, is_lohu: bool
 ) {.used.} =  # selpli ne'i `live.nim`
   ## tcidu lo selci'a ta'i lo nu `readTextMarked` tcidu kei gi'e zbasu lo jgena pe ro pagbu poi le
   ##     so'i nu tcidu cu katna ke'a
@@ -1290,7 +1302,7 @@ func readParts(
   ##       lidne zo su noi romoi
   ##
   ## ni'o `charts` cu ralte le mulcmi pe le romoi pagbu poi se tcidu to `readGrammarParts` toi
-  parts_read.readUnits(text, is_lohu)
+  parts_read.readUnits(words_kept, text, is_lohu)
   template reading: untyped = parts_read.reading
     ## lo datcme be le se tcidu pe le pagbu
   reading.tree = Node(is_terminal: false, number: 0)
@@ -1310,7 +1322,10 @@ func readParts(
       tree = Node(is_terminal: false, number: 0)
     swap(tree.children, graded.parts)
     tree.remap(read, if is_last: ending else: texts[k].b + 1)
-    if read.len < texts[k].len: tree.placeRefused(reading.units.mapIt(it.is_read), texts[k])
+    if read.len < texts[k].len:
+      var reads = newSeq[bool](reading.units.len)
+      for u in 0 ..< reads.len: reads[u] = reading.units[u].is_read
+      tree.placeRefused(reads, texts[k])
     for child in tree.children.mitems: reading.tree.children.add move(child)
     if is_last: parts_read.open = graded.open.mapIt(read[it])
     else: reading.tree.children.add Node(is_terminal: true, at: texts[k].b + 1)
@@ -1319,5 +1334,7 @@ func readParts(
 
 func readTextParts*(text: string, is_live = false, is_lohu = false): ReadingParts =
   ## tcidu lo selci'a ta'i lo nu `readParts` cu tcidu kei sepi'o lo mulcmi poi cnino
-  var charts: ChartsKept
-  result.readParts(charts, text, is_live, is_lohu)
+  var
+    charts: ChartsKept
+    words_kept: WordsKept
+  result.readParts(charts, words_kept, text, is_live, is_lohu)

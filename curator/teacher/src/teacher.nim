@@ -39,7 +39,7 @@ const MODULUS* {.define: "teacher.modulus".} = 4  ## Count steps of ring; valida
 #   Ring of one step holds only `𝟎`, so each ring law holds trivially.
 #     Only poison and render checks keep meaning there.
 #   Upper limit is choice of scope: suite walks `MODULUS`³ triples, so its cost grows cubically.
-#   Lift either limit here alone; no test reads it.
+#   Lift either limit here, and in stub of that end (`test_modulus_2.nim`, `test_modulus_16.nim`).
 static:
   doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
 

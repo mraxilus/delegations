@@ -8,12 +8,14 @@
 ##   | Command  | Effect                                                                |
 ##   |----------|-----------------------------------------------------------------------|
 ##   | pages    | fetch font faces, copy Explorer's shell, compile its script and fold  |
-##   |          | it into one self-contained file, build Reference, then rig viewer     |
+##   |          | it into one self-contained file, build Reference, then rig viewer,    |
+##   |          | then recorder, which person opens from disk                           |
 ##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
 ##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
 ##   |          | control page koch drive writes, into build/font-faces/written.json;   |
-##   |          | hold costs and keyboard focus of Explorer to clicks and keys          |
+##   |          | hold costs and keyboard focus of Explorer to clicks and keys, and     |
+##   |          | recorder to what bands that stand in for real ones sent               |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
 ##   |          | Architect rules on cards, never to quiet check that says one moved    |
 ##   | confirmed| rewrite design/confirmed-fixtures.json from page just built: run when |
@@ -32,6 +34,13 @@
 ##   |          | stamped                                                               |
 ##   | floors   | instrument run, not build: how far plan carries each rig sweep at its |
 ##   |          | band, printed as rows of floors law of planned sweep reads            |
+##   | states   | instrument run, not build: verdict of couple model on each state      |
+##   | rises    | instrument run, not build: how couple changes height, going on from   |
+##   |          | where last run stopped, some 30 min                                   |
+##   | passages | instrument run, not build: half turns and changes of height, joined   |
+##   |          | at one pose of each state for page to play                            |
+##   | boards   | program of band as sketch that Arduino IDE opens and loads on board,   |
+##   |          | one for each board, into build/boards                                 |
 ##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
 ##   | system   | print every system package runner installs, one to line               |
@@ -93,7 +102,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|states|engine|shot|system|clean>\n"
+      "answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -170,7 +179,13 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
   ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
-  DIRECTORIES_PAGES = ["app", "design"]
+  BANDS = [
+    ("Nano", "arduino:mbed_nano", @["Arduino_BMI270_BMM150.h", "ArduinoBLE.h", "PDM.h"]),
+    ("Xiao", "Seeeduino:mbed", @["ArduinoBLE.h", "PDM.h", "Wire.h"]),
+  ]
+    ## List boards that band can be made of: name in `boards/band.nim`, core that Arduino builds it
+    ##     with, and headers by which Arduino finds libraries that program needs.
+  DIRECTORIES_PAGES = ["app", "design", "recorder"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
     ##     and `drive` reads.
     ##   Named rather than walked from `build/`.
@@ -187,6 +202,11 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     fresh build.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
     ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
+  DIRECTORY_RECORDER = BUILD / "recorder"
+    ## Name directory of recorder: page, bands that stand in for drive, and what drive saved.
+  RECORDINGS = [("drive.bands", 45), ("drive_short.bands", 20)]
+    ## List recordings that page saved under drive, each with its seconds, for `tools/heard.nim`.
+    ##   Copied in `tools/drive/recorder.ts`. In each of them, one band lost its link once.
   PAGE_UNBUNDLED = BUILD / "app" / "index.html"
     ## Locate Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
     ##     which hosted copy has not, and `app/artifact.html` is same page as published.
@@ -364,7 +384,7 @@ proc pages() =
   # Clear pages earlier builds wrote: dress and `drive` walk every page there, retired ones too.
   for page in pagesBuilt(): removeFile(page)
 
-  # Write Explorer, Reference and rig viewer, in order rig viewer reads them; then dress all.
+  # Write Explorer, Reference and rig viewer, in order rig viewer reads them, and recorder.
   compileRun(["tools/pages.nim", BUILD])
   nim(@["js"] & RELEASE & @["-o:" & BUILD / "app" / "app.js", "app/app.nim"])
   compileRun(["tools/bundle.nim", BUILD / "app", "app"])
@@ -375,6 +395,8 @@ proc pages() =
     ],
   )
   compileRun(["design/rig_page.nim", BUILD / "design"])
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "recorder.js", "recorder/recorder.nim"])
+  compileRun(["recorder/page.nim", DIRECTORY_RECORDER])
   dress()
 
 
@@ -458,6 +480,46 @@ proc states() =
   compileRunDanger(["tools/states.nim"])
 
 
+proc rises() =
+  ## Rewrite `couple/rises.json` and `couple/rises.md`: how couple changes height; instrument run,
+  ##     not build.
+  compileRunDanger(["tools/rises.nim"])
+
+
+proc passages() =
+  ## Rewrite `couple/passages.json`: passages that page plays; instrument run, not build.
+  compileRunDanger(["tools/passages.nim"])
+
+
+proc boards() =
+  ## Write program of band as sketch for each board: C++ that Nim makes, beside file that Arduino
+  ##     looks for.
+  ##   Arduino's own tools build it and load it on board, with drivers that `BANDS` names.
+  ##     Rejected: carrying those tools here. They take 2 GB, and no runner has board to try.
+  ##       Cost: `koch check` holds what Nim makes, and never that C++ builds for board.
+  ##   Names of files lose marks by which Nim tells folders, since not every system takes `@`.
+  let (dumped, code) = execCmdEx("nim --hints:off dump --dump.format:json dump_paths")
+  if code != 0: raise newException(OSError, "Compiler names no library; got exit `" & $code & "`.")
+  for (board, core, headers) in BANDS:
+    let
+      name = "band_" & board.toLowerAscii
+      sketch = BUILD / "boards" / name
+      src = sketch / "src"
+    removeDir(sketch)
+    createDir(src)
+    nim(["cpp", "--hints:off", "-d:band.board=" & board, "--nimcache:" & src, "boards/band.nim"])
+    removeFile(src / "band.json")
+    for path in walkFiles(src / "@*"):
+      let bare =
+        path.extractFilename.multiReplace(("@m", ""), ("@p", ""), ("@d", "up"), ("@s", "_"))
+      moveFile(path, src / bare)
+    copyFile(parseJson(dumped)["libpath"].getStr / "nimbase.h", src / "nimbase.h")
+    var includes = ""
+    for header in headers: includes.add "#include <" & header & ">\n"
+    writeFile(sketch / name & ".ino", includes)
+    echo "Sketch in ", sketch, ", which needs core `", core, "` and ", headers.join(", "), "."
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -531,6 +593,7 @@ proc drive() =
   types()
   browser()
   pages()
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "stand_ins.js", "recorder/stand_ins.nim"])
   removeDir(BUILD_HOSTED)
   createDir(BUILD_HOSTED)
   var paths: seq[string]
@@ -549,6 +612,8 @@ proc drive() =
     @[ENTRY_HARNESS, PATH_WRITTEN] & paths,
     failure = PATH_HARNESS & ":0: Render of pages failed, as harness printed above",
   )
+  for (file, seconds) in RECORDINGS:
+    compileRun(["tools/heard.nim", DIRECTORY_RECORDER / file, $seconds, "1"])
   if found_control:
     echo "Wrote ", PATH_WRITTEN, " from ", paths.len - 1, " pages and control page."
   else:
@@ -602,6 +667,9 @@ proc main(): int =
     of "answers": answers()
     of "floors": floors()
     of "states": states()
+    of "rises": rises()
+    of "passages": passages()
+    of "boards": boards()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

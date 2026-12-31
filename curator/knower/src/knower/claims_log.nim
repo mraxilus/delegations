@@ -84,7 +84,7 @@
 ##     Push hook refuses push of such branch while its rows wait (`checkWaitingPush`).
 ##     Cost: push after turn that wrote rows runs `koch claims` first.
 ##       Pass of `koch check` holds for commit of log, so push needs no second one (#1551).
-##     Other checkout takes none; `claimsMoved` counts its rows, and gives code 1 where some wait.
+##     Other checkout takes none; `commitWaiting` counts its rows, and gives code 1 where some wait.
 ##     Rejected: `stop` committing into worktree of newest branch.
 ##       Ready pull request can keep that commit, which never goes out.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
@@ -1275,7 +1275,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   ##   Work branch takes rows of its project (`projectsTaken`), so they ride in current pull
   ##       request (#1491).
   ##     Row keeps project that wrote it, whatever log takes it.
-  ##   `waiting` stays, so `claimsMoved` frees each row once `HEAD` holds it.
+  ##   `waiting` stays, so `commitWaiting` frees each row once `HEAD` holds it.
   ##   Path is empty for checkout outside grammar, and nothing moves.
   result.path = branch.pathLog
   if result.path.len == 0 or not fileExists(waiting): return
@@ -1289,11 +1289,14 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   if text.len > 0: writeLines(root / result.path, text)
 
 
-func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
-  ## Read each judgement that delegate marked as hit or miss, once, as map of forms reads it.
-  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
-  ##   First mark of each claim counts, as backtest on #1515 read it.
-  ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
+func identity*(claim: Claim): string =
+  ## Name claim by UUID of its delegate, its call and its place in block, whoever marked it.
+  ##   So row of bare UUID and row of TypeID name one delegate.
+  [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
+
+
+iterator judged*(claims: openArray[Claim]): lent Claim =
+  ## Walk over first mark of each judgement that delegate marked as hit or miss (`identity`).
   ##   Number, pick, mark of resolver, `NaN` and figure at or outside 0 and 1 give none.
   ##     Bound takes no baseline score either (`scoreBaseline`), and its log odds are infinite.
   var seen: HashSet[string]
@@ -1302,19 +1305,28 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
         claim.state notin {State.Hit, State.Miss} or
         not (claim.confidence > 0 and claim.confidence < 1):  # `NaN` fails both.
       continue
-    let identity = [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
-    if identity in seen: continue
-    seen.incl identity
-    result.add JudgementScored(
-      date: claim.date,
-      order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
-      position: claim.position,
-      kind: claim.kind,
-      form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
-      confidence: claim.confidence,
-      is_hit: claim.state == State.Hit,
-      confidence_mapped: claim.confidence_mapped,
-    )
+    if not seen.containsOrIncl(claim.identity): yield claim
+
+
+func toJudgementScored*(claim: Claim): JudgementScored =
+  ## Read judgement of claim, as map of forms reads it.
+  ##   Form is its cell, else guess from its words, for row before column of form (`guessForm`).
+  JudgementScored(
+    date: claim.date,
+    order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
+    position: claim.position,
+    kind: claim.kind,
+    form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form),
+    confidence: claim.confidence,
+    is_hit: claim.state == State.Hit,
+    confidence_mapped: claim.confidence_mapped,
+  )
+
+
+func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
+  ## Read each judgement that delegate marked as hit or miss, once (`judged`).
+  ##   First mark of each claim counts, as backtest on #1515 read it.
+  for claim in claims.judged: result.add claim.toJudgementScored
 
 
 func isJudgement(claim: Claim): bool =
@@ -1331,7 +1343,7 @@ func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:
     if not claim.isJudgement: continue
-    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords)
+    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form)
     claim.confidence_mapped = map.mapped(form, claim.confidence)
 
 
@@ -1502,7 +1514,7 @@ proc removeRows(waiting: string; rows: openArray[string]) =
   moveFile(written, waiting)
 
 
-proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
+proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: string] =
   ## Move rows of branch waiting outside tree into its log (`moveClaims`), then commit that log
   ##     alone (`commitClaims`).
   ##   Rows of branch leave `waiting` once `HEAD` holds each, so removed worktree loses none.

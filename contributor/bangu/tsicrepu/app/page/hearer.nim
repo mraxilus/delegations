@@ -1,9 +1,11 @@
 ## Turn speech into leaves in worker of page: load model, then take samples as they come.
 ##   Worker serves one ask, then looks for new ones.
-##     So speech that person stopped leaves queue at once, however much of it waits.
-##   Pace follows machine: model hears one window of silence, and slow one asks half as often.
-##     Window of `Pace.Quick` holds 0.48 s of new speech, so model that takes longer falls behind.
-##     Pace is chosen once, as model opens, so one visit hears each speech alike.
+##     So speech that person cleared leaves queue at once, however much of it waits.
+##   Pace of live speech follows machine (`paces.nim`), as time of each window tells it.
+##     Clock is read twice for each window, also while nobody asks for times (VII.4).
+##   Recording is heard at steady pace, and so is live speech that waited, as for model that loads.
+##     Model then runs half as often, so machine that keeps up with quick pace needs it for 55% of
+##         its time.
 
 {.experimental: "strictFuncs".}
 
@@ -16,23 +18,23 @@ import tallier
 
 import ../../src/tsicrepu
 import ../../src/tsicrepu/runtimes_page
-import ./[browser, exchanges]
+import ./[browser, exchanges, paces]
 
 
 const  #  Fix how worker measures its machine.
-  STEPS_TRIAL = 495  ## Fix steps of window that trial hears, i.e. those of live speech.
+  STEPS_FULL = 495
+    ## Fix steps of whole window at quick pace; those that open speech hold fewer, and tell less.
   TRIALS = 3  ## Count windows of trial; first ones warm library, and last one is timed.
-  MILLISECONDS_QUICK = 300.0
-    ## Fix most time of window at quick pace, which leaves third of its 480 ms free.
 
 type Hearer = object  ## Define state of worker.
   recogniser: Recogniser
   listener: Listener
   resampler: Resampler
   queue: Deque[Ask]  ## Hold asks that wait.
-  turn: int  ## Give speech that worker hears.
+  turn: int  ## Give turn that worker hears.
   rate: int  ## Give rate of samples of that speech.
-  pace: Pace  ## Give pace that machine keeps up with.
+  is_live: bool  ## Tell whether person says it now.
+  pacer: Pacer
   is_open, is_working: bool  ## Tell whether model is open, and whether queue is walked.
   tally: Tally[Work]  ## Hold times of work, while page asks for them.
 
@@ -42,9 +44,26 @@ proc say(answer: Answer) = SELF.post answer.toJs
   ## Send answer to page.
 
 
-proc hear(spectrum: Spectrum): seq[Shares] =
-  ## Give chances of one window through model.
-  STATE.tally.stage(Work.Model): STATE.recogniser.hear(spectrum)
+func secondsWaiting(hearer: Hearer): float =
+  ## Count seconds of speech that worker hears which wait for it, up to first that is late.
+  ##   So queue of long wait is not walked for each of its asks.
+  for ask in hearer.queue:
+    if ask.kind != AskKind.Samples or result > SECONDS_BEHIND: return
+    result += ask.samples.count / hearer.rate
+
+
+func pace(hearer: Hearer): Pace =
+  ## Give pace of speech that worker hears.
+  if hearer.is_live: hearer.pacer.pace(hearer.secondsWaiting) else: Pace.Steady
+
+
+proc hearWeighed(spectrum: Spectrum): seq[Shares] =
+  ## Give chances of one window through model, and weigh time of whole one.
+  ##   Window at steady pace holds more steps, so its time counts as that of quick one.
+  let start = now()
+  result = STATE.tally.stage(Work.Model): STATE.recogniser.hear(spectrum)
+  let milliseconds = now() - start
+  if spectrum.steps >= STEPS_FULL: STATE.pacer.weigh(milliseconds * (STEPS_FULL / spectrum.steps))
 
 
 proc fail(reason: string) =
@@ -53,7 +72,7 @@ proc fail(reason: string) =
 
 
 proc open(files: Files) {.async.} =
-  ## Load model, time it, and choose pace.
+  ## Load model, time it, and choose first pace.
   ##   Browser raises errors of its own kind, which are no `CatchableError`.
   try:
     let model = await initModel(
@@ -64,11 +83,11 @@ proc open(files: Files) {.async.} =
     var milliseconds = 0.0
     for _ in 1..TRIALS:
       let start = now()
-      discard hear(Spectrum(values: newSeq[float32](STEPS_TRIAL * BANDS)))
+      discard STATE.recogniser.hear(Spectrum(values: newSeq[float32](STEPS_FULL * BANDS)))
       milliseconds = now() - start
-    STATE.pace = if milliseconds <= MILLISECONDS_QUICK: Pace.Quick else: Pace.Steady
+    STATE.pacer = initPacer(milliseconds)
     STATE.is_open = true
-    say Answer(turn: STATE.turn, kind: AnswerKind.Opened, pace: STATE.pace)
+    say Answer(turn: STATE.turn, kind: AnswerKind.Opened)
   except CatchableError as error: fail(error.msg)
   except JsError as error: fail($error.message)
 
@@ -83,7 +102,8 @@ proc answerLeaves(leaves: seq[Leaf], seconds: float) =
       model = reading.rows[Work.Model].own[Measure.Time].get(0)
     times = Times(is_taken: true, model: model, sounds: whole - model)
   say Answer(
-    turn: STATE.turn, kind: AnswerKind.Heard, leaves: leaves, seconds: seconds, times: times
+    turn: STATE.turn, kind: AnswerKind.Heard, leaves: leaves, seconds: seconds,
+    pace: STATE.listener.pace, times: times
   )
 
 
@@ -92,18 +112,18 @@ proc serve(ask: Ask) =
   case ask.kind
   of AskKind.Drop, AskKind.Open, AskKind.Time: discard  # Each is taken as it comes.
   of AskKind.Start:
-    STATE.rate = ask.rate
+    (STATE.rate, STATE.is_live) = (ask.rate, ask.is_live)
     STATE.resampler = initResampler(ask.rate)
-    STATE.listener = Listener(pace: STATE.pace)
   of AskKind.Samples:
+    STATE.listener.pace = STATE.pace
     let leaves = STATE.tally.act(Work.Hearing):
-      STATE.listener.listen(STATE.resampler.resample(ask.samples.toSamples), hear)
+      STATE.listener.listen(STATE.resampler.resample(ask.samples.toSamples), hearWeighed)
     answerLeaves(leaves, ask.samples.count / STATE.rate)
   of AskKind.Finish:
     let leaves = STATE.tally.act(Work.Hearing):
-      STATE.listener.listen(STATE.resampler.finish, hear) & STATE.listener.finish(hear)
+      STATE.listener.listen(STATE.resampler.finish, hearWeighed) & STATE.listener.pause(hearWeighed)
     answerLeaves(leaves, 0)
-    say Answer(turn: STATE.turn, kind: AnswerKind.Finished)
+    say Answer(turn: STATE.turn, kind: AnswerKind.Finished, next: STATE.listener.time)
 
 
 proc walk() =
@@ -126,6 +146,7 @@ proc startHearer*() =
       return
     if ask.kind == AskKind.Drop:
       STATE.turn = ask.turn
+      STATE.listener = Listener()
       STATE.queue.clear
       return
     STATE.queue.addLast ask

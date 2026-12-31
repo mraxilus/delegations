@@ -162,6 +162,25 @@ suite "Internal: Listening":
           check samples.heardLive(proc (): int = state.rand(1..most), pace).toNif == leaves.toNif
 
 
+  test "Speech gives leaves of whole speech too where pace changes between its parts":
+    var state = initRand(0)
+    for words in speechesRandom(SPEECHES):
+      let samples = words.heardsSpoken.toSamples
+      for _ in 1..PARTS:
+        let most = state.sample([1_000, PARTS_MOST])
+        var
+          listener = Listener()
+          leaves: seq[Leaf]
+          at = 0
+        while at < samples.len:
+          let next = min(samples.len, at + state.rand(1..most))
+          listener.pace = state.sample([Pace.Quick, Pace.Steady])
+          leaves.add listener.listen(samples.toOpenArray(at, next - 1), hear)
+          at = next
+        leaves.add listener.finish(hear)
+        check leaves.toNif == samples.heardWhole.toNif
+
+
   test "Steady pace hears half as often":
     let samples = "la,lojban.mi,klama,le,zarci".toHeards.toSamples
     var counts: array[Pace, int]
@@ -222,6 +241,36 @@ suite "Internal: Listening":
       for _ in 1..2: texts.add(toNif(listener.listen(samples, hear) & listener.finish(hear)))
       check texts[0] == texts[1] and texts[0] == samples.heardWhole.toNif
       check listener.pace == pace
+
+
+  test "Speech after pause stands behind speech before it, and is heard as alone":
+    var state = initRand(0)
+    for pace in Pace:
+      var
+        listener = Listener(pace: pace)
+        leaves: seq[Leaf]
+        length = 0  # Count samples of speeches that ended.
+      check listener.pause(hear).len == 0 and int(listener.time) == 0
+      for words in speechesRandom(SPEECHES):
+        let
+          samples = words.heardsSpoken.toSamples
+          at = if leaves.len > 0: leaves[^1].finish else: 0
+          next = listener.listen(samples, hear) & listener.pause(hear)
+        for (leaf, alone) in zip(next, samples.heardLive(proc (): int = STEP, pace)):
+          var moved = alone
+          moved.start += at
+          moved.finish += at
+          moved.time_start = Moment(int(alone.time_start) + length div (RATE div 1_000))
+          moved.time_finish = Moment(int(alone.time_finish) + length div (RATE div 1_000))
+          check leaf == moved
+        check next.len == samples.heardLive(proc (): int = STEP, pace).len
+        leaves.add next
+
+        # Silence between two speeches takes time, and gives no second pause.
+        let silence = newSeq[float32](state.rand(RATE))
+        check listener.listen(silence, hear).len == 0 and listener.pause(hear).len == 0
+        length += samples.len + silence.len
+      check leaves.toText.count("..") == 0
 
 
   test "Leaf comes soon after its syllable ends":

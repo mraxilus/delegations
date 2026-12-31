@@ -7,7 +7,7 @@
 ##     Finding of log past cap.
 ##   Laws over logs run on seeded random logs (`SAMPLES_LOG`, `SAMPLES_FIGURES`).
 ##   Rule of row that stays runs on each case of its small domain (`CASES_HELD`).
-##   Figures of each sample come from same groups and lines that `linesTree` and `ratesTree`
+##   Figures of each sample come from same groups and lines that `linesTree` and `tablesTree`
 ##       print, read from text.
 ##     One tree in git holds verb and both readers end to end.
 
@@ -453,13 +453,13 @@ suite "Roll of branch":
         rowDated("2026-01-01", key = "s1/c3/3/STATE_HIT"),
         rowDated("2026-03-01", key = "s1/c4/4/STATE_HIT")]
       root = repoLog(rows)
-      before = (linesTree(root, "kind,effort,project,model"), ratesTree(root))
+      before = (linesTree(root, "kind,effort,project,model"), root.tablesTree.rates)
     check DAYS_OPEN == 30
     check rollLog(root, BRANCH, []) == (2, PATH_LOG)
     let log = readFile(root / PATH_LOG).logText
     check log.claims == rows[2 .. 3]
     check (log.prior.get.date_first, log.prior.get.date_last) == ("2025-12-30", "2025-12-31")
-    check (linesTree(root, "kind,effort,project,model"), ratesTree(root)) == before
+    check (linesTree(root, "kind,effort,project,model"), root.tablesTree.rates) == before
     removeDir(root)
 
 
@@ -591,7 +591,7 @@ suite "Roll of branch":
     discard root.git("commit -q -am 'chore(rictadni): log the claims'")
     discard root.git("checkout -q -b plain " & BRANCH)
     discard root.git("merge -q stale -m 'chore(rictadni): merge stale'")
-    let expected = (linesTree(root, "kind"), ratesTree(root))  # each row once, with no roll
+    let expected = (linesTree(root, "kind"), root.tablesTree.rates)  # each row once, with no roll
     discard root.git("checkout -q " & BRANCH)
     check rollLog(root, BRANCH, []) == (2, PATH_LOG)
     discard root.git("commit -q -am 'chore(rictadni): roll the log'")
@@ -599,11 +599,11 @@ suite "Roll of branch":
       discard root.git("checkout -q -b " & name & " " & ours)
       discard root.git("merge -q " & theirs & " -m 'chore(rictadni): merge'")
       check readFile(root / PATH_LOG).rowsLog == 4  # 2 rolled rows back, beside 2 others
-      check (linesTree(root, "kind"), ratesTree(root)) == expected
+      check (linesTree(root, "kind"), root.tablesTree.rates) == expected
       check rollLog(root, BRANCH, []) == (0, PATH_LOG)  # next roll drops each copy
       check readFile(root / PATH_LOG).rowsLog == 2
       check readFile(root / PATH_LOG).splitLines[2].startsWith(OPENING_PRIOR)  # head again
-      check (linesTree(root, "kind"), ratesTree(root)) == expected
+      check (linesTree(root, "kind"), root.tablesTree.rates) == expected
       discard root.git("commit -q -am 'chore(rictadni): roll the log'")
     removeDir(root)
 
@@ -616,10 +616,10 @@ suite "Roll of branch":
       root = repoLog(rows)
     check rollLog(root, BRANCH, []) == (1, PATH_LOG)
     discard root.git("commit -q -am 'chore(rictadni): roll the log'")
-    let before = (linesTree(root, "kind"), ratesTree(root))
+    let before = (linesTree(root, "kind"), root.tablesTree.rates)
     check appendClaims(root, BRANCH, root / "waiting.txtpb", rows[0 .. 0]) == 1
     check fileExists(root / BRANCH.pathLog)  # beside prior that names its row
-    check (linesTree(root, "kind"), ratesTree(root)) == before
+    check (linesTree(root, "kind"), root.tablesTree.rates) == before
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(rictadni): log the claims'")
     check rollLog(root, BRANCH, []) == (0, PATH_LOG)
@@ -682,7 +682,7 @@ suite "Roll of branch":
       check fileExists(root / PROJECT / "claims/a.txtpb")
       discard root.git("add -A")
       discard root.git("commit -q -m 'chore(rictadni): log the claims'")
-      let before = (linesTree(root, "kind"), ratesTree(root))
+      let before = (linesTree(root, "kind"), root.tablesTree.rates)
       check rollLog(root, BRANCH, []) == (3 + ord(is_rolled_before), PATH_LOG)
       let written = readFile(root / PATH_LOG)
       check written.startsWith(HEADER_LOG) and written.count("# Log of claims") == 1
@@ -694,7 +694,7 @@ suite "Roll of branch":
           @[BRANCH.pathLog.extractFilename]
         check readFile(root / BRANCH.pathLog) == HEADER_LOG
       check fileExists(root / beside)
-      check (linesTree(root, "kind"), ratesTree(root)) == before
+      check (linesTree(root, "kind"), root.tablesTree.rates) == before
       removeDir(root)
 
 

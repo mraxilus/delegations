@@ -1,0 +1,16 @@
+<!-- Lens over bases of value. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<g fill="#895412"><rect x="30" y="80" width="24" height="24" rx="7"/>
+<rect x="64" y="80" width="24" height="24" rx="7"/>
+<rect x="98" y="80" width="24" height="24" rx="7"/>
+<rect x="132" y="80" width="24" height="24" rx="7"/>
+<rect x="166" y="80" width="24" height="24" rx="7"/>
+<rect x="200" y="80" width="24" height="24" rx="7"/>
+<rect x="234" y="80" width="24" height="24" rx="7"/>
+<rect x="268" y="80" width="24" height="24" rx="7"/></g>
+<circle cx="144" cy="92" r="56" fill="none" stroke="#fff0dd" stroke-width="9"/>
+<path d="M187 135L222 170" stroke="#fff0dd" stroke-width="15" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<g fill="#632300"><rect x="127" y="75" width="34" height="34" rx="9"/></g>
+</svg>

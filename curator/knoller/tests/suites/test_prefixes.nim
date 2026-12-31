@@ -24,13 +24,6 @@ func isSettled(source: string): bool =
   source.isSettledBy(checkPrefixes("a.nim", source), fixPrefixes("a.nim", source))
 
 
-func nested(depth: int): string =
-  ## Write line of `to<Target>` call nested `depth` deep, each around compound argument.
-  result = "(a + b).toX"
-  for _ in 2 .. depth: result = "(" & result & " + c).toX"
-  result = "let m = " & result & "\n"
-
-
 
 suite "Style §5: Conversion Prefix":
   test "`to<Target>` of compound argument by dot becomes prefix call, group's parentheses its own":
@@ -94,17 +87,6 @@ suite "Style §5: Conversion Prefix":
                    "let y = static(a + b).toY\n", "let y = cast[int8] (a + b).toY\n",
                    "let y = up[a](b + c).toY\n"]:
       check source.isSettled
-
-
-  test "fixer takes 8 passes at most, inner call first, so one call leaves outer call of nest of 9":
-    # Case of review of record: `PASSES_MAX` held no case.
-    #   Each pass writes calls whose spans hold none.
-    #   So one call of fixer settles nest of 8, and leaves outer call of nest of 9.
-    #     Next round of chain writes that outer call.
-    check nested(8).fixed.isSettled
-    let left = nested(9).fixed
-    check checkPrefixes("a.nim", left).len == 1
-    check left.fixed.isSettled
 
 
   test "plain group, literal, tuple, call and other name stay; generic and wrapped call report":

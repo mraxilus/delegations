@@ -217,14 +217,19 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
   if collector.heards.len == SOUNDS_MOST: result.add collector.settle(SOUNDS_MOST)
 
 
-func finish*(collector: var Collector): seq[Leaf] =
+func pause*(collector: var Collector): seq[Leaf] =
   ## Close speech with pause, since silence follows last sound (3.3).
-  ##   Speech with no sound gives no leaf, and collector is then as new.
-  if collector.heards.len > 0 or collector.at > 0:
-    let time = collector.time_finish
-    result = collector.gather(
-      Heard(is_clear: true, sound: Sound.Pause, time_start: time, time_finish: time)
-    )
+  ##   Speech with no sound gives no leaf, and next speech stands behind this one in text.
+  if collector.heards.len == 0 and collector.at == 0: return
+  let time = collector.time_finish
+  collector.gather(
+    Heard(is_clear: true, sound: Sound.Pause, time_start: time, time_finish: time)
+  )
+
+
+func finish*(collector: var Collector): seq[Leaf] =
+  ## Close last speech with pause, i.e. `pause`; collector is then as new.
+  result = collector.pause
   collector = Collector()
 
 

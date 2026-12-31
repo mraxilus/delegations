@@ -58,7 +58,7 @@ type  #  Define elements of expression, and mixtures that X.4 parenthesises.
 
   Mixture = object  ## Define runs of `and` that one expression mixing `and` with `or` holds.
     runs: seq[(int, int)]  ## Bound each run to parenthesise by first and last token.
-    got: string  ## Quote expression as written, cut to `RUNES_EXCERPT`.
+    got: string  ## Quote expression as written, cut to `LINE_MAX`.
 
   Negation = object  ## Define `not` whose operand binary operator follows.
     line: int  ## Locate `not` by zero-based line.
@@ -98,7 +98,6 @@ const  #  Rank operators by how tightly they bind.
     ## List keywords and words standing as operands.
     ##   Nim reads `addr`, `static` and `type` as names of routines inside expression.
     ##   `cast` opens operand that holds its type and value (`elements`).
-  RUNES_EXCERPT = 40  ## Bound runes of expression echoed in finding.
 
 
 func precedenceOperator(t: Token, source: string): Option[int] =
@@ -262,9 +261,9 @@ func tailCommand*(segment: seq[Element]): seq[Element] =
 
 
 func excerpt(source: string; tokens: openArray[Token]; first, last: int): string =
-  ## Echo tokens `first` to `last` as written, lines joined, cut to `RUNES_EXCERPT`.
+  ## Echo tokens `first` to `last` as written, lines joined, cut to runes of one line.
   let text = strutils.splitWhitespace(source[tokens[first].first ..< tokens[last].after]).join(" ")
-  if text.runeLen <= RUNES_EXCERPT: text else: text.runeSubStr(0, RUNES_EXCERPT) & "…"
+  if text.runeLen <= LINE_MAX: text else: text.runeSubStr(0, LINE_MAX) & "…"
 
 
 func mixtures(source: string): seq[Mixture] =

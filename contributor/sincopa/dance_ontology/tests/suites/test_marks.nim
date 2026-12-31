@@ -8,7 +8,7 @@ import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 from ../../design/rig_recording import PATH_RIG
-import ../../tools/title
+import ../../tools/[bundle, title]
 from ../../src/dance_ontology/measure import TOLERANCE_ABS
 from ../../src/dance_ontology/rotation import facing, QuarterTurns, seenAfter
 
@@ -103,6 +103,8 @@ template holdPage(name: string) =
   # Every published title reads in title case, so published set is one consistent form.
   #   Rig viewer shipped with sentence for title while every page beside it was cased.
   check isTitleCased(titlePage(written))
+  # Reader who came by link of one page finds way to all others.
+  check written.find(LINK_HOME) in 0..<written.find("<h1>")
   # Rule 26 ranks move's stages, and markup can only rank them through `keyTimes`.
   #   Without it, browser spreads frames evenly, so turn, settle and reset all read at one speed.
   #   Every animated element carries its own clock, on every page.
@@ -248,6 +250,15 @@ suite "Internal: Every page this project publishes":
     #  Check viewer, written by its own module rather than by workbench above.
     #    So its title is held here to same reading, and is not only one nothing checks.
     check isTitleCased(TITLE)
+
+
+  test "each page links the home page above its heading":
+    #  Check link once, and that viewer and Explorer open with it; law of Reference holds it there.
+    check "href=\"https://claude.ai/artifact/" in LINK_HOME
+    check HEAD_BODY.find(LINK_HOME) in 0..<HEAD_BODY.find("<h1>")
+    let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
+    check explorer.find(LINK_HOME) in 0..<explorer.find("<div id=\"app\">")
+    check explorer.count(LINK_HOME) == 1
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":
