@@ -2,8 +2,9 @@
 ##   Only DOM wiring lives here; rules are `search.nim`, which suites run natively.
 ##   Runs once at load too, since browser may restore typed text.
 ##   Words of each row are read at load alone, since each read copies text letter by letter.
+##   No check types in box yet, so nothing holds words to their rows but index of loop (#2103).
 ##
-##   Cost: JavaScript backend brings its runtime into page, 27 KiB under `-d:release`. Source
+##   Cost: JavaScript backend brings its runtime into page, 28 KiB under `-d:release`. Source
 ##     stays Nim, so compiler checks script as it checks rest (Article II.9).
 
 {.experimental: "strictFuncs".}
@@ -21,11 +22,9 @@ var WORDS_ROWS: seq[string]
 proc filter(event: Event) =
   ## Hide each row whose words lack word typed, by class `unfound`.
   let words = toWords($InputElement(document.getElementById("find")).value)
-  var at = 0
-  for row in document.querySelectorAll("details.row"):
+  for at, row in document.querySelectorAll("details.row"):
     if isFound(WORDS_ROWS[at], words): row.classList.remove("unfound")
     else: row.classList.add("unfound")
-    inc at
 
 
 for row in document.querySelectorAll("details.row"):

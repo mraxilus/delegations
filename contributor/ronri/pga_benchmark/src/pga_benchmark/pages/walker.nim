@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, dom, options, sequtils, strutils, tables]
+import std/[algorithm, dom, math, options, sequtils, strutils, tables]
 
 import ./[hops, words]
 
@@ -30,7 +30,7 @@ type
   Line = object  ## Define main line of map, as script reads it from page.
     element: Element
     id_from, id_into: string  ## Name boxes that line leaves and enters.
-    cell: int  ## Name index of frame of cell that line leaves; `NO_CELL` where none.
+    cell: Option[int]  ## Name index of frame of cell that line leaves; none for line from box.
     lit: seq[Element]  ## List formulas of each main route that draws line or shares it.
   Walk = object  ## Define what walker shows: selected box, its lineage, and where walker stands.
     selected: string  ## Name id of selected box; empty where none.
@@ -42,11 +42,18 @@ type
 
 const
   NAMESPACE_SVG = "http://www.w3.org/2000/svg"  ## Name namespace of each element tag draws.
-  CLASSES_LIT = [cstring("lineage-lit"), "lineage-up", "lineage-down", "lineage-selected",
-    "lineage-hop", "lineage-target"]
+  SIDES: array[-1..1, string] = ["up", "selected", "down"]
+    ## Name side of lineage by sign of hop, as classes of page name it.
+  CLASSES_SIDE: array[-1..1, cstring] = [
+    cstring("lineage-" & SIDES[-1]), cstring("lineage-" & SIDES[0]), cstring("lineage-" & SIDES[1]),
+  ]
+    ## Name class of each side, as text that browser reads.
+    ##   Text of Nim would be spelled again for each element that takes class.
+  CLASSES_LIT = [
+    cstring("lineage-lit"), "lineage-hop", "lineage-target", CLASSES_SIDE[-1], CLASSES_SIDE[0],
+    CLASSES_SIDE[1],
+  ]
     ## List classes selection gives, so clearing takes each back.
-    ##   Browser reads them as they stand; text of Nim would be spelled again for each element.
-  NO_CELL = -1  ## Mark line that leaves no cell.
   ROOM_MARGIN = 8.0
     ## Keep box this far, in CSS pixels, from each edge of room.
     ##   Leaves ring of selected box whole, and shows ground past it (intended).
@@ -97,14 +104,8 @@ func escaped(text: string): string =
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
-func classSide(hop: int): cstring =
-  ## Name class of side of lineage that hop stands on, as text that browser reads.
-  if hop < 0: "lineage-up" elif hop > 0: "lineage-down" else: "lineage-selected"
-
-
-func side(hop: int): string =
-  ## Name side of hop as class does: up, down, or selected.
-  if hop < 0: "up" elif hop > 0: "down" else: "selected"
+func side(hop: int): string = SIDES[sgn(hop)]
+  ## Name side of lineage that hop stands on, as class does.
 
 
 proc main() =
@@ -173,21 +174,22 @@ proc main() =
         if route == nil or route.classList.contains("tested") or route.classList.contains("faded"):
           continue
         for text in route.querySelectorAll("text"): lit.add text
+      let cell = element.attribute("data-cell")
       lines.add Line(
         element: element,
         id_from: element.attribute("data-from"),
         id_into: element.attribute("data-into"),
-        cell: cells.getOrDefault(element.attribute("data-cell"), NO_CELL),
+        cell: if cell in cells: some(cells[cell]) else: none(int),
         lit: lit,
       )
 
   proc lightFrame(index, hop: int) =
     ## Mark frame lit on side of its hop, with what lights beside it.
     frames[index].element.classList.add("lineage-lit")
-    frames[index].element.classList.add(classSide(hop))
+    frames[index].element.classList.add(CLASSES_SIDE[sgn(hop)])
     for element in frames[index].lit: element.classList.add("lineage-lit")
 
-  proc drawTags(tagged: openArray[(int, int)]) =
+  proc drawTags(tagged: openArray[tuple[index, hop: int]]) =
     ## Draw tag of hop at top right corner of each box, or under each cell, in border of its side.
     ##   Each tag is drawn, then each measured, then each placed. Measure lays page out, so
     ##     measure between two drawings would lay it out once for each tag.
@@ -207,7 +209,7 @@ proc main() =
       tags.add (rectangle, text)
     let widths = tags.mapIt(it[1].textLength + 2 * TAG_INSET)
     for at, (rectangle, text) in tags:
-      template frame: untyped = frames[tagged[at][0]]
+      template frame: untyped = frames[tagged[at].index]
         ## Alias frame that tag stands at, since `let` would copy it.
       let
         width = widths[at]
@@ -238,21 +240,21 @@ proc main() =
       element.classList.add("lineage-lit")
     var
       hops: Table[string, int]  # Find hop of box by its id; box outside lineage has none.
-      tagged: seq[(int, int)]  # List frame and hop of each tag; selection takes none, as its box.
+      tagged: seq[tuple[index, hop: int]]  # List frame of each tag; selection takes none.
     for (id, hop) in walk.members:
       hops[id] = hop
       lightFrame(boxes[id], hop)
-      if hop != 0: tagged.add (boxes[id], hop)
+      if hop != 0: tagged.add (index: boxes[id], hop: hop)
     for line in lines:
       if line.id_from notin hops or line.id_into notin hops: continue
       let (hop_from, hop_into) = (hops[line.id_from], hops[line.id_into])
       if not isLit(hop_from, hop_into): continue
       line.element.classList.add("lineage-lit")
-      line.element.classList.add(if hop_into <= 0: cstring("lineage-up") else: "lineage-down")
+      line.element.classList.add(CLASSES_SIDE[if hop_into <= 0: -1 else: 1])
       for element in line.lit: element.classList.add("lineage-lit")
-      if line.cell == NO_CELL: continue
-      lightFrame(line.cell, hop_from)
-      if hop_from != 0: tagged.add (line.cell, hop_from)
+      if line.cell.isNone: continue
+      lightFrame(line.cell.get, hop_from)
+      if hop_from != 0: tagged.add (index: line.cell.get, hop: hop_from)
     drawTags(tagged)
 
   proc keep() =
@@ -357,13 +359,16 @@ proc main() =
     var id = ""
     let frame_element = element.closest("rect[data-hops], rect[data-box]")
     if frame_element != nil:
-      for frame in frames:
-        if frame.element == frame_element: id = frame.id
+      id =
+        if frame_element.hasAttribute("data-box"): frame_element.attribute("data-box")
+        else: $frame_element.id
     else:
       let text = element.closest("text")
       if text != nil:
         let (x, y) = (text.number("x"), text.number("y"))
-        for frame in frames:
+        for at in 0..<frames.len:  # Item of loop over frames would copy what lights with each.
+          template frame: untyped = frames[at]
+            ## Alias frame, since `let` would copy it.
           if x >= frame.left and x <= frame.right and y >= frame.top and y <= frame.bottom:
             id = frame.id
     select(if id == walk.selected: "" else: id)
