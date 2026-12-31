@@ -150,7 +150,8 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 .week .goal { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--goal); }
 .week .band { width: 3px; margin-left: -1.5px; }
 .week .dot { --size: 12px; }
-.value { position: absolute; translate: -50% -3px; color: var(--ink);
+/* Ground of value hides each line under it, as that of goal, and marks lie over it. */
+.value { position: absolute; translate: -50% -3px; background: var(--ground); color: var(--ink);
   font: 400 12px/1.3 var(--mono); }
 
 /* Limits, and papers that measures come from. */
