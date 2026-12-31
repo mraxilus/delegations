@@ -40,7 +40,7 @@ from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, kept, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
-    toGroups, toSentence, toSentences
+    stopFirst, toGroups, toSentence, toSentences
 from ./draw import nil
 
 
@@ -1289,18 +1289,19 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
   for found in (if is_placed: reading.toConverted else: @[]):
     model.converted.add ConvertedView(first: found.first, head: found.head,
         conversions: found.conversions)
-  if reading.tree.stop.isSome:
+  let first = reading.tree.stopFirst
+  if first.isSome:
     # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le ju'agri
     #   .i `Stop` na cusku le krinu
     #   .i se ki'u bo `is_deep` cu tcidu lo nu le gerna cu denpa no da
     #   .i pa gensu'a poi vasru no valsi cu ka'e cfari ba le romoi valsi
     #   .i se ki'u bo le romoi valsi cu se sinxa va'o lo nu `is_deep` jetnu
     let
-      stop = reading.tree.stop.get
+      (rule_stop, stop) = first.get
       is_deep = stop.wanted.len == 0 and stop.expected.len == 0
       at = if is_deep: min(stop.at, reading.units.high) else: stop.at
     var found = StopView(at: start(at), ending: units[text.len], is_open: at >= reading.units.len,
-        is_deep: is_deep, opened: start(min(stop.opened, at)), rule: cstring(reading.tree.rule))
+        is_deep: is_deep, opened: start(min(stop.opened, at)), rule: cstring(rule_stop))
     for rule in stop.wanted: found.wanted.add cstring(rule)
     for terminal in stop.expected: found.expected.add cstring($terminal)
     model.stops.add found
