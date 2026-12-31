@@ -51,13 +51,13 @@ type
     None,
     Begin,  ## Say that head follows.
     Piece,  ## Say that place of piece follows, in four bytes, and then piece itself.
-    End  ## Say that all came, so band can check it and put it in place.
+    End  ## Say that all came, so band can check it, and start it next.
 
   Standing* {.pure.} = enum  ## Define how far band is, by number that it tells.
     None, Taking,
     Refused,  ## Say that band takes no such program, or takes none now.
     Broken,  ## Say that checksum of what came is another one.
-    Whole  ## Say that band puts it in place next, and starts anew.
+    Whole  ## Say that band starts it next.
 
   Progress* = object  ## Define head that band took, and how much of program came.
     head*: Head
