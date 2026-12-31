@@ -1145,8 +1145,7 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
   .i ro pagbu poi na ba se viska cu surla gi'e ralte ro dacti be vo'a to `rested` toi
   .i se ki'u bo le skami cu ganra le se viska po'o ca le gunka be le nu danre
   .i pa pagbu cu surla ze'a lo nu ri darno le se viska to `SCREENS_LOADED` toi
-  .i ro pagbu poi surla cu se mipri ze'a lo nu lo jibni pagbu cu denpa lo nu ganra
-      to `waking` toi
+  .i pa surla pagbu cu se mipri ze'a lo nu lo jibni be ri cu denpa lo nu ganra to `waking` toi
   .i ki'u bo le samtci da'i cu ganra ro jibni pagbu ca pa pixra
   .i pa pixra ba lo nu cuxna le glico valsi cu temci `74–81 ms` secau la'e di'u gi'e temci
       `26 ms` va'o la'e di'u ne'i `headless Chromium` de'i `2026-12-31`
