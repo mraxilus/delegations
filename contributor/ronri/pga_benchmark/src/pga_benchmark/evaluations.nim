@@ -120,6 +120,14 @@ static:
     "Count of rounds of build claim should be odd; got `" & $BUILDS_EVALUATION & "`."
 
 
+func chosen*(candidates, stale: openArray[Candidate], which: string): seq[Candidate] =
+  ## Choose candidates that evaluation tries: `all`, `stale`, or one by its name.
+  ##   Candidate that stands apart is never chosen, since Nim does not build it.
+  for candidate in (if which == "stale": @stale else: @candidates):
+    if candidate.is_apart: continue
+    if which in ["all", "stale", candidate.name]: result.add candidate
+
+
 func algebrasEvaluated*(is_thorough: bool): seq[string] =
   ## Name algebras one evaluation measures: typed ones, and untyped ones too when thorough.
   result = @ALGEBRAS_EVALUATED

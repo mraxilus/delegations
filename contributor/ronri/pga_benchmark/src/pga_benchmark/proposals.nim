@@ -11,9 +11,10 @@
 ##
 ##   Number is proposal's for good, as RFC's is: allotted in order, never reused, and cited as
 ##     `P01`. Path and title both carry it, and `checkNumbers` holds them unique and gapless.
-##     So no number is freed for another proposal.
+##     So no number is freed for another proposal. P21 alone changed its number, as Architect
+##     ruled on 2026-12-31. It was P99 before, so no other proposal takes P99.
 ##   Numbers run in two blocks, as Architect ruled on 2026-11-15. Running block goes from P01 up.
-##     Other block goes from P99 down through `NUMBERS_TOP`. It serves proposal that waits on
+##     Other block goes from P98 down through `NUMBERS_TOP`. It serves proposal that waits on
 ##     release outside project when it opens.
 ##     So such proposal takes no number of running block.
 ##     Another delegate may be about to take next number of running block.
@@ -26,6 +27,7 @@
 ##   Proposal may name `compiler`, `nim` or `nimony`; Nim builds it where it names none.
 ##     Evaluation builds with Nim alone, so proposal for Nimony is tested apart too. It is
 ##     proposed as any other is, so `drive` holds its change to pin.
+##     Proposal and its bases name one compiler, since neither compiler reads source of other.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
@@ -110,9 +112,10 @@ const  # Name claim kinds, backends, sides, statuses, numbers, sections and link
     ## Spell each status as `claims.json` does, in `StatusProposal` order.
   WORDS_COMPILER = ["nim", "nimony"]
     ## Spell each compiler as `claims.json` does, in `Compiler` order.
-  NUMBERS_TOP* = 90..99
-    ## Reserve numbers of block that counts down from P99, for proposal that waits on outside
+  NUMBERS_TOP* = 90..98
+    ## Reserve numbers of block that counts down from P98, for proposal that waits on outside
     ##   release.
+    ##   P99 stays out, since texts before 2027 cite P21 by it.
     ##   Cost: running block holds 89 proposals before it meets this block.
   LABELS_SUMMARY* = ["What it is", "What it is for", "What it costs"]
     ## List labels of three paragraphs that open `proposal.md`, each in bold, in order.
@@ -292,14 +295,15 @@ func parseProposal*(
     )
   else:
     proposal.status = StatusProposal(WORDS_STATUS.find(status))
-  let compiler = claims{"compiler"}.getStr(WORDS_COMPILER[ord(Compiler.Nim)])
-  if compiler notin WORDS_COMPILER:
-    findings.add Finding(
-      path: directory & "/claims.json",
-      message: "Compiler must be nim or nimony; got `" & compiler & "`.",
-    )
-  else:
-    proposal.compiler = Compiler(WORDS_COMPILER.find(compiler))
+  let compiler = claims{"compiler"}
+  if not compiler.isNil:
+    if compiler.kind == JString and compiler.getStr in WORDS_COMPILER:
+      proposal.compiler = Compiler(WORDS_COMPILER.find(compiler.getStr))
+    else:
+      findings.add Finding(
+        path: directory & "/claims.json",
+        message: "Compiler must be nim or nimony; got `" & $compiler & "`.",
+      )
   proposal.implemented_in = claims{"implemented_in"}.getStr
   if proposal.status == StatusProposal.Implemented and proposal.implemented_in.len == 0:
     findings.add Finding(
@@ -422,6 +426,7 @@ func checkNumbers*(proposals: openArray[Proposal]): seq[Finding] =
 func visit(
   proposals: openArray[Proposal];
   name, directory: string;
+  compiler: Compiler;
   walk: var seq[string];
   order: var seq[Proposal];
   findings: var seq[Finding];
@@ -429,6 +434,7 @@ func visit(
   ## Add proposal `name` to `order` after every proposal it builds on, depth first.
   ##   `walk` holds names on path from root, so name met twice on it is cycle.
   ##   Implemented proposal stops walk: library holds its edits.
+  ##   `compiler` builds proposal walk starts from, so base for other one is finding.
   if name in walk:
     findings.add Finding(
       path: directory,
@@ -451,8 +457,16 @@ func visit(
           found[0].citation & "`.",
     )
     return
+  if found[0].compiler != compiler:
+    findings.add Finding(
+      path: directory,
+      message: "Proposal for " & WORDS_COMPILER[ord(compiler)] & " builds on proposal for " &
+          WORDS_COMPILER[ord(found[0].compiler)] & "; got `" & found[0].citation & "`.",
+    )
+    return
   walk.add name
-  for base in found[0].builds_on: visit(proposals, base, directory, walk, order, findings)
+  for base in found[0].builds_on:
+    visit(proposals, base, directory, compiler, walk, order, findings)
   walk.setLen(walk.len - 1)
   order.add found[0]
 
@@ -462,13 +476,14 @@ func dependencies*(
 ): (seq[Proposal], seq[Finding]) =
   ## List proposals adopting `proposal` needs first, each after those it builds on.
   ##   Order is order changes apply in; implemented ones are absent, since library holds them.
-  ##   Unknown names, withdrawn ones and cycles add findings at `proposal`'s directory.
+  ##   Unknown names, withdrawn ones, ones for other compiler and cycles add findings at
+  ##     `proposal`'s directory.
   var
     walk = @[proposal.name]
     order: seq[Proposal]
     findings: seq[Finding]
   for base in proposal.builds_on:
-    visit(proposals, base, proposal.directory, walk, order, findings)
+    visit(proposals, base, proposal.directory, proposal.compiler, walk, order, findings)
   (order, findings)
 
 

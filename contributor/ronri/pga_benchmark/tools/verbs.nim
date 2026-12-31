@@ -40,7 +40,7 @@ import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from tallier/inspections import nil
 from ../src/pga_benchmark/evaluations import
   BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
-  digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
+  chosen, digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
 
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
@@ -1127,7 +1127,7 @@ proc tried(
 
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
-  ##   `all` tries every one, and `stale` tries those `drive` would name.
+  ##   `all` tries every one that Nim 2 builds, and `stale` tries those `drive` would name.
   ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
   var findings: seq[Finding]
   let
@@ -1138,14 +1138,11 @@ proc evaluate(which: string, is_thorough: bool) =
   let
     pin = commitPga()
     tried_before = readEvaluations()
-    evaluated = candidates.filterIt(not it.is_apart)
-    selected = case which
-      of "all": evaluated
-      of "stale": evaluated.filterIt(
-        it.name notin tried_before or checkEvaluation(
-          tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
-      )
-      else: evaluated.filterIt(it.name == which)
+    stale = candidates.filterIt(
+      it.name notin tried_before or checkEvaluation(
+        tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
+    )
+    selected = candidates.chosen(stale, which)
   if selected.len == 0 and which == "stale":
     echo "Every evaluation is current."
     return
@@ -1237,7 +1234,7 @@ proc restamp() =
     for name in document{"algebras"}.keys:
       if name notin names_algebra: names_algebra.add name
   tried(
-    candidates.filterIt(it.name in before and not before[it.name].isRestamped(
+    candidates.filterIt(not it.is_apart and it.name in before and not before[it.name].isRestamped(
       pin,
       digestEdits(it.changes, it.claims, it.programs),
     )),
@@ -1267,8 +1264,13 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   for candidate in candidates:
     var copy = files
     for change in candidate.changes: result.add applyChange(copy, change, candidate.path)
-    if candidate.is_apart: continue
     let path = DIRECTORY_EVALUATIONS / candidate.name & ".json"
+    if candidate.is_apart:
+      if candidate.name in evaluations: result.add Finding(
+        path: path,
+        message: "Evaluation leaves this proposal out, so its file is of older change; delete it.",
+      )
+      continue
     if candidate.name notin evaluations:
       result.add Finding(
         path: path,

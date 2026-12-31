@@ -25,7 +25,7 @@ import ../src/pga_benchmark/pages/[
   search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
-  algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
+  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
   Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
@@ -2654,7 +2654,9 @@ suiteInProc "Internal: Proposals":
       ## Hold argument of standard shape, after its title.
     record_sign = "# P01: Sign\n" & shape
 
-  func numbered(number: int, status = "proposed", bases: seq[int] = @[]): Proposal =
+  func numbered(
+    number: int; status = "proposed"; bases: seq[int] = @[]; compiler = "nim"
+  ): Proposal =
     ## Read well-formed proposal at number, with status, building on proposals `bases` number.
     let
       directory = "proposals/" & align($number, 2, '0') & "-p" & $number
@@ -2666,6 +2668,7 @@ suiteInProc "Internal: Proposals":
         "status": status,
         "implemented_in": "abc",
         "builds_on": bases.mapIt("p" & $it),
+        "compiler": compiler,
         "claims": [],
       },
       directory,
@@ -2887,34 +2890,40 @@ suiteInProc "Internal: Proposals":
     check skipped.len == 1 and "`P02`" in skipped[0].message  # two was freed
 
 
-  test "deferred proposal is frozen, and top block counts down from P99 apart from running one":
-    let deferred = numbered(99, "deferred")
+  test "deferred proposal is frozen, and top block counts down from P98 apart from running one":
+    let deferred = numbered(98, "deferred")
     check deferred.isDeferred and deferred.isFrozen and not deferred.isImplemented
       # tested apart, and no longer applied at pin
-    check checkNumbers([numbered(1), numbered(2), numbered(99)]).len == 0  # two blocks, no gap
+    check checkNumbers([numbered(1), numbered(2), numbered(98)]).len == 0  # two blocks, no gap
     let
-      skipped = checkNumbers([numbered(1), numbered(99), numbered(97)])
-      unopened = checkNumbers([numbered(1), numbered(98)])
-    check skipped.len == 1 and "`P98`" in skipped[0].message  # top block counts down
-    check unopened.len == 1 and "`P99`" in unopened[0].message  # top block opens at P99
+      skipped = checkNumbers([numbered(1), numbered(98), numbered(96)])
+      unopened = checkNumbers([numbered(1), numbered(97)])
+    check skipped.len == 1 and "`P97`" in skipped[0].message  # top block counts down
+    check unopened.len == 1 and "`P98`" in unopened[0].message  # top block opens at P98
+    check checkNumbers([numbered(1), numbered(99)]).len > 0  # P99 cites P21, so it stays free
 
 
   test "proposal for Nimony is proposed and tested apart, and unknown compiler is finding":
-    func compiled(compiler: string): (Proposal, seq[Finding]) =
+    func compiled(compiler: JsonNode): (Proposal, seq[Finding]) =
       ## Read well-formed proposal that names compiler.
       let claims = %*{"status": "proposed", "compiler": compiler, "builds_on": [], "claims": []}
       parseProposal(record_sign, "", claims, directory_sign)
 
     let
-      (port, why_port) = compiled("nimony")
-      (_, why_unknown) = compiled("nim3")
+      (port, why_port) = compiled(%"nimony")
+      (_, why_unknown) = compiled(%"nim3")
     check why_port.len == 0 and port.compiler == Compiler.Nimony
     check port.isTestedApart and not port.isFrozen and not port.isDeferred
       # evaluation leaves it out, and its change still applies at pin
-    check compiled("nim")[0].compiler == Compiler.Nim and not numbered(1).isTestedApart
-      # proposal that names no compiler builds with Nim
-    check numbered(99, "deferred").isTestedApart  # release it waits on builds it, not Nim
-    check why_unknown.len == 1 and "`nim3`" in why_unknown[0].message  # names unknown one
+    check compiled(%"nim")[0].compiler == Compiler.Nim
+    let silent =
+      parseProposal(record_sign, "", %*{"status": "proposed", "builds_on": [], "claims": []},
+        directory_sign)[0]
+    check silent.compiler == Compiler.Nim and not silent.isTestedApart  # names none, so Nim
+    check numbered(98, "deferred").isTestedApart  # release it waits on builds it, not Nim
+    check why_unknown.len == 1 and "nim3" in why_unknown[0].message  # names unknown one
+    for odd in [newJNull(), %3, %["nimony"]]:
+      check compiled(odd)[1].len == 1  # compiler that is no string is finding, never Nim
 
 
   test "builds on must list names, and absent list is finding, since proposal states its bases":
@@ -2952,7 +2961,7 @@ suiteInProc "Internal: Proposals":
       looped = [numbered(1, bases = @[2]), numbered(2, bases = @[1])]
       lost = [numbered(1, bases = @[7])]
       dropped = [numbered(1, "withdrawn"), numbered(2, bases = @[1])]
-      waiting = [numbered(99, "deferred"), numbered(1, bases = @[99])]
+      waiting = [numbered(98, "deferred"), numbered(1, bases = @[98])]
       (cycle, why_cycle) = dependencies(looped, looped[0])
       (_, why_lost) = dependencies(lost, lost[0])
       (_, why_dropped) = dependencies(dropped, dropped[1])
@@ -2966,8 +2975,24 @@ suiteInProc "Internal: Proposals":
     check why_dropped.len == 1 and "`P01`" in why_dropped[0].message  # cites withdrawn one
     check why_dropped[0].message.startsWith("Proposal builds on withdrawn proposal")
       # names status of base
-    check why_waiting.len == 1 and "deferred proposal; got `P99`" in why_waiting[0].message
+    check why_waiting.len == 1 and "deferred proposal; got `P98`" in why_waiting[0].message
       # deferred base is frozen too
+
+
+  test "proposal and each base it reaches name one compiler, else finding":
+    for (compiler, other) in [("nim", "nimony"), ("nimony", "nim")]:
+      let
+        mixed = [numbered(1, compiler = other), numbered(2, bases = @[1], compiler = compiler)]
+        alike = [numbered(1, compiler = compiler), numbered(2, bases = @[1], compiler = compiler)]
+        landed = [numbered(1, "implemented", compiler = other),
+          numbered(2, bases = @[1], compiler = compiler)]
+        (needed, why_mixed) = dependencies(mixed, mixed[1])
+      checkpoint compiler
+      check needed.len == 0 and why_mixed.len == 1  # base of other compiler applies nowhere
+      check why_mixed[0].message == "Proposal for " & compiler & " builds on proposal for " &
+          other & "; got `P01`."
+      check dependencies(alike, alike[1])[1].len == 0
+      check dependencies(landed, landed[1])[1].len == 0  # library holds base, so it needs none
 
 
 
@@ -3057,6 +3082,23 @@ suiteInProc "Internal: Evaluations":
   test "evaluation measures 3D algebras, and all four only when thorough":
     check algebrasEvaluated(false) == @["rga4d", "cga5d"]  # default, 3D Euclidean
     check algebrasEvaluated(true) == @["rga4d", "cga5d", "rga3d", "cga4d"]  # thorough adds
+
+
+  test "evaluation tries all, stale or named candidates, and never one that Nim does not build":
+    let
+      own = Candidate(name: "own")
+      other = Candidate(name: "other")
+      port = Candidate(name: "port", is_apart: true)
+      candidates = [own, port, other]
+
+    func names(stale: openArray[Candidate], which: string): seq[string] =
+      ## Name candidates evaluation tries, in order.
+      candidates.chosen(stale, which).mapIt(it.name)
+
+    check names([], "all") == @["own", "other"]
+    check names([port, other], "stale") == @["other"]  # port has no evaluation, so reads stale
+    check names([port], "own") == @["own"]  # name chooses among all, stale or not
+    check names([port], "port").len == 0 and names([], "absent").len == 0  # verb says so
 
 
   test "library read refuses checkout that holds no Nim file":
@@ -3698,7 +3740,8 @@ suiteInProc "Internal: Edits":
 
 
   test "each kind of edit that misfits shows, under status that agrees with its note":
-    # Frozen P06 and P21 misfit at pin `7ef9f4d`, 30 edits of 32 and 16 of 21, and lost code.
+    # P06 and port to Nimony, both frozen then, misfit at pin `7ef9f4d`, and lost code.
+    #   They were 30 edits of 32, and 16 of 21.
     let held = {"pga/h.nim": "func a*(): int = 1\n"}.toTable
     for (edit, label, status) in [
       (Edit(kind: KindEdit.Add, path: "pga/h.nim", replacement: "func a*(): int = 2\n"),
@@ -4432,9 +4475,9 @@ suiteInProc "Internal: Pages":
     ]:
       let
         record = Proposal(
-          number: 99,
+          number: 98,
           name: "p",
-          directory: "proposals/99-p",
+          directory: "proposals/98-p",
           title: "P",
           status: status,
           compiler: compiler,
@@ -5306,7 +5349,7 @@ suiteInProc "Internal: Proposal list":
       )
 
     let
-      body = listing(@[listed(1), listed(99, "deferred")])
+      body = listing(@[listed(1), listed(98, "deferred")])
       alone = listing(@[listed(1)])
     var port = listed(2)
     port.compiler = Compiler.Nimony
