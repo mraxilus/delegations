@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | a4642ec9b29e4d9b |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -3063,6 +3063,21 @@ passes. The compiler tries each path from the folder of its source first, a bare
   statement. It walks each pair of projects of the checker, from sources and from tests. It holds
   eleven spellings of a search path. Verified by `suites/test_overseer.nim`: the finding reaches
   `auditTree`.
+
+**A curator project imports a contributor project outside `common` in its suites alone.**
+`checkImportsCurator` reads each Nim file of a curator project outside its `tests/`. An import that
+names such a project is a finding at its line. The import names it by its package, by `pkg/`, or by
+a path into the clone of it. A program of a curator then never waits on a project that curates
+nothing. A test of shown words still runs the parser of their language (Article XIII.10).
+
+- The Architect ruled so on #2153D1, option a.
+- Rejected: a move of the parser to `contributor/common/`. Four projects of `bangu` import it, and
+  each would change for the suite of one project.
+- Cost: a change of the parser can fail that suite, once its project moves its pin.
+- Cost: the check holds the folder, and never the reason. A suite that imports such a project for
+  another need passes, and a person who reads the diff finds it.
+- Cost: a module of the project itself that has the name of such a package is a finding too.
+- Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that

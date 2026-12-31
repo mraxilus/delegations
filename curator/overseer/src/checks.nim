@@ -83,6 +83,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ImportProject = "project import"
     ## Ask that import of other project goes through package lock pins.
   ImportDriver = "driver import"  ## Ask that driver imports no package.
+  ImportCurator = "curator import"
+    ## Ask that curator project imports contributor project outside `common` in suites alone.
   TablePages = "pages table"
     ## Ask that table of project names each published page that its records link (#2008).
   RowPage = "page row"  ## Ask that row of page gives its title, its state and what it shows.

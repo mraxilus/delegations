@@ -86,7 +86,6 @@ const  #  Name address, files and words that pages take.
   SEPARATOR = " › "  ## Separate names in title of page, where slash reads as path of files.
   SEPARATOR_SHOWN = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
     ## Separate links of path on page; screen reader leaves it out.
-  COMMON = "common"  ## Name folder of domain whose projects every other domain may import.
   WIDTH_MAX = 4  ## Count columns of page of repository where it is widest, as template lays out.
   FOLDERS = "https://github.com/mraxilus/delegations/tree/main/"
     ## Open address of folder of project on GitHub.

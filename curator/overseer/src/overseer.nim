@@ -373,6 +373,8 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   #   Driver reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
   result.add tree.checkImportsDriver
+  # Curator project takes parser of language for its suites, and nothing else of contributor.
+  result.add tree.checkImportsCurator
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
   result.add tree.checkPackagesNode
   result.add tree.findingsLock(directories)
