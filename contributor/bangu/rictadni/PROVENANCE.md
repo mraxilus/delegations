@@ -1143,10 +1143,10 @@ Each act is an event that the page listens for: a click, `input`, `keydown` or `
 
 **The drive gives each text the width that a person sees.** The Chromium of the store rounds each
 glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
-text that leaves its box for a person could pass here. In each mode, the suite reads the texts of
+text that leaves its box for a person could pass here. In each mode, the suite reads three texts of
 the bar, and fails where each one is a whole number of pixels wide. Verified by hand, 2026-12-31:
-the name of the page is 105 px wide without the flag, and 104.58 px with it. No other test of the
-suite changed its result with the flag.
+the name of the page is 61 px wide without the flag, and 59.44 px with it. No other test of the
+suite changed its result with the flag. The guard comes from `curator/knower` (#2133).
 
 **The drive reads what Chromium writes, and drops it.** A pipe that nobody reads fills, and stops
 Chromium at its next write. Then the page draws nothing more, and a test fails far from the cause.
@@ -1154,9 +1154,11 @@ Chromium writes 1,913 bytes in each of the 20 starts of one drive, and a pipe of
 (counted by hand, 2026-12-31). So no page fills it today. Cost: where the page never reports its
 end, the drive names no message of Chromium.
 
-`suites/test_drive.nim` runs the drive on a false Chromium, which is a program of the shell. One
-writes 1,000,000 bytes, and the page still ends. One leaves processes behind, and the drive ends
-each of them before it removes the profile.
+**The drive ends Chromium and removes its profile on each way out.** An answer to a request can
+raise, and Chromium would go on after the drive. `suites/test_drive.nim` holds this and the pipe
+with a false Chromium, which is a program of the shell. One writes 1,000,000 bytes, one leaves
+processes behind, and one asks for a file that the drive cannot read. Each process of a false
+Chromium ends itself after 60 s. So a drive that waits for one fails its test, and never hangs it.
 
 **The drive also reads the page in a false language.** The flag `rictadni.stretched` gives each
 message longer and in brackets, by the lengths of `GUIDE.md`, How to show words. The suite runs on
@@ -1205,8 +1207,9 @@ The suite runs inside a function of its own. Each program that Nim compiles to J
 the same global names, so a second program would replace those of the first. Then
 `tools/drive/collector.nim` reads each run of text with its font, and the drive writes
 `build/font-faces/written.json` for `koch drive`. The Architect ruled that each project drives
-its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
-names its siblings, the collector of `pga_benchmark` among them.
+its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and the
+read of the pipe from `rictaigau` (#2107). Each file names its siblings, the collector of
+`pga_benchmark` among them.
 
 Cost: the page holds 6,822,013 bytes, and 151,183 more with Alice. Its script takes 3,003,705 of
 them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
