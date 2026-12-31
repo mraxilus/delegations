@@ -333,13 +333,16 @@ const  # lo stodi pe le cipra pe le gerna
     "lu coi do .i ni'o lo prenu to broda ku .i mi klama li'u",
     "coi lu lu do klama cu xamgu li'u .i ni'o mi klama",
     "to coi lu lu do klama cu xamgu li'u .i ni'o mi klama toi",
-    "coi do .i ni'o tu'e mi klama .i do .i bo tu'e mi klama",
+    "coi do .i ni'o tu'e mi klama .i do .i bo tu'e mi klama", "tu'e coi do joi do vau",
+    "tu'e coi do joi do vau tu'u", "tu'e coi la djan. joi la djan. cu broda",
   ]
     ## lo selci'a poi pa pagbu be ke'a cu se to'e curmi ta'i lo nu sepli gi'a na ka'e jorne ta'i le
     ##     tricu poi le pagbu po'o cu dunda ke'a
     ##   .i zo do poi se lidne zo coi cu jufra va'o po'o lo nu lo jufra .a lo cmavo be `NIhO` cu
     ##       jersi
     ##   .i zo tu'e cu ka'e fanmo pu zo ni'o .a zo .i
+    ##   .i zo joi poi se lidne zo coi ne'i zo tu'e cu ka'e jorne lo jufra va'o po'o lo nu zo
+    ##       tu'e na lidne
   TEXTS_AGAINST = [
     ".i ni'o mi klama", "ni'o .i mi klama", "ni'o coi ni'o mi klama",
     "ni'o .i mi klama ni'o .i mi klama", "tu'e do .i bo tu'u", "tu'e ni'o .i bo tu'u",
