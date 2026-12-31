@@ -817,8 +817,7 @@ recipe.
   command.
 - `Toolchains` holds the compiler of each pin asked so far, and fetches each pin once. It holds
   a failure too, so a pin that nothing serves costs one try.
-- `fetchBin` says that its caller can wait minutes for a download or a build (V.14). `binFor`
-  forwards to it, since overseer calls that name. It goes with the last such call (#1983).
+- `fetchBin` says that its caller can wait minutes for a download or a build (V.14).
 - The cache is `~/.cache/knoller/nim/<pin>`, and `$KNOLLER_NIM_DIR` moves it (D4 of #548). Koch,
   knoller and `.claude/hooks.sh` all use it, so a machine holds one toolchain for each pin. It
   sits outside the checkout, because the audit reads untracked files.
@@ -1575,8 +1574,8 @@ profiler of this repository.
 that requires knoller clones nothing more. Atlas restores the clone into `dependencies/`, and
 `nim.cfg` names the folder of tallier in it.
 
-- Origin: `https://github.com/mraxilus/delegations`, in the folder `curator/tallier`, at commit
-  `be1af8de42567af8c942fadaf449083bb44f2f61`, the merge of #1710. The licence is the Prosperity
+- Origin: `https://github.com/mraxilus/delegations`, in the folder `contributor/common/tallier`, at
+  commit `2f2e6a8b7a982cf23756e04399c4e9b9aaaa1bc1` of 2026-12-31. The licence is the Prosperity
   Public License 3.0.0, as `tallier.nimble` gives it.
 - Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
   reads the requirement of a feature that nobody asked for too. So each project that requires
