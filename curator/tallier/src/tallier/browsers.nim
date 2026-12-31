@@ -50,6 +50,11 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   FLAGS_ENGINE* = "--no-opt --no-maglev --no-sparkplug --random-seed=1 --expose-gc " &
       "--min-semi-space-size=" & $MEGABYTES_YOUNG & " --max-semi-space-size=" & $MEGABYTES_YOUNG
     ## Name flags of engine: interpreter alone, one start of random numbers, and collection by call.
+  FLAGS_COUNTED = "--disable-smooth-scrolling --font-render-hinting=none"
+    ## Name flags of browser that can move count, so baseline names them (VII.11).
+    ##   Scroll by key would run on into next count.
+    ##   Chromium 153 of store would round each letter to whole pixels, so text would wrap elsewhere
+    ##       than for viewer (#2139). No test holds that, since 159 of drive rounds none.
   NAME_OPEN = "tallierOpen"
     ## Name routine of `SCRIPT_CLOCK` that stops page before work of marked routine.
   NAME_OPEN_PAGE = "tallierOpenPage"
@@ -446,12 +451,9 @@ proc openBrowser(host: Host): Client =
         "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder,
         (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
-        "--disable-smooth-scrolling",  # Scroll by key would run on into next count.
-        "--font-render-hinting=none",
-          # Chromium 153 of store else rounds each letter to whole pixels, and text wraps elsewhere
-          #     than for viewer (#2139). No test holds it, since 159 of drive rounds none.
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
-        "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
+        "--js-flags=" & FLAGS_ENGINE] & FLAGS_COUNTED.splitWhitespace & host.arguments &
+          @["about:blank"]
     )
   except OSError:
     removeDir(result.folder)
@@ -575,7 +577,8 @@ proc openPage(client: var Client, host: Host): RunPage =
   let version = client.ask("Browser.getVersion")
   client.page = client.ask("Target.createTarget", %*{"url": "about:blank"})["targetId"].getStr
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
-  result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height
+  result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height & " " &
+    FLAGS_COUNTED
   for argument in host.arguments: result.browser.add " " & argument
   var scripts = @[SCRIPT_CLOCK]
   if host.script.len > 0:
