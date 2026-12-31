@@ -20,6 +20,7 @@ import ./[
 
 const
   KEY = "teacher.settings"
+  TEXTS_MOST = 50  ## Bound presses that go round, so page that never comes back ends run.
   VISITS = 5  ## Count visits: first one, one that comes back, one whose text is broken, one whose
               ##   browser keeps nothing, and one in host that saves files.
   TEXT_BROKEN = "(.nif27)\n(teacher 1\n  (picture lace)\n  (turn 9)\n  (language xx)\n)\n"
@@ -249,6 +250,12 @@ proc checkHeld() =
   expectThat "turn 0.7" in state() and "(turn 0.7)" in text(), "key leaves drag where it stands"
   discard press("KeyL")
   letTurn("0.7")
+  discard press("Comma")
+  turnTo("0.8")
+  letGo("Comma")
+  expectThat "turn 0.8" in state() and "(turn 0.8)" in text(),
+    "drag goes on as person lets key go; got `" & state() & "`"
+  letTurn("0.7")
   pick("work", "Julia")
   letTurn("0.6")
   discard press("Digit1")
@@ -273,9 +280,30 @@ proc checkLost() {.async.} =
   expectThat text() == TEXT_FIRST and before.isShown, "page offers text that went"
   discard before.click()
   expectThat text() == mine, "one press brings it back; got `" & text() & "`"
+
+  # Start over twice, with pick between, so two texts wait to come back.
+  discard button("Start over").click()
+  pick("work", "Julia")
+  discard button("Start over").click()
   discard before.click()
-  expectThat text() == TEXT_FIRST, "next press takes it back again"
+  expectThat "(picture julia)" in text(), "last text comes back first; got `" & text() & "`"
+  let julia = text()
   discard before.click()
+  expectThat text() == mine, "next press brings text before it; got `" & text() & "`"
+
+  # Press on until text comes round, so each one that went stands there.
+  var seen: seq[string]
+  while text() notin seen and seen.len < TEXTS_MOST:
+    seen.add text()
+    discard before.click()
+    expectThat text() != seen[^1], "each press brings other text"
+  expectThat text() == mine and TEXT_FIRST in seen and julia in seen,
+    "presses go round over each text; got " & $seen.len & " of them"
+  discard button("Start over").click()
+  write(mine)
+  discard before.click()
+  expectThat text() != mine, "press brings other text than person wrote again by hand"
+  write(mine)
 
   # Open what is no file of page, and one with marks at which reader of tailor never ended.
   await chooseText("\xEF\xBF\xBDPNG\r\n")
@@ -285,6 +313,7 @@ proc checkLost() {.async.} =
   await chooseText("(teacher 1 (picture lace))\f\v")
   expectThat "work-Lace" in state() and line().len == 0, "page reads file whatever its spaces are"
   discard before.click()
+  expectThat "# mine #" in text(), "text that file took place of comes back"
 
   # Take text of other tab, whose values are not those of this one.
   let other = mine.replace("\n  (picture attractor)", "\n  (picture julia)").replace(
