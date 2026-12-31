@@ -31,11 +31,12 @@ func folded*(markup, script, name: string): string =
     body_end = markup.find("</body>")
   var head = markup[head_first..<head_end]
   head = head.replace("<title>", "<title>" & toTitle(""))
+  head = head.replace("</style>", STYLE_PATH & "</style>")
   var body = markup[body_first..<body_end]
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got none named `" & name & "`."
   body = body.replace(tag, "<script>\n" & script & "\n</script>")
-  head & "\n" & PATH_PAGE & body
+  head & "\n" & LINKS_PATH & body
 
 
 proc bundle(directory, name: string) =

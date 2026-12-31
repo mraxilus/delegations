@@ -134,7 +134,7 @@ func document(script: string): string =
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name.toTitle.escapeMarkup}</title>
+<title>{name.escapeMarkup}</title>
 </head>
 <body>
 {STYLE}{SHEET}

@@ -94,18 +94,13 @@ template holdPage(name: string) =
   let written = writtenPage(name)
   check written.len > 0  # written and read back (IX.5)
   # Title is whole path of page, and same path stands above its short heading (GUIDE.md, How to
-  #   build home pages). Its steps are links, but domain, which has no page.
+  #   build home pages). No mock-up is published.
   check "<title>Delegations › Síncopa › Dance Ontology › " in written
-  let (path, heading) = (written.find("<nav>"), written.find("<h1>" & titlePage(written) & "</h1>"))
-  check path >= 0 and path < heading
-  let steps = written[path..<written.find("</nav>")]
-  check steps.count("<a href=\"https://claude.ai/artifact/") == 2
-  check "Delegations</a>" in steps and ">Dance Ontology</a>" in steps and "Síncopa" in steps
+  check "Mockup" notin titlePage(written)
+  check written.find(LINKS_PATH) in 0..<written.find("<h1>" & titlePage(written) & "</h1>")
   # Every published title reads in title case, so published set is one consistent form.
   #   Rig viewer shipped with sentence for title while every page beside it was cased.
   check isTitleCased(titlePage(written))
-  # Reader who came by link of one page finds way to all others.
-  check written.find(PATH_PAGE) in 0..<written.find("<h1>")
   # Rule 26 ranks move's stages, and markup can only rank them through `keyTimes`.
   #   Without it, browser spreads frames evenly, so turn, settle and reset all read at one speed.
   #   Every animated element carries its own clock, on every page.
@@ -253,13 +248,26 @@ suite "Internal: Every page this project publishes":
     check isTitleCased(TITLE)
 
 
-  test "each page links the home page above its heading":
-    #  Check link once, and that viewer and Explorer open with it; law of Reference holds it there.
-    check "href=\"https://claude.ai/artifact/" in PATH_PAGE
-    check HEAD_BODY.find(PATH_PAGE) in 0..<HEAD_BODY.find("<h1>")
+  test "each page has its whole path as title, and links it above its short heading":
+    #  Hold path as `koch name-pages` prints it: hook on publish reads neither its words nor order.
+    #    Each address is first one of its `README.md`, as koch takes it.
+    #    Law of Reference holds it there, and drive holds heading that script of Explorer writes.
+    func addressFirst(readme: string): string =
+      ## Read first address of published page in text.
+      let at = readme.find("https://claude.ai/artifact/")
+      readme[at..<readme.find(AllChars - Letters - Digits - {':', '/', '.'}, at)]
+    let (repository, home) =
+      (readFile("../../../README.md").addressFirst, readFile("README.md").addressFirst)
+    check repository != home
+    check LINKS_PATH == "<nav><a href=\"" & repository & "\" lang=\"en\">Delegations</a>" &
+        "<span aria-hidden=\"true\"> › </span>Síncopa<span aria-hidden=\"true\"> › </span>" &
+        "<a href=\"" & home & "\">Dance Ontology</a></nav>"
+    check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
+    check HEAD_BODY.find(LINKS_PATH) in 0..<HEAD_BODY.find("<h1>" & TITLE & "</h1>")
     let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
-    check explorer.find(PATH_PAGE) in 0..<explorer.find("<div id=\"app\">")
-    check explorer.count(PATH_PAGE) == 1
+    check "<title>" & toTitle("Explorer") & "</title>" in explorer
+    check explorer.find(LINKS_PATH) in 0..<explorer.find("<div id=\"app\">")
+    check explorer.count(LINKS_PATH) == 1
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":

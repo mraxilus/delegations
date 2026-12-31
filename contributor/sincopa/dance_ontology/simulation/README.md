@@ -129,5 +129,5 @@ it cannot choose them.
 The rig viewer plays the sweeps that `nim r tools/build.nim rig` records to `design/rig.json`.
 Each sweep is the planned way of its hold (`PROVENANCE.md`, Planned sweep).
 `design/rig_page.nim` writes it to `build/design/rig.html`. It is a page that the project stands
-behind, and its published title is `Dance Ontology Simulation`. Its address is in `../README.md`,
-with every other page the project publishes.
+behind, and its published title is its whole path, which ends in `Simulation`. Its address is in
+`../README.md`, with every other page the project publishes.
