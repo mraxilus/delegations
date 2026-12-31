@@ -581,7 +581,8 @@ walks over the settings, and the answer asks for each one, as `Picture?`. `take`
 same.
 
 - **`take` runs only what the answer names.** So the walk ends as the answer says something else, as
-  after an undo. The next step asks for the same setting again.
+  after an undo. The next step asks for the same setting again. A step by key also scrolls the page
+  until the answer stands in the window.
 - **The first file holds no such keys**, since a person who has few keys has to choose which ones.
 - **Cost:** a walk starts at the first setting again. So the last of 24 takes 24 presses, or two
   where a fourth key says `previous`.
