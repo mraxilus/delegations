@@ -31,7 +31,7 @@
 ##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and
 ##       assets).
 ##   It does so since store serves them and page loads nothing else.
-##     Cost: page holds about 6.6 MiB, more than half of it font faces; ceiling of Artifact page is
+##     Cost: page holds about 6.7 MiB, more than half of it font faces; ceiling of Artifact page is
 ##         16 MiB.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
