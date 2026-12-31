@@ -235,11 +235,15 @@ func aimAt[S, A](dialogue: var Dialogue[S, A], name: string, by: Option[Modality
 
 #[ Actions ]#
 
-func keep[S, A](dialogue: var Dialogue[S, A]) =
-  ## Keep state for undo, before other one takes its place; oldest one goes past bound.
+func change[S, A](dialogue: var Dialogue[S, A], state: S) =
+  ## Put state in place of present one, and keep that one for undo; oldest one goes past bound.
+  ##   Same state leaves no step, as after copy, so undo always takes back what person can see.
+  ##     Cost: each action compares two states, so state of program needs `==`.
+  if state == dialogue.state: return
   dialogue.undone.add dialogue.state
   if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
   dialogue.redone = @[]
+  dialogue.state = state
 
 
 func isActivated[S, A](dialogue: var Dialogue[S, A], modality: Modality): bool =
@@ -254,9 +258,8 @@ func isActivated[S, A](dialogue: var Dialogue[S, A], modality: Modality): bool =
   dialogue.told = outcome.problem
   if outcome.problem.isSome: return false
 
-  # Keep state for undo, and leave focus on what action touched.
-  dialogue.keep
-  dialogue.state = outcome.state
+  # Keep state before it for undo, and leave focus on what action touched.
+  dialogue.change(outcome.state)
   dialogue.last = some(Ran[A](
     action: action, given: given, by_action: by_action, by_activation: modality
   ))
@@ -363,8 +366,7 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
   ## Take whole state, as file gives it.
   mixin find
   if state == dialogue.state: return
-  dialogue.keep
-  dialogue.state = state
+  dialogue.change(state)
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.focus)
   dialogue.last = none(Ran[A])
