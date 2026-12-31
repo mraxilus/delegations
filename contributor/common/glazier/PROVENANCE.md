@@ -287,20 +287,25 @@ same.
 
 - **Rejected: the `.otf` that the author of Commit Mono publishes.** It is of another version, and
   its figure 1 has another shape (`contributor/ronri/pga_visualiser/PROVENANCE.md`, Font faces).
-- **`faces.nim` refuses the tables that WOFF2 transforms**, as those of outlines in TrueType. Each
-  such font face of the store is there as `.ttf` too. Cost: one that a page ships in that form alone
-  reaches no window from here.
-- **The reader writes each sum of the file anew**, as the format asks (WOFF2, 5). fontTools 4 then
-  reads Commit Mono with no complaint at its strictest, and finds each table equal to its own
-  reading. Fontconfig opens the file too, and so does Wine 9.0. Verified by hand on 2026-12-31.
+- **`faces.nim` refuses the tables that WOFF2 transforms**, as those of outlines in TrueType. The
+  store has no `.woff2` of that kind, and holds its font faces of TrueType as `.ttf`. Cost: one that
+  a page ships in that form alone reaches no window from here.
+- **It refuses each file that sections 3 to 5 of the format tell a reader to refuse.** For that it
+  takes the longer call of Brotli. The shorter one says success, and hides bytes that stand behind
+  the stream.
+- **It writes each sum of the file anew**, as the format asks (WOFF2, 5). fontTools 4 then reads
+  Commit Mono with no complaint at its strictest, and finds each table equal to its own reading.
+  Fontconfig opens the file too, and so does Wine 9.0. Verified by hand on 2026-12-31.
 - **A length over 64 MB is refused before anything takes room for it.** A file of a few bytes can
   ask for 4 GB.
-- **The suite writes small broken files from one font face of its own**, of one leaf. fontTools
-  packed it, so its reader and this one share no code.
-- **Verified by 57 faults planted one at a time on 2026-12-31**, in both steps and in the reader.
-  Each one fails a test.
+- **The suite makes its broken files from one font face of its own**, of one leaf. fontTools packed
+  it, so its reader and this one share no code. A packer in the suite writes the larger files.
+- **The licence of the font faces lands beside them**, in `LICENSE.txt`. The SIL Open Font License
+  1.1 asks that each copy holds its text, and a font face only names it.
+  - All 11 font faces of the store are under that licence, and none reserves its name. So a changed
+    form may keep the name. Read off their tables of names on 2026-12-31.
 - Cost: a machine that never ran `koch` compiles it at the first call. That took 23 and 25 s on
-  2026-12-31, and a call after it took 6 s.
+  2026-12-31, and a call after it 0.4 s.
 
 ### Folder for a person on Windows
 
@@ -308,6 +313,18 @@ same.
 a file that is missing there fails a run, before a person meets it. `tools/window.nim windows` calls
 it for the suites of glazier itself.
 
+- **A run works in a room of its own, and moves the folder and its zip into place at the end.** So a
+  run that fails or is cut leaves the older ones whole. It may also take a file from the older
+  folder.
+  - Two runs can end in one moment, and one of them then fails. On 2026-12-31 the folder was whole
+    after each of 30 pairs that started together, and in 8 of them one run failed.
+  - Cost: a run that is killed leaves its room in `build/windows/`.
+- **Each name and each path is checked before that.** A name must be one that Windows takes, and it
+  stands once in its folder, whatever its case. A folder that holds `build/windows` is refused,
+  since it would copy itself into itself.
+- **A folder in that place that holds no program of that name is refused.** It is of something else,
+  as the prefix of SDL3.
+- **A link comes as the file or the folder that it names**, because Windows reads no link of Linux.
 - **Each licence comes from where its part came from.** That is the archive of SDL3, the packages
   of Ubuntu, the folder of Nim, and `NOTICE.md` for Skia.
   - The terms of Skia, Nim, mingw-w64 and `yuv2rgb` ask for their text beside a program. `yuv2rgb`
@@ -317,16 +334,17 @@ it for the suites of glazier itself.
   - On 2026-12-31 the notice of copyright was read in each file of SDL3 that its library for Windows
     is compiled from. The rest are under the terms of zlib, or in the public domain. The routines of
     mathematics by Sun ask only that their source keeps its notice.
+  - Three more parts bring nothing into the program. The code of `imKStoUCS.c` is for Linux alone.
+    The headers of Direct3D 12 (MIT) and of Vulkan (Apache-2.0) hold declarations.
   - Cost: a program that draws no letter carries the licence of Skia all the same. To ask what a
     program links would cost more than a text of 2 KB.
-- **Everything is checked before the older folder goes.** So a run with a wrong path leaves the
-  older one whole.
-- **A folder that holds no program of that name is refused.** Such a folder is of something else, as
-  the prefix of SDL3 beside it.
 - **The text for a person is that of the user**, since glazier holds no words that a person reads.
 - **A font face of a page goes along with that of the window**, since folders are copied whole.
   Cost: 48 KB for Commit Mono.
+- **The program names no folder of the machine that built it.** One flag cuts each path of C, and
+  one those of Nim. `check` of `unittest` still names each file whole, so a suite does.
 - **Rejected: an installer.** A folder needs no rights of the machine and leaves nothing behind.
+- **Verified by 92 faults planted one at a time on 2026-12-31**, in both steps and in the reader.
 - Not signed. That takes a certificate, which nobody here has. So Windows warns before the first
   run.
 
@@ -1116,7 +1134,8 @@ and never in a window. It is a codec too. `faces.nim` loads it as it runs, so a 
 nothing needs none. Its package is `libbrotli1`, and its version is whatever the machine has.
 
 **The suites on Windows carry one font face, Commit Mono** 5.3.0 of Fontsource, under the SIL Open
-Font License 1.1. Its file names that licence, and its bytes come from the store of the repository.
+Font License 1.1. Its bytes come from the store of the repository, and the text of that licence from
+its publisher, `https://openfontlicense.org/documents/OFL.txt`.
 
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).

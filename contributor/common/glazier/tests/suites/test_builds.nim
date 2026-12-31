@@ -262,7 +262,9 @@ suite "Internal: Font Faces of Store":
     within project:
       fetchFaces("build/fonts", ["leaf.woff2", "Plain.ttf", "round.woff2"])
       check names("build/fonts") ==
-          ["Plain.ttf", "leaf.otf", "leaf.woff2", "round.ttf", "round.woff2"]
+          ["LICENSE.txt", "Plain.ttf", "leaf.otf", "leaf.woff2", "round.ttf", "round.woff2"]
+      # Terms of each font face ask for their text beside it, wherever its folder goes.
+      check "SIL OPEN FONT LICENSE Version 1.1" in readFile("build/fonts/LICENSE.txt")
       check readFile("build/fonts/leaf.woff2") == LEAF_WOFF2
       check readFile("build/fonts/leaf.otf") == LEAF_WOFF2.unpackWoff2
       check readFile("build/fonts/Plain.ttf") == "plain"
@@ -350,34 +352,110 @@ suite "Internal: Folder for a Person":
       removeDir("opened")
 
 
-  test "a later run leaves nothing of the one before":
+  test "a later run leaves nothing of the one before, and no room that it worked in":
     within project:
       handed.layOut({"skia": "build/skia.md"})
       writeFile(FOLDER_LAID / "old.txt", "old")
       handed.layOut({"skia": "build/skia.md"})
       check names(FOLDER_LAID) == LAID
+      for kind, path in walkDir("build/windows", relative = true):
+        check path in ["leaf", "leaf_windows_0.8.0.zip"]
 
 
-  test "what is missing is refused by its name, and the folder of before stays whole":
+  test "what a run takes may stand in the folder of the one before":
     within project:
       handed.layOut({"skia": "build/skia.md"})
-      for (wrong, words) in {
-        handed.with(proc (it: var Handed) = it.program = "build/lost.exe"): "`build/lost.exe`",
-        handed.with(proc (it: var Handed) = it.folders = @["build/lost"]): "`build/lost`",
-      }:
+      handed.with(proc (it: var Handed) = (
+        it.program = FOLDER_LAID / "leaf.exe";
+        it.folders = @[FOLDER_LAID / "fonts/"];
+        it.licences = @[("own", FOLDER_LAID / "licences/own.txt")]
+      )).layOut({"skia": FOLDER_LAID / "licences/skia.txt"})
+      check names(FOLDER_LAID) == LAID and readFile(FOLDER_LAID / "leaf.exe") == "program"
+
+
+  test "a folder that is a link to another one leaves that one whole":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      moveDir(FOLDER_LAID, "build/elsewhere")
+      createSymlink(getCurrentDir() / "build/elsewhere", FOLDER_LAID)
+      handed.layOut({"skia": "build/skia.md"})
+      check not symlinkExists(FOLDER_LAID) and names(FOLDER_LAID) == LAID
+      check names("build/elsewhere") == LAID
+      removeDir("build/elsewhere")
+
+
+  test "a file behind a link comes as a file, and an empty folder comes too":
+    within project:
+      createDir "build/linked/empty"
+      createSymlink("../fonts/Plain.ttf", "build/linked/Link.ttf")
+      createSymlink("../fonts/more", "build/linked/deeper")
+      handed.with(proc (it: var Handed) = it.folders = @["build/linked"]).layOut([])
+      for path in ["Link.ttf", "deeper/Deep.ttf"]:
+        check not symlinkExists(FOLDER_LAID / "linked" / path)
+      check readFile(FOLDER_LAID / "linked/Link.ttf") == "plain"
+      check readFile(FOLDER_LAID / "linked/deeper/Deep.ttf") == "deep"
+      check dirExists(FOLDER_LAID / "linked/empty")
+      removeDir("build/linked")
+
+
+  test "a name past ASCII reaches the zip, whatever language the machine is set to":
+    within project:
+      let language = getEnv("LC_ALL")
+      putEnv("LC_ALL", "C")
+      createDir "build/schriften"
+      writeFile("build/schriften/Größe.txt", "large")
+      handed.with(proc (it: var Handed) = (
+        it.name = "wör k"; it.folders = @["build/schriften"]
+      )).layOut([])
+      check fileExists("build/windows/wör k_windows_0.8.0.zip")
+      check fileExists("build/windows/wör k/schriften/Größe.txt")
+      removeDir("build/schriften")
+      putEnv("LC_ALL", language)
+
+
+  test "what is missing or wrong is refused by its name, and the folder of before stays whole":
+    within project:
+      handed.layOut({"skia": "build/skia.md"})
+      let bytes_zip = readFile("build/windows/leaf_windows_0.8.0.zip")
+      template refuse(words: string, change: untyped) =
+        ## Expect that such change is refused in these words, and that nothing went.
         var said = ""
-        try: wrong.layOut({"skia": "build/skia.md"})
-        except OSError as failed: said = failed.msg
+        try: handed.with(proc (it {.inject.}: var Handed) = change).layOut(
+          {"skia": "build/skia.md"}
+        )
+        except OSError, ValueError: said = getCurrentExceptionMsg()
+        checkpoint words & " in " & said
         check words in said
-      expect OSError: handed.layOut({"skia": "build/lost.md"})
-      # Program inside folder would go with it.
-      expect ValueError:
-        handed.with(proc (it: var Handed) = it.program = FOLDER_LAID / "leaf.exe").layOut([])
-      check names(FOLDER_LAID) == LAID
+        check names(FOLDER_LAID) == LAID
+        check readFile("build/windows/leaf_windows_0.8.0.zip") == bytes_zip
+        for kind, path in walkDir("build/windows", relative = true): check "leaf_" notin path or
+            path == "leaf_windows_0.8.0.zip" or kind == pcFile
+      refuse("`build/lost.exe`"): it.program = "build/lost.exe"
+      refuse("`build/lost`"): it.folders = @["build/lost"]
+      refuse("`build/lost.md`"): it.licences = @[("own", "build/lost.md")]
+      # Folder that holds place of result would copy itself into itself without end.
+      for folder in ["build", "build/windows", getCurrentDir(), "../leaf"]:
+        refuse("`" & folder & "`"): it.folders = @[folder]
+      # Two entries of one name would leave one of them, and Windows takes `A` for `a`.
+      refuse("`Skia.txt` twice"): it.licences = @[("Skia", "build/own.md")]
+      refuse("`fonts` twice"): it.folders = @["build/fonts", "build/fonts"]
+      createDir "build/licences"
+      refuse("`licences` twice"): it.folders = @["build/licences"]
+      # Name of file is no path, and none that Windows keeps for itself.
+      refuse("`a/b.txt`"): it.licences = @[("a/b", "build/own.md")]
+      refuse("`con.txt`"): it.licences = @[("con", "build/own.md")]
+      for name in ["", ".", "..", "a/b", "nul"]:
+        refuse("`" & name & "`"): it.name = name
+      # Repository and nimble file of project have their part too.
       moveFile("leaf.nimble", "leaf.txt")
-      expect OSError: handed.layOut([])
+      refuse("version"): discard
       moveFile("leaf.txt", "leaf.nimble")
-      check names(FOLDER_LAID) == LAID
+      writeFile("other.nimble", "version = \"9.9\"\n")
+      refuse("one nimble file"): discard
+      removeFile("other.nimble")
+      moveFile(root / "LICENSE.md", root / "gone.md")
+      refuse("LICENSE.md`"): discard
+      moveFile(root / "gone.md", root / "LICENSE.md")
 
 
   test "a folder of something else is left alone":
@@ -385,9 +463,7 @@ suite "Internal: Folder for a Person":
       createDir "build/windows/sdl3"
       writeFile("build/windows/sdl3/made.txt", "Library.")
       expect OSError: handed.with(proc (it: var Handed) = it.name = "sdl3").layOut([])
-      for name in ["", ".", "..", "a/b"]:
-        expect ValueError: handed.with(proc (it: var Handed) = it.name = name).layOut([])
-      check fileExists("build/windows/sdl3/made.txt") and fileExists("build/window.exe")
+      check fileExists("build/windows/sdl3/made.txt")
 
 
   test "each part that glazier brings has its licence":
@@ -402,6 +478,6 @@ suite "Internal: Folder for a Person":
       if part in ["nim", "skia"]: check fileExists(path)
       if not path.startsWith("/usr/share/doc"): continue
       checkpoint path
-      if not fileExists(path): skip()  # Machine that builds nothing for Windows has none.
+      if findExe("x86_64-w64-mingw32-gcc").len == 0: skip()  # It builds nothing for Windows.
       else: check "opyright" in readFile(path) or "icense" in readFile(path)
   removeDir(root)
