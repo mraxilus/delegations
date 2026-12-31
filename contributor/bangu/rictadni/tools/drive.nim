@@ -6,8 +6,10 @@
 ##   `POST` to any other path keeps body under that path.
 ##   So no shape of data stands between page and Nim beyond text (CONTRIBUTOR.md, Data).
 ##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes.
+##     `drain` comes from file of same name in `rictaigau` (#2107), as `drained`.
 ##   Each project drives its own pages, as D1 on #1058 ruled (II.9).
-##   Copy takes fix of original when pin of `ricysoho` moves.
+##   Copy takes fix of `ricysoho` when its pin moves, and that of `rictaigau` by hand, as no pin
+##       holds it.
 ##
 ##   Chromium runs in process group of its own.
 ##   So end of run kills every process of group, then waits for each.
@@ -164,16 +166,19 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},  # `poDaemon` gives process group of its own.
     )
     start = now()
-  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
 
   # Answer page until it ends, Chromium exits, or time runs out; then end group, then profile.
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
-    poll(20)
-    process.outputHandle.drain
-  process.endGroup()
-  server.close()
-  removeDir(profile)
+  #   `poll` raises what answer to request raises, so Chromium ends on that way too.
+  try:
+    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+    asyncCheck server.serve(run, page, root, @headers)
+    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+      poll(20)
+      process.outputHandle.drain
+  finally:
+    process.endGroup()
+    server.close()
+    removeDir(profile)
   if not run.is_done:
     run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
   run[]
