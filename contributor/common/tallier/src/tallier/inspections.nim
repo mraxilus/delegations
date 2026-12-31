@@ -25,6 +25,8 @@ const
     ##   At its first 65,536 bytes, valgrind filled it within one rest of reader, and waited.
   COMPILER = getCurrentCompilerExe()
     ## Locate compiler that builds this, which builds program too.
+  DIGITS_PROCESS = 7
+    ## Give width of largest id of process that Linux gives on 64 bits, i.e. 4,194,303.
   FLAGS_DEFAULT* = "-d:release"  ## Name flags of build where reader gives none.
   NAME_TRACE* = "trace"
     ## Name pipe that carries trace, in folder of inspection.
@@ -260,6 +262,14 @@ proc joinLines(code: seq[Instruction], runs: seq[int]): seq[LineC] =
 
 #[ Inspection ]#
 
+func nameFolder*(id: Natural): string =
+  ## Name folder of inspection that process of that id runs, by one length for each id.
+  ##   Reached by `test_inspections.nim`, which looks for folder of command that it kills.
+  ##   Path of program stands above its stack, so one digit more can move stack.
+  ##     C library then copies bytes in other steps, and counts of its work move too.
+  "tallier_inspect_" & ($id).align(DIGITS_PROCESS, '0')
+
+
 proc inspect*(
   program: string; names: openArray[string] = [], flags = FLAGS_DEFAULT
 ): Inspection =
@@ -268,7 +278,7 @@ proc inspect*(
   ##     It takes each marked one in any case, also where it never ran.
   ##   Folder of program decides its configuration, as in any build of it.
   ##   Program gets no arguments and no input, and runs in folder of caller.
-  let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
+  let folder = getTempDir() / nameFolder(getCurrentProcessId())
   createDir(folder)
   defer: removeDir(folder)
   discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
