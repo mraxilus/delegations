@@ -378,6 +378,30 @@ suite "Internal: Dialogue":
       check dialogue.board == Board.Capitals and dialogue.typed == ""
       dialogue.leave
     check Board.toSeq.mapIt(it.next) == @[Board.Capitals, Board.Signs, Board.Small]
+    check Board.toSeq.mapIt(it.sample) == @["abc", "ABC", "012"]
+    check Board.toSeq.mapIt(it.shown[Language.English]) ==
+        @["Small letters", "Capitals", "Digits and signs"]
+
+
+  test "turn and way out stand in groups of their own, so one button takes each at once":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    dialogue.say("write", Modality.Text)
+    dialogue.say("55", Modality.Text)
+    for kind in [Choosing.Turn, Choosing.Leave]:
+      let group = dialogue.choices.filterIt(it.kind == kind)[0].group
+      checkpoint $kind
+      check dialogue.choices.countIt(it.group == group) == 1
+
+
+  test "line that fails leaves words, board and action as they stood":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    dialogue.say("write", Modality.Text)
+    dialogue.say("55", Modality.Text)
+    dialogue.pick(Choice[Action](kind: Choosing.Turn), Modality.Eyes)
+    dialogue.pick(dialogue.choices[0], Modality.Eyes)
+    dialogue.say("(size cup 99)", Modality.Keys)
+    check dialogue.told.isSome and dialogue.action == some(Action.Write)
+    check dialogue.typed == "A" and dialogue.board == Board.Capitals
 
 
   test "leaving drops action, its parameters and held thing":

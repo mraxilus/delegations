@@ -54,6 +54,14 @@ async function driveDeskTouch(browser: Browser): Promise<void> {
   await seat.pass(1000);
   await page.mouse.dblclick(...await seat.spot('98'));
   await page.click('#abc');
+  for (const hint of ['Capitals', 'Digits and signs', 'Small letters']) {
+    const turn = page.locator(choice(TURN));
+    report(`turn of board says that it leads to ${hint}`,
+      await turn.getAttribute('title') === hint, `${await turn.getAttribute('title')}`);
+    await turn.click();
+  }
+  report('turn of board keeps focus off desk',
+    await page.evaluate(() => document.activeElement?.id) !== 'desk', 'desk has focus');
   for (const letter of 'tea') await page.click(`#letters ${choice(LETTERS.indexOf(letter))}`);
   await page.click(`#strip ${choice(FINISH)}`);
   report('double tap and letters write note', /\(write tea \d+ "tea"\)/.test(await seat.file()),
@@ -286,9 +294,12 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   await begin('write');
   await seat.swipe(0, 1, 2);
   await tap();
-  for (const letter of 'hi') { await reach(LETTERS.indexOf(letter)); await tap(); }
-  await reach(FINISH);
-  await tap();
+  for (const at of [LETTERS.indexOf('h'), LETTERS.indexOf('i'), TURN, LETTERS.indexOf('h'), FINISH]) {
+    await reach(at);
+    await tap();
+  }
+  report('swipes turn board to capitals', (await seat.file()).includes('"hiH"'),
+    await seat.file());
   await begin('remove');
   await seat.checkAlone('Swipes', ACTIONS.length);
 

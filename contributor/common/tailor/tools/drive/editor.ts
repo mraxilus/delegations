@@ -354,13 +354,18 @@ async function driveEditorSteps(browser: Browser): Promise<void> {
       await seat.keys('F3');
       for (let i = 2; i < letters; i += 1) await seat.keys('F2');  // Way out stands last.
       const turn = await stood();
+      report('turn of board says where it leads',
+        await page.getAttribute(letter(TURN), 'title') === 'Capitals', turn);
+      await seat.keys('F3', 'F2', 'F2');
+      const capital = await stood();
       await seat.keys('F3');
-      const capital = await page.textContent('#letters button');
-      for (let i = 1; i < letters; i += 1) await seat.keys('F2');
+      for (let i = 0; i < FINISH; i += 1) await seat.keys('F2');
       report('steps show letter, turn of board and end of words',
         [first, turn, capital, await stood()].join() === 'a,ABC,A,Done',
         [first, turn, capital, await stood()].join());
       await seat.keys('F3');
+      report('three keys write letter, and capital',
+        await seat.value('heading') === 'three sentencesaA', await seat.value('heading'));
     } else await seat.keys('F2');
     report(`page says what ${walked[at]} changes`, said.length > 0, said);
     await seat.keys('F4');
@@ -628,8 +633,9 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   await page.click('#eyes');
   await seat.unpressed(true);
   await rest('#open');
-  report('eyes are led to button that lists files too', await seat.focused() === 'open' &&
-    /after a press/.test(await seat.told()), `${await seat.focused()} ${await seat.told()}`);
+  report('eyes are led to button that lists files too, with ring', await page.isVisible(
+    '#open:focus-visible') && /after a press/.test(await seat.told()),
+  `${await seat.focused()} ${await seat.told()}`);
   await seat.unpressed(false);
   await page.click('#eyes');
   await page.click('#tab-editor');
@@ -659,20 +665,21 @@ async function driveEditorSwipes(browser: Browser): Promise<void> {
       (await seat.shown()).startsWith('bars'), await seat.shown());
     if (setting !== 'heading') { await seat.sweep(1, 0); continue; }
 
-    // Tap opens letters; swipes then walk them, and tap takes one.
+    // Tap opens letters; swipes then walk them, by rows and then along row, and tap takes one.
     await tap();
-    await seat.sweep(1, 0);
-    await tap();
-    for (let i = 0; i < 8; i += 1) {
-      const at = Number(await page.getAttribute('.stepped', 'data-letter'));
-      if (at === FINISH) break;
-      if (Math.floor(at / 8) < Math.floor(FINISH / 8)) await seat.sweep(0, 1);
-      else await seat.sweep(1, 0, Math.min(5, FINISH - at));
+    for (const goal of [LETTERS.indexOf('b'), TURN, LETTERS.indexOf('b'), FINISH]) {
+      for (let i = 0; i < 12; i += 1) {
+        const at = Number(await page.getAttribute('.stepped', 'data-letter'));
+        if (at === goal) break;
+        const side = goal > at ? 1 : -1;
+        if (Math.floor(at / 8) !== Math.floor(goal / 8)) await seat.sweep(0, side);
+        else await seat.sweep(side, 0, Math.min(5, Math.abs(goal - at)));
+      }
+      await tap();
     }
-    await tap();
   }
   await seat.checkEach('Swipes');
-  report('swipe writes letter', await seat.value('heading') === 'three sentencesb',
+  report('swipes write letter, and capital', await seat.value('heading') === 'three sentencesbB',
     await seat.value('heading'));
   await tap();
   report('tap gives next value', await seat.value('theme') === 'paper', await seat.value('theme'));
