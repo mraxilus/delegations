@@ -36,6 +36,9 @@ type  #  Define lamp by its settings.
     Heat = "heat"
     Speed = "speed"
 
+  Turn* {.pure.} = enum  ## Define setting that takes name of command.
+    Take = "take"
+
 
 const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Light: Described(
@@ -114,8 +117,13 @@ func described*(bench: Bench): Described =
   )
 
 
+func described*(turn: Turn): Described = Bench.Motion.described
+  ## Give row that is on or off.
+
+
 static:
   for bench in Bench: doAssert bench.described.faults.len == 0, "Row of `" & $bench & "` is whole."
+  doAssert Turn.Take.described.faults.len == 0, "Row of `take` is whole."
   for dial in Dial: doAssert dial.described.faults.len == 0, "Row of `" & $dial & "` is whole."
   for setting in Setting:
     doAssert setting.described.faults.len == 0,

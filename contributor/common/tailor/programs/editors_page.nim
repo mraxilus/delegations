@@ -303,7 +303,7 @@ proc drawKeys() =
   ## Name on each row keys that file binds to it, where pointer rests and for screen reader.
   ##   Row shows none of them, since they made menu busy; text lists them all.
   for setting in Setting:
-    let chords = FILE_KEYS.filterIt(it.action == setting).mapIt(it.chord).deduplicate
+    let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
     setting.nodeTold.attribute("aria-keyshortcuts", cstring(chords.join(" ")))
     setting.nodeTold.attribute("title",
       cstring((@[$shown(setting.described.helps)] & chords).join(" · ")))
@@ -1106,14 +1106,15 @@ proc isKeyTaken(event: JsObject): bool =
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
-  # Give key that file names its action, in each view; one without modifier waits outside fields.
+  # Give key that file names what it calls there, in each view.
+  #   One without modifier waits outside fields, and so does command, since field has own undo.
   #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
   for binding in FILE_KEYS:
-    if binding.chord != chord or (is_typing and not (is_control or is_alt)): continue
-    if event.repeat.to(bool) and
-        not binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step):
-      return true
-    said(toText($binding.action, binding.parameters), Modality.Keys)
+    let is_waiting = is_typing and (binding.command.isSome or not (is_control or is_alt))
+    if binding.chord != chord or is_waiting: continue
+    let is_going = binding.command.isSome or
+        binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
+    if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
     return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)

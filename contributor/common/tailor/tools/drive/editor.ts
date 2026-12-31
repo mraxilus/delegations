@@ -229,6 +229,17 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   report('new key works at once, and its row names it', await seat.value('bars') !== bars &&
     await page.getAttribute(row('bars'), 'aria-keyshortcuts') === 'Alt+J',
   await seat.value('bars'));
+
+  // Key that file gives undo takes back change, and leaves field to its own undo.
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Y" (redo', '"Alt+U" (undo'));
+  const turned = await seat.value('bars');
+  await seat.keys('Alt+u');
+  report('key of undo waits outside field', await seat.value('bars') === turned,
+    await seat.value('bars'));
+  await page.click('#tab-editor');
+  await seat.keys('Alt+u', 'Alt+u');
+  report('key that file gives undo takes back change', await seat.value('bars') === bars,
+    await seat.value('bars'));
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {

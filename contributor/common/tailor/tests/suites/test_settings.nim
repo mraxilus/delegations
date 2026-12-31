@@ -194,10 +194,9 @@ suite "Internal: File of settings":
   test "every state goes out and comes back whole, with its keys":
     var generator = initRand(0)
     let keys = @[
-      Key[Setting](chord: "Alt+G", action: Setting.Glow, parameters: @[initThing(FLIP)]),
-      Key[Setting](
-        chord: "Alt+Up", action: Setting.Light, parameters: @[initAmount(5, is_step = true)])
-    ]
+      initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
+      initKey("Alt+Up", Setting.Light, [initAmount(5, is_step = true)])
+    ] & Command.toSeq.mapIt(initKey[Setting]("F" & $(ord(it) + 1), it))
     for _ in 1..SAMPLES:
       let
         lamp = generator.lampAny

@@ -461,6 +461,33 @@ suite "Internal: Lines of settings":
     check dialogue.state.values[Setting.Timer] == "on"
 
 
+  test "command in brackets does what its word does, and action of same name goes first":
+    for command in Command:
+      var (word, exact) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
+        initDialogue[Lamp, Setting](initSettings[Setting]()))
+      for line in ["glow off", "light 35", "timer"]:
+        word.say(line, Modality.Text)
+        exact.say(line, Modality.Text)
+      word.say($command, Modality.Text)
+      exact.say("(" & $command & ")", Modality.Text)
+      checkpoint $command
+      check word == exact
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("glow off", Modality.Voice)
+    dialogue.say("(undo)", Modality.Voice, is_unsure = true)
+    check dialogue.state.values[Setting.Glow] == "off"
+    check dialogue.told == some(Message.SayAgain.words)
+    for line in ["(undo 5)", "(\"undo\")", "(undone)"]:
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.state.values[Setting.Glow] == "off" and dialogue.told.isSome
+    var turn = initDialogue[Settings[Turn], Turn](initSettings[Turn]())
+    turn.say("(take on)", Modality.Text)
+    check turn.state.values[Turn.Take] == "on"
+    turn.say("(take)", Modality.Text)
+    check turn.told == some(parametersUnfit(1, 0))
+
+
   test "question that line left open ends with next line that names none of its settings":
     for line in ["zzz", "undo", "light 35", "glow 6", "soft", "timer glow", "label"]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())

@@ -131,10 +131,11 @@ const  #  List marks between words, and words that every program shares.
     ## List words that step amount.
   COMMANDS = [
     ("back", Command.Previous), ("cancel", Command.Leave), ("cliva", Command.Leave),
-    ("done", Command.Finish), ("go back", Command.Undo), ("krefu", Command.Redo),
-    ("leave", Command.Leave), ("mulno", Command.Finish), ("never mind", Command.Leave),
-    ("next", Command.Next), ("no", Command.Leave), ("ok", Command.Take), ("okay", Command.Take),
-    ("previous", Command.Previous), ("redo", Command.Redo), ("stop", Command.Leave),
+    ("done", Command.Finish), ("finish", Command.Finish), ("go back", Command.Undo),
+    ("krefu", Command.Redo), ("leave", Command.Leave), ("mulno", Command.Finish),
+    ("never mind", Command.Leave), ("next", Command.Next), ("no", Command.Leave),
+    ("ok", Command.Take), ("okay", Command.Take), ("previous", Command.Previous),
+    ("redo", Command.Redo), ("stop", Command.Leave),
     ("take", Command.Take), ("take it", Command.Take), ("undo", Command.Undo),
     ("xruti", Command.Undo), ("yes", Command.Take),
   ]
@@ -826,7 +827,11 @@ func say*[S, A](
     let
       spans = text.readSpans(problems)
       read = readAction[A](text, spans, 0)
+      command = spans.toCommand(0, A)
     if problems.len > 0: dialogue.told = some(problems[0].words)
+    elif command.isSome:
+      if is_unsure: dialogue.answer(Message.SayAgain)
+      else: dialogue.obey(command.get, modality)
     elif read.value.isNone: dialogue.told = some(read.problem)
     else:
       let

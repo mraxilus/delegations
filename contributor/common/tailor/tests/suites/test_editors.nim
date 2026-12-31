@@ -298,19 +298,26 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.keys.len == 8
+    check read.problems.len == 0 and read.keys.len == 10
     check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)
       check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
-  test "each key of new person runs its action":
-    for key in FIRST.toFile.readSettings(ROOT, FIRST.settings).keys:
+  test "each key of new person runs its action, or its command":
+    let keys = FIRST.toFile.readSettings(ROOT, FIRST.settings).keys
+    for key in keys.filterIt(it.action.isSome):
       checkpoint key.toText
-      let dialogue = toText($key.action, key.parameters).said
-      check dialogue.last.get.action == key.action
+      let dialogue = key.toLine.said
+      check some(dialogue.last.get.action) == key.action
       check dialogue.state.settings.values != FIRST.settings.values
+    let commands = keys.filterIt(it.command.isSome)
+    check commands.mapIt(it.command.get) == @[Command.Undo, Command.Redo]
+    var dialogue = "dark".said
+    for (key, value) in zip(commands, ["auto", "dark"]):
+      dialogue.say(key.toLine, Modality.Keys)
+      check dialogue.value(Setting.Theme) == value
 
 
   test "undo gives back value and place":
