@@ -84,6 +84,14 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate script of docket's search box, compiled to JavaScript for page.
   ENTRY_WALKER = "src/pga_benchmark/pages/walker.nim"
     ## Locate script of selection on library map, compiled to JavaScript for Progress page.
+  ENTRY_GUARD_PAGES = "tests" / "browser" / "guard_pages.nim"
+    ## Locate suite that holds acts of one page to their counts, run once for each page.
+  ENTRY_RECOUNT = "dependencies/tallier/curator/tallier/tools/guard.nim"
+    ## Locate command of tallier that writes counts of one page.
+    ##   This program imports no counts, so it writes new ones also where old ones compile no more.
+  PAGES_COUNTED = ["docket", "progress", "proposals"]
+    ## Name pages whose acts are counted; each has `tests/probes_<name>.nim` and its counts.
+    ##   Page of proposal acts by card of layers alone, as Proposals does with more cards.
   FLAGS = "-d:release"  ## List build flags every measured build carries; documents name them.
   CONFIGS = [("rga4d", 4, false), ("cga5d", 5, true), ("rga3d", 3, false), ("cga4d", 4, true)]
     ## List algebras driven, typed ones first: name, dimensions, conformal.
@@ -124,6 +132,8 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_SPILLED = BUILD / "spilled.json"
     ## Locate messages harness found outside their box in false language, page by page, as data
     ##   (`render.nim`).
+  VARIABLE_CHROMIUM = "PGA_CHROMIUM"
+    ## Name environment variable that names Chromium; twin of one in `tools/build.nim`.
   PATH_VERBS = "tools" / "verbs.nim"  ## Locate this program, which `drive` builds again there.
   FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
     ## List flags of each build of this program.
@@ -980,6 +990,68 @@ proc renderedChecked(
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
 
 
+proc chromium(): string =
+  ## Give path of Chromium that pages are counted in: one that variable names, or Playwright's own.
+  result = getEnv(VARIABLE_CHROMIUM)
+  if result.len == 0:
+    result = execProcess(
+      "node",
+      args = ["--print", "require('@playwright/test').chromium.executablePath()"],
+      options = {poUsePath},
+    ).strip
+
+
+proc startActs(built: OrderedTable[string, string], options: openArray[string]): seq[Process] =
+  ## Write pages that are counted, and start program once for each, beside everything else.
+  ##   Program is built once: suite that holds counts, or command that writes them.
+  ##     `options` open its command line, and `$1` in each stands for name of page.
+  createDir BUILD_HOSTED
+  for name in PAGES_COUNTED: writeKept(BUILD_HOSTED / name & ".html", hosted(built[name]))
+  for name in PAGES_COUNTED:
+    result.add startProcess(
+      options[0], args = options[1..^1].mapIt(it.replace("$1", name)), options = {poParentStreams}
+    )
+
+
+proc startGuarded(built: OrderedTable[string, string]): seq[Process] =
+  ## Start suite that holds acts of each counted page to counts that `tests/` keeps.
+  let program = BUILD / "guard_pages"
+  run("nim", ["c", "--hints:off", "--nimcache:" & program & "_cache", "--out:" & program,
+    ENTRY_GUARD_PAGES])
+  startActs(built, [program, chromium(), BUILD_HOSTED / "$1.html"])
+
+
+proc actsChecked(processes: openArray[Process]): seq[Finding] =
+  ## Wait for suite of each counted page, and name each page whose acts cost other than before.
+  for index, process in processes:
+    let code = process.waitForExit
+    if code != 0:
+      result.add Finding(
+        path: "tests" / "costs_" & PAGES_COUNTED[index] & ".nim",
+        message: "Act of page costs other than its counts, as suite printed above; got exit `" &
+            $code & "`.",
+      )
+
+
+proc acts() =
+  ## Hold each act of counted pages to its counts, and print each that moved.
+  report(actsChecked(startGuarded(pagesBuilt(fontFacesFromStore()))))
+
+
+proc recount() =
+  ## Write counts of each counted page again, by command of tallier.
+  let program = BUILD / "recount"
+  createDir BUILD
+  run("nim", ["c", "--hints:off", "--nimcache:" & program & "_cache", "--out:" & program,
+    ENTRY_RECOUNT])
+  for process in startActs(pagesBuilt(fontFacesFromStore()), [
+    program, "--chromium:" & chromium(), "--page:" & BUILD_HOSTED / "$1.html",
+    "tests/probes_$1.nim", "tests/costs_$1.nim",
+  ]):
+    if process.waitForExit != 0:
+      raise newException(OSError, "Counts of each page should be written; one failed, as above.")
+
+
 proc publishedAt(name, url: string) =
   ## Record page just published: its URL, and digest of page as built now.
   let built = pagesBuilt(fontFacesFromStore())
@@ -1243,11 +1315,14 @@ proc drive() =
   ##     layout to cards it expects crowded, so blind read is finding.
   ##   Build every page in false language too, find words no table holds, and hold each longer
   ##     message to its box (XIII.9). That build runs beside rest, once font faces stand in store.
+  ##   Hold each act of reader on counted pages to its counts, beside render (VII.14).
   let
     pin = commitPga()
     font_faces = fontFacesFromStore()
     process_worded = startWorded()
-  var findings: seq[Finding]
+  var
+    findings: seq[Finding]
+    processes_acts: seq[Process]
   try:
     findings.add checkoutChecked()
     inspect()
@@ -1264,11 +1339,14 @@ proc drive() =
       )
     let built = pagesBuilt(font_faces)
     findings.add pinnedChecked(pin, built)
+    processes_acts = startGuarded(built)
     findings.add wordedChecked(process_worded)
     findings.add renderedChecked(built, font_faces)
-  finally:  # Failure above leaves no build running.
-    if process_worded.running: process_worded.terminate
-    process_worded.close
+    findings.add actsChecked(processes_acts)
+  finally:  # Failure above leaves no process running.
+    for process in process_worded & processes_acts:
+      if process.running: process.terminate
+      process.close
   report(findings)
 
 
@@ -1589,6 +1667,8 @@ proc main(): int =
     of "bench": bench()
     of "baseline": baseline()
     of "guard": guard()
+    of "acts": acts()
+    of "recount": recount()
     of "evaluate": evaluate(paramStr(2), paramCount() == 3)
     of "restamp": restamp()
     of "pages": pages()
