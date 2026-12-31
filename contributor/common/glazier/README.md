@@ -154,6 +154,8 @@ proc saveScene(path: string, scene: Scene) =
   - A window at the top of a module closes as the program ends.
 - **It opens hidden.** What answers a screen reader has to stand before `show`. A run that nobody
   looks at never calls `show`, and reads its picture back.
+- **`present` waits for the screen**, unless `waitScreen(false)` says otherwise. A driver that
+  queues frames can wait in the first call that draws the next one instead (recalled, not measured).
 - **A window that stands still calls `awaitEvent`** in place of `takeEvent`. It then draws nothing
   until something happens.
 - **Set `kind` of an event last** where a script makes one. Each other field begins with the same
