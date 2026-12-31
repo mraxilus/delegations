@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, random, strformat, unittest]
+import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../../src/glazier/scrolls
 
@@ -24,8 +24,8 @@ type  #  Define what browser was told, and what it drew.
   Act {.pure.} = enum  ## Define what finger did.
     Land, Move, Lift,
 
-  Touch = tuple[moment: float, act: Act, moved: float]
-    ## Define one touch: its moment in milliseconds, and how far up screen finger was by then.
+  Touch = tuple[moment: float, act: Act, up, across: float]
+    ## Define one touch: its moment in milliseconds, and how far finger was from where it landed.
 
   Run = object  ## Define run of finger.
     name: string
@@ -35,26 +35,47 @@ type  #  Define what browser was told, and what it drew.
     frames: seq[(float, float)]
 
 
-func drag(ways: openArray[float], rest = 4.0): seq[Touch] =
-  ## Give finger that goes so many pixels up screen in each 16 ms, and lifts after rest.
-  result.add (0.0, Act.Land, 0.0)
-  var moved = 0.0
+func drag(
+  ways: openArray[float],
+  across: openArray[float] = [],
+  rest = 4.0,
+  span = 16.0,
+  i_pause = -1,
+  pause = 0.0,
+): seq[Touch] =
+  ## Give finger that goes so many pixels up screen, and across it, in each span of milliseconds.
+  ##   It waits before one of its moves for `pause`, and before it lifts for `rest`.
+  result.add (0.0, Act.Land, 0.0, 0.0)
+  var now, up, aside = 0.0
   for i, way in ways:
-    moved += way
-    result.add (16.0 * float(i + 1), Act.Move, moved)
-  result.add (16.0 * float(ways.len) + rest, Act.Lift, moved)
+    now += span + (if i == i_pause: pause else: 0.0)
+    up += way
+    if i < across.len: aside += across[i]
+    result.add (now, Act.Move, up, aside)
+  result.add (now + rest, Act.Lift, up, aside)
 
 
-func line(speed: float, count: int, rest = 4.0): seq[Touch] =
+func line(
+  speed: float, count: int, rest = 4.0, span = 16.0, i_pause = -1, pause = 0.0
+): seq[Touch] =
   ## Give finger that goes at one speed, in pixels in second, for this many moves.
-  var ways: seq[float]
-  for _ in 1..count: ways.add speed * 0.016
-  ways.drag(rest)
+  let ways = newSeqWith(count, speed * span / 1000.0)
+  ways.drag(rest = rest, span = span, i_pause = i_pause, pause = pause)
+
+
+func askew(count: int; up, across: float): seq[Touch] =
+  ## Give finger that goes so many pixels up and across in each move.
+  newSeqWith(count, up).drag newSeqWith(count, across)
+
+
+func hesitant(speed: float): seq[Touch] =
+  ## Give finger that leaves its place at this speed for four moves, and is fast after that.
+  drag(@[20.0] & newSeqWith(4, speed * 0.016) & newSeqWith(6, 32.0))
 
 
 func late(touches: seq[Touch], moment: float): seq[Touch] =
   ## Give same touches from this moment on.
-  for touch in touches: result.add (touch.moment + moment, touch.act, touch.moved)
+  for touch in touches: result.add (touch.moment + moment, touch.act, touch.up, touch.across)
 
 
 const  #  Hold runs of browser, and how runs of our own are drawn.
@@ -203,6 +224,38 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
     ),
   ]  #!fix on
     ## List runs of finger, each with every tenth of its frames or so.
+  SLOWING = [32.0, 32.0, 32.0, 32.0, 32.0, 32.0, 8.0, 8.0, 8.0]
+    ## Hold pixels of finger that is fast first, and slow after it paused.
+  ENDS = @[
+    ("pause of 38 ms", SLOWING.drag(i_pause = 6, pause = 22.0), 209.0),
+    ("pause of 42 ms", SLOWING.drag(i_pause = 6, pause = 26.0), 256.0),
+    ("moves 25 ms apart", line(1000.0, 10, span = 25.0), 424.0),
+    ("moves 18 ms apart", line(1000.0, 10, span = 18.0), 362.0),
+    ("moves 10 ms apart", line(1000.0, 10, span = 10.0), 279.0),
+    ("28 px in second", line(28.0, 60), 12.0),
+    ("33 px in second", line(33.0, 60), 17.0),
+    ("rest of 70 ms", line(1000.0, 8, rest = 70.0), 310.0),
+    ("rest of 90 ms", line(1000.0, 8, rest = 90.0), 121.0),
+    ("across", askew(8, 10.0, 20.0), 0.0),
+    ("across, then up", drag(@[0.0, 0.0, 0.0] & newSeqWith(5, 30.0), [20.0, 20.0, 20.0]), 0.0),
+    ("across by 1.2 of its way up", askew(8, 10.0, 12.0), 149.0),
+    ("across by 1.3 of its way up", askew(8, 10.0, 13.0), 0.0),
+    ("up by 1.3 of its way across", askew(8, 13.0, 10.0), 223.0),
+  ]
+    ## List more runs of finger, and way of part at end of each, which two rounds gave alike.
+  ENDS_SECOND = @[
+    ("330 px in second", line(330.0, 10).late(232.0), 517.5),
+    ("370 px in second", line(370.0, 10).late(232.0), 1572.0),
+    ("rest of 30 ms", line(2000.0, 8, i_pause = 0, pause = 30.0).late(282.0), 3808.5),
+    ("rest of 60 ms", line(2000.0, 8, i_pause = 0, pause = 60.0).late(282.0), 1541.5),
+    ("other way", line(-2000.0, 8).late(282.0), -475.0),
+    ("120 px in second at first", hesitant(120.0).late(232.0), 1442.5),
+    ("180 px in second at first", hesitant(180.0).late(232.0), 3710.5),
+  ]
+    ## List second fingers that land on part that runs from 2,000 px in second, with same way.
+    ##   Way is middle of two rounds, up to 21 px apart by frame in which finger landed.
+  PIXELS_END = 0.6  ## Let end of run stand this far apart, since page has whole pixels.
+  PIXELS_END_SECOND = 14.0
   SECONDS_LANDED = 0.012
     ## Let part run on so long after finger lands on it, as browser does, whose steps come late.
   TOP = 30_000.0  ## Let part stand here first, far from both ends.
@@ -220,12 +273,12 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
 
 proc feed(scroll: var Scroll, touch: Touch): bool =
   ## Give touch to part, and tell whether it was tap.
-  let (now, y) = (touch.moment / 1000.0, -touch.moved)
+  let (now, x, y) = (touch.moment / 1000.0, 200.0 + touch.across, -touch.up)
   case touch.act
   of Act.Land:
     if scroll.isMoving: discard scroll.step(now + SECONDS_LANDED, 0.0, MOST)
-    scroll.land(1, 200.0, y, now)
-  of Act.Move: scroll.move(1, 200.0, y, now)
+    scroll.land(1, x, y, now)
+  of Act.Move: scroll.move(1, x, y, now)
   of Act.Lift: return scroll.lift(1, HEIGHT, now)
 
 
@@ -254,11 +307,24 @@ suite "Internal: Wheel and Keys":
       check count_asked == run.asked.len
 
 
+  test "a key goes as far as in the browser":
+    check PIXELS_ARROW == 40.0 and SHARE_PAGE == 0.875  # `cc/input/scroll_utils.h`.
+
+
+  test "a part that is asked where it stands, or a hair from it, stands there":
+    for way in [0.0, 0.004, -0.004]:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      scroll.ask(TOP + way, Mover.Wheel)
+      check scroll.step(1.0, 0.0, MOST) == TOP + way and not scroll.isMoving
+
+
   test "one turn of the wheel goes as far as in the browser of the same system":
-    check none(int).pixelsTurn(700.0) == 120.0  # Linux has no such setting.
-    check abs(some(3).pixelsTurn(700.0) - 100.0) < PIXELS_SAME  # Windows, unless person sets it.
-    check abs(some(6).pixelsTurn(700.0) - 200.0) < PIXELS_SAME
-    check some(0).pixelsTurn(700.0) == 0.0
+    check none(uint32).pixelsTurn(700.0) == 120.0  # Linux has no such setting.
+    # Windows, unless person sets it.
+    check abs(some(3'u32).pixelsTurn(700.0) - 100.0) < PIXELS_SAME
+    check abs(some(6'u32).pixelsTurn(700.0) - 200.0) < PIXELS_SAME
+    check some(0'u32).pixelsTurn(700.0) == 0.0
     check some(LINES_PAGE).pixelsTurn(700.0) == 612.5  # One page, as page key goes.
 
 
@@ -433,6 +499,85 @@ suite "Internal: Finger":
       check count == run.touches.len
 
 
+  test "a part ends where it did in the browser, on either side of each rule":
+    for (name, touches, way) in ENDS:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      for touch in touches:
+        # Show each move in frame before next one, so lift finds last move that no frame showed.
+        if touch.act == Act.Move: discard scroll.step(touch.moment / 1000.0, 0.0, MOST)
+        check not scroll.feed(touch)
+      let found = scroll.settle(touches[^1].moment / 1000.0) - TOP
+      checkpoint(&"{name}: {found:.2f} for {way}")
+      check abs(found - way) <= PIXELS_END
+
+
+  test "a second finger adds the speed of the run that it stopped, by the rules of the browser":
+    for (name, touches, way) in ENDS_SECOND:
+      var
+        scroll: Scroll
+        now = 0.0
+      scroll.rest(TOP)
+      for touch in line(2000.0, 8) & touches:
+        while now + SECONDS_FRAME < touch.moment / 1000.0:
+          now += SECONDS_FRAME
+          discard scroll.step(now, 0.0, MOST)
+        check not scroll.feed(touch)
+      let found = scroll.settle(now) - TOP
+      checkpoint(&"{name}: {found:.2f} for {way}")
+      check abs(found - way) <= PIXELS_END_SECOND
+
+
+  test "a stopped run is forgotten after 50 ms, or once the finger goes the other way":
+    proc wayTo(touches: seq[Touch], is_second: bool): float =
+      ## Say how far part goes under finger, with run before it or from rest.
+      var scroll: Scroll
+      scroll.rest(TOP)
+      if is_second:
+        for touch in line(2000.0, 8): discard scroll.feed(touch)
+      let place = scroll.step(0.282 + SECONDS_LANDED, 0.0, MOST)
+      for touch in touches.late(282.0): discard scroll.feed(touch)
+      scroll.settle(1.0) - place
+    # First move comes at 49 ms and at 51 ms, and one that turns back comes after 16 ms.
+    let
+      soon = line(2000.0, 8, i_pause = 0, pause = 33.0)
+      late = line(2000.0, 8, i_pause = 0, pause = 35.0)
+      turning = drag(@[-40.0, 60.0] & newSeqWith(6, 32.0))
+    check soon.wayTo(true) > soon.wayTo(false) + 1000.0
+    for touches in [late, turning]:
+      check abs(touches.wayTo(true) - touches.wayTo(false)) < PIXELS_SAME
+
+
+  test "two moves of one moment give no speed, and no end that is no number":
+    for moments in [[0.016, 0.016], [0.0, 0.0]]:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      scroll.land(1, 0.0, 0.0, 0.0)
+      for i, moment in moments: scroll.move(1, 0.0, -20.0 * float(i + 1), moment)
+      check not scroll.lift(1, HEIGHT, 0.02) and not scroll.isMoving
+      check abs(scroll.step(0.03, 0.0, MOST) - TOP - 25.0) < PIXELS_SAME  # 40 pixels less slop.
+
+
+  test "a finger that jumps far down at once scrolls, though it went further across":
+    for (down, is_moving) in [(29.0, false), (32.0, true)]:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      scroll.land(1, 0.0, 0.0, 0.0)
+      scroll.move(1, 45.0, down, 0.01)
+      check (scroll.step(0.02, 0.0, MOST) != TOP) == is_moving
+
+
+  test "a finger faster than any that the browser knows is as fast as its fastest":
+    var tops: seq[float]
+    for speed in [17_500.0, 40_000.0]:
+      var scroll: Scroll
+      scroll.rest(TOP)
+      for touch in line(speed, 4): discard scroll.feed(touch)
+      let place = scroll.step(0.080, -1e6, 1e6)
+      tops.add scroll.step(0.5, -1e6, 1e6) - place
+    check abs(tops[0] - tops[1]) < PIXELS_SAME
+
+
   test "a finger that leaves its place by 15 pixels at most is a tap, and moves nothing":
     # Browser took 15.05 for tap and 15.1 for scroll, however long finger rested, 2026-12-31.
     for (way, is_tap) in [(0.0, true), (14.9, true), (15.0, true), (15.1, false), (40.0, false)]:
@@ -442,7 +587,8 @@ suite "Internal: Finger":
         let angle = float(direction) * PI / 6.0
         scroll.land(4, 100.0, 300.0, 1.0)
         scroll.move(4, 100.0 + way * cos(angle), 300.0 + way * sin(angle), 1.01)
-        check (scroll.step(1.02, 0.0, MOST) == TOP) == (is_tap or abs(sin(angle)) < 0.01)
+        let is_sideways = abs(cos(angle)) > 1.25 * abs(sin(angle))
+        check (scroll.step(1.02, 0.0, MOST) == TOP) == (is_tap or is_sideways)
         check scroll.lift(4, HEIGHT, 3.0) == is_tap
 
 

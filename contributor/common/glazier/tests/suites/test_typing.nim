@@ -256,13 +256,15 @@ proc press(steps: var Steps, typed: var Typed, kept: var string, key: string) =
     if key == "cut": (after, edit) = (typed.replaced(first, last, ""), some(Edit.Whole))
   of "paste": (after, edit) = (typed.replaced(first, last, kept), some(Edit.Whole))
   of "back-word":
-    (after, edit) = (typed.struck(Stroke.EraseLeft, false), Stroke.EraseLeft.toEdit)
+    after = typed.struck(Stroke.EraseLeft, false, as_windows = false)
+    edit = Stroke.EraseLeft.toEdit
   of "delete-word":
-    (after, edit) = (typed.struck(Stroke.EraseRight, false), Stroke.EraseRight.toEdit)
-  of "left-word": after = typed.struck(Stroke.WordLeft, false)
-  of "right-word": after = typed.struck(Stroke.WordRight, false)
-  of "up", "mark-up": after = typed.struck(Stroke.TextStart, is_marking)
-  of "down", "mark-down": after = typed.struck(Stroke.TextEnd, is_marking)
+    after = typed.struck(Stroke.EraseRight, false, as_windows = false)
+    edit = Stroke.EraseRight.toEdit
+  of "left-word": after = typed.struck(Stroke.WordLeft, false, as_windows = false)
+  of "right-word": after = typed.struck(Stroke.WordRight, false, as_windows = false)
+  of "up", "mark-up": after = typed.struck(Stroke.TextStart, is_marking, as_windows = false)
+  of "down", "mark-down": after = typed.struck(Stroke.TextEnd, is_marking, as_windows = false)
   of "home": (after.start, after.caret) = (0, 0)
   of "end": (after.start, after.caret) = (typed.len, typed.len)
   of "all": (after.start, after.caret) = (0, typed.len)
@@ -294,10 +296,11 @@ suite "Internal: Typing":
       for place in 0..text.len:
         if place < text.len and (ord(text[place]) and 0xC0) == 0x80: continue  # Inside letter.
         let first = (@[0] & ends).filterIt(it <= min(place, text.len - 1))[^1]
-        check text.pieceAround(place) == (first, (ends & @[text.len]).filterIt(it > first)[0])
+        check text.pieceAround(place, as_windows = false) ==
+            (first, (ends & @[text.len]).filterIt(it > first)[0])
         check text.stopBefore(place) ==
             (@[0] & stops_left.toMarks[1]).filterIt(it < max(place, 1))[^1]
-        check text.stopAfter(place) ==
+        check text.stopAfter(place, as_windows = false) ==
             (stops_right.toMarks[1] & @[text.len]).filterIt(it > min(place, text.len - 1))[0]
 
 
@@ -411,6 +414,55 @@ suite "Internal: Typing":
     ]:
       var letters = text.toSeq
       check letters[0..<letters.joinLines].join == joined
+
+
+  test "each build takes the rules of its own system, unless it is told otherwise":
+    let text = "one two"
+    check text.stopAfter(0) == (when defined(windows): 4 else: 3)
+    check text.pieceAround(0) == (0, when defined(windows): 4 else: 3)
+    check text.toTyped(0, 0).struck(Stroke.WordRight, is_marking = false).caret == text.stopAfter(0)
+
+
+  test "words on Windows also end where blanks before the first one do":
+    check "  ab cd".stopAfter(0, as_windows = true) == 2
+    check "  ab cd".stopAfter(0, as_windows = false) == 4
+
+
+  test "an accent belongs to the sign before it, as to a letter":
+    let text = "∧\u0338b"
+    check text.pieceAround(0, as_windows = false) == (0, text.len - 1) and text.stopAfter(
+      0,
+      as_windows = false
+    ) == text.len - 1
+
+
+  test "a key that erases a word takes what is marked, and no more":
+    for stroke in [Stroke.EraseLeft, Stroke.EraseRight]:
+      for (start, caret) in [(1, 5), (5, 1)]:
+        let erased = "one two".toTyped(start, caret).struck(
+          stroke,
+          is_marking = false,
+          as_windows = false
+        )
+        check erased.toText == "owo" and (erased.start, erased.caret) == (1, 1)
+
+
+  test "a letter after an undo, or after steps of another field went, begins a step of its own":
+    func at(text: string): Typed = text.toTyped(text.len, text.len)
+      ## Give field with this text, and caret at its end.
+    var steps: Steps
+    steps.note(1, "".at, "a".at, Edit.Letters)
+    steps.close()
+    steps.note(1, "a".at, "ab".at, Edit.Letters)
+    check steps.stepBack == some((1'u32, "a".at))
+    steps.note(1, "a".at, "ac".at, Edit.Letters)
+    check steps.stepBack == some((1'u32, "a".at))
+    var others: Steps
+    others.note(2, "".at, "x".at, Edit.Letters)
+    others.note(1, "".at, "a".at, Edit.Letters)
+    others.drop(2)
+    others.note(1, "a".at, "ab".at, Edit.Letters)
+    check others.stepBack == some((1'u32, "a".at))
 
 
   test "field of longest text is held whole, and longer one is cut":
