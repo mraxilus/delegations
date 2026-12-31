@@ -21,7 +21,7 @@
 ##   |           | recorder and page of app to bands that stand in for real ones         |
 ##   | snapshots | rewrite design/snapshots_review.json from page just built: run when   |
 ##   |           | Architect rules on cards, never to quiet check that says one moved    |
-##   | confirmed | rewrite design/snapshots_confirmed.json from page just built: run when |
+##   | confirmed | rewrite design/snapshots_confirmed.json from page just built: run when|
 ##   |           | Architect confirms stills, never to quiet check that says one moved   |
 ##   | watched   | rewrite design/snapshots_watched.json from design/rig.json: run in    |
 ##   |           | pull request that moves still C card shows, never to quiet watch      |

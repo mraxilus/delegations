@@ -4,7 +4,7 @@
 ##   | Code     | Meaning                                                                 |
 ##   |----------|-------------------------------------------------------------------------|
 ##   | Weight   | how far pull of ground that came out is off true one, as share          |
-##   | Unseen   | how far marks fall off in pictures that room was not solved for, as      |
+##   | Unseen   | how far marks fall off in pictures that room was not solved for, as     |
 ##   |          |   share of width of picture                                             |
 ##   | Gap      | how far film and chip part across time with no film, in spreads of chip |
 ##   | Upright  | how far upright edges in pictures stand off upright of room, in degrees |
