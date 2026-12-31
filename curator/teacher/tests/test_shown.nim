@@ -9,7 +9,7 @@ matrix: "-d:teacher.modulus=5"
 ##   Suite of page compares what it shows with same routines, so wrong word there passes it.
 ##     So words stand here once more, as person should read them.
 ##   Hold too that no source of page writes word itself (XIII.9), by check that projects share.
-##     Label that goes through variable passes it, and suite of page in false language sees that one.
+##     Label that goes through variable passes it, and false language of page shows that one.
 
 {.experimental: "strictFuncs".}
 

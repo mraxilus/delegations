@@ -12,7 +12,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   compiler: "V8 15.3.76.4 --no-opt --no-maglev --no-sparkplug --random-seed=1 --expose-gc " &
     "--min-semi-space-size=512 --max-semi-space-size=512",
   flags: "-d:release",
-  tracer: "HeadlessChrome/153.0.8010.12 1280x800 --disable-smooth-scrolling --font-render-hinting=none",
+  tracer: "HeadlessChrome/153.0.8010.12 1280x800 --disable-smooth-scrolling " &
+      "--font-render-hinting=none",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
       Calls: 11, CallsInside: 653_564, Words: 23_791_245, WordsFirst: 2_208_015,
