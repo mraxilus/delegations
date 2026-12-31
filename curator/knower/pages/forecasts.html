@@ -3,8 +3,8 @@
        Page runs no script: build draws each part from logs of claims (`app/drawing.nim`).
        Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, `@PART:<Part>@` part
        of `app/drawing.nim`, and `@LANGUAGE@` tag of their language. `@PATH@` and `@NAME@` take
-       path over name of page and that name, as `koch name-pages` prints them. `@EMBED:<file>@`
-       takes font face of store. Build replaces each before page ships (`tools/page.nim`).
+       path over name of page and that name, from tables of pages. `@EMBED:<file>@` takes font
+       face of store. Build replaces each before page ships (`tools/page.nim`).
        Page follows theme of viewer, or of system where viewer names none. -->
 <html lang="@LANGUAGE@">
 <head>

@@ -21,7 +21,7 @@ type  #  Define words of page by message and language.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
     # Head of page: its title, and text that search of claude.ai reads.
-    #   `koch name-pages` gives names of path above heading, so they stand in no table.
+    #   Tables of pages give names of path above heading, so none has message of its own.
     Title, Search
     # Curve of all delegates: how to read it, its name for who hears it, and names of its axes.
     LineCurve, LineColours, NameAll, AxisSaid, AxisHeld

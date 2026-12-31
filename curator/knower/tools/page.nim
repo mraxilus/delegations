@@ -5,7 +5,7 @@
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
 ##   | page    | read logs of claims of tree, fill their figures, words of `app/shown.nim`, |
-##   |         | path of `koch name-pages` and each font face of store into                 |
+##   |         | path of tables of pages and each font face of store into                   |
 ##   |         | `pages/forecasts.html`, and write `build/page/forecasts.html`              |
 ##   | drive   | build page, one in false voice and one of figures at their ends, run       |
 ##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that page     |
@@ -31,6 +31,8 @@ from std/xmltree import escape
 import std/[base64, json, options, os, osproc, sequtils, tables]
 import std/strutils except escape
 
+from ../../overseer/src/homes import above, bar, pagesProject, titlePath
+from ../../overseer/src/tree import readTree
 import ../app/[drawing, shown]
 import ../src/knower/claims_page
 import ../tests/browser/figures_extreme
@@ -42,13 +44,14 @@ type
     Shipped, False, Extreme
 
   Place = object
-    ## Define place of page among pages of repository, as `koch name-pages` prints it.
+    ## Define place of page among pages of repository, as tables of pages give it.
     path: string  ## Hold path over its name as HTML, with link to each page above it.
     name: string  ## Hold its own name, which closes its title.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
-  ROOT_TREE = ".." / ".."  ## Hold root of repository, whose logs page reads.
+  ROOT_TREE = ".." / ".."  ## Hold root of repository, whose logs and tables of pages page reads.
+  DIRECTORY_PROJECT = "curator/knower"  ## Hold folder of project under that root.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "forecasts.html"  ## Hold source of page, with tokens build fills.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
@@ -70,8 +73,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_FORECASTS = "forecasts"  ## Name `written.json` gives page of forecasts.
-  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store and names pages.
-  SEPARATOR = " › "  ## Hold mark between two names of path, as `koch name-pages` writes it.
+  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  SEPARATOR = " › "  ## Hold mark between two names of title, as `homes.nim` of overseer writes it.
   VARIABLE_CHROMIUM = "KNOWER_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
@@ -160,19 +163,18 @@ proc fontFaces(shell: string): Table[string, string] =
 
 
 proc placePage(): Place =
-  ## Ask `koch name-pages` for path over name of page, and for that name, which closes its title.
-  ##   It prints title, address and path of each page, and project has one.
-  ##   Sibling: `placePage` of `contributor/bangu/rictadni/tools/page.nim` (II.9).
+  ## Read path over name of page from tables of pages of tree, and that name, last one of its title.
+  ##   Path is one that `koch name-pages` prints, since both take it from `bar` of overseer.
   let
-    root = ROOT_TREE.absolutePath.normalizedPath
-    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
-        " name-pages " & quoteShell(getCurrentDir().relativePath(root)) & " " &
-        quoteShell("--root:" & root))
-    lines = output.strip.splitLines.mapIt(it.strip)
-  if code != 0 or lines.len != 3 or lines.anyIt(it.len == 0):
-    raise newException(OSError, "`koch name-pages` should print title, address and path of one " &
-        "page; got exit `" & $code & "`: `" & output.strip & "`.")
-  Place(path: lines[2], name: lines[0].split(SEPARATOR)[^1])
+    tree = ROOT_TREE.readTree
+    (pages, above) = (tree.pagesProject(DIRECTORY_PROJECT), tree.above(DIRECTORY_PROJECT))
+  if pages.len == 0 or above.repository.len == 0:
+    raise newException(ValueError, "Tables should name this page and page of repository; got `" &
+        $pages.len & "` pages and address `" & above.repository & "`.")
+  Place(
+    path: DIRECTORY_PROJECT.bar(pages, 0, above),
+    name: DIRECTORY_PROJECT.titlePath(pages, 0).split(SEPARATOR)[^1],
+  )
 
 
 proc filledPage(
