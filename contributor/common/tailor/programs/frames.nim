@@ -41,7 +41,7 @@ const  #  Fix kept names, pauses and travel.
   PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
   PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.
   PAUSE_LONG* = 650  ## Bound time that finger stays down to leave action, in milliseconds.
-  PAUSE_JOIN = 900.0  ## Bound time in which changes of one field are one step of undo, in milliseconds.
+  PAUSE_JOIN = 900.0  ## Bound milliseconds in which changes of one field are one step of undo.
   PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
   PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
   PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.

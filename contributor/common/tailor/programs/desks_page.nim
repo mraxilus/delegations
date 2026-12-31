@@ -361,14 +361,13 @@ proc drawStrip() =
       if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Framed.Space.words))
       else: letters.addChoice(i, "", $choice.letter)
     of Choosing.Back:
+      # Words need more room than letter has on phone, so these stand past board, beside way out.
       if not is_open: continue
-      letters.addChoice(i, "wide", $shown(Message.Back.words))
+      strip.addChoice(i, "", $shown(Message.Back.words))
     of Choosing.Finish:
       let
-        is_lettered = is_text and is_open
-        parent = if is_lettered: letters else: strip
         words = if TALK.isReady: Framed.Yes.words else: Message.Finish.words
-      parent.addChoice(i, (if is_lettered: "wide" else: "choice"), $shown(words))
+      strip.addChoice(i, "choice", $shown(words))
     of Choosing.Turn:
       if not is_open: continue
       let turn = strip.addChoice(i, "", TALK.board.next.sample)
@@ -769,7 +768,8 @@ proc looked(x, y: float) =
   looksAgain()
   let
     node = DOCUMENT.elementFromPoint(x, y)
-    choices = "button[data-choice], [data-view], [data-language], #here, #undo, #redo, #eyes"
+    choices = "button[data-choice], [data-view], [data-language], #here, #undo, #redo, #eyes, " &
+        "#save, #open, #copy, #reset"
     choice =
       if TALK.isWanting({Kind.Thing}) and not TALK.isOnLine:
         node.closest(cstring(choices & ", .thing"))

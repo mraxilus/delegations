@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, strformat, strutils]
+import std/[options, sequtils, strformat, strutils]
 
 import ../src/tailor
 
@@ -120,10 +120,11 @@ func words*(framed: Framed): Words = LUT_WORDS_BY_FRAMED[framed]
 
 
 func bared*(line: string): string =
-  ## Write line in small letters, without marks that end sentence.
+  ## Write line in small letters, without marks that end sentence, and without articles.
   ##   Dot counts as space, so `la.lojban.` and `la .lojban.` read alike.
+  ##   So "open the file" names what page shows as "Open a file".
   line.toLowerAscii.replace(".", " ").strip(chars = Whitespace + {'!', '?'}).splitWhitespace
-    .join(" ")
+    .filterIt(it notin ["a", "an", "the"]).join(" ")
 
 
 func toLanguage*(line: string): Option[Language] =

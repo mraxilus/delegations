@@ -47,7 +47,7 @@ const  #  Fix kept names.
   STEPS = [("-1", Direction.Left), ("+1", Direction.Right)]
     ## Name each button that steps amount, by its data.
   CHOSEN = "[data-language], [data-view], [data-letter], [data-change], .told, #abc, #yes, #no, " &
-      "#undo, #redo"
+      "#undo, #redo, #save, #open, #copy, #reset"
     ## Select each node that person can choose by any modality.
   SIGNALS_STEPPING = {Signal.Next, Signal.Previous, Signal.Undo, Signal.Redo}
     ## List signals that key gives again while it stays down; others would take what nobody saw.
@@ -189,8 +189,8 @@ proc drawLetters(setting: Setting) =
         if choice.letter == ' ': ("wide", $shown(Framed.Space.words)) else: ("", $choice.letter)
       of Choosing.Back: ("wide", $shown(Message.Back.words))
       of Choosing.Finish: ("wide", $shown(Message.Finish.words))
-      of Choosing.Turn: ("past", TALK.board.next.sample)
-      else: ("past", $shown(Message.Leave.words))
+      of Choosing.Turn: ("wide", TALK.board.next.sample)
+      else: ("wide", $shown(Message.Leave.words))
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
@@ -611,6 +611,10 @@ proc isTaken(node: JsObject, modality: Modality): bool =
   if node.isNil: return false
   BY_LAST = modality
   let (id, change, setting) = ($node.id.to(cstring), $node.data("change"), node.settingAt)
+  if id in ["save", "open", "copy", "reset"]:
+    # Press of finger or key reaches these by itself, so eyes alone need one made.
+    if modality == Modality.Eyes: discard node.click()
+    return true
   if node.hasAttribute("data-language").to(bool):
     turnLanguage(parseEnum[Language]($node.data("language")))
     draw()
