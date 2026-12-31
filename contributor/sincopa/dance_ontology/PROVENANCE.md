@@ -5229,6 +5229,10 @@ go at any moment.
   back.** It proves itself once a phone has listened for 10 s, since only then can a next program
   reach it. Verified by the law "program that never proves itself is started three times, and then
   old one comes back".
+  - The app then says that the update did not go through. Verified by the law "band that goes back
+    to its old program is told of, and can be given new one again".
+  - Cost: a program that stands still at its start does not start anew by itself. Its button has to
+    be pressed, three times at most.
 - The real program did the same in the emulator, on 2026-12-31. The power went at eight moments: at
   three pieces of the new program, at each word of the line, and at both marks. The old program
   came back from the first five, and the new one from the other three. A program that broke at its
