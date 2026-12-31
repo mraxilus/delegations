@@ -100,4 +100,5 @@ proc main() =
     for _ in 1..CALLS: typeLine()
 
 
+probeLoad openPage  # Counts page from its first script on, though line stands last here.
 main()
