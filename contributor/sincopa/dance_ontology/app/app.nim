@@ -34,7 +34,6 @@ import tallier
 import ./costs
 import ../src/dance_ontology
 import ../src/dance_ontology/draw/style
-import ../tools/title
 
 
 
@@ -802,7 +801,7 @@ func renderControls(view: View): string =
   for candidate in View:
     let classes = if candidate == view: "tab on" else: "tab"
     views.add button("view", $candidate, classes, escaped($candidate))
-  tag("header", "", tag("h1", "", WORK & " Explorer") & tag("div", "class=\"tabs\"", views))
+  tag("header", "", tag("h1", "", "Explorer") & tag("div", "class=\"tabs\"", views))
 
 
 proc put(element: Element; markup, held: string) =

@@ -1,30 +1,30 @@
-## Read one line, typed or spoken, as act with its parts, for any program.
-##   Order of words is free, and part that line lacks stays open, so another medium can fill it.
-##     So `move clock 45`, `put the clock at forty five` and `(move clock 45)` are one act.
-##   Act decides how number reads: `45` is place for move, and amount for size.
+## Read one line, typed or spoken, as action with its parameters, for any program.
+##   Order of words is free, and parameter that line lacks stays open, for other modality to fill.
+##     So `move clock 45`, `put the clock at forty five` and `(move clock 45)` are one action.
+##   Action decides how number reads: `45` is place for move, and amount for size.
 ##     So "four five two seven" is one exact place for move, and two places for line.
 ##     Amount can be `2.5`, `-2`, `1e-13`, "two point five" or "minus two", and `+=2` steps it.
-##   Thing, `here` and `left of the note` stand for place where act wants place.
-##   "This" is what hand stands on, and "here" is where it stands, whichever medium put it there.
-##     So voice names act while eyes or finger point (Bolt, 1980).
-##     Page notes hand at each such word as it comes (`countPointing`), since eyes go on.
-##   Line without act answers what act in making asks for.
+##   Thing, `here` and `left of the note` stand for place where action wants place.
+##   "This" is what focus stands on, and "here" is where it stands, whichever modality put it there.
+##     So voice names action while eyes or finger point (Bolt, 1980).
+##     Page notes focus at each such word as it comes (`countPointing`), since eyes go on.
+##   Line without action answers what action in making asks for.
 ##   Word that nobody knows stops line, and answer names it.
-##     Word that is one letter off known one only leaves act ready, and waits for yes.
+##     Word that is one letter off known one only leaves action ready, and waits for yes.
 ##     So does line that program heard with doubt; order in doubt is asked for again, since yes and
 ##         order itself cost person one word each.
 ##
 ##   |---------------------------------|---------------------------------------------------------|
 ##   | Routine that program adds       | Gives                                                   |
 ##   |---------------------------------|---------------------------------------------------------|
-##   | `phrases(state)`                | words that name acts, things and values (`Phrase`)      |
+##   | `phrases(state)`                | words that name actions, things and values (`Phrase`)   |
 ##   | `beside(state, name, ...)`      | place next to thing, where whole mover fits             |
-##   | `sought(state, act, words)`     | what words lead to that no phrase holds, as by tags     |
+##   | `sought(state, action, words)`  | what words lead to that no phrase holds, as by tags     |
 ##   |---------------------------------|---------------------------------------------------------|
 ##
-##   Line says one act: second act, part past those that act takes, or "no" in it stops line.
-##     Cost: line of two acts runs neither, and person says each one alone.
-##   Cost: grammar beyond parts is not read, as `all but the clock`.
+##   Line says one action: second one, parameter past those that action takes, or "no" stops line.
+##     Cost: line of two actions runs neither, and person says each one alone.
+##   Cost: grammar beyond parameters is not read, as `all but the clock`.
 ##   Cost: phrases are matched word by word at each line, which holds for hundreds of them.
 
 {.experimental: "strictFuncs".}
@@ -34,19 +34,19 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[amounts, dialogues, files, parts, places, texts, words]
+import ./[amounts, dialogues, files, parameters, places, texts, words]
 
 
 type  #  Define what words give.
-  Phrase*[A] = object  ## Define words that give act, parts of it, or both.
+  Phrase*[A] = object  ## Define words that give action, parameters of it, or both.
     words*: seq[string]
-    act*: Option[A]
-    parts*: seq[Part]
+    action*: Option[A]
+    parameters*: seq[Parameter]
 
   Sought*[A] = object  ## Define what program finds behind words that no phrase holds.
-    act*: Option[A]
-    parts*: seq[Part]
-    between*: seq[A]  ## Hold acts that words fit alike, where nothing tells them apart.
+    action*: Option[A]
+    parameters*: seq[Parameter]
+    between*: seq[A]  ## Hold actions that words fit alike, where nothing tells them apart.
     missed*: seq[string]  ## Hold words that lead nowhere, and that can be near miss.
     strange*: seq[string]  ## Hold words that program knows, though they lead nowhere here.
     is_unsure*: bool
@@ -55,20 +55,20 @@ type  #  Define what words give.
     Undo, Redo, Take, Next, Previous, Finish, Leave
 
   Sign {.pure.} = enum  ## Define what item of line is.
-    Act, Part, Number, Step, This, Here, Side, On, From, Order
+    Action, Parameter, Number, Step, This, Here, Side, On, From, Order
 
   Lead {.pure.} = enum  ## Define what word or mark stands right before number.
     By, Point, Pi, Minus, Plus, Dash, Comma
 
   Item[A] = object  ## Define what one phrase or number of line gives.
     sign: Sign
-    act: Option[A]
-    part: Option[Part]
+    action: Option[A]
+    parameter: Option[Parameter]
     number: string
     leads: set[Lead]  ## Hold what stands before number.
     direction: Direction  ## Hold side of thing, or whether step goes up.
     order: Order
-    by: Medium
+    by: Modality
     nth: int  ## Hold which word that points it is.
 
   Token = object  ## Define one word of line, with place where line holds it.
@@ -76,7 +76,7 @@ type  #  Define what words give.
     is_comma: bool  ## Tell whether comma touches number from left.
     first, stop: int
 
-  Scan[A] = object  ## Define all that line gives, before act decides what it means.
+  Scan[A] = object  ## Define all that line gives, before action decides what it means.
     items: seq[Item[A]]
     unknown: seq[string]
 
@@ -90,9 +90,9 @@ const  #  List marks between words, and words that every program shares.
     "row", "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to",
     "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
   ]
-    ## List words that carry no part, where no phrase holds them.
-  WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
-  WORDS_HERE = ["here", "there"]  ## List words for place where hand stands.
+    ## List words that carry no parameter, where no phrase holds them.
+  WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that focus is on.
+  WORDS_HERE = ["here", "there"]  ## List words for place where focus stands.
   WORDS_ON = ["on", "onto", "on top of"]  ## List words that put thing on another.
   WORD_FROM = "from"  ## Hold word before place that thing comes from, or that stroke starts at.
   LEADS = [
@@ -136,7 +136,7 @@ const  #  List marks between words, and words that every program shares.
     ("xruti", Order.Undo), ("yes", Order.Take),
   ]
   ORDERS_AGREEING = {Order.Take, Order.Finish}
-    ## List orders that line of act can hold, since they ask for what line says anyhow.
+    ## List orders that line of action can hold, since they ask for what line says anyhow.
   LETTERS_NEAR = 5
     ## Bound shortest word that near miss can stand for; shorter ones differ by one letter from
     ##     many others, as "size" and "side".
@@ -247,7 +247,7 @@ func isNear(a, b: string): bool =
 
 
 func countPointing*(line: string): int =
-  ## Count words of line that point, so that page notes where hand stands at each one.
+  ## Count words of line that point, so that page notes where focus stands at each one.
   line.toTokens.countIt(it.word in WORDS_THIS or it.word in WORDS_HERE)
 
 
@@ -262,9 +262,9 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for direction in Direction:
     for language in Language:
       add(LUT_NAME_BY_DIRECTION[direction][language],
-        Item[A](sign: Sign.Part, part: some(initDirection(direction))))
+        Item[A](sign: Sign.Parameter, parameter: some(initDirection(direction))))
   for (text, digits) in PLACES_NAMED:
-    add(text, Item[A](sign: Sign.Part, part: some(initPlace(digits.toPoint.get))))
+    add(text, Item[A](sign: Sign.Parameter, parameter: some(initPlace(digits.toPoint.get))))
   for (text, direction) in SIDES: add(text, Item[A](sign: Sign.Side, direction: direction))
   for (text, direction) in AMOUNTS: add(text, Item[A](sign: Sign.Step, direction: direction))
   for text in WORDS_ON: add(text, Item[A](sign: Sign.On))
@@ -274,10 +274,12 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for (text, order) in ORDERS: add(text, Item[A](sign: Sign.Order, order: order))
 
 
-func toItems[A](phrase: Phrase[A], medium: Medium): seq[Item[A]] =
-  ## Give items of phrase: act alone, parts alone, or parts that also name their act.
-  if phrase.parts.len == 0: return @[Item[A](sign: Sign.Act, act: phrase.act, by: medium)]
-  phrase.parts.mapIt(Item[A](sign: Sign.Part, act: phrase.act, part: some(it), by: medium))
+func toItems[A](phrase: Phrase[A], modality: Modality): seq[Item[A]] =
+  ## Give items of phrase: action alone, parameters alone, or ones that also name their action.
+  if phrase.parameters.len == 0:
+    return @[Item[A](sign: Sign.Action, action: phrase.action, by: modality)]
+  phrase.parameters.mapIt(
+    Item[A](sign: Sign.Parameter, action: phrase.action, parameter: some(it), by: modality))
 
 
 func isLead(tokens: seq[Token], at: int): bool =
@@ -300,7 +302,7 @@ func leads(tokens: seq[Token], first, at: int): set[Lead] =
 
 
 func toScan[S, A](
-  dialogue: Dialogue[S, A], tokens: seq[Token], phrases: seq[Phrase[A]], medium: Medium
+  dialogue: Dialogue[S, A], tokens: seq[Token], phrases: seq[Phrase[A]], modality: Modality
 ): Scan[A] =
   ## Read each word by longest phrase that holds it; phrase of program goes before shared one.
   let shared = initShared[A]()
@@ -320,52 +322,52 @@ func toScan[S, A](
       items: seq[Item[A]]
     for phrase in phrases:
       if phrase.words.len > most and phrase.words.isAt(at):
-        (most, items) = (phrase.words.len, phrase.toItems(medium))
+        (most, items) = (phrase.words.len, phrase.toItems(modality))
     for (words, item) in shared:
       if words.len > most and words.isAt(at): (most, items) = (words.len, @[item])
     let
       word = tokens[at].word
-      named = result.items.filterIt(it.sign == Sign.Act).mapIt(it.act)
+      named = result.items.filterIt(it.sign == Sign.Action).mapIt(it.action)
 
-    # Let word lead number where line named its act already, as in "point two point five".
+    # Let word lead number where line named its action already, as in "point two point five".
     if most > 0 and tokens.isLead(at) and ((at > 0 and tokens[at-1].word.isNumber) or
-        items.allIt(it.sign == Sign.Act and it.act in named)): most = 0
+        items.allIt(it.sign == Sign.Action and it.action in named)): most = 0
 
     # Take phrase, or number, or keep word that nobody knows.
     if most > 0:
       for item in items.mitems:
-        item.by = medium
+        item.by = modality
         item.nth = nth
         if item.sign in {Sign.This, Sign.Here}: inc nth
       result.items.add items
       first = at + most
     elif word.isNumber:
       let leads = tokens.leads(first, at)
-      result.items.add Item[A](sign: Sign.Number, number: word, leads: leads, by: medium)
+      result.items.add Item[A](sign: Sign.Number, number: word, leads: leads, by: modality)
     elif word notin FILLERS and not tokens.isLead(at): result.unknown.add word
     at += max(1, most)
 
 
-func nearest[A](phrases: seq[Phrase[A]], word: string, medium: Medium): seq[Item[A]] =
+func nearest[A](phrases: seq[Phrase[A]], word: string, modality: Modality): seq[Item[A]] =
   ## Read word as one that differs from it by one letter.
   if word.len < LETTERS_NEAR: return
   for phrase in phrases:
     if phrase.words.len == 1 and phrase.words[0].len >= LETTERS_NEAR and
-        word.isNear(phrase.words[0]): return phrase.toItems(medium)
+        word.isNear(phrase.words[0]): return phrase.toItems(modality)
 
 
 
 #[ Meaning ]#
 
-func isTaking[S, A](state: S, act: A, part: Part): bool =
-  ## Tell whether act has room for part as it stands.
+func isTaking[S, A](state: S, action: A, parameter: Parameter): bool =
+  ## Tell whether action has room for parameter as it stands.
   mixin needs, offers
-  for slot in act.needs.slots:
-    if slot.kind != part.kind: continue
+  for slot in action.needs.slots:
+    if slot.kind != parameter.kind: continue
     return
-      case part.kind
-      of Kind.Thing: part.thing in state.offers(some(act), @[])
-      of Kind.Amount: part.is_step or part.amount in slot.low..slot.high
+      case parameter.kind
+      of Kind.Thing: parameter.thing in state.offers(some(action), @[])
+      of Kind.Amount: parameter.is_step or parameter.amount in slot.low..slot.high
       else: true
 
 
@@ -376,12 +378,12 @@ func isGrouped[A](numbers: seq[Item[A]], at: int): bool =
       (at == 1 or Lead.Comma in numbers[at-1].leads)
 
 
-func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Part]): Option[Part] =
+func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Parameter]): Option[Parameter] =
   ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
   ##   Digits that follow each other are one number, as "two six" and "three point one four".
   ##   None where two numbers stand side by side, as in `14-16` and `1 .5`, or where comma can mark
   ##       fraction, since `2,5` is 2.5 to one person and slip to another.
-  if numbers.len == 0: return if steps.len > 0: some(steps[^1]) else: none(Part)
+  if numbers.len == 0: return if steps.len > 0: some(steps[^1]) else: none(Parameter)
   var text = ""
   for i, item in numbers:
     let is_comma = i > 0 and Lead.Comma in item.leads
@@ -396,7 +398,7 @@ func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Part]): Option[Pa
 
   # Read text as file does, and let "by" make step of it.
   let
-    read = slot.toPart(Span(word: text)).value
+    read = slot.toParameter(Span(word: text)).value
     is_signed = text[0] in {'-', '+'}
     is_by = numbers.anyIt(Lead.By in it.leads) and (steps.len > 0 or is_signed)
   if read.isNone or not (is_by or read.get.is_step): return read
@@ -409,16 +411,16 @@ func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Part]): Option[Pa
   some(initAmount(by, is_step = true))
 
 
-func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
-  ## Tell whether act takes each value of line, so that "off" and `6` tell settings apart.
+func isFitting[S, A](state: S, action: A, items: seq[Item[A]]): bool =
+  ## Tell whether action takes each value of line, so that "off" and `6` tell settings apart.
   mixin needs
-  let slots = act.needs.slots
+  let slots = action.needs.slots
   if slots.len == 0 or slots[0].kind notin {Kind.Amount, Kind.Thing}: return true
   for item in items:
     case item.sign
-    of Sign.Part:
-      if item.part.get.kind in {Kind.Thing, Kind.Amount} and
-          not state.isTaking(act, item.part.get): return false
+    of Sign.Parameter:
+      if item.parameter.get.kind in {Kind.Thing, Kind.Amount} and
+          not state.isTaking(action, item.parameter.get): return false
     of Sign.Number, Sign.Step:
       if slots[0].kind != Kind.Amount: return false
     else: discard
@@ -427,31 +429,32 @@ func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
   let numbers = items.filterIt(it.sign == Sign.Number)
   if numbers.len == 0: return true
   let amount = slots[0].toAmount(numbers, @[])
-  amount.isSome and state.isTaking(act, amount.get)
+  amount.isSome and state.isTaking(action, amount.get)
 
 
-func actsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
-  ## List acts that take thing which line names and no act names, where program holds none so.
+func actionsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
+  ## List actions that take thing which line names and no action names, where program holds none so.
   ##   So "off" fits each setting that is on or off, and "clock" is thing on desk.
   mixin offers
   for item in items:
-    if item.sign != Sign.Part or item.act.isSome or item.part.get.kind != Kind.Thing: continue
-    if item.part.get.thing in state.offers(none(A), @[]): return @[]
-    return A.toSeq.filterIt(state.isTaking(it, item.part.get))
+    if item.sign != Sign.Parameter or item.action.isSome or
+        item.parameter.get.kind != Kind.Thing: continue
+    if item.parameter.get.thing in state.offers(none(A), @[]): return @[]
+    return A.toSeq.filterIt(state.isTaking(it, item.parameter.get))
 
 
-func actsNamed[A](items: seq[Item[A]]): seq[A] =
-  ## List acts that line names by their own words, each once.
-  items.filterIt(it.sign == Sign.Act).mapIt(it.act.get).deduplicate
+func actionsNamed[A](items: seq[Item[A]]): seq[A] =
+  ## List actions that line names by their own words, each once.
+  items.filterIt(it.sign == Sign.Action).mapIt(it.action.get).deduplicate
 
 
-func toAct[S, A](state: S, items: seq[Item[A]]): Option[A] =
-  ## Choose act of line: one that it names, unless value names another that alone can take it.
+func toAction[S, A](state: S, items: seq[Item[A]]): Option[A] =
+  ## Choose action of line: one that it names, unless value names another that alone can take it.
   ##   So "letters mono" means typeface, though "letters" alone names size.
-  let named = items.actsNamed
+  let named = items.actionsNamed
   for item in items:
-    if item.sign != Sign.Part or item.act.isNone: continue
-    if named.len == 0 or not state.isTaking(named[0], item.part.get): return item.act
+    if item.sign != Sign.Parameter or item.action.isNone: continue
+    if named.len == 0 or not state.isTaking(named[0], item.parameter.get): return item.action
   if named.len > 0: return some(named[0])
 
 
@@ -467,48 +470,48 @@ func toPlaces(numbers: seq[string], is_one: bool): seq[Point] =
 
 
 func refusal(slots: seq[Slot], given: seq[Given]): Option[Message] =
-  ## Say why act has no room for each part: it takes none of that kind, or fewer of them.
+  ## Say why action has no room for each parameter: it takes none of that kind, or fewer of them.
   let kinds = slots.mapIt(it.kind)
   var left = kinds
   for each in given:
     let
-      is_side = each.part.kind == Kind.Direction and Kind.Direction notin kinds
-      kind = if is_side: Kind.Place else: each.part.kind  # Direction stands for place beside.
+      is_side = each.parameter.kind == Kind.Direction and Kind.Direction notin kinds
+      kind = if is_side: Kind.Place else: each.parameter.kind  # Direction stands for place beside.
       at = left.find(kind)
-    if kind notin kinds: return some(Message.PartUnfit)
-    if at < 0: return some(Message.OneAct)
+    if kind notin kinds: return some(Message.ParameterUnfit)
+    if at < 0: return some(Message.OneAction)
     left.delete at
 
 
-func pointedAt[S, A](dialogue: Dialogue[S, A], nth: int, medium: Medium): Pointed =
-  ## Give what hand stood on as that word came, or stands on now.
+func pointedAt[S, A](dialogue: Dialogue[S, A], nth: int, modality: Modality): Pointed =
+  ## Give what focus stood on as that word came, or stands on now.
   if nth < dialogue.pointed.len: dialogue.pointed[nth]
-  else: Pointed(at: dialogue.hand, near: dialogue.near, by: dialogue.by_hand.get(medium))
+  else: Pointed(at: dialogue.focus, near: dialogue.near, by: dialogue.by_focus.get(modality))
 
 
 func toGiven[S, A](
-  dialogue: Dialogue[S, A], act: Option[A], items: seq[Item[A]], is_new: bool
+  dialogue: Dialogue[S, A], action: Option[A], items: seq[Item[A]], is_new: bool
 ): Result[seq[Given]] =
-  ## Give parts that items mean to act; none where some item means nothing to it.
+  ## Give parameters that items mean to action; none where some item means nothing to it.
   mixin beside, needs, place
-  let slots = if act.isSome: act.get.needs.slots else: @[]
+  let slots = if action.isSome: action.get.needs.slots else: @[]
   func isIn(kinds: set[Kind]): bool = slots.anyIt(it.kind in kinds)
-    ## Tell whether act takes part of one of those kinds.
+    ## Tell whether action takes parameter of one of those kinds.
   template refuse(message: Words) =
-    ## Give reason in place of parts.
+    ## Give reason in place of parameters.
     result.problem = message
     return
   var
     given: seq[Given]
     points: seq[Given]  # Places in order, since stroke takes them all.
     numbers: seq[Item[A]]
-    steps: seq[Part]
+    steps: seq[Parameter]
     side = none(Direction)
-    by_last = Medium.Text
+    by_last = Modality.Text
     is_leaving = false  # Tell whether line says from where thing comes.
   let is_stroke = isIn({Kind.Stroke})
   template addStep(is_up: bool) =
-    ## Add one step of amount, where act takes one.
+    ## Add one step of amount, where action takes one.
     for slot in slots:
       if slot.kind == Kind.Amount:
         steps.add initAmount(if is_up: slot.step else: -slot.step, is_step = true)
@@ -518,7 +521,7 @@ func toGiven[S, A](
       if numbers.anyIt(card(it.leads * LEADS_AMOUNT) > 0): refuse Message.PlaceNumber.words
       let read = numbers.mapIt(it.number).toPlaces(is_one = not (is_stroke or is_leaving))
       if read.len == 0: refuse Message.PlaceNumber.words
-      for point in read: points.add Given(part: initPlace(point), by: by_last)
+      for point in read: points.add Given(parameter: initPlace(point), by: by_last)
       numbers = @[]
   for item in items:
     by_last = item.by
@@ -529,85 +532,85 @@ func toGiven[S, A](
     if item.sign == Sign.This:
       if pointed.near.isNone: refuse Message.NothingToTake.words
       (name, by) = (pointed.near, pointed.by)
-    elif item.sign == Sign.Part and item.part.get.kind == Kind.Thing:
-      name = some(item.part.get.thing)
+    elif item.sign == Sign.Parameter and item.parameter.get.kind == Kind.Thing:
+      name = some(item.parameter.get.thing)
 
-    # Read thing as place, where it stands beside word of side or where act wants place.
+    # Read thing as place, where it stands beside word of side or where action wants place.
     if name.isSome:
       let
-        held = if is_new: none(Given) else: dialogue.part(Kind.Thing)
-        has_thing = held.isSome or given.anyIt(it.part.kind == Kind.Thing)
-        is_held = held.isSome and held.get.part.thing == name.get
+        held = if is_new: none(Given) else: dialogue.parameter(Kind.Thing)
+        has_thing = held.isSome or given.anyIt(it.parameter.kind == Kind.Thing)
+        is_held = held.isSome and held.get.parameter.thing == name.get
         is_place = isIn({Kind.Place, Kind.Stroke}) and (has_thing or not isIn({Kind.Thing}))
       if side.isSome:
         let mover =
-          if given.anyIt(it.part.kind == Kind.Thing):
-            some(given.filterIt(it.part.kind == Kind.Thing)[0].part.thing)
-          elif held.isSome: some(held.get.part.thing)
+          if given.anyIt(it.parameter.kind == Kind.Thing):
+            some(given.filterIt(it.parameter.kind == Kind.Thing)[0].parameter.thing)
+          elif held.isSome: some(held.get.parameter.thing)
           else: none(string)
         let point = dialogue.state.beside(name.get, side.get, mover)
         if point.isNone: refuse name.get.roomMissing
-        points.add Given(part: initPlace(point.get), by: by)
+        points.add Given(parameter: initPlace(point.get), by: by)
         side = none(Direction)
-      elif is_held and isIn({Kind.Place}): discard  # Line names thing that act has already.
+      elif is_held and isIn({Kind.Place}): discard  # Line names thing that action has already.
       elif is_place:
         let point = dialogue.state.place(name.get)
         if point.isSome:
           settle()
-          points.add Given(part: initPlace(point.get), by: by)
-      else: given.add Given(part: initThing(name.get), by: by)
+          points.add Given(parameter: initPlace(point.get), by: by)
+      else: given.add Given(parameter: initThing(name.get), by: by)
       continue
 
     # Read each other item as it stands.
     case item.sign
     of Sign.Here:
       settle()
-      points.add Given(part: initPlace(pointed.at), by: pointed.by)
+      points.add Given(parameter: initPlace(pointed.at), by: pointed.by)
     of Sign.Side: side = some(item.direction)
     of Sign.From:
       settle()
       is_leaving = true
     of Sign.Number: numbers.add item
     of Sign.Step: addStep(item.direction == Direction.Up)
-    of Sign.Part:
-      let part = item.part.get
-      case part.kind
+    of Sign.Parameter:
+      let parameter = item.parameter.get
+      case parameter.kind
       of Kind.Place:
         settle()
-        points.add Given(part: part, by: item.by)
+        points.add Given(parameter: parameter, by: item.by)
       of Kind.Amount:
-        # Step that belongs to other act counts as one step of this one.
-        if item.act.isSome and item.act != act: addStep(part.amount > 0)
-        else: steps.add part
+        # Step that belongs to other action counts as one step of this one.
+        if item.action.isSome and item.action != action: addStep(parameter.amount > 0)
+        else: steps.add parameter
       of Kind.Direction:
         if isIn({Kind.Amount}) and not isIn({Kind.Direction}):
-          addStep(part.direction in {Direction.Up, Direction.Right})
-        else: given.add Given(part: part, by: item.by)
-      else: given.add Given(part: part, by: item.by)
+          addStep(parameter.direction in {Direction.Up, Direction.Right})
+        else: given.add Given(parameter: parameter, by: item.by)
+      else: given.add Given(parameter: parameter, by: item.by)
     else: discard
-  if side.isSome: given.add Given(part: initDirection(side.get), by: by_last)
+  if side.isSome: given.add Given(parameter: initDirection(side.get), by: by_last)
 
-  # Read numbers that are left by what act takes.
+  # Read numbers that are left by what action takes.
   if isIn({Kind.Amount}):
     let slot = slots.filterIt(it.kind == Kind.Amount)[0]
-    if steps.anyIt(it.amount < 0) and steps.anyIt(it.amount > 0): refuse Message.OneAct.words
+    if steps.anyIt(it.amount < 0) and steps.anyIt(it.amount > 0): refuse Message.OneAction.words
     let amount = slot.toAmount(numbers, steps)
     if numbers.len > 0 and amount.isNone: refuse slot.scale.amountUnfit
-    if amount.isSome: given.add Given(part: amount.get, by: by_last)
+    if amount.isSome: given.add Given(parameter: amount.get, by: by_last)
   elif slots.len > 0 and not isIn({Kind.Place, Kind.Stroke}):
     if numbers.len > 0: refuse Message.NumberUnfit.words
   else: settle()
 
-  # Give stroke all its places, and other act each one that thing does not come from.
+  # Give stroke all its places, and other action each one that thing does not come from.
   if is_stroke:
     if points.len > 0:
-      given.add Given(part: initStroke(points.mapIt(it.part.place)), by: points[0].by)
-  elif act.isNone:
+      given.add Given(parameter: initStroke(points.mapIt(it.parameter.place)), by: points[0].by)
+  elif action.isNone:
     if points.len > 0: given.add points[^1]
   else: given.add points[min(ord(is_leaving), points.len) .. ^1]
 
-  # Refuse part that act has no room for, since line says more than this act does.
-  if act.isSome:
+  # Refuse parameter that action has no room for, since line says more than this action does.
+  if action.isSome:
     let message = slots.refusal((if is_new: @[] else: dialogue.given) & given)
     if message.isSome: refuse message.get.words
   Result[seq[Given]](value: some(given))
@@ -616,140 +619,144 @@ func toGiven[S, A](
 
 #[ Line ]#
 
-func ordered[S, A](dialogue: var Dialogue[S, A], order: Order, medium: Medium) =
+func ordered[S, A](dialogue: var Dialogue[S, A], order: Order, modality: Modality) =
   ## Do what line asks of dialogue itself.
   case order
   of Order.Undo: dialogue.turnBack
   of Order.Redo: dialogue.turnBack(is_redo = true)
-  of Order.Take: dialogue.take(medium)
-  of Order.Next: dialogue.step(Direction.Right, medium)
-  of Order.Previous: dialogue.step(Direction.Left, medium)
+  of Order.Take: dialogue.take(modality)
+  of Order.Next: dialogue.step(Direction.Right, modality)
+  of Order.Previous: dialogue.step(Direction.Left, modality)
   of Order.Leave: dialogue.leave
   of Order.Finish:
-    if dialogue.isWanting({Kind.Stroke, Kind.Text}): dialogue.finish(medium)
-    else: dialogue.take(medium)
+    if dialogue.isWanting({Kind.Stroke, Kind.Text}): dialogue.finish(modality)
+    else: dialogue.take(modality)
 
 
 func gave[S, A](
-  dialogue: var Dialogue[S, A], act: Option[A], given: seq[Given], medium: Medium, is_go: bool
+  dialogue: var Dialogue[S, A], action: Option[A], given: seq[Given], modality: Modality,
+  is_activating: bool
 ) =
-  ## Give act its parts, and run it where it is whole; act that fails leaves older one waiting.
+  ## Give action its parameters, and run it where it is whole.
+  ##   Action that fails leaves older one waiting.
   ##   Copy leaves out states for undo, since each one can hold whole desk or file.
   let before = (
-    act: dialogue.act, by_act: dialogue.by_act, given: dialogue.given, traced: dialogue.traced,
-    typed: dialogue.typed, amount: dialogue.amount
+    action: dialogue.action, by_action: dialogue.by_action, given: dialogue.given,
+    traced: dialogue.traced, typed: dialogue.typed, amount: dialogue.amount
   )
-  if act.isSome:
-    if given.anyIt(it.part.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
-    dialogue.begin(act.get, medium, is_go)
+  if action.isSome:
+    if given.anyIt(it.parameter.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
+    dialogue.begin(action.get, modality, is_activating)
 
-  # Without act, name takes thing in hand, place puts hand there, and direction steps.
-  if dialogue.act.isNone:
+  # Without action, name takes hold of thing, place puts focus there, and direction steps.
+  if dialogue.action.isNone:
     for each in given:
-      case each.part.kind
-      of Kind.Place: dialogue.aim(each.part.place, medium)
-      of Kind.Direction: dialogue.step(each.part.direction, medium)
-      of Kind.Thing: dialogue.give(each.part, each.by)
-      else: dialogue.answer(Message.SayPart)
+      case each.parameter.kind
+      of Kind.Place: dialogue.aim(each.parameter.place, modality)
+      of Kind.Direction: dialogue.step(each.parameter.direction, modality)
+      of Kind.Thing: dialogue.give(each.parameter, each.by)
+      else: dialogue.answer(Message.SayParameter)
     return
 
   # Stroke that comes in pieces grows, and ends with line that gives it whole.
   for each in given:
     let
-      count = if each.part.kind == Kind.Stroke: each.part.stroke.len else: 0
-      is_piece = count > 0 and (count + dialogue.traced.len < 2 or (act.isNone and count < 2))
-    if is_piece: dialogue.traced.add each.part.stroke
-    elif each.part.kind == Kind.Stroke:
-      let stroke = dialogue.traced & each.part.stroke
-      dialogue.give(initStroke(stroke), each.by, is_go = false)
-    else: dialogue.give(each.part, each.by, is_go = false)
-  if given.len == 0 and act.isNone: dialogue.answer(Message.SayPart)
-  if is_go: dialogue.go(medium)
-  if dialogue.told.isSome and dialogue.act.isNone and before.act.isSome:
-    (dialogue.act, dialogue.by_act, dialogue.given, dialogue.traced, dialogue.typed,
+      count = if each.parameter.kind == Kind.Stroke: each.parameter.stroke.len else: 0
+      is_piece = count > 0 and (count + dialogue.traced.len < 2 or (action.isNone and count < 2))
+    if is_piece: dialogue.traced.add each.parameter.stroke
+    elif each.parameter.kind == Kind.Stroke:
+      let stroke = dialogue.traced & each.parameter.stroke
+      dialogue.give(initStroke(stroke), each.by, is_activating = false)
+    else: dialogue.give(each.parameter, each.by, is_activating = false)
+  if given.len == 0 and action.isNone: dialogue.answer(Message.SayParameter)
+  if is_activating: dialogue.activate(modality)
+  if dialogue.told.isSome and dialogue.action.isNone and before.action.isSome:
+    (dialogue.action, dialogue.by_action, dialogue.given, dialogue.traced, dialogue.typed,
         dialogue.amount) = before
 
 
 func toPlace[S, A](
-  dialogue: Dialogue[S, A], act: A, tokens: seq[Token], phrases: seq[Phrase[A]], medium: Medium
+  dialogue: Dialogue[S, A], action: A, tokens: seq[Token], phrases: seq[Phrase[A]],
+  modality: Modality
 ): Option[Given] =
   ## Read tail of line as one place and nothing else.
-  let scan = dialogue.toScan(tokens, phrases, medium)
-  if scan.unknown.len > 0 or scan.items.anyIt(it.sign in {Sign.Act, Sign.Order}): return
+  let scan = dialogue.toScan(tokens, phrases, modality)
+  if scan.unknown.len > 0 or scan.items.anyIt(it.sign in {Sign.Action, Sign.Order}): return
 
   # Refuse tail that holds two places, since first of them belongs to words before it.
   func isPlaced(item: Item[A]): bool =
     ## Tell whether item gives place of its own.
     item.sign in {Sign.Here, Sign.This} or
-        (item.sign == Sign.Part and item.part.get.kind in {Kind.Place, Kind.Thing})
+        (item.sign == Sign.Parameter and item.parameter.get.kind in {Kind.Place, Kind.Thing})
   let has_number = scan.items.anyIt(it.sign == Sign.Number)
   if scan.items.filterIt(it.isPlaced).len + ord(has_number) != 1: return
-  let read = dialogue.toGiven(some(act), scan.items, is_new = true)
+  let read = dialogue.toGiven(some(action), scan.items, is_new = true)
   if read.value.isNone or read.value.get.len != 1: return
-  if read.value.get[0].part.kind == Kind.Place: some(read.value.get[0]) else: none(Given)
+  if read.value.get[0].parameter.kind == Kind.Place: some(read.value.get[0]) else: none(Given)
 
 
 func isWritten[S, A](
   dialogue: var Dialogue[S, A], line: string, tokens: seq[Token], phrases: seq[Phrase[A]],
-  medium: Medium, is_go: bool
+  modality: Modality, is_activating: bool
 ): bool =
-  ## Take line whose act wants words, since they can hold anything; tell whether it was such line.
+  ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
   mixin needs
   const openers = [
     "above", "at", "below", "beside", "bu'u", "here", "in", "left", "next", "on", "over", "right",
     "there", "under",
   ]
 
-  # Find phrase that names act of words, past fillers alone.
+  # Find phrase that names action of words, past fillers alone.
   var
     at = 0
-    act = none(A)
-  while at < tokens.len and act.isNone:
+    action = none(A)
+  while at < tokens.len and action.isNone:
     for phrase in phrases:
-      if phrase.act.isNone or phrase.parts.len > 0 or at + phrase.words.len > tokens.len: continue
-      if not phrase.act.get.needs.slots.anyIt(it.kind == Kind.Text): continue
+      if phrase.action.isNone or phrase.parameters.len > 0 or
+          at + phrase.words.len > tokens.len: continue
+      if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
       if tokens[at ..< at + phrase.words.len].mapIt(it.word) != phrase.words: continue
-      act = phrase.act
+      action = phrase.action
       at += phrase.words.len
       break
-    if act.isNone:
+    if action.isNone:
       if tokens[at].word notin FILLERS: return false
       inc at
-  if act.isNone: return false
+  if action.isNone: return false
 
-  # Pass dash between name of act and its words, and part those from place that can follow them.
+  # Pass dash between name of action and its words, and part those from place that can follow them.
   #   Place is longest tail that reads whole as one.
   while at < tokens.high and tokens[at].word in ["-", "+"]: inc at
-  let has_place = act.get.needs.slots.anyIt(it.kind == Kind.Place)
+  let has_place = action.get.needs.slots.anyIt(it.kind == Kind.Place)
   var
     stop = tokens.len
     place = none(Given)
   if has_place:
     for i in at ..< tokens.len:
       if tokens[i].word notin openers: continue
-      place = dialogue.toPlace(act.get, tokens[i .. ^1], phrases, medium)
+      place = dialogue.toPlace(action.get, tokens[i .. ^1], phrases, modality)
       if place.isSome:
         stop = i
         break
   elif at < tokens.high and tokens[at].word == "to": inc at  # `set title to` gives value.
 
   # Give what line holds; words keep case and marks of person.
-  dialogue.begin(act.get, medium)
-  if place.isSome: dialogue.give(place.get.part, place.get.by, is_go = false)
+  dialogue.begin(action.get, modality)
+  if place.isSome: dialogue.give(place.get.parameter, place.get.by, is_activating = false)
   if stop > at:
     let text = line[tokens[at].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
-    dialogue.give(initText(text.strip(chars = Whitespace + {'"'})), medium, is_go = false)
-  if is_go: dialogue.go(medium)
+    dialogue.give(initText(text.strip(chars = Whitespace + {'"'})), modality, is_activating = false)
+  if is_activating: dialogue.activate(modality)
   true
 
 
 func say*[S, A](
-  dialogue: var Dialogue[S, A], line: string, medium: Medium, is_unsure = false
+  dialogue: var Dialogue[S, A], line: string, modality: Modality, is_unsure = false
 ) =
   ## Take line that person typed or spoke; one that program heard with doubt waits for yes.
   mixin needs, phrases, sought
   template ask() =
-    ## Ask for yes, where doubt alone keeps whole act from running.
+    ## Ask for yes, where doubt alone keeps whole action from running.
     if dialogue.isReady and dialogue.told.isNone: dialogue.answer(Message.SayYes)
   let text = line.strip
   if text.len == 0: return
@@ -761,39 +768,40 @@ func say*[S, A](
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
-      read = readAct[A](text, spans, 0)
+      read = readAction[A](text, spans, 0)
     if problems.len > 0: dialogue.told = some(problems[0].words)
     elif read.value.isNone: dialogue.told = some(read.problem)
     else:
       let
         told = read.value.get
-        given = told.parts.mapIt(Given(part: it, by: medium))
-      dialogue.gave(some(told.act), given, medium, is_go = not is_unsure)
+        given = told.parameters.mapIt(Given(parameter: it, by: modality))
+      dialogue.gave(some(told.action), given, modality, is_activating = not is_unsure)
       ask()
     return
 
-  # Take whole line as words, where act waits for them; one word can still order dialogue.
+  # Take whole line as words, where action waits for them; one word can still order dialogue.
   #   Local named `phrases` as routine of program is crashes Nim 2.4.4, and no test can hold that.
   let
     known = dialogue.state.phrases
     tokens = text.toTokens
-    scan = dialogue.toScan(tokens, known, medium)
+    scan = dialogue.toScan(tokens, known, modality)
     is_order = scan.items.len > 0 and scan.unknown.len == 0 and
         scan.items.allIt(it.sign == Sign.Order)
   if tokens.len == 0: return
   if is_order:
     if is_unsure: dialogue.answer(Message.SayAgain)
-    else: dialogue.ordered(scan.items[0].order, medium)
+    else: dialogue.ordered(scan.items[0].order, modality)
     return
   let
     others = scan.items.filterIt(it.sign != Sign.Order)
-    is_other = dialogue.act.isSome and dialogue.act.get.needs.is_lasting and
-        scan.unknown.len == 0 and dialogue.state.toAct(others).isSome
+    is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
+        scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
   if dialogue.isWanting({Kind.Text}) and not is_other:
-    dialogue.give(initText(text.strip(chars = {'"'} + Whitespace)), medium, is_go = not is_unsure)
+    dialogue.give(
+      initText(text.strip(chars = {'"'} + Whitespace)), modality, is_activating = not is_unsure)
     ask()
     return
-  if dialogue.isWritten(text, tokens, known, medium, is_go = not is_unsure):
+  if dialogue.isWritten(text, tokens, known, modality, is_activating = not is_unsure):
     ask()
     return
 
@@ -801,57 +809,59 @@ func say*[S, A](
   var
     items = scan.items.filterIt(it.sign != Sign.Order)
     is_guessed = is_unsure
-    act = dialogue.state.toAct(items)
+    action = dialogue.state.toAction(items)
   if scan.unknown.len > 0:
-    let found = dialogue.state.sought(if act.isSome: act else: dialogue.act, scan.unknown)
+    let found = dialogue.state.sought(if action.isSome: action else: dialogue.action, scan.unknown)
     if found.strange.len > 0:
       dialogue.told = some(found.strange[0].wordUnknown)
       return
     for word in found.missed:
-      let near = known.nearest(word, medium)
+      let near = known.nearest(word, modality)
       if near.len == 0:
         dialogue.told = some(word.wordUnknown)
         return
       items.add near
       is_guessed = true
     is_guessed = is_guessed or found.is_unsure
-    for part in found.parts:
-      items.add Item[A](sign: Sign.Part, act: found.act, part: some(part), by: medium)
-    if found.act.isSome and found.parts.len == 0:
-      items.add Item[A](sign: Sign.Act, act: found.act)
-    act = dialogue.state.toAct(items)
-    if found.between.len > 0 and act.isNone:
+    for parameter in found.parameters:
+      items.add Item[A](
+        sign: Sign.Parameter, action: found.action, parameter: some(parameter), by: modality)
+    if found.action.isSome and found.parameters.len == 0:
+      items.add Item[A](sign: Sign.Action, action: found.action)
+    action = dialogue.state.toAction(items)
+    if found.between.len > 0 and action.isNone:
       let fitting = found.between.filterIt(dialogue.state.isFitting(it, items))
-      if fitting.len == 1: act = some(fitting[0])
+      if fitting.len == 1: action = some(fitting[0])
       else:
         dialogue.between = if fitting.len > 0: fitting else: found.between
         dialogue.answer(Message.SayWhich)
         return
 
-  # Refuse line that names two acts, or that cancels what it says.
+  # Refuse line that names two actions, or that cancels what it says.
   let is_cancelling = scan.items.anyIt(it.sign == Sign.Order and it.order notin ORDERS_AGREEING)
-  if is_cancelling or items.actsNamed.len > 1:
-    dialogue.answer(Message.OneAct)
+  if is_cancelling or items.actionsNamed.len > 1:
+    dialogue.answer(Message.OneAction)
     dialogue.is_refused = true
     return
 
-  # Hold value that several acts take, and ask which one is meant, unless act in making takes it.
+  # Hold value that several actions take, and ask which is meant, unless action in making takes it.
   let
-    is_held = dialogue.act.isSome and dialogue.state.isFitting(dialogue.act.get, items)
-    fitting = if act.isNone and not is_held: dialogue.state.actsTaking(items) else: @[]
+    is_held = dialogue.action.isSome and dialogue.state.isFitting(dialogue.action.get, items)
+    fitting = if action.isNone and not is_held: dialogue.state.actionsTaking(items) else: @[]
   if fitting.len > 0:
     dialogue.leave
-    dialogue.give(items.filterIt(it.sign == Sign.Part)[0].part.get, medium)
+    dialogue.give(items.filterIt(it.sign == Sign.Parameter)[0].parameter.get, modality)
     dialogue.between = fitting
     dialogue.answer(Message.SayWhich)
     return
 
-  # Give act what items mean to it.
-  let given = dialogue.toGiven(if act.isSome: act else: dialogue.act, items, is_new = act.isSome)
+  # Give action what items mean to it.
+  let given = dialogue.toGiven(
+    if action.isSome: action else: dialogue.action, items, is_new = action.isSome)
   if given.value.isNone:
     dialogue.told = some(given.problem)
-    dialogue.is_refused = act.isSome
+    dialogue.is_refused = action.isSome
     return
-  dialogue.gave(act, given.value.get, medium, is_go = not is_guessed)
-  dialogue.is_refused = act.isSome and dialogue.told.isSome
+  dialogue.gave(action, given.value.get, modality, is_activating = not is_guessed)
+  dialogue.is_refused = action.isSome and dialogue.told.isSome
   ask()

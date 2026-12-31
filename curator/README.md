@@ -3,7 +3,8 @@
 Curator projects: one folder for each project directly under this one. Each name keeps the theme
 below, and matches `[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of
 `overseer/src/domains.nim`, so that `curator/<project>` reads as the rest branch of the project.
-Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
+Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`. Each
+one but `wayfarer`, which nobody runs, holds its probes in `tests/probes.nim`.
 
 The name of a project is a person, named by what the person does: one short noun, as `crier`. The
 Architect rules on each name (#1565, #1935).
@@ -29,10 +30,6 @@ import it by a relative path, and it imports modules of `overseer` the same way.
 `assayer` runs each test file under each configuration of its testament header, with all the
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
-
-`tallier` is for the profiler that each project can import. Its purpose is to give times and counts
-in standard data forms, and to leave their look to each importer. `overseer` imports its guard by a
-relative path, to count the probes of each project.
 
 `bouncer` checks each identifier against its type, as a TypeID over a UUID. `knower` imports it
 by a relative path, for the TypeIDs of each row of a log of claims.

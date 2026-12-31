@@ -14,9 +14,10 @@
 ##   | Yaml          | .yml .yaml                    | HashSpaced  | yes   | no   | no    |
 ##   | GitIgnore     | .gitignore                    | HashLeading | yes   | no   | no    |
 ##   | GitAttributes | .gitattributes                | HashLeading | yes   | no   | no    |
-##   | TypeScript    | .ts                           | Slash       | yes   | yes  | no    |
+##   | TypeScript    | .ts                           | TypeScript  | yes   | yes  | no    |
 ##   | Cpp           | .cpp .hpp                     | Slash       | yes   | yes  | no    |
 ##   | C             | .c .h                         | Slash       | yes   | yes  | no    |
+##   | Kotlin        | .kt                           | Kotlin      | yes   | yes  | no    |
 ##   | Html          | .html                         | Xml         | yes   | no   | no    |
 ##   | Svg           | .svg                          | Xml         | yes   | no   | no    |
 ##   | Json          | .json atlas.config atlas.lock | None        | no    | no   | no    |
@@ -48,6 +49,9 @@
 ##     Its `#` comment opens line or follows whitespace, as YAML's does.
 ##   Cpp and C carry binding shim for library no Nim import expresses.
 ##     `.hpp` is C++ header and `.h` is C one, since name alone cannot tell them apart.
+##   Kotlin carries classes of Android app that Android itself calls (#2112).
+##     Swift does same for iPhone app, and its row lands with first such app.
+##     Script of Gradle, `.kts`, stays out, since build is Nim.
 ##   Retired: Makefile, with make itself; registry admits no second build verb.
 ##   Shell carries hook glue alone: command Claude Code runs, and script git runs as hook.
 ##     Both exist before any Nim can run, so each argues for itself in its header.
@@ -71,12 +75,14 @@ type  #  Define file kinds, and how checker reads each one.
     Hash  ## Mark comments as `#` anywhere unless escaped as `\#` (cfg).
     HashSpaced  ## Mark comments as `#` at line start or after whitespace, outside quotes (YAML).
     HashLeading  ## Mark comments as `#` as first non-blank character only (.gitignore).
-    Slash  ## Mark comments as `//` line and `/* */` block, outside string and template literals.
+    Slash  ## Mark comments as `//` line and `/* */` block, outside string and char literals.
+    TypeScript  ## Mark comments as Slash does, outside template and regex literals too.
+    Kotlin  ## Mark comments as Slash does, where blocks nest and each string holds templates.
     Xml  ## Mark comments as `<!-- -->` block, spanning lines (HTML, SVG).
 
   Kind* {.pure.} = enum  ## Define file kinds checker reads.
     Nim, NimScript, Nimble, Configuration, Markdown, Yaml, GitIgnore, GitAttributes, TypeScript,
-    Cpp, C, Html, Svg, Json, Protobuf, ProtobufText, Shell
+    Cpp, C, Kotlin, Html, Svg, Json, Protobuf, ProtobufText, Shell
 
   RuleKind* = object  ## Define how one kind is read.
     syntax*: Syntax  ## Name comment syntax scanner applies.
@@ -95,9 +101,10 @@ const LUT_RULE_BY_KIND: array[Kind, RuleKind] = [
   Kind.Yaml: RuleKind(syntax: Syntax.HashSpaced, is_prose: true),
   Kind.GitIgnore: RuleKind(syntax: Syntax.HashLeading, is_prose: true),
   Kind.GitAttributes: RuleKind(syntax: Syntax.HashLeading, is_prose: true),
-  Kind.TypeScript: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
+  Kind.TypeScript: RuleKind(syntax: Syntax.TypeScript, is_prose: true, is_gated: true),
   Kind.Cpp: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
   Kind.C: RuleKind(syntax: Syntax.Slash, is_prose: true, is_gated: true),
+  Kind.Kotlin: RuleKind(syntax: Syntax.Kotlin, is_prose: true, is_gated: true),
   Kind.Html: RuleKind(syntax: Syntax.Xml, is_prose: true),
   Kind.Svg: RuleKind(syntax: Syntax.Xml, is_prose: true),
   Kind.Json: RuleKind(syntax: Syntax.None),
@@ -127,6 +134,7 @@ func classify*(path: string): Option[Kind] =
   of ".ts": some(Kind.TypeScript)
   of ".cpp", ".hpp": some(Kind.Cpp)
   of ".c", ".h": some(Kind.C)
+  of ".kt": some(Kind.Kotlin)
   of ".html": some(Kind.Html)
   of ".svg": some(Kind.Svg)
   of ".json": some(Kind.Json)

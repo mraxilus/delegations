@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import ../../tallier/src/tallier/probes
+import ../../../contributor/common/tallier/src/tallier/probes
 import ../src/knoller
 
 

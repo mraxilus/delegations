@@ -113,10 +113,12 @@
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
-##   `--drive-picks` picks by name, saves, opens `apply` and removes, reading menu of picks.
+##   `--drive-glide` scrolls drawer by wheel and by key, reading how far it moved in each frame.
+##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 ##   `--drive-turn` turns view once about eye, reading scale of grid in each frame.
+##   `--drive-speech` takes place of screen reader: it reads tree of controls, and asks by it.
 ##   `--drive-touch` posts fingers, one gesture after another, and reads what each left.
 
 {.experimental: "strictFuncs".}
@@ -125,20 +127,20 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[
-  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar,
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar, tables,
   typetraits
 ]
+from std/unicode import runeLen, runeStrAtPos
 
 import pga
 import tallier
 import ../pga_visualiser/[
   boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, marker,
-  message, orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings,
-  wording,
+  orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
-  arena, controls, dialog, extent, gif, gui, image, opengl as gl, panel, renderer, sampler,
-  screen, sdl3, touch,
+  arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
+  screen, sdl3, speech, touch,
 ]
 
 
@@ -153,8 +155,8 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##     That drift happened: window spelled its own name one way where page spelled it another.
     ##   Composition lives there rather than here so suite can hold it.
     ##     Nothing importing this file links without SDL and GL.
-  PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
-  PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
+  PIXELS_WIDTH* = 1440
+  PIXELS_HEIGHT* = 900
   WIDTH_WINDOW_LEAST = 320
     ## Bound how narrow person may make window: smallest phone that page is walked at.
   HEIGHT_WINDOW_LEAST = 480
@@ -164,24 +166,24 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##   `binaries/` sits beside `build/`.
     ##     So binary and font faces move together and neither is found by absolute path.
     ##     See Article X.8 and CONTRIBUTOR.md, "System dependencies".
-  FONT_FACE* {.define: "visualiser.font_face".} = "NotoSans-Regular.ttf"
+  FONT_FACE* = "NotoSans-Regular.ttf"
     ## Carry UI's text: Latin, punctuation, subscripts and combining marks.
     ##   `PGA_FONT` names another outright, for reason `fontFaceAt` gives. Three below follow
     ##   same pattern.
-  FONT_FACE_MATH* {.define: "visualiser.font_face_math".} = "NotoSansMath-Regular.ttf"
+  FONT_FACE_MATH* = "NotoSansMath-Regular.ttf"
     ## Carry operators notation is written with, and Lengyel's bold operands.
     ##   Neither is in Noto Sans; merged into same atlas font; see `gui_shim.cpp`.
-  FONT_FACE_SYMBOL* {.define: "visualiser.font_face_symbol".} = "NotoSansSymbols2-Regular.ttf"
+  FONT_FACE_SYMBOL* = "NotoSansSymbols2-Regular.ttf"
     ## Carry bulk and weight dual stars and abandon button's cross. Merged same way.
-  FONT_FACE_STRONG* {.define: "visualiser.font_face_strong".} = "NotoSans-SemiBold.ttf"
+  FONT_FACE_STRONG* = "NotoSans-SemiBold.ttf"
     ## Set names of objects and words of buttons, at weight that page sets both at.
-  FONT_FACE_TITLE* {.define: "visualiser.font_face_title".} = "NotoSerif-SemiBold.ttf"
+  FONT_FACE_TITLE* = "NotoSerif-SemiBold.ttf"
     ## Set every heading, which is title role page's stylesheet names as well.
     ##   Serif against interface's sans.
     ##     So heading is told from row beneath it by shape rather than by weight alone.
     ##   Semibold rather than regular, matching 600 page sets its own titles at.
     ##     Same role is drawn at same weight through both mechanisms.
-  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "commit-mono-latin-400-normal.otf"
+  FONT_FACE_MONO* = "commit-mono-latin-400-normal.otf"
     ## Set notation, figures and message line: text whose columns carry meaning.
     ##   Page's own file, which `tools/build.nim` unpacks from `woff2`.
     ##     `stb_truetype` reads its CFF outlines, driven rather than assumed.
@@ -206,25 +208,25 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 5120
+  WIDTH_EXPORT_MAX* = 5120
     ## Bound largest window, in pixels of screen, that image is saved of; larger one is refused.
     ##   Window counts by all its pixels, so one of another shape can be wider or taller.
     ##   Covers screen of 5K, or window of 2048 by 1152 at scale 2.5.
     ##   Cost: memory for its pixels, which system hands out only once image that large is saved.
-  HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2880
+  HEIGHT_EXPORT_MAX* = 2880
   BYTES_EXPORT_MAX = WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3  ## Hold red, green and blue of each.
-  CAPACITY_SCRATCH_EXPORT* {.define: "visualiser.capacity_scratch_export".} =
+  CAPACITY_SCRATCH_EXPORT* =
       2 * BYTES_EXPORT_MAX + 8 * 1024 * 1024
     ## Set export's scratch, carved once from program arena and overwritten by each export.
     ##   PNG's filtered scanlines and room for them packed, or GIF's indices and LZW output.
-  CAPACITY_ARENA_PROGRAM* {.define: "visualiser.capacity_arena_program".} =
+  CAPACITY_ARENA_PROGRAM* =
       136 * 1024 * 1024 + BYTES_EXPORT_MAX + CAPACITY_SCRATCH_EXPORT
     ## Set program arena's size, one arena for program's whole life.
     ##   Pixel readback buffer, every storyboard GIF frame and export's scratch live here.
     ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX` readback.
     ##     Size adds headroom, and room for `CAPACITY_SCRATCH_EXPORT`.
     ##   GIF storage scales with `STEPS`.
-  CAPACITY_ARENA_FRAME* {.define: "visualiser.capacity_arena_frame".} =
+  CAPACITY_ARENA_FRAME* =
       OBJECTS_MAX * sizeof(Placement) + 256 * 1024
     ## Set each frame arena's size.
     ##   Two of them: last frame's bytes are still there to read; see `arena.ArenasFrame`.
@@ -233,12 +235,20 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##   Draw scratch carves after them, in 256 KiB of its own.
     ##     Largest is lattice's, bounded by `mesh.LINES_GRID_MAX` chords, well under that.
     ##     Figures are in `PROVENANCE.md`.
-  FRAMES_DRIVEN* {.define: "visualiser.frames_driven".} = 480
+  FRAMES_DRIVEN* = 480
     ## Draw this many frames for scripted run given no `--frames` of its own.
     ##   Bound for every drive rather than for longest: keys is longest script.
     ##     Each drive returns on step it does not recognise.
     ##     So surplus frames cost nothing but let tween and ease settle before verdict reads camera.
     ##   Measured rather than guessed: every drive `driven` runs reaches its verdict inside this.
+  FRAMES_GLIDE_DRIVEN = 30
+    ## Watch drawer this many frames after `--drive-glide` asked it, past longest glide.
+  PIXELS_TURN_DRIVEN = when defined(windows): 100.0 else: 120.0
+    ## Expect one notch of wheel to count so many pixels, as browser of same system gives page.
+    ##   Windows scrolls three lines for it where person set no other count, and so does Wine.
+  CRUMBS_GLIDE_DRIVEN = 24  ## Send this many small parts of notch, one in each frame.
+  TURN_CRUMB_DRIVEN = 0.003
+    ## Turn wheel this far for each: less than half pixel, as slow touchpad does.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
@@ -247,7 +257,7 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##     So what scripted frame shows is same on every machine, and verdict with it.
     ##     Slow machine takes longer to draw same frames.
     ##   Speed is measured by `--timings`, which keeps real clock.
-  FRAMES_TIMING_MAX* {.define: "visualiser.frames_timing_max".} = 20_000
+  FRAMES_TIMING_MAX* = 20_000
     ## Bound how many per-frame timings `--timings` can record.
     ##   Independent of arenas, since benchmark run is not interactive draw loop.
   BYTES_MEMORY_TOTAL* =
@@ -270,14 +280,14 @@ static:
       &"`{PIXELS_WIDTH}x{PIXELS_HEIGHT}`."
   doAssert PIXELS_WIDTH <= WIDTH_EXPORT_MAX and PIXELS_HEIGHT <= HEIGHT_EXPORT_MAX,
     &"Window must fit within the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound; " &
-    &"raise `--define:visualiser.width_export_max` or `...height_export_max`."
+    &"raise `WIDTH_EXPORT_MAX` or `HEIGHT_EXPORT_MAX`."
   # Carved memory is uninitialised bytes, and never traced.
   #   Placement holding GC'd field would then hold garbage reference.
   doAssert supportsCopyMem(Placement),
     &"Placements carve from frame arenas, so they must hold plain values; got `{$Placement}`."
   doAssert CAPACITY_ARENA_FRAME >= OBJECTS_MAX * sizeof(Placement) + sizeof(DrawScratch),
     &"Each frame arena must hold placement for each handle and draw scratch; got " &
-    &"`{CAPACITY_ARENA_FRAME}` for `visualiser.capacity_arena_frame`."
+    &"`{CAPACITY_ARENA_FRAME}` for `CAPACITY_ARENA_FRAME`."
 
 var  #  Hold state at module scope that outlives each frame: meshes, marks, pulse, history.
   MESHES_SCENE: Meshes  ## Hold every scene object, excluding world furniture below.
@@ -454,6 +464,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
     is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
     is_acts_driven: bool  ## Tell whether to undo, save, load and open list under open diagnostics.
+    is_glide_driven: bool  ## Tell whether to scroll drawer by wheel and by key.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -461,6 +472,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
     is_turn_driven: bool  ## Tell whether to turn view once about eye, reading scale of grid.
+    is_speech_driven: bool  ## Tell whether to read tree of controls, and to ask by it.
     directory_alike: string  ## Name directory that holds script of states, and takes log of each.
       ##   Empty for none. Page walks same script; see `driveAlike`.
     path_help_driven: Option[HelpPath]  ## Tell which help tab to open at startup, if any.
@@ -524,7 +536,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
 
   TouchStage {.pure.} = enum  ## Define gestures `--drive-touch` makes, in order.
-    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Done
+    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Path, Done
 
   TouchDrive = object  ## Define what `--drive-touch` reads between frames, for its verdict.
     stage: TouchStage
@@ -550,6 +562,8 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover under that mouse, and once finger has tapped sheet beside it.
     count_clicked_sheet, count_clicked_view: int
       ## Count selected objects after click of that mouse, which moved nothing since finger.
+    is_asked_tapped, is_asked_spaced, is_asked_entered: bool
+      ## Tell whether tap, Space and Enter on path asked for page of repository.
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -558,6 +572,29 @@ type  #  Define options of command line, and state of each scripted drive.
     ratio_most: float  ## Measure most that one frame moved scale, either way.
     bars_lost: int  ## Count frames that drew no scale bar.
 
+  NodeRead = tuple[id: uint64; role, name, value, told, rest: string]
+    ## Define one node of tree that screen reader is told, as library writes it.
+
+  SpeechDrive = object  ## Define what `--drive-speech` reads, for its verdict.
+    count_nodes: int  ## Count nodes of tree, once drawer stands open.
+    apart: seq[string]  ## Name each control that log and tree say otherwise.
+    strays: seq[uint64]  ## Name nodes that not exactly one other node holds, or that tree lacks.
+    trees_still: int  ## Count trees told while nothing changed.
+    are_axes_shown, are_axes_said: array[2, bool]
+      ## Tell whether axes are drawn, and said to be, before reader presses their switch and after.
+    is_focus_said: bool  ## Tell whether search was said to hold keyboard, once reader asked so.
+    counts_shown: array[2, int]  ## Count rows before reader writes in search, and after.
+    text_said: string  ## Keep what search said after that, where person had typed there before.
+    values: array[4, string]
+      ## Keep what field of number said at first, once reader raised it, and after each text that is
+      ##     no number of size.
+    are_lists_open: array[2, bool]  ## Tell whether list stood open after each of two presses.
+    names_tabbed: array[2, string]
+      ## Name control that Tab reached, at once and after click on what is no control.
+    counts_huge: array[2, int]
+      ## Count fields of number that took one past what scene holds, and those left with camera that
+      ##     stands somewhere.
+
   ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
     DragBar,  ## Drag bar of list to share of its height.
     EditRow,  ## Give row in middle of list geometry that wraps to more lines.
@@ -565,6 +602,7 @@ type  #  Define options of command line, and state of each scripted drive.
     CompareWhole,  ## Read list, then read it again with every row laid out.
     TurnWheel,  ## Scroll list by wheel, away from row that holds keyboard.
     ClickFoot,  ## Click heading under list, which Tab then sets out from.
+    ClickRow,  ## Click name of third row while list stands at its top.
     PressKey,  ## Press key and let it go.
 
   StepList = object  ## Define one step of `--drive-list`: act, and what that act reads.
@@ -587,6 +625,8 @@ type  #  Define options of command line, and state of each scripted drive.
 
   ListDrive = object  ## Define what `--drive-list` reads, for its verdict.
     readings: seq[ReadingList]
+    top_wheeled: float  ## Remember how far list was scrolled as wheel found it.
+    count_wheels_still: int  ## Count turns of wheel that moved nothing, which test nothing.
     handles_focused: array[bool, seq[Option[int]]]
       ## Name row that held keyboard after each key, by whether every row was laid out.
     tops_keyed: array[bool, seq[float]]  ## Measure how far list was scrolled then, likewise.
@@ -616,6 +656,19 @@ type  #  Define options of command line, and state of each scripted drive.
     is_list_shut: bool  ## Tell whether list stood shut before click that opened it.
     milliseconds: array[Act, Option[float]]  ## Keep what row of each act read, once each had run.
     milliseconds_shut: array[Act, Option[float]]  ## Keep what each read once section was shut.
+
+  AskGlide {.pure.} = enum  ## Define what `--drive-glide` does to drawer, in order.
+    Notch, Part, Crumbs, Tab, Arrow,  # Ways that it moves.
+    Foot, Lens, Up, Back, Again, Rest, Rested, Tremble,  # Field that comes under pointer.
+
+  GlideDrive = object  ## Define what `--drive-glide` reads, for its verdict.
+    top: float  ## Hold where heading of drawer stood before drawer moved.
+    moves: array[AskGlide, array[FRAMES_GLIDE_DRIVEN, float]]
+      ## Measure how far drawer has moved, by frames drawn since it was asked.
+    box_lens: array[4, cfloat]  ## Hold where field of lens stood as click opened it.
+    is_lens_back: bool  ## Tell whether it stood there again, under pointer.
+    degrees: array[4, float]
+      ## Read lens as field opened, after wheel ran on over it, after it had rested, and at last.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -649,6 +702,7 @@ type  #  Define options of command line, and state of each scripted drive.
     stages: array[Stage, StageShown]  ## Keep each row as it was last drawn.
     tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
     is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
+    count_unawaited: int  ## Count frames drawn that window did not wait for before next one.
     modules_told: string  ## Keep modules that row of `STAGE_TOLD_DIAGNOSTICS` names.
     told_ramp: string  ## Keep tooltip over ramp of rows.
     is_shut_first: bool  ## Tell whether drawer stood shut before anybody opened it.
@@ -661,12 +715,14 @@ type  #  Define options of command line, and state of each scripted drive.
 
   ActAlike {.pure.} = enum  ## Define acts of script that window and page both walk.
     Click = "click"  ## Click text that stands on screen, `index` naming which of several.
+    Clicks = "clicks"  ## Press button and let it go so many times at once, where pointer is.
+    Copy = "copy"  ## Put text on clipboard, as another program does; `\n` in it ends line.
     Key = "key"  ## Press key and let it go.
-    Lift = "lift"  ## Let go of button that `Press` holds.
+    Lift = "lift"  ## Let go of button, by its name.
     Move = "move"  ## Move pointer to place in window, as `x y`.
     Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
     Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
-    Press = "press"  ## Hold button down where pointer is, by its name.
+    Press = "press"  ## Hold button down where pointer is, by its name; `shift` after it holds that.
     Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
     Size = "size"  ## Make window this wide and this tall, as `width height`.
@@ -677,6 +733,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Touch = "touch"  ## Put one finger down, or two, at places written as `Slide` has them.
     Travel = "travel"  ## Press Tab so many times, and log ring each leaves; back where negative.
     Type = "type"  ## Write text into field that holds keyboard.
+    Wheel = "wheel"  ## Turn wheel by so many notches, away from person where above zero.
 
   StepAlike = object  ## Define one step of that script.
     act: ActAlike
@@ -689,10 +746,13 @@ type  #  Define options of command line, and state of each scripted drive.
     frame: int  ## Mark frame that step began.
     frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
-    is_right: bool  ## Tell whether held button is right one.
+    box_aimed: array[4, cfloat]  ## Keep where that stood as pointer was moved over it.
+    button: MouseButton  ## Hold which button is held.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
+    apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
     fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
+    letter: string  ## Keep letter that `Type` writes, until its event is read.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -746,11 +806,13 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-turn": options.is_turn_driven = true
+  of "drive-speech": options.is_speech_driven = true
   of "drive-touch": options.is_touch_driven = true
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
   of "drive-acts": options.is_acts_driven = true
+  of "drive-glide": options.is_glide_driven = true
   of "drive-alike": options.directory_alike = value
   of "drive-reveal":
     options.is_reveal_driven = true
@@ -767,7 +829,8 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-reveal, drive-turn, drive-touch, drive-alike or drive-help; " &
+      "drive-glide, drive-reveal, drive-turn, drive-speech, drive-touch, drive-alike or " &
+      "drive-help; " &
       &"got `--{key}`."
 
 
@@ -785,7 +848,8 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_turn_driven or options.is_touch_driven or options.directory_alike.len > 0 or
+      options.is_glide_driven or options.is_turn_driven or options.is_touch_driven or
+      options.is_speech_driven or options.directory_alike.len > 0 or
       options.path_help_driven.isSome
 
 
@@ -918,9 +982,12 @@ proc assembleMeshes(
   TALLY_FRAME.enter(Stage.Scene)
   defer: TALLY_FRAME.leave(Stage.Scene)
   let is_tallied = TALLY_FRAME.isMeasuring  # Read once, so whole walk agrees.
-  var kind_open = none(Stage)
+  var
+    kind_open = none(Stage)
+    count_emitted = 0
   template countDrawn() =
-    ## Count object just emitted to stage that is open, while panel reads rows of stages.
+    ## Count object just emitted, and to stage that is open while panel reads rows of stages.
+    inc count_emitted
     if kind_open.isSome: inc panel.counts_drawn[kind_open.get]
   MESHES_SCENE.clearMeshes
   # Mark picks once and read mark per handle below; see `selection.markOnto`.
@@ -1010,6 +1077,8 @@ proc assembleMeshes(
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress, one.radius)
     countDrawn()
   if is_tallied: kind_open.turnTo(none(Stage))
+  assert count_emitted <= scene.len + ord(staged.isSome) + ord(interaction.preview.isSome),
+    &"Frame must emit each object once, as stores are sized; got `{count_emitted}`."
 
   panel.count_vertices = MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
 
@@ -1430,7 +1499,8 @@ proc renderFrame(
   for way in Crossing: COUNTS_CROSSING_RUN[way] += crossings_drained[way]
   panel.counts_crossing = RING_CROSSING.pooled(second_now)
 
-  gui.frameBegin(cfloat(scaleScreen()))
+  speech.hear()  # Before layout, so control answers in frame laid out now.
+  gui.frameBegin(cfloat(scaleScreen()), now)
   # Consume step requests before layout, so sections preview scene that step restored.
   #   Key and button beside it both ask, and go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
@@ -1590,6 +1660,7 @@ proc renderFrame(
   TALLY_FRAME.stage(Stage.Ui):
     drawTip()
     gui.frameEnd()
+    speech.tell(window, TITLE)
   (int(width), int(height))
 
 
@@ -2154,12 +2225,13 @@ proc handleEvent(
     # Zoom toward whatever cursor is over; see `interaction.dollyAtCursor`.
     #   Frame's size is passed because sight ray needs it before frame reports it again.
     #   Pick reads last frame's placements, as hover does, with any edit since placed first.
-    #   Each of SDL's notches scales by core's rule, as page's `bridge.nimNotchesWheel` counts.
+    #   Each of SDL's turns counts pixels that browser gives page for it, by core's rule.
+    #     Sibling of page's `bridge.nimNotchesWheel`.
     placeEdited(scene)
     interaction.dollyAtCursor(
       camera,
       scene,
-      factorWheel(float(event.wheel.y)),
+      factorWheel(float(event.wheel.y) * notchesTurn()),
       camera.drawExtentFor(height_frame, REACH_SCENE),
       camera.initMatrixViewProjection(float(width_frame) / float(height_frame)),
       width_frame,
@@ -2348,8 +2420,9 @@ func stepHold(): KeyStep = KeyStep(pressed: none((Scancode, uint32)), is_down: f
 const  #  Name keycodes that scripted key runs send.
   KEYCODE_RIGHT = 1073741903'u32
   KEYCODE_UP = 1073741906'u32
+  KEYCODE_CONTROL = 1073742048'u32
   KEYCODE_SHIFT = 1073742049'u32
-    ## Name SDL's keycodes for three non-ASCII keys script sends.
+    ## Name SDL's keycodes for four non-ASCII keys script sends.
     ##   See `driveKeys` on why synthesised event needs one.
 
 const KEYS_DRIVEN = [
@@ -2407,6 +2480,10 @@ proc pushKey(
   postEvent(event)
 
 
+var PLACE_PUSHED: array[2, cfloat]
+  ## Hold where last scripted motion left pointer, in units of SDL; next one says how far it goes.
+  ##   Mutable, since system knows that of mouse, and queue takes event as it is told.
+
 proc pushPointer(window: Window; x, y: cfloat) =
   ## Post one motion of pointer onto SDL's queue, as system posts it.
   ##   Units of SDL are read off window here, and not asked of `screen`, so each run that moves
@@ -2418,6 +2495,9 @@ proc pushPointer(window: Window; x, y: cfloat) =
   reach.motion.window_id = sdl3.windowId(window)
   reach.motion.x = x * (cfloat(width) / gui.viewportWidth())
   reach.motion.y = y * (cfloat(height) / gui.viewportHeight())
+  reach.motion.xrel = reach.motion.x - PLACE_PUSHED[0]
+  reach.motion.yrel = reach.motion.y - PLACE_PUSHED[1]
+  PLACE_PUSHED = [reach.motion.x, reach.motion.y]
   sdl3.pushEvent(addr reach)
 
 
@@ -2441,6 +2521,15 @@ const TEXT_SEARCH_DRIVEN = "ground"
   ## Spell label `--drive-search` types, which opening scene holds once and no kind word holds.
 
 
+proc typeText(window: Window, text: cstring) =
+  ## Post text onto SDL's queue, as reader's keyboard types it into field.
+  ##   Stamped with this window, since Dear ImGui's backend drops event naming none of its own.
+  var event = Event(kind: uint32(EventKind.TextInput))
+  event.text.window_id = sdl3.windowId(window)
+  event.text.text = text
+  postEvent(event)
+
+
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
   ## Pick object search will not match, press `/`, then type label, one step per frame,
   ##   for `--drive-search`.
@@ -2448,7 +2537,6 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
   ##     `--drive-select` holds clicks.
   ##   Keys posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
   ##   Typed as text event, which is what Dear ImGui reads into focused field.
-  ##     Stamped with this window, since its backend drops event naming none of its own.
   ##   Frame between `/` and text lets field take keyboard `/` handed it.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_first - 1:
@@ -2457,17 +2545,11 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
       if TEXT_SEARCH_DRIVEN notin scene[handles[position]].label.toText.toLowerAscii:
         panel.selection.selectOnly(handles[position])
         return
-  var event: Event
   case count_drawn - frame_first
   of 0, 1:
     pushKey(window, Scancode.Slash, uint32(ord('/')), 0, is_down = count_drawn == frame_first)
-    return
-  of 3:
-    event.kind = uint32(EventKind.TextInput)
-    event.text.window_id = sdl3.windowId(window)
-    event.text.text = cstring(TEXT_SEARCH_DRIVEN)
-  else: return
-  postEvent(event)
+  of 3: window.typeText(TEXT_SEARCH_DRIVEN)
+  else: discard
 
 
 const  #  Fix place, radius and label of object `--drive-edit` edits.
@@ -2687,7 +2769,7 @@ proc driveBulk(
 const  #  Fix what `--drive-fields` types.
   RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]  ## Give sizes past what edit form takes.
   NUMBERS_FIELDS_DRIVEN = [1.0e300, Inf]
-    ## Give coefficients past what scene holds; Dear ImGui reads second from `1e999`.
+    ## Give coefficients past what scene holds; field refuses `1e999`, so second skips field.
 
 proc driveFields(
   drive: var FieldsDrive; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int;
@@ -2870,24 +2952,25 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_LOGARITHMIC_DIAGNOSTICS = 120  ## Read curve on log scale at this frame.
   FRAME_BACK_DIAGNOSTICS = 121  ## Click switch again at this frame, and at next two.
   FRAME_FOOT_DIAGNOSTICS = 130  ## Scroll to last rows at this frame, which open ones push out.
-  FRAME_READ_DIAGNOSTICS = 144
-    ## Read rows at this frame: rows are taken five times in second of scripted clock.
-  FRAME_HEAD_DIAGNOSTICS = 145
+  FRAME_READ_DIAGNOSTICS = 156
+    ## Read rows at this frame, once drawer has glided there: rows are taken five times in second of
+    ##   scripted clock.
+  FRAME_HEAD_DIAGNOSTICS = 157
     ## Scroll back at this frame, to heading that clicks after this one land on.
-  FRAME_SHUT_DIAGNOSTICS = 148  ## Click heading again at this frame, and at next two.
-  FRAME_LAST_DIAGNOSTICS = 154  ## Read whether tally still runs at this frame.
-  FRAME_AGAIN_DIAGNOSTICS = 155  ## Click heading third time at this frame, and at next two.
-  FRAME_STALE_DIAGNOSTICS = 162  ## Read rows at this frame, before their first figures.
+  FRAME_SHUT_DIAGNOSTICS = 184  ## Click heading again at this frame, and at next two.
+  FRAME_LAST_DIAGNOSTICS = 190  ## Read whether tally still runs at this frame.
+  FRAME_AGAIN_DIAGNOSTICS = 191  ## Click heading third time at this frame, and at next two.
+  FRAME_STALE_DIAGNOSTICS = 198  ## Read rows at this frame, before their first figures.
   STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row whose modules are read.
-  FRAME_RAMP_DIAGNOSTICS = 169  ## Move pointer to ramp of rows at this frame.
+  FRAME_RAMP_DIAGNOSTICS = 205  ## Move pointer to ramp of rows at this frame.
   FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after that.
-  FRAME_IDLE_DIAGNOSTICS = 179  ## End edit at this frame, after which no frame draws preview.
-  FRAME_SETTLED_DIAGNOSTICS = 399
+  FRAME_IDLE_DIAGNOSTICS = 215  ## End edit at this frame, after which no frame draws preview.
+  FRAME_SETTLED_DIAGNOSTICS = 435
     ## Read row of that stage at this frame: past newest frames, and within frames that tally keeps.
     ##   Newest ones fill `MILLISECONDS_READING` of real time, so machine that draws one in
     ##       millisecond has no preview among them either.
-  FRAME_AWAY_DIAGNOSTICS = 400  ## Click name again at this frame, which shuts drawer.
-  FRAME_GONE_DIAGNOSTICS = 454  ## Read whether tallies still run at this frame.
+  FRAME_AWAY_DIAGNOSTICS = 436  ## Click name again at this frame, which shuts drawer.
+  FRAME_GONE_DIAGNOSTICS = 490  ## Read whether tallies still run at this frame.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
@@ -3212,6 +3295,31 @@ proc driveTouch(
     if phase == 3 * FRAMES_TOUCH_READ + 4:
       drive.count_clicked_view = len(panel.selection)
       is_over = true
+  of TouchStage.Path:
+    # Tap link above name, then step off it and back, and press each key that presses button.
+    #   Frame loop of this run opens no browser, and leaves request standing.
+    const lut_key_by_step = [
+      (Scancode.Tab, 9'u32, 0'u16), (Scancode.Tab, 9'u32, MODIFIER_SHIFT),
+      (Scancode.Space, 32'u32, 0'u16), (Scancode.Return, 13'u32, 0'u16),
+    ]
+    if phase == 0:
+      let place = ScreenPosition(
+        x: float(panel.box_path[0]) + 0.5 * float(panel.box_path[2]),
+        y: float(panel.box_path[1]) + 0.5 * float(panel.box_path[3]),
+      )
+      window.pushFinger(EventKind.FingerDown, place)
+      window.pushFinger(EventKind.FingerUp, place)
+    let (step, frame) = (phase div FRAMES_TOUCH_READ - 2, phase mod FRAMES_TOUCH_READ)
+    if step in 0..lut_key_by_step.high and frame in 0..1:
+      let (scancode, keycode, modifiers) = lut_key_by_step[step]
+      if frame == 0:
+        if step == 0: drive.is_asked_tapped = panel.is_repository_asked
+        if step == 3: drive.is_asked_spaced = panel.is_repository_asked
+        panel.is_repository_asked = false
+      window.pushKey(scancode, keycode, modifiers, is_down = frame == 0)
+    if step > lut_key_by_step.high:
+      drive.is_asked_entered = panel.is_repository_asked
+      is_over = true
   of TouchStage.Done: discard
 
   # Begin next gesture once this one is over, and view that it moved has come to rest.
@@ -3377,10 +3485,14 @@ func stepPress(scancode: Scancode; keycode: uint32; modifiers = 0'u16): StepList
 
 const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
-  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step.
+  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step, and more where list glides.
   FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
   INSET_TEXT_LIST = 40.0'f32  ## Turn wheel this far right of and below corner of list.
   ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
+  ROW_CLICKED_LIST = 2  ## Click row that so many stand above: first one is laid out always.
+  OFFSET_NAME_ROW = [60.0'f32, 16.0'f32]
+    ## Click this far right of and below corner of row: its name.
+  SIZE_NAME_ROW = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
   PIXELS_DUST_LIST = 1e-6
     ## Take two lengths of list for one within this: at scale 1.5 rows are thirds of pixel, and
     ##   their sum depends on order that they are added in.
@@ -3414,6 +3526,8 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    # Go on from row that pointer pressed, once wheel took it off screen.
+    stepWheel(1.0e4), StepList(act: ClickRow), stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32),
   ]
   STEPS_LIST = @STEPS_LIST_LAYOUT & @STEPS_LIST_REACH & @STEPS_LIST_KEYS &
       @STEPS_LIST_REACH & @STEPS_LIST_KEYS
@@ -3422,11 +3536,25 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   STEP_REACH_WHOLE_LIST = STEP_KEYS_LIST + len(STEPS_LIST_KEYS)
   STEP_KEYS_WHOLE_LIST = STEP_REACH_WHOLE_LIST + len(STEPS_LIST_REACH)
 
+func frames(step: StepList): int =
+  ## Say how many frames step takes: wheel and keys that scroll glide list first.
+  ##   Each turn of wheel here goes far, which takes least time.
+  let seconds =
+    if step.act == TurnWheel: SECONDS_WHEEL_SHORT
+    elif step.act == PressKey and
+        step.scancode in [Scancode.Down, Scancode.PageDown, Scancode.Home, Scancode.End]:
+      SECONDS_KEY
+    else: 0.0
+  FRAMES_STEP_LIST + framesIn(seconds)
+
+
 func stepOfList(count_drawn: int): Option[tuple[index, phase: int]] =
   ## Find which step of `--drive-list` this frame belongs to, and how far into it frame stands.
-  let count = count_drawn - FRAME_FIRST_LIST
-  if count notin 0..<len(STEPS_LIST) * FRAMES_STEP_LIST: return
-  some((index: count div FRAMES_STEP_LIST, phase: count mod FRAMES_STEP_LIST))
+  var count = count_drawn - FRAME_FIRST_LIST
+  if count < 0: return
+  for index, step in STEPS_LIST:
+    if count < step.frames: return some((index: index, phase: count))
+    count -= step.frames
 
 
 proc driveList(
@@ -3444,7 +3572,10 @@ proc driveList(
     step = STEPS_LIST[index]
     box = panel.box_rows
     head = box[1] - cfloat(min(panel.top_rows, 0.0))  # Rows start under sections above list.
-  panel.is_list_whole = index >= STEP_REACH_WHOLE_LIST
+  # Leave rows out while list glides: laid out whole, each frame takes over half second there.
+  const frames_edge = FRAMES_STEP_LIST div 2
+  panel.is_list_whole =
+    index >= STEP_REACH_WHOLE_LIST and phase notin frames_edge ..< step.frames - frames_edge
   case step.act
   of DragBar:
     # Press bar where it stands now, and let it go where step wants it.
@@ -3478,9 +3609,21 @@ proc driveList(
     of 1: window.pushWheel(step.notches)
     else: discard
   of ClickFoot: window.clickIn(panel.boxes_heading[Section.View], phase)
+  of ClickRow:
+    var top = head
+    for at in 1..ROW_CLICKED_LIST:
+      top += cfloat(panel.heights_row[panel.handles_shown[panel.count_shown-at]])
+    window.clickIn(
+      [box[0] + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+        SIZE_NAME_ROW[1]],
+      phase,
+    )
   of PressKey:
+    # Let go of shift with its key: Dear ImGui turns wheel under shift sideways.
     if phase in 0..1:
-      window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
+      window.pushKey(
+        step.scancode, step.keycode, (if phase == 0: step.modifiers else: 0), is_down = phase == 0
+      )
 
 
 proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
@@ -3493,10 +3636,9 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
     is_whole = index >= STEP_REACH_WHOLE_LIST
     (width, height) = SIZE_DRAWN
     bytes = width * height * 3
+    is_reaching = index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
   if STEPS_LIST[index].act == PressKey:
-    let is_reaching =
-      index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
-    if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
+    if phase == STEPS_LIST[index].frames - 1 and not is_reaching:
       drive.handles_focused[is_whole].add panel.handle_focused
       drive.tops_keyed[is_whole].add panel.top_rows
     return
@@ -3504,6 +3646,10 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
   # Read length again once rows out of view are left out, which first frame of next step does.
   if phase == 0 and index > 0 and STEPS_LIST[index-1].act == CompareWhole:
     drive.readings[^1].bottom_after = panel.bottom_rows
+  if STEPS_LIST[index].act == TurnWheel and not is_reaching:
+    if phase == 0: drive.top_wheeled = panel.top_rows
+    elif phase == STEPS_LIST[index].frames - 1 and panel.top_rows == drive.top_wheeled:
+      inc drive.count_wheels_still
   if STEPS_LIST[index].act != CompareWhole: return
   case phase
   of FRAME_READ_LIST:
@@ -3583,9 +3729,6 @@ const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
   FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
-  OFFSET_NAME_PICKS = [60.0'f32, 16.0'f32]
-    ## Click this far right of and below corner of list: name of row that heads it.
-  SIZE_NAME_PICKS = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
 
 proc driveClicked(
   drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
@@ -3593,8 +3736,8 @@ proc driveClicked(
   ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
   let (left, top) = (panel.box_rows[0], panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0)))
   window.clickIn(
-    [left + OFFSET_NAME_PICKS[0], top + OFFSET_NAME_PICKS[1], SIZE_NAME_PICKS[0],
-      SIZE_NAME_PICKS[1]],
+    [left + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+      SIZE_NAME_ROW[1]],
     phase,
   )
   if phase < FRAMES_STEP_PICKS - 1: return
@@ -3673,7 +3816,8 @@ proc driveActs(
   const
     frame_brand = 3  # Past startup, so first frame's layout has settled.
     frame_first = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
-    frames_step = 8  # Click takes three frames.
+    frames_step = 8 + int(SECONDS_WHEEL_LONG / SECONDS_FRAME_DRIVEN)
+      # Click takes three frames, and drawer glides after wheel.
   window.clickIn(panel.box_brand, count_drawn - frame_brand)
   let count = count_drawn - frame_first
   if count notin 0 ..< 13*frames_step: return
@@ -3710,6 +3854,286 @@ proc driveActs(
     window.clickIn(panel.box_brand, count - 6*frames_step)
     if step == 12 and phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
   else: discard
+
+
+proc driveGlide(
+  drive: var GlideDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+) =
+  ## Scroll drawer by notch of wheel, by part of one and by arrow, for `--drive-glide`.
+  ##   Two sections stand open, so drawer has way to go.
+  ##     Diagnostics stays shut: figure in it that wraps moves field below, on slow machine.
+  ##   Click on heading leaves pointer over drawer, and Tab after it brings keyboard into drawer.
+  ##   Field of lens then opens at foot, leaves pointer as drawer goes up, and comes back under it.
+  ##     Same run of wheel turns on there, and one more turn comes once that run has ended.
+  ##     Frame then hears turn up and half of one down, which move neither number nor drawer.
+  const
+    frame_brand = 3  # Past startup, so first frame's layout has settled.
+    frame_heading = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
+    sections = [Section.View, Section.Apply]  # Lower one first, both in view.
+    frame_first = frame_heading + len(sections) * FRAMES_SLIDE_DRAWER
+  window.clickIn(panel.box_brand, count_drawn - frame_brand)
+  for index, section in sections:
+    window.clickIn(
+      panel.boxes_heading[section], count_drawn - frame_heading - index * FRAMES_SLIDE_DRAWER
+    )
+  let count = count_drawn - frame_first
+  if count notin 0 ..< AskGlide.toSeq.len*FRAMES_GLIDE_DRIVEN: return
+
+  # Read frame before, then ask in this one.
+  let
+    (asked, phase) = (AskGlide(count div FRAMES_GLIDE_DRIVEN), count mod FRAMES_GLIDE_DRIVEN)
+    top = float(panel.boxes_heading[Section.Diagnostics][1])
+  if phase == 0: drive.top = top
+  drive.moves[asked][phase] = drive.top - top
+  case asked
+  of AskGlide.Notch:
+    if phase == 0: window.pushWheel(-1.0)
+  of AskGlide.Part:
+    if phase == 0: window.pushWheel(-0.5)
+  of AskGlide.Crumbs:
+    if phase < CRUMBS_GLIDE_DRIVEN: window.pushWheel(-TURN_CRUMB_DRIVEN)
+  of AskGlide.Tab:
+    if phase in 0..1: window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
+  of AskGlide.Arrow:
+    if phase in 0..1: window.pushKey(Scancode.Down, 1073741905'u32, 0, is_down = phase == 0)
+  of AskGlide.Foot:
+    if phase == 0: window.pushWheel(-100.0)
+  of AskGlide.Lens:
+    window.clickIn(panel.box_lens, phase)
+    if phase < FRAMES_GLIDE_DRIVEN - 1: return
+    (drive.box_lens, drive.degrees[0]) = (panel.box_lens, camera.degrees_field_of_view)
+  of AskGlide.Up:
+    if phase == 0: window.pointAt(drive.box_lens, at_x = -0.05)  # Beside field, still over drawer.
+    elif phase == 1: window.pushWheel(1.0)
+  of AskGlide.Back:
+    if phase == 0: window.pointAt(drive.box_lens)
+    elif phase == 1: window.pushWheel(-1.0)
+  of AskGlide.Again:
+    if phase == 0:
+      drive.is_lens_back = panel.box_lens == drive.box_lens
+      window.pushWheel(-1.0)
+    drive.degrees[1] = camera.degrees_field_of_view
+  of AskGlide.Rest: discard
+  of AskGlide.Rested:
+    if phase == FRAMES_GLIDE_DRIVEN div 2: window.pushWheel(-1.0)  # Well past end of run.
+    drive.degrees[2] = camera.degrees_field_of_view
+  of AskGlide.Tremble:
+    if phase == 0:
+      window.pushWheel(1.0)
+      window.pushWheel(-0.5)
+    drive.degrees[3] = camera.degrees_field_of_view
+
+
+func quoted(node, key: string): string =
+  ## Read text that node holds under key, as library quotes it; empty where it holds none.
+  let at = node.find(key & ": \"")
+  if at < 0: return
+  var index = at + key.len + 3
+  while index < node.len and node[index] != '"':
+    if node[index] == '\\': inc index
+    result.add node[index]
+    inc index
+
+
+func toNodes(tree: string): seq[NodeRead] =
+  ## Read each node of tree that library wrote, e.g. `(#2, Node { role: Button, label: "grid" })`.
+  const opening = ", Node { role: "
+  for piece in tree.split("(#")[1..^1]:
+    let at = piece.find(opening)
+    if at < 0: continue
+    let rest = piece[at+opening.len..^1]
+    result.add (
+      id: piece[0..<at].parseBiggestUInt, role: rest[0..<rest.find({',', ' '})],
+      name: rest.quoted("label"), value: rest.quoted(" value"), told: rest.quoted("description"),
+      rest: rest,
+    )
+
+
+func idsWithin(text, opening: string): seq[uint64] =
+  ## Read names of nodes that follow words, as `#1, #2]`, up to end of their list.
+  let at = text.find(opening)
+  if at < 0: return
+  for name in text[at+opening.len..^1].split(", "):
+    if not name.startsWith('#'): return
+    result.add name[1..^1].split({']', ' '})[0].parseBiggestUInt
+    if ']' in name: return
+
+
+func idFocused(tree: string): uint64 = tree.idsWithin("), focus: ")[0]
+  ## Read which node of tree holds keyboard; bracket tells it from focus of selected text.
+
+
+func strays(tree: string): seq[uint64] =
+  ## Name each node that not exactly one other holds, and each that tree names and lacks.
+  ##   Library refuses such tree by ending program, and only once screen reader listens.
+  let nodes = tree.toNodes
+  var held: Table[uint64, int]
+  for id in tree.idsWithin("root: "): held[id] = 1
+  for node in nodes:
+    for id in node.rest.idsWithin("children: ["): held.mgetOrPut(id, 0) += 1
+  for node in nodes:
+    if held.getOrDefault(node.id) != 1: result.add node.id
+    held.del node.id
+  for id in held.keys: result.add id
+  if nodes.countIt(it.id == tree.idFocused) != 1: result.add tree.idFocused
+
+
+func roleTold(role: string): string =
+  ## Name role as library does, from word that browser logs.
+  case role
+  of "button": "Button"
+  of "Canvas": "Canvas"
+  of "checkbox": "CheckBox"
+  of "combobox": "ComboBox"
+  of "dialog": "Dialog"
+  of "group": "Group"
+  of "image": "Image"
+  of "link": "Link"
+  of "navigation": "Navigation"
+  of "searchbox": "SearchInput"
+  of "spinbutton": "SpinButton"
+  of "status": "Status"
+  of "tab": "Tab"
+  of "tablist": "TabList"
+  of "textbox": "TextInput"
+  of "tooltip": "Tooltip"
+  else: role
+
+
+func isSaid(node: NodeRead, cells: seq[string]): bool =
+  ## Tell whether node says what line of log does: role, name, value, states and description.
+  let (role, name, value, states, told) = (cells[5], cells[6], cells[7], cells[8], cells[9])
+  # Notice is its own words, which library takes for its name.
+  if role == "status": return node.role == role.roleTold and node.name == value
+  if node.role != role.roleTold or (node.name, node.value, node.told) != (name, value, told):
+    return
+  for state in states.split(','):
+    if state.len == 0: continue
+    let
+      (kind, is_on) = (state.split('=')[0], state.endsWith("=true"))
+      said =
+        case kind
+        of "checked", "pressed": "toggled: " & (if is_on: "True" else: "False")
+        of "disabled": "is_disabled: true"
+        else: &"is_{kind}: {is_on}"
+    if said notin node.rest: return
+  true
+
+
+proc saidApart(tree: string): seq[string] =
+  ## Name each control that log of frame says and tree of it does not, and each stray of tree.
+  let nodes = tree.toNodes
+  for line in ($gui.lookKept()).splitLines:
+    let cells = line.split('\t')
+    if cells[0] == "said" and not nodes.anyIt(it.isSaid(cells)): result.add cells[5..^1].join(" ")
+  for id in tree.strays: result.add &"stray {id}"
+  # Page hides mark of path from reader, so no line of tree says it.
+  if nodes.anyIt(MARK_PATH in [it.name, it.value]): result.add &"mark `{MARK_PATH}`"
+
+
+const TEXT_HUGE_DRIVEN = "1e300"
+  ## Write this into each field of number: double holds it, and not its square.
+
+proc driveSpeech(
+  drive: var SpeechDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+) =
+  ## Take place of screen reader for `--drive-speech`: read tree, and ask by it.
+  ##   Library writes each tree out, and answers no system here. So run needs no reader, and holds
+  ##       neither its bus nor thread that real one asks on.
+  const
+    frame_first = 3  # Past startup, so first frame's layout has settled.
+    frame_slid = frame_first + 2 + FRAMES_SLIDE_DRAWER
+    frames_still = 20  # Longer than any reading that panel takes again by itself.
+    frame_asked = frame_slid + 2 + frames_still
+    frames_step = 5  # Asked in one, answered in it, and told by its end; click takes three.
+    texts_refused = ["info", "1e999"]
+  if count_drawn < frame_first: return
+  if count_drawn == frame_first:
+    speech.rehearse()
+    return
+  let
+    tree = speech.treeRehearsed()
+    nodes = tree.toNodes
+  func named(nodes: seq[NodeRead], name: string): NodeRead =
+    ## Find first node of this name; its id is 0 where tree has none.
+    for node in nodes:
+      if node.name == name: return node
+  func numbered(nodes: seq[NodeRead]): NodeRead =
+    ## Find first field of number.
+    for node in nodes:
+      if node.role == "SpinButton": return node
+  proc ask(drive: var SpeechDrive; node: NodeRead; ask: gui.Ask; text = "") =
+    ## Ask control for this, which `apart` names where tree lacks it.
+    if node.id == 0: drive.apart.add &"asked {ask} at {count_drawn}"
+    else: speech.askRehearsed(node.id, ask, cstring(text))
+
+  # Open drawer, then hold tree of whole frame to its log, and count trees of still ones.
+  case count_drawn
+  of frame_first + 1: drive.ask(nodes.named($words(NameTitle)), gui.Ask.Press)
+  of frame_slid: gui.lookKeep(true)
+  of frame_slid + 1:
+    (drive.count_nodes, drive.apart) = (nodes.len, drive.apart & tree.saidApart)
+    drive.trees_still = speech.countRehearsed()
+  of frame_asked - 1: drive.trees_still = speech.countRehearsed() - drive.trees_still
+  else: discard
+  if count_drawn < frame_asked: return
+
+  # Ask one thing in each step, and read at next one what it did.
+  let
+    count = count_drawn - frame_asked
+    (step, phase) = (count div frames_step, count mod frames_step)
+    axes = nodes.named($words(NameChipAxes))
+    search = nodes.named($words(SayListSearch))
+    colour = nodes.named($words(NameRowInk))
+    apply = nodes.named($words(NameHeadApply))
+  if step == 14: window.clickIn(panel.box_bar, phase)
+  if step in [12, 15] and phase in 0..1:
+    window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
+  if phase != 0: return
+  case step
+  of 0, 1:
+    drive.are_axes_shown[step] = panel.is_axes_shown
+    drive.are_axes_said[step] = "toggled: True" in axes.rest
+    if step == 0: drive.ask(axes, gui.Ask.Press) else: drive.ask(search, gui.Ask.Focus)
+  of 2:
+    # Type as person does, so what reader writes lands over text that field holds already.
+    drive.is_focus_said = tree.idFocused == search.id
+    drive.counts_shown[0] = panel.count_shown
+    window.typeText("zz")
+  of 3: drive.ask(search, gui.Ask.Write, TEXT_SEARCH_DRIVEN)
+  of 4:
+    (drive.counts_shown[1], drive.text_said) = (panel.count_shown, search.value)
+    drive.ask(
+      nodes.named(actSaid(LANGUAGE_WINDOW, NameRowEdit, TEXT_SEARCH_DRIVEN)), gui.Ask.Press
+    )
+  of 5..8:
+    drive.values[step - 5] = nodes.numbered.value
+    case step
+    of 5: drive.ask(nodes.numbered, gui.Ask.Raise)
+    of 6, 7: drive.ask(nodes.numbered, gui.Ask.Write, texts_refused[step - 6])
+    else: drive.ask(colour, gui.Ask.Press)
+  of 9, 10:
+    drive.are_lists_open[step - 9] = "is_expanded: true" in colour.rest
+    # Open longest section last, so drawer scrolls and wears thumb.
+    drive.ask(
+      if step == 9: colour else: nodes.named($words(NameHeadDiagnostics)), gui.Ask.Press
+    )
+  of 11, 13, 16:
+    for node in nodes:
+      if node.id == tree.idFocused and step > 11: drive.names_tabbed[ord(step == 16)] = node.name
+    if step < 16: drive.ask(apply, gui.Ask.Focus)
+    # Edit form stands open, so view section adds its own fields of number to that one's.
+    else: drive.ask(nodes.named($words(NameHeadView)), gui.Ask.Press)
+  of 12, 14, 15: discard
+  else:
+    # Write huge number into each field in turn, and read camera one step later.
+    let fields = nodes.filterIt(it.role == "SpinButton")
+    if step - 18 in 0..<fields.len:
+      let eye = camera.eyeWorld
+      if (eye.x + eye.y + eye.z).classify notin {fcNan, fcInf, fcNegInf}: inc drive.counts_huge[1]
+    if step - 17 in 0..<fields.len:
+      drive.ask(fields[step-17], gui.Ask.Write, TEXT_HUGE_DRIVEN)
+      inc drive.counts_huge[0]
 
 
 const PIXELS_ROUNDED_SCROLL = 0.5
@@ -3799,13 +4223,27 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
   TOP_AWAY_ALIKE = 90.0'f32  ## Hold it this far down narrower window, in middle of its width.
   FRAMES_TAB_ALIKE = 4  ## Give each press of Tab this many, for scroll and ring to land.
   KEYS_ALIKE = [
-    ("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/'))),
+    ("Backspace", Scancode.Backspace, 8'u32), ("Escape", Scancode.Escape, 27'u32),
+    ("/", Scancode.Slash, uint32(ord('/'))),
     ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Return, 13'u32),
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
     ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
+    ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
+    ("Delete", Scancode.Delete, 127'u32),
+    ("PageDown", Scancode.PageDown, 1073741902'u32), ("PageUp", Scancode.PageUp, 1073741899'u32),
+    ("a", Scancode.A, uint32(ord('a'))), ("c", Scancode.C, uint32(ord('c'))),
+    ("v", Scancode.V, uint32(ord('v'))), ("x", Scancode.X, uint32(ord('x'))),
+    ("y", Scancode.Y, uint32(ord('y'))), ("z", Scancode.Z, uint32(ord('z'))),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
-  SHIFT_ALIKE = "Shift+"  ## Open name of key that is pressed while shift is held.
+    ##   Letter goes with modifier: `Type` writes text.
+  MODIFIERS_ALIKE = [
+    ("Control+", Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL),
+    ("Shift+", Scancode.ShiftLeft, KEYCODE_SHIFT, MODIFIER_SHIFT_LEFT),
+  ]
+    ## List what opens name of key that is pressed while modifier is held, in their order.
+    ##   Modifier goes down before its key and up after it, as hand presses it.
+    ##     Key that goes up with modifier alone leaves it held, and Dear ImGui then drops text.
 
 func toSteps(script: string): seq[StepAlike] =
   ## Read script: one step to line, as act, text and index, parted by tabs.
@@ -3820,20 +4258,33 @@ func toSteps(script: string): seq[StepAlike] =
       )
 
 
-proc boxOfStep(step: StepAlike): Option[array[4, cfloat]] =
-  ## Find box that step clicks, among what frame before drew, from top left on.
-  var boxes: seq[array[4, float]]
+proc boxesNamed(step: StepAlike): seq[array[4, cfloat]] =
+  ## List each box that step can mean, among what frame before drew, from top left on.
   for line in ($gui.lookKept()).splitLines:
     let cells = line.split('\t')
     if step.act == ActAlike.Tick and cells[0] != "tick": continue
     if step.act != ActAlike.Tick and (cells[0] != "text" or cells[^1] != step.text): continue
-    boxes.add [
-      cells[1].parseFloat, cells[2].parseFloat, cells[3].parseFloat, cells[4].parseFloat
+    result.add [
+      cfloat(cells[1].parseFloat), cfloat(cells[2].parseFloat), cfloat(cells[3].parseFloat),
+      cfloat(cells[4].parseFloat),
     ]
-  boxes.sort(proc(a, b: array[4, float]): int = cmp((a[1], a[0]), (b[1], b[0])))
-  if step.index notin 0..boxes.high: return
-  let box = boxes[step.index]
-  some([cfloat(box[0]), cfloat(box[1]), cfloat(box[2]), cfloat(box[3])])
+  result.sort(proc(a, b: array[4, cfloat]): int = cmp((a[1], a[0]), (b[1], b[0])))
+
+
+proc boxOfStep(step: StepAlike): Option[array[4, cfloat]] =
+  ## Find box that step clicks.
+  let boxes = step.boxesNamed
+  if step.index in 0..boxes.high: some(boxes[step.index]) else: none(array[4, cfloat])
+
+
+proc followBox(step: StepAlike, aimed: array[4, cfloat]): array[4, cfloat] =
+  ## Find where box that pointer was aimed at stands now.
+  ##   Figure over row can take second line between aim and press, and then row stands lower.
+  result = aimed
+  var apart_least = Inf
+  for box in step.boxesNamed:
+    let apart = hypot(float(box[0] - aimed[0]), float(box[1] - aimed[1]))
+    if apart < apart_least: (result, apart_least) = (box, apart)
 
 
 proc stopKept(index: int): string =
@@ -3863,6 +4314,7 @@ proc driveAlike(
     drive.frames_act = FRAMES_ACT_ALIKE
     gui.restSeconds(0.0)
     gui.caretBlinks(false)
+    when speech.IS_SPEAKING: speech.rehearse()
   if count_drawn <= frame_first: drive.frame = frame_first + 1
   if drive.index > drive.steps.high: return
   let phase = count_drawn - drive.frame
@@ -3904,36 +4356,66 @@ proc driveAlike(
       if box.isSome: window.pointAt(box.get)
       else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
       drive.is_met = box.isSome
+      drive.box_aimed = box.get(default(array[4, cfloat]))
     of 2, 3:
-      if drive.is_met and step.act != ActAlike.Over: window.pushButton(is_down = phase == 2)
+      if drive.is_met and step.act != ActAlike.Over:
+        let box = step.followBox(drive.box_aimed)
+        if box != drive.box_aimed: window.pointAt(box)
+        drive.box_aimed = box
+        window.pushButton(is_down = phase == 2)
     of 5:
-      if step.act != ActAlike.Over: window.pushAway()
+      if drive.is_met and step.act != ActAlike.Over: window.pushAway()
     else: discard
+  of ActAlike.Copy:
+    if phase == 0: setClipboardText(cstring(step.text.replace("\\n", "\n")))
   of ActAlike.Key:
-    let
-      name = step.text.dup(removePrefix(SHIFT_ALIKE))
-      modifiers = if name.len < step.text.len: MODIFIER_SHIFT_LEFT else: 0'u16
-      rank = KEYS_ALIKE.mapIt(it[0]).find(name)
+    var (name, modifiers) = (step.text, 0'u16)
+    for (opening, scancode, keycode, modifier) in MODIFIERS_ALIKE:
+      if not name.startsWith(opening): continue
+      name.removePrefix(opening)
+      modifiers = modifiers or modifier
+      if phase == 0: pushKey(window, scancode, keycode, modifiers, is_down = true)
+    let rank = KEYS_ALIKE.mapIt(it[0]).find(name)
     if phase == 0 and rank < 0: drive.missed.add &"key `{step.text}`"
     if phase in 0..1 and rank >= 0:
       let (_, scancode, keycode) = KEYS_ALIKE[rank]
       pushKey(window, scancode, keycode, modifiers, is_down = phase == 0)
+    if phase == 1:
+      for (_, scancode, keycode, modifier) in MODIFIERS_ALIKE:
+        if (modifiers and modifier) == 0: continue
+        modifiers = modifiers and not modifier
+        pushKey(window, scancode, keycode, modifiers, is_down = false)
   of ActAlike.Type:
-    if phase == 0:
-      var event = Event(kind: uint32(EventKind.TextInput))
-      event.text.window_id = sdl3.windowId(window)
-      event.text.text = cstring(drive.steps[drive.index].text)
-      postEvent(event)
+    # Type one letter in each frame, as page's walk and hand do; all at once where act is shorter.
+    let count = step.text.runeLen
+    if count > drive.frames_act:
+      if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
+    elif phase < count:
+      drive.letter = step.text.runeStrAtPos(phase)
+      window.typeText(cstring(drive.letter))
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
+  of ActAlike.Wheel:
+    if phase == 0: window.pushWheel(step.text.parseFloat)
+  of ActAlike.Clicks:
+    # Let each press stand two frames, so all fall within time that Dear ImGui counts as one.
+    if phase < 4 * step.text.parseInt and phase mod 2 == 0:
+      window.pushButton(is_down = phase mod 4 == 0)
   of ActAlike.Press, ActAlike.Lift:
-    if step.act == ActAlike.Press: drive.is_right = step.text == "right"
-    if phase == 0:
-      window.pushButton(
-        is_down = step.act == ActAlike.Press,
-        if drive.is_right: MouseButton.Right else: MouseButton.Left,
+    # Hold shift around press alone, as `left shift` asks: down frame before it, up frame after.
+    let is_shifted = step.text.endsWith(" shift")
+    drive.button =
+      if step.text.startsWith("right"): MouseButton.Right
+      elif step.text.startsWith("middle"): MouseButton.Middle
+      else: MouseButton.Left
+    if is_shifted and phase in [0, 2]:
+      pushKey(
+        window, Scancode.ShiftLeft, KEYCODE_SHIFT,
+        (if phase == 0: MODIFIER_SHIFT_LEFT else: 0'u16), is_down = phase == 0,
       )
+    if phase == ord(is_shifted):
+      window.pushButton(is_down = step.act == ActAlike.Press, drive.button)
   of ActAlike.Travel:
     let
       count = step.text.parseInt
@@ -3972,6 +4454,8 @@ proc keepAlike(
       directory / "window" / step.text & ".txt",
       $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
     )
+    when speech.IS_SPEAKING:
+      for said in speech.treeRehearsed().saidApart: drive.apart.add &"{step.text}: {said}"
     drive.stops.setLen(0)
     discard exportFrameOrQuit(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
@@ -4131,7 +4615,6 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
   FRAMES_HELD_CHORDS = 60
     ## Hold each key `--drive-chords` holds this many frames, from rest.
     ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
-  KEYCODE_CONTROL = 1073742048'u32  ## Name SDL's keycode for left control, as script sends it.
   KEYCODE_ALT = 1073742050'u32  ## Name SDL's keycode for left alt, as script sends it.
 
 
@@ -4308,12 +4791,14 @@ proc verdictDriven(
   fields_drive: FieldsDrive;
   hover_drive: HoverDrive;
   turn_drive: TurnDrive;
+  speech_drive: SpeechDrive;
   touch_drive: TouchDrive;
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
   load_drive: LoadDrive;
   picks_drive: PicksDrive;
   acts_drive: ActsDrive;
+  glide_drive: GlideDrive;
   reveal_drive: RevealDrive;
   alike_drive: AlikeDrive;
 ): int =
@@ -4645,10 +5130,11 @@ proc verdictDriven(
       &"{wheel_drive.is_over_menu}; distance {before:.3f} -> {after:.3f}, " &
       &"pivot off the point by {off:.2e}",
     )
-    # Check three notches scale distance to pivot by core's rule, as page's `wheel.ts` does.
-    let ratio_rule = factorWheel(float(NOTCHES_WHEEL_DRIVEN))
+    # Check three turns scale distance to pivot by core's rule, as page's `wheel.ts` does.
+    #   Browser gives page as many pixels for each as it scrolls panel by.
+    let ratio_rule = factorWheel(float(NOTCHES_WHEEL_DRIVEN) * PIXELS_TURN_DRIVEN / PIXELS_NOTCH)
     report(
-      "and three notches zoom the desktop by the rule the page reads",
+      "and three turns zoom the desktop as far as the page on the same system",
       before > 0.0 and abs(after / before / ratio_rule - 1.0) < 1.0e-6,
       &"distance to pivot scaled by {after / before:.9f}, rule {ratio_rule:.9f}",
     )
@@ -4822,6 +5308,12 @@ proc verdictDriven(
       &"{drive.count_clicked_sheet} selected after a tap on a control, " &
         &"{drive.count_clicked_view} after one on empty space",
     )
+    report(
+      "a tap or Enter on the path above the name asks for the page of the repository, and no Space",
+      drive.is_asked_tapped and drive.is_asked_entered and not drive.is_asked_spaced,
+      &"asked by a tap {drive.is_asked_tapped}, by Enter {drive.is_asked_entered}, by Space " &
+        &"{drive.is_asked_spaced}",
+    )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
     report(
@@ -4831,6 +5323,57 @@ proc verdictDriven(
       &"turned {turn_drive.radians:.2f} rad in {turn_drive.frames} frames; one frame moved " &
         &"the scale by {turn_drive.ratio_most:.3g} times at most, and {turn_drive.bars_lost} " &
         "drew no bar",
+    )
+  if options.is_speech_driven:
+    # Check what screen reader reads, and that its asks reach controls through library's own names.
+    let drive = speech_drive
+    report(
+      "a screen reader is told each control as the log holds it to the page, under one other",
+      drive.count_nodes > 0 and drive.apart.len == 0,
+      &"{drive.count_nodes} nodes, apart {drive.apart}",
+    )
+    report(
+      "a still window tells it nothing again",
+      drive.trees_still == 0,
+      &"{drive.trees_still} trees told while nothing changed",
+    )
+    report(
+      "a switch that it presses turns, and says so",
+      drive.are_axes_shown[0] != drive.are_axes_shown[1] and
+          drive.are_axes_said == drive.are_axes_shown,
+      &"axes drawn {drive.are_axes_shown}, said {drive.are_axes_said}",
+    )
+    report(
+      "the search takes the keyboard that it asks for, and its text over what was typed there",
+      drive.is_focus_said and drive.text_said == TEXT_SEARCH_DRIVEN and
+          drive.counts_shown[1] in 1..<drive.counts_shown[0],
+      &"focus said {drive.is_focus_said}, text said `{drive.text_said}`, " &
+        &"rows {drive.counts_shown[0]} -> {drive.counts_shown[1]}",
+    )
+    report(
+      "a number that it raises moves to the next step, and text that is none leaves it",
+      drive.values[0].isFigure and drive.values[1].isFigure and
+          drive.values[1].parseFloat > drive.values[0].parseFloat and
+          drive.values[2] == drive.values[1] and drive.values[3] == drive.values[1],
+      drive.values.join(" -> "),
+    )
+    report(
+      "a list that it presses opens, and shuts at the next press",
+      drive.are_lists_open == [true, false],
+      &"open {drive.are_lists_open}",
+    )
+    report(
+      "Tab goes on from the control that a person left, past a click on the bar beside it",
+      drive.names_tabbed[0].len > 0 and drive.names_tabbed[0] != $words(NameHeadApply) and
+          drive.names_tabbed[1] == drive.names_tabbed[0],
+      &"reached `{drive.names_tabbed[0]}`, then `{drive.names_tabbed[1]}`",
+    )
+    report(
+      "each field of number takes huge one, and the camera stands somewhere, as on the page",
+      drive.counts_huge[0] > 2 * (ord(Basis.high) + 1) and
+          drive.counts_huge[1] == drive.counts_huge[0],
+      &"{TEXT_HUGE_DRIVEN} into {drive.counts_huge[0]} fields, camera stands after " &
+        &"{drive.counts_huge[1]}",
     )
   if options.is_diagnostics_driven:
     # Check stages are measured while section is open, and never else (Article VII.3).
@@ -4968,6 +5511,11 @@ proc verdictDriven(
       &"kept {diagnostics_drive.is_kept_shut}",
     )
     report(
+      "the window waits for each frame before it draws the next but one",
+      diagnostics_drive.count_unawaited == 0,
+      &"{diagnostics_drive.count_unawaited} frames that nothing waited for",
+    )
+    report(
       "a stage that no late frame ran keeps its settled figure, as on the page",
       diagnostics_drive.shown_idle.milliseconds.isSome and
           diagnostics_drive.shown_idle.milliseconds ==
@@ -5042,8 +5590,10 @@ proc verdictDriven(
       focused[false] == focused[true] and
           len(focused[false]) == STEPS_LIST_KEYS.countIt(it.act == PressKey) and
           focused[false][0] == some(newest) and some(oldest) in focused[false] and
-          focused[false].deduplicate.len == 4,
-      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
+          focused[false][^1] == some(panel.handles_shown[panel.count_shown-1-ROW_CLICKED_LIST]) and
+          focused[false].deduplicate.len == 5 and list_drive.count_wheels_still == 0,
+      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}, " &
+        &"{list_drive.count_wheels_still} turns of the wheel moved nothing",
     )
     let tops = list_drive.tops_keyed
     report(
@@ -5078,6 +5628,51 @@ proc verdictDriven(
       acts_drive.milliseconds_shut.allIt(it.isNone),
       &"{acts_drive.milliseconds_shut}",
     )
+  if options.is_glide_driven:
+    # Read frame `n` after glide set out at `n + 1`, since script reads frame before.
+    #   Key is heard once frame is laid out, so its glide sets out one frame later.
+    let
+      moves = glide_drive.moves
+      notch = [1, 13, 25].mapIt(moves[AskGlide.Notch][it])
+      part = [1, 25].mapIt(moves[AskGlide.Part][it])
+      arrow = [2, 11, 20].mapIt(moves[AskGlide.Arrow][it])
+      crumbs = moves[AskGlide.Crumbs][^1]
+      way_crumbs = float(CRUMBS_GLIDE_DRIVEN) * TURN_CRUMB_DRIVEN * PIXELS_TURN_DRIVEN
+    func isNear(moved, pixels: float): bool = abs(moved - pixels) <= 1.0
+      ## Allow pixel, since drawer stands at whole ones.
+    report(
+      "a notch of the wheel glides the drawer over a fifth of a second, as on the page",
+      notch[0] == 0.0 and notch[1].isNear(0.5 * PIXELS_TURN_DRIVEN) and
+          notch[2].isNear(PIXELS_TURN_DRIVEN),
+      &"{notch} px in the first frame, half way and at the end",
+    )
+    report(
+      "a part of a notch, as a touchpad sends, moves it at once",
+      part.allIt(it.isNear(0.5 * PIXELS_TURN_DRIVEN)),
+      &"{part} px in the first frame and at the end",
+    )
+    report(
+      "and parts that are each less than a pixel move it by their sum",
+      crumbs.isNear(way_crumbs),
+      &"{crumbs} px of {way_crumbs:.2f}",
+    )
+    report(
+      "an arrow glides it over 150 ms",
+      arrow[0] == 0.0 and arrow[1].isNear(20.0) and arrow[2].isNear(40.0),
+      &"{arrow} px in the first frame, half way and at the end",
+    )
+    let degrees = glide_drive.degrees
+    report(
+      "a number that comes under a wheel that turns on stays, and a later turn steps it",
+      glide_drive.is_lens_back and degrees[1] == degrees[0] and degrees[2] == degrees[0] - 1.0,
+      &"field back under the pointer {glide_drive.is_lens_back}, lens {degrees[0..2]}",
+    )
+    let way = moves[AskGlide.Tremble][^1]
+    report(
+      "a frame that hears a turn up and half of one down moves neither that number nor the drawer",
+      way == 0.0 and degrees[3] > 0.0 and degrees[3] == degrees[2],
+      &"{way} px, lens {degrees[3]}",
+    )
   if options.is_picks_driven:
     report(
       "a click on a name in the list picks it with its menu, and a second one drops both",
@@ -5097,12 +5692,12 @@ proc verdictDriven(
       &"{picks_drive.operations}",
     )
     report(
-      "removing another object by its row leaves the menu of the picks as it was, down or up",
+      "deleting another object by its row leaves the menu of the picks as it was, down or up",
       picks_drive.are_menus_removed == [false, true],
       &"menu {picks_drive.are_menus_removed}",
     )
     report(
-      "and removing an operand shuts the picker that would have applied to it",
+      "and deleting an operand shuts the picker that would have applied to it",
       picks_drive.are_pickers_removed == [true, false],
       &"picker {picks_drive.are_pickers_removed}",
     )
@@ -5133,6 +5728,11 @@ proc verdictDriven(
       "the script of states that the page walks too finds each control that it names",
       alike_drive.missed.len == 0 and alike_drive.index > alike_drive.steps.high,
       &"missed {alike_drive.missed}, ended step {alike_drive.index} of {alike_drive.steps.len}",
+    )
+    report(
+      "a screen reader is told in each state of it what the log holds to the page",
+      alike_drive.apart.len == 0,
+      &"apart {alike_drive.apart}",
     )
   if options.path_help_driven.isSome:
     report(
@@ -5230,6 +5830,8 @@ proc runInteractive(
     hover_drive = HoverDrive()
     # Record what `--drive-turn` reads in each frame.
     turn_drive = TurnDrive()
+    # Record what `--drive-speech` reads of tree, and what its asks did.
+    speech_drive = SpeechDrive()
     # Record what `--drive-touch` reads after each gesture.
     touch_drive = TouchDrive()
     # Record what `--drive-diagnostics` reads between its clicks.
@@ -5240,6 +5842,8 @@ proc runInteractive(
     load_drive = LoadDrive()
     picks_drive = PicksDrive()
     acts_drive = ActsDrive()
+    # Record what `--drive-glide` reads.
+    glide_drive = GlideDrive()
     reveal_drive = RevealDrive()
     # Record how far `--drive-alike` has walked its script.
     alike_drive = AlikeDrive()
@@ -5274,7 +5878,7 @@ proc runInteractive(
       if options.is_timed:
         doAssert count_drawn - 1 < FRAMES_TIMING_MAX,
           &"Timing run must stay within its {FRAMES_TIMING_MAX}-frame bound, raise " &
-          &"`--define:visualiser.frames_timing_max` or shorten `--frames`; got `{count_drawn}`."
+          &"`FRAMES_TIMING_MAX` or shorten `--frames`; got `{count_drawn}`."
         TIMINGS_FRAME_MILLISECONDS[count_drawn-1] = delta_milliseconds
       # Held key moves by scripted clock's step, as everything else in scripted run does.
       if options.isDriven: seconds_frame = SECONDS_FRAME_DRIVEN
@@ -5333,6 +5937,7 @@ proc runInteractive(
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_turn_driven: driveTurn(turn_drive, window, camera, count_drawn)
+    if options.is_speech_driven: driveSpeech(speech_drive, window, panel, camera, count_drawn)
     if options.is_touch_driven:
       driveTouch(touch_drive, window, panel, scene, camera, interaction, count_drawn, now)
     if options.is_diagnostics_driven:
@@ -5343,6 +5948,7 @@ proc runInteractive(
       drivePicks(picks_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_acts_driven:
       driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
+    if options.is_glide_driven: driveGlide(glide_drive, window, panel, camera, count_drawn)
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -5362,6 +5968,7 @@ proc runInteractive(
           gui.mouseAt(event.button.x, event.button.y)
         of uint32(EventKind.MouseWheel): gui.mouseAt(event.wheel.mouse_x, event.wheel.mouse_y)
         else: discard
+      if event.kind in [uint32(EventKind.KeyDown), uint32(EventKind.MouseButtonDown)]: hushTip()
       if not event.isKeyOfView(gui.isTyping(), gui.isFocused()): gui.processEvent(addr event)
       handleEvent(
         event,
@@ -5429,6 +6036,10 @@ proc runInteractive(
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
+    # Leave request standing in run that nobody attends, so it opens no browser there.
+    if panel.is_repository_asked and not (options.is_hidden or options.isDriven):
+      panel.is_repository_asked = false
+      if not openAddress(ADDRESS_REPOSITORY): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
       keepAlike(alike_drive, panel, options.directory_alike, count_drawn)
@@ -5483,7 +6094,9 @@ proc runInteractive(
       panel.say(report, now)
       echo report
 
-    TALLY_FRAME.stage(Stage.Swap): sdl3.glSwapWindow(window)
+    TALLY_FRAME.stage(Stage.Swap):
+      sdl3.glSwapWindow(window)
+      renderer.awaitFrame()
     for act in Act: finishAct(act)  # Result of each that began in this frame now stands on screen.
     if is_final: is_running = false
 
@@ -5497,6 +6110,7 @@ proc runInteractive(
         &"pivot ({camera.pivotWorld.x:.3f}, {camera.pivotWorld.y:.3f}, " &
         &"{camera.pivotWorld.z:.3f}), " &
         &"held {len(interaction.keys_held)}; control focused {gui.isFocused()}."
+  diagnostics_drive.count_unawaited = count_drawn - 1 - renderer.count_frames_awaited
   if options.isDriven:
     let count_failed = verdictDriven(
       options,
@@ -5518,12 +6132,14 @@ proc runInteractive(
       fields_drive,
       hover_drive,
       turn_drive,
+      speech_drive,
       touch_drive,
       diagnostics_drive,
       list_drive,
       load_drive,
       picks_drive,
       acts_drive,
+      glide_drive,
       reveal_drive,
       alike_drive,
     )
@@ -5737,8 +6353,8 @@ proc main() =
   sdl3.glSetAttribute(GL_CONTEXT_MINOR_VERSION, 3)
   sdl3.glSetAttribute(GL_CONTEXT_PROFILE_MASK, GL_CONTEXT_PROFILE_CORE)
   sdl3.glSetAttribute(GL_DOUBLEBUFFER, 1)
-  var flags = WINDOW_OPENGL or WINDOW_RESIZABLE
-  if options.is_hidden: flags = flags or WINDOW_HIDDEN
+  # Make window hidden, since what answers screen reader has to stand before it shows.
+  var flags = WINDOW_OPENGL or WINDOW_RESIZABLE or WINDOW_HIDDEN
   # Storyboard is one size on every machine, so it asks for no pixels past those of its window.
   if len(options.path_storyboard) == 0: flags = flags or WINDOW_HIGH_PIXEL_DENSITY
 
@@ -5751,6 +6367,10 @@ proc main() =
   let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)
+  if not options.is_hidden:
+    if not options.isDriven: speech.open(window)
+    sdl3.showWindow(window)
+  defer: speech.close()
   sdl3.setWindowMinimumSize(window, WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
   # Storyboard is one size on every machine, so it follows no scale.
   if len(options.path_storyboard) == 0 and

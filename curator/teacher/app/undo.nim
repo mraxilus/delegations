@@ -13,7 +13,7 @@
 
 import std/[jsffi, options]
 
-import ./[browser, picks, shown, timeline]
+import ./[browser, picks, shown, timeline, wording]
 
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
@@ -72,8 +72,8 @@ proc prepareUndo*(read: proc (): Picks, restore: proc (picks: Picks)) =
   TIMELINE = initTimeline(read())
   READ = read
   RESTORE = restore
-  BUTTON_UNDO = make("button", text = Message.NameUndo.words(LANGUAGE_PAGE))
-  BUTTON_REDO = make("button", text = Message.NameRedo.words(LANGUAGE_PAGE))
+  BUTTON_UNDO = make("button", Message.NameUndo)
+  BUTTON_REDO = make("button", Message.NameRedo)
   BUTTON_UNDO.listen("click", proc (event: JsObject) = go(is_back = true))
   BUTTON_REDO.listen("click", proc (event: JsObject) = go(is_back = false))
   for button in [BUTTON_UNDO, BUTTON_REDO]:

@@ -134,12 +134,15 @@ suite "Naming":
 
   test "page of knower and of teacher holds its path as title in its table of words":
     # Drive of each page holds that its path reads as that title.
+    #   Row holds cell for each language, on one line or on several (#2166).
+    #   Case as found: teacher gained cell of Lojban, so its row took four lines and test read none.
     for directory in ["curator/knower", "curator/teacher"]:
       let title = directory.titlePath(
         readFile(ROOT / directory / "README.md").pages(directory & "/README.md"), 0)
-      checkpoint title
-      check "Message.Title: [Language.English: \"" & title & "\"]," in
-        readFile(ROOT / directory / "app" / "shown.nim")
+      let cells = readFile(ROOT / directory / "app" / "shown.nim").split("Message.Title: [")[1]
+        .split(']')[0].split("Language.")[1..^1]
+      checkpoint title & ": " & $cells
+      check cells.len > 0 and cells.allIt("\"" & title & "\"" in it)
 
 
   test "path above heading links page of repository and home page, and leaves page itself out":
@@ -160,6 +163,7 @@ suite "Naming":
       tree = treeWith(TABLE, @[entry("README.md", "See [all](" & other & ").")])
       slug = "a523f27b-d74e-4987-9b6e-7b1680e469a6"  # slug of `OLD`
       (publish, edit) = ("mcp__claude-artifacts__publish_files", "mcp__a__edit_version")
+      (create, guide) = ("mcp__a__create_from_type", "mcp__claude-artifacts__guide")
       path = "Delegations › Ronri › Viewer › Old *form*"
       linked = "<nav><a href=\"" & other & "\">x</a><a href='" & HOME & "'>y</a></nav>"
 
@@ -187,6 +191,11 @@ suite "Naming":
       # Pasted link can carry tail, and still names its page.
       (publish, %*{"slug": OLD & "/", "title": path}, 0),
       (publish, %*{"slug": OLD & "?a=1", "title": "Delegations › Ronri › Viewer › New"}, 1),
+      (create, %*{"title": "Steps"}, 1),
+      # Harness sends other tools of connector too, and they publish nothing (#2119).
+      (guide, %*{}, 0),
+      (guide, %*{"topic": "pages"}, 0),
+      ("mcp__a__db_write", %*{"slug": slug, "title": "Old form"}, 0),
     ]:
       checkpoint tool & " " & $input
       check tool.rules(input) == newSeqWith(count, "koch.page-path")

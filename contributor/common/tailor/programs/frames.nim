@@ -1,4 +1,4 @@
-## Hold what both pages do alike: language, answers, voice, grid of media, file, and rest of eyes.
+## Hold what both pages do alike: language, answers, voice, grid of modalities, file, rest of eyes.
 ##   Page gives what differs, as routine: how it draws, and what it does with line that it heard.
 ##   State of voice, eyes and language stands here, since browser gives each page one of them.
 
@@ -15,17 +15,17 @@ import ./[browser, frames_shown]
 
 
 type  #  Define grid, and what page does with voice.
-  Mark* {.pure.} = enum  ## Define how medium did act in this visit.
+  Mark* {.pure.} = enum  ## Define how modality did action in this visit.
     NotYet, Together, Alone
 
-  Grid*[A] = array[A, array[Medium, Mark]]  ## Define grid of acts and media.
+  Grid*[A] = array[A, array[Modality, Mark]]  ## Define grid of actions and modalities.
 
   Moment* = tuple[x, y, time: float]  ## Define place of pointer in window, and when.
 
   Sweep* = object  ## Define swipe that goes on.
     first*, last: Moment
     is_stepped*: bool  ## Tell whether swipe went step already.
-    is_done*: bool  ## Tell whether swipe ended its act, so rest of it counts for nothing.
+    is_done*: bool  ## Tell whether swipe ended its action, so rest of it counts for nothing.
 
   Voiced* = object  ## Define what page does as voice goes on.
     tell*: proc (words: Words)  ## Show answer.
@@ -40,8 +40,8 @@ const  #  Fix kept names, pauses and travel.
   KEY_LANGUAGE = cstring("tailor-language")
   PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
   PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.
-  PAUSE_LONG* = 650  ## Bound time that finger stays down to leave act, in milliseconds.
-  PAUSE_JOIN* = 900.0  ## Bound time in which typing in file counts as one act, in milliseconds.
+  PAUSE_LONG* = 650  ## Bound time that finger stays down to leave action, in milliseconds.
+  PAUSE_JOIN* = 900.0  ## Bound time in which typing in file counts as one action, in milliseconds.
   PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
   PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
   PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.
@@ -110,35 +110,26 @@ proc findLanguage*() =
     LANGUAGE_PAGE = Language.Lojban
 
 
-func toLanguage*(line: string): Option[Language] =
-  ## Read line that names language alone.
-  let bare = line.toLowerAscii.strip(chars = Whitespace + {'.'})
-  for (names, language) in [(["lojban", "in lojban"], Language.Lojban),
-      (["english", "in english"], Language.English)]:
-    if bare in names or bare == toLowerAscii(LUT_NAME_BY_LANGUAGE[language]):
-      return some(language)
-
-
 
 #[ Answers ]#
 
 proc tellRan*[A](ran: Ran[A], text: string) =
-  ## Say what last act was, as line takes it back, and which medium gave each part.
+  ## Say what last action was, as line takes it back, and which modality gave each parameter.
   let told = byId("told")
   told.replaceChildren(make("code", "", text))
-  proc addBy(words: Words, by: Medium) =
-    ## Name medium that gave part.
-    told.add make("span", "", $shown(words) & ": " & $shown(LUT_NAME_BY_MEDIUM[by]))
-  if ran.given.allIt(it.by == ran.by_act) and ran.by_go == ran.by_act:
-    told.add make("span", "", $shown(LUT_NAME_BY_MEDIUM[ran.by_act]))
+  proc addBy(words: Words, by: Modality) =
+    ## Name modality that gave parameter.
+    told.add make("span", "", $shown(words) & ": " & $shown(LUT_NAME_BY_MODALITY[by]))
+  if ran.given.allIt(it.by == ran.by_action) and ran.by_activation == ran.by_action:
+    told.add make("span", "", $shown(LUT_NAME_BY_MODALITY[ran.by_action]))
     return
-  addBy(Framed.GaveAct.words, ran.by_act)
-  for given in ran.given: addBy(LUT_NAME_BY_KIND[given.part.kind], given.by)
-  addBy(Framed.GaveGo.words, ran.by_go)
+  addBy(Framed.GaveAction.words, ran.by_action)
+  for given in ran.given: addBy(LUT_NAME_BY_KIND[given.parameter.kind], given.by)
+  addBy(Framed.GaveActivation.words, ran.by_activation)
 
 
 proc tell*(words: Words) =
-  ## Show answer in place of last act.
+  ## Show answer in place of last action.
   byId("told").textContent = shown(words)
 
 
@@ -146,60 +137,61 @@ proc tell*(words: Words) =
 #[ Grid ]#
 
 proc count*[A](marks: var Grid[A], ran: Ran[A]) =
-  ## Note which media did act, alone or together.
+  ## Note which modalities did action, alone or together.
   let
-    media = (ran.given.mapIt(it.by) & @[ran.by_act, ran.by_go]).deduplicate
-    mark = if media.len == 1: Mark.Alone else: Mark.Together
-  for medium in media: marks[ran.act][medium] = max(marks[ran.act][medium], mark)
+    modalities = (ran.given.mapIt(it.by) & @[ran.by_action, ran.by_activation]).deduplicate
+    mark = if modalities.len == 1: Mark.Alone else: Mark.Together
+  for modality in modalities: marks[ran.action][modality] = max(marks[ran.action][modality], mark)
 
 
 proc buildMarks*[A]() =
-  ## Build grid of acts and media.
+  ## Build grid of actions and modalities.
   let head = make("tr")
   head.add make("th")
-  for medium in Medium:
+  for modality in Modality:
     let
       cell = make("th")
       name = make("span")
-    name.id = cstring("column-" & $medium)
+    name.id = cstring("column-" & $modality)
     cell.add name
     head.add cell
   byId("marks").add head
-  for act in A:
+  for action in A:
     let
       row = make("tr")
       name = make("th")
-    row.id = cstring("marks-" & $act)
-    name.id = cstring("act-" & $act)
+    row.id = cstring("marks-" & $action)
+    name.id = cstring("action-" & $action)
     row.add name
-    for medium in Medium:
+    for modality in Modality:
       let
         cell = make("td")
         dot = make("i")
-      dot.id = cstring("mark-" & $act & "-" & $medium)
+      dot.id = cstring("mark-" & $action & "-" & $modality)
       dot.attribute("role", "img")
       cell.add dot
       row.add cell
     byId("marks").add row
 
 
-proc drawMarks*[A](marks: Grid[A], listed: seq[A], name: proc (act: A): Words) =
-  ## Show which media did which act of list, alone or together.
+proc drawMarks*[A](marks: Grid[A], listed: seq[A], name: proc (action: A): Words) =
+  ## Show which modalities did which action of list, alone or together.
   const words: array[Mark, Framed] = [Framed.NotYet, Framed.Together, Framed.Alone]
   var count = 0
-  for act in A:
-    byId(cstring("marks-" & $act)).hidden = act notin listed
-    byId(cstring("act-" & $act)).textContent = shown(act.name)
-    for medium in Medium:
+  for action in A:
+    byId(cstring("marks-" & $action)).hidden = action notin listed
+    byId(cstring("action-" & $action)).textContent = shown(action.name)
+    for modality in Modality:
       let
-        mark = marks[act][medium]
-        dot = byId(cstring("mark-" & $act & "-" & $medium))
+        mark = marks[action][modality]
+        dot = byId(cstring("mark-" & $action & "-" & $modality))
       dot.className = cstring(if mark == Mark.NotYet: "" else: toLowerAscii($mark))
       dot.attribute("aria-label", shown(words[mark].words))
-      count += ord(mark == Mark.Alone and act in listed)
-  for medium in Medium:
-    byId(cstring("column-" & $medium)).textContent = shown(LUT_NAME_BY_MEDIUM[medium])
-  byId("marks-count").textContent = shown(marksCounted(count, listed.len * (ord(Medium.high) + 1)))
+      count += ord(mark == Mark.Alone and action in listed)
+  for modality in Modality:
+    byId(cstring("column-" & $modality)).textContent = shown(LUT_NAME_BY_MODALITY[modality])
+  let total = listed.len * (ord(Modality.high) + 1)
+  byId("marks-count").textContent = shown(marksCounted(count, total))
 
 
 

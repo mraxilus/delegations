@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ../../boards/gathering except Reading
 import ../../capture/transcripts
@@ -83,7 +83,7 @@ suite "Internal: Transcripts":
     let
       (recording, boards) = rng.recorded
       opened = recording.toSession.bytes.readSession
-      nought = float(recording.arrivals[0].at)
+      nought = float(recording.arrivals.mapIt(it.at).min)  # They stand band by band.
     check opened.fault == Fault.None
     check opened.session.len == 4
     for band, board in boards:
@@ -130,11 +130,13 @@ suite "Internal: Transcripts":
     let whole = recording.arrivals.len
     for _ in 0..<5: recording.arrivals.delete 20  # Store of board ran over.
     recording.arrivals[40].packet.setLen 9  # Packet that says nothing is lost too.
-    rng.record(recording, 0, Board(woke: NOW + 15e6), 1e6, 11e6)
+    let heard = recording.arrivals.len
+    rng.record(recording, 0, Board(woke: NOW + 15e6), 1.0007e6, 11e6)  # Ticks never come twice.
     let wearings = recording.wearings
     check wearings.len == 2
     check wearings[0].lost == 6 and wearings[1].lost == 0
     check wearings[0].motion.len == (whole - 6) * READINGS_MOST
+    check wearings[1].motion.len == (recording.arrivals.len - heard) * READINGS_MOST
     check wearings[1].marks.len == 2
     check recording.toSession.bytes.readSession.fault == Fault.None
 
@@ -157,6 +159,34 @@ suite "Internal: Transcripts":
     check wearings[0].marks == whole[0].marks
 
 
+  test "packet that radio lost as link broke takes its place once band sends it again":
+    var
+      rng = initRand(SEED + 4)
+      recording = Recording(bands: @[Band(name: "Dance band 00E5", limb: Limb.LeadWristLeft)])
+    rng.record(recording, 0, Board(woke: NOW), 1e6, 9e6)
+    let
+      whole = recording.wearings[0]
+      at = recording.arrivals.len div 2
+    for missing in 0 ..< 1 shl REWIND:  # Let each choice of last few be what radio lost.
+      var (heard, copies) = (recording, recording.arrivals[at-REWIND..<at])
+      heard.arrivals.setLen 0
+      for i, arrival in recording.arrivals:
+        if i == at: heard.arrivals.add copies.mapIt(
+          Arrival(band: it.band, at: arrival.at, packet: it.packet))
+        let back = at - 1 - i
+        if back in 0..<REWIND and (missing shr back and 1) == 1: continue
+        heard.arrivals.add arrival
+      let wearings = heard.wearings
+      check wearings.len == 1 and wearings[0].lost == 0
+      check wearings[0].motion.len == whole.motion.len
+      check wearings[0].sound.len == whole.sound.len
+      if wearings[0].motion.len != whole.motion.len: break  # One choice that fails says enough.
+      check toSeq(0..<whole.motion.len).allIt(wearings[0].motion[it] == whole.motion[it])
+      for i in [0, whole.motion.len - 1]:
+        let (tick, clocks) = (whole.motion[i].at, [wearings[0].motion.clock, whole.motion.clock])
+        check abs((clocks[0].toSession(tick) - clocks[1].toSession(tick)).toSeconds) < 0.03
+
+
   test "count at either end of its range is no reading":
     for ends in [int16.high, int16.low]:
       var
@@ -176,3 +206,41 @@ suite "Internal: Transcripts":
   test "recording of nothing gives session of nothing":
     check Recording().toSession.bytes.readSession.session.len == 0
     check Recording(bands: @[Band()]).toSession.bytes.readSession.session.len == 0
+
+
+  test "session holds what phone felt, each reading once and at its moment":
+    # Turn stands at each moment, and pull at every third one of those and half way past it.
+    #   It begins before anything else came, so it sets start of session.
+    var recording = Recording(facts: @[Fact(at: uint64(NOW) + 50_000, name: "phone")])
+    func value(at: uint64, k: int): float32 = float32(int64(at - uint64(NOW)) mod 977 + k)
+    for batch in 0..<30:
+      var turn, pull: Motions
+      for i in 0..<20:
+        let at = uint64(NOW) + uint64(1_000 + (20 * batch + i) * 5_005)
+        if i == 0: turn = Motions(gauge: Gauge.Turn, at: at)
+        else: turn.steps.add 5_005
+        for k in 0..2: turn.values.add value(at, k)
+        if i mod 3 == 0:
+          for (late, step) in [(0'u64, 12_513'u32), (2_502'u64, 2_502'u32)]:
+            if pull.values.len == 0: pull = Motions(gauge: Gauge.Pull, at: at)
+            else: pull.steps.add step
+            for k in 0..2: pull.values.add value(at + late, k)
+      let pressure = Motions(gauge: Gauge.Pressure, at: turn.at, values: @[1'f32])
+      recording.motions.add [pull, turn, pressure]
+    let
+      opened = recording.toSession.bytes.readSession
+      motion = toStream[Instrument, 3](opened.session, 0).get
+    check opened.fault == Fault.None and opened.session[0].name == "motion of phone"
+    var counts: array[Instrument, int]
+    for i in 0..<motion.len:
+      let
+        sample = motion[i]
+        at = uint64(NOW) + 1_000 + uint64(int64(motion.clock.toSession(sample.at)) div 1_000)
+      for instrument in Instrument:
+        if sample.row[instrument].isNone: continue
+        inc counts[instrument]
+        check sample.row[instrument].get.value == [value(at, 0), value(at, 1), value(at, 2)]
+        # Turn is off by twentieth of radian per second, and pull by 0.4.
+        check sample.row[instrument].get.trust ==
+          toTrust(if instrument == Instrument.Turn: 0.05 else: 0.4)
+    check counts == [Instrument.Pull: 30 * 14, Instrument.Turn: 30 * 20]

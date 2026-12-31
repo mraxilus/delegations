@@ -27,7 +27,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tables, times]
 
 import ../src/pga_benchmark/[
-  changes, gaps, guard, head, inspector, model, notes, proposals, trace
+  changes, files, gaps, guard, head, inspector, model, notes, proposals, trace
 ]
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
@@ -142,6 +142,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_WALKED = BUILD / "walked.json"
     ## Locate taps on library map and its walker harness found faulty, page by page, as data.
     ##   Tap leaves its box out of view, or rings other box (`render.nim`).
+  PATH_SEARCHED = BUILD / "searched.json"
+    ## Locate texts typed in search box whose rows are not those that hold their words, page by
+    ##   page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
@@ -288,7 +291,7 @@ proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: s
   var measurands = newJObject()
   for (id, work) in tally.works: measurands[id] = nodeWork(work)
   let measured = documentMachine(name, dimensions, is_conformal, nim, pga, measurands)
-  writeFile(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
+  writeKept(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
   echo "Counted ", measurands.len, " wrappers into ", BUILD / "machine_" & name & ".json"
 
 
@@ -388,7 +391,7 @@ proc bench() =
       "plain": digestCache(BUILD / "cache_" & name, pga),
       "alloc": digestCache(BUILD / "cache_alloc_" & name, pga),
     }
-    writeFile(recorded, pretty(measurements) & "\n")
+    writeKept(recorded, pretty(measurements) & "\n")
     echo "Recorded ", recorded
 
 
@@ -398,8 +401,9 @@ proc baseline() =
   createDir BASELINE
   for (name, _, _) in CONFIGS:
     for kind in ["static", "machine"]:
-      copyFile(BUILD / kind & "_" & name & ".json", BASELINE / kind & "_" & name & ".json")
-      echo "Recorded ", BASELINE / kind & "_" & name & ".json"
+      let recorded = BASELINE / kind & "_" & name & ".json"
+      writeKept(recorded, readFile(BUILD / kind & "_" & name & ".json"))
+      echo "Recorded ", recorded
 
 
 proc guarded(): seq[Finding] =
@@ -462,8 +466,8 @@ proc gaps() =
   ## Regenerate gaps: their list, and docket that numbers each of them.
   let (text, ids) = generated()
   createDir BASELINE
-  writeFile(PATH_GAPS, text)
-  writeFile(PATH_DOCKET, ids)
+  writeKept(PATH_GAPS, text)
+  writeKept(PATH_DOCKET, ids)
   echo "Wrote ", PATH_GAPS, " and ", PATH_DOCKET
 
 
@@ -612,8 +616,8 @@ proc checkoutChecked(): seq[Finding] =
 
 #[ Pages ]#
 
-proc fontFacesFromStore(): Table[string, string] =
-  ## Ask `koch fetch-assets` for each font face shell draws with, and read bytes of each.
+proc fontFacesFromStore(): Table[string, DataUrl] =
+  ## Ask `koch fetch-assets` for each font face shell draws with, and encode each for every page.
   ##   Store checks digest. Count of paths is asserted, since verb prints nothing for font face
   ##   it could not serve. Short list would pair wrong bytes with right name.
   let (written, code) = execCmdEx(
@@ -633,7 +637,8 @@ proc fontFacesFromStore(): Table[string, string] =
       OSError,
       "`koch fetch-assets` named " & $paths.len & " paths for " & $FONT_FACES.len & " font faces.",
     )
-  for index, font_face in FONT_FACES: result[font_face] = readFile(paths[index])
+  for index, font_face in FONT_FACES:
+    result[font_face] = readFile(paths[index]).toDataUrl(font_face)
 
 
 proc publications(): JsonNode =
@@ -659,7 +664,7 @@ proc compileScript(entry: string): string =
     raise newException(ValueError, "Script closes its element; got `" & output & "`.")
 
 
-proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string] =
+proc pagesBuilt(font_faces: Table[string, DataUrl]): OrderedTable[string, string] =
   ## Build every page from committed files.
   ##   Pages are home, Progress, Performance, Proposals, then one per proposal.
   ##   Each page opens with bar of its path and every view (`htmlBar`).
@@ -890,29 +895,30 @@ proc wordedChecked(process: Process): seq[Finding] =
 
 
 proc renderedChecked(
-  built: OrderedTable[string, string], font_faces: Table[string, string]
+  built: OrderedTable[string, string], font_faces: Table[string, DataUrl]
 ): seq[Finding] =
   ## Render every built page and control pages as they go up.
   ##   Write what each page draws for `koch drive` to judge.
   ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
   ##   Judge where click on card of layers scrolls page, or draws what is not its own.
   ##   Judge where tap on library map or its walker leaves its box out of view, or rings other.
+  ##   Judge where search box shows rows that lack words typed, or hides rows that hold them.
   ##   Judge where message of page in false language leaves its box.
-  ##   Hold each control to cards, boxes and messages it expects.
+  ##   Hold each control to cards, boxes, rows and messages it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page as it goes up, and control page of layout in same skeleton.
   let
     control = readDocument(PATH_CONTROL)
     (cards, boxes, picks, walks) = (cards(control), boxes(control), picks(control), walks(control))
-    messages = messages(control)
+    (rows, messages) = (rows(control), messages(control))
     text_shell = readFile(PATH_SHELL)
     widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
   var paths: seq[string]
   for name, page in built.pairs:
     let path = BUILD_HOSTED / name & ".html"
-    writeFile(path, hosted(page))
+    writeKept(path, hosted(page))
     paths.add path
   var paths_worded: seq[string]
   for name in built.keys: paths_worded.add BUILD_WORDED / name & ".worded.html"
@@ -927,7 +933,10 @@ proc renderedChecked(
     hosted(assemble(
       text_shell,
       "Render Control",
-      bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER))),
+      bodyControl(
+        cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)), rows,
+        compileScript(ENTRY_FIND),
+      ),
       font_faces,
     )),
   )
@@ -940,12 +949,13 @@ proc renderedChecked(
       PATH_WRITTEN, " holds pages alone."
 
   # Render, then judge each file but written one, which `koch drive` judges after.
-  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED]:
-    removeFile path
+  const paths_read = [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED,
+    PATH_SEARCHED, PATH_SPILLED]
+  for path in paths_read: removeFile path
   let
     arguments = argumentsHarness(
-      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,
-      path_control, widths, paths, paths_worded, control_font_faces,
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SEARCHED,
+      PATH_SPILLED, path_control, widths, paths, paths_worded, control_font_faces,
     )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
@@ -963,6 +973,7 @@ proc renderedChecked(
     checkWalked(
       readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths), CONTROL, BUILD_HOSTED
     ) &
+    checkSearched(readDocument(PATH_SEARCHED), searchedExpected(rows), CONTROL, BUILD_HOSTED) &
     checkSpilled(
       readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED, BUILD_WORDED
     ) &
@@ -976,7 +987,7 @@ proc publishedAt(name, url: string) =
     raise newException(ValueError, "No page named `" & name & "`.")
   var entries = publications()
   entries[name] = %*{"url": url, "digest": digestPage(built[name])}
-  writeFile(PATH_PUBLICATIONS, pretty(entries) & "\n")
+  writeKept(PATH_PUBLICATIONS, pretty(entries) & "\n")
   echo "Recorded ", name, " at ", url
   for other, page in built.pairs:
     if other != name and entries{other, "digest"}.getStr != digestPage(page):
@@ -1036,7 +1047,7 @@ proc tried(
     if document.isNil:
       findings.add why
       continue
-    writeFile(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
+    writeKept(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
     echo "Recorded ", DIRECTORY_EVALUATIONS / candidate.name & ".json"
 
 
@@ -1101,7 +1112,7 @@ proc restamp() =
     if why.len > 0: return
     let moved = restamped(document, digests, pin)
     if moved != document:
-      writeFile(path, pretty(moved) & "\n")
+      writeKept(path, pretty(moved) & "\n")
       echo "Restamped ", path
 
   proc digestOfBuild(
@@ -1297,7 +1308,7 @@ proc sweep() =
     swept[$dimensions&"d"] = medians
   let recorded = %*{"schema": 1, "kind": "sweep", "taken": documents[0]{"taken"},
       "runs": RUNS_BENCH, "dimensions": swept, "digest_c": digests}
-  writeFile(PATH_SWEEP, pretty(recorded) & "\n")
+  writeKept(PATH_SWEEP, pretty(recorded) & "\n")
   echo "Recorded ", PATH_SWEEP
   var header = "measurand".alignLeft(26)
   for dimensions in SWEEP: header.add ($dimensions & "d").align(10)
@@ -1464,7 +1475,7 @@ proc unitized() =
   var sizes = newJArray()
   for take in takes: sizes.add take{"sizes"}
   let recorded = %*{"schema": 1, "kind": "unitized", "taken": takes[0]{"taken"}, "takes": sizes}
-  writeFile(PATH_UNITIZED, pretty(recorded) & "\n")
+  writeKept(PATH_UNITIZED, pretty(recorded) & "\n")
   echo "Recorded ", PATH_UNITIZED
 
 
