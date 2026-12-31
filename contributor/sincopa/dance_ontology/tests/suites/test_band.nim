@@ -93,6 +93,8 @@ suite "Internal: Band":
         checkpoint "began " & $began & ", lasts " & $lasts
         check pace(began, began + lasts) == expected  # Clock turns within some of these.
     for now in [0'u32, 1, 50_000, uint32.high]: check pace(0, now) == Pace.Usual  # Loop rests.
+    # Loop notes pass that began at nought as one, so it can stand just after moment that is read.
+    for now in [0'u32, 1, 1'u32 shl 31, uint32.high]: check pace(now + 1, now) == Pace.Usual
 
 
   test "radio gets packet while place is free beside one for library, and stuck link is broken":
