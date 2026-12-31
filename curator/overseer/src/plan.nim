@@ -197,11 +197,23 @@ func importersByPath*(
       if path.len > 0: result.addImporter path, importer
 
 
+func isReaching(path, name: string): bool =
+  ## Decide whether search path reaches into folder of project of name, below root of clone.
+  ##   Folder is any that can hold project, since clone of commit before move of project holds it
+  ##       where it stood then (CURATOR.md, duty 13).
+  ##     Search path names that folder until importer moves its pin.
+  ##   Cost: two projects of one name in two folders read as one, and no check refuses such pair.
+  let parts = (path & "/").split('/')
+  for i in 0..parts.high:
+    let directory = parts[i..^1].directoryProject
+    if directory.len > 0 and directory.nameProject == name: return true
+
+
 func importers*(tree: Tree, directory: string): seq[string] =
   ## Name each other project that imports from folder of project, in order of tree.
   ##   Importer does so by either way:
   ##     Relative path of its Nim source (`importersByPath`).
-  ##     Search path of its `nim.cfg` or `<module>.nim.cfg`, which holds that folder below clone.
+  ##     Search path of its `nim.cfg` or `<module>.nim.cfg`, which reaches project by its name.
   ##   Lock alone would miss importer that reaches package through clone of other package.
   ##   Cost: project that only plans to import it stays unnamed, since nothing in tree says so.
   ##   Cost: forms of search path that `searches` misreads or leaves are same here (`imports.nim`).
@@ -212,7 +224,7 @@ func importers*(tree: Tree, directory: string): seq[string] =
     if directory.isInside(folder): found.add names
   for e in tree:
     if not e.path.isConfiguration: continue
-    if e.content.searches.anyIt(("/" & directory & "/") in "/" & it.target & "/"):
+    if e.content.searches.anyIt(it.target.isReaching(directory.nameProject)):
       found.add e.path.split('/').directoryProject
   directories.filterIt(it != directory and it in found)
 
