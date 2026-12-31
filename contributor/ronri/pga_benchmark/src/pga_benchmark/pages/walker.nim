@@ -25,6 +25,13 @@ type
     id: string  ## Name id of box rectangle stands for; cell names box it stands for.
     left, top, right, bottom: float  ## Bound rectangle, in units of map.
     is_cell: bool
+    lit: seq[Element]
+      ## List what lights with frame: texts its rectangle holds, and dashed group that holds cell.
+  Line = object  ## Define main line of map, as script reads it from page.
+    element: Element
+    id_from, id_into: string  ## Name boxes that line leaves and enters.
+    cell: int  ## Name index of frame of cell that line leaves; `NO_CELL` where none.
+    lit: seq[Element]  ## List formulas of each main route that draws line or shares it.
   Walk = object  ## Define what walker shows: selected box, its lineage, and where walker stands.
     selected: string  ## Name id of selected box; empty where none.
     members: seq[Member]  ## List lineage with selected box at hop 0, by hop, then place.
@@ -35,9 +42,11 @@ type
 
 const
   NAMESPACE_SVG = "http://www.w3.org/2000/svg"  ## Name namespace of each element tag draws.
-  CLASSES_LIT = ["lineage-lit", "lineage-up", "lineage-down", "lineage-selected", "lineage-hop",
-    "lineage-target"]
+  CLASSES_LIT = [cstring("lineage-lit"), "lineage-up", "lineage-down", "lineage-selected",
+    "lineage-hop", "lineage-target"]
     ## List classes selection gives, so clearing takes each back.
+    ##   Browser reads them as they stand; text of Nim would be spelled again for each element.
+  NO_CELL = -1  ## Mark line that leaves no cell.
   ROOM_MARGIN = 8.0
     ## Keep box this far, in CSS pixels, from each edge of room.
     ##   Leaves ring of selected box whole, and shows ground past it (intended).
@@ -88,13 +97,18 @@ func escaped(text: string): string =
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
+func classSide(hop: int): cstring =
+  ## Name class of side of lineage that hop stands on, as text that browser reads.
+  if hop < 0: "lineage-up" elif hop > 0: "lineage-down" else: "lineage-selected"
+
+
 func side(hop: int): string =
   ## Name side of hop as class does: up, down, or selected.
   if hop < 0: "up" elif hop > 0: "down" else: "selected"
 
 
 proc main() =
-  ## Wire map and walker: read frames once, then answer each tap.
+  ## Wire map and walker, then answer each tap.
   let
     svg = document.querySelector("svg.map")
     walker = document.createElement("div")
@@ -104,131 +118,148 @@ proc main() =
   walker.setAttribute("lang", cstring($LANGUAGE_SHOWN))  # Stands outside element of body.
   document.body.appendChild(walker)
 
-  # Read each frame, text and dashed group of map once.
-  var
+  var  # Hold map as first tap reads it, and what walker shows.
     frames: seq[Frame]
-    boxes: Table[string, Frame]
-    texts: seq[(Element, float, float)]
-    groups: seq[(Element, Element)]
-  for element in svg.querySelectorAll("rect[data-hops], rect[data-box]"):
-    let
-      is_cell = element.hasAttribute("data-box")
-      left = element.number("x")
-      top = element.number("y")
-      frame = Frame(
+    boxes: Table[string, int]  # Index frame of box by its id.
+    cells: Table[string, int]  # Index frame of cell by its id.
+    lines: seq[Line]
+    walk: Walk
+
+  proc readMap() =
+    ## Read each frame and line of map, with what lights beside it, so tap searches nothing.
+    ##   First tap calls it, so page opens without its cost (PROVENANCE.md, `Selection on the map`).
+    let texts = svg.querySelectorAll("text[x]")
+    var places: seq[Place]  # Place of each text, read by index, since item of loop is copied.
+    for at in 0..<texts.len: places.add (x: texts[at].number("x"), y: texts[at].number("y"))
+    for element in svg.querySelectorAll("rect[data-hops], rect[data-box]"):
+      let
+        is_cell = element.hasAttribute("data-box")
+        (left, top) = (element.number("x"), element.number("y"))
+        (right, bottom) = (left + element.number("width"), top + element.number("height"))
+      var lit: seq[Element]
+      for at in 0..<texts.len:
+        if places[at].x >= left and places[at].x <= right and places[at].y >= top and
+            places[at].y <= bottom:
+          lit.add texts[at]
+      if is_cell: cells[$element.id] = frames.len else: boxes[$element.id] = frames.len
+      frames.add Frame(
         element: element,
         id: if is_cell: element.attribute("data-box") else: $element.id,
         left: left,
         top: top,
-        right: left + element.number("width"),
-        bottom: top + element.number("height"),
+        right: right,
+        bottom: bottom,
         is_cell: is_cell,
+        lit: lit,
       )
-    frames.add frame
-    if not is_cell: boxes[frame.id] = frame
-  for element in svg.querySelectorAll("text"):
-    if element.hasAttribute("x"): texts.add (element, element.number("x"), element.number("y"))
-  for element in svg.querySelectorAll("rect.group"):
-    var name = element.nextElement
-    while name != nil and not name.classList.contains("groupname"): name = name.nextElement
-    groups.add (element, name)
-  var walk: Walk
+    for group in svg.querySelectorAll("rect.group"):
+      let
+        (left, top) = (group.number("x"), group.number("y"))
+        (right, bottom) = (left + group.number("width"), top + group.number("height"))
+      var name = group.nextElement
+      while name != nil and not name.classList.contains("groupname"): name = name.nextElement
+      for frame in frames.mitems:
+        if frame.is_cell and frame.left >= left and frame.top >= top and frame.right <= right and
+            frame.bottom <= bottom:
+          frame.lit.add group
+          if name != nil: frame.lit.add name
+    var routes_by_line: Table[string, seq[Element]]  # Find routes that share line, by its id.
+    for route in svg.querySelectorAll("g.route[data-shares]"):
+      for id in route.attribute("data-shares").splitWhitespace:
+        routes_by_line.mgetOrPut(id, @[]).add route
+    for element in svg.querySelectorAll("path[data-from]"):
+      var lit: seq[Element]
+      for route in @[element.closest("g.route")] & routes_by_line.getOrDefault($element.id):
+        if route == nil or route.classList.contains("tested") or route.classList.contains("faded"):
+          continue
+        for text in route.querySelectorAll("text"): lit.add text
+      lines.add Line(
+        element: element,
+        id_from: element.attribute("data-from"),
+        id_into: element.attribute("data-into"),
+        cell: cells.getOrDefault(element.attribute("data-cell"), NO_CELL),
+        lit: lit,
+      )
 
-  proc light(element: Element; side = "") =
-    ## Mark element lit, on its side where it has one.
-    if element == nil: return
-    element.classList.add("lineage-lit")
-    if side.len > 0: element.classList.add(cstring("lineage-" & side))
+  proc lightFrame(index, hop: int) =
+    ## Mark frame lit on side of its hop, with what lights beside it.
+    frames[index].element.classList.add("lineage-lit")
+    frames[index].element.classList.add(classSide(hop))
+    for element in frames[index].lit: element.classList.add("lineage-lit")
 
-  proc lightFrame(frame: Frame; side: string) =
-    ## Mark frame lit, with each text its rectangle holds, and dashed group that holds cell.
-    frame.element.light(side)
-    for (element, x, y) in texts:
-      if x >= frame.left and x <= frame.right and y >= frame.top and y <= frame.bottom:
-        element.light
-    if not frame.is_cell: return
-    for (group, name) in groups:
-      let (left, top) = (group.number("x"), group.number("y"))
-      if frame.left >= left and frame.top >= top and
-          frame.right <= left + group.number("width") and
-          frame.bottom <= top + group.number("height"):
-        group.light
-        name.light
-
-  proc tag(frame: Frame; hop: int) =
-    ## Draw tag of hop at top right corner of box, or under cell, in border of its side.
-    let
-      group = document.createElementNS(NAMESPACE_SVG, "g")
-      rectangle = document.createElementNS(NAMESPACE_SVG, "rect")
-      text = document.createElementNS(NAMESPACE_SVG, "text")
-    group.setAttribute("class", cstring("lineage-tag lineage-lit lineage-" & side(hop)))
-    rectangle.setAttribute("class", "lineage-lit")
-    text.setAttribute("class", "lineage-lit")
-    text.textContent = cstring(arrow(hop))
-    group.appendChild(rectangle)
-    group.appendChild(text)
-    svg.appendChild(group)
-    let
-      width = text.textLength + 2 * TAG_INSET
-      x = if frame.is_cell: (frame.left + frame.right) / 2 else: frame.right - width / 2 - TAG_INSET
-      y = if frame.is_cell: frame.bottom + TAG_BELOW else: frame.top
-    rectangle.setAttribute("x", cstring($(x - width / 2)))
-    rectangle.setAttribute("y", cstring($(y - TAG_HEIGHT / 2)))
-    rectangle.setAttribute("width", cstring($width))
-    rectangle.setAttribute("height", cstring($TAG_HEIGHT))
-    rectangle.setAttribute("rx", cstring($(TAG_HEIGHT / 2)))
-    text.setAttribute("x", cstring($x))
-    text.setAttribute("y", cstring($(y + TAG_BASELINE)))
-    text.setAttribute("text-anchor", "middle")
+  proc drawTags(tagged: openArray[(int, int)]) =
+    ## Draw tag of hop at top right corner of each box, or under each cell, in border of its side.
+    ##   Each tag is drawn, then each measured, then each placed. Measure lays page out, so
+    ##     measure between two drawings would lay it out once for each tag.
+    var tags: seq[(Element, Element)]
+    for (_, hop) in tagged:
+      let
+        group = document.createElementNS(NAMESPACE_SVG, "g")
+        rectangle = document.createElementNS(NAMESPACE_SVG, "rect")
+        text = document.createElementNS(NAMESPACE_SVG, "text")
+      group.setAttribute("class", cstring("lineage-tag lineage-lit lineage-" & side(hop)))
+      rectangle.setAttribute("class", "lineage-lit")
+      text.setAttribute("class", "lineage-lit")
+      text.textContent = cstring(arrow(hop))
+      group.appendChild(rectangle)
+      group.appendChild(text)
+      svg.appendChild(group)
+      tags.add (rectangle, text)
+    let widths = tags.mapIt(it[1].textLength + 2 * TAG_INSET)
+    for at, (rectangle, text) in tags:
+      template frame: untyped = frames[tagged[at][0]]
+        ## Alias frame that tag stands at, since `let` would copy it.
+      let
+        width = widths[at]
+        x =
+          if frame.is_cell: (frame.left + frame.right) / 2
+          else: frame.right - width / 2 - TAG_INSET
+        y = if frame.is_cell: frame.bottom + TAG_BELOW else: frame.top
+      rectangle.setAttribute("x", cstring($(x - width / 2)))
+      rectangle.setAttribute("y", cstring($(y - TAG_HEIGHT / 2)))
+      rectangle.setAttribute("width", cstring($width))
+      rectangle.setAttribute("height", cstring($TAG_HEIGHT))
+      rectangle.setAttribute("rx", cstring($(TAG_HEIGHT / 2)))
+      text.setAttribute("x", cstring($x))
+      text.setAttribute("y", cstring($(y + TAG_BASELINE)))
+      text.setAttribute("text-anchor", "middle")
 
   proc clear() =
     ## Take back each light and tag of last selection.
     svg.classList.remove("lineage-shown")
     for element in svg.querySelectorAll(".lineage-lit, .lineage-hop, .lineage-target"):
-      for name in CLASSES_LIT: element.classList.remove(cstring(name))
+      for name in CLASSES_LIT: element.classList.remove(name)
     for element in svg.querySelectorAll("g.lineage-tag"): element.parentNode.removeChild(element)
-
-  proc hop(id: string): Option[int] =
-    ## Find hop of box in lineage; none where box stands outside it.
-    for member in walk.members:
-      if member.id == id: return some(member.hop)
 
   proc lightLineage() =
     ## Mark each box of lineage lit, each line that runs along it, and what line leaves and carries.
     svg.classList.add("lineage-shown")
-    for element in svg.querySelectorAll("rect.block, text.blockname"): element.light
-    for frame in frames:
-      if frame.is_cell: continue
-      let hop_box = hop(frame.id)
-      if hop_box.isNone: continue
-      frame.lightFrame(side(hop_box.get))
-      if hop_box.get != 0: frame.tag(hop_box.get)
-    for path in svg.querySelectorAll("path[data-from]"):
-      let
-        hop_from = hop(path.attribute("data-from"))
-        hop_into = hop(path.attribute("data-into"))
-      if hop_from.isNone or hop_into.isNone or not isLit(hop_from.get, hop_into.get): continue
-      path.light(if hop_into.get <= 0: "up" else: "down")
-      let cell = path.attribute("data-cell")
-      if cell.len > 0:
-        for frame in frames:
-          if $frame.element.id == cell:
-            frame.lightFrame(side(hop_from.get))
-            if hop_from.get != 0: frame.tag(hop_from.get)  # Selection takes no tag, as its box.
-      # Light formulas of each main route that draws line or shares it.
-      var routes = @[path.closest("g.route")]
-      if path.id.len > 0:
-        routes.add svg.querySelectorAll(cstring("g.route[data-shares~=\"" & $path.id & "\"]"))
-      for route in routes:
-        if route == nil or route.classList.contains("tested") or route.classList.contains("faded"):
-          continue
-        for text in route.querySelectorAll("text"): text.light
+    for element in svg.querySelectorAll("rect.block, text.blockname"):
+      element.classList.add("lineage-lit")
+    var
+      hops: Table[string, int]  # Find hop of box by its id; box outside lineage has none.
+      tagged: seq[(int, int)]  # List frame and hop of each tag; selection takes none, as its box.
+    for (id, hop) in walk.members:
+      hops[id] = hop
+      lightFrame(boxes[id], hop)
+      if hop != 0: tagged.add (boxes[id], hop)
+    for line in lines:
+      if line.id_from notin hops or line.id_into notin hops: continue
+      let (hop_from, hop_into) = (hops[line.id_from], hops[line.id_into])
+      if not isLit(hop_from, hop_into): continue
+      line.element.classList.add("lineage-lit")
+      line.element.classList.add(if hop_into <= 0: cstring("lineage-up") else: "lineage-down")
+      for element in line.lit: element.classList.add("lineage-lit")
+      if line.cell == NO_CELL: continue
+      lightFrame(line.cell, hop_from)
+      if hop_from != 0: tagged.add (line.cell, hop_from)
+    drawTags(tagged)
 
   proc keep() =
     ## Scroll target into room between top of view and bar, on each axis it leaves.
     if walk.target.len == 0: return
     let
-      element = boxes[walk.target].element
+      element = frames[boxes[walk.target]].element
       box = element.getBoundingClientRect
       art = element.closest(".figure-art")
       bar = if walker.hasAttribute("hidden"): float(window.innerHeight)
@@ -248,8 +279,8 @@ proc main() =
       element.classList.remove("lineage-hop")
       element.classList.remove("lineage-target")
     for member in walk.members:
-      if member.hop == walk.hop: boxes[member.id].element.classList.add("lineage-hop")
-    if walk.target.len > 0: boxes[walk.target].element.classList.add("lineage-target")
+      if member.hop == walk.hop: frames[boxes[member.id]].element.classList.add("lineage-hop")
+    if walk.target.len > 0: frames[boxes[walk.target]].element.classList.add("lineage-target")
 
   proc render() =
     ## Draw walker for hop it stands on, ring its boxes, then keep target in view.
@@ -261,8 +292,8 @@ proc main() =
       hops = walk.members.mapIt(it.hop).deduplicate.sorted
       at = hops.find(walk.hop)
       members = walk.members.filterIt(it.hop == walk.hop and it.id != walk.selected)
-      name = proc (id: string): string = boxes[id].element.attribute("data-name")
-      block_of = proc (id: string): string = boxes[id].element.attribute("data-block")
+      name = proc (id: string): string = frames[boxes[id]].element.attribute("data-name")
+      block_of = proc (id: string): string = frames[boxes[id]].element.attribute("data-block")
       chip = proc (id: string): string =
         "<button class=\"walker-name\" data-box=\"" & id & "\">" & toData(escaped(name(id))) &
             "</button>"
@@ -300,7 +331,8 @@ proc main() =
     clear()
     walk = Walk(selected: id, target: id)
     if id.len > 0:
-      walk.members = @[(id: id, hop: 0)] & toMembers(boxes[id].element.attribute("data-hops"))
+      walk.members = @[(id: id, hop: 0)] &
+          toMembers(frames[boxes[id]].element.attribute("data-hops"))
       lightLineage()
     render()
 
@@ -310,7 +342,8 @@ proc main() =
       sign = cmp(hop, walk.hop)
       ids = walk.members.filterIt(it.hop == hop).mapIt(it.id)
       centre = proc (id: string): Place =
-        let frame = boxes[id]
+        template frame: untyped = frames[boxes[id]]
+          ## Alias frame of box, since `let` would copy it.
         (x: (frame.left + frame.right) / 2, y: (frame.top + frame.bottom) / 2)
       picked = nearest(ids.mapIt(centre(it)), centre(walk.target), sign)
     walk.hop = hop
@@ -319,6 +352,7 @@ proc main() =
 
   # Answer tap on map: frame under it selects its box; tap elsewhere, or on selection, clears.
   svg.addEventListener("click", proc (event: Event) =
+    if frames.len == 0: readMap()
     let element = Element(event.target)
     var id = ""
     let frame_element = element.closest("rect[data-hops], rect[data-box]")
