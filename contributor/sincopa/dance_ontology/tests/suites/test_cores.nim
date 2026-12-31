@@ -301,6 +301,33 @@ suite "Internal: Cores":
         check worn.renewing == Renewing.None and worn.standing == Standing.Linked
 
 
+  test "update waits while something is recorded, and goes on after it":
+    # Button that somebody pressed amid recording started update, and band then started anew.
+    #   Found by review of 2026-12-31: that start lost what band still held.
+    for is_under_way in [false, true]:
+      checkpoint (if is_under_way: "update runs as recording starts" else: "button comes later")
+      var house = initHouse(1, bundle = initBundle(60_000, PROGRAM_BAND + 1))
+      house.join
+      if not is_under_way: house.run 130  # Band takes no program two minutes after its start.
+      house.want Want.Renew, ADDRESSES[0]
+      house.run 3
+      house.want Want.Start
+      house.run 1
+      if not is_under_way:
+        let told = house.worlds[0].wake(house.ms)
+        house.core.tell house.at, told.event, ADDRESSES[0], told.thing, 0, []
+      let came = house.worlds[0].kept.len
+      check (came > 0) == is_under_way
+      house.run 60
+      check house.worlds[0].program == PROGRAM_BAND and house.worlds[0].kept.len == came
+      check house.want(Want.Look).phase == Phase.Recording
+      house.want Want.Stop
+      house.run 40
+      check house.want(Want.Look).phase == Phase.Idle
+      check house.worlds[0].program == PROGRAM_BAND + 1
+      check house.want(Want.Look).worn[0].renewing == Renewing.None
+
+
   test "band that goes back to its old program is told of, and can be given new one again":
     var house = initHouse(1, bundle = initBundle(30_000, PROGRAM_BAND + 1))
     house.join
