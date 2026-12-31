@@ -68,7 +68,9 @@ suite "Internal: Updates":
       (0'u32, uint32.high - 3),
     ]:
       check not progress.take(place, count)
-    check progress.next == 0 and progress.take(0, HEAD.length) and progress.isWhole
+    # Sum of place and such count passes end of number, and comes round to nought.
+    check progress.take(0, 4) and not progress.take(4, uint32.high - 3)
+    check progress.take(4, HEAD.length - 4) and progress.isWhole
     check not progress.take(0, 4) and not progress.take(HEAD.length, 4)
 
 
