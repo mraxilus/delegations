@@ -83,6 +83,10 @@ suite "Internal: Builds":
       check densityScreen(scale) == density
 
 
+  test "a borrowed screen stays between two windows of one program":
+    for host in Host: check "-noreset" in host.commandWindow("program")
+
+
   test "the driver of glazier names each package that a window needs":
     # Driver imports no module, so it lists them itself, and list for users stands in `builds`.
     const driver = staticRead("../../tools/build.nim")
