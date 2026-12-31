@@ -808,7 +808,7 @@ func reachCleared*(a, b: Point; marks: seq[Mark]): seq[Point] =
   ##       Accepted -- shape is what page is for, and it buys curve over kink.
   ##     Margin can be slight: on those two, bow wins by hundredth of
   ##         unit of line.  Preference is real but thin, and it is
-  ##         Reference's fixtures that keep flip from passing unseen.
+  ##         Reference's snapshots that keep flip from passing unseen.
   result = letGo(a, b, marks, Release.Straight)
   var least = costReading(result)
   for release in Release.Across..Release.high:

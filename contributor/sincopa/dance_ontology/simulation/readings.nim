@@ -38,7 +38,10 @@ type  #  Define what report reads of sweeps and rungs, and what it asks for.
     is_reached*: bool  ## Tell whether sweep reached this moment at all.
     lies*: array[2, array[Body, Option[Lying]]]
       ## Locate where each connection's arm lies on its own body, by body.
-    strain*: float  ## Hold strain of tightest joint (`tightest`).
+    strain*: float
+      ## Hold discomfort of tightest joint (`tightest`), under key of `verdicts.json`.
+      ##   Key keeps older word, since new one would change shape of format in JSON.
+      ##     Format then has to move to Protocol Buffers (`PROVENANCE.md`, Open questions).
     hand_height*: Metres  ## Hold height first connection's hand is carried at (`pointCarried`).
     crossed*: int  ## Count how many times connections cross in plan.
     over*: array[CROSSED, int]  ## Name which connection is over, at each crossing.
@@ -58,7 +61,7 @@ type  #  Define what report reads of sweeps and rungs, and what it asks for.
   RungRead* = object  ## Define one rung of chain asked still, as report reads it.
     found_pose*: bool  ## Tell whether pose holds there from any distance.
     apart*: Metres  ## Hold first distance it holds from.
-    strain*: float
+    strain*: float  ## Hold discomfort of tightest joint, as `Glance` holds it.
     crossed*: int
 
   SweepAsk* = object  ## Define sweep report asks for, as plain values.
@@ -126,7 +129,7 @@ func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
   for k in 0..<links.len:
     for who in Body:
       result.lies[k][who] = lyingOn(HUMAN, band, links, moment.stance, moment.arms, k, who)
-  result.strain = tightest(HUMAN, moment.stance, links, moment.arms).strain
+  result.strain = tightest(HUMAN, moment.stance, links, moment.arms).discomfort
   result.hand_height = Metres(pointCarried(HUMAN, moment.arms[0][0]).z)
   for crossing in crossings(moment.arms):
     if result.crossed < CROSSED: result.over[result.crossed] = crossing.over
@@ -181,7 +184,7 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
       result = RungRead(
         found_pose: true,
         apart: ask.apart,
-        strain: tightest(HUMAN, couple.stance, links, arms).strain,
+        strain: tightest(HUMAN, couple.stance, links, arms).discomfort,
         crossed: crossings(arms).len,
       )
     couple.free()
