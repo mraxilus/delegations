@@ -25,7 +25,7 @@ func toFile(lines: varargs[string]): string = "(rictadni 1\n" & lines.join("\n")
   ## Write file of settings with these lines, first of them on line 2.
 
 
-func values(text: string): array[Setting, Option[string]] =
+func values(text: string): array[Action, Option[string]] =
   ## Read values of file that has no problem.
   let kept = text.readKept(PATH)
   doAssert kept.problems.len == 0, "File should read whole; got `" & kept.problems.join & "`."
@@ -33,31 +33,59 @@ func values(text: string): array[Setting, Option[string]] =
 
 
 
+func initValues(service, model, effort, port: string): array[Action, Option[string]] =
+  ## Hold value of each setting that `suggester` reads, and none of any other.
+  result[Action.Service] = some(service)
+  result[Action.Model] = some(model)
+  result[Action.Effort] = some(effort)
+  result[Action.Port] = some(port)
+
+
+
 suite "Internal: Settings":
   test "each value of each setting reads back alone, and others stay without value":
-    var pairs: seq[(Setting, string, string)]  # Setting, its text in file, and its value.
-    for service in asked.Service: pairs.add (Setting.Service, $service, $service)
-    for effort in asked.Effort: pairs.add (Setting.Effort, $effort, $effort)
-    for port in [1, 80, PORT_SERVED_DEFAULT, PORT_MAX]: pairs.add (Setting.Port, $port, $port)
+    var pairs: seq[(Action, string, string)]  # Setting, its text in file, and its value.
+    for service in asked.Service: pairs.add (Action.Service, $service, $service)
+    for effort in asked.Effort: pairs.add (Action.Effort, $effort, $effort)
+    for port in [1, 80, PORT_SERVED_DEFAULT, PORT_MAX]: pairs.add (Action.Port, $port, $port)
     for model in ["claude-opus-5-5", "anthropic/claude-opus-5.5", "a b", "x".repeat(200)]:
-      pairs.add (Setting.Model, "\"" & model & "\"", model)
+      pairs.add (Action.Model, "\"" & model & "\"", model)
     for (setting, text, value) in pairs:
       checkpoint $setting & " " & text
-      var expected: array[Setting, Option[string]]
+      var expected: array[Action, Option[string]]
       expected[setting] = some(value)
       check toFile("(" & $setting & " " & text & ")").values == expected
 
 
   test "file reads its settings in any order, with comment beside each and key among them":
-    let expected = [some("chat"), some("a"), some("low"), some("9000")]
+    let expected = initValues("chat", "a", "low", "9000")
     check toFile("(port 9000)  # mine #", "# above #", "(effort low)", "(model \"a\")",
         "(service chat)").values == expected
     check toFile("(service chat)(model \"a\")(effort low)(port 9000)",
         "(key \"Alt+E\" (effort high))").values == expected  # key acts on page alone
 
 
+  test "`suggester` reads file that page gives, though page has settings and keys of its own":
+    var expected: array[Action, Option[string]]
+    expected[Action.Times] = some("off")
+    check TEXT_FIRST.values == expected  # so its own first values still count
+    let written = TEXT_FIRST.withSettings(ROOT, initSettings[Action](),
+        initSettings[Action]().ran(Action.Effort, [initThing("low")]).state)
+    expected[Action.Effort] = some("low")
+    check written.values == expected
+
+
+  test "file holds each setting and no act, since act has no value to keep":
+    for action in Action:
+      checkpoint $action
+      let kept = toFile("(" & $action & (if action.described.kind == Kind.Text: " \"a\")"
+        else: ")")).readKept(PATH)
+      if action == Action.Model: check kept.problems.len == 0
+      else: check kept.problems.len == 1  # setting lacks value there, and act has none
+
+
   test "file that lacks setting, or leaves its model empty, gives it no value":
-    let nothing = default(array[Setting, Option[string]])
+    let nothing = default(array[Action, Option[string]])
     check toFile().values == nothing
     check toFile("(model \"\")").values == nothing  # so model is that of service
 
@@ -118,8 +146,7 @@ suite "Internal: Settings":
     let
       first = readme.find("(rictadni 1\n")
       text = readme[first ..< readme.find("```", first)]
-    check text.values == [some("openrouter"), some("anthropic/claude-opus-5.5"), some("high"),
-        some("9000")]
+    check text.values == initValues("openrouter", "anthropic/claude-opus-5.5", "high", "9000")
 
 
   test "text with no list of rictadni, or with one that nobody closed, is refused":

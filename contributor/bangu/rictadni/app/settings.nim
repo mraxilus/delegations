@@ -1,6 +1,10 @@
-## Describe each setting that person keeps in file, in one table, so `tailor` can read that file.
+## Describe each setting and each act of person in one table, for tag page and for `suggester`.
+##   `tailor` derives rest from it: reader and writer of file, and reader of line that person types.
+##     So key, line of menu and file name each act alike, and page holds no second list of them.
 ##   File is text of NIF that person writes and changes by hand, comments among it.
 ##     Its list `rictadni` holds node for each setting, as `(effort high)`; `README.md` shows it.
+##     Page keeps one in storage of browser, and `suggester` reads one from folder of user.
+##       Both take same file, so person carries it from one to other.
 ##   Table names no credential, no endpoint, no workspace and no path, so file can name none.
 ##     Person can give file away, and take one of other person.
 ##     File that named endpoint could send credential of person to host of its writer.
@@ -8,7 +12,9 @@
 ##     Problem quotes node of setting from that line too, since most words of `tailor` name none.
 ##       It quotes nothing else, since person can put credential in file by mistake.
 ##   Setting that file lacks stays without value, and `suggester` then takes that of service.
-##   Words here are for terminal, so no table of shown words holds them (Article XIII.2).
+##   Row that holds no value is act: button, or act that takes words. File refuses it, save in key.
+##   Words of page stand in `words.nim`; name that person types is no word, and takes none there.
+##   Cost: script of page holds rows that `suggester` alone uses, since file holds them all.
 
 {.experimental: "strictFuncs".}
 
@@ -17,35 +23,68 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils]
 
-import tailor/[parameters, settings]
+import tailor/[files, parameters, settings]
 from tailor/words as spoken import nil
 
-import ../src/rictadni/suggestions as asked
+import ../src/rictadni/suggestions as asked except Settings
+import ./words
+
+export files, parameters, settings
 
 
 type
-  Setting* {.pure.} = enum  ## Define each setting, by name that file gives it.
+  Action* {.pure.} = enum  ## Define each setting and act, by name that file and line give it.
+    # Settings that `suggester` reads.
     Service = "service"
     Model = "model"
     Effort = "effort"
     Port = "port"
+    # Setting of page.
+    Times = "times"
+    # Acts that take words after their name.
+    Find = "find"
+    Open = "open"
+    Read = "read"
+    Sample = "sample"
+    Tag = "tag"
+    Untag = "untag"
+    # Acts that take nothing.
+    Ask = "ask"
+    Copy = "copy"
+    KeepAll = "keepall"
+    Menu = "menu"
+    Report = "report"
+    Change = "settings"
+    Sizes = "sizes"
 
-  Kept* = object  ## Define what file of settings gives.
-    values*: array[Setting, Option[string]]  ## Hold value of each setting that file names.
+  Chosen* = settings.Settings[Action]  ## Define value of each setting, and which ones person chose.
+
+  Kept* = object  ## Define what file of settings gives `suggester`.
+    values*: array[Action, Option[string]]  ## Hold value of each setting that file names.
     problems*: seq[string]  ## Say what is wrong with each line that reader cannot take, in order.
 
-const  #  Fix root of file, and bounds of its values.
-  ROOT = "rictadni"  ## Open list of file.
+const  #  Fix root of file, bounds of its values, and which rows are what.
+  ROOT* = "rictadni"  ## Open list of file.
   PORT_SERVED_DEFAULT* = 8461  ## Hold port of `suggester --serve` where person names none.
   PORT_MAX* = 65_535  ## Bound port from above, as TCP does.
   PROBLEMS_SHOWN_MAX = 20
     ## Bound problems that report names, since broken file can hold two for each of its bytes.
   LETTERS_MODEL_MAX = 200
     ## Bound letters of model; project cap, past length of names that services list.
+  LETTERS_WORDS_MAX = 500
+    ## Bound letters after name of act, as fields of page do (`pages/tagger.html`).
+  ACTIONS_COMMAND* = {Action.Service, Action.Model, Action.Effort, Action.Port}
+    ## Hold settings that change nothing on page, since `suggester` alone reads them.
+  (OFF, ON) = ("off", "on")  ## Name values of switch, as `VALUES_SWITCH` does.
 
 
 func toWords(english: string): spoken.Words = [spoken.Language.English: english, ""]
-  ## Give words in English alone, since terminal shows no other language.
+  ## Give words in English alone, since page and terminal show no other language.
+
+
+func toWords(message: Message): spoken.Words =
+  ## Give words of message as table holds them, since build for drive stretches those of page.
+  LUT_WORDS_BY_MESSAGE[message][Language.English].toWords
 
 
 func toValues[E: enum](): seq[Value] =
@@ -53,40 +92,84 @@ func toValues[E: enum](): seq[Value] =
   for member in E: result.add Value(name: $member, shown: ($member).toWords)
 
 
-const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
-  Setting.Service: Described(
-    shown: "Service".toWords, helps: "Service that suggests gismu".toWords,
-    kind: Kind.Thing, values: toValues[asked.Service](), first: $asked.Service.Claude,
-  ),
-  Setting.Model: Described(
-    shown: "Model".toWords, helps: "Model of that service, or its own where empty".toWords,
-    kind: Kind.Text, high: LETTERS_MODEL_MAX, first: "",
-  ),
-  Setting.Effort: Described(
-    shown: "Effort".toWords, helps: "How long that model thinks".toWords,
-    kind: Kind.Thing, values: toValues[asked.Effort](), first: $EFFORT_DEFAULT,
-  ),
-  Setting.Port: Described(
-    shown: "Port".toWords, helps: "Port that serves tag page on this machine".toWords,
-    kind: Kind.Amount, low: 1, high: PORT_MAX, first: $PORT_SERVED_DEFAULT,
-  ),
-]
-  ## Hold row of each setting.
+func toSetting(action: Action, help: Message, kind: Kind, first: string): Described =
+  ## Begin row that holds value; name that person types is name that `tailor` shows too.
+  Described(shown: ($action).toWords, helps: help.toWords, kind: kind, first: first)
+
+
+func toWritten(action: Action; help: Message; said: seq[string] = @[]): Described =
+  ## Describe act that takes words after its name.
+  Described(shown: ($action).toWords, helps: help.toWords, said: said,
+      has_value: false, kind: Kind.Text, high: LETTERS_WORDS_MAX)
+
+
+func toPressed(name: Message, said: seq[string] = @[]): Described =
+  ## Describe act that takes nothing, by words that page shows for it.
+  Described(shown: name.toWords, said: said, has_value: false)
+
+
+func constructDescribed(): array[Action, Described] {.compileTime.} =
+  ## Construct row of each setting and act.
+  result[Action.Service] =
+    Action.Service.toSetting(Message.HelpService, Kind.Thing, $asked.Service.Claude)
+  result[Action.Service].values = toValues[asked.Service]()
+  result[Action.Model] = Action.Model.toSetting(Message.HelpModel, Kind.Text, "")
+  result[Action.Model].high = LETTERS_MODEL_MAX
+  result[Action.Effort] =
+    Action.Effort.toSetting(Message.HelpEffort, Kind.Thing, $EFFORT_DEFAULT)
+  result[Action.Effort].values = toValues[asked.Effort]()
+  result[Action.Port] =
+    Action.Port.toSetting(Message.HelpPort, Kind.Amount, $PORT_SERVED_DEFAULT)
+  (result[Action.Port].low, result[Action.Port].high) = (1.0, float(PORT_MAX))
+  result[Action.Times] = Action.Times.toSetting(Message.HelpTimes, Kind.Thing, OFF)
+  result[Action.Times].values = VALUES_SWITCH
+  result[Action.Find] = Action.Find.toWritten(Message.HelpFind, @["search"])
+  result[Action.Open] = Action.Open.toWritten(Message.HelpOpen)
+  result[Action.Read] = Action.Read.toWritten(Message.HelpRead)
+  result[Action.Sample] = Action.Sample.toWritten(Message.HelpSample, @["try"])
+  result[Action.Tag] = Action.Tag.toWritten(Message.HelpTag)
+  result[Action.Untag] = Action.Untag.toWritten(Message.HelpUntag, @["drop"])
+  result[Action.Ask] = Message.TextSuggest.toPressed(@["suggest"])
+  result[Action.Copy] = Message.MenuCopy.toPressed
+  result[Action.KeepAll] = Message.SuggestedKeep.toPressed
+  result[Action.Menu] = Message.BarMenu.toPressed
+  result[Action.Report] = Message.MenuReport.toPressed
+  result[Action.Change] = Message.MenuSettings.toPressed
+  result[Action.Sizes] = Message.ProfileTry.toPressed
+
+
+const LUT_DESCRIBED_BY_ACTION = constructDescribed()  ## Hold row of each setting and act.
 
 static:
-  for setting in Setting:
-    let faults = LUT_DESCRIBED_BY_SETTING[setting].faults({spoken.Language.English})
+  for action in Action:
+    let faults = LUT_DESCRIBED_BY_ACTION[action].faults({spoken.Language.English})
     doAssert faults.len == 0,
-      "Row of `" & $setting & "` should be whole; got `" & faults.join("; ") & "`."
+      "Row of `" & $action & "` should be whole; got `" & faults.join("; ") & "`."
 
 
-template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
-  ## Name row of setting; each routine of `tailor` asks for it by this name.
+template described*(action: Action): Described = LUT_DESCRIBED_BY_ACTION[action]
+  ## Name row of setting or act; each routine of `tailor` asks for it by this name.
 
+
+func pressed*(chosen: Chosen, action: Action): Chosen = chosen
+  ## Change no setting where person asks for act, since page does it (`page.nim`).
+
+
+func isOn*(chosen: Chosen, action: Action): bool = chosen.values[action] == ON
+  ## Test switch is on.
+
+
+func toSwitch*(is_on: bool): Parameter = initThing(if is_on: ON else: OFF)
+  ## Give value of switch.
+
+
+
+#[ File ]#
 
 func quoted(line: string): string =
   ## Give each node of line that opens with name of setting, and nothing that stands beside it.
-  for setting in Setting:
+  for setting in Action:
+    if not setting.described.has_value: continue
     let opening = "(" & $setting
     var at = line.find(opening)
     while at >= 0:
@@ -102,7 +185,7 @@ func quoted(line: string): string =
 func readKept*(text, path: string): Kept =
   ## Read file of settings out of its text; path stands before line of each problem.
   let
-    read = text.readSettings(ROOT, initSettings[Setting]())
+    read = text.readSettings(ROOT, initSettings[Action]())
     lines = text.split('\n')
     problems = read.problems.sortedByIt(it.line)
   for problem in problems[0 ..< min(problems.len, PROBLEMS_SHOWN_MAX)]:
@@ -113,6 +196,19 @@ func readKept*(text, path: string): Kept =
   if problems.len > PROBLEMS_SHOWN_MAX:
     result.problems.add path & ": " & $(problems.len - PROBLEMS_SHOWN_MAX) & " more problems."
   if result.problems.len > 0: return
-  for setting in read.settings.chosen:
-    if read.settings.values[setting].len > 0:
-      result.values[setting] = some(read.settings.values[setting])
+  for action in read.settings.chosen:
+    if read.settings.values[action].len > 0:
+      result.values[action] = some(read.settings.values[action])
+
+
+const
+  KEYS_FIRST = [
+    initKey("Slash", Action.Menu, []),
+    initKey("Ctrl+K", Action.Menu, []),
+    initKey("Ctrl+Enter", Action.Ask, []),
+    initKey("Alt+P", Action.Times, [initThing(FLIP)]),
+  ]
+    ## Hold keys of new person, those of editor of `rictaigau` where both do one thing.
+  TEXT_FIRST* = initSettings[Action]().toFile(ROOT, [Action.Times], KEYS_FIRST)
+    ## Hold file of new person: setting of page, then each key.
+    ##   Settings of `suggester` stand not there, so its own first values count until person chooses.

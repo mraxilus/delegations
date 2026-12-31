@@ -1,0 +1,93 @@
+## Name key that person presses as file of settings names it, so person gives any key to any act.
+##   Name is that of `contributor/common/tailor` and of teacher: `Ctrl+`, `Alt+` and `Shift+`, then
+##       letter, digit or name of key, as `Ctrl+Enter`.
+##   Key goes by what it types, and where that is no letter, digit or sign of list, by its place.
+##     So `/` is `Slash` on each keyboard, also where it needs Shift, and letters follow keyboard.
+##     Keyboard of Cyrillic types no letter of list, and Alt on Mac writes other one: place counts.
+##     Cost: tailor and teacher go by place alone, so on French keyboard their `Ctrl+K` can be other
+##         key than here.
+##   Shift counts where key types no sign, since sign can need it on one keyboard and not on other.
+
+{.experimental: "strictFuncs".}
+
+import std/strutils
+
+
+const
+  LUT_NAME_BY_SIGN = [
+    (",", "Comma"), ("-", "Minus"), (".", "Period"), ("/", "Slash"), (";", "Semicolon"),
+    ("=", "Equal"), ("[", "BracketLeft"), ("\\\\", "Backslash"), ("]", "BracketRight"),
+    ("'", "Quote"), ("`", "Backquote"), (" ", "Space"),
+  ]
+    ## Name key that types sign, as W3C names its place on keyboard of United States
+    ##   (UI Events KeyboardEvent code Values, 3.1.1).
+  LUT_NAME_BY_MARK = [
+    ("⏎", "Enter"), ("←", "Left"), ("↑", "Up"), ("→", "Right"), ("↓", "Down"), ("Esc", "Escape"),
+  ]
+    ## Name key that types nothing by mark that page shows for it.
+  PREFIXES_CODE = ["Key", "Digit", "Arrow"]
+    ## Hold what name of place opens with, before letter, digit or way of arrow.
+  NAMES_OTHER = [
+    "Backspace", "ContextMenu", "Delete", "Down", "End", "Enter", "Escape", "Home", "Insert",
+    "Left", "PageDown", "PageUp", "Pause", "Right", "Tab", "Up",
+  ]
+    ## Hold keys that type nothing, or whose letter page never sees, as browser names them.
+  KEYS_HELD = ["Ctrl+", "Alt+", "Shift+"]  ## Hold keys that person holds with one, in their order.
+
+
+func nameTyped(key: string): string =
+  ## Name key by letter, digit or sign that it types; empty where it types none of them.
+  if key.len == 1 and key[0] in Letters + Digits: return key.toUpperAscii
+  for (sign, name) in LUT_NAME_BY_SIGN:
+    if sign == key: return name
+
+
+func toChord*(key, code: string; is_control, is_alt, is_shift: bool): string =
+  ## Write key that browser gives, by what it types and by its place, as file names it.
+  var name = key.nameTyped
+  let is_sign = name.len > 1
+  if name.len == 0:
+    name = if code.len > 0: code else: key  # Keyboard on screen of phone gives no place.
+    for prefix in PREFIXES_CODE: name.removePrefix(prefix)
+  for at, is_held in [is_control, is_alt, is_shift and not is_sign]:
+    if is_held: result.add KEYS_HELD[at]
+  result.add name
+
+
+func isOnBoard*(chord: string): bool =
+  ## Tell whether keyboard has key of that name, with those held in their order.
+  ##   Cost: rarer key, as one of numeric pad, counts as unknown, and acts all the same.
+  var name = chord
+  for held in KEYS_HELD: name.removePrefix(held)
+  if name.len == 1: return name[0] in {'A'..'Z', '0'..'9'}
+  if name.len in 2..3 and name[0] == 'F' and name[1..^1].allCharsInSet(Digits):
+    return parseInt(name[1..^1]) in 1..12
+  for (sign, known) in LUT_NAME_BY_SIGN:
+    if name == known: return true
+  name in NAMES_OTHER
+
+
+func toShown*(chord: string): string =
+  ## Write key as page shows it: sign that it types, and arrow or mark that keyboards print.
+  var name = chord
+  for held in KEYS_HELD:
+    if name.startsWith(held):
+      result.add held
+      name.removePrefix(held)
+  for (sign, known) in LUT_NAME_BY_SIGN:
+    if name == known and sign != " ": return result & sign
+  for (sign, known) in LUT_NAME_BY_MARK:
+    if name == known: return result & sign
+  result.add name
+
+
+func toShortcut*(chord: string): string =
+  ## Write key as attribute `aria-keyshortcuts` names it (WAI-ARIA 1.2, 6.6).
+  result = chord.replace("Ctrl+", "Control+")
+  for (sign, name) in LUT_NAME_BY_SIGN:
+    if sign != " " and result.endsWith(name): return result[0 ..< result.len-name.len] & sign
+
+
+func isTyping*(chord: string): bool =
+  ## Tell whether key types something in field, so page leaves it to field that has focus.
+  not chord.startsWith("Ctrl+") and not chord.startsWith("Alt+")

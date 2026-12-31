@@ -99,7 +99,7 @@ proc routine(work: Work; index_text: cstring; count: int; text, answer: string):
     doAssert loaded.index.resources.len == count, "Trial should read each thing it made; got `" &
         $loaded.index.resources.len & "` for `" & $count & "`."
   of Work.Tag: result = proc(round: int) =
-    if round mod 2 == 0: tagWith([TAG_TRIAL]) else: untagWith(TAG_TRIAL)
+    if round mod 2 == 0: tagWith([TAG_TRIAL]) else: untagWith([TAG_TRIAL])
   of Work.Menu: result = proc(round: int) = findShown("", [])
   of Work.Find: result = proc(round: int) = findShown(TAG_TRIAL, [])
   of Work.Ask: result = proc(round: int) = discard text.toPassage.toPromptAlone.len

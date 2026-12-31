@@ -163,6 +163,15 @@
   cursor: pointer; }
 .actions button:hover { border-color: var(--accent); }
 .actions button:disabled { opacity: .55; cursor: progress; }
+/* Text of settings, which grows with its lines, and what page passes over in it. */
+.settings { display: block; width: 100%; min-height: 12em; margin: 0; padding: 10px 12px;
+  border: 1px solid var(--edge); border-radius: 8px; background: var(--bg); color: var(--ink);
+  font: 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  field-sizing: content; resize: vertical; }
+.settings:focus { outline: none; border-color: var(--accent); }
+.problems { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--fail);
+  font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.problems:empty, .card .part:empty { display: none; }
 .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
   overflow-wrap: anywhere; }
 
@@ -182,6 +191,12 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
 .palette-list .name-found { overflow-wrap: anywhere; }
 .palette-list .tags-found { font-size: 13px; line-height: 1.5; color: var(--c-pred); }
 .palette-list .kind { font-size: 13px; color: var(--muted); }
+/* Line that person can type, with what it does, and keys of act at end of its row. */
+.palette-list .row:is([data-act], [data-line]) { gap: 4px 12px; flex-wrap: wrap; }
+.palette-list .row code { overflow-wrap: anywhere; }
+.palette-list .keys { margin-left: auto; }
+.keys { display: inline-flex; gap: 4px; }
+.keys:empty { display: none; }
 .palette-list .rule { margin: 6px -6px; border-top: 1px solid var(--line); }
 
 /* Panel of times: acts, each split by what took it, and sizes once person asks for them.
@@ -240,8 +255,9 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     <div class="tools">
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <button type="button" class="find" id="menu-open" aria-haspopup="dialog"
-        aria-keyshortcuts="/ Control+K"><span data-word="BarMenu"></span> <kbd aria-hidden="true"
-        translate="no">/</kbd></button>
+        aria-keyshortcuts="/ Control+K" data-shortcut="menu"><span data-word="BarMenu"></span> <span
+        class="keys" data-key="menu" data-key-first aria-hidden="true"><kbd
+        translate="no">/</kbd></span></button>
     </div>
   </header>
 
@@ -288,9 +304,10 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         </label>
         <p id="text-problem" class="problem" role="alert" hidden></p>
         <div class="actions">
-          <button id="suggest" type="submit" aria-keyshortcuts="Control+Enter"><span
-            data-word="TextSuggest"></span> <kbd aria-hidden="true"
-            translate="no">Ctrl+⏎</kbd></button>
+          <button id="suggest" type="submit" aria-keyshortcuts="Control+Enter"
+            data-shortcut="ask"><span data-word="TextSuggest"></span> <span class="keys"
+            data-key="ask" data-key-first aria-hidden="true"><kbd
+            translate="no">Ctrl+⏎</kbd></span></button>
           <button id="keep" type="button" data-word="SuggestedKeep"></button>
           <span id="status" class="status" role="status"></span>
         </div>
@@ -333,12 +350,13 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <details class="about" id="about">
           <summary data-word="MenuAbout"></summary>
           <dl>
-            <dt><kbd translate="no">/</kbd> <kbd translate="no">Ctrl+K</kbd></dt>
+            <dt data-key="menu"><kbd translate="no">/</kbd> <kbd translate="no">Ctrl+K</kbd></dt>
             <dd data-word="KeyMenu"></dd>
             <dt><kbd translate="no">↑ ↓</kbd> <kbd translate="no">⏎</kbd></dt>
             <dd data-word="KeyWalk"></dd>
-            <dt><kbd translate="no">Ctrl+⏎</kbd></dt><dd data-word="KeySuggest"></dd>
-            <dt><kbd translate="no">Alt+P</kbd></dt><dd data-word="KeyProfile"></dd>
+            <dt data-key="ask"><kbd translate="no">Ctrl+⏎</kbd></dt><dd data-word="KeySuggest"></dd>
+            <dt data-key="times"><kbd translate="no">Alt+P</kbd></dt><dd
+              data-word="KeyProfile"></dd>
             <dt><kbd translate="no">Esc</kbd></dt><dd data-word="KeyClose"></dd>
           </dl>
           <p class="credit" id="note-models"></p>

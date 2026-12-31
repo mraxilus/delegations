@@ -1,6 +1,7 @@
 ## Run tag page, compiled to JavaScript: shell around tagging part, and ask for gismu.
 ##   Tagging part (`tagging.nim`) tags thing in front, reads word chosen and finds things.
 ##   This shell asks for gismu, opens menu, runs acts of menu, wires keys, and keeps index.
+##   Menu, line that person types there and key each name act of one table (`settings.nim`).
 ##   Ask `sample` of Artifact runtime, or let form post to `suggester --serve`.
 ##   Show what `shown.nim` reads (II.9: page holds no script but this and its parts).
 ##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
@@ -29,7 +30,8 @@
 ##   | `suggestAsked` | ask `sample` once for text in field, and show its answer               |
 ##   | `copyCommand`  | copy command of `tagger`, or show it on card where clipboard refuses   |
 ##   | `readReport`   | show report of last suggestion on card                                 |
-##   | `showProfile`  | show times of acts, or hide them                                       |
+##   | `perform`      | do act that menu, line or key names, with words after it               |
+##   | `applySettings`| show settings as text of person gives them now                         |
 ##   | `openMenu`     | open menu on query, and list things and acts it finds                  |
 ##   | `closeMenu`    | close menu, and give focus back                                        |
 ##   |----------------|------------------------------------------------------------------------|
@@ -39,28 +41,42 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, options, strutils]
+import std/[asyncjs, jsffi, options, sequtils, strutils]
 
 import ricysoho/samples
 import ricysoho/samples/citri_lo_glibau
 import tallier
 
 import ../src/rictadni/[index, suggestions]
-import ./[browser, keeping, profile, shown, tagging, trial, words]
+import ./[
+  browser, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial, words,
+]
 
 
-type  #  Define what menu offers beside things.
-  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
-    Copy  ## Mark copy of command that tags thing in front.
-    Report  ## Mark read of report of last suggestion.
-    Profile  ## Mark panel of times shown or hidden.
+type Sample = object  ## Define lojban text that person can try page on.
+  name: string  ## Hold its name, which thing takes too.
+  text: cstring  ## Hold its text, in form of browser, since page only passes it on.
+  source: string  ## Hold who wrote it and where; empty where `ricysoho/samples` holds text.
 
-  Sample = object  ## Define lojban text that person can try page on.
-    name: string  ## Hold its name, which thing takes too.
-    text: cstring  ## Hold its text, in form of browser, since page only passes it on.
-    source: string  ## Hold who wrote it and where; empty where `ricysoho/samples` holds text.
-
-const  #  Name place of name in storage, parts behind menu, and address of article.
+const  #  Name acts of menu, place of name in storage, parts behind menu, and address of article.
+  LUT_MESSAGE_BY_ACTION: array[Action, Message] = [
+    Action.Service: Message.HelpService, Action.Model: Message.HelpModel,
+    Action.Effort: Message.HelpEffort, Action.Port: Message.HelpPort,
+    Action.Times: Message.HelpTimes, Action.Find: Message.HelpFind,
+    Action.Open: Message.HelpOpen, Action.Read: Message.HelpRead,
+    Action.Sample: Message.HelpSample, Action.Tag: Message.HelpTag,
+    Action.Untag: Message.HelpUntag, Action.Ask: Message.TextSuggest,
+    Action.Copy: Message.MenuCopy, Action.KeepAll: Message.SuggestedKeep,
+    Action.Menu: Message.BarMenu, Action.Report: Message.MenuReport,
+    Action.Change: Message.MenuSettings, Action.Sizes: Message.ProfileTry,
+  ]
+    ## Hold message that names act in menu, or that says what line of it does.
+  ACTIONS_LISTED = @[Action.Copy, Action.Report, Action.Times, Action.Change]
+    ## List acts that menu shows before any query, in order.
+  ACTIONS_FOUND = @[Action.Ask, Action.KeepAll, Action.Sizes]
+    ## List acts that it shows once query names them, since page has button for each.
+  ACTIONS_OVER = {Action.Menu, Action.Times, Action.Find}
+    ## Hold acts that key runs while menu stands open; each other one waits, as page behind does.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
   PARTS_BEHIND = ["main", ".bar", ".frames"]
@@ -233,10 +249,34 @@ proc copyCommand() {.async.} =
 
 
 
-proc showProfile() =
-  ## Show panel of times, or hide it; its table of sizes stands empty until person tries them.
-  toggleProfile()
-  if byId("profile-sizes").firstChild.isNull: drawSizes()
+proc nameKeys() =
+  ## Name keys that text of settings gives, wherever page names act with its key.
+  ##   Element that names them already is left alone, so page of new person writes none.
+  for element in DOCUMENT.querySelectorAll(cstring("[data-key]")).toArray.to(seq[JsObject]):
+    var keys = chords(parseEnum[Action](element.getAttribute(cstring("data-key")).toText))
+    if element.hasAttribute(cstring("data-key-first")).to(bool) and keys.len > 1: keys.setLen 1
+    if element.textContent.toText.splitWhitespace == keys.mapIt(it.toShown): continue
+    discard element.replaceChildren()
+    for key in keys:
+      if key != keys[0]: discard element.append(textNode(cstring(" ")))
+      discard element.append(make("kbd", "", key.toShown).asData)
+  for element in DOCUMENT.querySelectorAll(cstring("[data-shortcut]")).toArray.to(seq[JsObject]):
+    let keys = chords(parseEnum[Action](element.getAttribute(cstring("data-shortcut")).toText))
+    discard element.setAttribute(cstring("aria-keyshortcuts"),
+        cstring(keys.mapIt(it.toShortcut).join(" ")))
+
+
+proc applySettings(before: Chosen) =
+  ## Show panel of times, or hide it, where settings changed that, and name keys that text gives.
+  ##   Table of sizes stands empty until person tries them.
+  if CHOSEN.isOn(Action.Times) != before.isOn(Action.Times):
+    toggleProfile()
+    if byId("profile-sizes").firstChild.isNull: drawSizes()
+  nameKeys()
+
+
+proc flipTimes() = change(Action.Times, initThing(FLIP))
+  ## Show panel of times, or hide it, as setting that next visit takes too.
 
 
 
@@ -292,6 +332,12 @@ proc drawSamples() =
 
 #[ Menu ]#
 
+# Declare menu before acts of its rows, since act can list menu again.
+proc openMenu(query: string)
+  ## Open menu on query, and list what it finds; page behind it then takes no key and no click.
+proc searchMenu(query: string)
+  ## Put query in field of menu, which opens where it is closed, and list what it finds.
+
 proc rowsFound(): seq[JsObject] =
   ## Read each row of act, of sample and of thing that menu lists, in order.
   byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
@@ -325,36 +371,95 @@ proc closeMenu() =
   discard OPENER_MENU.focus()
 
 
-proc isOffered(act: Act): bool =
-  ## Test act has something to act on: tag of thing in front, or report.
-  case act
-  of Act.Copy: commandFront().len > 0
-  of Act.Report: REPORT_PAGE.len > 0
-  of Act.Profile: true
+proc isOffered(action: Action): bool =
+  ## Test act has something to act on: tag of thing in front, report, gismu suggested, or text.
+  case action
+  of Action.Ask: not byId("suggest").disabled.to(bool)
+  of Action.Copy: commandFront().len > 0
+  of Action.KeepAll: isKeeping()
+  of Action.Report: REPORT_PAGE.len > 0
+  else: true
 
 
-proc message(act: Act): Message =
-  ## Name act in menu; act of panel says what it does now.
-  case act
-  of Act.Copy: Message.MenuCopy
-  of Act.Report: Message.MenuReport
-  of Act.Profile:
-    if byId("profile").hidden.to(bool): Message.MenuProfile else: Message.MenuProfileHide
+proc message(action: Action): Message =
+  ## Name act in menu; that of panel says what it does now.
+  if action != Action.Times: LUT_MESSAGE_BY_ACTION[action]
+  elif CHOSEN.isOn(action): Message.MenuProfileHide
+  else: Message.MenuProfile
 
 
-proc itemAct(act: Act): JsObject =
-  ## Make row of act, which closes menu and runs act.
-  ##   Menu closes first, so card that act opens takes opener of menu as its own.
+proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
+  ## Do act that menu or key names, with what it gives after name; act that lacks means does nothing.
+  if not action.isOffered: return
+  let words = if given.len > 0 and given[0].kind == Kind.Text: given[0].text else: ""
+  if action.described.has_value:
+    change(action, given[0])
+    if action in ACTIONS_COMMAND: showNotice(some(Message.NoticeSetting))
+    return
+  case action
+  of Action.Ask: discard byId("form").requestSubmit()
+  of Action.Change: openSettings()
+  of Action.Copy: discard copyCommand()
+  of Action.Find: timed(Work.Find, event, proc() = searchMenu(words))
+  of Action.KeepAll: timed(Work.Tag, event, proc() = keepSuggested())
+  of Action.Menu: timed(Work.Menu, event, proc() = openMenu(""))
+  of Action.Open: timed(Work.Find, event, proc() = openThing(words))
+  of Action.Read: timed(Work.Read, event, proc() = read(words.strip))
+  of Action.Report: readReport(is_asked = true)
+  of Action.Sample:
+    for sample in SAMPLES_PAGE:
+      if cmpIgnoreCase(sample.name, words) != 0: continue
+      let chosen = sample
+      timed(Work.Find, event, proc() = openSample(chosen))
+      return
+  of Action.Sizes:
+    if not CHOSEN.isOn(Action.Times): flipTimes()
+    discard byId("profile-try").click()
+  of Action.Tag: timed(Work.Tag, event, proc() = tagTyped(words.splitWhitespace))
+  of Action.Untag: timed(Work.Tag, event, proc() = untagWith(words.splitWhitespace))
+  else: discard
+
+
+proc rowAct(mark, name: string): JsObject =
+  ## Make row of act: `data-act` marks one that menu lists, and `data-line` line that person types.
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
-  discard result.setAttribute(cstring("data-act"), cstring($act))
-  result.write(act.message.words(LANGUAGE_PAGE))
+  discard result.setAttribute(cstring(mark), cstring(name))
+
+
+proc addKeys(row: JsObject, action: Action) =
+  ## Show at end of row which key calls act too.
+  let keys = make("span", "keys")
+  for key in chords(action): discard keys.append(make("kbd", "", key.toShown).asData)
+  discard row.append(keys)
+
+
+proc itemAct(action: Action): JsObject =
+  ## Make row of act that takes nothing, which closes menu and runs act.
+  ##   Menu closes first, so card that act opens takes opener of menu as its own.
+  let name = make("span")
+  name.write(action.message.words(LANGUAGE_PAGE))
+  result = rowAct("data-act", $action)
+  discard result.append(name)
   result.listen("click", proc(event: JsObject) =
     closeMenu()
-    case act
-    of Act.Copy: discard copyCommand()
-    of Act.Report: readReport(is_asked = true)
-    of Act.Profile: showProfile())
+    perform(action, (if action == Action.Times: @[initThing(FLIP)] else: @[]), event))
+  result.addKeys(action)
+
+
+proc itemOffer(offer: Offer): JsObject =
+  ## Make row of line that person types: what line says, and what it does.
+  ##   Row that lacks words puts name of act in field, and waits there.
+  let help = make("span", "kind")
+  help.write(offer.action.message.words(LANGUAGE_PAGE))
+  result = rowAct("data-line", offer.toLine)
+  discard result.append(make("code", "", offer.toLine.strip).asData, help)
+  result.listen("click", proc(event: JsObject) =
+    if not offer.is_whole:
+      searchMenu(offer.toLine)
+      return
+    if offer.action != Action.Find: closeMenu()
+    perform(offer.action, [offer.action.described.toParameter(offer.words)], event))
 
 
 proc itemSample(sample: Sample): JsObject =
@@ -366,21 +471,33 @@ proc itemSample(sample: Sample): JsObject =
 
 
 proc listFound() =
-  ## List each act whose name holds query, each sample whose name does, then things query finds;
-  ##   choose first thing, else first row.
+  ## List what query says as line, each act and each sample whose name holds it, then things that it
+  ##   finds; choose first thing, else first row.
+  ##   Line of act with its words, as `tag cukta`, stands alone, since person means no query then.
+  ##     Cost: query of two words that opens with name of act needs `find` before it.
   ##   Empty query lists no sample, since chip of each stands over list then.
   ##   Say in field whether menu lists any.
   ##   Fold of keys and sources stands under list while query is empty.
   let
     query = $byId("query").value.to(cstring)
     sought = query.strip.toLowerAscii
-  var offered: seq[JsObject]
-  for act in Act:
-    if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
-      offered.add itemAct(act)
+  var
+    offered: seq[JsObject]
+    is_line = false  # Tell whether query is act with its words, so it finds nothing beside.
+  let offers = CHOSEN.offers(query)
+  for offer in offers:
+    if offer.is_whole and offer.action == Action.Sample:
+      for sample in SAMPLES_PAGE:
+        if offer.words.toLowerAscii in sample.name.toLowerAscii: offered.add itemSample(sample)
+    elif offer.is_whole or offer.action notin ACTIONS_LISTED: offered.add itemOffer(offer)
+    is_line = offer.is_whole and ' ' in sought
+  for action in ACTIONS_LISTED & ACTIONS_FOUND:
+    if is_line or (sought.len == 0 and action in ACTIONS_FOUND): continue
+    if action.isOffered and sought in action.message.words(LANGUAGE_PAGE).toLowerAscii:
+      offered.add itemAct(action)
   for sample in SAMPLES_PAGE:
     if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
-  findShown(query, offered)
+  if is_line and offered.len > 0: listShown(offered) else: findShown(query, offered)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
   let
     count = rowsFound().len
@@ -392,15 +509,25 @@ proc listFound() =
 
 
 proc storageChanged(event: JsObject) =
-  ## Take index other page of browser kept, so next act here goes on from it and writes over none.
+  ## Take index or settings other page of browser kept, so next act here goes on from them.
   ##   Browser gives this event to each page of same storage but one that wrote.
   ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
   ##     Next act there writes over that change.
+  if event.key.isTruthy and event.key.toText == KEY_SETTINGS: joinSettings()
   if event.key.isTruthy and event.key.toText != KEY_INDEX: return
   let (index, warning) = readKept()
   if warning.message.isNone: takeIndex(index)
   warn(warning)
   if not byId("palette-back").hidden.to(bool): listFound()
+
+
+proc searchMenu(query: string) =
+  ## Put query in field of menu, which opens where it is closed, and list what it finds.
+  openMenu(query)
+  if $byId("query").value.to(cstring) == query: return
+  byId("query").value = cstring(query)
+  listFound()
+  discard byId("query").focus()
 
 
 proc openMenu(query: string) =
@@ -429,37 +556,34 @@ proc rowKeyPressed(event: JsObject) =
   else: select((at.get + (if key == "ArrowDown": 1 else: rows.len - 1)) mod rows.len)
 
 
+proc closeTop() =
+  ## Close menu, else card, else panel of times; panel goes first where it holds focus.
+  let panel = byId("profile")
+  if not byId("palette-back").hidden.to(bool): closeMenu()
+  elif panel.hidden.to(bool): closeCard()
+  elif byId("card").hidden.to(bool) or panel.contains(DOCUMENT.activeElement).to(bool): flipTimes()
+  else: closeCard()
+
+
 proc keyPressed(event: JsObject) =
-  ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
-  ##   them, and Control with Enter asks for gismu for text.
-  ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
-  ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
-  ##   Each other key pressed with Control, Meta or Alt belongs to browser.
-  ##   Alt can write other letter for `p`, so that key goes by its place on keyboard.
+  ## Do act that text of settings gives to key, and close what stands on top at Escape.
+  ##   Key that types something, as `/`, types itself in field, since name of thing is often path.
+  ##   Key that text gives to nothing belongs to browser.
+  ##   Key that stays down acts once, since act that turns panel on would turn it off again.
+  if event.isComposing.to(bool): return
   let
-    is_control = event.isControlled
-    is_open = not byId("palette-back").hidden.to(bool)
-    key = $event.key.to(cstring)
-  if event.altKey.to(bool):
-    if is_control or $event.code.to(cstring) != "KeyP": return
-    showProfile()
-  elif is_control and key.toLowerAscii == "k":
-    timed(Work.Menu, event, proc() = openMenu(""))
-  elif is_control and key == "Enter" and not is_open:
-    if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
-  elif is_control: return
-  elif key == "Escape":
-    let panel = byId("profile")
-    if is_open: closeMenu()
-    elif panel.hidden.to(bool): closeCard()
-    elif byId("card").hidden.to(bool) or panel.contains(DOCUMENT.activeElement).to(bool):
-      showProfile()
-    else: closeCard()
+    pressed = settings_page.keyPressed(event)
+    is_held = event.isControlled or event.altKey.to(bool)
+  if pressed.isNone:
+    if not is_held and $event.key.to(cstring) == "Escape": closeTop()
     return
-  elif key == "/" and not is_open and not event.target.isEditable:
-    timed(Work.Menu, event, proc() = openMenu(""))
-  else: return
+  let
+    key = pressed.get
+    is_open = not byId("palette-back").hidden.to(bool)
+  if (key.chord.isTyping and event.target.isEditable) or
+      (is_open and key.action.get notin ACTIONS_OVER): return
   discard event.preventDefault()
+  if not event.repeat.to(bool): perform(key.action.get, key.parameters, event)
 
 
 
@@ -503,6 +627,7 @@ proc load() =
     if is_other: resetAsk()
     closeMenu())
   warn(warning)
+  loadSettings(applySettings)
 
   # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")

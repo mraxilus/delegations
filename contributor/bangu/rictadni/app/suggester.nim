@@ -163,7 +163,8 @@ from std/posix import ENOENT, ENOTDIR, mkdir
 import ricysoho
 
 import ../src/rictadni/[nif, suggestions]
-import ./[exchanges, saves, settings]
+import ./[exchanges, saves]
+import ./settings except Settings  # `tailor` names table so; here it is what service asks with.
 
 
 type  #  Define mode, command line, variable, and outcome of settings, fetch and exchange.
@@ -494,20 +495,20 @@ proc configure(path: string, kept: Kept): Configured =
   ##   Model of file is that of service of file, so it stays out where variable names other one.
   if kept.problems.len > 0: return Configured(is_valid: false, problem: kept.problems.join("\n"))
 
-  proc choose(key: string, setting: Setting): Variable =
+  proc choose(key: string, setting: Action): Variable =
     ## Read variable of that name, else value of file.
     result = readVariable(key)
     if result.value.len == 0 and kept.values[setting].isSome:
       result = Variable(name: path & ": " & $setting, value: kept.values[setting].get)
 
   let
-    service = KEY_SERVICE.choose(Setting.Service)
-    is_of_file = service.value in ["", kept.values[Setting.Service].get($Service.Claude)]
+    service = KEY_SERVICE.choose(Action.Service)
+    is_of_file = service.value in ["", kept.values[Action.Service].get($Service.Claude)]
   readSettings(
     service,
     readVariable(KEY_ENDPOINT),
-    if is_of_file: KEY_MODEL.choose(Setting.Model) else: readVariable(KEY_MODEL),
-    KEY_EFFORT.choose(Setting.Effort),
+    if is_of_file: KEY_MODEL.choose(Action.Model) else: readVariable(KEY_MODEL),
+    KEY_EFFORT.choose(Action.Effort),
     readVariable(KEY_WORKSPACE),
   )
 
@@ -852,7 +853,7 @@ proc serve(command: Command): int =
     stderr.writeLine problem
     return 2
   let
-    port = command.port.get(file_kept.values[Setting.Port].get($PORT_SERVED_DEFAULT).parseInt)
+    port = command.port.get(file_kept.values[Action.Port].get($PORT_SERVED_DEFAULT).parseInt)
     server = newAsyncHttpServer(maxBody = BYTES_FORM_MAX)
   try: server.listen(Port(port), "127.0.0.1")
   except OSError as error:

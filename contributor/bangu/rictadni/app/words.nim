@@ -74,6 +74,7 @@ type  #  Define words of page by message and language.
     MenuReport  ## Offer to read report of last ask.
     MenuProfile  ## Offer to show times of acts.
     MenuProfileHide  ## Offer to hide them, while they show.
+    MenuSettings  ## Offer to open file of settings, and name its card.
     MenuAbout  ## Name fold of keys and sources, on line that opens it.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
@@ -83,6 +84,31 @@ type  #  Define words of page by message and language.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
+
+    # Say what line of menu does, beside name that person types for it.
+    HelpEffort  ## Say what setting `effort` changes.
+    HelpFind  ## Say what `find` does with words after it.
+    HelpModel  ## Say what setting `model` changes.
+    HelpOpen  ## Say what `open` does with name after it.
+    HelpPort  ## Say what setting `port` changes.
+    HelpRead  ## Say what `read` does with word after it.
+    HelpSample  ## Say what `sample` does with name after it.
+    HelpService  ## Say what setting `service` changes.
+    HelpTag  ## Say what `tag` does with words after it.
+    HelpTimes  ## Say what setting `times` changes.
+    HelpUntag  ## Say what `untag` does with word after it.
+
+    # Hold file of settings, on card.
+    SettingsHint  ## Say what file holds, and that each change counts at once.
+    SettingsEntry  ## Name field of text of file to screen reader.
+    SettingsSave  ## Offer to give file to person, on button.
+    SettingsOpen  ## Offer to take file of person, on button.
+    SettingsReset  ## Offer file of new person, on button.
+    SettingsBefore  ## Offer text that stood before other one took its place, on button.
+    SettingsAsked  ## Say that person has yet to allow file.
+    SettingsGiven  ## Say that browser has file.
+    SettingsFailed  ## Say that browser gave person no file.
+    SettingsForeign  ## Say that file chosen holds no settings of this project.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -107,7 +133,9 @@ type  #  Define words of page by message and language.
     NoticeKept  ## Say that thing took each tag.
     NoticeHeld  ## Say that thing holds each tag given already.
     NoticeRemoved  ## Say that tag went from thing.
+    NoticeAbsent  ## Say that thing holds no tag that person asked to remove.
     NoticeCopied  ## Say that clipboard holds command.
+    NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
     # Say beside button of text what ask does, or why it failed.
     StatusServer  ## Say that ask goes to server on machine of person.
@@ -181,14 +209,15 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuEmpty: [Language.English: "No thing is tagged yet. Tag one, then find it here."],
     Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
-    Message.MenuReport: [Language.English: "Read report of last suggestion"],
+    Message.MenuReport: [Language.English: "Report of last suggestion"],
     Message.MenuProfile: [Language.English: "Show times of each act"],
     Message.MenuProfileHide: [Language.English: "Hide times of each act"],
+    Message.MenuSettings: [Language.English: "Settings"],
     Message.MenuAbout: [Language.English: "Keys and sources"],
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
-    Message.KeyProfile: [Language.English: "times of each act"],
+    Message.KeyProfile: [Language.English: "show times of each act, or hide them"],
     Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
@@ -196,6 +225,32 @@ const  #  Fix words of each message without value, language page shows, and mark
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
     Message.NoteHistory: [Language.English: "authors"],
+
+    Message.HelpEffort: [Language.English: "how long the model of suggester thinks"],
+    Message.HelpFind: [Language.English: "list things that have each of these tags"],
+    Message.HelpModel: [Language.English: "the model that suggester asks"],
+    Message.HelpOpen: [Language.English: "put the thing of this name in front"],
+    Message.HelpPort: [Language.English: "the port that suggester serves this page on"],
+    Message.HelpRead: [Language.English: "read what this word means as a tag"],
+    Message.HelpSample: [Language.English: "try the page on the sample of this name"],
+    Message.HelpService: [Language.English: "the service that suggester asks"],
+    Message.HelpTag: [Language.English: "tag the thing in front with each of these words"],
+    Message.HelpTimes: [Language.English: "how long each act takes, in a panel"],
+    Message.HelpUntag: [Language.English: "take this tag from the thing in front"],
+
+    Message.SettingsHint: [Language.English: "Each change counts at once. Suggester reads this " &
+        "file too, so save it for your command line. Type a setting in the menu, as " &
+        "`effort high`, and it stands here."],
+    Message.SettingsEntry: [Language.English: "File of settings"],
+    Message.SettingsSave: [Language.English: "Save as file"],
+    Message.SettingsOpen: [Language.English: "Open a file"],
+    Message.SettingsReset: [Language.English: "Start over"],
+    Message.SettingsBefore: [Language.English: "Bring back the text before"],
+    Message.SettingsAsked: [Language.English: "Claude asks you whether to save the file."],
+    Message.SettingsGiven: [Language.English: "Your browser has the file."],
+    Message.SettingsFailed: [Language.English: "The file was not saved. Copy the text instead."],
+    Message.SettingsForeign: [Language.English: "That file holds no settings of this page, so " &
+        "nothing changed."],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
@@ -218,7 +273,9 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeKept: [Language.English: "Kept."],
     Message.NoticeHeld: [Language.English: "Kept already."],
     Message.NoticeRemoved: [Language.English: "Removed."],
+    Message.NoticeAbsent: [Language.English: "No such tag here."],
     Message.NoticeCopied: [Language.English: "Copied."],
+    Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
         "asks with your key."],
@@ -412,6 +469,19 @@ func noteWork*(language: Language; name, source: string): string =
   case language
   of Language.English: given("The sample " & name.lojban & " is this translation, without most " &
       "of its punctuation, as quotation marks and brackets: " & source.plain & ".")
+
+
+func settingsKey*(language: Language; line: int; chord: string): string =
+  ## Say that key of file of settings has name that no keyboard has, on line of file.
+  case language
+  of Language.English:
+    given("Line " & $line & ": no keyboard has a key `" & chord.plain & "`.")
+
+
+func settingsProblem*(language: Language; line: int; problem: string): string =
+  ## Say what `tailor` finds wrong with line of file of settings; its words are in `language` too.
+  case language
+  of Language.English: given("Line " & $line & ": " & problem.plain)
 
 
 func statusFailed*(language: Language, reason: string): string =

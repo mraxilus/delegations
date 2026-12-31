@@ -22,6 +22,8 @@ const  #  Locate each file that names messages, and fix samples.
     staticRead(ROOT / "app" / "keeping.nim"),
     staticRead(ROOT / "app" / "page.nim"),
     staticRead(ROOT / "app" / "profile.nim"),
+    staticRead(ROOT / "app" / "settings.nim"),
+    staticRead(ROOT / "app" / "settings_page.nim"),
     staticRead(ROOT / "app" / "shown.nim"),
     staticRead(ROOT / "app" / "tagging.nim"),
     staticRead(ROOT / "app" / "trial.nim"),
@@ -113,6 +115,8 @@ suite "Internal: Words of tag page":
         "tagger 1.0, storage 0.0, drawing 2.2, browser 1,000"
     for part in [Message.PartCode, Message.PartStorage, Message.PartElements, Message.PartBrowser]:
       check part.words(english) in english.splitNamed(1.0, 1.0, 1.0, 1.0)  # names of legend
+    check english.settingsKey(3, "Foo") == "Line 3: no keyboard has a key `Foo`."
+    check english.settingsProblem(3, "This takes 1.") == "Line 3: This takes 1."
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
     check english.statusFailed("") == "Claude gave no answer."
     check english.statusRefused(2) == "Suggester refused to run, with exit 2; report says why."

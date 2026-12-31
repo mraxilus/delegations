@@ -26,6 +26,8 @@
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
 ##   | `tagSuggested` | run `tag` on it with gismu suggested, and keep confidence of each    |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
+##   | `tagTyped`     | run `tag` with words that person typed, and read one of them         |
+##   | `keepSuggested`| run `tag` with each gismu suggested that thing in front lacks        |
 ##   | `commandFront` | command of `tagger` that tags thing in front as it stands            |
 ##   | `openCard`     | open card of title and kind, which caller fills                      |
 ##   | `openRaw`      | open card on text of command line, which closes once text is stale   |
@@ -33,6 +35,7 @@
 ##   | `closeCard`    | hide card, and give focus back to what opened it                     |
 ##   | `closeStale`   | close card whose text of command line is no longer what page holds   |
 ##   | `findShown`    | run `find` for query, or `show` for empty query, and list things     |
+##   | `listShown`    | list rows that host offers, and no thing                             |
 ##   | `openThing`    | put thing of name in front, with its tags                            |
 ##   | `takeIndex`    | hold index host read again, and draw thing in front                  |
 ##   |----------------|----------------------------------------------------------------------|
@@ -89,8 +92,8 @@ proc tagWith*(words: openArray[string])
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
 proc tagSuggested*(suggestions: openArray[Suggestion])
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
-proc untagWith*(word: string)
-  ## Run `untag` on thing in front with word, and show its tags.
+proc untagWith*(words: openArray[string])
+  ## Run `untag` on thing in front with each word; show its tags, or why words were refused.
 proc read*(word: string)
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
 proc closeStale*()
@@ -126,7 +129,7 @@ proc toggle(word: string) =
   ## Keep word as tag of thing in front, or drop it where thing holds it already.
   ##   Word suggested for text comes with its confidence, from its toggle and from its card alike.
   let suggested = TAGGING_PAGE.suggested.filterIt($it.gismu == word)
-  if word.isKept: untagWith(word)
+  if word.isKept: untagWith([word])
   elif suggested.len > 0: tagSuggested(suggested)
   else: tagWith([word])
 
@@ -164,7 +167,7 @@ proc itemTag(tag: Tag, at: int): JsObject =
       timed(Work.Read, event, proc() = read(word)))),
     named(button("remove", "", proc(event: JsObject) =
       timed(Work.Tag, event, proc() =
-        untagWith(word)
+        untagWith([word])
         focusTag(at))), LANGUAGE_PAGE.tagRemove(word)),
   )
 
@@ -329,11 +332,17 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
   outcome.tagged(suggestions.mapIt($it.gismu))
 
 
-proc untagWith*(word: string) =
-  ## Run `untag` on thing in front with word, and show its tags.
+proc untagWith*(words: openArray[string]) =
+  ## Run `untag` on thing in front with each word; show its tags, or why words were refused.
+  if words.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
-    answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
+    answer(@["untag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+  if outcome.code == 1: refuseWords(outcome.report, words.join(" "))
+  showNotice(
+    if outcome.code != 0: none(Message)
+    elif outcome.index.isSome: some(Message.NoticeRemoved)
+    else: some(Message.NoticeAbsent)
+  )
   outcome.changed
 
 
@@ -449,6 +458,27 @@ proc read*(word: string) =
     discard card.append(actions)
 
 
+proc tagTyped*(words: openArray[string]) =
+  ## Tag thing in front with words that person typed, and read first one refused, else last one.
+  if words.len == 0: return
+  tagWith(words)
+  let refused = words.filterIt(not it.readTag.is_tag)
+  read(if refused.len > 0: refused[0] else: words[^1])
+
+
+proc keepSuggested*() =
+  ## Tag thing in front with each gismu suggested that it lacks; list takes focus of button, which
+  ##   then goes.
+  let is_focused = DOCUMENT.activeElement == TAGGING_PAGE.hosts.keep
+  tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
+  if is_focused and TAGGING_PAGE.hosts.keep.hidden.to(bool):
+    discard TAGGING_PAGE.hosts.suggested.focus()
+
+
+proc isKeeping*(): bool = not TAGGING_PAGE.hosts.keep.hidden.to(bool)
+  ## Test some gismu suggested is no tag of thing in front yet.
+
+
 proc openThing*(name: string) =
   ## Put thing of name in front, with its tags.
   ##   Suggestions of other thing go, since keeping them would tag this one by text of that one.
@@ -473,6 +503,13 @@ proc itemFound(resource: Resource): JsObject =
     timed(Work.Find, event, proc() = openThing(name)))
 
 
+proc listShown*(rows: openArray[JsObject]) =
+  ## List rows that host offers, and nothing else.
+  discard TAGGING_PAGE.hosts.terms.replaceChildren()
+  discard TAGGING_PAGE.hosts.found.replaceChildren()
+  for row in rows: discard TAGGING_PAGE.hosts.found.append(row)
+
+
 proc findShown*(query: string, offered: openArray[JsObject]) =
   ## Run `find` for terms of query, or `show` where it holds none; list how each term read, then
   ##   rows host offers for query, as acts, then each thing found.
@@ -486,11 +523,9 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
     outcome = TALLY_PAGE.stage(Work.Subcommand):
       if terms.len == 0: answer(["show"], TAGGING_PAGE.index)
       else: answer(@["find"] & terms, TAGGING_PAGE.index)
-  discard hosts.terms.replaceChildren()
+  listShown(offered)
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
-  discard hosts.found.replaceChildren()
-  for row in offered: discard hosts.found.append(row)
   if offered.len > 0 and outcome.printed.len > 0:
     let rule = make("li", "rule")
     discard rule.setAttribute(cstring("role"), cstring("presentation"))
@@ -542,14 +577,10 @@ proc initTagging*(
     let words = ($hosts.entry.input.value.to(cstring)).splitWhitespace
     if words.len == 0: return
     timed(Work.Tag, event, proc() =
-      tagWith(words)
+      tagTyped(words)
       if hosts.entry.problem.hidden.to(bool) and hosts.name.problem.hidden.to(bool):
-        hosts.entry.input.value = cstring("")
-      let refused = words.filterIt(not it.readTag.is_tag)
-      read(if refused.len > 0: refused[0] else: words[^1])))
+        hosts.entry.input.value = cstring("")))
   hosts.keep.listen("click", proc(event: JsObject) =
-    timed(Work.Tag, event, proc() =
-      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
-      if hosts.keep.hidden.to(bool): discard hosts.suggested.focus()))
+    timed(Work.Tag, event, proc() = keepSuggested()))
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()
