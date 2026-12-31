@@ -12,7 +12,7 @@
 import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
-import ./[report, samples]
+import ./[page, report, samples]
 
 
 const  # lo stodi pe le cipra
@@ -49,18 +49,8 @@ const  # lo batke poi le cipra cu danre ke'a
   FIND: Press = ("k", "KeyK", false, true, false)
 
 
-let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
 proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
   ## vimcu ro da poi le papri pu ralte ke'a
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
-proc blurred(node: JsObject) {.importjs: "#.blur()".}
-  ## vimcu le cuxna fi le dacti
 proc clicksWatched() {.importjs: "(function() { window.CLICKED = []; " &
   "var was = EventTarget.prototype.addEventListener; " &
   "EventTarget.prototype.addEventListener = function(name) { " &
@@ -82,10 +72,6 @@ proc pressed(node: JsObject, key, code: cstring, is_alt, is_control, is_shift: b
   "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c, altKey: a, " &
   "ctrlKey: t, shiftKey: s, bubbles: true, cancelable: true })); })(#, #, #, #, #, #)".}
   ## danre pa batke gi'e jdice lo du'u le papri cu jitro le nu danre
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
   "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska le se sisku
@@ -129,10 +115,6 @@ proc searched(input: JsObject, text: cstring) =
   ##   .i `suite_writing.nim` cu cipra le nu denpa
   input.lettered(text)
   soughtNow()
-
-
-proc node(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
-  ## le pamoi dacti poi mapti `selector`
 
 
 proc chosenShown(): cstring = chosenIn("#lesson [data-chosen]")
@@ -227,11 +209,11 @@ proc runSuite() {.async.} =
 
   # pa nu danre pa lerfu cu ciska ri
   #   .i no nu samcu'a cu se nitcu
-  editor.blurred
+  editor.unfocused
   expectThat focusOn() != editor, "text gives up focus"
   let is_taken = press("m")
   expectThat focusOn() == editor and not is_taken, "letter goes to text wherever focus is"
-  editor.blurred
+  editor.unfocused
   press("Escape")
   expectThat focusOn() == editor, "Escape goes back to text"
   ended "Page starts ready to type, and letter or Escape goes back to text"

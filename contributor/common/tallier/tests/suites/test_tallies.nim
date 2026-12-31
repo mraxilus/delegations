@@ -928,6 +928,43 @@ suite "Internal: Tallies":
       check whole[Measure.BytesHeld].get(0.0) == 0.0
 
 
+  test "tally that starts with other lengths adds nothing to one that measures":
+    # Found by reviewer on 2026-12-31: Nim kept block of list that grew or shrank in its place, so
+    #   start that counted it left -4 allocations here, and -2 after median.
+    var second: Tally[Stage]
+    for rows in [480, 9, 900, 2, 2]:
+      second.keep(Unit.Frame, rows = rows)
+      second.start
+      for _ in 1..3: second.frame
+      discard second.median(Unit.Frame, Measure.Time)
+      second.stop
+      TALLY_SUITE.frame
+      second.start
+      second.stop
+      TALLY_SUITE.frame
+      let whole = TALLY_SUITE.reading(Unit.Frame).get.whole
+      for measure in [Measure.Allocations, Measure.BytesAllocated, Measure.BytesHeld]:
+        check whole[measure].get(0.0) == 0.0
+
+
+  test "start that keeps fewer readings gives memory back":
+    when defined(js): skip()  # Engine tells no page what it holds.
+    else:
+      var tally: Tally[Stage]
+
+      proc hold(rows: int): int =
+        ## Start tally that keeps so many frames, and give memory that program then holds.
+        tally.keep(Unit.Frame, rows = rows)
+        tally.start(is_counting = false)
+        tally.stop
+        GC_fullCollect()  # Collector frees list some time later, where build has one.
+        getOccupiedMem()
+
+      let (few, many) = (hold(5), hold(20_000))
+      if many == 0: skip()  # Allocator of C tells nobody what it holds.
+      else: check many > 2 * few and hold(5) <= few
+
+
   test "tally counts none of its own work":
     const
       marks = [0.0, 1.0, 2.0]

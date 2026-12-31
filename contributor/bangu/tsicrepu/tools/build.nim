@@ -101,7 +101,8 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   ]
     ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
   SYSTEM = [
-    ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener"),
+    ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener; " &
+        "tells whether `protoc` failed, where its bytes go to `cat`"),
     ("coreutils", "`sha256sum` checks each recording that archive takes, and archive itself"),
     ("curl", "fetches each recording that archive takes; posts for false Chromium of `test_drive`"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),

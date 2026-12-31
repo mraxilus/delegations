@@ -1,7 +1,7 @@
 ## Hold English of gismu list of Logical Language Group as typed entries, one per line.
 ##   Written by `nim r tools/build.nim lists` from `gismu.txt` of Debian package `lojban-common`.
 ##   File has SHA-256 `f2fc4cff4f265ad02717d56733b4627f`
-##   `fa78c616db78dcaa44caab694e1dd5b7`; never edit by hand, run verb again.
+##   `fa78c616db78dcaa44caab694e1dd5b7`; never edit by hand, run subcommand again.
 ##   Entries keep order of list: gismu and cmavo carrying rafsi, alphabetically.
 ##   Rafsi of each word stand in gismu list of `ricysoho`, entry for entry.
 ##   Derived from material Logical Language Group placed in public domain.
