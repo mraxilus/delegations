@@ -2775,31 +2775,24 @@ proc tokenBuilt(token: Token) =
   var col_gap = JsObject(nil)
   if token.word >= 0:
     let
-      (ann_word, ann_gap) = (drawn(), drawn())
+      ann = drawn()
       host = spanned("span", token.class_name, token.text)
-      tx = spanned("span", "tx")
-      col_word = spanned("span", "col")
+      col_word = spanned("span", "col cell")
       tk = spanned("span", "tk")
     col_gap = spanned("span", "col")
     shown.hosts.add host
-    tx.append host
-    col_word.append tx
-    col_word.append ann_word
-    col_gap.append ann_gap
+    col_word.append host
+    col_word.append ann
     tk.append col_word
     tk.append col_gap
     shown.nodes.add tk
-    for (class_name, gloss) in [(cstring("gl c"), token.gloss), (cstring("gl g"), token.english)]:
-      let gloss_word = spanned("span", class_name)
-      gloss_word.attribute("data-gl", gloss)
-      ann_word.append gloss_word
+    ann.attribute("data-class", token.gloss)
+    ann.attribute("data-english", token.english)
     rowsReady(token.rows.len + 1)
-    let padding = LUT_LOOK_BY_ROW[token.rows.len].top
     col_word.styled("--n-class", cstring($token.gloss.lengthUnits))
     col_word.styled("--n-english", cstring($token.english.lengthUnits))
-    col_word.styled("--pb", padding)
-    col_gap.styled("--pb", padding)
-    (shown.column, shown.drawing) = (col_word, ann_word)
+    col_word.styled("--pb", LUT_LOOK_BY_ROW[token.rows.len].top)
+    (shown.column, shown.drawing) = (col_word, ann)
     shown.pieces = newSeq[JsObject](token.rows.len)
 
   # le papri pe lo nu ciska cu cfari pa cnino linji be lo selci'a ca ro jufra to `D1 c` toi
@@ -3037,18 +3030,16 @@ proc pieceReady(shown: Shown, row, category: int): JsObject =
   if not result.isNil: return
   result = spanned("i", CLASS_MARK[Category(category)] & cstring(" host solo"))
   result.styled("--k", HUE_CATEGORY[Category(category)])
-  let cell = spanned("span", "cell")
-  cell.attribute("data-r", LUT_LOOK_BY_ROW[row].row)
-  cell.styled("--h", LUT_LOOK_BY_ROW[row].height)
+  result.attribute("data-r", LUT_LOOK_BY_ROW[row].row)
+  result.styled("--h", LUT_LOOK_BY_ROW[row].height)
   result.styled("top", LUT_LOOK_BY_ROW[row].top)
-  cell.append result
-  shown.drawing.append cell
+  shown.drawing.append result
   shown.pieces[row] = result
 
 
 proc pieceDropped(shown: Shown, row: int) =
   ## vimcu le pagbu be le linji poi zvati le ni gapru `row` be pa valsi
-  shown.pieces[row].parentNode.removed
+  shown.pieces[row].removed
   shown.pieces[row] = nil
 
 

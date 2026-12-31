@@ -62,7 +62,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-gloss .col { --on-class: 0; }
 .no-english .col { --on-english: 0; }
 .flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
-    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px)); }
+    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px));
+  height: auto; min-height: calc(1.3em + var(--pb, 0px)); }
 .flow .col + .col { --n-class: 1; --n-english: 1; }
 
 /* ro namcu poi pa nu cuxna pa se jarco cu cenba ke'a cu na se cpacu to `#1489` toi
@@ -83,7 +84,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-english :is(.col, .cell i) { --gl-g: 0px; }
 
 /* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi */
-.no-bars .col { padding-bottom: var(--gl, 17px); }
+.no-bars .col { display: inline-block; padding-bottom: var(--gl, 17px);
+  min-height: calc(1.3em + var(--gl, 17px)); }
 
 /* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
    .i le dacti cu zvati le pamoi valsi gi'e clani ro valsi poi le linji cu vasru ke'a
@@ -94,6 +96,15 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i da'i `isolation: isolate` cu jgari `z-index` ne'i pa valsi
    .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
 .flow .ann { bottom: 0; }
+.no-bars .cell i { display: none; }
+
+/* le selma'o .e le glico valsi be pa valsi cu lerpoi po'o gi'e ponse no dacti to `#1489` toi */
+.flow .ann::before, .flow .ann::after { display: block; box-sizing: border-box; height: 17px;
+  padding-top: 1px; font: 10.5px/13px var(--mono); color: var(--muted); white-space: pre;
+  letter-spacing: .02em; font-variant-ligatures: common-ligatures contextual; }
+.flow .ann::before { content: attr(data-class); }
+.flow .ann::after { content: attr(data-english); color: var(--ink-soft); }
+.no-gloss .ann::before, .no-english .ann::after { content: none; }
 .flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
 .flow .cell i.hl { z-index: 2; }
 .flow .cell i .more.e { right: 0; }
@@ -340,7 +351,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .side .card .entry p { margin: 6px 0 0; line-height: 1.5; }
 .side .card .entry .credit { font-size: 11px; }
 
-.editor.only-new .col:has(.w.seen) .gl.g::before { visibility: hidden; }
+.editor.only-new .col:has(.w.seen) .ann::after { visibility: hidden; }
 
 /* le cmalu mlana: pa stuzi cu ponse re linji to `#1920` toi
    .i le ni ganra be le mlana cu jdice .i se ki'u bo pa fonxa .e pa cmalu korbi cu mintu */
