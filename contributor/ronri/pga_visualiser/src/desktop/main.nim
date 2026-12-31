@@ -136,8 +136,7 @@ import pga
 import tallier
 import ../pga_visualiser/[
   boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, marker,
-  message, orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings,
-  wording,
+  orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
   arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
