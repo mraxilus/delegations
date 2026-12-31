@@ -16,6 +16,8 @@
 ##   | translations | fetch text of Alice, which git holds no copy of, for menu of page       |
 ##   | drive        | build tag page, run its suite and collect what it draws in Chromium,    |
 ##   |              | and write `build/font-faces/written.json`, which `koch drive` judges    |
+##   | recount      | build tag page, and write what each act costs there to                  |
+##   |              | `tests/costs_page.nim`, which `drive` holds page to                     |
 ##   | system       | print packages subcommands, `suggester` and suites need, one per line:  |
 ##   |              | `openssl` and `protoc` commands among them, which `test_exchanges` runs |
 ##   |--------------|-------------------------------------------------------------------------|
@@ -33,8 +35,8 @@
 ##   List changes seldom, so committed copy serves every build and `head` watches upstream.
 ##   `head` holds no check of language model service.
 ##   CI gives project jobs no secret, and live call would cost money every day.
-##   `lists`, `head`, `examples`, `page` and `drive` run as own programs, so build script imports no
-##       package:
+##   `lists`, `head`, `examples`, `page`, `drive` and `recount` run as own programs, so build script
+##       imports no package:
 ##     `koch list-packages` compiles and runs build script before Atlas restores any.
 ##     CI installs what `system` prints (`suites/test_build.nim`).
 ##   Cost: build script runs from project directory, since every path here is relative to it.
@@ -49,7 +51,7 @@ import std/[os, osproc]
 
 const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|" &
-      "translations|drive|system>\n"
+      "translations|drive|recount|system>\n"
     ## Hold text printed on usage error.
   PATH_TAGGER = "binaries" / "tagger"
     ## Hold binary `tagger` compiles to; root `.gitignore` covers it.
@@ -63,6 +65,7 @@ const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
     ("ca-certificates", "roots `suggester` checks services and pages against"),
     ("openssl", "command `test_exchanges` makes test root and leaves with, at run time"),
     ("protobuf-compiler", "`protoc`, which `test_exchanges` encodes text format file with"),
+    ("util-linux", "`setpriv`, which ends browser of guard with it (`tallier`)"),
     ("unzip", "unpacks Chromium of store, which `drive` runs tag page in"),
     ("libbrotli1", "`koch drive` reads `woff2` font face of tag page through it"),
   ]
@@ -103,6 +106,7 @@ proc main(): int =
   of "page": execCmd("nim r --hints:off tools/page.nim page")
   of "translations": execCmd("nim r --hints:off tools/page.nim translations")
   of "drive": execCmd("nim r --hints:off tools/page.nim drive")
+  of "recount": execCmd("nim r --hints:off tools/page.nim recount")
   of "system":
     for (name, _) in SYSTEM: echo name
     0
