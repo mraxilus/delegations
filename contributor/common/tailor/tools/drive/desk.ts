@@ -131,7 +131,7 @@ async function driveDeskText(browser: Browser): Promise<void> {
   await page.keyboard.type('here');
   await seat.keys('Enter');
   report('typed line takes thing and place from finger',
-    /move milk 98.*thing: Touch.*place: Touch.*go: Text/.test(await seat.told()),
+    /move milk 98.*thing: Touch.*place: Touch.*activation: Text/.test(await seat.told()),
     await seat.told());
 
   // File and desk follow each other.
@@ -176,7 +176,7 @@ async function driveDeskVoice(browser: Browser): Promise<void> {
   await seat.mumble('put this here');
   await seat.say('put this here');
   report('voice and finger make one action',
-    /move note 95.*place: Touch.*go: Voice/.test(await seat.told()), await seat.told());
+    /move note 95.*place: Touch.*activation: Voice/.test(await seat.told()), await seat.told());
 }
 
 async function driveDeskEyes(browser: Browser): Promise<void> {
@@ -220,7 +220,7 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.look(await seat.spot('22'));
   await seat.keys('Enter');
   report('eyes aim and key takes',
-    /move tea 2\d.*thing: Eyes.*place: Eyes.*go: Keys/.test(await seat.told()),
+    /move tea 2\d.*thing: Eyes.*place: Eyes.*activation: Keys/.test(await seat.told()),
     await seat.told());
 
   // Eyes go on while voice speaks, and each word keeps place of its moment.
@@ -234,7 +234,7 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.look(await seat.spot('19'));
   await seat.say('put this there');
   report('eyes give place at time of word',
-    /move tea 8[34].*place: Eyes.*go: Voice/.test(await seat.told()), await seat.told());
+    /move tea 8[34].*place: Eyes.*activation: Voice/.test(await seat.told()), await seat.told());
 }
 
 async function driveDeskSwipes(browser: Browser): Promise<void> {

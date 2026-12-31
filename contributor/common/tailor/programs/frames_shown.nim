@@ -80,8 +80,8 @@ const  #  Hold words that both pages show.
     Framed.Alone: ["alone", "sepli"],
     Framed.Together: ["together with another way", "kansa lo drata"],
     Framed.NotYet: ["not yet", "za'o na co'e"],
-    Framed.GaveAction: ["act", "se zukte"],
-    Framed.GaveActivation: ["go", "minde"],
+    Framed.GaveAction: ["action", "se zukte"],
+    Framed.GaveActivation: ["activation", "minde"],
   ]
   LUT_NAME_BY_MODALITY*: array[Modality, Words] = [
     Modality.Touch: ["Touch", "pencu"],

@@ -502,7 +502,7 @@ suite "Internal: Words":
 
 
   test "count of parameters takes its plural":
-    check parametersUnfit(1, 0)[Language.English] == "This act takes 1 part; got 0."
-    check parametersUnfit(2, 1)[Language.English] == "This act takes 2 parts; got 1."
+    check parametersUnfit(1, 0)[Language.English] == "This action takes 1 parameter; got 0."
+    check parametersUnfit(2, 1)[Language.English] == "This action takes 2 parameters; got 1."
     check lettersUnfit(1)[Language.English] == "This takes at most 1 letter."
     check lettersUnfit(0)[Language.English] == "This takes at most 0 letters."

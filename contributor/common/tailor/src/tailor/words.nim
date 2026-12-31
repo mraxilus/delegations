@@ -48,13 +48,13 @@ const  #  Hold words of each message, in order of `Message`.
     Message.LineNeedsPlaces: ["A line needs two places.", "lo linji cu nitcu re stuzi"],
     Message.LineGoesOn: ["Now choose where the line goes.", "ko cuxna lo stuzi be lo linji"],
     Message.GiveDirection: ["Give a direction: left, right, up or down.", "ko cuxna lo farna"],
-    Message.SayParameter: ["Say what the act still wants.", "ko cusku lo se nitcu"],
+    Message.SayParameter: ["Say what the action still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
     Message.SayYes: ["Is this what you mean? Say yes or no.", "xu go'i .i ko spuda"],
     Message.SayAgain: ["Say that again.", "ko za'u re'u cusku"],
-    Message.OneAction: ["Say one act at a time.", "ko cusku pa minde"],
-    Message.ParameterUnfit: ["This act takes no such part.", "lo pagbu na mapti"],
-    Message.NumberUnfit: ["This act takes no number.", "lo namcu na mapti"],
+    Message.OneAction: ["Say one action at a time.", "ko cusku pa minde"],
+    Message.ParameterUnfit: ["This action takes no such parameter.", "lo pagbu na mapti"],
+    Message.NumberUnfit: ["This action takes no number.", "lo namcu na mapti"],
     Message.PlaceNumber:
       ["A place takes digits from 1 to 9, as 45.", "ko cusku lo judri mu'u li 45"],
     Message.CommentOpen: ["This comment has no closing `#`.", "lo pinka cu claxu lo fanmo"],
@@ -62,12 +62,12 @@ const  #  Hold words of each message, in order of `Message`.
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
     Message.LiteralOpen: ["This text has no closing `\"`.", "lo lerpoi cu claxu lo fanmo"],
     Message.NodeEmpty: ["This node is empty.", "lo selci'a cu kunti"],
-    Message.NodeNested: ["An act takes no list.", "lo liste na mapti"],
+    Message.NodeNested: ["An action takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
     Message.AmountUnfit: ["An amount is a number, as 2.5.", "ko cusku lo namcu mu'u li 2 pi 5"],
     Message.StepInFile: ["A file holds values, and no steps.", "ko ciska lo vamji"],
     Message.KeyUnfit:
-      ["A key takes its name in marks, and one act.", "lo batke cu nitcu lo cmene .e lo minde"],
+      ["A key takes its name in marks, and one action.", "lo batke cu nitcu lo cmene .e lo minde"],
     Message.EditionNewer: [
       "A newer edition wrote this file, so some of it may mean nothing here.",
       "lo vreji cu cnino .i su'o da na se jimpe mi"
@@ -140,7 +140,7 @@ func valueUnfit*(values: openArray[Words]): Words =
 
 func keyTwice*(chord: string): Words =
   ## Name key that two actions stand on.
-  [&"`{chord}` calls two acts, and the first one counts.",
+  [&"`{chord}` calls two actions, and the first one counts.",
       &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
@@ -151,7 +151,7 @@ func wordUnknown*(word: string): Words =
 
 func actionUnknown*(name: string): Words =
   ## Name action that program lacks.
-  [&"No act is called `{name}`.", &"no da se cmene zoi gy. {name} .gy."]
+  [&"No action is called `{name}`.", &"no da se cmene zoi gy. {name} .gy."]
 
 
 func thingUnknown*(name: string): Words =
@@ -166,8 +166,8 @@ func roomMissing*(name: string): Words =
 
 func parametersUnfit*(needed, given: int): Words =
   ## Count parameters that action takes, and those that it got.
-  let parameters = if needed == 1: "1 part" else: &"{needed} parts"
-  [&"This act takes {parameters}; got {given}.",
+  let parameters = if needed == 1: "1 parameter" else: &"{needed} parameters"
+  [&"This action takes {parameters}; got {given}.",
       &"lo minde cu nitcu {needed} pagbu .i do dunda {given} pagbu"]
 
 

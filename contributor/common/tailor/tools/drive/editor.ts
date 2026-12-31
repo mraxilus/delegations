@@ -400,7 +400,7 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   report('look alone changes nothing', await seat.value('bars') === 'on', await seat.file());
   await seat.keys('Space');
   report('eyes give setting and key gives value',
-    /act: Eyes · ?.*Keys|act: Eyes.*Keys/.test(await seat.told()) &&
+    /action: Eyes · ?.*Keys|action: Eyes.*Keys/.test(await seat.told()) &&
     await seat.value('bars') === 'off', await seat.told());
   await page.mouse.click(...await seat.middle(row('bars')));
   report('press of eyes does nothing', await seat.value('bars') === 'off', await seat.told());
