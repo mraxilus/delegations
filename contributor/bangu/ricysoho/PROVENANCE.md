@@ -5180,6 +5180,89 @@ ni'o se to'e cuxna fa pa datnyvei be fi `CSS`
   .i ki'u bo `koch check` na tcidu `.css`
   .i ji'a pa datnyvei be fi `CSS` na ka'e cipra lo du'u ro klesi cu ponse pa skari
 
+## ni'o ni'o ni'o le mlana be ro lojbo papri
+
+ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
+    Verified by `browser/suite_side.nim`.
+  .i `Architect` cu cpedu pa mlana poi ro lojbo papri cu pilno ke'a
+  .i le mlana cu jarco vo'a va'o lo nu da se cuxna kei po'o
+  .i la rictaigau cu krasi le tarmi to `#1928` .e `#2099` toi
+  .i ro linji cu se katna le korbi be le mlana
+  .i va'o lo drata ro linji cu stali gi'e se mipri le mlana
+  .i le prenu cu cuxna fi le re mei
+  .i `STYLE_SIDE` cu sepli `STYLE_SHARED` ki'u lo nu le papri pe lo tricu cu ponse no se cuxna
+  .i `sidebar.nim` cu ralte le samtci pe le mlana
+  .i ki'u bo pa papri poi pilno pa drata samtci cu nitcu le javni po'o
+
+ni'o **le mlana cu clani le mulno se viska gi'e no roi se muvdu**
+    Verified by `browser/suite_side.nim`.
+  .i `--view-top` .e `--view-foot` cu galfi le stuzi be le se vasru po'o
+  .i se to'e cuxna fa lo nu le mlana cu clani le pagbu poi le jbobatke na gapru ke'a po'o
+  .i ki'u bo pa papri ka'e srera smadi le pagbu
+  .i ca la'e di'u pa mlana poi simsa pa tanxe cu fanmo ne'i le midju be le se viska
+  .i se to'e cuxna ji'a fa lo nu le mlana cu zvati le dizlo be le papri
+  .i ki'u bo le jbobatke pe pa fonxa cu gapru le dizlo
+
+ni'o **ro linji cu se katna ba lo nu le mlana cu se pixra** to `toggleSide` toi
+    Verified by `browser/suite_side.nim`.
+  .i ki'u bo le nu katna cu masno ne'i pa clani selci'a
+  .i le se cuxna cu stali le se viska ca le nu katna
+  .i ki'u bo ro linji poi gapru ri cu muvdu ri
+  .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
+  .i ku'i so'o samtci na go'i
+  .i se ki'u bo le cipra cu ganlo le tadji pe `Chromium`
+  .i va'o lo nu le se cuxna na se viska kei no da se jgari
+  .i jdima fa lo nu le mlana cu gapru le selci'a ze'a pa pixra
+
+ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
+    Verified by `browser/suite_side.nim`.
+  .i re papri cu nitcu le samtci to `#1920` toi
+  .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
+  .i `fitSide` cu ciska le re namcu ca lo nu pa jbobatke cu kalri kei po'o
+  .i le ni clani be le papri cu klama `clientHeight`
+  .i se to'e cuxna fa lo nu ri klama `innerHeight`
+  .i ki'u bo le namcu cu cenba ca lo nu barda pixra le papri ne'i `iOS`
+
+ni'o pa jbobatke cu kalri va'o lo nu ri cu gapru su'o pa pagbu be le papri to `SHARE_KEYBOARD` toi
+    Verified by `suites/test_sidebar.nim`.
+  .i pa nu barda pixra cu cmalu gau le se viska ji'a gi'e na sinxa pa jbobatke
+  .i se ki'u bo le samtci cu pilji le ni clani `scale`
+  .i le samtci pe `iOS` cu barda pixra pa dacti poi se ciska gi'e ponse pa lerfu poi mleca `16px`
+  .i se ki'u bo le se vasru cu jersi le se viska ji'a ca la'e di'u
+  .i va'o lo nu le prenu cu barda pixra secau pa jbobatke kei `fitSide` cu ciska no namcu
+  .i ki'u bo da'i pa mlana poi jersi `visualViewport` cu mipri le se barda pixra
+
+ni'o pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  .i se ki'u bo `placeFree` cu smadi lo du'u le jbobatke cu gapru le xadba
+      Verified by `suites/test_sidebar.nim`.
+  .i le nu smadi cu se srana pa skami poi lo degji cu jitro ke'a po'o gi'e temci le nu pa dacti poi
+      se ciska ne'i ke'a cu cpacu le batke
+  .i jdima fa lo nu le mlana cu vasru lo kunti stuzi va'o lo nu le prenu cu ponse pa jbobatke poi
+      na zvati le skami
+  .i jdima ji'a fa lo nu la'e di'u cu fasnu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
+      cliva le dacti
+
+ni'o **pa nu pencu cu cusku le ni le bartu papri pu muvdu le papri** to `readCorner` toi
+    Verified by `browser/suite_side.nim`.
+  .i `claude.ai` cu muvdu le papri fi le gapru ca lo nu le jbobatke cu kalri gi'e cusku no notci
+  .i pa degji cu ponse pa stuzi ne'i le skami .e pa stuzi ne'i le papri
+  .i le frica be le re stuzi cu du le stuzi be le papri
+  .i se ki'u bo le se vasru cu cfari le dizlo be le pagbu poi canci
+  .i re degji .a pa cenba be le zunle cu sinxa lo nu barda pixra gi'e se ki'u bo cusku no da
+
+ni'o le mlana cu cenba ba lo nu pa nu samcu'a cu mulno Verified by `browser/suite_side.nim`.
+  .i ki'u bo pa degji cu vimcu le cuxna pe pa batke le selci'a pu lo nu samcu'a
+  .i da'i le batke cu muvdu gi'e se ki'u bo cpacu no nu samcu'a
+
+ni'o no fonxa poi ponse lo jbobatke cu cipra `fitSide`
+  .i ki'u bo le cipra cu galfi `visualViewport` ta'i vo'a
+  .i le cipra pe pa fonxa cu denpa to `browser/suite_side.nim` toi
+
+ni'o la rictaigau cu ralte pa drata samtci pe pa se ciska poi se cenba
+  .i ri jgari le linji pe le korbi ji'a gi'e zbasu lo pagbu poi le prenu cu ba catlu ke'a
+  .i se to'e cuxna fa lo nu `toggleSide` cu gasnu la'e di'u
+  .i ki'u bo no drata papri cu cpedu
+
 ## ni'o ni'o ni'o lo valsi poi le papri cu jarco ke'a
 
 ni'o **`src/ricysoho/terms.nim` .e `src/browser/captions.nim` cu ralte ro valsi poi le papri cu
