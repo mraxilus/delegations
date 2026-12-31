@@ -1,16 +1,16 @@
-## Run one verb of tailor's own, from directory of project: `nim r tools/build.nim <verb>`.
+## Run one subcommand of tailor's own, from directory of project: `nim r tools/build.nim <name>`.
 ##   |--------|-------------------------------------------------------------------------|
-##   | Verb   | Does                                                                    |
+##   | Name   | Does                                                                    |
 ##   |--------|-------------------------------------------------------------------------|
 ##   | page   | build each page into `build/page/` (`tools/page.nim`)                   |
 ##   | types  | type-check drive in `tools/drive/`, and emit it into `build/drive/`     |
 ##   | drive  | `types` and `page`, then drive each page in Chromium, and write         |
 ##   |        | `build/font-faces/written.json`, which `koch drive` judges              |
-##   | system | print packages that verbs need, one per line                            |
+##   | system | print packages that subcommands need, one per line                      |
 ##   |--------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 finding or failed command, 2 usage error.
 ##
-##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs it
+##   Script imports nothing past standard library, since `koch list-packages` compiles and runs it
 ##       before any package is restored.
 
 {.experimental: "strictFuncs".}
@@ -59,7 +59,7 @@ proc drive() =
 
 
 proc main(): int =
-  ## Run verb that first argument names.
+  ## Run subcommand that first argument names.
   if paramCount() != 1:
     stderr.write USAGE
     return 2
