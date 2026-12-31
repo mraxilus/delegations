@@ -92,6 +92,13 @@ func digit(terminal: TerminalNif): Option[int] =
 
 #[ Nodes of Sumti ]#
 
+func isRule*(node: Node, rules: varargs[string]): bool =
+  ## Test whether node is of one of rules of grammar.
+  ##   Node of error is of none, since `rule` of it names place where grammar stopped.
+  ##     So each walk asks here, and imports parser without `rule`.
+  not node.is_terminal and node.stop.isNone and node.rule in rules
+
+
 func leaves*(node: Node): seq[int] =
   ## List each leaf of node, in order of text.
   if node.is_terminal: return @[node.at]
@@ -115,7 +122,7 @@ func wordKoha*(node: Node, terminals: openArray[TerminalNif]): Option[WordNif] =
 
 func isSubscript*(node: Node, terminals: openArray[TerminalNif]): bool =
   ## Test whether node is free modifier that `xi` opens (19.6).
-  not node.is_terminal and node.rule == RULE_FREE and node.children[0].is_terminal and
+  node.isRule(RULE_FREE) and node.children[0].is_terminal and
     terminals[node.children[0].at].isSelmaho(Selmaho.Xi)
 
 
@@ -126,7 +133,7 @@ func subscript*(node: Node, terminals: openArray[TerminalNif]): Option[int] =
   let subscripts = node.children.filterIt(it.isSubscript(terminals))
   if subscripts.len == 0: return some(1)
   for number in subscripts[0].children:
-    if number.is_terminal or number.rule != RULE_NUMBER: continue
+    if not number.isRule(RULE_NUMBER): continue
     var count = 0
     for part in number.children:
       let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))

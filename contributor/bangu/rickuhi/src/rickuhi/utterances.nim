@@ -38,7 +38,7 @@
 
 import std/[algorithm, options, sequtils, strutils]
 
-import ricysoho
+import ricysoho except rule
 
 import ./pronouns
 
@@ -167,19 +167,18 @@ func visit(walk: var Walk, node: Node) =
   let
     depth = walk.levels.len
     is_fact = walk.is_fact
-  if node.rule notin RULES_SUMTI: walk.is_fact = false
+  if not node.isRule(RULES_SUMTI): walk.is_fact = false
   node.walkChildren(k, child):
     template terminal: untyped = walk.terminals[child.at]  ## Alias leaf, as `read` does.
     template isLeaf(selmaho: Selmaho): bool = child.is_terminal and terminal.isSelmaho(selmaho)
-    template isNode(rule_child: string): bool = not child.is_terminal and child.rule == rule_child
     if SELMAHO_LEVEL.anyIt(isLeaf(it[1])): walk.leave(depth)
 
     # Read free modifier and joiner as no part of sentence, save text that hangs from it.
     let role = walk.levels[^1].role
     walk.levels[^1].role =
-      if isNode(RULE_FREE): walk.role(child)
-      elif isNode(RULE_TEXT): Role.Statement
-      elif node.rule notin RULES_JOINING or RULES_HOLDING.anyIt(isNode(it)): role
+      if child.isRule(RULE_FREE): walk.role(child)
+      elif child.isRule(RULE_TEXT): Role.Statement
+      elif not node.isRule(RULES_JOINING) or child.isRule(RULES_HOLDING): role
       elif child.is_terminal and terminal.terminal == $TERMINAL_CMENE: Role.Address
       else: Role.Remark
     walk.visit(child)
