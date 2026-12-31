@@ -591,7 +591,7 @@ program writes and drives, as pga_benchmark does. A person would write that list
 - An error of C++ leaves routines with no return. The next call stores above their places, which
   closes them. Cost: a routine that was left holds the work until that call.
 - Rejected: callgrind as the one tracer. It counts no bytes, so a copy that gcc writes inline shows
-  nowhere. curator/tallier uses it in a test instead, as a second opinion.
+  nowhere. tallier uses it in a test instead, as a second opinion.
 
 **Valgrind needs `--vex-guest-chase=no`, or some counts read too high.** It runs the second half of
 an `a and b` before it knows the first, and `lackey` then lists both halves. Without the flag, 11 of
