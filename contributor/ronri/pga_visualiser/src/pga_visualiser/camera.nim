@@ -10,9 +10,9 @@
 ##   | forward     | 𝐐 ⟇ 𝐟 ⟇ ~∘𝐐            | Unit direction eye looks along.            |
 ##   | axis_right  | 𝐐 ⟇ 𝐫 ⟇ ~∘𝐐            | Unit direction of view's +x.               |
 ##   | axis_up     | 𝐐 ⟇ 𝐮 ⟇ ~∘𝐐            | Unit direction of view's +y.               |
-##   | pivot       | eye + depth * forward   | Point orbit turns about.                   |
-##   | azimuth     | arctan2(-fʸ, -fˣ)       | Angle about world up.                      |
-##   | elevation   | arcsin(-fᶻ)             | Angle above horizon.                       |
+##   | pivot       | eye + depth * forward  | Point orbit turns about.                   |
+##   | azimuth     | arctan2(-fʸ, -fˣ)      | Angle about world up.                      |
+##   | elevation   | arcsin(-fᶻ)            | Angle above horizon.                       |
 ##   |-------------|------------------------|--------------------------------------------|
 ##
 ##   `𝐨`, `𝐟`, `𝐫` and `𝐮` are `EYE_REFERENCE`, `FORWARD_REFERENCE`, `RIGHT_REFERENCE` and
@@ -189,6 +189,7 @@ const
   FACTOR_HASTE* = 4.0  ## Multiply every rate above by this while shift is held.
     ##   Shift means *faster* on every movement key rather than something different on each:
     ##     what Blender, Unity, Unreal and Godot all do.
+    ##   Four brings whole turn to about second, and tap of 50 ms still turns only 16 degrees.
   ROLL_SECOND* = 1.4  ## Set angle held roll key turns sight axis through per second, in radians.
     ##   Same rate as `TURN_SECOND`: both are turns of whole view, and reader learns one feel.
 
@@ -1719,7 +1720,7 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##   None where weight of even part is no more than `TOLERANCE_ABS` of its bulk.
   ##     Weight zero names no motion, and less than that slides eye two billion units.
   ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
-  ##   None too where any coefficient of it is not finite, as window reads infinity from `1e999`.
+  ##   None too where any coefficient of it is not finite. No field of either front-end takes such.
   ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
   ##     Copy is zero, and names none, where every coefficient of it is subnormal.
   var even: Multivector

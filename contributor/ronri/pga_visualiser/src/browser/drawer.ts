@@ -14,14 +14,25 @@
 document.documentElement.style.setProperty('--anim', nimAnimationMilliseconds() + 'ms');
 document.documentElement.style.setProperty('--ease', 'cubic-bezier(0.3333333, 1, 0.6666667, 1)');
 
+// Host opens link outside its own page. Copy opened from file would move away itself, and give up
+//   scene for it, so there link takes tab of its own.
+const link_path = document.querySelector<HTMLAnchorElement>('.path a');
+if (link_path === null) throw new Error('Missing path above name.');
+if (HOST_CLAUDE === undefined) link_path.target = '_blank';
+
 const drawer = elementById('drawer');
 const row_chip_found = document.querySelector('.chip-row');
 if (row_chip_found === null) throw new Error('Missing chip row.');
 const row_chip: Element = row_chip_found;
 const button_drawer = elementById('button-drawer');
+
+function showDrawer(is_shown: boolean) {
+  drawer.classList.toggle('open', is_shown);
+  button_drawer.classList.toggle('on', is_shown);
+  sayOpen(button_drawer, is_shown);
+}
 button_drawer.addEventListener('click', () => {
-  const open = drawer.classList.toggle('open');
-  button_drawer.classList.toggle('on', open);
+  showDrawer(!drawer.classList.contains('open'));
   // Everything inside it that skips its work while out of sight catches up now:
   //   rows, operand pickers.
   //   Both are no-ops when their own section is still collapsed.
@@ -34,10 +45,13 @@ button_drawer.addEventListener('click', () => {
 //   open/close.
 const menu_top = elementById('top-menu');
 const button_menu = elementById('button-menu');
-button_menu.addEventListener('click', () => {
-  const open = menu_top.classList.toggle('show');
-  button_menu.classList.toggle('on', open);
-});
+
+function showMenuTop(is_shown: boolean) {
+  menu_top.classList.toggle('show', is_shown);
+  button_menu.classList.toggle('on', is_shown);
+  sayOpen(button_menu, is_shown);
+}
+button_menu.addEventListener('click', () => showMenuTop(!menu_top.classList.contains('show')));
 
 // **Axes and grid ride in chip row where it fits them, and in menu where it does not.**
 //   Row carries six controls. Below width that core gives, it wraps, and menu button would stand
@@ -77,11 +91,15 @@ if (typeof ResizeObserver === 'function') {
   }).observe(row_chip);
 }
 
-document.querySelectorAll('.section-header').forEach((header) => {
-  header.addEventListener('click', () => {
-    const section = header.parentElement;
-    if (section === null) throw new Error('Section header outside section.');
-    section.classList.toggle('open');
+function showSection(section: Element, is_shown: boolean) {
+  section.classList.toggle('open', is_shown);
+  const header = section.querySelector('.section-header');
+  if (header === null) throw new Error('Section carries no header.');
+  sayOpen(header, is_shown);
+}
+document.querySelectorAll('.section').forEach((section) => {
+  section.querySelector('.section-header')?.addEventListener('click', () => {
+    showSection(section, !section.classList.contains('open'));
     // Let list, operand pickers and preview catch up on what they skipped while out of view.
     //   Preview lives exactly as long as its section is on screen, so opening one starts it
     //   and collapsing one ends it.
@@ -94,11 +112,11 @@ elementById('toggle-axes').title = nimWording(Wording.TipChipAxes);
 elementById('toggle-grid').title = nimWording(Wording.TipChipGrid);
 elementById('toggle-axes').addEventListener('click', (e) => {
   is_axes_shown = !is_axes_shown;
-  (e.currentTarget as HTMLElement).classList.toggle('on', is_axes_shown);
+  turnSwitch(e.currentTarget as HTMLElement, is_axes_shown);
 });
 elementById('toggle-grid').addEventListener('click', (e) => {
   is_grid_shown = !is_grid_shown;
-  (e.currentTarget as HTMLElement).classList.toggle('on', is_grid_shown);
+  turnSwitch(e.currentTarget as HTMLElement, is_grid_shown);
 });
 /* ---------------------------------------------------------------------- */
 /* Help: ? button says it whenever asked.                                 */
@@ -162,6 +180,7 @@ function buildHelp() {
     tab.className = 'help-tab';
     tab.dataset.path = path;
     tab.textContent = path;
+    tab.ariaLabel = path; // Style sheet writes it in capitals, which ear would hear spelled.
     tab.setAttribute('role', 'tab');
     tab.addEventListener('click', () => showHelpPath(path));
     strip_help.appendChild(tab);
@@ -192,7 +211,7 @@ elementById('help-close').addEventListener('click', () => showHelp(false));
 
 function showHelp(is_shown: boolean) {
   panel_help.classList.toggle('show', is_shown);
-  button_help.setAttribute('aria-expanded', is_shown ? 'true' : 'false');
+  sayOpen(button_help, is_shown);
 }
 button_help.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -234,9 +253,8 @@ function openObjectsSection() {
   //   lands reader in list: `add`, selection menu's `edit`, and `/` to search.
   const section_objects = document.querySelector('.section[data-section="objects"]');
   if (section_objects === null) throw new Error('Missing objects section.');
-  section_objects.classList.add('open');
-  drawer.classList.add('open');
-  button_drawer.classList.add('on');
+  showSection(section_objects, true);
+  showDrawer(true);
   refreshObjectsUI();
 }
 

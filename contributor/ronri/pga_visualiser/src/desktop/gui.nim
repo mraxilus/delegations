@@ -21,20 +21,16 @@ import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
+from ./typing import BYTES_TYPED
 
 
 
 #[ Dependency Configuration ]#
 
-#  Allow caller to point at Dear ImGui checkout elsewhere.
-#    E.g. `--define:visualiser.path_imgui=/usr/src/imgui`.
 const
-  PATH_IMGUI* {.define: "visualiser.path_imgui".} = "../../dependencies/imgui"
+  PATH_IMGUI* = "../../dependencies/imgui"  # Where `tools/build.nim` clones it.
 
-  PATH_IMGUI_ROOTED = (
-    if isAbsolute(PATH_IMGUI): PATH_IMGUI
-    else: currentSourcePath().parentDir / PATH_IMGUI
-  ).replace('\\', '/')
+  PATH_IMGUI_ROOTED = (currentSourcePath().parentDir / PATH_IMGUI).replace('\\', '/')
     ## Resolve dependency against this file, as C compiler runs from elsewhere.
     ##   `os` joins by separator of target, and compiler on Linux reads no `\` of Windows.
 
@@ -46,6 +42,9 @@ const
 #   Compiler flag rather than edit to checkout's `imconfig.h`.
 #     Checkout is build-time dependency never committed, so edit would not survive reclone.
 {.passC: "-DIMGUI_USE_WCHAR32".}
+
+# Give shim room for text of field that rules of typing take, from their one home.
+{.passC: "-DBYTES_TYPED=" & $BYTES_TYPED.}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
 {.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
@@ -73,9 +72,23 @@ type
     Scene,  ## Mark layer over 3D scene and under every sheet, for marks on objects.
     Above,  ## Mark layer over every sheet, for wheel of drag.
 
+  Ask* {.pure, size: sizeof(cint).} = enum  ## Define what screen reader can ask of control.
+    ##   Ordinal is what `guiAsk` reads.
+    Nothing,
+    Press,
+    Focus,  ## Give keyboard to it.
+    Write,  ## Put text into field, or number.
+    Raise,  ## Move number up by one step.
+    Lower,
+
   Sheet* {.pure, size: sizeof(cint).} = enum  ## Define parts that hold controls over 3D view.
     ##   Order is order that Tab walks them in, which page's document has too (`shell.html`).
-    Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+    Path, Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+
+
+const BYTES_ASK* = 256
+  ## Bound text that reader writes into field: `asked` of shim holds as much, and longest field
+  ##     of window holds less.
 
 
 func channels*(colour: Rgba): Channels =
@@ -162,6 +175,11 @@ proc isFocused*(): bool {.importc: "guiIsFocused", sideEffect.}
   ## Report whether Tab brought keyboard to control, which then answers Space and Enter.
   ##   Control that pointer pressed leaves keys to 3D view, as page's does.
 
+proc ringField*(x, y, width, height, radius, offset: cfloat) {.
+  importc: "guiRingField", sideEffect
+.}
+  ## Draw ring of keyboard around field; `controls.press` does so by itself.
+
 proc isPopupOpen*(): bool {.importc: "guiIsPopupOpen", sideEffect.}
   ## Report whether list of choices stands open.
 
@@ -172,8 +190,9 @@ proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
 proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
-proc frameBegin*(scale: cfloat) {.importc: "guiFrameBegin", sideEffect.}
+proc frameBegin*(scale: cfloat, now: cdouble) {.importc: "guiFrameBegin", sideEffect.}
   ## Open frame for both backends and Dear ImGui, at this many pixels of screen to one of layout.
+  ##   Glide goes by `now`, clock of frame, so scripted run glides by its own.
 
 proc frameEnd*() {.importc: "guiFrameEnd", sideEffect.}
   ## Render frame's draw lists through OpenGL backend.
@@ -190,6 +209,9 @@ proc viewportHeight*(): cfloat {.importc: "guiViewportHeight", sideEffect.}
 
 proc drawOn*(layer: Layer) {.importc: "guiLayer", sideEffect.}
   ## Draw on layer from here on; each caller that leaves sheet puts it back.
+
+proc layerDrawn*(): Layer {.importc: "guiLayerDrawn", sideEffect.}
+  ## Tell which layer drawing lands on now.
 
 proc lineWidth*(
   face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint
@@ -242,9 +264,7 @@ proc shade*(
 ) {.importc: "guiShade", sideEffect.}
   ## Draw shadow around box that stands over scene.
 
-proc tick*(
-  x, y, side: cfloat; is_on, is_enabled: bool; alpha: cfloat
-) {.importc: "guiTick", sideEffect.}
+proc tick*(x, y, side: cfloat; is_on, is_enabled: bool) {.importc: "guiTick", sideEffect.}
   ## Draw box that is ticked or not.
 
 proc stroke*(
@@ -281,6 +301,14 @@ proc lookPause*(is_paused: bool) {.importc: "guiLookPause", sideEffect.}
 proc lookKept*(): cstring {.importc: "guiLookKept", sideEffect.}
   ## Report those lines: kind, place, size and colours, parted by tabs.
 
+proc isKept*(): bool {.importc: "guiIsLookKept", sideEffect.}
+  ## Tell whether lines are kept now.
+
+proc say*(
+  x, y, width, height: cfloat; role, name, value, states, told: cstring
+) {.importc: "guiSay", sideEffect.}
+  ## Keep line of what control in box says; `speech.say` composes its parts.
+
 proc pointerShape*(): cstring {.importc: "guiPointerShape", sideEffect.}
   ## Name shape that pointer takes over what it stands on, as style sheets name it.
 
@@ -296,9 +324,30 @@ proc clipBegin*(x, y, width, height: cfloat) {.importc: "guiClipBegin", sideEffe
 proc clipEnd*() {.importc: "guiClipEnd", sideEffect.}
   ## End box that `clipBegin` opened.
 
+proc dimBegin*(share: cfloat) {.importc: "guiDimBegin", sideEffect.}
+  ## Draw everything at this share of its opacity, ring of keyboard too, until `dimEnd`.
+
+proc dimEnd*() {.importc: "guiDimEnd", sideEffect.}
+  ## End what `dimBegin` began.
+
 
 
 #[ Input ]#
+
+proc ask*(id: uint32, ask: Ask, text: cstring) {.importc: "guiAsk", sideEffect.}
+  ## Ask one control for what screen reader wants, in frame laid out next; 0 names 3D view.
+
+proc idLaid*(): uint32 {.importc: "guiIdLaid", sideEffect.}
+  ## Name control laid out last.
+
+proc idFocused*(): uint32 {.importc: "guiIdFocused", sideEffect.}
+  ## Name control that takes keys, or 0 where none does.
+
+proc isViewHeld*(): bool {.importc: "guiIsViewHeld", sideEffect.}
+  ## Tell whether 3D view takes keys because person went there, as canvas of page does.
+
+proc sheetLaid*(): Sheet {.importc: "guiSheetLaid", sideEffect.}
+  ## Tell which sheet is being laid out, or was last.
 
 proc idPush*(id: cint) {.importc: "guiIdPush", sideEffect.}
   ## Push `id`, so repeated names in loop stay distinct controls.
@@ -347,6 +396,9 @@ proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
 proc pressView*() {.importc: "guiPressView", sideEffect.}
   ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
+proc isOver*(x, y, width, height: cfloat): bool {.importc: "guiOver", sideEffect.}
+  ## Tell whether pointer is over box, with nothing between them.
+
 proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.
 
@@ -378,6 +430,22 @@ proc fieldNumber*(
 ): cint {.importc: "guiFieldNumber", sideEffect.}
   ## Edit number in place, by drag or by typing; `controls.editNumber` reads bits of answer.
   ##   Nim's `float` is C's `double` on every target this binds.
+
+proc isFieldLaid*(id: uint32): bool {.importc: "guiIsFieldLaid", sideEffect.}
+  ## Tell whether field that takes text was laid out this frame.
+
+proc caretLaid*(origin, until: var cint) {.importc: "guiCaretLaid", sideEffect.}
+  ## Tell which bytes of field laid out last are marked; -1 where nobody types into it.
+
+proc choiceLaid*(index: cint, box: var array[4, cfloat]): uint32
+  {.importc: "guiChoiceLaid", sideEffect.}
+  ## Name one entry of list that stands open, and tell its box; 0 past last one.
+
+proc isListOpen*(id: cstring): bool {.importc: "guiIsListOpen", sideEffect.}
+  ## Tell whether list that field opens stands open.
+
+proc numberShown*(): cstring {.importc: "guiNumberShown", sideEffect.}
+  ## Report text that field of number laid out last shows.
 
 proc choose*(
   id: cstring; x, y, width: cfloat; is_wanted: bool; face: Face; size: cfloat;
@@ -411,6 +479,10 @@ proc scrollEnd*(
 
 proc scrollSet*(top: cfloat) {.importc: "guiScrollSet", sideEffect.}
   ## Scroll part being laid out so that content at `top` stands at its upper edge, next frame.
+  ##   Glide of it ends there.
+
+proc scrollShift*(by: cfloat) {.importc: "guiScrollShift", sideEffect.}
+  ## Scroll it by so much as rows above what shows grew, and glide of it goes on.
 
 proc pinBegin*() {.importc: "guiPinBegin", sideEffect.}
   ## Draw over rows, for heading that they pass under, until `pinEnd`.

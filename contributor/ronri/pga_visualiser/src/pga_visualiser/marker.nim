@@ -11,16 +11,16 @@
 ##     Sizes are `mesh.radiusPixelsAt`, `mesh.WIDTH_LINE_OBJECT` and `mesh.EXTENT_PLANE_F`.
 ##
 ##   |------------------|---------------------------------------------------------------|
-##   | Kind            | Marker                                                        |
+##   | Kind             | Marker                                                        |
 ##   |------------------|---------------------------------------------------------------|
 ##   | Point            | `Ring`: circle in screen space, about drawn point.            |
 ##   | Line             | `Rails`: two screen-space segments flanking its projection.   |
 ##   | Plane            | `Loop`: circle lying *on plane*, outside its own rim.         |
-##   | Horizon line  | `Bands`: two small circles on sky flanking great circle       |
+##   | Horizon line     | `Bands`: two small circles on sky flanking great circle       |
 ##   |                  |   line itself is drawn as.                                    |
-##   | Horizon plane | `Frame`: boundary around whole viewport, since object it      |
+##   | Horizon plane    | `Frame`: boundary around whole viewport, since object it      |
 ##   |                  |   marks is whole sky.                                         |
-##   | Horizon point | `Ring`, about star it is drawn as.                            |
+##   | Horizon point    | `Ring`, about star it is drawn as.                            |
 ##   |------------------|---------------------------------------------------------------|
 ##
 ## Last two draw fixed to eye rather than around point in scene.
