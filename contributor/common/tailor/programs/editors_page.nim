@@ -534,6 +534,9 @@ proc run(command: Command) =
   of Command.Swipes: turnSwipes(not IS_SWIPES)
   of Command.OneButton: turnSingle(not IS_SINGLE)
   of Command.Save: discard byId("save").click()
+  of Command.Open:
+    openView(View.Text)  # Button stands there, and voice is led to it.
+    discard byId("open").click()
   of Command.Editor: openView(View.Editor)
   of Command.Text: openView(View.Text)
   of Command.Project: openView(View.Project)

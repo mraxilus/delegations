@@ -316,6 +316,8 @@ proc wireFile*(
   name: cstring, text: proc (): string, opened: proc (text, name: string)
 ) =
   ## Lead buttons under text of page to file: save, copy and open.
+  ##   Browser lists files only after press, and refuses voice, eyes and camera in silence.
+  ##     So page leads person to button there, and next press opens list.
   byId("save").listen("click", proc (event: JsObject) =
     DOWNLOADS.save(name, cstring(text()), proc (state: cstring) =
       let framed =
@@ -327,7 +329,11 @@ proc wireFile*(
   byId("copy").listen("click", proc (event: JsObject) =
     copy(cstring(text()), proc (is_done: bool) =
       tell((if is_done: Framed.Copied else: Framed.CannotCopy).words)))
-  byId("open").listen("click", proc (event: JsObject) = discard byId("pick").click())
+  byId("open").listen("click", proc (event: JsObject) =
+    if isPressed(): discard byId("pick").click()
+    else:
+      byId("open").leadTo
+      tell(Framed.PressOpen.words))
   byId("pick").listen("change", proc (event: JsObject) =
     let file = byId("pick").files[0]
     if not file.isNil: file.readText(proc (text, name: cstring) =

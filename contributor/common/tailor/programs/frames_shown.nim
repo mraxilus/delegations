@@ -19,7 +19,7 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
   LineLabel, LanguagesLabel, LettersLabel, Space, Yes, No, MoreWays, Eyes, Swipes, OneButton,
   # What page answers.
   NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
-  CannotSave, Copied, CannotCopy,
+  CannotSave, Copied, CannotCopy, PressOpen,
   # Grid of actions and modalities.
   AboutVoice, Alone, Together, NotYet,
   # Names of what stands beside modality that gave it.
@@ -71,6 +71,10 @@ const  #  Hold words that both pages show.
     Framed.CannotCopy: [
       "This view cannot copy. Select the text instead.",
       "lo papri cu na kakne lo nu fukpi .i ko cuxna lo lerpoi"
+    ],
+    Framed.PressOpen: [
+      "Press the marked button yourself. A browser lists files only after a press.",
+      "ko danre lo batke .i lo samtci cu nitcu lo nu do danre"
     ],
     Framed.AboutVoice: [
       "Voice needs a browser that can hear you, and it hears English alone. Your pointer stands " &

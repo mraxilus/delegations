@@ -30,8 +30,8 @@ type  #  Define messages and commands of page.
     ReasonAlone, ReasonEmpty, ReasonHeld, ReasonSorts, ReasonWhole
 
   Command* {.pure.} = enum  ## Define what line can ask of page itself, past settings.
-    Undo, Redo, StartOver, Listen, Quiet, Eyes, Swipes, OneButton, Save, Editor, Text, Project,
-    Ways, Lojban, English
+    Undo, Redo, StartOver, Listen, Quiet, Eyes, Swipes, OneButton, Save, Open, Editor, Text,
+    Project, Ways, Lojban, English
 
 
 const  #  Hold words of page.
@@ -127,6 +127,7 @@ const  #  Hold words of page.
     Command.Swipes: ["Swipes", "sakli"],
     Command.OneButton: ["One button", "pa batke"],
     Command.Save: ["Save the file", "sorcu lo vreji"],
+    Command.Open: ["Open a file", "tcidu lo vreji"],
     Command.Editor: ["Editor", "cuxna"],
     Command.Text: ["As text", "lerpoi"],
     Command.Project: ["Developer", "finti"],
@@ -135,7 +136,7 @@ const  #  Hold words of page.
     Command.English: ["In English", "glico bangu"],
   ]
   SYNONYMS = [
-    ("go back", Command.Undo), ("quiet", Command.Quiet), ("reset", Command.StartOver),
+    ("go back", Command.Undo), ("open", Command.Open), ("quiet", Command.Quiet), ("reset", Command.StartOver),
     ("save", Command.Save), ("settings text", Command.Text), ("smaji", Command.Quiet),
     ("sorcu", Command.Save), ("voksa", Command.Listen),
   ]
