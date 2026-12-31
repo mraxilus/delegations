@@ -1392,6 +1392,59 @@ press | middle
 lift | middle
 rest | 60
 state | text-pasted-number-whole
+key | Control+a
+type | one two 7
+rest | 30
+move | 60 340
+clicks | 2
+rest | 60
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-inside
+clicks | 2
+rest | 60
+press | middle
+key | End
+lift | middle
+rest | 60
+state | text-pasted-inside-keyed
+key | Control+a
+type | 7
+key | Control+a
+rest | 30
+press | middle
+move | 60 454
+press | left
+lift | left
+lift | middle
+rest | 60
+state | text-pasted-elsewhere
+key | Escape
+rest | 90
+move | 60 454
+pace | 0
+press | middle
+lift | middle
+pace | 60
+rest | 60
+state | text-pasted-soon
+key | Escape
+rest | 90
+move | 60 340
+clicks | 2
+rest | 60
+key | Escape
+rest | 90
+press | middle
+move | 100 340
+lift | middle
+rest | 60
+state | text-pasted-unheld
+copy | ab\nc\n
+key | Control+v
+rest | 30
+state | text-pasted-lines
 move | 60 340
 key | Escape
 rest | 90

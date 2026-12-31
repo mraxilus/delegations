@@ -74,5 +74,7 @@ document.addEventListener('pointermove', (event) => {
 }, { capture: true, passive: true });
 
 document.addEventListener('pointerdown', hideTip, { capture: true });
+// Hear second button too, which goes down while first one is held: it makes no `pointerdown`.
+document.addEventListener('mousedown', hideTip, { capture: true });
 document.addEventListener('keydown', hideTip, { capture: true });
 document.documentElement.addEventListener('pointerleave', () => { hideTip(); forgetTold(); });

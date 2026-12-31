@@ -286,6 +286,10 @@ proc syncWindow*(window: Window): bool
   {.importc: "SDL_SyncWindow", header: HEADER, discardable, sideEffect.}
   ## Wait until system gave window size and place last asked for, or short while passed.
 
+proc setClipboardText*(text: cstring): bool
+  {.importc: "SDL_SetClipboardText", header: HEADER, discardable, sideEffect.}
+  ## Put text on clipboard; SDL3 keeps copy of its own.
+
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.importc: "SDL_GL_SetAttribute", header: HEADER, discardable, sideEffect.}
   ## Set OpenGL context attribute, before context is created.

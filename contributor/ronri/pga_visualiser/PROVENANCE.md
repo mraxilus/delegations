@@ -730,9 +730,9 @@ a key moved the caret away, the caret follows the pointer and marks nothing, as 
 
 **A press inside marked text drops the marks, and marks anew from there.** A browser would hold them
 until the button lifts, and carry the text where the person holds still first. So the page drops
-them before the browser hears the press. It drops those of a field without the keyboard too, which
-keeps marks that nothing shows. Rejected: a window that carries text too. It needs a mark for the
-place where the text lands, and saves nothing in a field of 39 bytes.
+them before the browser hears the press. A field without the keyboard keeps marks that nothing
+shows, and a press of any button drops those too. Rejected: a window that carries text too. It needs
+a mark for the place where the text lands, and saves nothing in a field of 39 bytes.
 
 **A press of the right button puts the caret where it falls**, and gives the field the keyboard. It
 moves nothing where it falls inside marked text, and beside the field it takes the keyboard away.
@@ -740,9 +740,9 @@ The menu that a browser opens for it has no twin in the window. Keys give each o
 
 **The middle button pastes on Linux what a person marked last**, here or in another program. The
 text goes to the caret as the button lifts, so a key that moves the caret before that moves the
-paste. A press inside marks leaves them. The caret goes there where the button lifts at the same
-pixel, and the text takes the place of the marks elsewhere. A field that lost the keyboard before
-the button lifts gets nothing.
+paste. The field that has the keyboard by then gets it, wherever the button went down. A press
+inside marks leaves them. The caret goes there where the button lifts at the same pixel over the
+same marks, and else the text takes their place.
 
 **The window hands on what a person marks, each time that they mark**, the same marks among them,
 since another program can have marked since. It leaves out what a click on a number marks, since the
@@ -801,12 +801,18 @@ These differences stay:
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
 the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
-faults put in on purpose each fail it. Verified by the walk of both front-ends, in 72 states of
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 78 states of
 `SCRIPT_TEXTS`, in their logs and their pictures.
 
-Three faults put back on 2026-12-31 each fail one of those states. One is a paste that comes late,
-and one is a mark that is not handed on anew. The third leaves old marks in a field without the
-keyboard.
+Eight faults put in on 2026-12-31 each fail one of those states:
+
+- a paste that a later click brings, one at the place of the press, and none by a quick press on a
+  number;
+- a caret that stays at the end of marks, and a paste that asks where the button went down;
+- marks that are not handed on anew, and old marks that a field without the keyboard keeps;
+- lines that `ctrl+v` does not join.
+
+No state holds the join of lines by the middle button, since a script cannot mark a line there.
 
 Verified by a real mouse on Linux on 2026-12-31, in Chrome for Testing 161.0.8219.4. It pressed
 inside marks and pasted each kind of them. The scroll of Windows ran there too, by the switch
@@ -866,7 +872,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 289 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 295 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still

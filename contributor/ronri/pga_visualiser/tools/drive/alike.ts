@@ -490,7 +490,6 @@ export async function driveAlike(
   let count_states = 0;
   const stops: string[] = [];
   const fields_corrected = new Set<string>();
-  let button: 'left' | 'middle' | 'right' = 'left';
   let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
     pointer = [x, y];
@@ -575,10 +574,14 @@ export async function driveAlike(
       // Let page take its new size first: browser tells of pointer that left smaller window.
       await advance(page, MILLISECONDS_ACT / 2);
       await reach(away.x, away.y);
+    } else if (act === 'copy') {
+      await page.context().grantPermissions(['clipboard-write']);
+      await page.evaluate(
+        (copied) => navigator.clipboard.writeText(copied), text.replaceAll('\\n', '\n'));
     } else if (act === 'press' || act === 'lift') {
       // Hold shift around press alone, as `left shift` asks.
       const [named, modifier] = text.split(' ');
-      if (act === 'press') button = named === 'right' || named === 'middle' ? named : 'left';
+      const button = named === 'right' || named === 'middle' ? named : 'left';
       if (modifier === 'shift') await page.keyboard.down('Shift');
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
       if (modifier === 'shift') await page.keyboard.up('Shift');
