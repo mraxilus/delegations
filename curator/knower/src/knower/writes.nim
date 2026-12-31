@@ -4,7 +4,10 @@
 ##         gone (#2138).
 ##   Text goes to second file beside, which takes name of file only once system took each byte.
 ##     So process that stops between two steps leaves file whole too.
-##   Rejected: `writeFiles` of `curator/knoller`, which writes over file in place.
+##   Each process gives its second file name of its own, so no two write one.
+##     Last to rename wins, and rows that it did not read before are gone (choice).
+##     Cost: process killed in middle leaves its second file, which no later write takes over.
+##   Rejected: write over file in place, after system gave room for it (#2134).
 ##     It keeps link and rights of source, and log of claims has neither.
 ##     Process that stops while it writes leaves file that holds part of both texts.
 ##   Rejected: `saves.nim` of `contributor/common/glazier`, which keeps both, in over 700 lines.
@@ -27,16 +30,22 @@ proc fclose(file: File): cint {.header: "<stdio.h>", importc, sideEffect.}
   ## Close file, with answer 0 where system had no complaint.
 
 
+proc pathSecond*(path: string): string =
+  ## Name file that this process writes first, beside file at path.
+  ##   Suite puts folder there, so that system refuses that file alone.
+  path & "." & $getCurrentProcessId() & ".new"
+
+
 proc writeWhole*(path, text: string) =
   ## Write text over file at path, or as new file there.
   ##   `IOError` names file and reason where system refuses it, and file then stays as it was.
-  let written = path & ".new"
+  let written = path.pathSecond
   var
     file: File
     is_open = false
   try:
-    file = open(written, fmWrite)
-    is_open = true
+    is_open = file.open(written, fmWrite)
+    if not is_open: raiseOSError osLastError()
     file.write text
     if fflush(file) != 0: raiseOSError osLastError()
     is_open = false  # Library frees file at `fclose`, whatever it answers.

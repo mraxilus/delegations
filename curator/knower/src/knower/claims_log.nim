@@ -1281,6 +1281,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   ##       request (#1491).
   ##     Row keeps project that wrote it, whatever log takes it.
   ##   `waiting` stays, so `commitWaiting` frees each row once `HEAD` holds it.
+  ##     Row with no key moves again at each run that finds it there, since nothing names its copy.
   ##   Path is empty for checkout outside grammar, and nothing moves.
   result.path = branch.pathLog
   if result.path.len == 0 or not fileExists(waiting): return
@@ -1440,6 +1441,7 @@ proc gatherRows(root, own: string; changes: openArray[tuple[path: string, is_new
   ##   Row that `HEAD` holds in other file stays, as roll that waits for its commit writes it.
   ##   Row goes into `own` first, so stop between two steps leaves copy and loses none.
   ##     Next run finds that copy by its key, and writes no second one.
+  ##     So row whose key stands in `own` with other text is dropped, as `moveClaims` skips it.
   let held = keysHead(root, own.folderLog)
   for (path, is_new) in changes:
     if path == own or not fileExists(root / path): continue
@@ -1538,7 +1540,8 @@ proc commitWaiting*(root, branch, waiting: string): tuple[code: int, line: strin
   var path = ""
   try: path = moveClaims(root, branch, waiting).path
   except IOError, OSError:
-    return (1, "Rows of this branch wait on in `" & waiting & "`. " & getCurrentExceptionMsg())
+    return (1, "Rows of this branch, if any, wait on in `" & waiting & "`. " &
+      getCurrentExceptionMsg())
   let text = (if fileExists(waiting): readFile(waiting) else: "")
   if path.len == 0:
     let

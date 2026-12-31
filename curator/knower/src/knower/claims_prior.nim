@@ -249,8 +249,8 @@ proc rollLog*(
   ##   Roll takes rows before cutoff of its rows (`dateCutoff`), and drops each copy.
   ##   File of each branch joins `claims.txtpb` and goes, whether its rows roll or stay.
   ##   Count rows rolled, with path of `claims.txtpb` of project from root.
-  ##   `IOError` for branch outside grammar, for log that differs from `HEAD`, and for log that
-  ##       system refuses, which then keeps each row (`writeWhole`).
+  ##   `IOError` for branch outside grammar, for log that differs from `HEAD`, and for file that
+  ##       system refuses, which then stays as it was (`writeWhole`).
   let own = branch.pathLog
   if own.len == 0:
     raise newException(IOError, &"Branch outside grammar owns no log of claims; got `{branch}`.")
@@ -271,10 +271,11 @@ proc rollLog*(
   let
     text = textProject(root, folder)
     (written, rolled) = textRolled(text, text.claimsLog.dateCutoff, prefixes)
+    is_first = result.path notin paths
   if paths != @[result.path] or written != text: writeWhole(root / result.path, written)
+  if is_first: writeWhole(root / own, HEADER_LOG)
   for path in paths:
-    if path != result.path: removeFile(root / path)
-  if result.path notin paths: writeWhole(root / own, HEADER_LOG)
+    if path != result.path and not (is_first and path == own): removeFile(root / path)
   result.rolled = rolled
 
 

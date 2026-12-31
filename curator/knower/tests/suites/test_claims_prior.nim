@@ -16,7 +16,7 @@
 import std/[algorithm, options, os, osproc, random, sequtils, sets, strutils, times, unittest]
 import ../../../overseer/src/[findings, overseer]
 import ../../../overseer/tests/suites/fixtures
-import ../../src/knower/[blocks, claims_log, claims_prior, claims_scores]
+import ../../src/knower/[blocks, claims_log, claims_prior, claims_scores, writes]
 import ./[fixtures_claims, fixtures_limits]
 
 
@@ -730,6 +730,45 @@ suite "Roll of branch":
       check readFile(root / PATH_LOG) == written
       check not fileExists(file)
       removeDir(root)
+
+
+  test "roll whose last step system refuses leaves file of its branch as it was (#2138)":
+    # Case held (review, 2026-12-31): roll removed that file first, and error said it stayed.
+    #   Folder at name of second file refuses that step alone, since joined log went before.
+    let
+      rows = [rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
+        rowDated("2026-06-01", key = "s1/c2/2/STATE_HIT")]
+      root = repoLog(rows)
+      own = root / BRANCH.pathLog
+      text = HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join
+    discard root.git("rm -q -- " & PATH_LOG)
+    root.writeInto(BRANCH.pathLog, text)
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log the claims'")
+    createDir(own.pathSecond)
+    var refusal = ""
+    try: discard rollLog(root, BRANCH, [])
+    except IOError as error: refusal = error.msg
+    check "`" & own & "`" in refusal
+    check readFile(own) == text
+    check readFile(root / PATH_LOG).logText.claims == rows[1 .. 1]  # joined log stands whole too
+
+    # Same roll leaves its head alone in file of branch, once system takes it.
+    removeDir(own.pathSecond)
+    removeFile(root / PATH_LOG)
+    check rollLog(root, BRANCH, []) == (1, PATH_LOG)
+    check readFile(own) == HEADER_LOG
+
+    # Copy that refused roll leaves in file of branch counts once, and next roll drops it.
+    writeFile(own, text)
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): roll the log'")
+    check rollLog(root, BRANCH, []) == (0, PATH_LOG)
+    let log = readFile(root / PATH_LOG).logText
+    check log.claims == rows[1 .. 1]
+    check log.prior.get.keys.len == 1
+    check not fileExists(own)
+    removeDir(root)
 
 
 
