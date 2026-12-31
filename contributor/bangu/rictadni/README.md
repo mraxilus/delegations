@@ -183,6 +183,26 @@ a mistyped flag never sends a paid request. Put `--` before a text that holds su
 Each variable still reads under its name before the rename, as `LOJBAN_TAGGER_MODEL` for
 `RICTADNI_MODEL`, where the variable of the new name is unset or empty.
 
+**You can keep four of these settings in a file.** It is `rictadni/settings.nif` in the folder of
+your configuration, as `~/.config`, or the file that `RICTADNI_SETTINGS` names. It is a text of the
+NIF data format, and a comment stands between two `#`:
+
+```
+(rictadni 1
+  (service openrouter)
+  (model "anthropic/claude-opus-5.5")  # best for poems #
+  (effort high)
+  (port 9000)
+)
+```
+
+- Each line is optional, and a variable goes before the file. If a variable names another service
+  than the file, the model of the file stays out.
+- `port` is the port of `--serve`, where the flag names none.
+- If one line cannot be read, the tool names it and exits 2. So a mistyped model never costs money.
+- The file names no key, no endpoint, no workspace and no path. So you can give it away. A file of
+  somebody else cannot send your key to another host.
+
 Where `RICTADNI_API_KEY` and `LOJBAN_TAGGER_API_KEY` are both unset, `claude` reads
 `ANTHROPIC_API_KEY`, and `openrouter` reads `OPENROUTER_API_KEY`. Each reads that name only for
 the host of its default endpoint. So a key that you set for other tools never goes to another

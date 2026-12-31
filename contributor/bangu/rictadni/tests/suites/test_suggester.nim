@@ -123,6 +123,8 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   KEY_EFFORT = "RICTADNI_EFFORT"  ## Hold environment name binary reads effort from.
   KEY_CREDENTIAL = "RICTADNI_API_KEY"  ## Hold environment name binary reads credential from first.
   KEY_WORKSPACE = "RICTADNI_WORKSPACE"  ## Hold environment name binary reads workspace from.
+  KEY_SETTINGS = "RICTADNI_SETTINGS"  ## Hold environment name binary reads path of settings from.
+  KEY_FOLDER = "XDG_CONFIG_HOME"  ## Hold environment name system keeps folder of configuration in.
   OPENING_KEY = "RICTADNI_"  ## Hold opening of each environment name binary reads.
   OPENING_KEY_OLD = "LOJBAN_TAGGER_"
     ## Hold opening binary reads where name of `OPENING_KEY` is unset: opening before rename (#946).
@@ -614,6 +616,7 @@ proc runLine(
   ##   Standard output and error stream to files.
   ##   Drive servers by `poll` until child exits.
   ##   Standard input is always file, so run reading it meets end, never pipe left open.
+  ##   Folder of configuration is one of suite and stands empty, so file of host never reaches run.
   ##   Environment of test and assignment line opens with win over sink, as later assignment of
   ##       shell does.
   ##   So test naming its own proxy reaches it.
@@ -626,7 +629,10 @@ proc runLine(
     sink = urlLoopback(binary.sink.port, "")
     path_output = binary.path.parentDir / "output"
     path_report = binary.path.parentDir / "report"
-    named = @[(KEY_BASE, sink), ("HTTPS_PROXY", sink), ("https_proxy", sink), ("http_proxy", sink)]
+    named = @[
+      (KEY_BASE, sink), ("HTTPS_PROXY", sink), ("https_proxy", sink), ("http_proxy", sink),
+      (KEY_FOLDER, binary.path.parentDir / "configuration"),
+    ]
     command = toPrefix(named & @environment) & " " & line & " <" & quoteShell(path_read) & " >" &
         quoteShell(path_output) & " 2>" & quoteShell(path_report)
     child = startProcess(command, workingDir = folder, options = {poEvalCommand})
@@ -2812,6 +2818,105 @@ suite "Internal: Suggester":
     check server.heard.len == 0  # nothing sent
     check not dirExists(directory_case)  # nothing written
     stopServer(server)
+
+
+  test "setting comes from its variable, else from file of settings, else from service":
+    let
+      directory_case = directory / "settings_kept"  # never made, so report names stamp of request
+      path = directory / "settings.nif"
+      argument = example("lojban").argument
+      passage = argument.toPassage
+      (claude, router) = (Service.Claude.toSettings, Service.OpenRouter.toSettings)
+
+    func changed(settings: Settings; model = "", effort = Effort.Xhigh): Settings =
+      ## Give settings with other model, where one is named, and with effort.
+      result = settings
+      if model.len > 0: result.model = model
+      result.effort = some(effort)
+
+    for (lines, environment, expected) in [
+      ("", @[], claude),
+      ("(service openrouter)", @[], router),
+      ("(model \"" & MODEL_SUITE & "\")", @[], claude.changed(model = MODEL_SUITE)),
+      ("(effort low)", @[], claude.changed(effort = Effort.Low)),
+      ("(service openrouter) # mine # (effort max)", @[], router.changed(effort = Effort.Max)),
+      ("(model \"" & MODEL_SUITE & "\") (effort max)", @[(KEY_MODEL, MODEL_SERVED), (KEY_EFFORT,
+          "low")], claude.changed(MODEL_SERVED, Effort.Low)),  # variable goes first
+      ("(model \"" & MODEL_SUITE & "\")", @[(KEY_SERVICE, "claude")],
+          claude.changed(model = MODEL_SUITE)),  # service of file, which it need not name
+      ("(service claude) (model \"" & MODEL_SUITE & "\") (effort max)", @[(KEY_SERVICE,
+          "openrouter")], router.changed(effort = Effort.Max)),  # model is that of other service
+      ("(service claude) (model \"" & MODEL_SUITE & "\")", @[(KEY_SERVICE, "openrouter"),
+          (KEY_MODEL, MODEL_SERVED)], router.changed(model = MODEL_SERVED)),
+    ]:
+      checkpoint lines
+      writeFile(path, "(rictadni 1 " & lines & ")\n")
+      let shown = pathShown(directory_case, requestService(expected, passage))
+      check binary.run(environment & @[(KEY_SETTINGS, path)], ["--replay:" & directory_case,
+          argument]) == toExited(toVerdictReplay("missing at " & shown), passage, expected.model,
+          [])  # stamp holds endpoint, model and effort
+
+
+  test "file of settings is that of user, else one that `RICTADNI_SETTINGS` names":
+    let
+      directory_case = directory / "settings_place"
+      folder = directory / "user"
+      path = directory / "settings_named.nif"
+      argument = example("lojban").argument
+      passage = argument.toPassage
+    createDir(folder / "rictadni")
+    writeFile(folder / "rictadni" / "settings.nif", "(rictadni 1 (effort low))")
+    writeFile(path, "(rictadni 1 (effort medium))")
+    for (named, effort) in [("", Effort.Low), (path, Effort.Medium)]:
+      var expected = Service.Claude.toSettings
+      expected.effort = some(effort)
+      let shown = pathShown(directory_case, requestService(expected, passage))
+      check binary.run([(KEY_FOLDER, folder), (KEY_SETTINGS, named)], ["--replay:" &
+          directory_case, argument]) == toExited(toVerdictReplay("missing at " & shown), passage,
+          expected.model, [])
+
+
+  test "file of settings that cannot be read whole exits 2 naming each line, and sends nothing":
+    let
+      server = startServer()  # Holds its port, so page that is served by fault ends at once.
+      endpoint = urlLoopback(server.port, PATH_SERVICE)
+      path = directory / "settings_refused.nif"
+      environment = @[(KEY_ENDPOINT, endpoint), (KEY_CREDENTIAL, CREDENTIAL_SUITE),
+          (KEY_PAGE, directory / "settings_page.html")]
+    writeFile(directory / "settings_page.html", "<main>" & MARK_TEXT & MARK_MAIN)
+    writeFile(path, "(rictadni 1\n  (effort huge)\n  (model \"a\")\n  (endpoint \"b\")\n)\n")
+    for (named, report) in [
+      (path, path & ":2: This takes one of these: low, medium, high, xhigh, max. Line is " &
+          "`(effort huge)`.\n" & path & ":4: No action is called `endpoint`. Line is " &
+          "`(endpoint \"b\")`.\n"),
+      (directory / "none.nif", "File of settings should be readable; got `cannot open: " &
+          directory / "none.nif" & "`.\n"),
+    ]:
+      for arguments in [@[example("lojban").argument], @["--serve:" & $server.port]]:
+        check binary.run(environment & @[(KEY_SETTINGS, named)], arguments) ==
+            Exited(report: report, code: 2)
+    check server.heard.len == 0  # nothing sent
+    stopServer(server)
+
+
+  test "port of file of settings serves page where flag `--serve` names none":
+    let
+      path = directory / "settings_port.nif"
+      path_page = directory / "settings_port.html"
+      (taken, other) = (newSocket(), newSocket())  # Both ports held, so report names port tried.
+    writeFile(path_page, "<main>" & MARK_TEXT & MARK_MAIN)
+    for socket in [taken, other]:
+      socket.bindAddr(Port(0), "127.0.0.1")
+      socket.listen()
+    let (port, port_other) = ($int(taken.getLocalAddr[1]), $int(other.getLocalAddr[1]))
+    writeFile(path, "(rictadni 1 (port " & port & "))")
+    for (flag, tried) in [("--serve", port), ("--serve:" & port_other, port_other)]:
+      let exited = binary.run([(KEY_PAGE, path_page), (KEY_SETTINGS, path)], ["--replay:" &
+          directory, flag])
+      check exited.code == 2
+      check exited.report.startsWith("Port `" & tried & "` of loopback should be free; got `")
+    taken.close()
+    other.close()
 
 
   test "each name `LOJBAN_TAGGER_*` is read where its name `RICTADNI_*` is unset or empty":
