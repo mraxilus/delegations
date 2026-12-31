@@ -8,7 +8,7 @@
 ##   | keep       | write piece of new program into other slot                          |
 ##   | isReady    | whether all that was kept is as it was sent, and can start board    |
 ##   | startOther | let that program start from now on, and start board anew            |
-##   | stay       | let program that runs start from now on, since it proved itself     |
+##   | stay       | let program that runs start from now on, and say whether it does    |
 ##   |------------|---------------------------------------------------------------------|
 ##
 ##   Program that runs stays whole all along, and nothing is ever copied over it.
@@ -99,5 +99,10 @@ proc startOther*() =
   startBoard()
 
 
-proc stay*() = make cast[ptr Record](START_RECORD)[].prove(running())
+proc stay*(): bool =
   ## Let program that runs start from now on, since it proved itself; no harm to say so again.
+  ##   Memory can refuse mark, so record is read again: only then may old program be written over.
+  template record: untyped = cast[ptr Record](START_RECORD)[]
+    ## Alias record, as memory holds it now.
+  make record.prove(running())
+  record.isKept(running())

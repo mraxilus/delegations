@@ -426,12 +426,11 @@ when BOARD_BAND == Board.Nano:
     of updates.Act.Begin:
       let head = bytes.toOpenArray(1, count - 1).toHead
       refusal = updates.Standing.Refused
-      if head.isSome:  # One program serves both versions of Nano.
-        refusal = PROGRESS.begin(
+      # Program that hears this can be replaced, and old one is written over from here on.
+      if head.isSome and stay():
+        refusal = PROGRESS.begin(  # One program serves both versions of Nano.
           head.get, Model.NanoFirst, uint32(PROGRAM), ROOM,
           is_open = IS_OPEN and isPlaced())
-      # Program that hears this can be replaced, and its old one is written over from here on.
-      if refusal != updates.Standing.Refused: stay()
     of updates.Act.Piece:
       if count > 5:
         let place = message.toNumber(1)
@@ -533,7 +532,7 @@ proc serve() =
     if not is_heard: ms_listened = millis()
     elif not is_good and millis() - ms_listened > MS_PROOF:
       is_good = true
-      stay()
+      discard stay()
   when BOARD_BAND == Board.Xiao:
     is_proven = is_proven or is_heard or ENDED != 0  # Band that freezes was in use.
     if is_heard or isPlugged(): ms_heard = millis()

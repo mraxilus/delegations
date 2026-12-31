@@ -11,6 +11,7 @@
 ##   | Write     | one change of memory: word that is written, or page that is erased  |
 ##   | choose    | changes by which other slot starts from next time on                |
 ##   | prove     | change by which program stays that runs                             |
+##   | isKept    | whether program that runs starts each time from now on              |
 ##   |-----------|---------------------------------------------------------------------|
 ##
 ##   Layout of memory, which holds 1 MB:
@@ -31,7 +32,9 @@
 ##       leaves line that counts or one that does not, and band starts one of two whole programs.
 ##     Cost: each program is built twice, since it runs only where linker laid it.
 ##   New program starts three times at most before it proved itself, and then old one comes back.
-##     Program proves itself once somebody links it: only then can next program reach it.
+##     Program proves itself once somebody listened to it for ten seconds, or offered it next one.
+##       Cost: one that sends well, and takes no update, stays all same, and cable alone helps.
+##   Old program is written over only once `isKept` says that board needs it no more.
 ##   Memory takes bits from one to nought alone, and page of 4,096 bytes gives all of them back.
 ##     It lets nobody write word more than twice between, by its data sheet.
 ##       So each mark is word of its own.
@@ -170,3 +173,9 @@ func prove*(record: Record, slot: Slot): seq[Write] =
   let line = record.newest
   if line < 0 or record[line].slot != uint32(ord(slot)) or record[line].proof != BLANK: return
   result.add Write(place: place(line, 6), value: MARK)
+
+
+func isKept*(record: Record, slot: Slot): bool =
+  ## Say whether board starts this slot each time from now on, so other one may be written over.
+  ##   Slot that is half written soon looks like program, so both count as such here.
+  record.pick([Slot.First: true, Slot.Second: true]) == (slot, 0'u32)
