@@ -55,8 +55,15 @@
 ##   Cost: every entity tested against every term, with no early exit at first term it fails.
 ##   Index of shell tool is read whole anyway.
 ##   So walk is small part of command (measured, Figures of PROVENANCE).
-##   Gismu of entity are gathered once, never once for each term.
+##   Words of entity are gathered once, never once for each term.
 ##   Gathering for each term nearly triples walk for three terms (measured, same).
+##     List they stand in serves each entity in turn, so walk makes one list for whole index.
+##     It holds cmavo too, and word twice where two tags hold it, since neither changes answer:
+##         alternative holds gismu alone, and test asks only whether word stands there.
+##     Rejected: no list, each gismu sought in tags, since English word of 107 meanings then costs
+##         more than list saves.
+##   Tag folds into tanru units only where term ranks, as fold costs more than rest of walk.
+##   Walk keeps place of each entity found, and copies entity once, in its order.
 
 {.experimental: "strictFuncs".}
 
@@ -93,27 +100,31 @@ func readTerm*(text: string): Term =
     if alternative notin result.alternatives: result.alternatives.add alternative
 
 
-func words*(entity: Entity): seq[Word] =
-  ## Gather every gismu any tag of entity holds, sorted, none twice.
-  for kept in entity.kept: result.add kept.tag.gismu
-  result = result.deduplicate.sorted
+func gather(held: var seq[Word], entity: Entity) =
+  ## Gather each word of each tag of entity, in place of words held before.
+  held.setLen(0)
+  for at in 0..<entity.kept.len: held.add entity.kept[at].tag.words
 
 
 func isSatisfying(held: openArray[Word], term: Term): bool =
-  ## Test gismu `held`, as `words` gathers them, hold every gismu of some alternative of term.
+  ## Test words `held`, as `gather` gives them, hold every gismu of some alternative of term.
   term.alternatives.anyIt it.allIt(it in held)
 
 
 func isSatisfying*(entity: Entity, term: Term): bool =
   ## Test entity holds every gismu of some alternative of term.
-  entity.words.isSatisfying(term)
+  var held: seq[Word]
+  held.gather(entity)
+  held.isSatisfying(term)
 
 
 func isRanked*(entity: Entity, terms: openArray[Term]): bool =
   ## Test entity holds tag whose tanru units hold specific tanru units of some term.
   ##   They hold them unbroken and unchanged.
+  ##   Term that ranks nothing folds no tag, as gismu and English term do.
   for term in terms:
-    if entity.kept.anyIt(it.tag.tanruUnits.isHoldingUnchanged(term.specific)): return true
+    if term.specific.len > 0 and
+        entity.kept.anyIt(it.tag.tanruUnits.isHoldingUnchanged(term.specific)): return true
   false
 
 
@@ -123,19 +134,22 @@ func find*(index: Index, terms: openArray[Term]): seq[Entity] =
   ##   None where no term given.
 
   # Sort entities into tiers by count of terms satisfied, then by rank, in one walk of index.
-  # Gismu of each entity are gathered once, since every term reads them.
+  # Words of each entity are gathered once, since every term reads them.
+  # Entity is alias of its place, since `for` over entities copies each one in JavaScript.
   # Tier holds two fields, never `array[bool, …]`: JavaScript indexes that by boolean itself.
   #   Nim 2.4.4 does so, and `test_javascript.nim` trips on it.
-  var tiers = newSeq[tuple[ranked, rest: seq[Entity]]](terms.len + 1)
-  for entity in index.entities:
-    let
-      held = entity.words
-      count = terms.countIt(held.isSatisfying(it))
+  var
+    tiers = newSeq[tuple[ranked, rest: seq[int]]](terms.len + 1)
+    held: seq[Word]
+  for at in 0..<index.entities.len:
+    template entity: untyped = index.entities[at]
+    held.gather(entity)
+    let count = terms.countIt(held.isSatisfying(it))
     if count == 0: continue
-    if entity.isRanked(terms): tiers[count].ranked.add entity
-    else: tiers[count].rest.add entity
+    if entity.isRanked(terms): tiers[count].ranked.add at
+    else: tiers[count].rest.add at
 
   # Join tiers, most terms first, ranked tier before rest at each count.
   for count in countdown(terms.len, 1):
-    result.add tiers[count].ranked
-    result.add tiers[count].rest
+    for at in tiers[count].ranked: result.add index.entities[at]
+    for at in tiers[count].rest: result.add index.entities[at]
