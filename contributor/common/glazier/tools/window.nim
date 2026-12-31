@@ -1,16 +1,19 @@
-## Drive window that glazier opens: `nim r tools/window.nim <verb>`, from directory of project.
-##   |-------|--------------------------------------------------------------------------|
-##   | Verb  | Does                                                                     |
-##   |-------|--------------------------------------------------------------------------|
-##   | drive | build SDL3, then run each suite of `tests/window` on screen of its own   |
-##   | wine  | do same for Windows, under Wine                                          |
-##   |-------|--------------------------------------------------------------------------|
+## Drive window that glazier opens, from its directory: `nim r tools/window.nim <subcommand>`.
+##   |------------|------------------------------------------------------------------------|
+##   | Subcommand | Does                                                                   |
+##   |------------|------------------------------------------------------------------------|
+##   | drive      | build SDL3, then run each suite of `tests/window` on screen of its own |
+##   | windows    | build those suites as one program, which runner starts on Windows      |
+##   | wine       | do same as `drive` for Windows, under Wine                             |
+##   |------------|------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or suite failed, 2 usage error.
 ##
 ##   Suite of window runs once for each scale that people set most; dialogs know no scale.
 ##     1.25 and 1.5 leave fractions of pixel, and 3 is larger than any that laptop starts with.
-##   Program stands apart from driver, which imports nothing past standard library (`build.nim`).
+##   Program stands apart from build script, which imports standard library alone (`build.nim`).
 ##   Cost: no runner runs `wine`, since its compiler and Wine take 1.1 GB of its disk.
+##     It starts what `windows` built instead, on scale 1 alone (GUIDE.md, How to run programs on
+##         Windows).
 
 {.experimental: "strictFuncs".}
 
@@ -23,8 +26,10 @@ import ../src/glazier/builds
 
 
 const  #  Fix usage, and which suite runs where.
-  USAGE = "Usage: nim r tools/window.nim <drive|wine>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/window.nim <drive|windows|wine>\n"
+    ## Hold text printed on usage error.
   FOLDER = "build" / "window"  ## Name folder where suites land.
+  HANDED = "build" / "windows"  ## Name folder that runner takes program from, as its job asks.
   SCALES = ["1", "1.25", "1.5", "2", "3"]
   RUNS = [
     ("suite_refusals", {Host.Linux}, @["1"]),
@@ -34,16 +39,28 @@ const  #  Fix usage, and which suite runs where.
   ]  ## List suites, each with systems and scales that it runs at.
 
 
+proc build(host: Host; suite, program: string) =
+  ## Compile suite of window into program for system, once SDL3 stands.
+  let cache = "--nimcache:" & FOLDER / "nimcache" / $host / suite
+  run("nim", @["c", "--hints:off", "-d:testing", cache, "-o:" & program] & flagsWindow(host) &
+    ("tests" / "window" / suite & ".nim"))
+
+
+proc handOver() =
+  ## Lay out program and its one run, as runner takes them to Windows.
+  ##   That run holds each suite, and tells them that screen there has scale 1.
+  prepareSdl3(Host.Windows)
+  build(Host.Windows, "suites_windows", HANDED / "glazier" / "glazier.exe")
+  writeFile(HANDED / "runs.txt", "GLAZIER_SCALE=1\n")
+
+
 proc drive(host: Host): int =
   ## Build each suite for system and run it at each of its scales; count runs that failed.
   prepareSdl3(host)
   for (suite, hosts, scales) in RUNS:
     if host notin hosts: continue
-    let
-      program = FOLDER / suite & (if host == Host.Windows: ".exe" else: "")
-      cache = "--nimcache:" & FOLDER / "nimcache" / $host / suite
-    run("nim", @["c", "--hints:off", "-d:testing", cache, "-o:" & program] & flagsWindow(host) &
-      ("tests" / "window" / suite & ".nim"))
+    let program = FOLDER / suite & (if host == Host.Windows: ".exe" else: "")
+    build(host, suite, program)
     for scale in scales:
       echo &"== {suite} on {host}, at scale {scale}"
       if host == Host.Windows: prepareWine(scale)
@@ -57,9 +74,12 @@ proc drive(host: Host): int =
 
 
 proc main(): int =
-  ## Run verb that first argument names.
+  ## Run subcommand that first argument names.
   case (if paramCount() == 1: paramStr(1) else: "")
   of "drive": (if drive(Host.Linux) == 0: 0 else: 1)
+  of "windows":
+    handOver()
+    0
   of "wine": (if drive(Host.Windows) == 0: 0 else: 1)
   else:
     stderr.write USAGE

@@ -27,13 +27,18 @@ const  #  Fix window that asks, and how long suite listens for answer.
   MILLISECONDS_ROUND = 20
     ## Wait so long in each; 1 is cut to 0 on Windows, and rounds then end before dialog is drawn.
 
+when defined(windows):
+  const  #  Bound how often suite presses key that dialog can lose.
+    ROUNDS_PRESS = 50  ## Wait so many rounds for answer to one press.
+    PRESSES_MOST = 30
 
-proc await(window: Window): Option[Answer] =
+
+proc await(window: Window, rounds_most = ROUNDS_MOST): Option[Answer] =
   ## Take answer as program does, once in each frame; none where none comes.
   var
     event: Event
     rounds = 0
-  while rounds < ROUNDS_MOST:
+  while rounds < rounds_most:
     if not window.awaitEvent(event, MILLISECONDS_ROUND): inc rounds
     result = answer()
     if result.isSome: return
@@ -232,8 +237,13 @@ else:
         check window.await(proc (): bool = textOfField().isNone)  # First dialog is gone.
         check window.ask(Asked.Open, "Picture", "png")
         check window.await(proc (): bool = textOfField().isSome)
-        press(Hand.Escape)
-        let given = window.await
+        # Press key until dialog goes, as person does, since one that still opens drops it.
+        #   Nothing on screen says that it takes keys now: Windows Server 2025 lost first one.
+        var given = none(Answer)
+        for _ in 1..PRESSES_MOST:
+          press(Hand.Escape)
+          given = window.await(ROUNDS_PRESS)
+          if given.isSome: break
         check given.isSome and given.get.ending == Ending.Dismissed
 
 

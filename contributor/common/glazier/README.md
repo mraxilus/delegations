@@ -66,7 +66,7 @@ proc main() =
 ```
 
 ```nim
-import glazier/builds  # In program of build, since driver imports no package.
+import glazier/builds  # In program of its own, since build script imports no package.
 
 prepareSdl3(Host.Linux)
 run("nim", @["c", "-o:binaries/works"] & flagsWindow(Host.Linux) & "app/works.nim")
@@ -195,7 +195,7 @@ proc saveScene(path: string, scene: Scene) =
 - **One window for each program**, since the events of all windows come on one queue.
 - **On a page, both fail the build**, because its browser has the window and the dialog.
 - **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
-  names into `system` of your driver, which imports no package.
+  names into `system` of your build script, which imports no package.
 
 ### Letters and shapes
 
@@ -347,6 +347,7 @@ nim r koch test contributor/common/glazier         # this project alone, in C an
 nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
 nim r koch drive contributor/common/glazier        # each suite that opens a window
 nim r tools/build.nim system                       # in this folder: the packages that it needs
+nim r tools/build.nim windows                      # in this folder: these suites, as one `.exe`
 nim r tools/build.nim wine                         # in this folder: the same windows under Wine
 ```
 
@@ -354,8 +355,11 @@ This project publishes no page.
 
 ## Status
 
-Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
-but those that write files or open a window passes on ARM too, in an emulator. On a page, those that
-test words work, and the others fail the build. **Unverified:** a true Windows machine, macOS, a
-real graphics card and a real dense screen. No project imports it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. The
+window and its dialog pass on Windows itself too, at each change. Each part but those that write
+files or open a window passes on ARM, in an emulator. On a page, those that test words work, and the
+others fail the build.
+
+**Unverified:** the other parts on Windows itself, macOS, a real graphics card and a real dense
+screen. No project imports it yet.
 Unreviewed by a human.

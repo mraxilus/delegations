@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-31 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the rulings of the Architect on repository issue 1986. Its
@@ -239,7 +239,7 @@ flag says that it is whole. It also wakes a program that waits in `awaitEvent`.
 
 **`builds.nim` builds SDL3 from the archive of its publisher, and gives the flags for the
 program.** Ubuntu 24.04 has no package of SDL3. A program of the project runs these steps beside its
-driver, because the driver imports no package (`CONTRIBUTOR.md`, Dependencies).
+build script, because that one imports no package (`CONTRIBUTOR.md`, Dependencies).
 
 - **The digest binds each byte.** The archive states its commit, `4efb4a0d9`, in `REVISION.txt`.
 - **The pin is 3.4.22, of 2026-12-01.** `contributor/ronri/pga_visualiser` still pins 3.2.30, whose
@@ -281,8 +281,9 @@ folder. Right after the set-up 3 of 3 failed, and after the wait none of 3.
 ## Suites of the window
 
 **`tests/window` opens real windows, and `drive` runs each suite on a screen of its own.** The
-window runs at the scales 1, 1.25, 1.5, 2 and 3. Two of them leave fractions of a pixel. The driver
-tells the suite its scale, so it compares with a number that it did not read off SDL3.
+window runs at the scales 1, 1.25, 1.5, 2 and 3. Two of them leave fractions of a pixel.
+`tools/window.nim` tells the suite its scale. So the suite compares with a number that it did not
+read off SDL3.
 
 - **Each suite runs inside a routine**, because a window at the top of a module closes only as the
   program ends. A helper that captures the window holds it too, so it takes the window as a
@@ -311,6 +312,12 @@ tells the suite its scale, so it compares with a number that it did not read off
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
   - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
+- **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
+  the subcommand `windows` builds. Both suites move one pointer, so they go one after the other. On
+  2026-12-31 both passed there, with the dialog for a file and with OpenGL of Mesa 26.3.3.
+  - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
+    the dialog goes, as a person does. Wine never showed that.
+  - Cost: its screen has scale 1. The other scales run under Wine, by hand.
 - Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
@@ -1028,6 +1035,10 @@ and shape one line of figures. They read three sources for shown words, and make
 - Cost: each variable of the environment adds to the bytes that the C library reads for a save. 300
   more of them added about 600, which is past the band for `writePicture`. `check-costs` counts both
   sides under one environment. So compare two outputs of `count-costs` only from one shell.
+- Cost: the order of the imports of `probes.nim` moves the bytes that the C library reads. For
+  `readModule` they went from 648,032 to 553,804, at the same instructions and calls (2026-12-31).
+  The library reads whole blocks, and the constants of the program then lie at other places. So a
+  rise of those bytes alone is no slower code.
 - Cost: one count of the file takes 41 s on this container.
 
 ## Dependencies

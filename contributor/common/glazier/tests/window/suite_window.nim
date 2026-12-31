@@ -46,7 +46,8 @@ const CODES_PAGE = """
   ## Pair number of each key with name that page gets for it.
   ##   Read off `ui/events/keycodes/dom/dom_code_data.inc` of Chromium 159.0.8154.112.
 
-let SCALE = getEnv("GLAZIER_SCALE", "1").parseFloat  ## Hold scale of screen, as driver set it.
+let SCALE = getEnv("GLAZIER_SCALE", "1").parseFloat
+  ## Hold scale of screen, as `tools/window.nim` set it.
 
 
 when not defined(windows):
@@ -160,7 +161,7 @@ when defined(windows):
     discard intervalRead(addr result)
 
 when not defined(windows):
-  const HINT_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"  ## Name hint that holds scale of driver.
+  const HINT_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"  ## Name hint that holds that scale.
 
   let PRIORITY_OVERRIDE {.header: "<SDL3/SDL.h>", importc: "SDL_HINT_OVERRIDE".}: cint
     ## Name priority of hint that stands over environment.
@@ -517,7 +518,7 @@ proc hold() =
           desktop.close
           removeFile(path)
           discard overrideHint(HINT_SCALE, cstring($SCALE), PRIORITY_OVERRIDE)
-        discard overrideHint(HINT_SCALE, "", PRIORITY_OVERRIDE)  # Else it holds scale of driver.
+        discard overrideHint(HINT_SCALE, "", PRIORITY_OVERRIDE)  # Else it holds `SCALE`.
 
         # Open window once daemon stands, as on desktop, then set each scale and see it come.
         #   SDL3 hears these settings as they change, and not at its start (PROVENANCE.md, Window).

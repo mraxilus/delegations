@@ -1,5 +1,6 @@
 #!/bin/sh
-# Run one koch hook verb with pinned compiler on PATH; build koch first where its source moved.
+# Run one koch hook subcommand with pinned compiler on PATH.
+#   Build koch first where its source moved.
 #   not Nim because hook command is what puts compiler on PATH before any Nim can run, and
 #   git runs its hooks as executable scripts (`.githooks/`), which call back into this file.
 #   Pin is read from overseer's nimble file, so it is stated once (CURATOR.md duty 8).

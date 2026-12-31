@@ -158,11 +158,11 @@ suite "Internal: Builds":
     for host in Host: check "-noreset" in host.commandWindow("program")
 
 
-  test "the driver of glazier names each package that a window needs":
-    # Driver imports no module, so it lists them itself, and list for users stands in `builds`.
-    const driver = staticRead("../../tools/build.nim")
+  test "the build script of glazier names each package that a window needs":
+    # Script imports no module, so it lists them itself, and list for users stands in `builds`.
+    const script = staticRead("../../tools/build.nim")
     for (package, reason) in PACKAGES[Host.Linux]:
-      check "(\"" & package & "\", \"" & reason & "\")" in driver
+      check "(\"" & package & "\", \"" & reason & "\")" in script
 
 
   test "each program that a step runs comes with a package":
@@ -179,13 +179,13 @@ suite "Internal: Builds":
       check is_found
 
 
-  test "the driver of glazier spells its verbs as koch reads them":
+  test "the build script of glazier spells its subcommands as koch reads them":
     # Koch reads this one line, and passes any other form by in silence, so no runner would drive.
-    const driver = staticRead("../../tools/build.nim").splitLines
-    let opening = driver.find("  case paramStr(1)")
+    const script = staticRead("../../tools/build.nim").splitLines
+    let opening = script.find("  case paramStr(1)")
     check opening >= 0
-    for verb in ["drive", "system"]:
+    for subcommand in ["drive", "system", "system-windows"]:
       var is_found = false
-      for line in driver[max(opening, 0) .. ^1]:
-        if line.startsWith("  of \"" & verb & "\":"): is_found = true
+      for line in script[max(opening, 0) .. ^1]:
+        if line.startsWith("  of \"" & subcommand & "\":"): is_found = true
       check is_found

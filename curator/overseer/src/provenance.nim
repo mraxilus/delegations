@@ -57,7 +57,7 @@ const  #  List what stamp covers, and what header and claims of record hold.
   SECTIONS_PROCESS* = [
     ("CONTRIBUTOR.md", "## Read first, in this order"),
     ("CONTRIBUTOR.md", "## Every delegate begins here"),
-    ("CONTRIBUTOR.md", "## Carry the unchecked list in the open"),
+    ("CONTRIBUTOR.md", "## Carry the checklist in the open"),
     ("CONTRIBUTOR.md", "## Branch and commits"),
     ("CONTRIBUTOR.md", "## Before you open a pull request"),
     ("GUIDE.md", "## The queue and the shared allowance"),
