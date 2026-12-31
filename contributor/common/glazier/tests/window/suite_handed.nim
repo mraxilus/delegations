@@ -8,8 +8,12 @@ import std/[os, strutils, unittest, widestrs]
 
 
 const  #  Name parts that need their terms, and way to try font face.
-  PARTS = ["gcc", "mingw_w64", "nim", "sdl3", "skia", "zlib"]
-    ## List parts that glazier brings into program.
+  PARTS = [
+    ("gcc", "RUNTIME LIBRARY EXCEPTION"), ("mingw_w64", "winpthreads"), ("nim", "Andreas Rumpf"),
+    ("sdl3", "Sam Lantinga"), ("sdl3_hidapi", "Alan Ott"), ("sdl3_yuv2rgb", "Adrien Descamps"),
+    ("skia", "The Android Open Source Project"), ("zlib", "Mark Adler"),
+  ]
+    ## List parts that glazier brings into program, each with words that its licence holds.
   FONT_PRIVATE = 0x10  ## Ask Windows to keep font face to this program, i.e. `FR_PRIVATE`.
 
 proc addFontFace(path: WideCString, flags: uint32, reserved: pointer): cint
@@ -31,9 +35,9 @@ suite "Folder for a Person":
     let text = readFile(getAppDir() / "README.txt")
     check text.count("\r\n") == 2 and text.count('\n') == 2
     check "Prosperity" in readFile(getAppDir() / "LICENSE.md")
-    for part in PARTS:
+    for (part, words) in PARTS:
       checkpoint part
-      check readFile(getAppDir() / "licences" / part & ".txt").len > 500
+      check words in readFile(getAppDir() / "licences" / part & ".txt")
 
 
   test "Windows reads the font face that was unpacked for a window, and not one that is cut":

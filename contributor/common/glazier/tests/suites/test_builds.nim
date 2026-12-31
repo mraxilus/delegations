@@ -391,7 +391,13 @@ suite "Internal: Folder for a Person":
 
 
   test "each part that glazier brings has its licence":
-    check licencesLinked().mapIt(it[0]) == ["gcc", "mingw_w64", "nim", "sdl3", "skia", "zlib"]
+    check licencesLinked().mapIt(it[0]).sorted == [
+      "gcc", "mingw_w64", "nim", "sdl3", "sdl3_hidapi", "sdl3_yuv2rgb", "skia", "zlib",
+    ]
+    # Prefix of before them is made anew, as folder for person would else lack them.
+    for part in ["sdl3", "sdl3_hidapi", "sdl3_yuv2rgb"]:
+      check part & "\n" in Host.Windows.made
+      check part & "\n" notin Host.Linux.made  # That one stays on machine that built it.
     for (part, path) in licencesLinked():
       if part in ["nim", "skia"]: check fileExists(path)
       if not path.startsWith("/usr/share/doc"): continue
