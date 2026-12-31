@@ -545,31 +545,37 @@ procedure.
 
 ## Written files
 
-**A run writes each file that changed, or none where the system refuses room for one
-(`writes.nim`).** `writeFile` of the standard library cuts a file before it writes, and drops the
-last answer of the system (STYLE.md §7). So a full disk took the end of a source away. A file of
-4,092 bytes whose fix takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
+**A run writes each file that changed, or none where the system refuses one (`writes.nim`).**
+`writeFile` of the standard library cuts a file before it writes, and drops the last answer of the
+system (STYLE.md §7). So a full disk took the end of a source away. A file of 4,092 bytes whose fix
+takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
 
 - The bytes past the end of each old text go first, over all files, since they alone need new room.
   Where the system refuses them, each file is cut back to its old length. Then the texts go over
   the old bytes, whose room stands already.
-- A refused run prints why on stderr, with the file, and exits 2. It prints no line of the fix,
-  since no fix stands.
+- A refused run prints why on stderr, with the file, and exits 2. It prints no finding, since no fix
+  stands. A file that nobody may write refuses the run too, and so does one that is gone.
+- A second refusal can leave a file that holds a part of both texts. The system then refuses to cut
+  a file back, or to write over old bytes, as a disk that copies on write can. A second line names
+  each such file. Every other file holds its old text or its new one, whole.
+- Two paths can name one file, as two hard links do. Equal texts are written once. A run that gives
+  that file two texts is refused, since cutting it to one took the end of the other away.
 - A file is written in place, so a link stays a link. The rights of the file, its account and its
   other names stay too.
-- Each write reads the answers of `fwrite`, `fflush` and `fclose` of C. Knoller cannot choose the
-  flags of a program that takes it as a library, so it does not lean on `nimPreviewCheckedFlush`.
+- Each write reads the answers of `fwrite`, `fflush`, `ftruncate` and `fclose` of C. Knoller cannot
+  choose the flags of a program that takes it as a library, so it does not lean on
+  `nimPreviewCheckedFlush`.
 - Rejected: a second file beside each one, which takes its name. It loses the link, the account and
   the other names, unless it does as `saves.nim` of `contributor/common/glazier`, in over 700
   lines. Its gain is that a kill leaves the old file or the new one whole.
 - Cost: a kill while a run writes leaves a file that holds a part of each text, as before.
-- Cost: a disk that copies on write can refuse bytes over old ones too. The file then holds a part
-  of each text, and the refusal says so. The same holds where the system refuses to cut a file back.
-  No test reaches either case, and the suite reports the gap.
-- Verified by `suites/test_writes.nim`, under a limit on the size of a file, which stands in for a
-  full disk. Verified by `suites/test_command.nim`, with the built program under the same limit.
-- Verified by hand, 2026-12-31, on a disk of 64 KB with no block free. The release build left both
-  of its files as they were, and exited 2. With room, it wrote both.
+- Verified by `suites/test_writes.nim`. A limit on the size of a file stands in for a full disk. On
+  Linux, the suite also wraps each of the four calls at link. It refuses one turn of a call, then
+  that turn and each later one. Each file is then whole, or the refusal names it.
+- Verified by `suites/test_command.nim`, with the built program under the limit.
+- Verified by hand, 2026-12-31: thirteen faults planted in `writes.nim` each fail a test. The
+  release build of `29fb78c8` ran on a disk of 64 KB with no block free. It left both of its files
+  as they were, and exited 2. With room, it wrote both.
 - Cost: `koch fix` writes by itself, with `writeFile`, until it calls `writeFiles`.
 
 ## Git
