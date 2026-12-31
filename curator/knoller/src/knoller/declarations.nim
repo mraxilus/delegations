@@ -10,6 +10,8 @@
 ##     Name on line opening inside bracket is part of expression, and takes none.
 ##       E.g. field of tuple type, or parameter of routine type.
 ##     Routine declared on such line takes its own, as in `compiles(block: …)`.
+##     Operator takes doc as routine of plain name does, from its head (`declared.heads`).
+##       Borrowed or poisoned one passes (`PRAGMAS_EXEMPT`; #2055).
 ##     Doc counts where it trails declaration's line or last line of its value or type.
 ##     It counts too where it opens line below either at deeper indent.
 ##     Routine's doc opens line below signature.
@@ -407,6 +409,10 @@ const  #  List keywords that declare or continue, and spell docs that wait.
     ## Hold doc waiting for text where `nim doc` reads none.
     ##   E.g. doc of section or of value opening `block`.
     ##   `#` and two spaces mark it (VI.9; D1 b of #1020).
+  PRAGMAS_EXEMPT = ["borrow", "error"]
+    ## List pragmas that leave doc of operator nothing to add (VI.1).
+    ##   Borrow does what its base type does, and message of `error` says what to call instead.
+    ##   Cost: borrow or poison with no comment near it passes too.
   TAG_NOTE = "TODO:"  ## Open text of doc holding design note in place of text (VIII.3).
 
 
@@ -697,6 +703,11 @@ func placements(source: string): seq[Placement] =
       j = last + 1
     (endPast(tokens[last].lineLast(source)), none(int))
 
+  func isExempt(i: int): bool =
+    ## Decide whether signature on line `i`, over each of its lines, holds pragma of
+    ##     `PRAGMAS_EXEMPT`.
+    code[i..endSignature(i).line].join("\n").wordsPragma.anyIt(it.isWordAmong(PRAGMAS_EXEMPT))
+
   func isBracketed(i, e: int): bool =
     ## Decide whether bracket opened on lines `i` to `e` of signature stays open past them.
     ##   Decide it for bracket around routine that closes there too.
@@ -822,8 +833,11 @@ func placements(source: string): seq[Placement] =
       heading = k
       break
 
-  # Read each declaration that takes doc, once for each line.
-  let found = source.declarations
+  # Read each declaration that takes doc, once for each line, operator among them.
+  var found = source.declarations
+  for h in source.heads:
+    if h.is_operator and not isExempt(h.line - 1):
+      found.add Declared(keyword: h.keyword, kind: KindName.Routine, line: h.line, name: h.name)
   var seen: seq[int]  # Line of each declaration read, so names sharing line read once.
   for d in found:
     let i = d.line - 1
