@@ -64,7 +64,7 @@ marginalia: small changes tried at pin, and notes on the library.
 
 P21 needs Nimony, and an evaluation here builds with Nim 2 alone. So it is tested apart, and its own
 notes hold its evidence. A **deferred** proposal waits on a release outside this project. It is
-tested apart too, its number counts down from P99, and the Architect asks for each update. No
+tested apart too, its number counts down from P98, and the Architect asks for each update. No
 proposal is deferred now.
 
 The library map on the Progress page reads the state of each box from the library at pin and from
@@ -130,7 +130,7 @@ nim r tools/build.nim bench         # five alternating runs into baseline/runtim
 nim r tools/build.nim baseline      # re-record static and machine measurements after a change
 nim r tools/build.nim guard         # compare the last inspection against the baselines
 nim r tools/build.nim gaps          # regenerate the gaps from baseline/: their list and docket
-nim r tools/build.nim evaluate all  # try every change and proposal at pin, into evaluations/
+nim r tools/build.nim evaluate all  # try each change and proposal that Nim 2 builds, at pin
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html

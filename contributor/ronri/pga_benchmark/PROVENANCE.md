@@ -1496,7 +1496,7 @@ of runs, the rounds of compiles and the NaN shares. Suite `Internal: Pages` cove
 
 ## Numbers and standing of proposals
 
-**A proposal keeps its number for good.** Its directory opens with the number, as
+**A proposal keeps its number for good,** except P21 below. Its directory opens with the number, as
 `01-cayley-derivation`, and its title with the citation, as `P01`. `drive` holds the numbers
 unique and without a gap, so no number goes to a second proposal. A proposal that the library
 implements stays, with status `implemented` and the library commit, and a withdrawn one stays
@@ -1504,7 +1504,7 @@ too. `drive` applies neither at pin, and each page keeps its last evaluation. So
 citation still leads to what was proposed and measured.
 
 **Numbers run in two blocks,** as the Architect ruled on 2026-11-15. The running block counts up
-from P01, and the top block counts down from P99 through P90. The top block holds each proposal
+from P01, and the top block counts down from P98 through P90. The top block holds each proposal
 that waits on a release outside this project when it opens. So such a proposal takes no number of
 the running block, which another delegate may be about to take. `drive` holds each block unique and
 without a gap. The cost is a bound: the running block holds 89 proposals before it meets the top
@@ -1513,7 +1513,8 @@ block.
 **P21 is the one proposal that changed its number,** as the Architect ruled on
 [the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). It waited on Nimony
 as P99, and Nimony has a stable release now. So an issue, a commit or a comment before 2027 that
-cites P99 means P21. The top block is empty until the next proposal waits on a release.
+cites P99 means P21. No other proposal takes P99, since two proposals would then share a citation.
+The top block is empty until the next proposal waits on a release.
 
 **A deferred proposal waits on a release outside this project,** as the Architect ruled on
 2026-11-15. It is tested and reported when it opens, and its own `proposal.md` holds its evidence,
@@ -1526,7 +1527,13 @@ list name it deferred, and show no failing chip where it has no evaluation.
 **A proposal can name Nimony as its compiler,** by `"compiler": "nimony"` in its `claims.json`. An
 evaluation builds with Nim 2 alone, so it leaves such a proposal out. The page and the list then say
 that it is tested apart, and its own `proposal.md` holds its evidence. It is proposed as any other
-proposal is, so `drive` holds its change to the pin, and the graph draws it.
+proposal is, so `drive` holds its change to the pin, and the graph draws it. A proposal and each
+base name one compiler, since neither compiler reads the source of the other.
+
+Cost: P21 replaces whole files of the library by their digests. So `drive`
+fails at a new pin that changes one of them. Somebody then ports that file again by hand, with a
+build of Nimony that no runner has. Rejected: a port that stays frozen, as while it was deferred. It
+would grow stale in silence, and nobody could implement it as it stands.
 
 An evaluation that builds with Nimony is work of
 [the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205). Its counts and its
@@ -3222,7 +3229,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - How the other proposals move onto P21 (#2205D1). It can land first, stand on a branch of the
   library beside Nim 2, or be made again once the others landed.
 
-  No fault of Nimony is reported upstream yet. Each one stands on
+- No fault of Nimony is reported upstream yet. Each one stands on
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
