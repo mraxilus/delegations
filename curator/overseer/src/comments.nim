@@ -4,11 +4,10 @@
 ##     That much is enough to find comments, and nothing more.
 ##   Every scanner feeds one accumulator: text gathers per line, newline flushes.
 ##
-##   Cost: slash after `++`, `--` or block comment opens regex literal, though it divides there.
-##     Slash after `)` or `}` divides, though regex literal can stand there.
-##     Either misreads no further than end of its line.
-##   Cost: string of Kotlin that opens with several `$` reads each `${` as template.
-##     It holds text there, so only quote inside such braces misreads.
+##   Cost: slash of TypeScript after `}` opens regex literal, though it can divide object there.
+##     It does so only where second slash closes literal on that line, so misread ends there too,
+##         unless that literal hides opener of block comment.
+##   Cost: raw string of C++, `R"(…)"`, reads as plain one, so quote inside it ends it.
 ##   Cost: markup scanner reads `<!-- -->` only.
 ##     So comments inside `<script>` and `<style>` stay unread.
 ##     Markup hosted in Nim string already carries same blind spot.
@@ -40,6 +39,8 @@ type  #  Define comment that scanner finds, and what scanner carries from line t
 const  #  List characters of identifiers, and words that take value after them.
   CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
     ## List characters that may precede quote in Nim generalized raw string literal.
+  CHARS_NAME = CHARS_IDENT + {'$', '\x80' .. '\xff'}
+    ## List characters of name in TypeScript, where each byte past ASCII is part of letter.
   WORDS_VALUE = [
     "await", "case", "delete", "do", "else", "in", "instanceof", "new", "of", "return", "throw",
     "typeof", "void", "yield",
@@ -206,37 +207,83 @@ func scanHashLeading(source: string): seq[Comment] =
 
 #[ Slash ]#
 
-func isPattern(source: string, i: int): bool =
-  ## Decide whether slash at `i` opens regex literal of TypeScript, rather than divides.
-  ##   Slash divides operand before it, i.e. name, number, literal or closed bracket.
-  var j = i - 1
-  while j >= 0 and source[j] in Whitespace: dec j
-  if j < 0: return true
-  if source[j] notin CHARS_IDENT: return source[j] notin {')', ']', '}', '"', '\'', '`', '$'}
-  let last = j
-  while j >= 0 and source[j] in CHARS_IDENT: dec j
-  source[j + 1 .. last] in WORDS_VALUE
+func wordLast(code: string, last: int): string =
+  ## Read word that ends code at `last`, past blanks; empty where other character stands there.
+  var at = last
+  while at >= 0 and code[at] in Whitespace: dec at
+  var opening = at + 1
+  while opening > 0 and code[opening-1] in CHARS_NAME: dec opening
+  code[opening..at]
 
 
-func scanSlash(source: string, as_kotlin = false): seq[Comment] =
-  ## Scan TypeScript: `//` line, `/* */` block, string, template and regex literals.
-  ##   C, C++ and schemas of protobuf hold no more than that.
-  ##   Kotlin nests blocks, spells raw string as `"""`, and holds templates in each string.
-  ##     Its backticks quote name, and it has no regex literal.
+func isHead(code: string): bool = code.wordLast(code.high) in ["for", "if", "while", "with"]
+  ## Decide whether bracket after code opens head of statement, so slash past it opens literal.
+
+
+func isNumber(code: string): bool =
+  ## Decide whether code ends with number right before quote, which then parts its digits.
+  code.len > 0 and code[^1] in HexDigits and code.wordLast(code.high)[0] in Digits
+
+
+func isValue(code: string, last: int): bool =
+  ## Decide whether code up to `last` ends with value, so that slash after it divides.
+  ##   Code holds each literal as `"`, and `)` that closes head of statement as `;`.
+  var at = last
+  while at >= 0 and code[at] in Whitespace: dec at
+  if at < 0: return false
+  case code[at]
+  of '"', ')', ']': true
+  of '.': at > 0 and code[at-1] in Digits  # `1.` is number.
+  of '!': at > 0 and code[at-1] notin Whitespace and code.isValue(at - 1)  # `a!` asserts value.
+  of '+', '-': at > 0 and code[at-1] == code[at] and code.isValue(at - 2)  # `a++` is value.
+  elif code[at] in CHARS_NAME:
+    let word = code.wordLast(at)
+    word notin WORDS_VALUE or (at >= word.len and code[at-word.len] == '.')  # `a.in` is property.
+  else: false
+
+
+func stopPattern(source: string, i: int): int =
+  ## Find end of regex literal whose slash stands at `i`; `i` itself where its line ends first.
+  ##   Slash inside class of characters closes nothing.
+  var
+    is_class = false
+    at = i + 1
+  while at < source.len and source[at] != '\n':
+    case source[at]
+    of '\\': inc at
+    of '[': is_class = true
+    of ']': is_class = false
+    of '/':
+      if not is_class: return at + 1
+    else: discard
+    inc at
+  i
+
+
+func scanSlash(source: string, syntax: Syntax): seq[Comment] =
+  ## Scan `//` line and `/* */` block of C, C++, schema of protobuf, TypeScript and Kotlin.
   ##   Template `${}` of literal holds code again, with literals and comments of its own.
   ##     So states stack, and each code state counts its open braces.
+  ##   TypeScript holds templates between backticks, and regex literals.
+  ##   Kotlin nests blocks, spells raw string as `"""`, and holds templates in each string.
+  ##     Its backticks quote name, and each `$` before string asks for one more in its templates.
   type State {.pure.} = enum
-    Code, StrDouble, StrSingle, StrTemplate, StrRaw, Name, Pattern, PatternClass, Line, Block
-  const states_line = {
-    State.StrDouble, State.StrSingle, State.Name, State.Pattern, State.PatternClass, State.Line,
-  }  # States that end with their line.
+    Code, StrDouble, StrSingle, StrTemplate, StrRaw, Name, Line, Block
+  const states_line = {State.StrDouble, State.StrSingle, State.Name, State.Line}
+    #  Hold states that end with their line.
+  let
+    is_kotlin = syntax == Syntax.Kotlin
+    is_script = syntax == Syntax.TypeScript
+    n = source.len
   var
     scan = Scan(line: 1)
     states = @[State.Code]  # Innermost state comes last, and block inside block is one more.
     braces = @[0]  # Open braces of each code state in `states`.
+    dollars = @[0]  # Count of `$` that opens template, for each open string of Kotlin.
+    heads: seq[bool]  # Whether each open bracket opens head of statement, as that of `if`.
+    code = ""  # Code read so far, as `isValue` takes it.
     is_line_start = false
     i = 0
-  let n = source.len
   template at(k: int): char = (if k < n: source[k] else: '\0')
   template enter(entered: State, count: int) =
     ## Enter state from opener of `count` characters.
@@ -246,10 +293,27 @@ func scanSlash(source: string, as_kotlin = false): seq[Comment] =
     ## Return to state around this one, past closer of `count` characters.
     discard states.pop
     i += count
-  template enterTemplate() =
-    ## Enter code of template from its `${`.
+  template enterString(entered: State, count: int) =
+    ## Enter string of Kotlin, whose templates open with as many `$` as stand before it.
+    var asked = 0
+    while i - asked > 0 and source[i-asked-1] == '$': inc asked
+    dollars.add max(asked, 1)
+    enter(entered, count)
+  template enterTemplate(count: int) =
+    ## Enter code of template, past opener of `count` characters.
     braces.add 0
-    enter(State.Code, 2)
+    code.add '{'
+    enter(State.Code, count)
+  template leaveString(count: int) =
+    ## Leave literal, which stands in code as one value.
+    code.add '"'
+    if is_kotlin and states[^1] in {State.StrDouble, State.StrRaw}: discard dollars.pop
+    leave(count)
+  template passDollars() =
+    ## Pass run of `$` in string of Kotlin; enter template where enough of them open one.
+    var run = 0
+    while at(i + run) == '$': inc run
+    if run >= dollars[^1] and at(i + run) == '{': enterTemplate(run + 1) else: i += run
   template escape() =
     ## Pass escaped character; escaped newline continues literal, and still counts its line.
     if at(i + 1) == '\n': scan.flush
@@ -257,10 +321,12 @@ func scanSlash(source: string, as_kotlin = false): seq[Comment] =
   while i < n:
     let c = source[i]
 
-    # Newline ends line comment, quoted string and regex literal; block and template survive it.
+    # Newline ends line comment, quoted string and name; block, template and raw string go on.
     if c == '\n':
-      while states[^1] in states_line: leave(0)
+      if is_kotlin and states[^1] == State.StrDouble: discard dollars.pop
+      if states[^1] in states_line: leave(0)
       is_line_start = states[^1] == State.Block
+      code.add ' '
       scan.flush
       inc i
       continue
@@ -274,55 +340,61 @@ func scanSlash(source: string, as_kotlin = false): seq[Comment] =
           # Opener counts as line start so documentation `/**` sheds its second star.
           is_line_start = true
           enter(State.Block, 2)
-        elif not as_kotlin and source.isPattern(i): enter(State.Pattern, 1)
-        else: inc i
+        else:
+          let stop = if is_script and not code.isValue(code.high): source.stopPattern(i) else: i
+          code.add (if stop > i: '"' else: c)
+          i = max(stop, i + 1)
       of '"':
-        if as_kotlin and at(i + 1) == '"' and at(i + 2) == '"': enter(State.StrRaw, 3)
-        else: enter(State.StrDouble, 1)
-      of '\'': enter(State.StrSingle, 1)
-      of '`': enter((if as_kotlin: State.Name else: State.StrTemplate), 1)
+        if not is_kotlin: enter(State.StrDouble, 1)
+        elif at(i + 1) == '"' and at(i + 2) == '"': enterString(State.StrRaw, 3)
+        else: enterString(State.StrDouble, 1)
+      of '\'':
+        # Quote inside number of C++ parts its digits, as in `1'000`.
+        if code.isNumber: inc i
+        else: enter(State.StrSingle, 1)
+      of '`': enter((if is_kotlin: State.Name else: State.StrTemplate), 1)
       of '{':
+        code.add c
         inc braces[^1]
         inc i
       of '}':
-        # Brace that closes none ends template, and is passed over outside one.
+        # Brace that closes none ends template.
         if braces[^1] == 0 and states.len > 1:
           discard braces.pop
           leave(1)
         else:
-          braces[^1] = max(braces[^1] - 1, 0)
+          code.add c
+          dec braces[^1]
           inc i
-      else: inc i
+      of '(':
+        heads.add code.isHead
+        code.add c
+        inc i
+      of ')':
+        code.add (if heads.len > 0 and heads.pop: ';' else: c)
+        inc i
+      else:
+        code.add c
+        inc i
     of State.StrDouble, State.StrSingle, State.StrTemplate:
-      let
-        closer = case states[^1]
-          of State.StrDouble: '"'
-          of State.StrSingle: '\''
-          else: '`'
-        holding = if as_kotlin: State.StrDouble else: State.StrTemplate
+      let closer = case states[^1]
+        of State.StrDouble: '"'
+        of State.StrSingle: '\''
+        else: '`'
       if c == '\\': escape()
-      elif c == closer: leave(1)
-      elif states[^1] == holding and c == '$' and at(i + 1) == '{': enterTemplate()
+      elif c == closer: leaveString(1)
+      elif is_kotlin and states[^1] == State.StrDouble and c == '$': passDollars()
+      elif states[^1] == State.StrTemplate and c == '$' and at(i + 1) == '{': enterTemplate(2)
       else: inc i
     of State.StrRaw:
       # Last three quotes of run close raw string, so ones before them are its text.
       var quotes = 0
       while at(i + quotes) == '"': inc quotes
-      if quotes >= 3: leave(quotes)
-      elif c == '$' and at(i + 1) == '{': enterTemplate()
+      if quotes >= 3: leaveString(quotes)
+      elif c == '$': passDollars()
       else: i += max(quotes, 1)
     of State.Name:
-      if c == '`': leave(1)
-      else: inc i
-    of State.Pattern:
-      # Slash inside class of characters closes nothing.
-      if c == '\\': escape()
-      elif c == '[': enter(State.PatternClass, 1)
-      elif c == '/': leave(1)
-      else: inc i
-    of State.PatternClass:
-      if c == '\\': escape()
-      elif c == ']': leave(1)
+      if c == '`': leaveString(1)
       else: inc i
     of State.Line:
       scan.text.add c
@@ -339,8 +411,9 @@ func scanSlash(source: string, as_kotlin = false): seq[Comment] =
       is_line_start = false
       if c == '*' and at(i + 1) == '/':
         scan.text.add ' '
+        code.add ' '
         leave(2)
-      elif as_kotlin and c == '/' and at(i + 1) == '*':
+      elif is_kotlin and c == '/' and at(i + 1) == '*':
         scan.text.add ' '
         enter(State.Block, 2)
       else:
@@ -395,6 +468,5 @@ func comments*(source: string, syntax: Syntax): seq[Comment] =
   of Syntax.Hash: source.scanHash
   of Syntax.HashSpaced: source.scanHashSpaced
   of Syntax.HashLeading: source.scanHashLeading
-  of Syntax.Slash, Syntax.TypeScript: source.scanSlash
-  of Syntax.Kotlin: source.scanSlash(as_kotlin = true)
+  of Syntax.Slash, Syntax.TypeScript, Syntax.Kotlin: source.scanSlash(syntax)
   of Syntax.Xml: source.scanXml
