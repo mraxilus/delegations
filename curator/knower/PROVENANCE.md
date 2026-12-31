@@ -654,6 +654,15 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
     another one short, and the good one had the lower band.
 - A thin measure gives no clear answer (section Measures of forecasts).
+- **The page holds its shape as the logs grow.** The plots of weeks mark the last 12 weeks, one
+  quarter of a year, and the text says how many came before. Each other figure still counts them.
+  - The narrowest plot is 223 px wide, on a window of 901 px. With a day under every other week, the
+    days there met at 11 weeks, so four days stand at most.
+  - A young week can have a band from 0 to 100. The step of the axis widens then, to two or five
+    times its size, so that its values stay apart.
+  - A mark stops growing at 2,200 claims on a small curve, and at 3,300 on the large one. The
+    largest mark at `5f677697c` held about 520 claims. Cost: two marks past that size look alike.
+  - Rejected: months in place of older weeks, which join claims before and after a change of a rule.
 - Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
   picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
 - Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
@@ -675,6 +684,12 @@ words stand together.
 - New rows of a log change what the page draws. So no check of `drive` needs a verdict or a part
   that the rows of one day give. `drive` also passes on the two trials of a roll, of one log and of
   every log.
+- **`drive` also reads a page of figures at their ends**, which no log of today holds
+  (`tests/browser/figures_extreme.nim`). It has the widest value of each column, 60 weeks, a long
+  name and marks of many claims. So a fault that new claims would bring fails before they come. A
+  role with 100% of its results in range turned `drive` red on 2026-12-28, with no change of code.
+- `drive` runs Chromium with `--font-render-hinting=none`. That of the store otherwise rounds each
+  glyph to whole pixels, so `100%` took 32 px there and 33.6 px in Chrome 158.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
   `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
   into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
