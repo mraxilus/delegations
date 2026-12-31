@@ -227,3 +227,12 @@ when not defined(js):
       other.shift(37.0)
       for _ in 1..20:
         check abs(glide.step(SECONDS_FRAME) + 37.0 - other.step(SECONDS_FRAME)) < PIXELS_SAME
+
+
+    test "a goal that no frame has taken up yet is shifted too":
+      var glide = Glide()
+      glide.ask(120.0, Mover.Wheel)
+      glide.shift(37.0)
+      check glide.goal == 157.0
+      for _ in 1..30: discard glide.step(SECONDS_FRAME)
+      check glide.step(SECONDS_FRAME) == 157.0

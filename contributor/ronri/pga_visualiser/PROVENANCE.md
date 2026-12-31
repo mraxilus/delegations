@@ -674,8 +674,8 @@ These differences stay:
 - a browser glides the wheel and the keys apart, and the window adds both to one goal. A notch and
   an arrow within one glide end 154 px down there, and 160 px here. An arrow and then a notch end
   127 to 130 px down there. Measured on 2026-12-31 by a real wheel, in four runs of each;
-- a notch or a key ends the run of the panel after a finger. In a browser, a notch within that run
-  did nothing (one run, on that day);
+- a notch or a key ends the drag of a finger, and its run after that, until the finger comes down
+  anew. In a browser, a notch within that run did nothing (one run, on that day);
 - SDL gives each part of a notch alike. So a mouse of finer steps moves the panel at once, where a
   browser on Windows glides (read in the same file).
 
@@ -684,8 +684,10 @@ keys drove on Linux. No frame of three of them stands over 0.6 px apart. None of
 stands over 1.9 px apart, where the browser was up to a third of a frame late.
 
 Verified by `--drive-glide`, which reads the panel in each frame after a notch, a part of one and an
-arrow. It also scrolls a field under the pointer, and turns on. Verified by breaks on purpose on
-2026-12-31: each of five fails the suite or that run.
+arrow. It also scrolls a field under the pointer, and turns on. Diagnostics stays shut there. While
+it stood open, 7 of 65 runs failed on a busy machine, and none of 36 did since (2026-12-31).
+
+Verified by breaks on purpose on 2026-12-31: each of seven fails the suite or that run.
 
 The comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
 

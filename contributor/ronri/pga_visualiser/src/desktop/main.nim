@@ -660,7 +660,7 @@ type  #  Define options of command line, and state of each scripted drive.
 
   AskGlide {.pure.} = enum  ## Define what `--drive-glide` does to drawer, in order.
     Notch, Part, Crumbs, Tab, Arrow,  # Ways that it moves.
-    Foot, Lens, Up, Back, Again, Rest, Rested,  # Field that comes under pointer.
+    Foot, Lens, Up, Back, Again, Rest, Rested, Tremble,  # Field that comes under pointer.
 
   GlideDrive = object  ## Define what `--drive-glide` reads, for its verdict.
     top: float  ## Hold where heading of drawer stood before drawer moved.
@@ -668,8 +668,8 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Measure how far drawer has moved, by frames drawn since it was asked.
     box_lens: array[4, cfloat]  ## Hold where field of lens stood as click opened it.
     is_lens_back: bool  ## Tell whether it stood there again, under pointer.
-    degrees: array[3, float]
-      ## Read lens as field opened, after wheel ran on over it, and after wheel had rested.
+    degrees: array[4, float]
+      ## Read lens as field opened, after wheel ran on over it, after it had rested, and at last.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -3860,14 +3860,16 @@ proc driveGlide(
   drive: var GlideDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
 ) =
   ## Scroll drawer by notch of wheel, by part of one and by arrow, for `--drive-glide`.
-  ##   Every section stands open, so drawer has way to go.
+  ##   Two sections stand open, so drawer has way to go.
+  ##     Diagnostics stays shut: figure in it that wraps moves field below, on slow machine.
   ##   Click on heading leaves pointer over drawer, and Tab after it brings keyboard into drawer.
   ##   Field of lens then opens at foot, leaves pointer as drawer goes up, and comes back under it.
   ##     Same run of wheel turns on there, and one more turn comes once that run has ended.
+  ##     Frame then hears turn up and less of one down, which move neither number nor drawer.
   const
     frame_brand = 3  # Past startup, so first frame's layout has settled.
     frame_heading = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
-    sections = [Section.View, Section.Diagnostics, Section.Apply]  # Lowest first, all in view.
+    sections = [Section.View, Section.Apply]  # Lower one first, both in view.
     frame_first = frame_heading + len(sections) * FRAMES_SLIDE_DRAWER
   window.clickIn(panel.box_brand, count_drawn - frame_brand)
   for index, section in sections:
@@ -3913,8 +3915,13 @@ proc driveGlide(
     drive.degrees[1] = camera.degrees_field_of_view
   of AskGlide.Rest: discard
   of AskGlide.Rested:
-    if phase == 1: window.pushWheel(-1.0)
+    if phase == FRAMES_GLIDE_DRIVEN div 2: window.pushWheel(-1.0)  # Well past end of run.
     drive.degrees[2] = camera.degrees_field_of_view
+  of AskGlide.Tremble:
+    if phase == 0:
+      window.pushWheel(1.0)
+      window.pushWheel(-0.5)
+    drive.degrees[3] = camera.degrees_field_of_view
 
 
 func quoted(node, key: string): string =
@@ -5657,7 +5664,13 @@ proc verdictDriven(
     report(
       "a number that comes under a wheel that turns on stays, and a later turn steps it",
       glide_drive.is_lens_back and degrees[1] == degrees[0] and degrees[2] == degrees[0] - 1.0,
-      &"field back under the pointer {glide_drive.is_lens_back}, lens {degrees}",
+      &"field back under the pointer {glide_drive.is_lens_back}, lens {degrees[0..2]}",
+    )
+    let way = moves[AskGlide.Tremble][^1]
+    report(
+      "a frame that hears as many turns up as down moves neither that number nor the drawer",
+      way == 0.0 and degrees[3] == degrees[2],
+      &"{way} px, lens {degrees[3]}",
     )
   if options.is_picks_driven:
     report(
