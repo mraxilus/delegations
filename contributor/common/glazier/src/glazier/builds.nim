@@ -255,6 +255,7 @@ proc flagsWindow*(host: Host): seq[string] =
   of Host.Windows:
     let description = readFile(prefix / "lib" / "pkgconfig" / "sdl3.pc")
     result.add [
+      "--excessiveStackTrace:off",  # Nim then names file alone where assertion fails.
       "-d:mingw", "--passC:" & flagPathsCut(),
       "--passL:-static -Wl,--stack," & $STACK_BYTES & " " & description.flagsLibraries.join(" "),
     ]
