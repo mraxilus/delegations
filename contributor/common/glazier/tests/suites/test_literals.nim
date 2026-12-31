@@ -166,7 +166,9 @@ suite "Internal: Literals of Markup":
 
   test "a title and a field hold text alone":
     check markup("<title>Trees <b>of</b></title>") == @["Trees <b>of</b>"]  # HTML 13.1.2
+    check markup("<textarea>Trees <b>of</b></textarea>") == @["Trees <b>of</b>"]
     check markup("<textarea translate=no>Trees <b>of</b></textarea>").len == 0
+    check wordsMarkup("<title>\nTrees</title>") == @[(2, "Trees")]
     check markup("<TITLE>Trees</TITLE> of") == @["Trees", "of"]
 
 
@@ -178,6 +180,7 @@ suite "Internal: Literals of Markup":
       checkpoint source
       check markup(source).len == 0
     check markup("<b>@WORD:NameSave@ here</b>") == @["@WORD:NameSave@ here"]
+    check markup("<!DOCTYPE html>of which") == @["of which"]
     check markup("<b>me@host and you@host</b>").len == 1
 
 
@@ -254,6 +257,7 @@ suite "Internal: Literals of Script":
       "alt", "ariaBrailleLabel", "ariaBrailleRoleDescription", "ariaColIndexText",
       "ariaDescription", "ariaLabel", "ariaPlaceholder", "ariaRoleDescription",
       "ariaRowIndexText", "ariaValueText", "download", "innerHTML", "innerText", "label",
+      "nodeValue",
       "outerHTML", "placeholder", "text", "textContent", "title",
     ]:
       for write in ["row.$ = 'close it';", "row.$='close it'", "find('.row').$ += 'close it';",
