@@ -33,17 +33,17 @@ swipes, and one button for a person who can press nothing else.
 
 ## The words of the field
 
-**The names in the code are those of research and of common toolkits**, as the Architect ruled
-(#1935D18). `GLOSSARY.md` holds their meanings. Each source below was opened on 2026-12-28. ISO
-sells its standard, and gives this clause in a free sample, which issue 1935 links.
+**The words below are those of research and of common toolkits**, as the Architect ruled
+(#1935D18). `GLOSSARY.md` holds their meanings. Each source below was opened on 2026-12-28. Issue
+1935 links the free sample of ISO and the copy of the paper that were read.
 
 | Word | Where the field says it |
 | --- | --- |
 | action | [GTK][gtk], [Unity][unity] and [Qt][qt] |
 | parameter | [GTK][gtk], whose action takes a parameter as it is activated |
 | medium, modality | [EMMA 1.0][emma], 4.2.11, and [Coutaz and others, 1995][care] for modality |
-| input focus | [UAAG 2.0][uaag], "The location where input will occur" |
-| activation | ISO 9241-400:2007, 3.3.1, and "activate" in UAAG and in GTK |
+| input focus | [UAAG 2.0][uaag], "The location where input will occur if a viewport is active" |
+| activation | ISO 9241-400:2007, "on-press activation" in 3.3.1, and "activate" in UAAG and GTK |
 
 [gtk]: https://docs.gtk.org/gio/iface.Action.html
 [unity]: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Concepts.html
@@ -59,9 +59,12 @@ sells its standard, and gives this clause in a free sample, which issue 1935 lin
   that wants each modality of one medium has to list them itself.
 - **What EMMA calls a mode is a modality here.** A mode is also a state of a program, as the insert
   mode of an editor.
-- **One input focus for all modalities is a rule of this module.** UAAG keeps one for the keys and
-  one for a pointer. Cost: a page has to tell this focus from the focus that a browser gives to one
-  element.
+- **An activation is the signal here, by any modality.** ISO defines on-press and on-release
+  activation, both by a key, and not the word alone. To UAAG, to activate is to carry out what an
+  element does.
+- **One input focus for all modalities is a rule of this module.** UAAG keeps one for the keys, and
+  one or more for pointers. Cost: a page has to tell this focus from the focus that a browser gives
+  to one element. The code of a page says "focus of keyboard" for the second one.
 - **A slot is what an action needs, and a parameter is what it gets.** GTK calls the second one a
   parameter too, and the first one its type.
 
