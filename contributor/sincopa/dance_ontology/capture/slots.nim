@@ -28,8 +28,9 @@
 ##   |---------|---------|-----------------------------------------------------------|
 ##
 ##   Program that runs is never written over. New one goes to other slot, and is checked there.
-##     Then one line joins record, whose checksum is written last. So power that goes at any moment
-##       leaves line that counts or one that does not, and band starts one of two whole programs.
+##     Then one line joins record, which counts only once its checksum fits words before it.
+##       So power that goes at any moment leaves line that counts or one that does not, and band
+##           starts one of two whole programs.
 ##     Cost: each program is built twice, since it runs only where linker laid it.
 ##   New program starts three times at most before it proved itself, and then old one comes back.
 ##     Program proves itself once somebody listened to it for ten seconds, or offered it next one.

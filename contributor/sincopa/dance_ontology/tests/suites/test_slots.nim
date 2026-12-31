@@ -1,4 +1,5 @@
 ## Hold change of program to memory of board: power goes after each write, and amid each one.
+##   Marks of starts and of proof are torn too, in law of their own.
 ##   Memory here is that of record alone, and each slot says which program it holds, or that it is
 ##       half written.
 
@@ -13,6 +14,7 @@ from ../../capture/updates import BYTES_PAGE
 const
   SEED = 2061
   UPDATES = 2000  ## Change program so often: each page of record fills several times.
+  TEARS = 300  ## Tear each kind of mark so often.
   WORDS = LINES * 8
 
 
@@ -127,6 +129,33 @@ suite "Internal: Slots":
     check not refused.record.isKept(Slot.Second) and refused.record.isKept(Slot.First)
     for write in board.record.prove(Slot.Second): board.make write
     check board.record.isKept(Slot.Second) and not board.record.isKept(Slot.First)
+
+
+  test "mark that was torn counts as made, so three starts stay three and proof stays proof":
+    var rng = initRand(SEED)
+    for _ in 1..TEARS:
+      var board = initBoard()
+      (board.programs[Slot.Second], board.is_looking[Slot.Second]) = (2, true)
+      for write in board.record.choose(Slot.Second): board.make write
+      var
+        torn = board
+        starts = 0
+      while torn.record.pick(torn.is_looking).slot == Slot.Second and starts < 9:
+        torn.tear Write(place: torn.record.pick(torn.is_looking).mark, value: MARK), rng
+        inc starts
+      check starts == 3
+      check board.start == Slot.Second
+      for write in board.record.prove(Slot.Second): board.tear write, rng
+      check board.record.prove(Slot.Second).len == 0 and board.record.isKept(Slot.Second)
+      for _ in 1..9: check board.start == Slot.Second
+
+
+  test "line is taken for new choice only where each word of it is blank":
+    for word in 0..6:  # Last word of line holds nothing.
+      var board = initBoard()
+      board.words[word] = MARK
+      for write in board.record.choose(Slot.Second):
+        check not write.is_erasing and write.place >= START_RECORD + 32
 
 
   test "line that was torn counts for nothing, so later choice always counts":
