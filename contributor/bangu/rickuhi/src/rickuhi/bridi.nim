@@ -48,7 +48,7 @@
 
 import std/[options, sequtils, strutils, sugar, tables]
 
-import ricysoho
+import ricysoho except rule
 import ricysoho/places
 
 import ./pronouns
@@ -94,10 +94,12 @@ type  #  Define what walk over tree holds.
 
 
 const  #  Name rules and words that search reads.
-  RULE_SENTENCE = "sentence"
-  RULE_SUBSENTENCE = "subsentence"
-  RULE_JOINED = "gek-sentence"  ## Name rule whose sentences share terms, as `ge ... gi` does (54).
-  RULE_BRIDI_TAIL = "bridi-tail-3"  ## Name rule of one selbri and sumti after it (53).
+  RULE_SENTENCE = LUT_NUMBER_BY_RULE["sentence"]
+  RULE_SUBSENTENCE = LUT_NUMBER_BY_RULE["subsentence"]
+  RULE_JOINED = LUT_NUMBER_BY_RULE["gek-sentence"]
+    ## Name rule whose sentences share terms, as `ge ... gi` does (54).
+  RULE_BRIDI_TAIL = LUT_NUMBER_BY_RULE["bridi-tail-3"]
+    ## Name rule of one selbri and sumti after it (53).
   WORDS_REFLEXIVE = ["vo'a", "vo'e", "vo'i", "vo'o", "vo'u"]  ## List `vo'a`-series, by place.
   WORD_RELATIVIZED = "ke'a"
   BASES_CLAUSE = {Basis.Clause, Basis.Presumed}
@@ -111,10 +113,6 @@ const  #  Name rules and words that search reads.
 
 
 #[ Walk over Tree ]#
-
-func isRule(node: Node, rule: string): bool = not node.is_terminal and node.rule == rule
-  ## Test whether node is of rule of grammar.
-
 
 func isOpening(node: Node, selmaho: Selmaho, terminals: openArray[TerminalNif]): bool =
   ## Test whether node opens with leaf of selma'o.
@@ -155,12 +153,12 @@ func described(walk: Walk, node: Node, at: int, opener: Option[int]): Option[Sli
   ##   `opener` is first leaf of name or description that holds node.
   let
     first =
-      if node.rule in RULES_SUMTI or (node.rule == RULE_TAIL and at > 0): node.first
-      elif node.rule in [RULE_TAIL, RULE_TAIL_INNER]: opener
-      elif node.rule == RULE_FREE and node.children.len > 1: node.children[1].first
+      if node.isRule(RULES_SUMTI) or (node.isRule(RULE_TAIL) and at > 0): node.first
+      elif node.isRule(RULE_TAIL, RULE_TAIL_INNER): opener
+      elif node.isRule(RULE_FREE) and node.children.len > 1: node.children[1].first
       else: none(int)
-    is_inside = node.rule == RULE_SIMPLE or (node.rule == RULE_TAIL and at == 0) or
-      (node.rule == RULE_FREE and at == 1)
+    is_inside = node.isRule(RULE_SIMPLE) or (node.isRule(RULE_TAIL) and at == 0) or
+      (node.isRule(RULE_FREE) and at == 1)
     last = if is_inside: node.last elif at > 0: node.children[at-1].last else: none(int)
   if first.isNone or last.isNone or first.get > last.get: return
   some(walk.core(walk.firsts[first.get] .. walk.firsts[last.get + 1] - 1))
@@ -218,20 +216,19 @@ func visit(
     if [Selmaho.I, Selmaho.Niho].anyIt(walk.terminals[node.at].isSelmaho(it)): walk.settle
     return
   var (around, clauses, opener) = (around, clauses, opener)
-  if node.stop.isNone:
-    if node.rule == RULE_SENTENCE:
-      if is_joined and around.len > 0:
-        let whole = around.pop.bridi
-        if walk.bridi[whole].part.isNone: walk.bridi[whole].part = some(walk.bridi.len)
-      around.add Around(bridi: walk.bridi.len)
-      walk.bridi.add Bridi(described: if clauses.len > 0: clauses[^1] else: none(Slice[int]))
-    elif node.rule == RULE_BRIDI_TAIL and not node.children[0].isRule(RULE_JOINED) and
-        around.len > 0:
-      around[^1].tail = some(walk.count_tails)
-      inc walk.count_tails
-    elif node.rule == RULE_SIMPLE:
-      opener = node.first
-      walk.keep(node, around, clauses)
+  if node.isRule(RULE_SENTENCE):
+    if is_joined and around.len > 0:
+      let whole = around.pop.bridi
+      if walk.bridi[whole].part.isNone: walk.bridi[whole].part = some(walk.bridi.len)
+    around.add Around(bridi: walk.bridi.len)
+    walk.bridi.add Bridi(described: if clauses.len > 0: clauses[^1] else: none(Slice[int]))
+  elif node.isRule(RULE_BRIDI_TAIL) and not node.children[0].isRule(RULE_JOINED) and
+      around.len > 0:
+    around[^1].tail = some(walk.count_tails)
+    inc walk.count_tails
+  elif node.isRule(RULE_SIMPLE):
+    opener = node.first
+    walk.keep(node, around, clauses)
 
   # Mark free modifier, save subscript, which is part of its word.
   let (count_asides, count_frees, is_soi) = (walk.asides.len, walk.count_frees, walk.is_soi)
@@ -247,8 +244,8 @@ func visit(
     clauses.setLen 0
     walk.is_soi = false
   node.walkChildren(k, child):
-    let is_part = (child.isRule(RULE_SENTENCE) or child.isRule(RULE_SUBSENTENCE)) and
-      (node.rule == RULE_JOINED or (is_joined and node.rule == RULE_SUBSENTENCE))
+    let is_part = child.isRule(RULE_SENTENCE, RULE_SUBSENTENCE) and
+      (node.isRule(RULE_JOINED) or (is_joined and node.isRule(RULE_SUBSENTENCE)))
     if not child.isRule(RULE_CLAUSES):
       walk.visit(child, around, clauses, opener, is_part)
       continue

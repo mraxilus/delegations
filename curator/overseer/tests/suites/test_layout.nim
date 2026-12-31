@@ -97,7 +97,7 @@ suite "Layout":
   test "project folder names follow grammar under both roots":
     for directory in ["contributor/ronri/Beta", "curator/Beta"]:  # both roots
       let found = (treeGood() & entriesProject(directory, "x")).checkLayout
-      check found.len == 5 and found.allIt("`Beta`" in it.brief)  # every file flagged
+      check found.len == 6 and found.allIt("`Beta`" in it.brief)  # every file flagged
       check found.anyIt(it.rule == "koch.project-name")
 
 
@@ -110,6 +110,22 @@ suite "Layout":
         @[directory & "/tests"]  # tests
       let nimble = directory & "/" & directory.nameProject & EXTENSIONS[Dialect.Package]
       check treeGood().without(nimble).paths == @[nimble]  # nimble file required
+      let
+        probes = directory & "/tests/probes.nim"
+        found = treeGood().without(probes).checkLayout
+      check found.mapIt((it.path, it.rule)) == @[(probes, "koch.project-probes")]  # VII.14
+
+
+  test "project that nobody runs holds no probe, and file of probes is no test":
+    # Case: `curator/wayfarer` is text of charter, and its code is example inside that text.
+    let unrun = treeGood() & entriesProject("curator/wayfarer", "x")
+    check unrun.without("curator/wayfarer/tests/probes.nim").paths.len == 0
+    # List stays this short, since project never joins it to clear its finding (duty 3).
+    check DIRECTORIES_UNPROBED == ["curator/wayfarer"]
+    # Domain: each other project keeps its finding, as example project does, and `alpha` above.
+    let run = treeGood() & entriesProject("curator/teacher", "x")
+    check run.without("curator/teacher/tests/probes.nim").paths ==
+      @["curator/teacher/tests/probes.nim"]
 
 
   test "project may nest source directories to any depth":

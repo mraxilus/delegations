@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 22a8d51ea4cdeba3b10255f084c1cca6f0ecd49d |
 
@@ -576,7 +576,8 @@ takes 4,594 kept the first 4,096. The run said `fixed` and exited 0.
 - Verified by hand, 2026-12-31: thirteen faults planted in `writes.nim` each fail a test. The
   release build of `29fb78c8` ran on a disk of 64 KB with no block free. It left both of its files
   as they were, and exited 2. With room, it wrote both.
-- Cost: `koch fix` writes by itself, with `writeFile`, until it calls `writeFiles`.
+- `koch fix` and `koch stamp --write` call `writeFiles` too, and `suites/test_hooks.nim` of
+  `curator/overseer` holds both.
 
 ## Git
 

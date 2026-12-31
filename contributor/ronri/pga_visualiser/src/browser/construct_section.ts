@@ -33,6 +33,7 @@ function populateOperations() {
     const option = document.createElement('option');
     option.value = String(i);
     option.textContent = nimOperationNotation(i);
+    option.ariaLabel = nimOperationSaid(i); // Symbols alone say nothing aloud.
     picker_operation.appendChild(option);
   }
   // Fall back to new list's first option where previous selection's index is absent.
@@ -51,7 +52,7 @@ picker_arity.querySelectorAll('button[data-arity]').forEach((button) => {
   button.addEventListener('click', () => {
     arity_current = parseInt((button as HTMLElement).dataset.arity ?? '0', 10);
     picker_arity.querySelectorAll('button[data-arity]').forEach(
-      (each) => each.classList.toggle('on', each === button),
+      (each) => turnSwitch(each, each === button),
     );
     populateOperations();
     refreshPreview();
@@ -117,6 +118,7 @@ populateOperations();
 function buildGradedCoefficientGrid(
   container: HTMLElement, valueAt: (basis: number) => string,
 ): HTMLInputElement[] {
+  container.role = 'group';
   const count_basis = nimBasisCount();
   const inputs = new Array(count_basis);
   const by_grade: number[][] = [];
@@ -137,6 +139,7 @@ function buildGradedCoefficientGrid(
       input.type = 'number';
       input.step = String(nimStepCoefficient());
       input.value = valueAt(b);
+      input.ariaLabel = nimBasisSaid(b);
       f.appendChild(label_text);
       f.appendChild(input);
       row.appendChild(f);
@@ -228,8 +231,7 @@ function syncOperandsToSelection(handles_scene: number[]) {
     //   as arity buttons do.
     arity_current = arity;
     picker_arity.querySelectorAll('button[data-arity]').forEach((each) => {
-      each.classList.toggle(
-        'on', parseInt((each as HTMLElement).dataset.arity ?? '0', 10) === arity);
+      turnSwitch(each, parseInt((each as HTMLElement).dataset.arity ?? '0', 10) === arity);
     });
     populateOperations();
   }

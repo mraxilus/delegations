@@ -7,7 +7,9 @@
 ##   Project is `curator/<project>` or `contributor/<domain>/<project>`.
 ##   Both keep one shape:
 ##     README.md, PROVENANCE.md, GLOSSARY.md and `<project>.nimble`.
-##     `tests/` holding at least one file.
+##     `tests/` holding at least one file, and `tests/probes.nim` beside it (Article VII.14).
+##       Project of `DIRECTORIES_UNPROBED` holds no probe, for reason that its list gives.
+##       Cost: file stands for its probes, and nothing here says which waits they leave out.
 ##   Packages required by nimble file demand `atlas.lock`.
 ##   Nimble file pins its own compiler exactly (`toolchain.nim`), since no version serves every
 ##       project.
@@ -86,6 +88,9 @@ const  #  List files and folders that layout allows or demands.
   DIRECTORY_TESTS* = "tests"  ## Name directory every project must populate.
   PATH_PROBES* = DIRECTORY_TESTS & "/probes.nim"
     ## Name program of probes, in folder of its project, whose cost `costs.nim` counts.
+  DIRECTORIES_UNPROBED* = ["curator/wayfarer"]
+    ## List projects that nobody runs, so nobody waits for them.
+    ##   Wayfarer is text of charter, and its code is example inside that text.
   DIRECTORIES_PAGE* = ["pages", "mockups"]
     ## List directories committed pages live in: kept pages, then one-off mock-ups.
   DIRECTORIES_SHELL = [".claude", DIRECTORY_HOOKS]
@@ -262,14 +267,25 @@ func checkProject(tree: Tree, paths: Table[string, int], directory: string): seq
   for file in FILES_PROJECT:
     let path = directory & "/" & file
     if path notin paths: result.add finding(path, 0, Check.FilesProject, "Project file missing.")
-  let prefix_tests = directory & "/" & DIRECTORY_TESTS & "/"
-  if not tree.anyIt(it.path.startsWith(prefix_tests)):
+  let
+    prefix_tests = directory & "/" & DIRECTORY_TESTS & "/"
+    probes = directory & "/" & PATH_PROBES
+  if not tree.anyIt(it.path.startsWith(prefix_tests) and it.path != probes):
     result.add finding(
       directory & "/" & DIRECTORY_TESTS,
       0,
       Check.FilesProject,
       "Project tests missing.",
       help = "add at least one file under `tests/`",
+    )
+  if probes notin paths and directory notin DIRECTORIES_UNPROBED:
+    result.add finding(
+      probes,
+      0,
+      Check.ProbesProject,
+      "Project holds no probe, so nothing says when it gets slower (Article VII.14).",
+      help = "write one routine for each thing that somebody waits for (GUIDE.md, How to keep a " &
+        "project from getting slower)",
     )
 
   # Demand exactly one nimble file, named after project, and lock when it requires packages.

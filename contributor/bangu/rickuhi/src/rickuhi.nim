@@ -34,6 +34,6 @@ import ./rickuhi/[antecedents, leaves, picks, pronouns, referents, repairs, slip
 export antecedents, leaves, picks, referents, speech
 export pronouns except
   RULE_CLAUSE, RULE_CLAUSES, RULE_FREE, RULE_SIMPLE, RULE_TAIL, RULE_TAIL_INNER, RULES_SUMTI,
-  TERMINAL_ERASED, bytes, isRead, isSelmaho, isSubscript, leaves, subscript, wordKoha
+  TERMINAL_ERASED, bytes, isRead, isRule, isSelmaho, isSubscript, leaves, subscript, wordKoha
 export repairs except Reading, isErasing, isOpening, isWhole, sentences, shown, words
 export slips except places

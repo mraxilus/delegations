@@ -18,6 +18,7 @@ import ./words
 type  #  Define nodes of text, and what goes wrong with them.
   Span* = object  ## Define place of one node in text.
     first*, stop*: int  ## Hold offsets of its first byte and past its last.
+    line*: int  ## Hold line of its first byte, from 1.
     word*: string  ## Hold name, number or literal; empty for list.
     is_list*, is_literal*: bool
     is_open*: bool  ## Tell whether text ends before list does.
@@ -55,7 +56,7 @@ func toWord*(name: string): string =
 
 
 func line*(text: string, at: int): int = text[0 ..< min(at, text.len)].count('\n') + 1
-  ## Count line on which byte stands, from 1.
+  ## Count line on which byte stands, from 1; `Span.line` holds it for each node already.
 
 
 func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_closed: bool] =
@@ -86,12 +87,19 @@ func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_cl
 
 func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   ## Read each node with its place; node past broken byte still counts.
+  ##   Its lines are counted on from node to node, so broken file costs one walk as whole one does.
   var
     at = 0
     waiting: seq[int]  # Lists that still wait for their end.
-  template report(at: int, message: Message) =
+    (at_counted, line) = (0, 1)  # Byte up to which lines are counted, and line there.
+  template count() =
+    ## Count lines on to byte where reader stands.
+    while at_counted < at:
+      line += ord(text[at_counted] == '\n')
+      inc at_counted
+  template report(line_at: int, message: Message) =
     ## Name problem at its line.
-    problems.add Problem(line: text.line(at), words: message.words)
+    problems.add Problem(line: line_at, words: message.words)
   template add(span: Span) =
     ## Add node, and name it in list that holds it.
     result.add span
@@ -99,37 +107,39 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
 
   # Read node after node.
   while at < text.len:
+    count()
     case text[at]
-    of ' ', '\n', '\t', '\r': inc at
+    of Whitespace: inc at
     of '#':
       let stop = text.find('#', at + 1)
       if stop < 0:
-        report(at, Message.CommentOpen)
+        report(line, Message.CommentOpen)
         break
       at = stop + 1
     of '(':
-      add Span(first: at, stop: at + 1, is_list: true)
+      add Span(first: at, stop: at + 1, line: line, is_list: true)
       waiting.add result.high
       inc at
     of ')':
-      if waiting.len == 0: report(at, Message.ListClosed)
+      if waiting.len == 0: report(line, Message.ListClosed)
       else: result[waiting.pop].stop = at + 1
       inc at
     of '"':
       let read = text.readLiteral(at)
       if read.is_closed:
-        add Span(first: at, stop: read.stop, word: read.word, is_literal: true)
-      else: report(at, Message.LiteralOpen)
+        add Span(first: at, stop: read.stop, line: line, word: read.word, is_literal: true)
+      else: report(line, Message.LiteralOpen)
       at = read.stop
     else:
       var stop = at
       while stop < text.len and text[stop] notin Whitespace + {'(', ')', '"', '#'}: inc stop
-      add Span(first: at, stop: stop, word: text[at ..< stop])
+      doAssert stop > at, "Some branch should take each byte; got `" & text[at] & "`."
+      add Span(first: at, stop: stop, line: line, word: text[at ..< stop])
       at = stop
 
   # Close each list that text left open, and say so.
   for i in waiting:
-    report(result[i].first, Message.ListOpen)
+    report(result[i].line, Message.ListOpen)
     result[i].stop = text.len
     result[i].is_open = true
 

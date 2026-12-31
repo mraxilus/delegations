@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1160,10 +1160,50 @@ reader waits on a key press in the search box of the docket, and on a tap on the
   more line that the search of one gap tries (`COUNT_SEARCHED`).
 - Cost: the time that a compiler, valgrind or the browser takes inside a verb has no probe. That is
   nearly all the time of `restamp` and `show`.
-- Cost: no probe counts a page in the browser. So `pressKey` and `tapMap` hold rules alone, and a
-  click on a card of the layers has no probe. Costs of pages gives the time of each. All three wait
-  for a guard that reads a page,
-  [the counts of a page (#1951)](https://github.com/mraxilus/delegations/issues/1951).
+- `pressKey` and `tapMap` hold rules alone, since valgrind reads no browser. Counts of acts gives
+  the same acts in the browser.
+
+## Counts of acts
+
+**`drive` holds each act of a reader to its counts in Chromium, on the three pages that have one.**
+`tests/probes_docket.nim`, `tests/probes_progress.nim` and `tests/probes_proposals.nim` do each act,
+and the guard of tallier counts it. `tests/costs_<page>.nim` holds the counts. The verb `acts`
+compares them alone, and `recount` writes them again.
+
+| Page | Probe | Act of a reader |
+| --- | --- | --- |
+| Performance | `openPage` | opens the page |
+| | `pressKeyHiding`, `pressKeyShowing` | presses a key that hides rows, then one that shows them |
+| | `orderRows` | picks another order |
+| | `showTyped` | ticks the box of typed rows |
+| | `chooseAlgebra` | picks another algebra, the slowest act of that page |
+| Progress | `openPage` | opens the page |
+| | `tapMap` | taps the box of the map with the most members in its lineage |
+| | `walkHop` | walks one hop |
+| | `clearMap` | presses the key that clears |
+| Proposals | `pickCard`, `clearCard` | clicks each card of the layers, and clears it |
+
+- **Each page is the one that ships.** So a new proposal moves the counts of a click, since each
+  card more is one more to style. Its commit then holds the new counts, beside the digest of its
+  page. Of 36 merges that changed Proposals from 2026-11-25 to 2026-12-31, 12 changed its content
+  alone.
+- Rejected: a page built from fixtures, as `tests/probes.nim` has. No proposal would then move a
+  count. But a page that grows slower with its content would show nothing, and a reader waits on
+  that too.
+- **An act that costs less fails too.** Else counts that stand too high hide the next loss.
+- **What no count shows:** a dear rule that matches nothing. The 124 rules under `body:has()` moved
+  none (Costs of pages). A test holds those instead.
+- Cost: `drive` compiles one more program, and starts three browsers beside its render. Alone on
+  `linux amd64, 4 cores` on 2026-12-31, that took 2.4 s and 3.2 s.
+- Cost: the counts hold for one Chromium, the one that Playwright 1.66.1 pins. So `acts` fails under
+  another one that `PGA_CHROMIUM` names, and a move of Playwright writes the counts again.
+- Cost: the engine runs with its optimiser off, so the counted build is not the one that a reader
+  runs (Article VII.11).
+
+Verified by hand on 2026-12-31, with one fault at a time. A tag that is measured before the next one
+is drawn gives a tap 540 layouts, for 8. A search that reads the height of each row gives a key 148
+layouts, for 4. A rule that styles the whole page while a card or cga5d is picked raises
+`ElementsStyled` of nine acts.
 
 ## Changes, proposals and evaluations
 
@@ -2001,8 +2041,8 @@ alone ran all of this, so Firefox and Safari are untested.
 
 Verified by `test_rga4d.nim`, suite `Internal: Pages`. Each `:has()` of the shell, of the map, of
 Performance and of Proposals stands on one of five small parts. Each input of Performance stands
-before the part that it rules. **No check counts these acts yet** (Costs of probes). The elements
-whose styles an act works out are as many as before, so a count of them does not show such a rule.
+before the part that it rules. `drive` counts these acts too (Counts of acts). The elements whose
+styles an act works out are as many as before, so a count of them does not show such a rule.
 
 ## Shown words
 
@@ -2975,10 +3015,10 @@ Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
 **Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
 under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
-`d4dcaa89ee0332675a9e368fb5102632f1dca326`, the merge of #1988 on 2026-12-28. At that commit,
+`49140aefc6367d9301ac1fac6248d9cdd03a9828`, the merge of #2097 on 2026-12-31. At that commit,
 `batches` reads each count as it did before.
-`batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
-for it, 94 MB on 2026-12-25.
+`batches.nim`, `tools/verbs.nim`, the probes and the suites import it. Cost: Atlas clones the whole
+repository for it, 94 MB on 2026-12-25.
 
 Atlas 0.16.3 does not take this pin from the requirement either. The library stops its resolver, so
 `atlas install` leaves the clone of tallier at the head of `main`, and renames the clone of the

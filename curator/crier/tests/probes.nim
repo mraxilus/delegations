@@ -5,7 +5,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, sugar]
-import ../../tallier/src/tallier/probes
+import ../../../contributor/common/tallier/src/tallier/probes
 import ../src/crier
 
 

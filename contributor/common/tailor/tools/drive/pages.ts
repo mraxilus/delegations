@@ -1,5 +1,5 @@
-// Open page on simulated clock with speech that check feeds, and give each medium real events; not
-//   Nim because Playwright's API gives trusted press, touch and key, which no Nim import reaches.
+// Open page on simulated clock with speech that check feeds, and give each modality real events;
+//   not Nim because Playwright's API gives trusted press, touch and key, which no import reaches.
 
 import { type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 
@@ -24,6 +24,9 @@ export function countFailed(): number { return count_failed; }
 
 /** Place in window, in pixels. */
 export type Spot = readonly [x: number, y: number];
+
+/** Widths at which drive reads words, down to 320 of WCAG 2.2, criterion 1.4.10. */
+export const WIDTHS = [1280, 780, 390, 360, 320] as const;
 
 /** Page under drive, with signals of person. */
 export class Seat {
@@ -68,8 +71,10 @@ export class Seat {
   /** File of program, as page writes it. */
   async file(): Promise<string> { return this.page.inputValue('#file'); }
 
-  /** Tell whether file holds act. */
-  async holds(act: string): Promise<boolean> { return (await this.file()).includes(`  (${act}`); }
+  /** Tell whether file holds action. */
+  async holds(action: string): Promise<boolean> {
+    return (await this.file()).includes(`  (${action}`);
+  }
 
   /** What page answered last. */
   async told(): Promise<string> { return this.text('#told'); }
@@ -151,11 +156,27 @@ export class Seat {
     await mouse.up();
   }
 
-  /** Hold that medium alone did each act of grid. */
-  async checkAlone(medium: string, count: number): Promise<void> {
-    const marks = await this.page.$$eval(`[id^="mark-"][id$="-${medium}"]`,
+  /** Hold that example shows behind line while line is empty, and at no other time. */
+  async checkExample(): Promise<void> {
+    const seen: string[] = [];
+    for (const text of ['', 'x', '']) {
+      await this.page.fill('#line', text);
+      seen.push(await this.page.$eval('#hint', (node) => getComputedStyle(node).visibility));
+    }
+    report('example shows while line is empty alone', seen.join() === 'visible,hidden,visible',
+      seen.join());
+    await this.page.emulateMedia({ forcedColors: 'active' });
+    const [example, typed] = await this.page.$$eval('#hint, #line',
+      (all) => all.map((node) => getComputedStyle(node).color));
+    report('example differs from typed words in forced colours', example !== typed, example);
+    await this.page.emulateMedia({ forcedColors: null });
+  }
+
+  /** Hold that modality alone did each action of grid. */
+  async checkAlone(modality: string, count: number): Promise<void> {
+    const marks = await this.page.$$eval(`[id^="mark-"][id$="-${modality}"]`,
       (all) => all.map((node) => node.className));
-    report(`${medium} alone did each of ${count} acts`,
+    report(`${modality} alone did each of ${count} actions`,
       marks.length === count && marks.every((mark) => mark === 'alone'), marks.join());
   }
 }
@@ -164,7 +185,7 @@ export class Seat {
 export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<string[]> {
   return page.evaluate((is_checked) => {
     const loose: string[] = [];
-    const data = '.name, .part, code, kbd, #cells, .note p, #letters, #languages, #abc, ' +
+    const data = '.name, .parameter, code, kbd, #cells, .note p, #letters, #languages, #abc, ' +
       '.choice, .topic, .value, .next, #tags, .control, [data-is=data]';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -185,6 +206,10 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
         loose.push(`leaves its box: “${text.slice(0, 40)}”`);
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
+
+    // Browser cuts placeholder in silence and never wraps it, so none holds words.
+    for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]'))
+      if (box.placeholder.trim() !== '') loose.push(`placeholder holds “${box.placeholder}”`);
     return loose;
   }, is_dressed);
 }

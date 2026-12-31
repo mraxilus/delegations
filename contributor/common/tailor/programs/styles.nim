@@ -4,7 +4,7 @@
 ##     That project shares them by import, and this one copies few that it needs.
 ##     Ruling on repository issue 1058 asks each project for as few imports as it can.
 ##     Cost: shade that changes there stays old here until somebody copies it.
-##   One colour, accent, says one thing: what next act goes to. All else is grey.
+##   One colour, accent, says one thing: what next action goes to. All else is grey.
 ##   Style stands in Nim, since no file kind of repository is style sheet.
 
 {.experimental: "strictFuncs".}
@@ -72,9 +72,14 @@ button { cursor: pointer; }
 .board { border: 1px solid var(--edge); border-radius: 14px; background: var(--surface);
   box-shadow: 0 6px 24px var(--shadow); }
 .ask-line { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 18px; }
-#line { flex: 1; min-width: 0; width: 0; min-height: 40px; padding: 0; border: 0; outline: none;
-  background: none; font: 17px var(--sans); }
-#line::placeholder { color: var(--muted); opacity: 1; }
+.entry { flex: 1; display: grid; align-items: center; min-width: 0; min-height: 40px;
+  font: 17px/1.25 var(--sans); }
+.entry > * { grid-area: 1 / 1; min-width: 0; }
+#line { width: 100%; height: 100%; padding: 0; border: 0; outline: none; background: none; }
+#hint { visibility: hidden; color: var(--muted); text-wrap: balance; pointer-events: none; }
+/* Placeholder of one space tells that line is empty, so page keeps it. */
+#line:placeholder-shown + #hint { visibility: visible; }
+@media (forced-colors: active) { #hint { forced-color-adjust: none; color: GrayText; } }
 .ask-line:focus-within:has(#line:focus) { box-shadow: inset 0 -2px 0 var(--accent); }
 #voice { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
   border: 0; border-radius: 10px; background: none; color: var(--ink-soft); }
@@ -127,7 +132,9 @@ button { cursor: pointer; }
   .lower tr:first-child th span { display: inline-block; writing-mode: vertical-rl;
     transform: rotate(180deg); }
   .lower th:first-child { width: 30%; }
-  #line { font-size: 16px; }
+  .ask-line { gap: 4px; padding: 6px 6px 6px 14px; }
+  .entry { font-size: 16px; }
+  #languages button { padding-inline: 7px; font-size: 13px; }
 }
 @media (hover: none) and (pointer: coarse) {
   .tabs button, #voice, .chip, .buttons button { min-height: 44px; }

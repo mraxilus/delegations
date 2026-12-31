@@ -1,4 +1,4 @@
-## Give all parts of acts on desk: each one of small domain, and samples of large one.
+## Give all parameters of actions on desk: each one of small domain, and samples of large one.
 
 {.experimental: "strictFuncs".}
 
@@ -13,28 +13,28 @@ func toCells*(): seq[Point] =
     for column in 1..SPLIT: result.add toPoint($row & $column).get
 
 
-func partsAll*(desk: Desk, act: Act): seq[seq[Part]] =
-  ## List parts of act: each thing, cell, direction and size, and samples of stroke and words.
+func parametersAll*(desk: Desk, action: Action): seq[seq[Parameter]] =
+  ## List parameters of action: each thing, cell, direction and size; samples of stroke and words.
   let names = desk.things.mapIt(it.name)
-  case act
-  of Act.Move:
+  case action
+  of Action.Move:
     for name in names:
       for cell in toCells(): result.add @[initThing(name), initPlace(cell)]
-  of Act.Push:
+  of Action.Push:
     for name in names:
       for direction in Direction: result.add @[initThing(name), initDirection(direction)]
-  of Act.Size:
+  of Action.Size:
     for name in names:
       for size in 1..SIZE_MOST: result.add @[initThing(name), initAmount(size)]
-  of Act.Join:
+  of Action.Join:
     for a in names:
       for b in names:
         if a != b: result.add @[initThing(a), initThing(b)]
-  of Act.Draw:
+  of Action.Draw:
     for cell in toCells():
       let stroke = @[cell, "28".toPoint.get, "82".toPoint.get].deduplicate(isSorted = true)
       result.add @[initStroke(stroke)]
-  of Act.Write:
+  of Action.Write:
     for cell in toCells(): result.add @[initPlace(cell), initText("tea, milk")]
-  of Act.Remove:
+  of Action.Remove:
     for name in names: result.add @[initThing(name)]

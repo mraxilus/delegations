@@ -13,10 +13,11 @@ import { FRAMES_PHASES_LEAST, countFrames, readPhasesTimed, type Phase } from '.
 import { pickPlane } from './ground';
 import { report, reportWithin } from './report';
 
-/** Bound on moving frame's build, 1.5 times slowest delegate reading; see `pins`.
+/** Bounds on moving frame's build, 1.5 times slowest delegate reading; see `pins`.
  *
- *  Readings it is set from are in `PROVENANCE.md`.
+ *  Readings each is set from are in `PROVENANCE.md`.
  */
+const MILLISECONDS_MOVING_P90 = 7.5; // Budget.
 const MILLISECONDS_MOVING_MEDIAN = 3;
 
 /** Bound scenery holds itself to: two families of lattice lines, from `mesh.LINES_GRID_MAX`. */
@@ -257,12 +258,18 @@ export async function driveMoving(page: Page, width: number): Promise<void> {
     'the camera was really moved for the moving-frame sample',
     moving !== null, `${moving === null ? 0 : moving.n} frames sampled mid-drag`,
   );
-  // Speed check: bound is 1.5 times slowest delegate reading; see `pins`. Failure just past it
+  // Speed checks: bound is 1.5 times slowest delegate reading; see `pins`. Failure just past it
   //   says to re-measure against previous commit before believing it; failure well past it is
   //   collapse this exists for.
+  // Nine in ten first, since hand that drags feels slow frame and not usual one.
+  //   Slowest one alone moves with each preemption, so bound of it would hold machine.
   reportWithin(
-    'a frame is still assembled inside its budget while the camera moves',
-    moving === null ? -1 : moving.median, 0, MILLISECONDS_MOVING_MEDIAN, 'ms',
+    'nine frames in ten of a moving camera are assembled inside their budget',
+    moving === null ? -1 : moving.p90, 0, MILLISECONDS_MOVING_P90, 'ms',
+  );
+  reportWithin(
+    'and its usual frame inside its own', moving === null ? -1 : moving.median, 0,
+    MILLISECONDS_MOVING_MEDIAN, 'ms',
   );
 }
 

@@ -5,10 +5,13 @@
 ##     It opens packets for picture and figures alone, and none of that reaches file.
 ##   Recording stays in memory until it is saved, and after that until next one starts.
 ##     Cost: page that is closed or that dies loses dance. Browser asks before it closes.
-##     Cost: four bands and four minutes take some 3 MB. Expected, and unmeasured with bands.
+##     Cost: four bands and four minutes take 2.3 MB, by what first real band took (2026-12-28).
 ##   Band that goes out of reach is linked again by itself, and then sends what it kept.
-##     So stop waits for each band that still holds part of dance, or until person saves anyway.
+##     So stop waits for each band that still holds part of dance (`capture/stops`), or until person
+##         saves anyway.
 ##     Band also sends its last few packets again, which file keeps and reader drops.
+##   Page asks band again for each packet that never came (`capture/recalls`).
+##     Band whose program is older than that is recorded without it.
 ##   Hot path: each packet, 14 times each second for each band.
 ##     Constant: one unpacking, one piece on end of file, and columns that it touches.
 ##     Each strip is drawn at most once each frame, and only after packet of its band.
@@ -21,10 +24,7 @@
 import std/[asyncjs, dom, math, options, strutils, times]
 
 import ./[bluetooth, places, strips, words]
-import ../capture/[bands, packets, recordings]
-
-
-const TICKS = 16  ## Keep ticks of so many packets: band sends fewer again (`gathering.REWIND`).
+import ../capture/[bands, packets, recalls, recordings, stops, tallies, waits]
 
 
 type  #  Define cards, and recording that they fill.
@@ -40,17 +40,15 @@ type  #  Define cards, and recording that they fill.
     device: Device  ## Hold band; nil where card is empty.
     limb: Characteristic  ## Hold what band is told its limb by; nil until it is linked.
     told: Limb  ## Hold limb that band was last told.
+    missing: Characteristic  ## Hold what band is told gaps by; nil where its program has none.
     trouble: Option[Message]  ## Say why last band did not come on card.
     strip: Strip
-    last: Option[uint32]  ## Hold sequence of last packet.
-    ticks: array[TICKS, uint64]  ## Hold ticks of last packets, by sequence, to tell repeats.
-    lost: int  ## Count packets that never came.
+    tally: Tally  ## Hold what came, to tell copies and to count what never came.
+    recall: Recall  ## Hold what band was asked for again.
     count: int  ## Count readings since figures were last written.
     readings: int  ## Hold how many came each second between last two writings.
-    ms_least: float  ## Hold least that arrival is ahead of clock of board, in milliseconds.
-    ms_behind: float  ## Hold how much later than that last packet came.
-    ms_last: float  ## Hold moment at which it came.
-    ms_fell: float  ## Hold moment at which least last fell, as it does while band sends heap.
+    wait: Wait  ## Hold how long radio held its packets.
+    stop: Stop  ## Hold how far band is with what it held as recording was stopped.
     place: Option[int]  ## Hold place among bands of recording; none until it is told of.
 
   Tape = object  ## Define recording as it stands in memory, piece after piece.
@@ -66,8 +64,6 @@ const
   LANGUAGE_PAGE = Language.English  ## Name language of page, which has one so far.
   MS_SECOND = 1000  ## Write figures once each second, and look for lost band as often.
   MS_RETRY = 150  ## Wait so long before band is told its limb again.
-  SECONDS_BEHIND = 0.5  ## Say that band is behind past this: radio waits less while it holds.
-  MS_FALL = 20.0  ## Take least as fallen by so much: live band finds new least by less.
   TURN_MOST = 15.0  ## Draw turn up to so many radians per second: arm in fast spin.
   LEVEL_LEAST = 40.0  ## Draw loudness from level of quiet room.
   LEVEL_MOST = 165.0  ## Draw loudness up to clap by band.
@@ -207,39 +203,31 @@ proc askFrame(place: Place) =
   discard window.requestAnimationFrame(drawDirty)
 
 
-proc behind(place: Place): float =
-  ## Measure age of newest reading of band, in seconds past least that radio takes.
-  (CARDS[place].ms_behind + msNow() - CARDS[place].ms_last) / MS_SECOND
-
-
 proc isCaughtUp(place: Place): bool =
-  ## Say whether band tells what happens now, and no more what it kept.
-  ##   Heap comes faster than time goes, so each packet of it waited less than one before.
-  ##     So least has to stand still for second before anything is called live.
-  CARDS[place].standing == Standing.Linked and place.behind <= SECONDS_BEHIND and
-    msNow() - CARDS[place].ms_fell > MS_SECOND
+  ## Say whether band is linked and tells what happens now, and no more what it kept.
+  CARDS[place].standing == Standing.Linked and CARDS[place].wait.isLive(msNow())
 
 
 proc writeCard(place: Place) =
   ## Write how band of card stands.
   template card: untyped = CARDS[place]
     ## Alias card, since `let` of object copies it.
-  let is_linked = card.standing == Standing.Linked and card.last.isSome
+  let is_linked = card.standing == Standing.Linked and not card.tally.isBlank
   place.element("card").setAttribute("data-standing", cstring($card.standing))
   place.element("name").write(if card.device.isNil: "" else: $card.device.name)
   place.element("state").write(case card.standing
     of Standing.Empty: (if card.trouble.isSome: card.trouble.get else: Message.NoBand).say
     of Standing.Joining: Message.Joining.say
     of Standing.Broken: Message.Broken.say
-    of Standing.Linked: (if card.last.isSome: "" else: Message.WaitsForPackets.say))
+    of Standing.Linked: (if is_linked: "" else: Message.WaitsForPackets.say))
   place.element("facts").show(is_linked)
   if is_linked:
     place.element("readings").write LANGUAGE_PAGE.readingsShown(card.readings)
-    place.element("lost").write LANGUAGE_PAGE.lostShown(card.lost)
-    place.element("lost").setAttribute("data-is-wrong", cstring($(card.lost > 0)))
-    let behind = place.behind
+    place.element("lost").write LANGUAGE_PAGE.lostShown(card.tally.lost)
+    place.element("lost").setAttribute("data-is-wrong", cstring($(card.tally.lost > 0)))
+    let behind = card.wait.behind(msNow())
     place.element("behind").write(
-      if behind > SECONDS_BEHIND: LANGUAGE_PAGE.behindShown(behind)
+      if behind > BEHIND_MOST: LANGUAGE_PAGE.behindShown(behind / MS_SECOND)
       elif place.isCaughtUp: Message.UpToDate.say
       else: Message.CatchingUp.say)
   place.element("connect").show(card.standing == Standing.Empty)
@@ -295,7 +283,11 @@ proc finish() =
 proc isWaited(): bool =
   ## Say whether some band of this recording still holds part of it.
   for place in Place:
-    if CARDS[place].place.isSome and not place.isCaughtUp: return true
+    template card: untyped = CARDS[place]
+      ## Alias card, since `let` of object copies it.
+    if card.place.isNone: continue
+    let is_asked = not card.missing.isNil
+    if card.stop.isHeld(card.tally, place.isCaughtUp, is_asked, msNow()): result = true
 
 
 proc writeFigures() =
@@ -340,6 +332,13 @@ proc keep(piece: string) =
   TAPE_PAGE.get.bytes += piece.len
 
 
+proc askAgain(missing: Characteristic, gaps: Gaps) {.async.} =
+  ## Ask band again for packets that never came.
+  ##   Browser refuses that while other write runs, and next look then asks for them.
+  try: await missing.write(@(gaps.toBytes))
+  except: discard
+
+
 proc arrive(place: Place, data: Data) =
   ## Take packet of band on card: keep it as it came, then read it for picture and figures.
   let
@@ -347,6 +346,14 @@ proc arrive(place: Place, data: Data) =
     bytes = data.toBytes
   template held: untyped = CARDS[place]
     ## Alias card, since `let` of object copies it.
+
+  # Read what packet tells, and leave out one that band took before recording began.
+  let
+    packet = bytes.unpack
+    coming =
+      if packet.isNone: Coming.Copy
+      else: held.tally.tell(packet.get.sequence, packet.get.tick)
+  if coming == Coming.Early: return
   if RECORDER_NOW != Recorder.Idle:
     if held.place.isNone:
       # Tell of band before its first packet, so reader knows whose it is.
@@ -355,32 +362,25 @@ proc arrive(place: Place, data: Data) =
       keep Band(name: $held.device.name, limb: place.limb).toPiece
     let at = uint64((msOrigin() + ms) * 1000.0)
     keep Arrival(band: held.place.get, at: at, packet: bytes).toPiece
-
-  # Read what packet tells, unless band sent it before.
-  let packet = bytes.unpack
-  if packet.isNone: return
-  let
-    sequence = packet.get.sequence
-    is_old = held.last.isSome and sequence <= held.last.get
-  template tickKept: untyped = CARDS[place].ticks[int(sequence mod TICKS)]
-    ## Alias tick kept under this sequence, which packet may replace.
-  if is_old and held.last.get - sequence < TICKS and tickKept == packet.get.tick: return
-  tickKept = packet.get.tick
+  if coming == Coming.Copy: return
 
   # Read how long radio held it, against packet that it held least.
-  let
-    is_anew = held.last.isNone or is_old
-    ms_ahead = ms - float(packet.get.tick + uint64(packet.get.span)) / 1000.0
-  if is_anew or ms_ahead < held.ms_least:
-    if is_anew or held.ms_least - ms_ahead > MS_FALL: held.ms_fell = ms
-    held.ms_least = ms_ahead
-  if not is_anew: held.lost += int(sequence - held.last.get) - 1
-  held.last = some(sequence)
-  held.ms_behind = ms_ahead - held.ms_least
-  held.ms_last = ms
+  let ms_tick = float(packet.get.tick + uint64(packet.get.span)) / 1000.0
+  case coming
+  of Coming.Next: held.wait.add ms, ms_tick
+  of Coming.Anew:
+    held.wait = initWait(ms, ms_tick)
+    held.strip = Strip()  # Its columns count from nought again.
+    held.recall = Recall()
+  of Coming.Late, Coming.Copy, Coming.Early: discard  # Late one says nothing of newest reading.
   held.count += packet.get.count
   held.strip.add packet.get
   place.askFrame
+
+  # Ask for gaps, where program of band can close them.
+  if held.missing.isNil: return
+  let gaps = held.recall.recall(held.tally, ms)
+  if gaps.isSome: discard held.missing.askAgain(gaps.get)
 
 
 
@@ -420,6 +420,9 @@ proc link(device: Device) {.async.} =
     service = await server.service(NAME_SERVICE)
     limb_told = await service.characteristic(NAME_LIMB)
     packets = await service.characteristic(NAME_PACKETS)
+  var missing: Characteristic
+  try: missing = await service.characteristic(NAME_MISSING)
+  except: discard  # Program of band is older than that.
   packets.onValue(proc(data: Data) =
     let place = device.card
     if place.isSome: place.get.arrive(data))
@@ -429,6 +432,7 @@ proc link(device: Device) {.async.} =
     device.release  # Person took it off again meanwhile.
     return
   CARDS[place.get].limb = limb_told
+  CARDS[place.get].missing = missing
   CARDS[place.get].told = Limb.None  # Band that woke anew has forgotten its limb.
   CARDS[place.get].standing = Standing.Linked
   writeAll()
@@ -534,7 +538,8 @@ proc toggle() =
     keep LINE_FORMAT
     for card in CARDS.mitems:
       card.place = none(int)
-      card.lost = 0
+      card.stop = Stop()
+      card.tally.restart
     RECORDER_NOW = Recorder.Recording
     keepAwake(true)
   of Recorder.Recording:

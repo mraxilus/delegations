@@ -289,7 +289,7 @@ function frame() {
       refreshRuler();
       refreshDiagnostics();
       refreshUndoRedoButtons(); // catches every history-touching path this tick's own
-        // click handlers above don't reach directly (add, apply, remove, load demo,
+        // click handlers above don't reach directly (add, apply, delete, load demo,
         // scene load/clear).
       refreshAddButton(); // catches paths that fill or empty scene without click.
     }

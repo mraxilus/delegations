@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o` checks
@@ -50,6 +50,21 @@ names as the input, and what live text and a page already give. `readModule` of 
 flat list of nodes that point into that text, and `toTree` rebuilds a tree from each outer node.
 Cost: a caller in Nim writes the tree and reads it back.
 A plain lojban text in place of NIF raises `ValueError`. Verified by `suites/test_laws.nim`.
+
+**A node that marks an error is of no rule here.** The parser writes into such a node the rule where
+the grammar stopped, and its `rule` then gives that name. A walk that takes it for the rule of the
+node can leave out the broken sentence. So `isRule` of `pronouns.nim` answers no for each such node.
+Each walk imports the parser without `rule`, so one that reads it directly does not build.
+
+- Verified by `suites/test_laws.nim`. It writes each rule of the grammar in turn into the marks of
+  20 random texts, and no answer changes. It fails where any one of the three walks takes the rule
+  from a mark.
+- Cost: a walk that needs the place where the grammar stopped has to read `stop`. None does today.
+- `isRule` compares the numbers that the parser gives its rules. A constant takes each number from
+  the parser by the name of the rule, so a wrong name does not build. The probe `findPronouns` runs
+  1.24 M instructions so. With an `isRule` that compares names and is not `inline`, it runs 1.51 M.
+  Both counts are of 2026-12-31, by `koch count-costs` (Tests).
+- Cost: a walk that compares `number` of a node by hand still builds. The law then has to find it.
 
 ## What a ri counts
 
@@ -286,11 +301,12 @@ model says where the writer meant more.
   `.i je`, belongs to neither, and so it is where a text opens with one. A group of `tu'e` opens
   none, so each sentence in it counts.
 - An address is a sentence only where nothing else stands there, since `coi do` can be all that
-  somebody says. A name that opens a text is an address too. A remark of `sei` never is one. Both
-  translators put `sei` beside the words of a speech to name the speaker.
+  somebody says. A name that opens a text is an address too. A whole remark of `sei` never is one.
+  Both translators put `sei` beside the words of a speech to name the speaker.
 - A word of attitude alone is none, as `pei` in `.i pei`. The tree hangs it from the `.i`.
-- Words that the parser marks as wrong are sentences too. The tree hangs them from a `free` node, as
-  it hangs a remark, but with a `text` node of their own.
+- Words that the parser marks as wrong are a sentence too, and a later `di'u` repeats them. The
+  grammar can join none of them, as in `vau gi pe do cpacu`. A broken remark counts so too, as `sei`
+  alone. A `li'u` alone is no sentence.
 - `la'e` gives `is_fact`. The search reads it from the tree, so `la'e di'u .e di'u` marks both.
   `la'e lu'e di'u` marks none, since `lu'e` names the sign of a thing, and `la'e` undoes that
   (6.10).
@@ -1491,7 +1507,7 @@ keep a project from getting slower).
 | `repairMisspelled` | finds repairs of a sentence of one misspelled word | 27.7 |
 | `repairQuoted` | finds them inside a quotation, which is the slow search | 53.8 |
 | `pickRepair` | writes the question on a pick, and reads the answer | 1.0 |
-| `findPronouns` | finds what a pronoun of each kind repeats | 1.3 |
+| `findPronouns` | finds what a pronoun of each kind repeats | 1.2 |
 | `judgeReferent` | writes the question on one of them, and reads the answer | 0.04 |
 | `findSlips` | does so for the slips of one passage | 8.2 |
 | `countHabits` | counts the words of four short texts | 28.0 |
