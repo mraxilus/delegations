@@ -31,8 +31,9 @@ type  #  Define words of page by message and language.
     # Names of limbs, and what strip draws.
     LeadWristLeft, LeadWristRight, FollowWristLeft, FollowWristRight,
     LeadAnkleLeft, LeadAnkleRight, FollowAnkleLeft, FollowAnkleRight, Turn, Sound,
-    # App of phone: recording, and notice that stands while screen is off.
-    Recording, TapToOpen, LedeNight, Film, EndFilm, WideLens, UsualLens, WaitsNearby, ClosesFiles,
+    # App of phone: its name, recording, and notice that stands while screen is off.
+    NameApp, Recording, TapToOpen, LedeNight, Film, EndFilm, WideLens, UsualLens, WaitsNearby,
+    ClosesFiles,
     # Search for bands, and card of band.
     LooksForBands, LookForBands, StopLooking, Nearby, Add, VeryNear, RadioIsOff, BrokenNight,
     # Newer program for band.
@@ -98,6 +99,7 @@ const
     Message.FollowAnkleRight: [Language.English: "Follow’s right ankle"],
     Message.Turn: [Language.English: "how fast it turns"],
     Message.Sound: [Language.English: "how loud the room is"],
+    Message.NameApp: [Language.English: "Dance recorder"],
     Message.Recording: [Language.English: "Recording"],
     Message.TapToOpen: [Language.English: "Tap to open and stop"],
     Message.LedeNight: [Language.English: "Records the bands, the music and how this phone " &
@@ -285,7 +287,8 @@ func refusedShown*(language: Language, leave: string): string =
   ## Say which leave phone did not give, by name that Android has for it.
   case language
   of Language.English:
-    &"The phone refused {leave}. Allow it in Settings, Apps, Dance recorder, Permissions."
+    let app = LUT_WORDS_BY_MESSAGE[Message.NameApp][language]
+    &"The phone refused {leave}. Allow it in Settings, Apps, {app}, Permissions."
 
 
 func brokeShown*(language: Language; words, detail: string): string =

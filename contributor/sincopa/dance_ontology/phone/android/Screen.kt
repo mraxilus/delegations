@@ -21,6 +21,7 @@ import android.widget.*
 class Screen : Activity() {
   private lateinit var stage: FrameLayout
   private lateinit var book: FrameLayout
+  private var page: WebView? = null
   private var film: Film? = null
   private var degrees = 0
   /** Runs once person gave leave. */
@@ -53,7 +54,7 @@ class Screen : Activity() {
   @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
   private fun openPage() {
     book.removeAllViews()
-    book.addView(WebView(this).apply {
+    page = WebView(this).apply {
       settings.javaScriptEnabled = true
       addJavascriptInterface(Phone(), "phone")
       setBackgroundColor(Color.TRANSPARENT)
@@ -65,7 +66,8 @@ class Screen : Activity() {
         }
       }
       loadUrl("file:///android_asset/phone.html")
-    })
+    }
+    book.addView(page)
   }
 
   /** Pass what page asks to core, one letter for each byte, as `talks` lays it; browser calls this
@@ -179,12 +181,14 @@ class Screen : Activity() {
   override fun onStart() {
     super.onStart()
     House.screen = this
+    page?.onResume()
     turning.enable()
     House.radio.look()
   }
 
   override fun onStop() {
     super.onStop()
+    page?.onPause()  // Page that nobody sees asks for nothing, and core records on.
     turning.disable()
     if (!isChangingConfigurations) closeFilm()  // Android lets no app film unseen.
     Thread { Core.store(House.now()) }.start()  // Settings and log go to disk, night or none.

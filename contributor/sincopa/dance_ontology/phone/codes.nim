@@ -1,15 +1,12 @@
 ## Write for Kotlin each number and name that crosses between it and core.
 ##
-##   Usage: `codes <file>` writes `Codes.kt`, which build compiles beside `phone/android`.
+##   Tool `tools/android.nim` writes it into `Codes.kt`, and compiles that beside `phone/android`.
 ##   Kotlin names what it tells and what it is asked by these alone, and core reads same types.
 ##     So number that moves here moves there too, and nobody copies one by hand (Article II.1).
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
-import std/[os, strutils]
+import std/strutils
 
 import ./cores
 import ../capture/[bands, recordings]
@@ -40,7 +37,7 @@ func constants[T: enum](kind: typedesc[T]): string =
   result.add "}\n\n"
 
 
-func codes(): string =
+func codesKotlin*(): string =
   ## Write whole file.
   result = "// Number what crosses between app and core; build writes this (`phone/codes.nim`).\n" &
     "\npackage dance\n\n"
@@ -55,8 +52,3 @@ func codes(): string =
     "  const val KIND_FILM = \"" & KIND_FILM & "\"\n" &
     "  const val SERVICE = \"" & NAME_SERVICE & "\"\n" &
     "  val NAMES = listOf(\n    " & names.join(",\n    ") & ")\n}\n"
-
-
-when isMainModule:
-  doAssert paramCount() == 1, "Usage: codes <file>; got `" & $paramCount() & "` arguments."
-  writeFile(paramStr(1), codes())

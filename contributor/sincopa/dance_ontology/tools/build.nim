@@ -12,6 +12,9 @@
 ##   |           | then recorder, which person opens from disk, and page of app          |
 ##   | assets    | fetch font faces pages embed from repository store into build/fonts   |
 ##   | types     | type-check harness `tools/drive/`, and emit it into build/drive       |
+##   | kotlin    | compile Kotlin of app of phone against library of Android             |
+##   | app       | make whole app of phone, signed: `tools/android.nim` says what        |
+##   |           | person has to bring                                                   |
 ##   | drive     | build every page, then read each as publish host serves it, and       |
 ##   |           | control page koch drive writes, into build/font-faces/written.json;   |
 ##   |           | hold costs and keyboard focus of Explorer to clicks and keys, and     |
@@ -101,8 +104,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   Never committed: font faces are unregistered kind.
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
+      "<pages|assets|types|kotlin|app|drive|fixtures|confirmed|watched|modelled|rig|record|" &
+      "verdicts|answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -129,6 +132,16 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
       name: "libbrotli1",
       should_install: true,
       purpose: "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`",
+    ),
+    Package(
+      name: "default-jre-headless",
+      should_install: true,
+      purpose: "run compiler of Kotlin, which `kotlin` calls",
+    ),
+    Package(
+      name: "unzip",
+      should_install: true,
+      purpose: "open compiler of Kotlin and library of Android, which `kotlin` calls",
     ),
     Package(
       name: "chromium",
@@ -206,6 +219,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Name directory of recorder: page, bands that stand in for drive, and what drive saved.
   DIRECTORY_PHONE = BUILD / "phone"
     ## Name directory of app of phone: its page, and core and bands that stand in for drive.
+  FILES_ANDROID = @["kotlin-compiler-2.5.0.zip", "android-platform-35_r02.zip"]
+    ## Name compiler of Kotlin and library of Android, as shared store does.
   RECORDINGS = [("drive.bands", 45, 1), ("drive_short.bands", 20, 2)]
     ## List recordings that page saved under drive, for `tools/heard.nim`: each with its seconds,
     ##     and with how often some band sent packets again.
@@ -268,6 +283,28 @@ proc root(): string =
     result = above
 
 
+proc fetch(files: seq[string]): seq[string] =
+  ## Fetch files from repository's shared store, and get where each one stands.
+  let (written, code) = execCmdEx(
+    "nim r --hints:off koch fetch-assets " & files.join(" "),
+    workingDir = root(),
+  )
+  if code != 0:
+    raise newException(
+      OSError,
+      "Shared store did not serve every file asked for; got:\n`" & written & "`",
+    )
+  for line in written.splitLines:
+    if line.startsWith('/') and fileExists(line):
+      result.add line
+  if result.len != files.len:
+    raise newException(
+      OSError,
+      "Store answered with `" & $result.len & "` paths for `" & $files.len &
+      "` files asked for, so which is which cannot be told; got:\n`" & written & "`",
+    )
+
+
 proc assets() =
   ## Fetch font faces pages embed from repository's shared store into `build/fonts`.
   ##   Digests are curator's and choice is this project's (repository issue 116).
@@ -281,25 +318,7 @@ proc assets() =
   var wanted: seq[string]
   for (file, _, _, _) in FONT_FACES:
     wanted.add file
-  let (written, code) = execCmdEx(
-    "nim r --hints:off koch fetch-assets " & wanted.join(" "),
-    workingDir = root(),
-  )
-  if code != 0:
-    raise newException(
-      OSError,
-      "Shared store did not serve every font face asked for; got:\n`" & written & "`",
-    )
-  var paths: seq[string]
-  for line in written.splitLines:
-    if line.startsWith('/') and fileExists(line):
-      paths.add line
-  if paths.len != wanted.len:
-    raise newException(
-      OSError,
-      "Store answered with `" & $paths.len & "` paths for `" & $wanted.len &
-      "` font faces asked for, so which is which cannot be told; got:\n`" & written & "`",
-    )
+  let paths = fetch(wanted)
   for i, file in wanted:
     copyFile(paths[i], DIRECTORY_FONTS / file)
   echo "Font faces in ", DIRECTORY_FONTS, ": ", wanted.len, ", every one from repository store."
@@ -571,6 +590,18 @@ proc types() =
   run("npx", ["tsc", "--project", PATH_TSCONFIG])
 
 
+proc kotlin() =
+  ## Compile Kotlin of app against library of Android, so each call of Android is checked.
+  ##   Both come from repository's shared store: 155 MB, once for each machine.
+  compileRun(@["tools/android.nim", "kotlin"] & fetch(FILES_ANDROID))
+
+
+proc app() =
+  ## Make whole app, with page that this builds; `tools/android.nim` says what person has to bring.
+  pages()
+  compileRun(@["tools/android.nim", "app"] & fetch(FILES_ANDROID))
+
+
 proc browser() =
   ## Fetch Chromium Playwright pins, unless `DANCE_CHROMIUM` names browser outright.
   ##   Pin is version: `package-lock.json` fixes `@playwright/test`, and version fixes browser
@@ -598,6 +629,7 @@ proc drive() =
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()
+  kotlin()
   browser()
   pages()
   nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "stand_ins.js", "recorder/stand_ins.nim"])
@@ -664,6 +696,8 @@ proc main(): int =
     of "pages": pages()
     of "assets": assets()
     of "types": types()
+    of "kotlin": kotlin()
+    of "app": app()
     of "drive": drive()
     of "fixtures": fixtures()
     of "confirmed": confirmed()
