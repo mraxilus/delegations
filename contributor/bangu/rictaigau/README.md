@@ -56,6 +56,7 @@ ni'o lo minde po'u `system` cu cusku ro bakfu poi lo minde .a lo cipra cu nitcu 
 | papri | tcini | le se jarco |
 | --- | --- | --- |
 | [rictaigau: Lojban editor][papri] ![][pixra] | home | do ciska gi'e viska le smuni .e le tricu |
+| `en` | home | `write Lojban, and see its meaning and its tree` |
 
 [papri]: https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn
 [pixra]: pages/pictures/rictaigau.svg

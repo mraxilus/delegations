@@ -20,8 +20,9 @@
 ##     Section outside standard set follows them, and `drive` names it (`proposals.nim`).
 ##   Header cites number and status. Frozen proposal shows pin its last evaluation was taken at,
 ##     since library has moved past it.
-##   Deferred proposal is tested apart from evaluation, so it shows no verdict and no claim at
-##     pin. Its chip says so, in place of failing `no evaluation`, and its evidence is its notes.
+##   Proposal tested apart from evaluation shows no verdict and no claim at pin. It is deferred, or
+##     needs Nimony. Its chip says so, in place of failing `no evaluation`, and its evidence is
+##     its notes.
 ##   Ids carry proposal's name, so list page holds every proposal and contents still lead home.
 ##
 ##   Figure paragraph embeds SVG it names, whole, so figure takes page's colours and font
@@ -276,7 +277,7 @@ func htmlProposal*(
   result.add htmlDependencies(proposals, proposal, urls) &
       "<dl class=\"depends\"><div><dt>" & words(Message.TriedAtPin) & "</dt><dd><div " &
       "class=\"chips\">" &
-      (if proposal.isDeferred and evaluation.isNil: chip(words(Message.TestedApart), "")
+      (if proposal.isTestedApart and evaluation.isNil: chip(words(Message.TestedApart), "")
        else: chipsVerdict(evaluation, baselines, spread)) & "</div></dd></div></dl>"
   let around = htmlLayersAround(proposals, proposal, urls)
   if around.len > 0:
@@ -294,8 +295,11 @@ func htmlProposal*(
     result.add opening(anchor, section, id, mark, message)
     case message
     of Message.SectionEvidence:
-      if proposal.isDeferred and evaluation.isNil:
-        result.add "<p class=\"note\">" & words(Message.EvidenceDeferred) & "</p>"
+      if proposal.isTestedApart and evaluation.isNil:
+        let reason =
+          if proposal.isDeferred: Message.EvidenceDeferred
+          else: Message.EvidenceNimony
+        result.add "<p class=\"note\">" & words(reason) & "</p>"
       else:
         result.add "<" & part & ">" & words(Message.ClaimsTitle) & "</" & part & ">" &
             htmlClaims(evaluation) & "<" & part & ">" & words(Message.EvidenceTitle) & "</" &

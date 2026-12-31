@@ -298,19 +298,47 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.keys.len == 8
+    check read.problems.len == 0 and read.keys.len == 10
     check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)
       check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
-  test "each key of new person runs its action":
-    for key in FIRST.toFile.readSettings(ROOT, FIRST.settings).keys:
+  test "each key of new person runs its action, or its signal":
+    let keys = FIRST.toFile.readSettings(ROOT, FIRST.settings).keys
+    for key in keys.filterIt(it.action.isSome):
       checkpoint key.toText
-      let dialogue = toText($key.action, key.parameters).said
-      check dialogue.last.get.action == key.action
+      let dialogue = key.toLine.said
+      check some(dialogue.last.get.action) == key.action
       check dialogue.state.settings.values != FIRST.settings.values
+    let signals = keys.filterIt(it.signal.isSome)
+    check signals.mapIt(it.signal.get) == @[Signal.Undo, Signal.Redo]
+    var dialogue = "dark".said
+    for (key, value) in zip(signals, ["auto", "dark"]):
+      dialogue.say(key.toLine, Modality.Keys)
+      check dialogue.value(Setting.Theme) == value
+
+
+  test "walk goes over settings in order of outline, and over none that stands in no menu":
+    for editor in [FIRST, Setting.Weight.added("weight of the letters")]:
+      var dialogue = initDialogue[Editor, Setting](editor)
+      let order = editor.curation.tree.order(editor.curation.placed)
+      check order.len == editor.listed.len
+      for setting in order:
+        dialogue.receive(Signal.Next, Modality.Keys)
+        check dialogue.is_choosing and dialogue.choices[dialogue.cursor].action == setting
+      dialogue.receive(Signal.Next, Modality.Keys)
+      check dialogue.cursor == 0
+      check dialogue.choices.len == order.len
+
+
+  test "next and take say that nothing stands there, where project placed no setting":
+    for (signal, message) in [(Signal.Next, Message.NothingHere),
+        (Signal.Previous, Message.NothingHere), (Signal.Take, Message.NothingToTake)]:
+      var dialogue = initDialogue[Editor, Setting](initEditor(""))
+      dialogue.receive(signal, Modality.Keys)
+      check dialogue.told == some(message.words) and not dialogue.is_choosing
 
 
   test "undo gives back value and place":

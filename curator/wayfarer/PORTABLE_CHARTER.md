@@ -45,7 +45,7 @@ a gate holds, the mechanism is mandatory. Where it does not hold, the mechanism 
 
 ## The loop of work
 
-In a repository with no driver yet, do How to start a project first.
+In a repository with no build script yet, do How to start a project first.
 
 Each time you start, and after each compaction of your context:
 
@@ -93,19 +93,19 @@ Before any code:
    published, and it holds `## Status`.
 4. Write the manifest, which describes the package of the project. `STYLE.md`, Language and
    toolchain, names the file and its fields. It pins the toolchain exactly.
-5. Write the driver: one program, in the language of the project, with at least the verbs
-   `check`, `test` and `system`. `STYLE.md`, Gate, gives its path and how to run it. Never put
-   its logic in make, in a shell script, or in the runner of a package manager.
+5. Write the build script: one program, in the language of the project, with at least the
+   subcommands `check`, `test` and `system`. `STYLE.md`, Gate, gives its path and how to run it.
+   Never put its logic in make, in a shell script, or in the runner of a package manager.
 6. Create the folders of the source and of the tests, in the shape of the worked example of
    `STYLE.md`. Write at least one test.
 
-The verb `check` is the gate. It runs these steps in order, and stops at the first that fails:
+The subcommand `check` is the gate. It runs these steps in order, and stops at the first that fails:
 
 1. The formatter that `STYLE.md`, Form, names, in its mode that only checks, where it names one.
-2. The verb `test`, which runs each test on the pinned toolchain.
+2. The subcommand `test`, which runs each test on the pinned toolchain.
 3. The rules of commits, over each commit that `main` lacks. Each subject follows the grammar,
    and a `test` commit of the same scope comes right before each `fix` commit.
-4. The verb `drive`, where the project builds a page.
+4. The subcommand `drive`, where the project builds a page.
 
 The gate needs no network and no other repository, because a project can have neither. So a
 formatter that the gate runs comes with the toolchain, or is a tool that the lock pins. A checker
@@ -119,7 +119,8 @@ headings and in this order, so that one style file can replace another:
 
 - `## Language and toolchain`: the language, each second language that a target forces, the
   toolchain and its pin, the manifest, and the package manager.
-- `## Gate`: the path of the driver, how to run it, and how the verb `test` finds each test.
+- `## Gate`: the path of the build script, how to run it, and how the subcommand `test` finds each
+  test.
 - `## Names`: the case of each kind (V.1), the verb of each kind of routine (V.3), a boolean
   (V.4) and the entry point (V.10).
 - `## Docs and comments`: the mark and the position of each doc (VI.9), the doc of a group
@@ -491,7 +492,7 @@ The rules that hold these:
   never on what stopped changing.
 - Where the cause of such a check lies outside the project, as in a browser or a driver, report what
   varies and how often, measured. The Architect then decides whether the check stays.
-- A check against an outside reference that moves, such as the head of a library, is the verb
+- A check against an outside reference that moves, such as the head of a library, is the subcommand
   `head`. No commit waits on it.
 
 ## Article X: Form of the source
@@ -612,9 +613,9 @@ Run the formatter before each commit, and the gate runs its mode that only check
 - A project can have no network. Where nothing can supply a package, a font face or a browser,
   that is a finding, as a pin that nothing can serve is. Report it, and never copy the source of
   what is missing into the tree.
-- Declare each system dependency as data in the driver, with its reason, and print the names
-  from the verb `system`. That is a linked library, a tool that the build calls, a browser that
-  a check drives, or a source clone. A source clone carries its commit, and a fetched file
+- Declare each system dependency as data in the build script, with its reason, and print the names
+  from the subcommand `system`. That is a linked library, a tool that the build calls, a browser
+  that a check drives, or a source clone. A source clone carries its commit, and a fetched file
   carries a checksum that the build verifies. A system package carries no pin that holds across
   distributions. So invent none, and say in the record that its version is that of the machine.
 - A tool keeps no process alive between its runs. A project whose work needs one by its nature names

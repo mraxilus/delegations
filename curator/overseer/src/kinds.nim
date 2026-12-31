@@ -53,7 +53,7 @@
 ##   Kotlin carries classes of Android app that Android itself calls (#2112).
 ##     Swift does same for iPhone app, and its row lands with first such app.
 ##     Script of Gradle, `.kts`, stays out, since build is Nim.
-##   Retired: Makefile, with make itself; registry admits no second build verb.
+##   Retired: Makefile, with make itself; registry admits no second build subcommand.
 ##   Shell carries hook glue alone: command Claude Code runs, and script git runs as hook.
 ##     Both exist before any Nim can run, so each argues for itself in its header.
 ##   Html and Svg carry hand-written pages, which live in project's `pages/` or `mockups/`
