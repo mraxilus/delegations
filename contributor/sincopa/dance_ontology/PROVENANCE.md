@@ -5084,16 +5084,34 @@ expected, and unmeasured, where it gives no date.
 - **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
-reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
-never delays a reading.
+reading, a thread fetches the reading, and the loop hands packets to the radio. The thread of the
+chip goes first of all, so a slow radio never delays a reading.
 
-- **The loop goes last, after the radio and after the thread of the chip** (`stepBack`). The library
-  of the radio has a thread of its own, and the loop never rests. With equal rank, the first real
-  Nano never called out. In 6 seconds, its radio sent 0 times beside the thread of the chip, and 711
-  times without it. Measured 2026-12-28, by a sketch that read the state of the radio. Verified by
-  the law "loop goes after radio, before band calls out and before chip is asked".
-  - Likely, each wake of that thread starts the turn of the loop anew, so the radio never gets one.
-    Nobody read the system of the board to prove that.
+- **The loop goes before the thread of the radio, and rests a millisecond after each pass**
+  (`rank`). That thread waits without rest, so nothing behind it runs for sure. Three facts of the
+  library force the rest of this design:
+  - With equal rank, the first real Nano never called out. In 6 seconds, its radio sent 0 times
+    beside the thread of the chip, and 711 times without it. A sketch read the state of the radio.
+  - Behind the radio, the loop stood still for up to 187 ms, and the band froze twice in a minute.
+    Likely, the reports of the radio then ran over their 256 bytes, and the library waits for ever
+    for a lost one.
+  - The library also waits for the radio inside a pass, and the radio cannot answer while the loop
+    goes first. So the thread of the chip puts the loop behind the radio once a pass takes longer
+    than 5 ms (`watchLoop`).
+- **In this order, the longest pause in each 5 seconds was 3 to 13 ms.** A steady link lost no
+  packet in 3 min 20 s. Both were measured on the first real Nano, 2026-12-28. The law "loop goes
+  before radio and rests after each pass, and gives way where pass lasts" reads the order in the
+  source.
+- **A band that stands still for 10 s starts anew by itself, and says so after.** The mark of how it
+  ended outlives the start. Cost: it loses what it kept, half a minute at most. No real band has
+  started anew yet.
+- **A band says each 5 seconds how it does** (`sayHealth`): its readings, its packets, its longest
+  pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
+  log of a phone shows which side of a link failed.
+- **A known loss: a band that sends what it kept loses about every second packet.** After a walk out
+  of range, 51 of 103 packets went missing, and 56 of 116 after the first link. A link that keeps
+  up lost none. Measured 2026-12-28. It happens only where the radio holds two packets or more, so
+  one at a time is the next thing to try.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
