@@ -237,22 +237,46 @@ suite "Internal: Saves":
     removeDir(one)
 
 
-  test "turn on file is held until program ends, by whichever path, and other file waits not":
+  test "turn on file is held until its end, by whichever path, and other file waits not":
     # Second question of one program opens folder again, so system treats it as other run.
     let (first, second) = (directory / "first", directory / "second")
     createDir(first)
     createDir(second)
     createSymlink("first", directory / "link")
     createSymlink(".." / "first" / "file", second / "file")
-    waitTurn(first / "file", ms_most = 0)
-    for path in [first / "file", directory / "link" / "file", second / "file"]:
-      checkpoint path
-      expect OSError: waitTurn(path, ms_most = 0)  # each leads to file whose turn is held
-    waitTurn(second / "other", ms_most = 0)  # folder of its own
-    check (first / "file").problem("new") == ""  # holder of turn saves
+    let paths = [first / "file", directory / "link" / "file", second / "file"]
+    for held in paths:
+      let turn = waitTurn(held, ms_most = 0)
+      for path in paths:
+        checkpoint held & ", then " & path
+        expect OSError: discard waitTurn(path, ms_most = 0)  # each leads to file that is held
+      waitTurn(second / "other", ms_most = 0).endTurn  # folder of its own
+      check held.problem("new") == ""  # holder of turn saves
+      turn.endTurn
+    waitTurn(first / "file", ms_most = 0).endTurn  # nobody holds it now
     removeFile(directory / "link")
     for folder in [first, second]: removeDir(folder)
     check names().len == 0
+
+
+  test "folder that nobody may read gives no turn, and save there holds":
+    # Root reads each folder, so root takes part of other user here.
+    let folder = directory / "closed"
+    createDir(folder)
+    if geteuid() == 0: check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
+    check chmod(cstring(folder), Mode(0o300)) == 0
+    let is_root = geteuid() == 0
+    if is_root: check seteuid(ID_OTHER) == 0
+    var said: string
+    try:
+      for _ in 1..2: discard waitTurn(folder / "file", ms_most = 0)  # neither holds other up
+      said = (folder / "file").problem("new")
+    except OSError as error: said = error.msg
+    if is_root: check seteuid(Uid(0)) == 0
+    check said == ""
+    check chmod(cstring(folder), Mode(0o700)) == 0
+    check readFile(folder / "file") == "new"
+    removeDir(folder)
 
 
   test "save takes name with no folder, which stands in folder that program runs in":

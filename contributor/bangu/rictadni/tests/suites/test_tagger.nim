@@ -20,6 +20,7 @@ import std/[options, os, osproc, posix, sequtils, strutils, unittest]
 
 import ricysoho
 
+import ../../app/saves
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 
 
@@ -265,6 +266,19 @@ suite "Internal: Tagger":
     child.close
     discard posix.close(handle)
     check readFile(path) == toIndex([("first", @["pixra"]), ("second", @["pixra"])]).toNif
+
+
+  test "verb that changes nothing waits for no turn":
+    let
+      folder = directory / "held"
+      path = folder / "index"
+    createDir(folder)
+    writeFile(path, toIndex([("notes", @["datni"])]).toNif)
+    let turn = waitTurn(path)  # as other run that changes index
+    for arguments in [@["show"], @["find", "datni"], @["read", "datni"]]:
+      checkpoint $arguments
+      check runTagger(binary, path, arguments).code == 0
+    turn.endTurn
 
 
   test "index under folder that cannot be made exits 1 and says why":

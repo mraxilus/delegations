@@ -14,12 +14,17 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, oserrors, tempfiles]
+import std/[options, os, oserrors, tempfiles]
 
 when defined(posix):
-  from std/posix import EINVAL, ELOOP, ENOTSUP, EWOULDBLOCK, fchmod, fsync, Mode, O_CLOEXEC,
-      O_RDONLY, open, stat, Stat, umask
+  import std/[monotimes, times]
+  from std/posix import close, EINVAL, ELOOP, ENOTSUP, EWOULDBLOCK, fchmod, fchown, fsync, Mode,
+      O_CLOEXEC, O_RDONLY, open, stat, Stat, Uid, umask
 
+
+type Turn* = object  ## Define turn that this run holds on file, from `waitTurn` to `endTurn`.
+  handle: Option[FileHandle]
+    ## Hold open folder; `none` where file system gives no turn.
 
 const  #  Bound links that path leads through, and wait for other runs.
   LINKS_MOST {.used.} = 40  # Used by `pathFollowed` on POSIX.
@@ -67,13 +72,23 @@ proc give(file: File, text: string) =
 
 
 when defined(posix):
-  proc rightsPlain(path: string): Mode =
-    ## Read rights of file at path, else those that person gives each new file.
+  proc liken(handle: FileHandle, path: string) =
+    ## Give new file owner, group and rights of file at path, or rights that person gives new files.
+    ##   New file is private until then, so each refusal leaves it with less rights, and never more.
     var old: Stat
-    if stat(cstring(path), old) == 0: return Mode(int(old.st_mode) and 0o7777)
-    let mask = umask(Mode(0o077))  # System tells mask only as it takes other one.
-    discard umask(mask)
-    Mode(0o666 and not int(mask))
+    if stat(cstring(path), old) != 0:
+      let mask = umask(Mode(0o077))  # System tells mask only as it takes other one.
+      discard umask(mask)
+      discard handle.fchmod(Mode(0o666 and not int(mask)))
+      return
+
+    # Give file back to its owner where writer is root, else to its group alone.
+    #   Rights of group go where group is other one, since they were for people of old group.
+    var rights = int(old.st_mode) and 0o7777
+    if handle.fchown(old.st_uid, old.st_gid) != 0 and
+        handle.fchown(cast[Uid](-1), old.st_gid) != 0:
+      rights = rights and not 0o070
+    discard handle.fchmod(Mode(rights))
 
 
 proc isTaken(path: string, is_followed: bool): bool =
@@ -90,7 +105,7 @@ proc pathFollowed(path: string): string =
   ##   Library does not tell on Windows what link names, so save takes place of link there.
   result = path
   when defined(posix):
-    for _ in 1..LINKS_MOST:
+    for _ in 0..LINKS_MOST:  # Last pass asks where last link led.
       if not result.symlinkExists: return
       let (named, head) = (result.expandSymlink, result.splitPath.head)
       result = if named.isAbsolute or head.len == 0: named else: head & "/" & named
@@ -103,25 +118,38 @@ proc folder(path: string): string =
   (if head.len > 0: head else: ".").expandFilename
 
 
-proc waitTurn*(path: string, ms_most: int = MS_TURN_MOST) {.raises: [OSError].} =
-  ## Wait until no other run changes file at path, and hold turn until this program ends.
+proc waitTurn*(path: string, ms_most: int = MS_TURN_MOST): Turn {.raises: [OSError].} =
+  ## Wait until no other run changes file at path, and hold turn until `endTurn`, or program ends.
   ##   Turn is lock on folder, since each save puts new file at path, and folder stays.
-  ##     Cost: runs over two files of one folder wait for each other too.
+  ##     Cost: whoever locks folder makes runs wait, as runs over two files of one folder do.
   ##   File system without locks gives no turn, nor does Windows, so last run wins there.
   ##   Turn past bound raises, as where other run is stopped and not ended.
   when defined(posix):
     let handle = open(cstring(path.pathFollowed.folder), O_CLOEXEC or O_RDONLY)
     if handle < 0: return  # Folder that person may write and not read has no turn.
-    for _ in 0 .. ms_most div MS_TURN_ASKED:
-      if flock(handle, LOCK_EX or LOCK_NB) == 0 or int32(osLastError()) != EWOULDBLOCK: return
-      sleep MS_TURN_ASKED
-    raise newException(OSError, "Other run holds it")
+    let last = getMonoTime() + initDuration(milliseconds = ms_most)
+    while true:
+      if flock(handle, LOCK_EX or LOCK_NB) == 0: return Turn(handle: some(handle))
+      let is_held = int32(osLastError()) == EWOULDBLOCK
+      if is_held and getMonoTime() < last:
+        sleep MS_TURN_ASKED
+        continue
+      discard handle.close
+      if is_held: raise newException(OSError, "Other run holds it")
+      return
+
+
+proc endTurn*(turn: Turn) =
+  ## Let next run change file, once this one saved its change.
+  when defined(posix):
+    if turn.handle.isSome: discard turn.handle.get.close
 
 
 proc saveFile*(path, text: string, is_private = false) {.raises: [OSError].} =
   ## Save text at path whole, or raise `OSError` and leave what stood there.
   ##   Two runs that save at once each write second file of their own, and last rename wins.
-  ##   File keeps rights of old one, and link stays link, since file that it names is saved.
+  ##   File keeps rights of old one, and its owner and group where system lets writer give them.
+  ##   Link stays link, since file that it names is saved.
   ##   Private file is for its writer alone, and link at its path is replaced, never followed.
   ##     So nobody else who may write folder leads text elsewhere.
   if path.isTaken(is_followed = not is_private): raise newException(OSError, "Not a plain file")
@@ -135,8 +163,7 @@ proc saveFile*(path, text: string, is_private = false) {.raises: [OSError].} =
       # Wait for disk itself, since some disks refuse bytes only then, as one over network.
       #   File system that has no such step is taken as it is.
       need file.getFileHandle.fsync == 0 or int32(osLastError()) in [EINVAL, ENOTSUP]
-      # Second file is private from its start, so refusal here leaves it private, and whole.
-      if not is_private: discard file.getFileHandle.fchmod(target.rightsPlain)
+      if not is_private: file.getFileHandle.liken(target)
     is_open = false
     need fclose(file) == 0
     when defined(posix): need rename(cstring(path_new), cstring(target)) == 0
