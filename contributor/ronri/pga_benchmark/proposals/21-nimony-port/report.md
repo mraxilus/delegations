@@ -118,6 +118,25 @@ figure is the least of 3 runs of 2 million calls, less the start of Node. The su
 - **Size.** The program of one kernel takes 55 KB as JavaScript of Nim 2, 514 KB as JavaScript of
   Nimony, and 46 KB as WebAssembly. Compressed by gzip, that is 8 KB, 50 KB and 15 KB.
 
+## The mode for Nim 2
+
+`nimony --compat` reads a source as Nim 2 does, so that a library can move in steps. It does not
+build this library, by a run at `a02d1c5c4` on 2026-12-31. `pga/algebra.nim` alone gives 107 errors,
+and `pga/operators.nim` 189. With `{.feature: "v2".}` in each module, they give 80 and 188.
+
+The operators fail for reasons that no option lifts. A small program showed each one:
+
+- **A table reaches a macro as a tree.** A macro with a parameter `static[int]`, or with a `static`
+  table, gets the tree of its argument, and no value.
+- **A macro sees no type of its module.** It finds neither an enum of its own module nor one of the
+  module that calls it.
+- **Parts of `std/macros` are missing**, as `quote`, `newEnum` and `newLit`. So is `std/strformat`.
+- **A constant finds no routine below it.** A routine can call a later one, and a constant cannot.
+- **A `static` parameter cannot be a set**, as in the mode of Nimony itself.
+
+So the plugin and the order of the constants come first under each mode. A macro that takes its
+number as `untyped` works, and so does `parseStmt` from another module.
+
 ## Forms of Nimony, and which the port takes
 
 Nimony has a form of its own for many things that the library does. Each row gives one, and what a

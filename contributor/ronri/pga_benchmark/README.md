@@ -53,7 +53,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P18 Alias results][p18] ![][p18.svg] | proposed | named operators that copy nothing on a page |
 | [P19 Typed selection][p19] ![][p19.svg] | proposed | one grade, taken from a value of any type |
 | [P20 Typed queries][p20] ![][p20.svg] | proposed | values of any type, printed as in the book |
-| [P99 Nimony port][p99] ![][p99.svg] | deferred | the library on Nimony, the new compiler of Nim |
+| [P21 Nimony port][p21] ![][p21.svg] | proposed | the library on Nimony, the new compiler of Nim |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
 library, argued in its `proposal.md` and checked by its evaluation. Each proposal has the same
@@ -62,8 +62,10 @@ proposal depends on, and what its rejection blocks. The Proposals page names eve
 the undecided ones as a graph, and shows each selected proposal in place. Its second tab holds the
 marginalia: small changes tried at pin, and notes on the library.
 
-A **deferred** proposal needs a tool that no evaluation here builds with, as P99 needs Nimony. It is
-tested and reported apart, its number counts down from P99, and the Architect asks for each update.
+P21 needs Nimony, and an evaluation here builds with Nim 2 alone. So it is tested apart, and its own
+notes hold its evidence. A **deferred** proposal waits on a release outside this project. It is
+tested apart too, its number counts down from P99, and the Architect asks for each update. No
+proposal is deferred now.
 
 The library map on the Progress page reads the state of each box from the library at pin and from
 the catalogue. A box has a table of its own, or the library builds it from other operators, or the
@@ -225,7 +227,7 @@ checked against.
 [p18]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
 [p19]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
 [p20]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
-[p99]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+[p21]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
 
 [home.svg]: pages/pictures/home.svg
 [progress.svg]: pages/pictures/progress.svg
@@ -254,4 +256,4 @@ checked against.
 [p18.svg]: pages/pictures/alias-results.svg
 [p19.svg]: pages/pictures/typed-selection.svg
 [p20.svg]: pages/pictures/typed-queries.svg
-[p99.svg]: pages/pictures/nimony-port.svg
+[p21.svg]: pages/pictures/nimony-port.svg

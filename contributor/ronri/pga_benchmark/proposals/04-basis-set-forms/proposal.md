@@ -336,7 +336,7 @@ things:
 
 ### A page in JavaScript
 
-`trial.md` of P99, `nimony-port`, moves 512 objects of 4D with the library at pin, and with P14 and
+`trial.md` of P21, `nimony-port`, moves 512 objects of 4D with the library at pin, and with P14 and
 this proposal. Each object is a point with a motor of its own. A whole frame takes 6.29 ms at pin
 and 2.78 ms here, and the library takes 4.73 and 1.14 ms of it. The vertices are equal, bit for bit.
 

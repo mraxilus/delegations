@@ -1,4 +1,4 @@
-# P99: Port of the library to Nimony
+# P21: Port of the library to Nimony
 
 **What it is.** The library at pin `681633c`, ported to Nimony 6.0.0, the first stable release of
 the new compiler of the Nim language. Each public name and each operator stays. One plugin of 138
@@ -95,9 +95,10 @@ the port needs no such thing:
   3.1 times on the whole frame, P04 gains 2.3 times, and Nim 2 through C gains 4.0 times. With typed
   values, the port gains 3.6 times, and Nim 2 through C 4.1 times. So speed in a browser is no
   reason for the port alone.
-- **Where the port lives.** It stays here as a report until that ruling. Then it can become a branch
-  of the library, or replace the Nim 2 source later. Nim 2 and Nimony cannot share the source yet,
-  since each refuses pragmas of the other.
+- **How the other proposals move onto the port** (#2205D1). The port can land first, and each other
+  proposal is then written again on it. It can also stand on a branch beside `main`, or be made
+  again once the others landed. Nim 2 and Nimony cannot share one source yet, since each refuses
+  pragmas of the other. The mode of Nimony for Nim 2 does not build the library either.
 - **What to report upstream.** Nobody posted a fault yet. `upstream.md` holds each one, with its
   test in its issue.
 
@@ -108,8 +109,8 @@ the port needs no such thing:
 - **Check.** `applyChange` of `changes.nim` applies the change to a copy of the library at pin. Each
   suite then builds with `nimony c -r`, and the options that its header gives. The program of
   `regress.md` must print the same bytes under both compilers.
-- **Not in an evaluation.** An evaluation of this project builds with Nim alone. So no page shows
-  verdicts for this proposal.
+- **Not in an evaluation.** An evaluation of this project builds with Nim 2 alone. So no page shows
+  verdicts for this proposal. `drive` still applies the change at pin.
 
 ## Evidence
 
