@@ -19,7 +19,11 @@
 ##       So thread of chip puts loop behind radio for as long as pass takes longer than usual.
 ##   Band that stands still for all that, or breaks, starts anew by itself (`startAnew`).
 ##     Cost: it then loses what it kept, half minute at most.
+##     Chip that stops for good is started anew too, with nothing lost but its silence.
+##   Radio loses packets that it took, so recorder names those that never came (`NAME_MISSING`).
+##     Band sends them again before any new one, from what it still holds.
 ##   Band says each five seconds how it does, to phone that asks and to computer on its cable.
+##     Cable takes some letters at time, so computer that never reads it holds nothing up.
 ##   Microphone hands over hundredth of second at time, and interrupt keeps its loudness alone.
 ##     So no sound that anybody could listen to ever leaves board.
 ##   Light has colour of limb that recorder told, or white before that.
@@ -83,9 +87,14 @@ proc micros(): uint32 {.importcpp: "micros()".}
 proc millis(): uint32 {.importcpp: "millis()".}
 proc openCable(rate: cint) {.importcpp: "Serial.begin(#)".}
 proc isRead(): bool {.importcpp: "((bool) Serial)".}
-proc say(line: cstring) {.importcpp: "Serial.println(#)".}
 proc format(line: cstring; most: csize_t; form: cstring): cint {.
   importcpp: "snprintf(@)", varargs
+.}
+{.pop.}
+
+{.push header: "<USB/PluggableUSBSerial.h>".}
+proc say(letters: ptr uint8; most: uint32; taken: ptr uint32) {.
+  importcpp: "_SerialUSB.send_nb(@)"
 .}
 {.pop.}
 
@@ -167,10 +176,11 @@ var
 
 
 const
-  PROGRAM = 5'u32
+  PROGRAM = 6'u32
     ## Tell this program from others; raise it with each change to what band tells, or how.
     ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
     ##   Programs up to 4 could freeze, and lose packets before they did.
+    ##   Programs up to 5 lost every second packet of heap, and sent none of them again.
   KEPT = 30 * HERTZ_CHIP div READINGS_MOST  ## Keep so many packets: 30 seconds.
     ##   Limb that whips fills packet with fewer readings, so store then holds less.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
@@ -183,7 +193,7 @@ const
   MS_ASK = 1'u32  ## Ask chip that cannot tell so often, once its reading is nearly due.
   MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
   MS_HEALTH = 5_000'u32  ## Say so often how band does.
-  LETTERS_HEALTH = 200  ## Say it in so many letters at most, which one answer of radio holds.
+  LETTERS_HEALTH = 220  ## Say it in so many letters at most, which one answer of radio holds.
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   FROZE = 0xB007_0001'u32  ## Mark that band started anew since its loop stood still.
   BROKE = 0xB007_0002'u32  ## Mark that it did since board broke; C++ above writes it too.
@@ -207,11 +217,15 @@ var
   LIMB_BAND = initCharacteristic(NAME_LIMB, READ_WRITE, 1)
   REST_BAND = initCharacteristic(NAME_REST, READ_WRITE, 2)
   HEALTH_BAND = initCharacteristic(NAME_HEALTH, READ, LETTERS_HEALTH)
+  MISSING_BAND = initCharacteristic(NAME_MISSING, READ_WRITE, BYTES_GAPS)
   THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
   MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
   IS_BEHIND: bool  ## Say that loop was put behind radio.
-  HEALTH: tuple[readings, sent, passes, pause: uint32]
-    ## Count readings, packets and passes since band last said how it does, and longest pause.
+  MS_FREE: uint32  ## Hold when radio last held no packet, or when nobody listened.
+  ENDED: uint32  ## Hold how band ended before it started anew, or nought.
+  HEALTH: tuple[readings, sent, again, passes, pause: uint32]
+    ## Count readings, packets, those sent again, and passes since band last said how it does.
+    ##   It holds longest pause too, in microseconds.
 
 
 
@@ -257,12 +271,16 @@ proc fetchReadings() {.cdecl.} =
     gathering = Gathering(model: model(), program: PROGRAM)
     heard = 0'u32
     is_due = true
+    ms_read = millis()  # Hold when chip gave its last reading, or was started.
   while true:
     var reading: Reading
     let marks = FLAGS_CHIP.wait(
       READY or SLEEPY, if isTelling(): MS_LATE elif is_due: MS_ASK else: MS_DUE)
     watchLoop()
     is_due = true
+    if isDumb(ms_read, millis()):
+      discard beginChip()
+      ms_read = millis()
     if (marks and NOTHING) != 0:
       if isTelling():
         discard reading.fetch
@@ -278,6 +296,7 @@ proc fetchReadings() {.cdecl.} =
       gathering.add(level.level, level.tick)
       heard = heard_now
     if not reading.fetch: continue
+    ms_read = millis()
     is_due = false
     inc HEALTH.readings
     let packet = gathering.add(reading, tick, HERTZ_CHIP)
@@ -314,20 +333,18 @@ proc noteLost(listener: Listener) {.cdecl.} =
 
 proc give(packet: var Bytes) =
   ## Give packet to radio, and leave it empty once radio took it.
+  ##   Radio holds one packet at time, or it loses some (`handing`).
   ##   Link that brings none through for long is broken off, and phone links anew.
   ##     Count of packets that radio holds is then wrong, or phone is out of reach.
-  var ms_given {.global.} = 0'u32  # Hold when radio last took packet, or held none.
-  if PACKETS_HELD == 0: ms_given = millis()
   if packet.len == 0: return
-  case handing(PACKETS_HELD, PACKETS_MOST, millis() - ms_given)
+  case handing(PACKETS_HELD, millis() - MS_FREE)
   of Handing.Hold: discard
   of Handing.Give:
     if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
     packet.len = 0
-    ms_given = millis()
     inc HEALTH.sent
   of Handing.Break:
-    ms_given = millis()
+    MS_FREE = millis()
     unlink()
 
 
@@ -336,29 +353,32 @@ proc sayHealth(is_heard: bool) =
   var
     ms_said {.global.} = 0'u32
     line {.global.}: array[LETTERS_HEALTH, char]
-    ended {.global.} = 0'u32  # Hold how band ended before it started anew.
-  if ENDED_BAND != 0:  # Memory is noise after power came, so other marks say nothing.
-    ended = ENDED_BAND
-    ENDED_BAND = 0
+    long {.global.} = 0'u32  # Hold how many letters cable has to take.
+    told {.global.} = 0'u32  # Hold how many of them it took.
+  if told < long and isRead():
+    var taken = 0'u32
+    say(cast[ptr uint8](addr line[told]), long - told, addr taken)
+    told += taken
   let ms = millis() - ms_said
   if ms < MS_HEALTH: return
   ms_said = millis()
   let health = HEALTH
   reset HEALTH
   let
-    how = if ended == FROZE: cstring("froze") elif ended == BROKE: cstring("broke")
+    how = if ENDED == FROZE: cstring("froze") elif ENDED == BROKE: cstring("broke")
       else: cstring("plain")
     text = cast[cstring](addr line[0])
-    long = text.format(
+    letters = text.format(
       csize_t(sizeof(line)),
-      "BAND %lu: awake %lu s, %lu readings and %lu packets a second, %lu wait, %lu passes, " &
-        "pause %lu us, linked %d, heard %d, radio holds %d of %d, started after: %s",
+      "BAND %lu: awake %lu s, %lu readings and %lu packets a second, %lu again, %lu wait, " &
+        "%lu passes, pause %lu us, linked %d, heard %d, radio holds %d of %d, started after: " &
+        "%s\r\n",
       culong(PROGRAM), culong(millis() div 1000), culong(health.readings * 1000 div ms),
-      culong((health.sent * 1000 + ms div 2) div ms), culong(STORE_BAND.len),
+      culong((health.sent * 1000 + ms div 2) div ms), culong(health.again), culong(STORE_BAND.len),
       culong(health.passes * 1000 div ms), culong(health.pause), cint(isLinked()),
       cint(is_heard), cint(PACKETS_HELD), cint(PACKETS_MOST), how)
-  discard HEALTH_BAND.write(cast[ptr uint8](text), min(long, LETTERS_HEALTH - 1))
-  if isRead(): say(text)
+  (told, long) = (0'u32, uint32(min(letters, LETTERS_HEALTH - 1)))
+  discard HEALTH_BAND.write(cast[ptr uint8](text), cint(long) - 2)  # Phone needs no end of line.
 
 
 proc NimMain() {.importc.}
@@ -367,6 +387,8 @@ proc NimMain() {.importc.}
 proc setup() {.exportc.} =
   ## Start chip, microphone and radio, as board wakes.
   NimMain()
+  if ENDED_BAND in [FROZE, BROKE]: ENDED = ENDED_BAND  # After power came, memory is noise.
+  ENDED_BAND = 0
   for pin in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]: pin.pinOut
   shine(Limb.None, is_on = true)
   let is_chip = beginChip()
@@ -390,6 +412,9 @@ proc setup() {.exportc.} =
   SERVICE_BAND.add LIMB_BAND
   SERVICE_BAND.add REST_BAND
   SERVICE_BAND.add HEALTH_BAND
+  SERVICE_BAND.add MISSING_BAND
+  var woke = [uint8(ord('w')), uint8(ord('o')), uint8(ord('k')), uint8(ord('e'))]
+  discard HEALTH_BAND.write(addr woke[0], cint(woke.len))  # Empty one reads as fault.
   offer(SERVICE_BAND)
   hold(SERVICE_BAND)
   hurry(12, 24)  # Ask for 15 to 30 ms between two talks, in steps of 1.25 ms.
@@ -408,9 +433,10 @@ proc serve() =
     limb {.global.} = Limb.None
     shown {.global.} = (Limb.None, true)
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
+    gaps {.global.}: Gaps  # Hold which packets recorder still misses.
     is_heard_before {.global.} = false
     ms_heard {.global.} = 0'u32  # Hold when somebody last listened, or board woke.
-    is_proven {.global.} = false  # Say that somebody has listened since board woke.
+    is_proven {.global.} = false  # Say that somebody has listened since power came.
     minutes_told {.global.} = 0'u16  # Hold what recorder said of sleep.
   poll()
   if LIMB_BAND.isWritten:
@@ -419,13 +445,15 @@ proc serve() =
   if REST_BAND.isWritten:
     let bytes = cast[ptr array[2, uint8]](REST_BAND.value)
     minutes_told = uint16(bytes[0]) or (uint16(bytes[1]) shl 8)
+  if MISSING_BAND.isWritten:
+    gaps = cast[ptr array[BYTES_GAPS, uint8]](MISSING_BAND.value)[].toGaps
   let light = (limb, isLinked() or (millis() div 500) mod 2 == 0)
   if light != shown:
     shown = light
     shine(light[0], is_on = light[1])
   let is_heard = PACKETS_BAND.isHeard
   when BOARD_BAND == Board.Xiao:
-    is_proven = is_proven or is_heard
+    is_proven = is_proven or is_heard or ENDED != 0  # Band that freezes was in use.
     if is_heard or isPlugged(): ms_heard = millis()
     elif millis() - ms_heard > uint32(minutesAwake(is_proven, minutes_told)) * MS_MINUTE:
       stopHearing()
@@ -433,15 +461,19 @@ proc serve() =
   if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
   if is_heard and not is_heard_before:
     waiting.len = 0
+    gaps.mask = 0
     stopOthers()
     STORE_BAND.rewind REWIND
     letOthers()
   is_heard_before = is_heard
   sayHealth is_heard
+  # Answer to phone that just asked to listen is in radio already, and is not stuck there.
+  if PACKETS_HELD == 0 or not is_heard: MS_FREE = millis()
   if not is_heard: return
   if waiting.len == 0:
     stopOthers()
-    waiting = STORE_BAND.take
+    waiting = STORE_BAND.close(gaps)
+    if waiting.len > 0: inc HEALTH.again else: waiting = STORE_BAND.take
     letOthers()
   give waiting
 

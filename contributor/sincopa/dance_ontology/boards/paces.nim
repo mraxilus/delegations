@@ -7,6 +7,7 @@
 ##   | pace    | that, by moment at which pass began                                   |
 ##   | Handing | what loop does with packet that waits for radio                       |
 ##   | handing | that, by how many packets radio holds, and since when it took none    |
+##   | isDumb  | whether chip has stopped, by when it gave its last reading            |
 ##   |---------|-----------------------------------------------------------------------|
 ##
 ##   Module holds each decision that `band` makes by its clock, so suite drives them on any machine.
@@ -22,6 +23,7 @@ const
   MS_USUAL* = 5'u32  ## Put loop behind radio once pass takes longer: usual one takes under one.
   MS_FROZEN* = 10_000'u32  ## Start anew once pass takes so long: library waits second at most.
   MS_STUCK* = 5_000'u32  ## Break link on which radio brought no packet through for so long.
+  MS_DUMB* = 2_000'u32  ## Start chip anew that gave no reading for so long.
 
 
 type
@@ -46,8 +48,14 @@ func pace*(began, now: uint32): Pace =
   else: Pace.Usual
 
 
-func handing*(held, most: uint8; ms_since: uint32): Handing =
-  ## Say what to do with packet, where radio holds so many of most that it can.
-  ##   Radio last took one so many milliseconds ago, or then held none.
-  ##   Library waits where radio is full, so one place stays free for answers of its own.
-  if held + 1 < most: Handing.Give elif ms_since > MS_STUCK: Handing.Break else: Handing.Hold
+func handing*(held: uint8; ms_since: uint32): Handing =
+  ## Say what to do with packet, where radio holds so many already.
+  ##   Radio last held none so many milliseconds ago.
+  ##   One packet goes at time. First real band lost every second one while its radio held more.
+  ##     Library also waits where radio is full, and so never is now.
+  ##     Cost: radio carries one packet for each time that it meets phone, some 30 to 60 per second.
+  if held == 0: Handing.Give elif ms_since > MS_STUCK: Handing.Break else: Handing.Hold
+
+
+func isDumb*(last, now: uint32): bool = now - last > MS_DUMB
+  ## Say whether chip has stopped that gave its last reading then.

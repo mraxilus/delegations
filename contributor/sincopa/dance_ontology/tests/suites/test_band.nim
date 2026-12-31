@@ -72,13 +72,14 @@ suite "Internal: Band":
       "MS_PASS = max(millis(), 1)", "serve()", "MS_PASS = 0", "if IS_BEHIND:", "IS_BEHIND = false",
       "THREAD_LOOP.rank BEFORE_RADIO", "rest MS_REST"])
     check program.body("noteLost(").isInOrder(["PACKETS_HELD = 0"])
-    check program.body("give(").isInOrder([
-      "if PACKETS_HELD == 0: ms_given = millis()", "handing(", "of Handing.Give:",
+    check program.body("give(").isInOrder(["handing(", "of Handing.Give:",
       "PACKETS_BAND.write", "of Handing.Break:", "unlink()"])
     check program.body("serve()").isInOrder([
       "if is_heard or isPlugged(): ms_heard = millis()", "FLAGS_CHIP.set SLEEPY",
       "if not isLinked(): PACKETS_HELD = 0", "if is_heard and not is_heard_before:",
-      "STORE_BAND.rewind REWIND", "is_heard_before = is_heard", "give waiting"])
+      "STORE_BAND.rewind REWIND", "is_heard_before = is_heard",
+      "if PACKETS_HELD == 0 or not is_heard: MS_FREE = millis()", "if not is_heard: return",
+      "give waiting"])
     check program.count("PACKETS_BAND.write") == 1  # Library waits for ever where radio is full.
 
 
@@ -97,13 +98,18 @@ suite "Internal: Band":
     for now in [0'u32, 1, 1'u32 shl 31, uint32.high]: check pace(now + 1, now) == Pace.Usual
 
 
-  test "radio gets packet while place is free beside one for library, and stuck link is broken":
-    for most in 2'u8..8:
-      for held in 0'u8..most:
-        for (ms_since, is_stuck) in [(0'u32, false), (5_000'u32, false), (5_001'u32, true)]:
-          let expected = if int(held) <= int(most) - 2: Handing.Give
-            elif is_stuck: Handing.Break else: Handing.Hold
-          check handing(held, most, ms_since) == expected
+  test "radio gets one packet at time, and link that brings none through is broken":
+    for held in 0'u8..8:
+      for (ms_since, expected) in [
+        (0'u32, Handing.Hold), (5_000'u32, Handing.Hold), (5_001'u32, Handing.Break),
+      ]:
+        check handing(held, ms_since) == (if held == 0: Handing.Give else: expected)
+
+
+  test "chip that gives nothing for two seconds has stopped, whenever that is":
+    for last in [0'u32, 7_000, uint32.high - 1_000]:
+      for silence in [0'u32, 5, 2_000]: check not isDumb(last, last + silence)
+      for silence in [2_001'u32, 60_000]: check isDumb(last, last + silence)
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":
