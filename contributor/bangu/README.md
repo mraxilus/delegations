@@ -2,6 +2,9 @@
 
 Language.
 
+The page [Delegations › Bangu](https://claude.ai/artifact/Anf9yuA6LAu1i3SzETepbg)
+shows each project.
+
 One folder for each project sits directly under this one. Each one carries README.md,
 PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`. To start one, follow
 [CONTRIBUTOR.md](../../CONTRIBUTOR.md) on branch `contributor/bangu/<project>/<name>`.
