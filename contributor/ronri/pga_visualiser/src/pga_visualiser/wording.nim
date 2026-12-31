@@ -151,7 +151,7 @@ type Wording* = enum
   NameTitle,
 
   NameHelpClose,
-  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
+  SayScene, SayPath, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
   SayMenuSaveScene, SayMenuSaveImage, SayMenuLoadScene, SayMenuDemo,
   SayPickOperation, SayPickBack, SayPickClose, SayDiagnosticsCurve, SayDiagnosticsTimes,
   SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
@@ -562,6 +562,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Names screen reader says, where control wears mark, or word too short to stand alone.
   NameHelpClose: [Language.English: "✕"],
   SayScene: [Language.English: "3D view of the scene"],
+  SayPath: [Language.English: "breadcrumb"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
   SayChipHelp: [Language.English: "help"],

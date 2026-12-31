@@ -776,8 +776,8 @@ that `title` away while the tooltip shows, so it writes the words as `aria-descr
   demo. So a coefficient alone says its basis element.
 - A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
   on a `<label>` moves the focus to its field, and the window has no such press.
-- The path above the name says that it is navigation, then a link, `Delegations`, then its domain.
-  The mark between the two is said on neither side.
+- The path above the name says that it is navigation, by the name `breadcrumb`. Then come a link,
+  `Delegations`, and its domain. The mark between the two is said on neither side.
 
 *Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
 suite holds the comparison to a role, a name, a state and a description that part.
