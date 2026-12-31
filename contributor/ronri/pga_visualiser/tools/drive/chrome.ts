@@ -133,6 +133,43 @@ export async function driveHelp(page: Page, width: number, height: number): Prom
   );
 }
 
+/** Milliseconds that tab of link is waited for, before check says that none opened. */
+const MILLISECONDS_TAB_MOST = 5000;
+
+/** Follow path above name, which must leave page and its scene where they stand.
+ *
+ *  Host opens link outside page by itself, so page asks for tab of its own off host alone.
+ */
+export async function drivePathFollowed(page: Page): Promise<void> {
+  const count_before = await page.evaluate(() => nimSceneHandles().length);
+  const address = await page.getAttribute('.path a', 'href');
+  // Answer address here, so check asks no server for it.
+  const every = 'https://claude.ai/**';
+  await page.context().route(every, (route) => route.fulfill({ body: '' }));
+  const [opened] = await Promise.all([
+    page.context().waitForEvent('page', { timeout: MILLISECONDS_TAB_MOST }).catch(() => null),
+    page.click('.path a'),
+  ]);
+  await opened?.waitForLoadState();
+  const reached = opened?.url() ?? 'no tab';
+  await opened?.close();
+  await page.context().unroute(every);
+  const count_after = page.url().startsWith('file:')
+    ? await page.evaluate(() => nimSceneHandles().length) : 0;
+  report(
+    'the path above the name opens in a tab of its own, and the scene stays',
+    reached === address && count_after === count_before,
+    `${reached}, ${count_before} objects, then ${count_after}`,
+  );
+}
+
+/** Hold that page leaves that link to host, whose viewer lets no page open tab. */
+export async function drivePathHosted(page: Page): Promise<void> {
+  const target = await page.getAttribute('.path a', 'target');
+  report('the path above the name is a plain link, for the host to open', target === null,
+    `target ${target}`);
+}
+
 /** Widths chip row is swept at, either side of where its toggles move into menu.
  *
  *  408 is least width that holds six controls on one line; at 407 last of them would wrap. Both

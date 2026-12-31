@@ -26,6 +26,7 @@ type
   Press* = object  ## Define what pointer and keyboard do to box this frame.
     is_pressed*, is_held*, is_over*, is_focused*: bool
     is_entered*: bool  ## Tell whether Enter pressed it, which ticks no box in browser.
+    is_spaced*: bool  ## Tell whether Space pressed it, which opens no link in browser.
 
   Edited* = object  ## Define what became of number in field this frame.
     is_typed*: bool  ## Tell whether reader typed, so number moved with each key.
@@ -356,6 +357,7 @@ proc press*(
     is_over: (bits and 4) != 0,
     is_focused: (bits and 8) != 0,
     is_entered: (bits and 16) != 0,
+    is_spaced: (bits and 32) != 0,
   )
 
 

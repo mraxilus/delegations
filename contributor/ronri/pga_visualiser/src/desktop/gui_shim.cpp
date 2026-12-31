@@ -1663,7 +1663,8 @@ void guiRingField(float x, float y, float width, float height, float radius, flo
 
 // Take input over box, and draw nothing but ring where keyboard stands on it.
 //   Tab passes it by unless `is_stop`, as page's does what is no button there.
-//   Bits of answer are pressed 1, held 2, over 4, focused by keyboard 8 and pressed by Enter 16.
+//   Bits of answer are pressed 1, held 2, over 4, focused by keyboard 8, pressed by Enter 16
+//     and pressed by Space 32.
 int guiPress(const char* id, float x, float y, float width, float height, float radius,
              float offset, bool is_hand, bool is_stop) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
@@ -1675,14 +1676,15 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
   // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
   const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
-  const bool is_entered = is_pressed && g.NavActivateId == ImGui::GetItemID() &&
-    (g.NavActivateFlags & ImGuiActivateFlags_PreferInput) != 0;
+  const bool is_keyed = is_pressed && g.NavActivateId == ImGui::GetItemID();
+  const bool is_entered =
+    is_keyed && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput) != 0;
   // Dear ImGui counts control that keyboard holds as hovered; hand stands under pointer alone.
   if (is_hand && ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride))
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
   if (is_focused) ringFocus(x, y, width, height, radius, offset);
   return (is_pressed ? 1 : 0) | (ImGui::IsItemActive() ? 2 : 0) | (is_over ? 4 : 0) |
-         (is_focused ? 8 : 0) | (is_entered ? 16 : 0);
+         (is_focused ? 8 : 0) | (is_entered ? 16 : 0) | (is_keyed && !is_entered ? 32 : 0);
 }
 
 // Take pointer over box, so what lies under it takes none; for heading that rows pass under.
