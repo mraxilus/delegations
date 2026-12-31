@@ -736,10 +736,10 @@ in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_p
   change of language. Guard reads the first call of each, the middle one and the dearest one apart.
 - **The clock of the page stands still**, and the program moves it by one frame at a time. So each
   count is the same in each run, and none takes a band.
-- **The program waits for one picture before its first act.** The browser tells the page of its own
-  opening, sooner or later. Without the wait, the first frame held that answer in 3 of 48 browsers,
-  and its count was another one. With it, 60 browsers counted alike. Verified by hand, four browsers
-  at once, 2026-12-31.
+- **The probes begin with a pick that the page did not open on,** since each pick starts the tally
+  anew. The tally of the opening hears of each task over 50 ms, in real time. So a first frame under
+  that tally counted 37 calls more in 6 of 208 browsers. After such a pick, 240 first frames and 60
+  whole runs counted alike. Verified by hand, four browsers at once, 2026-12-31.
 - **The frames reach past the first eight,** which the panel counts. So the dearest frame holds the
   start of its second part. The lace runs for 45 frames, since the panel then draws twice.
 - **The drive plants `Called` too,** and holds that the guard names it. No list of the page can.
@@ -898,7 +898,8 @@ here (Article XI.2).
 
 - **How can a test of this project run the parser of Lojban?** Article XIII.10 asks for such a test.
   A curator project imports no contributor project outside `contributor/common/`, and the parser
-  stands in `contributor/bangu/` (`GUIDE.md`, How to add a dependency).
+  stands in `contributor/bangu/`
+  ([the question (#2153)](https://github.com/mraxilus/delegations/issues/2153)).
 - **Which count would name `Called` in the panel and in the report?** Inspect and the guard of the
   page name it, each in a run of its own. No import counts the calls of a routine while a person
   watches.
