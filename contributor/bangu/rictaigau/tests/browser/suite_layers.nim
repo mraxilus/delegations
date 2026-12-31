@@ -59,6 +59,9 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
   COUNT_GLOSSES_PARTS_LEAST = 3
     ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
+  COUNT_POINTS_LEAST = 6000
+    ## lo traji cmalu klani be lo stuzi be lo linji poi le cipra cu sisku ke'a to `IX.3` toi
+    ##   .i le se cipra cu ponse 7532 stuzi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -154,6 +157,18 @@ proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingCl
     "n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y })); " &
     "})(#)".}
   ## rinka pa nu le korbi cu pencu le midju be le dacti
+proc pointsAmiss(b: int): seq[int] {.importjs: "(function(b) { var n = 0, out = 0; " &
+    "document.querySelectorAll('.cell i[data-b=\"' + b + '\"]').forEach(function(i) { " &
+    "var r = i.getBoundingClientRect(); if (!r.width) return; " &
+    "[0.1, 0.5, 0.7, 0.9].forEach(function(part) { " &
+    "var hit = document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
+    "if (!hit || !hit.closest('[id=editor]')) return; n++; " &
+    "var bar = hit.closest('i[data-b]'); if (!bar || +bar.dataset.b !== b) out++; }); }); " &
+    "return [n, out]; })(#)".}
+  ## le klani be ro stuzi be le linji `b` poi se viska .e le klani be ro ri poi le korbi cu facki
+  ##     pa drata dacti ca lo nu ri zvati ke'a
+  ##   .i `hovered` cu benji pa fasnu le dacti
+  ##   .i se ki'u bo ri na viska lo dacti poi gapru le linji
 proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
     "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
     "})(#)".}
@@ -710,7 +725,7 @@ proc runSuite() {.async.} =
   scrolledTop()
   ended "Sign that lies in no word takes pointer, and teaches each word it stands for"
 
-  var parts_glossed = 0
+  var (parts_glossed, points_met) = (0, 0)
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -724,6 +739,10 @@ proc runSuite() {.async.} =
     lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
+      let points = b.pointsAmiss
+      expectThat points[1] == 0, "pointer meets bar at each place of its line; got `" &
+          $points[1] & "` places amiss of `" & $points[0] & "`: " & text
+      points_met += points[0]
       nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).hovered
       let
         lesson_kind = LESSON_KIND[Category(bar.category)]
@@ -784,6 +803,8 @@ proc runSuite() {.async.} =
   expectThat parts_glossed >= COUNT_GLOSSES_PARTS_LEAST,
       "cases hold " & $COUNT_GLOSSES_PARTS_LEAST & " word parts glossed by their parts; got `" &
       $parts_glossed & "`"
+  expectThat points_met >= COUNT_POINTS_LEAST, "pointer reads at least `" & $COUNT_POINTS_LEAST &
+      "` places of bars; got `" & $points_met & "`"
   scrolledTop()
   ended "Lesson teaches bar under pointer, its text, each bar that holds it, and each part of it"
 
