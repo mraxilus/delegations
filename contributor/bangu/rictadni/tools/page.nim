@@ -44,6 +44,7 @@ import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 import ricysoho/style
 
+from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lines import toText
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
   DIRECTORY_TRANSLATIONS, TRANSLATIONS, fetchTranslation, readTranslation
 import ../app/words
@@ -60,7 +61,7 @@ type  #  Define what build compiles, and what it puts in menu.
   Work = object
     ## Define sample of menu that person fetched, as page shows it; suite builds one (`test_page`).
     name*: string  ## Hold its name, which thing takes too.
-    text*: string  ## Hold its text, one blank line between two paragraphs.
+    text*: string  ## Hold its text: line for each sentence, blank one between two paragraphs.
     source*: string  ## Hold who made it, and where.
 
 const  #  Fix paths, tokens and names of page build and drive.
@@ -247,12 +248,13 @@ func filledTokens(shell, script, works: string): string =
 proc works(root: string): seq[Work] =
   ## Read each work that stands under root and has digest of its pin.
   ##   Sibling: `works` of `ricysoho/tools/page.nim`, whose page shows same works (II.9).
+  ##   `toText` starts line at each sentence, as each sample shared by Lojban pages does.
   for (name_translation, name) in NAMES_WORKS:
     for translation in TRANSLATIONS:
       if translation.name != name_translation: continue
       let paragraphs = translation.readTranslation(root)
       if paragraphs.isNone: continue
-      result.add Work(name: name, text: paragraphs.get.join("\n\n"),
+      result.add Work(name: name, text: paragraphs.get.toText,
           source: translation.title & ", " & translation.url)
 
 
