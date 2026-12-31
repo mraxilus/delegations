@@ -209,6 +209,17 @@ when not defined(js):
       check not run.isOfPanel(2.61, 60.0, 50.0, 1, is_field = true)  # Wheel had rested.
 
 
+    test "a glide to the very top lands there, however far rows above it grow":
+      var glide = Glide()
+      glide.rest(5000.0)
+      glide.ask(0.0, Mover.Key)
+      for _ in 1..4: discard glide.step(SECONDS_FRAME)
+      glide.shift(426.0)
+      check glide.goal == 0.0
+      for _ in 1..20: discard glide.step(SECONDS_FRAME)
+      check glide.step(SECONDS_FRAME) == 0.0
+
+
     test "a glide that is shifted keeps its speed, and lands as far on":
       var (glide, other) = (Glide(), Glide())
       for one in [addr glide, addr other]: one[].ask(240.0, Mover.Wheel)

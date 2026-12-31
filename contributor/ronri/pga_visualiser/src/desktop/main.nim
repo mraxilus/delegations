@@ -2952,24 +2952,25 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_LOGARITHMIC_DIAGNOSTICS = 120  ## Read curve on log scale at this frame.
   FRAME_BACK_DIAGNOSTICS = 121  ## Click switch again at this frame, and at next two.
   FRAME_FOOT_DIAGNOSTICS = 130  ## Scroll to last rows at this frame, which open ones push out.
-  FRAME_READ_DIAGNOSTICS = 144
-    ## Read rows at this frame: rows are taken five times in second of scripted clock.
-  FRAME_HEAD_DIAGNOSTICS = 145
+  FRAME_READ_DIAGNOSTICS = 156
+    ## Read rows at this frame, once drawer has glided there: rows are taken five times in second of
+    ##   scripted clock.
+  FRAME_HEAD_DIAGNOSTICS = 157
     ## Scroll back at this frame, to heading that clicks after this one land on.
-  FRAME_SHUT_DIAGNOSTICS = 148  ## Click heading again at this frame, and at next two.
-  FRAME_LAST_DIAGNOSTICS = 154  ## Read whether tally still runs at this frame.
-  FRAME_AGAIN_DIAGNOSTICS = 155  ## Click heading third time at this frame, and at next two.
-  FRAME_STALE_DIAGNOSTICS = 162  ## Read rows at this frame, before their first figures.
+  FRAME_SHUT_DIAGNOSTICS = 184  ## Click heading again at this frame, and at next two.
+  FRAME_LAST_DIAGNOSTICS = 190  ## Read whether tally still runs at this frame.
+  FRAME_AGAIN_DIAGNOSTICS = 191  ## Click heading third time at this frame, and at next two.
+  FRAME_STALE_DIAGNOSTICS = 198  ## Read rows at this frame, before their first figures.
   STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row whose modules are read.
-  FRAME_RAMP_DIAGNOSTICS = 169  ## Move pointer to ramp of rows at this frame.
+  FRAME_RAMP_DIAGNOSTICS = 205  ## Move pointer to ramp of rows at this frame.
   FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after that.
-  FRAME_IDLE_DIAGNOSTICS = 179  ## End edit at this frame, after which no frame draws preview.
-  FRAME_SETTLED_DIAGNOSTICS = 399
+  FRAME_IDLE_DIAGNOSTICS = 215  ## End edit at this frame, after which no frame draws preview.
+  FRAME_SETTLED_DIAGNOSTICS = 435
     ## Read row of that stage at this frame: past newest frames, and within frames that tally keeps.
     ##   Newest ones fill `MILLISECONDS_READING` of real time, so machine that draws one in
     ##       millisecond has no preview among them either.
-  FRAME_AWAY_DIAGNOSTICS = 400  ## Click name again at this frame, which shuts drawer.
-  FRAME_GONE_DIAGNOSTICS = 454  ## Read whether tallies still run at this frame.
+  FRAME_AWAY_DIAGNOSTICS = 436  ## Click name again at this frame, which shuts drawer.
+  FRAME_GONE_DIAGNOSTICS = 490  ## Read whether tallies still run at this frame.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
@@ -3484,7 +3485,7 @@ func stepPress(scancode: Scancode; keycode: uint32; modifiers = 0'u16): StepList
 
 const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
-  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step.
+  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step, and more where list glides.
   FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
   INSET_TEXT_LIST = 40.0'f32  ## Turn wheel this far right of and below corner of list.
   ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
@@ -3535,11 +3536,25 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   STEP_REACH_WHOLE_LIST = STEP_KEYS_LIST + len(STEPS_LIST_KEYS)
   STEP_KEYS_WHOLE_LIST = STEP_REACH_WHOLE_LIST + len(STEPS_LIST_REACH)
 
+func frames(step: StepList): int =
+  ## Say how many frames step takes: wheel and keys that scroll glide list first.
+  ##   Each turn of wheel here goes far, which takes least time.
+  let seconds =
+    if step.act == TurnWheel: SECONDS_WHEEL_SHORT
+    elif step.act == PressKey and
+        step.scancode in [Scancode.Down, Scancode.PageDown, Scancode.Home, Scancode.End]:
+      SECONDS_KEY
+    else: 0.0
+  FRAMES_STEP_LIST + framesIn(seconds)
+
+
 func stepOfList(count_drawn: int): Option[tuple[index, phase: int]] =
   ## Find which step of `--drive-list` this frame belongs to, and how far into it frame stands.
-  let count = count_drawn - FRAME_FIRST_LIST
-  if count notin 0..<len(STEPS_LIST) * FRAMES_STEP_LIST: return
-  some((index: count div FRAMES_STEP_LIST, phase: count mod FRAMES_STEP_LIST))
+  var count = count_drawn - FRAME_FIRST_LIST
+  if count < 0: return
+  for index, step in STEPS_LIST:
+    if count < step.frames: return some((index: index, phase: count))
+    count -= step.frames
 
 
 proc driveList(
@@ -3557,7 +3572,10 @@ proc driveList(
     step = STEPS_LIST[index]
     box = panel.box_rows
     head = box[1] - cfloat(min(panel.top_rows, 0.0))  # Rows start under sections above list.
-  panel.is_list_whole = index >= STEP_REACH_WHOLE_LIST
+  # Leave rows out while list glides: laid out whole, each frame takes over half second there.
+  const frames_edge = FRAMES_STEP_LIST div 2
+  panel.is_list_whole =
+    index >= STEP_REACH_WHOLE_LIST and phase notin frames_edge ..< step.frames - frames_edge
   case step.act
   of DragBar:
     # Press bar where it stands now, and let it go where step wants it.
@@ -3620,7 +3638,7 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
     bytes = width * height * 3
     is_reaching = index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
   if STEPS_LIST[index].act == PressKey:
-    if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
+    if phase == STEPS_LIST[index].frames - 1 and not is_reaching:
       drive.handles_focused[is_whole].add panel.handle_focused
       drive.tops_keyed[is_whole].add panel.top_rows
     return
@@ -3630,7 +3648,7 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
     drive.readings[^1].bottom_after = panel.bottom_rows
   if STEPS_LIST[index].act == TurnWheel and not is_reaching:
     if phase == 0: drive.top_wheeled = panel.top_rows
-    elif phase == FRAMES_STEP_LIST - 1 and panel.top_rows == drive.top_wheeled:
+    elif phase == STEPS_LIST[index].frames - 1 and panel.top_rows == drive.top_wheeled:
       inc drive.count_wheels_still
   if STEPS_LIST[index].act != CompareWhole: return
   case phase

@@ -49,10 +49,10 @@ const  #  Fix curve that every glide follows, and how long it takes.
     ##   Time never rises slower than 0.87 along curve, so each step doubles digits.
   SECONDS_WHEEL_LONG* = 12.0 / 60.0
     ## Take this long over turn of wheel that moves little, which is longest that any glide takes.
-  SECONDS_WHEEL_SHORT = 6.0 / 60.0  ## Take this long over turn of wheel that moves much.
+  SECONDS_WHEEL_SHORT* = 6.0 / 60.0  ## Take this long over turn of wheel that moves much.
   PIXELS_WHEEL_LITTLE = 120.0  ## Take way of up to so many pixels as little.
   PIXELS_WHEEL_MUCH = 480.0  ## Take way of so many pixels or more as much.
-  SECONDS_KEY = 9.0 / 60.0  ## Take this long over key, however far it moves.
+  SECONDS_KEY* = 9.0 / 60.0  ## Take this long over key, however far it moves.
   STRETCH_SPEED = 2.5
     ## Allow glide this many times what way left would take at speed that it has.
     ##   Glide that is fast and nearly there would swing past its end otherwise.

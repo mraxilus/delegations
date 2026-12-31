@@ -135,7 +135,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load", "picks",
+    "escape", "chords", "bulk", "fields", "hover", "load", "picks",
     "acts", "turn", "speech",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
@@ -1205,6 +1205,8 @@ proc driveAll(host: Host) =
   for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
   add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  # Diagnostics settle for 220 frames in it, after drawer has glided twice.
+  add("--drive-diagnostics", ["--drive-diagnostics", "--frames:500"])
   # Drawer takes twelve asks, and has to come to rest after each.
   add("--drive-glide", ["--drive-glide", "--frames:620"])
   for tab in tabsHelp(host): add("--drive-help:" & tab, ["--drive-help:" & tab])
@@ -1216,7 +1218,7 @@ proc driveAll(host: Host) =
   add("--drive-keys, with the scene filled to capacity", ["--fill", "--drive-keys"])
   # List itself is driven there too, since rows left out are its whole question.
   add(
-    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:690"]
+    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:1040"]
   )
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
