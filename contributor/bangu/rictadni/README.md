@@ -199,9 +199,11 @@ NIF data format, and a comment stands between two `#`:
 - Each line is optional, and a variable goes before the file. If a variable names another service
   than the file, the model of the file stays out.
 - `port` is the port of `--serve`, where the flag names none.
-- If one line cannot be read, the tool names it and exits 2. So a mistyped model never costs money.
-- The file names no key, no endpoint, no workspace and no path. So you can give it away. A file of
-  somebody else cannot send your key to another host.
+- If one line cannot be read, the tool names it and exits 2, and sends nothing. The tool does not
+  check the name of a model, so the service refuses a mistyped one.
+- The file names no key, no endpoint, no workspace and no path. So you can give it away.
+- **A file of somebody else still chooses the service,** and so where your text and your key go. The
+  tool refuses a key of Anthropic for OpenRouter, and the other way round, by how the key opens.
 
 Where `RICTADNI_API_KEY` and `LOJBAN_TAGGER_API_KEY` are both unset, `claude` reads
 `ANTHROPIC_API_KEY`, and `openrouter` reads `OPENROUTER_API_KEY`. Each reads that name only for
@@ -284,11 +286,11 @@ It has two front ends, which share one source, `pages/tagger.html`:
   ```
 
   Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
-  the default model. The page then shows each gismu with its confidence, and the menu holds the
+  your settings. The page then shows each gismu with its confidence, and the menu holds the
   report.
-  `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
-  answers only requests of its own host and origin, and no other site may frame it. It has no
-  token, so each user of your machine can spend your key through it.
+  `--serve:<port>` or the file of settings takes another port. `RICTADNI_PAGE` names another built
+  page. The server answers only requests of its own host and origin, and no other site may frame
+  it. It has no token, so each user of your machine can spend your key through it.
 - **As an Artifact on claude.ai.** Only its owner can open the published page, which the table above
   links. It asks Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 

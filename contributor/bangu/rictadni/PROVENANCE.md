@@ -514,7 +514,7 @@ under 0.1 ms in release (Figures).
 - `chat` speaks Chat Completions with standard fields alone, for any compatible server. Its
   body is a project choice, because no OpenAI reference of Chat Completions was read.
 
-**`claude` and `openrouter` ask Sonnet 5.5 at effort `xhigh` where the environment names none.**
+**`claude` and `openrouter` ask Sonnet 5.5 at effort `xhigh` where no setting names one.**
 The Architect ruled it on #1047, from the grid of Live replies. It keeps as many gismu of Opus 5.5
 at `medium` as Opus keeps again, at about two thirds of the cost of Opus at `medium`.
 `LUT_MODEL_BY_SERVICE` and `EFFORT_DEFAULT` of `suggestions.nim` hold it. Rejected: Opus 5.5 at
@@ -528,7 +528,7 @@ Sonnet at `xhigh` probably takes longer, and the time is unmeasured. Sonnet at `
 limit of 16,000 output tokens on the article of the grid. Sonnet at `xhigh` stayed under it in 30
 answers, with at most 1,582 output tokens.
 
-Cost: the default effort also applies to a model that the environment names without an effort.
+Cost: the default effort also applies to a model that a setting names without an effort.
 So `RICTADNI_MODEL` alone now runs at `xhigh`, and spends more than at `medium`. On `openrouter`,
 the body asks each provider to take the effort, and no live run tried `xhigh` there.
 
@@ -1802,29 +1802,39 @@ of the list of processes. Verified by `suites/test_suggester.nim`.
 
 **A person can keep service, model, effort and port in a file, as a text in NIF.** The Architect
 asked for that on each project with settings (#1935). `tailor` reads the file by one table of
-`app/settings.nim`, as it does for the other projects. So a person learns one form, with comments.
+`app/settings.nim`, as it does for `curator/teacher`. So a person learns one form, with comments.
 
 - **A variable goes before the file,** since a person sets it for one run. The model of the file
   belongs to the service of the file. So it stays out where a variable names another service, which
-  would not know it.
+  would not know it. Cost: a model of a variable goes to the service of the file.
 - **The file names no key, no endpoint, no workspace and no path.** A person can give the file away,
   and take one of somebody else. An endpoint in it could send the key to the host of its writer.
+- **The file still chooses between the hosts of the services,** as any setting `service` does. The
+  tool refuses a credential that opens as one of the other service, so a key of Anthropic never goes
+  to OpenRouter. Cost: a key with neither opening goes to the service that the file names.
 - **One line that nobody can read stops the run** with exit 2, and each such line is named. The page
   of `curator/teacher` passes over such a line, since a person corrects it there. A run here can
   cost money with the wrong model.
 - The variable `RICTADNI_SETTINGS` names another file. A file named there that is absent stops the
-  run too, and the usual one can be absent.
+  run too, and the usual one can be absent. All else that stands at the path stops the run, as a
+  folder, a device or a file past 65,536 bytes.
+- **A folder of configuration that is empty or relative counts as none,** and `~/.config` stands in
+  for it. So a file in the folder where a run starts never counts, since somebody else can have
+  written it.
 - **An exchange replays under any file that gives the same settings,** since its stamp holds the
   request alone.
 - Cost: `tagger` reads no file of settings, since the path of its index is its one setting.
 - Cost: the words of `tailor` for a wrong line name no setting, as "This goes from 1 to 65535". So
-  the report quotes the line beside them.
+  the report quotes each known setting of that line beside them. It quotes nothing else, since a
+  person can put a key in the file by mistake. It names 20 problems at most.
+- **The commands that `examples` prints name each setting that the file can hold,** so they replay
+  beside any file that reads whole.
 - Rejected: a flag that writes a first file. The example of `README.md` does the same, and each line
   of it is optional.
 
 Verified by `suites/test_settings.nim`, over each value of service and effort, and by
-`suites/test_suggester.nim`, through the built program. Verified by hand, 2026-12-31: three breaks
-of the order and of the refusal each fail there.
+`suites/test_suggester.nim`, through the built program and through the child of `--serve`. Verified
+by hand, 2026-12-31: three breaks of the order and of the refusal each fail there.
 
 **The key comes from the environment alone.** `RICTADNI_API_KEY` is read first, then its name
 before the rename, `LOJBAN_TAGGER_API_KEY`. Where both are unset, `claude` reads
