@@ -563,7 +563,7 @@ proc said(line: string, modality: Modality) =
     openTopic(topic.get)
     return
   TALK.say(line, modality)
-  if TALK.is_choosing:
+  if TALK.is_choosing and TALK.told.isNone:  # Answer to line goes before name that walk is on.
     showChoice()
     return
 
@@ -1115,7 +1115,7 @@ proc escaped(target: JsObject) =
   let control = target.closest(".control")
   if IS_EYES: turnEyes(false)
   elif IS_SINGLE: turnSingle(false)
-  elif TALK.isReady or TALK.between.len > 0:
+  elif TALK.isReady or TALK.is_choosing or TALK.between.len > 0:
     TALK.leave
     settle()
   elif not control.isNil: discard control.settingAt.get.nodeTold.focus()
