@@ -8,6 +8,7 @@
 ##   | Handing | what loop does with packet that waits for radio                       |
 ##   | handing | that, by how many packets radio holds, and since when it took none    |
 ##   | isDumb  | whether chip has stopped, by when it gave its last reading            |
+##   | isOpen  | whether band takes new program now                                    |
 ##   |---------|-----------------------------------------------------------------------|
 ##
 ##   Module holds each decision that `band` makes by its clock, so suite drives them on any machine.
@@ -24,6 +25,7 @@ const
   MS_FROZEN* = 10_000'u32  ## Start anew once pass takes so long: library waits second at most.
   MS_STUCK* = 5_000'u32  ## Break link on which radio brought no packet through for so long.
   MS_DUMB* = 2_000'u32  ## Start chip anew that gave no reading for so long.
+  MS_OPEN* = 120_000'u32  ## Let band take new program for so long after hand started it.
 
 
 type
@@ -59,3 +61,8 @@ func handing*(held: uint8; ms_since: uint32): Handing =
 
 func isDumb*(last, now: uint32): bool = now - last > MS_DUMB
   ## Say whether chip has stopped that gave its last reading then.
+
+
+func isOpen*(awake: uint32; is_by_hand: bool): bool = is_by_hand and awake <= MS_OPEN
+  ## Say whether band takes new program after it was awake for so long.
+  ##   Hand gave it power or pressed its button then; band that started itself anew takes none.

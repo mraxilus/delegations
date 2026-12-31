@@ -112,6 +112,17 @@ suite "Internal: Band":
       for silence in [2_001'u32, 60_000]: check isDumb(last, last + silence)
 
 
+  test "band takes new program for two minutes after hand started it, and none after its own start":
+    for awake in [0'u32, 119_999, 120_000]:
+      check isOpen(awake, is_by_hand = true) and not isOpen(awake, is_by_hand = false)
+    for awake in [120_001'u32, uint32.high]: check not isOpen(awake, is_by_hand = true)
+    # Loop asks that before it takes head, and copies nothing whose checksum differs.
+    let program = readFile("boards" / "band.nim")
+    check "not isOpen(millis(), is_by_hand = ENDED == 0)" in program
+    check program.count("putInPlace ") == 1
+    check "if PROGRESS.standing == updates.Standing.Whole and" in program
+
+
   test "band waits for its phone as long as somebody told it, and new one does not":
     for told in [0'u16, 1, 15, 480, uint16.high]:
       check minutesAwake(is_proven = false, told) == MINUTES_NEW

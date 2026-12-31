@@ -22,6 +22,7 @@
 ##     Chip that stops for good is started anew too, with nothing lost but its silence.
 ##   Radio loses packets that it took, so recorder names those that never came (`NAME_MISSING`).
 ##     Band sends them again before any new one, from what it still holds.
+##   Nano takes new program over radio too, for two minutes after hand started it (`programs`).
 ##   Band says each five seconds how it does, to phone that asks and to computer on its cable.
 ##     Cable takes some letters at time, so computer that never reads it holds nothing up.
 ##   Microphone hands over hundredth of second at time, and interrupt keeps its loudness alone.
@@ -38,15 +39,18 @@
 
 {.experimental: "strictFuncs".}
 
+import std/options
+
 import ./[gathering, paces, pins]
 import ../capture/bands
+from ../capture/updates import begin, isWhole, take, toHead, toNumber
 
 
 type Board {.pure.} = enum Nano, Xiao  ## Define boards that band can be made of.
 
 const BOARD_BAND {.define: "band.board".} = Board.Nano  ## Name board that this build is for.
 
-when BOARD_BAND == Board.Nano: import ./nano else: import ./xiao
+when BOARD_BAND == Board.Nano: import ./[nano, programs] else: import ./xiao
 
 
 # Take microphone, radio and system of board from Arduino.
@@ -115,6 +119,7 @@ let
   NOTIFY {.importcpp: "BLENotify".}: uint16
   READ {.importcpp: "BLERead".}: uint16
   READ_WRITE {.importcpp: "(BLERead | BLEWrite)".}: uint16
+  WRITE {.importcpp: "BLEWrite".}: uint16
 
 proc initService(uuid: cstring): Service {.constructor, importcpp: "BLEService(@)".}
 proc initCharacteristic(uuid: cstring; does: uint16; bytes: cint): Characteristic {.
@@ -142,6 +147,11 @@ proc isLinked(): bool {.importcpp: "BLE.connected()".}
 proc unlink() {.importcpp: "BLE.disconnect()".}
 proc poll() {.importcpp: "BLE.poll()".}
 type Listener {.importcpp: "BLEDevice".} = object
+proc onWritten(
+  characteristic: var Characteristic,
+  run: proc(listener: Listener; characteristic: Characteristic) {.cdecl.}
+) {.importcpp: "#.setEventHandler(BLEWritten, #)".}
+proc length(characteristic: var Characteristic): cint {.importcpp: "#.valueLength()".}
 proc onLost(run: proc(listener: Listener) {.cdecl.}) {.
   importcpp: "BLE.setEventHandler(BLEDisconnected, #)"
 .}
@@ -176,7 +186,7 @@ var
 
 
 const
-  PROGRAM = 6'u32
+  PROGRAM {.define: "band.program".} = 6
     ## Tell this program from others; raise it with each change to what band tells, or how.
     ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
     ##   Programs up to 4 could freeze, and lose packets before they did.
@@ -194,6 +204,7 @@ const
   MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
   MS_HEALTH = 5_000'u32  ## Say so often how band does.
   LETTERS_HEALTH = 220  ## Say it in so many letters at most, which one answer of radio holds.
+  MS_LAST = 2_000'u32  ## Put new program in place so long after it was found right.
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   FROZE = 0xB007_0001'u32  ## Mark that band started anew since its loop stood still.
   BROKE = 0xB007_0002'u32  ## Mark that it did since board broke; C++ above writes it too.
@@ -218,6 +229,10 @@ var
   REST_BAND = initCharacteristic(NAME_REST, READ_WRITE, 2)
   HEALTH_BAND = initCharacteristic(NAME_HEALTH, READ, LETTERS_HEALTH)
   MISSING_BAND = initCharacteristic(NAME_MISSING, READ_WRITE, BYTES_GAPS)
+  UPDATE_BAND = initCharacteristic(NAME_UPDATE, WRITE, BYTES_MOST)
+  UPDATED_BAND = initCharacteristic(NAME_UPDATED, READ, 5)
+  PROGRESS: updates.Progress  ## Hold how far new program came.
+  MS_WHOLE: uint32  ## Hold when it was all there and right.
   THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
   MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
   IS_BEHIND: bool  ## Say that loop was put behind radio.
@@ -268,7 +283,7 @@ proc fetchReadings() {.cdecl.} =
   ##   Band goes to sleep here, since this thread alone talks to chip.
   ##   It goes first of all, so it also sees to it that loop gives way to radio.
   var
-    gathering = Gathering(model: model(), program: PROGRAM)
+    gathering = Gathering(model: model(), program: uint32(PROGRAM))
     heard = 0'u32
     is_due = true
     ms_read = millis()  # Hold when chip gave its last reading, or was started.
@@ -381,6 +396,38 @@ proc sayHealth(is_heard: bool) =
   discard HEALTH_BAND.write(cast[ptr uint8](text), cint(long) - 2)  # Phone needs no end of line.
 
 
+when BOARD_BAND == Board.Nano:
+  proc noteUpdate(listener: Listener; characteristic: Characteristic) {.cdecl.} =
+    ## Take what recorder writes of new program, and tell how far it came.
+    ##   Library calls this as message comes, and answers recorder only after, so none is missed.
+    let
+      count = UPDATE_BAND.length
+      bytes = cast[ptr UncheckedArray[uint8]](UPDATE_BAND.value)
+    template message: untyped = bytes.toOpenArray(0, count - 1)
+    case (if count > 0 and bytes[0] <= uint8(ord(updates.Act.high)): updates.Act(bytes[0])
+      else: updates.Act.None)
+    of updates.Act.None: discard
+    of updates.Act.Begin:
+      let head = bytes.toOpenArray(1, count - 1).toHead
+      if head.isNone or not isOpen(millis(), is_by_hand = ENDED == 0):
+        PROGRESS = updates.Progress(standing: updates.Standing.Refused)
+      else: PROGRESS.begin(head.get, Model.NanoFirst, uint32(PROGRAM), ROOM)  # It serves both.
+    of updates.Act.Piece:
+      if count > 5:
+        let place = message.toNumber(1)
+        if PROGRESS.take(place, uint32(count - 5)) and
+            not keep(place, addr bytes[5], uint32(count - 5)):
+          PROGRESS.standing = updates.Standing.Broken
+    of updates.Act.End:
+      if PROGRESS.isWhole:
+        let is_same = isSame(PROGRESS.head.length, PROGRESS.head.checksum)
+        PROGRESS.standing = if is_same: updates.Standing.Whole else: updates.Standing.Broken
+        MS_WHOLE = millis()
+    var told = [uint8(ord(PROGRESS.standing)), 0, 0, 0, 0]
+    for k in 0..3: told[1+k] = uint8((PROGRESS.next shr (8 * k)) and 0xFF)
+    discard UPDATED_BAND.write(addr told[0], cint(told.len))
+
+
 proc NimMain() {.importc.}
 
 
@@ -413,6 +460,10 @@ proc setup() {.exportc.} =
   SERVICE_BAND.add REST_BAND
   SERVICE_BAND.add HEALTH_BAND
   SERVICE_BAND.add MISSING_BAND
+  when BOARD_BAND == Board.Nano:
+    SERVICE_BAND.add UPDATE_BAND
+    SERVICE_BAND.add UPDATED_BAND
+    UPDATE_BAND.onWritten noteUpdate
   var woke = [uint8(ord('w')), uint8(ord('o')), uint8(ord('k')), uint8(ord('e'))]
   discard HEALTH_BAND.write(addr woke[0], cint(woke.len))  # Empty one reads as fault.
   offer(SERVICE_BAND)
@@ -445,6 +496,9 @@ proc serve() =
   if REST_BAND.isWritten:
     let bytes = cast[ptr array[2, uint8]](REST_BAND.value)
     minutes_told = uint16(bytes[0]) or (uint16(bytes[1]) shl 8)
+  when BOARD_BAND == Board.Nano:  # Leave recorder time to read that all is well.
+    if PROGRESS.standing == updates.Standing.Whole and millis() - MS_WHOLE > MS_LAST:
+      putInPlace PROGRESS.head.length
   if MISSING_BAND.isWritten:
     gaps = cast[ptr array[BYTES_GAPS, uint8]](MISSING_BAND.value)[].toGaps
   let light = (limb, isLinked() or (millis() div 500) mod 2 == 0)
