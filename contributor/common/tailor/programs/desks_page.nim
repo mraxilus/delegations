@@ -3,6 +3,7 @@
 ##   Pointer gives whole action in one motion: drag moves, flick pushes, corner sizes, and bare desk
 ##       draws.
 ##     Every other action of pointer goes through names in strip, as eyes and one button go.
+##   Focus here is input focus of dialogue; that of browser is called focus of keyboard.
 ##   Eyes aim focus always, and rest one second only where page offers choice.
 ##     Bare place is no choice, so rest there puts mark, and button beside mark takes it.
 ##     Cost: place takes two rests by eyes alone, and one look with key.
@@ -446,7 +447,7 @@ proc noted(modality: Modality) =
 
 
 proc focusDesk() =
-  ## Give keys to desk, save where person has begun line, whose words may point here.
+  ## Move focus of keyboard to desk, save where person has begun line, whose words may point here.
   let line = byId("line")
   if line.isSame(DOCUMENT.activeElement) and $line.value.to(cstring) != "": return
   byId("desk").focus()

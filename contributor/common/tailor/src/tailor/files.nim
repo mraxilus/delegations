@@ -4,7 +4,7 @@
 ##   Program runs actions itself, since it alone knows from what state its file starts.
 ##   Action that makes thing can name it first, as `(draw line2 22 88)`, so names outlive reload.
 ##     Cost: order of actions can count, so program writes them in order that gives its state back.
-##   Key is node that holds action, as `(key "Alt+T" (theme flip))`, so person binds any one there.
+##   Key is node that holds action, as `(key "Alt+T" (theme flip))`, so person binds any action.
 ##   One action changes in place, and each other byte stays, comments of person among them.
 ##   Broken node loses itself alone: list that nobody closed gives up nodes that it swallowed.
 ##     Cost: key that nobody closed and that lacks its action takes next node for it.
@@ -152,7 +152,8 @@ func readActions*[A](text, root: string): tuple[
   actions: seq[Told[A]], keys: seq[Key[A]], broken: seq[A], problems: seq[Problem]
 ] =
   ## Read each action and key of file whose list opens with root; broken node loses itself alone.
-  ##   Node that names action and lacks whole parameters is listed as broken, for program to wait.
+  ##   Node that names action and gives it no whole parameters is listed as broken, for program that
+  ##       waits.
   let
     spans = text.readSpans(result.problems)
     roots = spans.roots(root)

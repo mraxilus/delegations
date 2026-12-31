@@ -1024,7 +1024,7 @@ proc isWalked(told: JsObject, key: string, is_inside: bool): bool =
     is_open = told.matches("[aria-expanded=true]").to(bool)
   if at < 0: return false
   proc go(node: JsObject) = discard node.focus()
-    ## Move focus to row.
+    ## Move focus of keyboard to row.
   proc depth(node: JsObject): int =
     ## Read how deep row stands.
     parseInt($node.closest("[style]").style.getPropertyValue(cstring("--depth")).to(cstring))

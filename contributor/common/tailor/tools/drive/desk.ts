@@ -1,6 +1,7 @@
 // Drive page of desk by real events, one modality at time and then two together; not Nim because
 //   Playwright's API gives trusted press, touch and key, which no import reaches.
-//   Suites hold rules of actions over all their parameters, so this holds that events reach them.
+//   Suites hold rules of actions over all their parameters, so this holds only that events reach
+//       them.
 
 import { type Browser, type Page } from '@playwright/test';
 import { findWordsLoose, report, Seat } from './pages.js';

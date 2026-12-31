@@ -31,7 +31,7 @@
 ##   | `ran(state, action, parameters)` | state after action, or why it refuses (`Outcome`)    |
 ##   | `find(state, point)`             | name of thing at place                               |
 ##   | `place(state, name)`             | middle of thing; none where program has no places    |
-##   | `current(state, action, given)`  | parameter that stands there now, where steps start   |
+##   | `current(state, action, given)`  | value that stands before action, where steps start   |
 ##   |----------------------------------|------------------------------------------------------|
 ##
 ##   Reader of lines asks for three more (`lines.nim`).
@@ -395,7 +395,7 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
       result.add Choice[A](kind: Choosing.Letter, letter: letter, group: i div COLUMNS)
     offer(Choosing.Back, LETTERS.len div COLUMNS)
     offer(Choosing.Finish, LETTERS.len div COLUMNS)
-  let last = if result.len > 0: result[^1].group else: -1  # No thing can be left to want.
+  let last = if result.len > 0: result[^1].group else: -1  # Action can want thing with none left.
   offer(Choosing.Leave, last + ord(slot.kind != Kind.Text))
 
 
