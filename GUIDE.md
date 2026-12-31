@@ -1520,11 +1520,17 @@ as `Allow` and `Refuse`. A bare question shows one answer and no cost.
   release to publish. Nor does a question for a fact that only the Architect can see, or one on
   what the words of the Architect mean.
 - A proposed term takes the form too, at any chance, with each candidate name as an option.
-- A message can still close with a question on a decision that waits, where it names that decision,
-  as `#310D1`.
+- **Each message that asks for a ruling holds the whole card of that decision,** also where an
+  earlier message gave it (row 74 of #1525). A question that only names it, as `a or b for #310D1?`,
+  makes the Architect look for the options, their chances and their costs. Where nothing changed
+  since your last sign-off, ask nothing, since the card there still stands.
+- A tool of the harness can ask you for one question to show, as `WrapUp` does. Its box has no place
+  for a chance, a cost or a home. So give it no question on a decision, and put the card in your
+  message.
 
-The `stop` hook reports a message that closes with a question, holds no decision and names none.
-A question that opens with a word such as `What` or `Will` passes.
+The `stop` hook reports a message that closes with a question and holds no card. It also reports a
+closing question that names a decision whose card the message lacks. A question that names none, and
+opens with a word such as `What` or `Will`, passes.
 
 Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
 alone (#1433). Its options stand in the order of the chance that the Architect picks each.
@@ -1658,8 +1664,8 @@ Each explanation has five parts, in this order:
 2. **The problem.** What goes wrong, or what it costs, with the figures.
 3. **What is done already**, where earlier work bears on the decision.
 4. **The options.** For each one, what happens, what it costs and what it risks.
-5. **The recommendation, and why.** Then ask the question again, with the name of its decision, so
-   that one letter answers it.
+5. **The recommendation, and why.** Then give the whole card again, so that one letter answers it
+   and nobody looks for an earlier message.
 
 Say what a thing does before you give the name of its function or file. Add an aid where it
 helps: a diagram in a code block, a small table, a worked example or a picture. Where nothing

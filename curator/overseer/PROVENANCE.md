@@ -4925,25 +4925,28 @@ a turn that pushed or posted, because the rule binds every message. Each number 
 - Verified by hand through the hook built from the branch, 2026-10-04. Of three closing messages
   of the curator, one named `#463` outside a link, and the hook found that one alone.
 
-**`stop` names a question that closes a message with no card and no name of a decision, as row 48 of
-#1525 asks.** A question that waits on the Architect is a decision, also where its answer is only
-yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of each
-part of the message. A sign-off, a block of a subagent and the working line each close a part. So it
-reads the line on the next step too.
+**`stop` names a question that closes a message which lacks the card of that question, as rows 48
+and 74 of #1525 ask.** A question that waits on the Architect is a decision, also where its answer
+is only yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of
+each part of the message. A sign-off, a block of a subagent and the working line each close a part.
+So it reads the line on the next step too.
 
 - Each question of that paragraph counts, and not only its last sentence. A question for leave often
   has a recommendation after it, as `May I load it? I recommend yes.`.
-- A card anywhere in the message passes, and a fact is no card. A question that names a decision
-  passes too, since an explanation asked again can close with one.
-- Choice: a question passes by its first word (`WORDS_FREE`) where it has no options. `What does
+- A question that names no decision passes beside any card of the message, and a fact is no card.
+- A question that names a decision passes beside the card of that decision alone. The name sends the
+  Architect to an earlier message for the options, their chances and their costs. So an explanation
+  closes with the whole card too.
+- Choice: a question that names no decision passes by its first word (`WORDS_FREE`). `What does
   GitHub say?` asks for a fact that only the Architect sees. `Will you merge #7?` asks for a step of
   the hand, and 16 of the 318 messages below closed with one.
 - Costs, where a question for leave passes: it opens with such a word, or a list of options follows
   it. It passes beside a card on another question too, and so does a request with no question mark.
 - Costs, where another question reports: it asks for a fact and opens with another word, or its own
-  paragraph answers it. One on what the words of the Architect mean reports too.
-- Measured on 2026-12-24 over the 318 closing messages of one curator: 4 findings. Three asked for
-  leave or for a choice, and one asked for a fact, `Does it publish …?`.
+  paragraph answers it. One on what the words of the Architect mean reports too, where it names the
+  decision.
+- Measured on 2026-12-31 over the 650 closing messages of one curator: 24 findings. The check that
+  passed each name of a decision gives 8 of them, so 16 questions named a decision and no more.
 - Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
   `verdictStop` for a delegate and for the coordinator.
 
