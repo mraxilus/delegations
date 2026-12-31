@@ -2,8 +2,8 @@
 ##   System refuses bytes past bound on size of file, as full disk does, and needs no disk for it.
 ##   Bound is that of whole process, so each body under it writes nothing but save.
 ##   CLL covers no file, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Not held: refusal of `fsync` or of `fclose` alone, as disk over network can give, loss of power,
-##       and system that is not POSIX.
+##   Not held: refusal of `fsync` or of `fclose` alone, as disk over network can give.
+##     Nor is loss of power, nor system that is not POSIX.
 
 {.experimental: "strictFuncs".}
 
