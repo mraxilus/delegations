@@ -59,8 +59,8 @@ when not defined(js):
   proc take(user: pointer, files: ptr UncheckedArray[cstring], filter: cint)
     {.cdecl, gcsafe, raises: [].} =
     ## Take answer of SDL3, on whatever thread it comes.
-    ##   No list says that dialog failed; empty list, or empty path in it, that person dismissed it.
-    ##     Zenity of Linux gives second form (`run_zenity` of SDL3 3.2.30).
+    ##   No list says that dialog failed, and empty one that person dismissed it.
+    ##     Empty path names no file, so it counts as dismissed too.
     ##   Allocates nothing, since thread is not one that Nim started.
     if files.isNil:
       settle(Stage.Absent)

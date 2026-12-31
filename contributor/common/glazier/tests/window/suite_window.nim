@@ -11,6 +11,10 @@ when compileOption("profiler"):
 
 import std/[math, options, os, strutils, unittest]
 
+when not defined(windows):
+  import std/[osproc, strformat, tempfiles]
+  from std/posix import kill, Pid, SIGHUP
+
 import ../../src/glazier/[extents, opengl, sdl3, windows]
 import ./hands
 
@@ -127,11 +131,23 @@ proc isFilled(window: Window): bool =
 
 when defined(windows):
   proc intervalRead(interval: ptr cint): bool
-    {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetSwapInterval".}
+    {.header: "<SDL3/SDL.h>", importc: "SDL_GL_GetSwapInterval".}
     ## Read what driver holds.
 
-  proc framesWaited(): cint = intervalRead(addr result)
+
+  proc framesWaited(): cint =
     ## Read how many frames of screen each frame of window waits for.
+    discard intervalRead(addr result)
+
+when not defined(windows):
+  const HINT_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"  ## Name hint that holds scale of driver.
+
+  let PRIORITY_OVERRIDE {.header: "<SDL3/SDL.h>", importc: "SDL_HINT_OVERRIDE".}: cint
+    ## Name priority of hint that stands over environment.
+
+  proc overrideHint(name, value: cstring; priority: cint): bool
+    {.header: "<SDL3/SDL.h>", importc: "SDL_SetHintWithPriority".}
+    ## Set hint though environment holds it.
 
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
@@ -358,6 +374,41 @@ proc hold() =
           check abs(window.middle[1] - middle_before[1]) <= 1
           check not window.followScale  # Second read finds nothing new.
         SCALE_TOLD = 0
+
+
+      test "a scale that a person sets while the program runs reaches the window":
+        # Desktop tells its settings through `xsettingsd`, whose file holds dots to inch by 1024.
+        func settings(scale: float): string = &"Xft/DPI {int(scale * 96 * 1024)}\n"
+          ## Say scale in form of that file.
+        let path = genTempPath("glazier_", ".conf")
+        writeFile(path, settings(1.25))
+        let desktop = startProcess(
+          "xsettingsd", args = ["-c", path], options = {poStdErrToStdOut, poUsePath}
+        )
+        defer:
+          desktop.terminate
+          discard desktop.waitForExit
+          desktop.close
+          removeFile(path)
+          discard overrideHint(HINT_SCALE, cstring($SCALE), PRIORITY_OVERRIDE)
+        discard overrideHint(HINT_SCALE, "", PRIORITY_OVERRIDE)  # Else it holds scale of driver.
+
+        # Open window once daemon stands, as on desktop, then set each scale and see it come.
+        #   SDL3 hears these settings as they change, and not at its start (PROVENANCE.md, Window).
+        for line in desktop.lines:
+          if "Took ownership" in line: break
+        var window = open()
+        for told in [2.0, 1.5]:
+          writeFile(path, settings(told))
+          discard kill(Pid(desktop.processID), SIGHUP)
+          var
+            event: Event
+            rounds = 0
+          while window.scale != told and rounds < ROUNDS_MOST:
+            if not window.awaitEvent(event, MILLISECONDS_ROUND): inc rounds
+            window.followScale
+          check window.scale == told
+          check window.sizeLaid == SIZE
 
 
       test "a window that fills its screen keeps the size of the system at another scale":

@@ -8,10 +8,11 @@ import std/[algorithm, strutils, unittest]
 import ../../src/glazier/builds
 
 
-const  #  Hold what SDL3 3.2.30 wrote on 2026-12-31.
+const  #  Hold what SDL3 3.4.22 wrote on 2026-12-31.
   LINES_NEEDED = [
     ("#define SDL_VIDEO_OPENGL 1", "libgl-dev"),
     ("#define SDL_VIDEO_OPENGL_GLX 1", "libgl-dev"),
+    ("#define SDL_VIDEO_DRIVER_X11_XCURSOR 1", "libxcursor-dev"),
     ("#define SDL_VIDEO_DRIVER_X11_XFIXES 1", "libxfixes-dev"),
     ("#define SDL_VIDEO_DRIVER_X11_XINPUT2 1", "libxi-dev"),
     ("#define SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH 1", "libxi-dev"),
@@ -28,6 +29,7 @@ const  #  Hold what SDL3 3.2.30 wrote on 2026-12-31.
 #define SDL_VIDEO_DRIVER_X11_DYNAMIC_XFIXES "libXfixes.so.3"
 #define SDL_VIDEO_DRIVER_X11_DYNAMIC_XINPUT2 "libXi.so.6"
 #define SDL_VIDEO_DRIVER_X11_DYNAMIC_XRANDR "libXrandr.so.2"
+#define SDL_VIDEO_DRIVER_X11_XCURSOR 1
 #define SDL_VIDEO_DRIVER_X11_XFIXES 1
 #define SDL_VIDEO_DRIVER_X11_XINPUT2 1
 #define SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH 1
@@ -40,7 +42,7 @@ libdir=${prefix}/lib
 includedir=${prefix}/include
 
 Name: sdl3
-Version: 3.2.30
+Version: 3.4.22
 Requires.private:
 Conflicts:
 Libs: -L${libdir}  -lSDL3 -mwindows  -lm -lkernel32 -luser32 -lshell32

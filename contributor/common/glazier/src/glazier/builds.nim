@@ -23,11 +23,12 @@ type Host* {.pure.} = enum  ## Define system that program is built for.
   Windows,  ## Run program under Wine on this machine.
 
 const  #  Pin sources, and name where products land.
-  VERSION_SDL3* = "3.2.30"
-    ## Name release of SDL3, newest of series that is maintained still; its licence is zlib's.
-    ##   Its archive states commit `f5e5f6588`, which tag of that release named on 2026-12-31.
+  VERSION_SDL3* = "3.4.22"
+    ## Name release of SDL3 of 2026-12-01, newest of series 3.4; its licence is zlib's.
+    ##   Series 3.2 got none since 2026-01-01, so it gets no fix for fault of security either.
+    ##   Its archive states commit `4efb4a0d9`.
   URL_SDL3 = "https://www.libsdl.org/release/SDL3-" & VERSION_SDL3 & ".tar.gz"
-  DIGEST_SDL3 = "4c3b09330d866dc52eb65b66259a6684ad387252ca8c57901b3a2b534eb42e3d"
+  DIGEST_SDL3 = "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427"
     ## Bind archive by SHA-256, as it came on 2026-12-31.
   BUILD = "build"
   BUILD_WINDOWS = BUILD / "windows"
@@ -46,15 +47,18 @@ const  #  Pin sources, and name where products land.
   PARTS_SDL3 = [
     ("SDL_VIDEO_OPENGL", "libgl-dev"),
     ("SDL_VIDEO_OPENGL_GLX", "libgl-dev"),
-    ("SDL_VIDEO_DRIVER_X11_XFIXES", "libxfixes-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XCURSOR", "libxcursor-dev"),
     ("SDL_VIDEO_DRIVER_X11_XINPUT2", "libxi-dev"),
     ("SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH", "libxi-dev"),
+    ("SDL_VIDEO_DRIVER_X11_XFIXES", "libxfixes-dev"),
     ("SDL_VIDEO_DRIVER_X11_XRANDR", "libxrandr-dev"),
   ]
     ## List parts that window needs of SDL3 on Linux, each with package whose headers give it.
-    ##   `cmake` leaves out part whose header is missing, and says nothing.
-    ##   GLX is how X11 opens window of OpenGL. XFixes tells of text that other program copied.
-    ##     XInput2 brings fingers. XRandR tells one screen from next one.
+    ##   `cmake` leaves out OpenGL where its header is missing, and says nothing.
+    ##     It stops for each part of X11 so, and names option that turns part off.
+    ##   GLX is how X11 opens window of OpenGL. Xcursor draws pointer of theme that person chose.
+    ##     XInput2 brings fingers. XFixes tells of text that other program copied, by XInput2 too.
+    ##     XRandR tells one screen from next one.
 
   PACKAGES*: array[Host, seq[(string, string)]] = [
     @[
@@ -64,6 +68,7 @@ const  #  Pin sources, and name where products land.
       ("libgl-dev", "headers of OpenGL, and library that window links"),
       ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
       ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
+      ("libxcursor-dev", "headers by which window takes pointer of theme that person chose"),
       ("libxext-dev", "headers of extensions that this part of SDL3 asks for"),
       ("libxfixes-dev", "headers by which window hears of text that other program copied"),
       ("libxi-dev", "headers by which window takes fingers"),
@@ -153,7 +158,7 @@ proc prepareSdl3*(host: Host) =
 
   # Read what `cmake` found before anything is compiled, since it stops for no missing part.
   var options = @["-S", sources, "-B", root / "made", "-DCMAKE_BUILD_TYPE=Release",
-    "-DSDL_TEST_LIBRARY=OFF"]
+    "-DSDL_TEST_LIBRARY=OFF", "-DSDL_X11_XSCRNSAVER=OFF", "-DSDL_X11_XTEST=OFF"]
   if host == Host.Windows:
     options.add [
       "-DCMAKE_TOOLCHAIN_FILE=" &

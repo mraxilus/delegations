@@ -47,7 +47,7 @@ when not defined(windows):
   const SCRIPT = """
 #!/bin/sh
 # Stand in for Zenity: keep what was asked, and answer as files beside this one say.
-if [ "$1" = --version ]; then exit 0; fi
+if [ "$1" = --version ]; then echo 4.0.1; exit 0; fi
 folder=$(dirname "$0")
 printf '%s\n' "$@" > "$folder/asked.txt"
 cat "$folder/answer.txt"
@@ -123,7 +123,8 @@ exit "$(cat "$folder/code.txt")"
           check ("--save" in lines) == (asked == Asked.Save)
           check "--multiple" notin lines
           check "/tmp/proposed.png" in lines
-          check "--file-filter=Pictures | *.png *.apng" in lines
+          # Ending counts in any case, as `.PNG` of camera.
+          check "--file-filter=Pictures | *.[pP][nN][gG] *.[aA][pP][nN][gG]" in lines
           check "--attach" in lines  # So dialog stands over its window.
 
 
