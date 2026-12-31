@@ -156,6 +156,22 @@ export class Seat {
     await mouse.up();
   }
 
+  /** Hold that example shows behind line while line is empty, and at no other time. */
+  async checkExample(): Promise<void> {
+    const seen: string[] = [];
+    for (const text of ['', 'x', '']) {
+      await this.page.fill('#line', text);
+      seen.push(await this.page.$eval('#hint', (node) => getComputedStyle(node).visibility));
+    }
+    report('example shows while line is empty alone', seen.join() === 'visible,hidden,visible',
+      seen.join());
+    await this.page.emulateMedia({ forcedColors: 'active' });
+    const [example, typed] = await this.page.$$eval('#hint, #line',
+      (all) => all.map((node) => getComputedStyle(node).color));
+    report('example differs from typed words in forced colours', example !== typed, example);
+    await this.page.emulateMedia({ forcedColors: null });
+  }
+
   /** Hold that modality alone did each action of grid. */
   async checkAlone(modality: string, count: number): Promise<void> {
     const marks = await this.page.$$eval(`[id^="mark-"][id$="-${modality}"]`,
@@ -191,17 +207,9 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
 
-    // Browser cuts placeholder in silence, and no text node holds it, so measure its words.
-    const pen = document.createElement('canvas').getContext('2d');
-    if (pen === null) throw new Error('Browser should draw on canvas.');
-    for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]')) {
-      const [text, style] = [box.placeholder.trim(), getComputedStyle(box)];
-      if (box.offsetParent === null || text === '') continue;
-      pen.font = style.font;
-      const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      if (pen.measureText(text).width > room + 1)
-        loose.push(`box cuts its example: “${text.slice(0, 40)}”`);
-    }
+    // Browser cuts placeholder in silence and never wraps it, so none holds words.
+    for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]'))
+      if (box.placeholder.trim() !== '') loose.push(`placeholder holds “${box.placeholder}”`);
     return loose;
   }, is_dressed);
 }

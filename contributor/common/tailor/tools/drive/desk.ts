@@ -494,6 +494,7 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   await seat.line(await seat.text('[data-language="jbo"]'));
   report('name on control of language turns page too',
     (await seat.text('#strip')).startsWith('muvdu'), await seat.text('#strip'));
+  await seat.checkExample();
 
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
@@ -515,21 +516,49 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   }
 }
 
-/** Read words of first note on desk that phone leaves between bars of its browser. */
+/** Read short and long note at each size, on desk that phone leaves between bars of its browser. */
 async function driveDeskNote(browser: Browser): Promise<void> {
-  const { page } = await Seat.open(browser, PAGE);
+  const seat = await Seat.open(browser, PAGE, { reducedMotion: 'reduce' });
+  const { page } = seat;
+  for (const line of ['write', '55', 'bring the blue book back to the library before friday'])
+    await seat.line(line);
   for (const [width, height] of SCREENS) {
     await page.setViewportSize({ width, height });
-    await page.clock.runFor(300);
-    const [gap, hidden] = await page.locator(card('note')).evaluate((node) => {
-      const [words, name] = [node.querySelector('p'), node.querySelector('.name')];
-      if (words === null || name === null) throw new Error('Note should hold words and name.');
-      return [name.getBoundingClientRect().top - words.getBoundingClientRect().bottom,
-        words.scrollHeight - words.clientHeight];
-    });
-    report(`words of note stand above its name, ${width} by ${height}`, gap >= -1, gap);
-    if (height >= 700) report(`note shows each word, ${width} by ${height}`, hidden <= 1, hidden);
+    const loose: string[] = [];
+    for (const size of [1, 3, 5, 9, 2]) {
+      for (const note of ['note', 'note2']) {
+        await seat.line(`size ${note} ${size}`);
+        const { shown, whole, bound, gap } = await readNote(page, note);
+        const what = `${note} of size ${size} shows ${shown} of ${whole} lines`;
+        if (shown < 1) loose.push(what);
+        if (shown < whole && bound !== shown) loose.push(`${what} with no ellipsis`);
+        if (gap < -0.6) loose.push(`${what}, ${-gap} pixels over its name`);
+        if (note === 'note' && size === 2 && height >= 700 && shown < whole) loose.push(what);
+      }
+    }
+    report(`notes stand clear of their names, and say where they go on, ${width} by ${height}`,
+      loose.length === 0, loose.join('; '));
   }
+}
+
+/** Read lines of note that show, lines that it has, bound of lines, and pixels above its name. */
+async function readNote(page: Page, note: string):
+    Promise<{ shown: number, whole: number, bound: number, gap: number }> {
+  return page.locator(card(note)).evaluate(async (node) => {
+    const [words, name] = [node.querySelector('p'), node.querySelector('.name')];
+    if (words === null || name === null) throw new Error('Note should hold words and name.');
+
+    // Page counts lines as browser tells it of new size, so wait until browser told.
+    await new Promise<void>((told) => { new ResizeObserver(() => { told(); }).observe(node); });
+    const style = getComputedStyle(words);
+    const line = parseFloat(style.lineHeight);
+    const is_named = getComputedStyle(name).display !== 'none';
+    return {
+      shown: Math.round(words.clientHeight / line), whole: Math.round(words.scrollHeight / line),
+      bound: Number(style.webkitLineClamp),
+      gap: is_named ? name.getBoundingClientRect().top - words.getBoundingClientRect().bottom : 0,
+    };
+  });
 }
 
 /** Open page with each letter that it draws in view, for judge of font faces. */

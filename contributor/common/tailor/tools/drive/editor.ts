@@ -731,6 +731,7 @@ async function driveEditorWords(browser: Browser): Promise<void> {
     await seat.rows());
   await seat.line('in english');
   report('line turns language back', (await seat.rows()).startsWith('Text'), await seat.rows());
+  await seat.checkExample();
 
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
