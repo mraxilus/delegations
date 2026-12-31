@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, sequtils, strutils, tables, unittest]
+import std/[os, osproc, sequtils, strtabs, strutils, tables, unittest]
 
 import ../src/tallier/[inspections, routines, traces]
 
@@ -250,23 +250,27 @@ suite "Internal: Inspections":
     check nameFolder(1) != nameFolder(10)
 
 
-  test "command that is killed stops its program, and leaves no folder":
+  test "command that is killed stops its program, and leaves no file":
     # Found by reviewer on 2026-12-25: valgrind ran on, with nobody to read its trace.
-    let folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
-    createDir(folder)
+    #   And on 2026-12-31: three pipes that valgrind makes for its debugger stayed.
+    let
+      folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
+      variables = newStringTable(modeCaseSensitive)
+    createDir(folder / "temporary")
     defer: removeDir(folder)
     discard run("mkfifo " & quoteShell(folder / "pipe"))
+    for name, value in envPairs(): variables[name] = value
+    variables["TMPDIR"] = folder / "temporary"  # Holds files of this command alone.
     let
-      command = startProcess(COMMAND, args = ["--flags:-d:release -d:ended.how=long " &
-        "-d:ended.path=" & quoteShell(folder / "pipe"), PATH_ENDED, "work"])
+      command = startProcess(COMMAND, env = variables, args = ["--flags:-d:release " &
+        "-d:ended.how=long -d:ended.path=" & quoteShell(folder / "pipe"), PATH_ENDED, "work"])
       pipe = open(folder / "pipe")  # Opens once program does, and ends as program ends.
     check pipe.readLine == "running"
-    let folder_command = getTempDir() / nameFolder(command.processID)
-    check dirExists(folder_command)
+    check dirExists(folder / "temporary" / nameFolder(command.processID))
     command.kill
     discard command.waitForExit
     check pipe.readAll == ""  # Program that nobody stopped writes here before it ends.
-    check not dirExists(folder_command)
+    for _, path in walkDir(folder / "temporary"): check path == ""
     pipe.close
     command.close
 
