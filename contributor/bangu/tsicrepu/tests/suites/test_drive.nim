@@ -27,6 +27,7 @@ const  #  Fix directory of false Chromium, and each program that stands in for i
     ## Hold name of file that false Chromium writes id of process into that run must end.
   NAME_ENDED = NAME_RECORD & ".ended"
     ## Hold name of file that process writes where it ends itself, since no run ended it.
+  NAME_UNREADABLE = "unreadable"  ## Hold name of file that drive finds and cannot read.
   CHROMIUM_LEAVING = """#!/bin/sh
 # Leave process two levels down, and record its id, under process that waits on it.
 #   Leave process that writes into profile until that one ends.
@@ -57,6 +58,14 @@ exec sleep 60
     ## Hold false Chromium that writes 1,000,000 bytes, where pipe of Linux holds 65,536.
     ##   `timeout` ends write that nobody reads, so such drive fails after 60 s, not `TIMEOUT_PAGE`.
     ##   Drive that reads takes about 0.3 s, so slow machine reaches same verdict.
+  CHROMIUM_ASKING = """#!/bin/sh
+# Record its own id, then ask for file that drive cannot read, so that drive raises.
+for argument; do address=$argument; done
+echo $$ > "$(dirname "$0")/process"
+curl -s -m 60 "${address}unreadable" > /dev/null
+exec sleep 60
+"""
+    ## Hold false Chromium whose request makes drive raise.
 
 
 proc toDirectory(program, name: string): string =
@@ -94,3 +103,13 @@ suite "Internal: Drive":
     let directory = CHROMIUM_TALKING.toDirectory("talking")
     defer: removeDir(directory)
     check runPage(directory / NAME_CHROMIUM, "", directory).code == 0
+
+
+  test "run that raises ends Chromium and removes profile too":
+    let directory = CHROMIUM_ASKING.toDirectory("asking")
+    defer: removeDir(directory)
+    createSymlink("/proc/self/mem", directory / NAME_UNREADABLE)  # Its first byte is unmapped.
+    expect IOError: discard runPage(directory / NAME_CHROMIUM, "", directory)
+    check:
+      not directory.isRecordedAlive
+      not dirExists(directory / "profile")
