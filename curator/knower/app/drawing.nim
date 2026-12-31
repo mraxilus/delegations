@@ -66,6 +66,16 @@ const  #  Fix goals, words and steps of traits, bounds of verdicts, and sources.
   SCALE_SAID: Scale = (low: 0.5, high: 1.0)
     ## Hold axis of figures: page turns each claim to this side.
   HEIGHT_AXIS = 0.2  ## Hold step between lines of curve.
+  WEEKS_MARKED = 12
+    ## Bound weeks that plot marks: last ones, one quarter of year.
+    ##   Narrowest plot is 223 px wide, on window of 901 px, so marks of 12 px stand 18 px apart.
+    ##   Cost: earlier weeks show in no plot, and text says how many they are.
+  DAYS_NAMED = 4
+    ## Bound weeks whose day stands under plot: each takes 43 px of those 223 px.
+  STEPS_AXIS = 6
+    ## Bound steps of axis of weeks: each value is 16 px high, and lowest plot 110 px.
+  WIDENINGS = [1.0, 2.0, 5.0]
+    ## List how many steps of trait one step of that axis can join, so that its values stay round.
   EPSILON_STEP = 1e-9  ## Hold value at step on it, past rounding of floats.
   NAME_ROOT = "curator"  ## Hold role string of root curator, which names no project.
   SOURCES = [
@@ -150,14 +160,23 @@ func verdict(dot: Dot): Verdict =
 
 #[ Places ]#
 
-func scale(measures: openArray[Measure], trait: Trait): Scale =
-  ## Give axis that holds goal of trait and each band, with ends at whole steps.
+func scale(measures: openArray[Measure]; trait: Trait; widening = 1.0): Scale =
+  ## Give axis that holds goal of trait and each band, with ends at whole steps, each widened.
   ##   Ends stand one step apart at least, so place on axis exists where every band is at goal.
   let
-    (goal, step) = (LUT_GOAL_BY_TRAIT[trait], LUT_STEP_BY_TRAIT[trait])
+    (goal, step) = (LUT_GOAL_BY_TRAIT[trait], widening * LUT_STEP_BY_TRAIT[trait])
     low = floor(measures.mapIt(it.low).foldl(min(a, b), goal) / step + EPSILON_STEP)
     high = ceil(measures.mapIt(it.high).foldl(max(a, b), goal) / step - EPSILON_STEP)
   (low: low * step, high: max(high, low + 1) * step)
+
+
+func widening(measures: openArray[Measure], trait: Trait): float =
+  ## Give least widening of step that leaves axis `STEPS_AXIS` steps at most.
+  ##   Widest one always does, since no trait of weeks spans over 200 points.
+  for factor in WIDENINGS:
+    let scale = measures.scale(trait, factor)
+    result = factor
+    if (scale.high - scale.low) / (factor * LUT_STEP_BY_TRAIT[trait]) < STEPS_AXIS + 0.5: return
 
 
 func percent(scale: Scale, value: float): string =
@@ -321,46 +340,54 @@ func figuresAll(voice: Voice, page: FiguresPage): string =
       &"""<p>{voice.words(LUT_MARK_BY_TRAIT[trait]).escape}</p></div></div>""" & "\n"
 
 
+func weeksMarked(page: FiguresPage): seq[FiguresWeek] =
+  ## List weeks that take mark, from first.
+  page.weeks[max(0, page.weeks.len - WEEKS_MARKED) .. ^1]
+
+
 proc weeksRead(voice: Voice, page: FiguresPage): string =
   ## Say how to read weeks, where ranges start after first week, and whether last mark can move.
   let
-    ranged = page.weeks.filterIt(it.coverage.isSome).mapIt(it.monday)
+    weeks = page.weeksMarked
+    ranged = weeks.filterIt(it.coverage.isSome).mapIt(it.monday)
     monday = page.last.dayMonday
   voice.weeksShown(
-    ranges_first = (if ranged.len == 0 or ranged[0] == page.weeks[0].monday: "" else: ranged[0]),
-    monday_young = (if monday == page.weeks[^1].monday: "" else: monday),
-    claims_last = page.weeks[^1].count,
+    ranges_first = (if ranged.len == 0 or ranged[0] == weeks[0].monday: "" else: ranged[0]),
+    monday_young = (if monday == weeks[^1].monday: "" else: monday),
+    claims_last = weeks[^1].count,
+    earlier = page.weeks.len - weeks.len,
   )
 
 
-proc week(voice: Voice; page: FiguresPage; trait: Trait): string =
+proc week(voice: Voice; marked: openArray[FiguresWeek]; trait: Trait): string =
   ## Draw trait week by week: line at its goal, band and mark of each week, and line between.
   ##   Text gives first and last value, and label of plot gives each one.
   ##   Trait that no week holds draws nothing, as figure of none does.
-  if page.weeks.allIt(it.measure(trait).isNone): return
+  if marked.allIt(it.measure(trait).isNone): return
   let
-    points = toSeq(0..page.weeks.high).filterIt(page.weeks[it].measure(trait).isSome)
-    measures = points.mapIt(page.weeks[it].measure(trait).get)
-    scale = measures.scale(trait)
-    weeks: Scale = (low: -0.5, high: float(page.weeks.len) - 0.5)
+    mondays = marked.mapIt(it.monday)
+    points = toSeq(0..marked.high).filterIt(marked[it].measure(trait).isSome)
+    measures = marked.filterIt(it.measure(trait).isSome).mapIt(it.measure(trait).get)
+    step = measures.widening(trait) * LUT_STEP_BY_TRAIT[trait]
+    scale = measures.scale(trait, measures.widening(trait))
+    weeks: Scale = (low: -0.5, high: float(marked.len) - 0.5)
     head = voice.words(LUT_HEAD_BY_TRAIT[trait])
     values = measures.mapIt(voice.shown(trait, it.value))
     series = voice.seriesShown(head, toSeq(0..points.high).mapIt((
-      monday: page.weeks[points[it]].monday, value: values[it],
+      monday: mondays[points[it]], value: values[it],
       verdict: voice.words(LUT_WORDS_BY_VERDICT[measures[it].verdict(trait)]))))
   result = &"""<div class="week"><h3>{head.escape}</h3>""" &
     &"""<div class="plot" role="img" aria-label="{series.escape}">"""
 
-  # Draw axes: line at each step, goal, and day of every other week.
-  let step = LUT_STEP_BY_TRAIT[trait]
+  # Draw axes: line at each step, goal, and day of weeks as far apart as days need.
   for k in int(round(scale.low / step))..int(round(scale.high / step)):
     let value = float(k) * step
     result.add &"""<i class="line" style="bottom:{scale.percent(value)}">""" &
       &"""<b>{voice.shown(trait, value)}</b></i>"""
   result.add &"""<i class="goal" style="bottom:{scale.percent(LUT_GOAL_BY_TRAIT[trait])}"></i>"""
-  for i in countup(0, page.weeks.high, 2):
+  for i in countup(0, marked.high, (marked.len + DAYS_NAMED - 1) div DAYS_NAMED):
     result.add &"""<b class="tick" style="left:{weeks.percent(float(i))}">""" &
-      &"""{voice.dayShown(page.weeks[i].monday, has_year = false)}</b>"""
+      &"""{voice.dayShown(mondays[i], has_year = false)}</b>"""
 
   # Draw line between marks, then band and mark of each week.
   var path = ""
@@ -374,7 +401,7 @@ proc week(voice: Voice; page: FiguresPage; trait: Trait): string =
   for i, measure in measures:
     let
       left = weeks.percent(float(points[i]))
-      said = voice.weekShown(page.weeks[points[i]].monday, values[i],
+      said = voice.weekShown(mondays[points[i]], values[i],
         voice.shown(trait, measure.low, 1), voice.shown(trait, measure.high, 1))
     result.add &"""<i class="band {measure.verdict(trait)}" style="left:{left};""" &
       &"""bottom:{scale.percent(measure.low)};""" &
@@ -435,6 +462,6 @@ proc draw*(part: Part; page: FiguresPage; voice: Voice; commit: string): string 
   of Part.Outside: voice.outside(page).escape
   of Part.Curves: voice.curves(page)
   of Part.WeeksRead: (if page.weeks.len == 0: "" else: voice.weeksRead(page).escape)
-  of Part.Weeks: TRAITS_WEEK.mapIt(voice.week(page, it)).join
+  of Part.Weeks: TRAITS_WEEK.mapIt(voice.week(page.weeksMarked, it)).join
   of Part.Limits: voice.limits(page)
   of Part.Built: voice.builtShown(commit).escape

@@ -251,8 +251,11 @@ func outsideShown*(voice: Voice; outside, dots: int; lucky: float): string =
       .dressed(voice)
 
 
-proc weeksShown*(voice: Voice; ranges_first, monday_young: string; claims_last: int): string =
-  ## Say how to read weeks; first day names week that ranges start in, where others came before it.
+proc weeksShown*(
+  voice: Voice; ranges_first, monday_young: string; claims_last, earlier: int
+): string =
+  ## Say how to read weeks, and how many earlier ones have no mark.
+  ##   First day names week that ranges start in, where others came before it.
   ##   Second day names week that runs but holds too few claims for mark; empty where last mark is
   ##       of week that runs.
   case voice.language
@@ -261,12 +264,17 @@ proc weeksShown*(voice: Voice; ranges_first, monday_young: string; claims_last: 
       ranges =
         if ranges_first.len == 0: ""
         else: &" Ranges of 90% start in the week of {voice.dayShown(ranges_first, false)}."
+      cut =
+        if earlier == 0: ""
+        elif earlier == 1: " 1 earlier week has no mark here, and counts in every other figure."
+        else: &" {voice.countShown(earlier)} earlier weeks have no mark here, and count in every " &
+          "other figure."
       claims = (if claims_last == 1: "1 claim" else: &"{voice.countShown(claims_last)} claims")
       young =
         if monday_young.len == 0: &"The last week holds {claims} so far."
         else: &"The week of {voice.dayShown(monday_young, false)} has too few claims for a mark " &
           "yet."
-    (&"Each mark is one week, by its Monday.{ranges} {young}").dressed(voice)
+    (&"Each mark is one week, by its Monday.{cut}{ranges} {young}").dressed(voice)
 
 
 proc weekShown*(voice: Voice; monday, value, low, high: string): string =

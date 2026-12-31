@@ -125,14 +125,17 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 .line b { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
 .tick { position: absolute; top: calc(100% + 9px); transform: translateX(-50%); }
 .curve .tick:last-of-type { transform: translateX(-100%); }
+.curve h3 { overflow-wrap: anywhere; }
 .line b, .tick { color: var(--soft); font: 400 12px/1.3 var(--mono); white-space: nowrap; }
 .luck { position: absolute; width: 9px; margin-left: -4.5px; border: 1px solid var(--unclear);
   border-radius: 3px; background: var(--luck); }
-.plot .dot { --size: calc(8px + var(--root) * 0.3px); translate: -50% 50%; }
+/* Mark grows with its claims, up to size that leaves it inside page: that of 2,200 claims on small
+   curve, and of 3,300 on large one. */
+.plot .dot { --size: min(22px, 8px + var(--root) * 0.3px); translate: -50% 50%; }
 .large { --under: var(--wash); }
 .large .plot { margin: 12px 0 34px 48px; aspect-ratio: 1.12; }
 .large .luck { width: 16px; margin-left: -8px; }
-.large .dot { --size: calc(10px + var(--root) * 0.35px); }
+.large .dot { --size: min(30px, 10px + var(--root) * 0.35px); }
 .held, .said { display: block; color: var(--soft); font-size: 14px; }
 .said { text-align: right; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 32px;
@@ -141,7 +144,8 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 /* Weeks: one small curve for each trait, over time. */
 .weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 40px;
   margin-top: 22px; }
-.week .plot { margin-left: 40px; aspect-ratio: 2; }
+/* Value at top of its plot stands 19 px over it, so heading leaves it that room. */
+.week .plot { margin: 20px 0 30px 40px; aspect-ratio: 2; }
 .week path { stroke: var(--unclear); stroke-dasharray: none; }
 .week .goal { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--goal); }
 .week .band { width: 3px; margin-left: -1.5px; }
@@ -167,7 +171,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
   thead th:nth-child(2) { width: 9%; }
   thead th:nth-child(n + 3) { padding-left: 4px; }
   tbody th { font-size: 15px; }
-  td b { width: 32px; }
+  td b { width: 4ch; }  /* Widest value, as `100%`, has four glyphs. */
   .strip { margin: 0 10px 0 42px; }
   .strip .dot { --size: 11px; top: 13.5px; margin-left: -5.5px; }
 }
@@ -182,7 +186,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
   .label small { display: block; color: var(--soft); font: 400 13px/1.35 var(--sans); }
   .count { text-align: right; }
   .count .label { display: inline; margin-right: 8px; color: var(--soft); font-weight: 400; }
-  td b { width: 34px; line-height: 30px; text-align: left; }
+  td b { line-height: 30px; text-align: left; }
   .strip { height: 30px; margin: 0 4px 0 46px; }
   .strip .band { top: 13.5px; }
   .strip .dot { top: 9.5px; }
