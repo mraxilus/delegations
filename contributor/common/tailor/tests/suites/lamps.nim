@@ -40,6 +40,13 @@ type  #  Define lamp by its settings.
   Turn* {.pure.} = enum  ## Define setting that takes name of signal.
     Take = "take"
 
+  Gate* {.pure.} = enum  ## Define settings of gate, whose program refuses one value itself.
+    Port = "port"
+    Door = "door"
+
+
+const WORDS_TAKEN*: Words = ["That port is taken.", "se pilno"]  ## Say why gate refuses port.
+
 
 const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Light: Described(
@@ -127,6 +134,23 @@ func pressed*(settings: Settings[Bench], action: Bench): Settings[Bench] =
 
 func described*(turn: Turn): Described = Bench.Motion.described
   ## Give row that is on or off.
+
+
+func described*(gate: Gate): Described =
+  ## Give row of gate: one amount, and one switch.
+  if gate == Gate.Door: Bench.Motion.described
+  else: Described(shown: ["port", "vrogai"], helps: ["port", "vrogai"], kind: Kind.Amount, low: 1,
+      high: 90, first: "80")
+
+
+func ran*(
+  settings: Settings[Gate], action: Gate, parameters: openArray[Parameter]
+): Outcome[Settings[Gate]] =
+  ## Set one value, save port that is taken already, which no table can say.
+  ##   Named type leads to routine of module, which would else call this one again.
+  if action == Gate.Port and parameters[0].amount == 25:
+    Outcome[Settings[Gate]](state: settings, problem: some(WORDS_TAKEN))
+  else: ran[Gate](settings, action, parameters)
 
 
 static:

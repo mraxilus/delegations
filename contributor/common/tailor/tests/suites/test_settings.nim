@@ -400,6 +400,18 @@ suite "Internal: File of settings":
       check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
 
 
+  test "value that program itself refuses is refused in file as in line":
+    let first = initSettings[Gate]()
+    for (value, words) in [("81", none(Words)), ("25", some(WORDS_TAKEN))]:
+      var dialogue = initDialogue[Settings[Gate], Gate](first)
+      dialogue.say("port " & value, Modality.Text)
+      checkpoint value
+      check dialogue.told == words
+      let read = ("(gate 1 (port " & value & ") (door on))").readSettings("gate", first)
+      check read.settings.values == [dialogue.state.values[Gate.Port], "on"]
+      check read.problems.mapIt(some(it.words)) == (if words.isSome: @[words] else: @[])
+
+
   test "setting that file lacks has its first value, whatever stood before":
     let
       before = initLamp((Setting.Light, "35"), (Setting.Glow, "off"), (Setting.Shade, "cloth"))
