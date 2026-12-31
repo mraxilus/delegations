@@ -818,6 +818,11 @@ guards. The brief chose JSON as its default.
 new gcc asks for a new baseline.
 
 - Its constant is `COSTS`, since Nim reads `BASELINE` and the type `Baseline` as one name.
+- **The command fails where the file did not take each byte.** `writeFile` of Nim drops the last
+  answer of the system. So
+  [a full disk (#2027)](https://github.com/mraxilus/delegations/issues/2027) left an empty baseline,
+  and the command said that it wrote one. A flush asks for that answer. Cost: the baseline that
+  stood there is gone by then. The history of the importer holds it.
 - Cost: Article VII.10 also asks for bytes allocated, and for a static count of the code beside each
   count. Guard has neither. The allocator gets the size in a register, which no trace shows.
 - Verified by `test_guards.nim`: each count that rises by one, the band of the library, and a
