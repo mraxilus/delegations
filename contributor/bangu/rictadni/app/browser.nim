@@ -42,6 +42,10 @@ proc clipped*(text: cstring): JsObject {.importjs:
     "(navigator.clipboard ? navigator.clipboard.writeText(#) : Promise.reject(null))".}
   ## Write text to clipboard; promise rejected where clipboard is absent.
 
+proc nextFrame*(): Future[void] {.importjs:
+    "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
+  ## Wait till browser painted, so page answers person before work that follows.
+
 proc textNode*(text: cstring): JsObject {.importjs: "document.createTextNode(#)".}
   ## Make node of text.
 
@@ -165,3 +169,12 @@ proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.meta
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
   ## Wire handler to each event of kind at element.
   discard element.addEventListener(cstring(kind), handler)
+
+
+proc loadFaces*() {.async.} =
+  ## Load each font face of page once browser painted page, while nobody waits.
+  ##   Browser loads face only once text is drawn with it, so first card waited for its own.
+  ##   Face that fails to load changes nothing: browser then draws with next font of its list.
+  ##   Cost: face that no act draws with is read too.
+  await nextFrame()
+  for face in DOCUMENT.fonts.toArray.to(seq[JsObject]): discard face.load().settled

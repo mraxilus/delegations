@@ -53,11 +53,6 @@ const  #  Fix sizes, rounds, and what trial works on.
 var TALLY_TRIAL: Tally[Work]
   ## Hold time of each run of work, since each step of trial reaches it.
 
-proc nextFrame(): Future[void] {.importjs:
-    "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
-  ## Wait till browser painted, so page answers person between two works.
-
-
 proc name(at: int): string = "trial/" & align($at, 5, '0')
   ## Name thing of trial by its place, so names sort as they are made.
 
