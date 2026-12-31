@@ -3,7 +3,7 @@
      Look is that of print shop: plain ground, picture as plate, and caption below it (#2008).
      Each plate has ratio of 8 to 5 and ground of its domain, which stays in light and in dark.
        So one drawing serves both, and domain reads by its colour before its name does.
-     Page of domain shows larger cards, since screenshot holds more than drawing.
+     Page of repository shows domain as row, picture beside list of its projects.
      Page runs no script: each card is link, and theme follows viewer.
      `lang` stands on `div` too, since host of published page writes root of its own. -->
 <!DOCTYPE html>
@@ -53,64 +53,56 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; mar
   text-wrap: balance; }
 h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); letter-spacing: -0.01em; }
 h2 { font-size: 1.5rem; }
-h3, ul.pages h2 { font-size: 1.2rem; }
-section h2 a { color: var(--ink); text-decoration-color: var(--muted); }
-section h2 a:hover { color: var(--link); }
+ul.pages h2, ul.cards h2 { font-size: 1.2rem; }
 p { margin: 0; max-width: 62ch; }
 header { padding-block: clamp(36px, 6vw, 72px) clamp(24px, 4vw, 44px); }
 header p { margin-block-start: 14px; color: var(--ink-2); font-size: 1.15rem; }
 nav + header { padding-block-start: clamp(20px, 3vw, 32px); }
 main { padding-block: 0 40px; }
 
-/* Page of project opens with its own plate, beside its name or above it on phone. */
-header.project { display: grid; gap: 24px 48px; align-items: center; }
-header.project .plate { max-width: 34rem; }
+/* Page of project or of domain opens with its own plate, beside its name or above it on phone. */
+header.plated { display: grid; gap: 24px 48px; align-items: center; }
+header.plated .plate { max-width: 34rem; }
 @media (min-width: 760px) {
-  header.project { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  header.project .plate { justify-self: end; }
+  header.plated { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  header.plated .plate { justify-self: end; }
 }
 
-/* Page of repository: domain takes as many columns as it has cards, so small ones share row.
-   Rows of heads, cards and lines align across that row, since each section takes them over. */
-main:has(section) { display: grid; gap: 0 24px; grid-template-columns: minmax(0, 1fr); }
-section { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start;
-  padding-block-end: 48px; }
-section > header { padding: 22px 0 18px; border-block-start: 1px solid var(--rule); }
-section > header p { margin-block-start: 4px; font-size: 1rem; }
+/* Row of domain: plate beside its list, or above it on phone.
+   Names of projects share one column, so their texts align in each row and across rows. */
+section { display: grid; gap: 20px 48px; align-items: center; padding-block: 32px;
+  border-block-start: 1px solid var(--rule); }
+section > a { border-radius: 10px; }
+section > a:hover .plate { outline: 3px solid var(--link); outline-offset: 2px; }
+section h2 a, ul.names a { color: var(--ink); text-decoration-color: var(--muted); }
+section h2 a:hover, ul.names a:hover { color: var(--link); }
+section h2 + p { margin-block-start: 4px; color: var(--ink-2); }
+ul.names { gap: 12px 24px; margin-block-start: 18px; grid-template-columns: minmax(0, 1fr); }
+ul.names a { font-family: var(--serif); font-weight: 600; justify-self: start; }
 .quiet { margin-block: 24px 0; color: var(--muted); }
 .quiet a { color: var(--ink-2); }
-@media (min-width: 620px) {
-  main:has(section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wide-2, .wide-3, .wide-4 { grid-column: span 2; }
+section .quiet { margin-block-start: 14px; font-size: 0.875rem; }
+@media (min-width: 760px) {
+  section { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); }
 }
 @media (min-width: 1000px) {
-  main:has(section) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .wide-3 { grid-column: span 3; }
-  .wide-4 { grid-column: span 4; }
+  ul.names li { grid-template-columns: 10rem minmax(0, 1fr); column-gap: 24px; }
 }
+
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px;
   align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-@media (min-width: 620px) {
-  .wide-1 ul { grid-template-columns: minmax(0, 1fr); }
-  .wide-2 ul, .wide-3 ul, .wide-4 ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1000px) {
-  .wide-3 ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .wide-4 ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+ul.cards { gap: 40px 32px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+ul.cards .plate { background-position: top; background-size: cover; }
 
-/* Page of domain: two cards to row at most, so text in screenshot stays readable. */
-ul.shots { gap: 40px 32px; }
-@media (min-width: 760px) { ul.shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-ul.shots .plate { background-position: top; background-size: cover; }
-
-li { display: grid; }
-li a { display: block; color: var(--ink); text-decoration: none; border-radius: 10px; }
+li { display: grid; align-content: start; }
+li > a:has(.plate) { display: block; color: var(--ink); text-decoration: none;
+  border-radius: 10px; }
 .plate { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 10px;
   background: var(--bare); outline: 1px solid var(--edge); outline-offset: -1px; }
-li h2, li h3 { margin-block: 14px 4px; }
+li h2 { margin-block: 14px 4px; }
 li a:hover .plate { outline: 3px solid var(--link); outline-offset: 2px; }
-li a:hover h2, li a:hover h3 { color: var(--link); }
+li a:hover h2 { color: var(--link); }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
 .shows { color: var(--ink-2); }
 .shows:lang(en)::first-letter { text-transform: uppercase; }

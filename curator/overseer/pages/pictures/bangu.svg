@@ -1,0 +1,12 @@
+<!-- Speech that holds tree of its sentence. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#1e4733"/>
+<path d="M64 30H256a22 22 0 0 1 22 22V128a22 22 0 0 1-22 22H128L92 180V150H64a22 22 0 0 1-22-22
+V52a22 22 0 0 1 22-22Z" fill="#f5f4dd"/>
+<path d="M160 132V112M160 112L112 88M160 112L208 88M112 88L88 64M112 88L136 64
+M208 88L184 64M208 88L232 64" stroke="#61a882" stroke-width="7" stroke-linecap="round" fill="none"/>
+<circle cx="88" cy="60" r="13" fill="#1e4733"/>
+<circle cx="136" cy="60" r="13" fill="#1e4733"/>
+<circle cx="184" cy="60" r="13" fill="#f7b953"/>
+<circle cx="232" cy="60" r="13" fill="#1e4733"/>
+</svg>

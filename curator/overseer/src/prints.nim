@@ -10,8 +10,8 @@
 ##   Cost: check reads name in suite, and never whether suite compares bytes.
 ##     Curator reads that in pull request that adds file.
 ##   Cost: comment that names file passes too, since suite is read as text.
-##   Rejected: verb of koch that runs program and compares, second place where project says how
-##       its file is written.
+##   Rejected: subcommand of koch that runs program and compares, second place where project says
+##       how its file is written.
 
 {.experimental: "strictFuncs".}
 

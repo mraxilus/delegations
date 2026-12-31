@@ -77,6 +77,7 @@ type  # Define algebra, toolchain, cost of one compile and candidate that evalua
     programs*: seq[string]
       ## Hold text of programs claims of proposal and its bases run, so digest moves when one does.
     claims*: JsonNode  ## List claims proposal makes; empty array for change.
+    is_apart*: bool  ## Tell whether evaluation leaves it out, since Nim does not build it.
 
 
 const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
@@ -106,7 +107,7 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
   ]
     ## List totals evaluation reports where they differ from pin.
   METRICS_MOVED = ["bytes_moved", "bytes_zeroed", "bytes_intermediates"]
-    ## List movement evaluation reports where it differs from pin.
+    ## List bytes moved that evaluation reports where they differ from pin.
   PATH_STUB = "tests" / "$1" / "test_$1.nim"
     ## Locate library's own stub per algebra, relative to checkout.
   ALGEBRAS_EVALUATED* = ["rga4d", "cga5d"]
@@ -117,6 +118,14 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
 static:
   doAssert BUILDS_EVALUATION mod 2 == 1,
     "Count of rounds of build claim should be odd; got `" & $BUILDS_EVALUATION & "`."
+
+
+func chosen*(candidates, stale: openArray[Candidate], which: string): seq[Candidate] =
+  ## Choose candidates that evaluation tries: `all`, `stale`, or one by its name.
+  ##   Candidate that stands apart is never chosen, since Nim does not build it.
+  for candidate in (if which == "stale": @stale else: @candidates):
+    if candidate.is_apart: continue
+    if which in ["all", "stale", candidate.name]: result.add candidate
 
 
 func algebrasEvaluated*(is_thorough: bool): seq[string] =
@@ -315,7 +324,7 @@ func functionsChanged*(before, after: JsonNode): JsonNode =
   ##   Cost: instance whose number and counts both moved reads gone and new, never moved.
 
   func reportCounts(function: JsonNode): JsonNode =
-    ## Build totals and movement evaluation reports for one function.
+    ## Build totals and bytes moved that evaluation reports for one function.
     ##   Count document lacks is JSON null, never nil.
     result = newJObject()
     for key in METRICS_COUNTED:

@@ -5,9 +5,9 @@
 ##   | Command      | Effect                                                                  |
 ##   |--------------|-------------------------------------------------------------------------|
 ##   | page         | compile `app/page.nim` to JavaScript, inline it, shared style with its  |
-##   |              | font faces of store, words of `app/words.nim`, worked example `alice`   |
-##   |              | and each work fetched into `pages/tagger.html`, and write               |
-##   |              | `build/page/tagger.html`                                                |
+##   |              | font faces of store, words of `app/words.nim`, worked example `alice`,  |
+##   |              | each work fetched, and title and path of `koch name-pages` into         |
+##   |              | `pages/tagger.html`, and write `build/page/tagger.html`                 |
 ##   | translations | fetch each work of `NAMES_WORKS` into `build/translations/`, and check  |
 ##   |              | its digest; exit 1 where work moved from its pin                        |
 ##   | drive        | build page, run `tests/browser/suite_page.nim` in it in each mode, and  |
@@ -20,8 +20,8 @@
 ##   Runs as own program, so build script imports no package (header of `tools/build.nim` says why).
 ##   Style is `ricysoho/style`, one for each page of lojban projects, as #1605D4 ruled.
 ##   Work is sample of menu that git may hold no copy of, i.e. Alice, as #819D3 ruled.
-##     Its text comes from `tools/translations` of `ricysoho`, by path into its clone, as
-##         `tools/lists.nim` reads its lists.
+##     Its text comes from `tools/translations` of `ricysoho`, and `tools/lines` lays it out.
+##       Both come by path into its clone, as `tools/lists.nim` reads its lists.
 ##     Page of build on runner holds no work, since runner fetches none.
 ##     `works` takes nothing from build of page of `ricysoho`, as D1 on #1058 ruled (#2033).
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
@@ -31,7 +31,7 @@
 ##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and
 ##       assets).
 ##   It does so since store serves them and page loads nothing else.
-##     Cost: page holds about 6.6 MiB, more than half of it font faces; ceiling of Artifact page is
+##     Cost: page holds about 6.7 MiB, more than half of it font faces; ceiling of Artifact page is
 ##         16 MiB.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
@@ -44,6 +44,7 @@ import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 import ricysoho/style
 
+from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lines import toText
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
   DIRECTORY_TRANSLATIONS, TRANSLATIONS, fetchTranslation, readTranslation
 import ../app/words
@@ -60,8 +61,14 @@ type  #  Define what build compiles, and what it puts in menu.
   Work = object
     ## Define sample of menu that person fetched, as page shows it; suite builds one (`test_page`).
     name*: string  ## Hold its name, which thing takes too.
-    text*: string  ## Hold its text, one blank line between two paragraphs.
+    text*: string  ## Hold its text, as `toText` lays it out; blank line parts two paragraphs.
     source*: string  ## Hold who made it, and where.
+
+  Place = object
+    ## Define place of page among pages of repository, as `koch name-pages` prints it; suite builds
+    ##   one (`test_page`).
+    title*: string  ## Hold its whole path in words, which tab of browser shows.
+    path*: string  ## Hold path over its name as HTML, with link to page above it.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|translations|drive>\n"
@@ -99,7 +106,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_TAGGER = "tagger"  ## Name `written.json` gives tag page.
-  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"
+    ## Hold koch, which serves store and names place of page.
   VARIABLE_CHROMIUM = "RICTADNI_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
@@ -112,6 +120,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
   TOKEN_WORKS = "@WORKS@"  ## Hold token of works fetched, as JSON, in shell.
+  TOKEN_TITLE = "@TITLE@"  ## Hold token of title of page in shell (`Place`).
+  TOKEN_PATH = "@PATH@"  ## Hold token of path over name of page in shell (`Place`).
   NAMES_WORKS = [("alis", "la .alis.")]
     ## Hold each work of menu: its name in `TRANSLATIONS`, and name that menu shows.
   NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
@@ -194,6 +204,22 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
+proc placePage(): Place =
+  ## Ask `koch name-pages` for title of page and path over its name.
+  ##   It prints title, address and path of each page, and project has one.
+  ##   Sibling: `placePage` of `ricysoho/tools/page.nim` (II.9).
+  let
+    root = PATH_KOCH.parentDir.absolutePath
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+        " name-pages " & quoteShell(getCurrentDir().relativePath(root)) & " " &
+        quoteShell("--root:" & root))
+    lines = output.strip.splitLines.mapIt(it.strip)
+  if code != 0 or lines.len != 3 or lines.anyIt(it.len == 0):
+    raise newException(OSError, "`koch name-pages` should print title, address and path of one " &
+        "page; got exit `" & $code & "`: `" & output.strip & "`.")
+  Place(title: lines[0], path: lines[2])
+
+
 func filledWords(shell: string, language: Language): string =
   ## Write words of message that each mark of shell names: in its attribute, or in its element.
   ##   Refuse mark that names no message, and marked element that is not empty.
@@ -222,9 +248,9 @@ func filledWords(shell: string, language: Language): string =
     at = result.find(mark, start)
 
 
-func filledTokens(shell, script, works: string): string =
-  ## Fill shared style, script, works as JSON and worked example `NAME_EXAMPLE` into shell, each as
-  ##   content of its element.
+func filledTokens(shell, script, works: string; place: Place): string =
+  ## Fill shared style, script, works as JSON, place of page and worked example `NAME_EXAMPLE` into
+  ##   shell, each as content of its element.
   ##   Refuse shell that holds token other than once in header comment and once in element.
   ##   Apart from font faces, so suite fills real shell with no store (`test_page.nim`).
   var example = EXAMPLES[0]
@@ -237,6 +263,8 @@ func filledTokens(shell, script, works: string): string =
     TOKEN_EXAMPLE_TEXT: example.argument.escapeMarkup,
     TOKEN_EXAMPLE_ANSWER: example.answer.escapeMarkup,
     TOKEN_WORKS: works.escapeMarkup,
+    TOKEN_TITLE: place.title.escapeMarkup,
+    TOKEN_PATH: place.path,
   }:
     if result.count(">" & token & "<") != 1 or result.count(token) != 2:
       raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
@@ -247,12 +275,13 @@ func filledTokens(shell, script, works: string): string =
 proc works(root: string): seq[Work] =
   ## Read each work that stands under root and has digest of its pin.
   ##   Sibling: `works` of `ricysoho/tools/page.nim`, whose page shows same works (II.9).
+  ##   `toText` lays text out as each sample shared by Lojban pages is: line for each sentence.
   for (name_translation, name) in NAMES_WORKS:
     for translation in TRANSLATIONS:
       if translation.name != name_translation: continue
       let paragraphs = translation.readTranslation(root)
       if paragraphs.isNone: continue
-      result.add Work(name: name, text: paragraphs.get.join("\n\n"),
+      result.add Work(name: name, text: paragraphs.get.toText,
           source: translation.title & ", " & translation.url)
 
 
@@ -274,14 +303,15 @@ proc refused(works: openArray[Work], root: string): seq[string] =
     if fileExists(root / path) and not is_read: result.add path
 
 
-proc builtPage(script: string, works: openArray[Work]): string =
+proc builtPage(script: string, works: openArray[Work], place: Place): string =
   ## Fill shell: words and tokens, then each font face of shared style as `data:` source.
   ##   Refuse token left unfilled.
   ##   Font faces go last, so no other step reads their bytes.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE).filledTokens(script, works.toJson)
+  result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE)
+      .filledTokens(script, works.toJson, place)
   for name, bytes in result.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
@@ -295,7 +325,7 @@ proc writePage(): int =
   if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED)]): return 1
   let
     works = works(getCurrentDir())
-    page = builtPage(readFile(PATH_COMPILED), works)
+    page = builtPage(readFile(PATH_COMPILED), works, placePage())
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len

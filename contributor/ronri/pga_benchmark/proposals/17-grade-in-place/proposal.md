@@ -73,7 +73,7 @@ None.
   the one `fill` take the place of `result = some(b.grade)`, `none[Grade]()` and the last line.
 - **P15, `narrow-scale`.** It changes the bound of `grade` as P07 writes it. Its quote holds the
   line `if bound == Inf: return none[Grade]()`, so it takes this change together with P07.
-- **P99, `nimony-port`.** The port copies `grade` of pin. It keeps that copy until it takes this
+- **P21, `nimony-port`.** The port copies `grade` of pin. It keeps that copy until it takes this
   change.
 
 ## Evidence

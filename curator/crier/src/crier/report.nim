@@ -707,5 +707,4 @@ func formOutput*(is_terminal: bool, forced = none(Form)): Form =
 func isColored*(is_terminal: bool; no_color, term: string): bool =
   ## Decide whether output shows color: on terminal alone, and on none that `TERM` calls `dumb`.
   ##   Color shows only where `NO_COLOR` is unset or empty, as no-color.org reads it.
-  ##   `isColoredBy` of assayer copies this rule, since its package takes no crier.
   is_terminal and no_color.len == 0 and term != "dumb"
