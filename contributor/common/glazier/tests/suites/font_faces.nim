@@ -65,9 +65,13 @@ func extended*(kind: int, part: seq[uint8]): seq[uint8] =
 
 
 func layout*(
-  features: openArray[(string, seq[int])], lookups: openArray[seq[uint8]], script = "latn"
+  features: openArray[(string, seq[int])],
+  lookups: openArray[seq[uint8]],
+  script = "latn",
+  has_language = true,
 ): seq[uint8] =
   ## Write table `GPOS` or `GSUB`: one script, whose language names each feature, and lookups.
+  ##   Script without default language names none.
   var
     language = @[n(0), n(0xffff), n(features.len)]
     list = @[n(features.len)]
@@ -77,7 +81,9 @@ func layout*(
     list.add tag(name)
     list.add to(words(0, ranks.len) & words(ranks))
   for one in lookups: all.add to(one)
-  let scripts = build(@[n(1)] & @(tag(script)) & to(build([to(language.build), n(0)])))
+  let
+    named = if has_language: to(language.build) else: n(0)
+    scripts = build(@[n(1)] & @(tag(script)) & to(build([named, n(0)])))
   build([n(1), n(0), to(scripts), to(list.build), to(all.build)])
 
 

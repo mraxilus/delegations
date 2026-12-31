@@ -124,6 +124,10 @@ suite "GPOS — Glyph Positioning Table":
       check pair('A', 'V') =~ move  # Common Tables, ScriptList.
     KERNING.read(fontFace([("GSUB", words(0))]), glyphs())
     check pair('A', 'V') == 0  # Font face without table moves no pair.
+    KERNING.read(
+      fontFace({"GPOS": layout([("kern", @[0])], [moves], has_language = false)}), glyphs()
+    )
+    check pair('A', 'V') == 0  # Common Tables, Script: `defaultLangSysOffset` can be NULL.
 
 
   test "a move is a share of the em square, whatever its units are":
@@ -202,6 +206,7 @@ suite "Internal: Kerning":
     expectStop "must end in its file": KERNING.read(file[0..^3], glyphs())
 
     # Offset and length of `GPOS`, whose record is first one, can each leave 32 bits, and sum too.
+    #   So reader that adds them up unchecked fails here in 32 bits alone.
     for (at, bytes) in [
       (20, [0x7f'u8, 0xff, 0xff, 0xff]), (20, [0xff'u8, 0xff, 0xff, 0xf0]),
       (24, [0x7f'u8, 0xff, 0xff, 0xff]), (24, [0xff'u8, 0xff, 0xff, 0xff]),
