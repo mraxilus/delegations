@@ -1872,6 +1872,17 @@ ni'o **pa valsi .e le kunti stuzi poi bavla'i ri cu ponse 6 dacti po'o to `token
   .i le pixra be ro 13 se jarco cu mintu ca re zbasu
   .i la'e di'u cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
 
+ni'o **ro ni gapru cu se ciska ta'i `px` le dacti be ro linji .e ro valsi to `rowsPlaced` .e
+    `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa namcu poi le dacti be pa pagbu cu ponse ke'a da'i cu se cpacu ro dacti be ri
+  .i pa nu cenba la'e di'u cu rinka lo nu le skami cu jdice le ka se viska be ro ri
+  .i pa nu cenba le ni gapru be pa pagbu poi vasru 1430 dacti cu temci `5.1–5.9 ms` pu lo nu
+      `rowsPlaced` cu zasti
+  .i le nu jdice ca pa nu danre `Alt+R` cu temci `4.0–4.5 ms` gi'e pu temci `7.8–8.6 ms`
+  .i la'e di'u cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
+  .i le se jdima cu du lo nu ro linji .e ro valsi pe le pagbu cu se ciska ca ro nu pa cmene cu
+      kalri ja ganlo pa ni gapru
+
 ni'o **le selma'o .e le glico valsi cu zvati le porsi be le pixra to `#1489` toi**
     Verified by `browser/suite_editor.nim`.
   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi
