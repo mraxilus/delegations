@@ -33,7 +33,7 @@ var KNOWN: cstring = ""
 proc readKept*(text: cstring = storedAsIs(KEY_INDEX)): tuple[index: Index, warning: Warning] =
   ## Read index out of text that storage keeps: empty where none; warning says why page cannot.
   if text.len == 0: return
-  let loaded = TALLY_PAGE.stage(Work.Verb): ($text).readIndex
+  let loaded = TALLY_PAGE.stage(Work.Subcommand): ($text).readIndex
   if loaded.is_loaded:
     result.index = loaded.index
     KNOWN = text
@@ -48,6 +48,6 @@ proc keep*(index: Index): Warning =
   if text.len > 0 and KNOWN != text:
     result = text.readKept.warning
     if result.message.isSome: return
-  let written = TALLY_PAGE.stage(Work.Verb): cstring(index.toNif)
+  let written = TALLY_PAGE.stage(Work.Subcommand): cstring(index.toNif)
   if store(KEY_INDEX, written): KNOWN = written
   else: result.message = some(Message.ProblemStorage)
