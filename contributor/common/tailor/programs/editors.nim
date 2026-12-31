@@ -156,8 +156,9 @@ const  #  Describe each setting; every menu, name, limit and file reads this tab
     ## Hold description that page offers for each setting which nobody placed yet.
 
 
-func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
-  ## Read row of table.
+template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
+  ## Name row of table.
+  ##   Routine would copy whole row at each call in browser, since Nim lends no part of constant.
 
 
 static:

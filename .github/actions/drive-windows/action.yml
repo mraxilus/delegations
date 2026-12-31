@@ -1,0 +1,105 @@
+# Run program that project built for Windows through each of its scripted runs, on Windows.
+#   Folder holds `runs.txt` beside folder of program, as project's `windows` verb wrote both.
+#     Each line is one run: settings as `NAME=value`, then flags of program, with blank between two.
+#     Blank always parts two words, and quote is letter as any other.
+#     Program ends with exit 0 where its run passed (GUIDE.md, How to run programs on Windows).
+#   Runner has no graphics card, and Windows alone gives calls of OpenGL 1.1.
+#     So Mesa draws in software: Windows loads its `opengl32.dll` from folder of program first.
+#     Trial of 2026-12-28: without it, 4D window stopped at `glCreateShader`; with it, each of 26
+#       runs passed.
+#   Mesa comes from MSYS2, whose `pacman` stands on runner and checks signature of each package.
+#     Rejected: archive of Mesa for Windows that one person builds, which nobody signs.
+#     Cost: version moves by itself, so new Mesa can turn run red with no change here.
+#   Folder of Mesa holds libraries of compiler too, as `libstdc++-6.dll`.
+#     Program that lacks one would find it there, and never on computer of person.
+#     So each library that program asks for stands in its folder, or Windows holds it.
+#     Cost: library that program loads while it runs, by name, is not read here.
+#   As many runs go at once as machine has cores, each with folder of its own for temporary files.
+#     Each run still starts in folder of program, so two runs can write one file there.
+#   Log of each run prints as it ends, so run that hangs hides no other one.
+#   Cost: screen of runner has 1024 by 768 pixels at scale 1, so window past that is cut.
+
+name: drive-windows
+description: Run program that project built for Windows through each of its scripted runs.
+
+inputs:
+  folder:
+    description: Folder that holds `runs.txt`, beside folder of one program.
+    required: true
+  seconds:
+    description: Seconds after which run fails, as box that Windows shows waits for person.
+    # Slowest of 26 runs took 124 and 164 s in two trials, beside three others, 2026-12-28.
+    default: '300'
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: /c/msys64/usr/bin/pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+    - shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        GALLIUM_DRIVER: llvmpipe
+        MSYS_NO_PATHCONV: '1'  # Git Bash else writes flag that opens with `/` as path.
+        SECONDS_RUN: ${{ inputs.seconds }}
+      run: |
+        cd "$FOLDER"
+        shopt -s nullglob
+        programs=(*/*.exe)
+        if [ "${#programs[@]}" -ne 1 ]; then
+          echo "Folder must hold one program; got ${#programs[@]}."
+          exit 1
+        fi
+        mapfile -t runs < <(tr -d '\r' < runs.txt | sed '/^ *$/d')
+        if [ "${#runs[@]}" -eq 0 ]; then echo "File runs.txt must name runs; got none."; exit 1; fi
+        logs="$PWD/logs"
+        mkdir "$logs"
+        cd "$(dirname "${programs[0]}")"
+        program="./$(basename "${programs[0]}")"
+
+        # Refuse library that person lacks, before folder of Mesa can give it.
+        absent=0
+        asked="$(/c/mingw64/bin/objdump -p "$program" | tr -d '\r' | sed -n 's/^.*DLL Name: //p')"
+        for library in $asked; do
+          if [ -e "$library" ] || [ -e "/c/Windows/System32/$library" ]; then continue; fi
+          if [[ "$library" == api-ms-win-* ]]; then continue; fi  # Name of set, and never file.
+          echo "Program asks for $library, which its folder and Windows lack; link it static."
+          absent=$((absent + 1))
+        done
+        if [ -z "$asked" ] || [ "$absent" -gt 0 ]; then
+          echo "Program must ask for libraries that person has; got $absent absent of:" $asked
+          exit 1
+        fi
+
+        # Start each run, and print its log once it ends, one log at time.
+        mesa=/c/msys64/ucrt64/bin
+        cp "$mesa/opengl32.dll" .
+        export PATH="$mesa:$PATH"
+        drive() {
+          local words temporary settings=() code=0 start=$SECONDS
+          read -ra words <<< "${runs[$1]}"
+          while [[ "${words[0]:-}" =~ ^[A-Z_][A-Z0-9_]*= ]]; do
+            settings+=("${words[0]}")
+            words=("${words[@]:1}")
+          done
+          mkdir "$logs/$1"
+          temporary="$(cygpath -w "$logs/$1")"
+          env TEMP="$temporary" TMP="$temporary" "${settings[@]}" \
+            timeout -k 30 "$SECONDS_RUN" "$program" "${words[@]}" > "$logs/$1.txt" 2>&1 || code=$?
+          if [ "$code" -eq 0 ]; then touch "$logs/$1.passed"; fi
+          until mkdir "$logs/printing" 2>/dev/null; do sleep 0.1; done
+          echo "== ${runs[$1]}: exit $code, $((SECONDS - start)) s"
+          cat "$logs/$1.txt"
+          echo
+          rmdir "$logs/printing"
+        }
+        for i in "${!runs[@]}"; do
+          while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do sleep 0.2; done
+          drive "$i" &
+        done
+        wait
+
+        # Count runs that passed, so run that left no word fails too.
+        passed=("$logs"/*.passed)
+        echo "${#passed[@]} of ${#runs[@]} runs passed."
+        if [ "${#passed[@]}" -ne "${#runs[@]}" ]; then exit 1; fi

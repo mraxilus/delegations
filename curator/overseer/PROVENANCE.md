@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f3b1a9e0a4577cc9 |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -133,6 +133,22 @@ Html and Svg carry hand-written pages, which the layout check confines to `pages
   Prose and Gate cells equal the rule of the kind. It also covers the last extension of
   `koch.nim.cfg`, and a set of unregistered names. `test_layout.nim` yields one finding on
   `data.csv`, which names `curator/overseer/src/kinds.nim`.
+
+**A print file is the one binary that the repository holds, and `prints.nim` holds it to its
+terms**, as the Architect ruled (#2123D1 a). A person prints a `.3mf` with no program of the
+repository at hand, and on trust. So a program of the project has the name of the file, a suite
+names it, and it takes 1 MB at most. `GUIDE.md`, How to keep a print file, gives the steps.
+
+- `readTree` gives a binary its size and no content, since each check of the tree reads content as
+  text. So no check of form, of characters or of citations meets its bytes.
+- Rejected: a file that a release serves, since a delegate cannot make a release. Rejected: a print
+  file with no program, since nothing then shows that it lags.
+- Cost: koch reads the name of the file in a suite, and never whether the suite compares bytes. A
+  curator reads that in the pull request.
+- Cost: each version of a plate of 0.35 MB stays in the history for good.
+- Verified by `suites/test_prints.nim`, for each term broken alone, and both sides of the limit.
+  Verified by `suites/test_tree.nim` for the size, and by `suites/test_overseer.nim`: the whole pass
+  reports the terms of a print file and nothing else.
 
 **A kind whose language has a style guide is the only kind that `koch fix` writes.** The `Guide`
 column of the table is `RuleKind.has_guide`. STYLE.md is the guide of Nim, so Nim, NimScript and
@@ -1740,9 +1756,9 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 ## Assets
 
 **One declaration of every file fetched at build time, in `assets.nim`.** CONTRIBUTOR.md names
-the class: *"binaries are never committed, and neither are fonts, images or any file the audit
-cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
-that class kept once, rather than once for each project.
+the class: a font face, an image or any other binary, which is never committed. Each one is
+recorded with origin, version, licence and checksum. The store is that class kept once, rather
+than once for each project.
 
 Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
 font face is file, address, digest and the codepoints that the file maps. The first three are what
@@ -2038,8 +2054,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     with the same path as links for the head of the page. The name of a project is the title of its
     first row, up to a colon.
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
-    page of the table that links no page of the repository, or not its own home page. A page that
-    no table names, as one made from film, takes any path of the right form.
+    page of the table that does not link each page above it. Those are the page of the repository,
+    the page of its domain where one stands, and its own home page. A page that no table names, as
+    one made from film, takes any path of the right form.
   - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
     though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
@@ -2060,6 +2077,16 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
   The page of the repository shows the name of the project, since each one is a delegate. A project
   with no page stands on a line below the cards, with a link to its folder.
+- **Each domain has a page of its own, whose cards show screenshots,** as the Architect ruled on
+  2026-12-31 (#2008D7 a). It takes the same cards as the page of the repository, for the projects
+  of one domain. The `README.md` of the domain holds its address, which the path of each page links.
+  - A screenshot stands beside the page as `shots/<project>.png`, and nowhere in the repository.
+    Each project publishes its own beside its home page, and the server copies it from there.
+  - Rejected: a screenshot in the repository. Each change of a page would add a binary file that
+    no check can compare with the page. A picture made from film may not stand on GitHub either.
+  - Rejected: a screenshot that koch takes. It would build each project, and choose what to show.
+  - Cost: nothing says when a screenshot lags its page, so each project keeps that by hand.
+  - Cost: koch never sees the file. So a card whose screenshot is missing shows bare ground.
 - **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
   and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
@@ -2104,8 +2131,8 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   where the table of that project names it. A row for it here would be a second one.
 - **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
   the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
-- **The page of the repository and the home page of overseer stand side by side** in
-  `curator/overseer/build/`, under two names. So neither replaces the other.
+- **The pages above the projects and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, each under its own name. So none replaces another.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
   It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
@@ -3048,6 +3075,21 @@ passes. The compiler tries each path from the folder of its source first, a bare
   eleven spellings of a search path. Verified by `suites/test_overseer.nim`: the finding reaches
   `auditTree`.
 
+**A curator project imports a contributor project outside `common` in its suites alone.**
+`checkImportsCurator` reads each Nim file of a curator project outside its `tests/`. An import that
+names such a project is a finding at its line. The import names it by its package, by `pkg/`, or by
+a path into the clone of it. A program of a curator then never waits on a project that curates
+nothing. A test of shown words still runs the parser of their language (Article XIII.10).
+
+- The Architect ruled so on #2153D1, option a.
+- Rejected: a move of the parser to `contributor/common/`. Four projects of `bangu` import it, and
+  each would change for the suite of one project.
+- Cost: a change of the parser can fail that suite, once its project moves its pin.
+- Cost: the check holds the folder, and never the reason. A suite that imports such a project for
+  another need passes, and a person who reads the diff finds it.
+- Cost: a module of the project itself that has the name of such a package is a finding too.
+- Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
+
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
 imports a package does not compile there, and the runner installs none of what it declares (#934).
@@ -3376,12 +3418,13 @@ both. A project that declares nothing installs nothing, so the jobs of
 - Unverified on the runner for `test` until a job of a project that declares packages runs it.
   The lines are the ones that `drive` runs.
 
-**The jobs `test`, `drive` and `check-costs` run on `ubuntu-24.04`, the release that the machine
-baselines name.** They build and run the code of a project, so the toolchain of the image reaches
-what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of
-Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu
-26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark
-gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
+**The jobs `test`, `drive`, `check-costs` and `build-windows` run on `ubuntu-24.04`, the release
+that the machine baselines name.** They build and run the code of a project, so the toolchain of the
+image reaches what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind
+3.22.0 of Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to
+Ubuntu 26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of
+pga_benchmark gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines
+(#848).
 
 - Verified from the logs of the runner. Image `ubuntu-24.04` 20261101.360.1 drove pga_benchmark
   green on 2026-11-04, and image `ubuntu-26.04` 20261101.186.1 gave the 8 findings on 2026-11-09.
@@ -3529,7 +3572,8 @@ dispatch of `tools/build.nim` and selects the projects that name `drive`, the de
 `directoriesNode` uses one step earlier. `verbsDispatch` reads the dispatch of koch and of a project
 driver alike, with the opening line as an argument. Koch cases over parsed options, and a
 project driver over its first argument. Cost: a project that spells the verb otherwise is
-passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
+passed by in silence. So CONTRIBUTOR.md names `drive`, `head` and `system` outright, and `GUIDE.md`
+names `system-windows`.
 
 **It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
 `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
@@ -6180,6 +6224,34 @@ pin of `curator/overseer`. The gate reads its verdict, and a run that names neit
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
+
+**`build-windows` builds the program of a project for Windows on Linux, and `drive-windows` runs it
+on `windows-latest`** (#1969). A project gains both by the verb `system-windows` of its driver, as
+it gains `drive` by that verb. `GUIDE.md`, How to run programs on Windows, says what a project
+writes.
+
+- **A person gets this very program,** so the run tests it. The action also refuses a program that
+  asks for a library which neither its folder nor Windows holds. The folder of Mesa would else give
+  that library here, as `libstdc++-6.dll`. Rejected: a build on Windows itself,
+  which tests another program. Rejected: Wine on the runner. Its packages and the compiler take
+  1.1 GB, and Wine has its own dialogs, registry and driver.
+- **Windows Server 2025 gives a program a desktop,** of 1024 by 768 pixels. Windows alone gives the
+  calls of OpenGL 1.1, so the window of `contributor/ronri/pga_visualiser` stops at
+  `glCreateShader`. With `opengl32.dll` of Mesa 26.3.3 beside it, each of its 26 runs passed.
+  Verified on the runner by runs 52262501227 and 52265212222, 2026-12-28.
+- **Mesa comes from MSYS2,** whose `pacman` stands on the runner and checks a signature. Cost: its
+  version moves by itself, as that of a package of Ubuntu does.
+- The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
+  the project needs it.
+- Cost: two jobs more for a change of such a project, of about 4 min each. Its drive takes longer,
+  so a delegate waits no longer.
+- Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
+- Cost: `koch check` runs neither job, so only the runner shows their result.
+- Cost: where the build of one project fails, GitHub skips the runs of each other one.
+- Verified by `suites/test_plan.nim` for the packages and the selection of a project.
+- Verified on the runner by run 52267979433, 2026-12-28. It refused a program that asks for
+  `libstdc++-6.dll`. A run that never ends stopped at its limit of 40 s, and the two runs beside it
+  passed.
 
 **`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
 projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one

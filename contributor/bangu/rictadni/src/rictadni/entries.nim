@@ -19,9 +19,9 @@
 ##   Lists are committed as typed Nim, not as text files.
 ##   Checker reads no `.txt`, and Nim compiler checks each field against these types.
 ##   JSON would not check them.
-##   Fields kept are those tagging and search read, or `read` verb shows.
+##   Fields kept are those tagging and search read, or `read` subcommand shows.
 ##   Textbook lesson, frequency, notes and place structure of lujvo are left out.
-##     Cost: verb wanting one of those changes converter and both lists in one commit.
+##     Cost: subcommand wanting one of those changes converter and both lists in one commit.
 ##   Gismu list keeps word and English.
 ##   Rafsi of each word stand in gismu list of `ricysoho`, which reads them by rules of CLL.
 ##   English gives meaning, never validity, so it stays here, as Architect ruled.

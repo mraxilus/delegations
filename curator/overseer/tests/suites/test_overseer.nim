@@ -4,7 +4,7 @@
 
 import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
 import ../../../knoller/src/knoller
-import ../../src/[domains, findings, overseer, prose_own, provenance, toolchain]
+import ../../src/[domains, findings, kinds, layout, overseer, prose_own, provenance, toolchain]
 import ./fixtures
 
 
@@ -87,6 +87,14 @@ suite "Audit":
       check files.deduplicate.len > 1 and files.isSorted
       check places[0] > last  # each part stands after one before it
       last = places[^1]
+
+
+  test "print file meets its own terms alone, and no check of text (#2123)":
+    let
+      path = DIRECTORIES_GOOD[0] & "/prints/housing.3mf"
+      tree = treeGood() & @[Entry(path: path, kind: path.classify, size: 1)]
+    check tree.auditTree.mapIt((it.path, it.rule)) ==
+      @[(path, "koch.print-program"), (path, "koch.print-suite")]
 
 
   test "rules stamp derives from tree contents in RULES order":

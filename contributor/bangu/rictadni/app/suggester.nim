@@ -19,6 +19,7 @@
 ##   |                           | binary on it, under same mode, and page shows report   |
 ##   |---------------------------|--------------------------------------------------------|
 ##   Exit: 0 gismu printed, 1 none kept and each failure named, 2 usage, input or settings error.
+##   Exit 1 too where standard output does not take each gismu, and report names error of system.
 ##   Exit 2 sends nothing.
 ##
 ##   Standard output gets each gismu kept, one to line, in order of answer.
@@ -71,8 +72,8 @@
 ##   So no line break reaches header.
 ##   Other service refuses any value.
 ##   It stays out of stamp, so exchange replays under any workspace.
-##   Second binary, not verb of `tagger`: `-d:ssl` loads libssl when program starts.
-##   So every verb of `tagger` would need it; Architect chose second binary.
+##   Second binary, not subcommand of `tagger`: `-d:ssl` loads libssl when program starts.
+##   So every subcommand of `tagger` would need it; Architect chose second binary.
 ##     Cost: second build and binary to ship, and tags from service run two programs, as
 ##       `tagger tag <name> $(suggester ...)` composes them.
 ##   Page redirects are followed here, at most `COUNT_REDIRECTS_MAX`.
@@ -101,8 +102,7 @@
 ##     Cost: recorded reply is read twice, once to choose and once to report.
 ##   Exchange files hold passage, page and reply, so they stay private.
 ##   Record mode makes each directory it makes with mode `0700`.
-##   It writes each exchange file with mode `0600` to new sibling, refusing file or link there.
-##   Then it renames sibling.
+##   It saves each exchange file whole with mode `0600`, or keeps what stood there (`saves.nim`).
 ##     Cost: no other user, group included, reads exchange file; sharing one takes copy or `chmod`.
 ##   Record and replay refuse directory every user may write, as `/tmp`, before any read or send.
 ##   They do so since other user could plant link where exchange file goes.
@@ -154,12 +154,12 @@ when compileOption("profiler"):
 
 import std/[asyncdispatch, asynchttpserver, net, options, os, osproc, sequtils, streams, strutils,
     times, uri]
-from std/posix import close, mkdir, O_CREAT, O_EXCL, open, O_WRONLY
+from std/posix import mkdir
 
 import ricysoho
 
 import ../src/rictadni/[nif, suggestions]
-import ./exchanges
+import ./[exchanges, saves]
 
 
 type  #  Define mode, command line, variable, and outcome of settings, fetch and exchange.
@@ -241,7 +241,7 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   KEY_PAGE = "RICTADNI_PAGE"  ## Hold environment name of built page `--serve` serves.
   PATH_PAGE_DEFAULT = "build" / "page" / "tagger.html"
     ## Hold page `--serve` serves where `KEY_PAGE` is empty.
-    ##   Page stands where verb `page` writes it, in project folder.
+    ##   Page stands where subcommand `page` writes it, in project folder.
     ##   Sibling: `PATH_PAGE` of `tools/page.nim`, which app may not import (II.9).
   MARK_TEXT =
       "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>"
@@ -505,22 +505,6 @@ proc createDirectoryPrivate(directory: string) =
   if not dirExists(directory): raiseOSError(error, directory)
 
 
-proc writePrivate(path, text: string) =
-  ## Write text to file made new at path with mode `0600`, so no other user reads it.
-  ##   File or link standing at path is refused, as `O_EXCL` refuses it.
-  ##   `OSError` or `IOError` where write fails.
-  let handle = open(cstring(path), O_WRONLY or O_CREAT or O_EXCL, cint(0o600))
-  if handle < 0: raiseOSError(osLastError(), path)
-  var file: File
-  if not file.open(FileHandle(handle), fmWrite):
-    discard close(handle)
-    raiseOSError(osLastError(), path)
-  try:
-    file.write(text)
-  finally:
-    file.close()
-
-
 proc exchange(
   request, url, body: string;
   headers: seq[(string, string)];
@@ -635,7 +619,7 @@ proc exchange(
     return Exchanged(is_replied: false, failure: Failure.Network,
         detail: sent.problem.toPrintable(RUNES_SHOWN))
 
-  # Write reply in record mode: new sibling of mode `0600`, then rename over exchange file.
+  # Write reply in record mode, whole and for its writer alone, or keep what stood there.
   # File past caps replay reads is never written, so no run writes file later run refuses.
   var note = ""
   if command.mode == Mode.Record:
@@ -649,12 +633,9 @@ proc exchange(
           " bytes`."
     else:
       try:
-        discard tryRemoveFile(path & ".writing")  # Sibling left by run that ended before rename.
-        writePrivate(path & ".writing", bytes)
-        moveFile(path & ".writing", path)
+        saveFile(path, bytes, is_private = true)
         note = "Reply written to `" & shown & "`."
-      except CatchableError as error:
-        discard tryRemoveFile(path & ".writing")
+      except OSError as error:
         note = "Reply should be written to `" & shown & "`; got `" & error.toLine & "`."
   Exchanged(is_replied: true, reply: sent.reply, note: note)
 
@@ -871,9 +852,8 @@ proc main(): int =
       stderr.writeLine given.get.explain
       return 1
     if given.isSome:
-      stdout.write [given.get].suggestions.toOutput(command.as_nif)
       stderr.write toReportGiven(command.argument, given.get.tag)
-      return 0
+      return if isPrinted([given.get].suggestions.toOutput(command.as_nif)): 0 else: 1
   let configured = readSettings(
     readVariable(KEY_SERVICE),
     readVariable(KEY_ENDPOINT),
@@ -928,8 +908,7 @@ proc main(): int =
   if exchanged.is_replied and exchanged.note.len > 0: notes.add exchanged.note
   for note in notes: stderr.writeLine note
   stderr.write answer.toReport(passage, settings.model)
-  stdout.write kept.toOutput(command.as_nif)
-  if kept.len > 0: 0 else: 1
+  if kept.toOutput(command.as_nif).isPrinted and kept.len > 0: 0 else: 1
 
 
 when isMainModule:
