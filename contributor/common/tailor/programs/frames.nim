@@ -41,7 +41,7 @@ const  #  Fix kept names, pauses and travel.
   PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
   PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.
   PAUSE_LONG* = 650  ## Bound time that finger stays down to leave action, in milliseconds.
-  PAUSE_JOIN* = 900.0  ## Bound time in which typing in file counts as one action, in milliseconds.
+  PAUSE_JOIN = 900.0  ## Bound time in which changes of one field are one step of undo, in milliseconds.
   PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
   PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
   PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.
@@ -54,6 +54,27 @@ var  #  Hold state that browser gives page once.
   REST_TIMER*: int
   VOICE_PAGE: Voiced
   DOWNLOADS: JsObject
+  GROUP_KEY = ""  ## Name field that changed last, so that its quick changes are one step of undo.
+  GROUP_TIME = -1e9
+  GROUP_COUNT = 0  ## Count groups, so that field after pause starts new one.
+
+
+
+#[ Undo ]#
+
+proc nameGroup*(key: string): string =
+  ## Name group of change that field makes now; empty key names none, so change is step of its own.
+  if key.len > 0:
+    if key != GROUP_KEY or now() - GROUP_TIME >= PAUSE_JOIN: inc GROUP_COUNT
+    result = key & " " & $GROUP_COUNT
+  (GROUP_KEY, GROUP_TIME) = (key, now())
+
+
+template grouped*(dialogue: var Dialogue, key: string, change: untyped) =
+  ## Make change as part of group of its field: quick ones in row are one step of undo.
+  dialogue.group_undo = key.nameGroup
+  change
+  dialogue.group_undo = ""
 
 
 
