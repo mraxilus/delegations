@@ -37,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, json, options, sequtils, strutils]
+import std/[asyncjs, jsffi, json, math, options, sequtils, strutils]
 
 from ricysoho import `$`
 import ricysoho/samples
@@ -1789,6 +1789,16 @@ proc runSuite(mode: string) {.async.} =
   let width = $WINDOW.innerWidth.to(int)
   report "[Suite] Internal: Tag page, mode " & mode & ", " & width & " px"
   expectThat width == $DOCUMENT.body.dataset.width.to(cstring), "window has width drive names"
+
+  # Find true width of glyphs on texts of bar, whose boxes add whole pixels alone to them.
+  #   One text can come to whole width by chance, so one of them with part of pixel is enough.
+  let widths = all(".bar nav a, .bar h1, .bar button")
+      .mapIt(it.getBoundingClientRect().width.to(float))
+  expectThat widths.anyIt(abs(it - round(it)) > 0.1),
+    "browser rounds no glyph to whole pixels; got widths `" & $widths & "`"
+  ended "Browser has window that drive names, and draws each glyph at its true width"
+
+  # Check page as mode leaves it.
   case mode
   of MODE_RUNTIME:
     await checkRefusals()
