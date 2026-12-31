@@ -572,8 +572,9 @@ func boxLine(line: Line; outline: var Outline; least, most: Point) =
     is_cut = line.joint == Joint.Miter and line.miter < sqrt(2'f32)  # Not even right angle.
     ways = [Point(x: 1), Point(y: 1), Point(x: -1), Point(y: -1)]
 
-  func corners(reach: float32): array[4, Point] =
+  func corners(least, most: Point; reach: float32): array[4, Point] =
     ## Find corners of box that stands so far past rectangle, clockwise from first.
+    ##   It is given both corners, since routine that captures them takes memory for each call.
     let
       (left, top) = (least.x - reach, least.y - reach)
       (right, foot) = (most.x + reach, most.y + reach)
@@ -586,7 +587,7 @@ func boxLine(line: Line; outline: var Outline; least, most: Point) =
     ## Go straight to place, or start there.
     if is_first: outline.moveTo(place) else: outline.lineTo(place)
 
-  for i, corner in corners(line.reach):
+  for i, corner in corners(least, most, line.reach):
     let (start, finish) = (corner - ways[(i+3) and 3] * line.reach, corner + ways[i] * line.reach)
     if line.joint == Joint.Miter and not is_cut: goTo(corner, i == 0)
     elif is_cut:
@@ -595,9 +596,9 @@ func boxLine(line: Line; outline: var Outline; least, most: Point) =
     else:
       goTo(start, i == 0)
       outline.roundTo(corner, finish)
-  if is_cut: goTo(corners(line.reach)[0] + Point(y: line.reach), false)
+  if is_cut: goTo(corners(least, most, line.reach)[0] + Point(y: line.reach), false)
   if 2 * line.reach < min(most.x - least.x, most.y - least.y):
-    let within = corners(-line.reach)
+    let within = corners(least, most, -line.reach)
     for i in countdown(3, 0): goTo(within[i], i == 3)
 
 
