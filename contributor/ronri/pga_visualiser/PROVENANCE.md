@@ -363,12 +363,13 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-Two more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+Three more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
 travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
-typed and marked in the fields of text (Text fields). Cost: each opens a page and a window more.
+typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
+Cost: each opens a page and a window more.
 
 Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 81 states came since.
+first two scripts apart, and 410 s with both in one. One run each, and 138 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -495,15 +496,16 @@ past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` h
 both, and the chips stay over it. A session of the window asks the system for the path of a file
 (`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
 
-**A list that stands open leaves its field ringed, on both, and Escape keeps the ring there.** The
-tooltip of the field stays away meanwhile. Dear ImGui stops the order of the sheets while a list is
-open. So a sheet that is laid out after the list stood under the drawer, and the name of the program
-was dim. The window now asks whether a list was open as the frame began (`is_list_open`). A browser
-draws the open list itself, so the state `list-open` is compared above it alone.
+**A list that stands open leaves its field ringed, on both**, and the tooltip of the field stays
+away meanwhile. Dear ImGui stops the order of the sheets while a list is open. So the window asks
+whether one was open as the frame began (`is_list_open`). Lists that fields open, below, gives the
+rest.
 
 These differences stay, because the system or the browser owns the thing:
 
-- the dialog of a file, and the open list of a choice, which a browser draws itself;
+- the dialog of a file;
+- the edges of the letters in an open list, which the browser colours where the system asks for it.
+  Its list can also reach past the browser onto the screen, and the window keeps its own inside;
 - text of the page outside a field, which a reader can select;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
@@ -539,6 +541,25 @@ stood before these:
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
 
 
+## Walks that chance writes
+
+**A script that chance writes looks where nobody thought of a state** (`tools/wander.nim`). The
+states of `tools/alike.nim` hold what somebody expected to part. `nim r tools/build.nim wander
+<seed>` walks both front-ends through 30 states, a few acts apart. The acts are clicks, keys,
+letters, turns of the wheel, moves and drags. One seed always gives one script, so a fault shows
+again until it is repaired.
+
+- **No check runs it.** A seed takes about four minutes, and a green one says little about the next.
+  So each fault that a seed finds becomes a state of `tools/alike.nim`, which the check does walk.
+- **An act that finds nothing is no fault there.** The script does not know what stands on the
+  screen, so both sides log what they missed, and the logs are compared.
+- **A few acts are left out**, and the header of the module says why each one is.
+
+*Checked.* Seeds 71 to 74 agree in the log of each of their 120 states, on 2026-12-31, after the
+repairs that earlier seeds asked for. Their pictures part in 6 of those states. There the light
+round a picked object stands elsewhere on its way, or an outline lies a quarter of a pixel off.
+
+
 ## Travel of the keyboard
 
 **The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
@@ -565,15 +586,20 @@ keeps them as each press finds them (`resumeLeft`). A browser alone sets out fro
 button, so Shift+Tab lands on it again. It also sets out from the start of a row that the press
 built anew, as `edit` does.
 
-Three rules go with it:
+Five rules go with it:
 
+- a press beside each control leaves the place of Tab where it was, a link among those controls;
+- the right and the middle button take the keyboard from a control as the left one does, and press
+  nothing. On Windows the page refuses the middle one;
 - a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
 - the name of an object stands between its box and its buttons, though Tab does not stop there;
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
 
 The states `tab-after-…`, `back-after-…` and `…-entered` hold them, and `travel-removed` and
-`travel-back` hold a removed row. `driveListTabbed` and `--drive-list` hold a pressed row that
-scrolled out of view.
+`travel-back` hold a removed row. `tab-after-beside` holds a press beside the controls, and
+`tab-round` the way past the last one. `tab-after-save-sought` holds a button that was disabled as
+its neighbour was pressed, and takes the keyboard once it is not. `driveListTabbed` and
+`--drive-list` hold a pressed row that scrolled out of view.
 
 
 ## Number fields
@@ -692,6 +718,84 @@ Verified by breaks on purpose on 2026-12-31: each of seven fails the suite or th
 The comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
 
 
+**Keys that neither a control nor the view takes scroll the part that was pressed last.** So a
+person who clicks in the panel can go through it by `End`, `Page Up` and `Page Down`. A browser does
+so for any page. It forgets the press once the control that it met is gone, and so does the window
+(`partKeyed`). The states `panel-ended` and `panel-paged` hold it.
+
+**The window never tells Dear ImGui of alt itself.** Dear ImGui looks for a bar of menus on that
+key, and takes the keyboard from its control. This program has no such bar.
+
+
+## Lists that fields open
+
+**The window draws the list of a choice as Chromium 161 draws its own, and answers it alike.** The
+page leaves that list to the browser, which draws it as a window of its own. So no walk could see
+it. The window had a list of another look, which opened as the button lifted. The rules were read
+in the source of Chromium, and tried in its full build under real keys and mouse, on 2026-12-31:
+
+- the list opens as the button goes down, so one drag can open it and take an entry;
+- one entry is lit. A key moves it, and the pointer lights the entry that it comes onto. Entries
+  that scroll under a resting pointer light none;
+- Enter, Tab and the lift of a button over an entry take what is lit;
+- the field shows the entry that keys reached. Escape and a press beside the list keep that one;
+- a press or a turn of the wheel beside the list shuts it, and does nothing else;
+- `F4`, and alt with an arrow, open the list, and alt with an arrow shuts it;
+- a letter goes to the next entry that begins with it, in a list that is open or shut;
+- a list that the pointer opened lets go of the keyboard once another entry is taken.
+
+`choosing.nim` holds the choice and the place of the list, without a window, and `gui_shim.cpp`
+draws it. An entry is as high as its line, with 4 pixels over and under it, and 24 at least. Its
+letters stand in whole pixels, since the browser hands their size on so: 12.5 becomes 13. The blue
+of the lit entry is the same on each system (`kDefaultActiveSelectionBgColor`).
+
+**The bar that scrolls a long list is the bar of the drawer.** The browser gives the style of
+`select::-webkit-scrollbar` to its list, so the page asks for it there. Without it, the bar is white
+and 15 pixels wide.
+
+Rejected: a list that the page draws itself (`appearance: base-select`), which would share one look
+with less to follow. Browsers other than Chromium lack it, and it answers other keys.
+
+*Checked.* `test_choosing.nim` holds each rule of keys, pointer and place, and 20 faults put into
+the module each fail it. The states of the script `lists` hold keys, letters and look against the
+page. The log of a state leaves out what is written on an open list, since the page cannot tell it.
+The pictures judge that box by the mean of each small square, and by long runs of pixels.
+
+**Unverified by a run:** the pointer over the entries, on the page. No driver of the browser reaches
+into its list. So it was tried once in the full browser, by the keys and mouse of a virtual screen
+(`xdotool`), on 2026-12-31. Reopen this where a driver can.
+
+
+## Hold of what a reader sees
+
+**What a reader sees stays in its place while the rows above it change, on both front-ends.** A
+row above the view can come, go or grow, by undo or as a form shuts. A browser then moves the scroll
+by as much, and calls that scroll anchoring. Dear ImGui keeps the scroll alone, so its rows would
+jump. `anchoring.nim` gives the window the rule of Chromium 161, whose source was read on 2026-12-31
+(`scroll_anchor.cc`). Its header lists the parts of that rule.
+
+- **The window compares blocks, and a browser each word.** A block is a row, the form of the open
+  row, or the body of a section. Nothing inside one of them moves against the rest of it.
+- **A row that shows something else is another block**, since the page builds it anew then. So the
+  row that is saved never holds the list, and the next one does. One number says what a row shows
+  (`stampShown`), and it costs 82 ns for each row near the view. That is the median of 31 batches of
+  20,000 calls over the 5 objects of the start, in a release build on 2026-12-31.
+- **What stands above the anchor follows one frame later.** The window lays its rows out from the
+  top, and meets the anchor only then. Rejected: a second walk over the list in each frame, for one
+  frame that nobody sees.
+
+Safari has no scroll anchoring that this record knows of, so a page there can still jump.
+**Unverified**: no run here drives Safari.
+
+**The thumb of the scroll bar is no part of what scrolls.** It was, and it stands at the foot of the
+view. So the window took the view itself for the end of its rows, and kept a scroll past the last
+one. A form that shut left an empty list on the screen.
+
+*Checked.* `test_anchoring.nim` holds the rule over 2,000 changes of a list, and eight faults put
+into the module each fail it. The states `form-shut`, `form-saved`, `row-undone` and `row-redone`
+hold it against the page itself.
+
+
 ## Text fields
 
 **A field of text answers each key and each press as Chromium does, on both front-ends.** The page
@@ -718,6 +822,13 @@ each letter, so there each letter is a step, and the window ends the run too.
 The layer of markers was built anew in each frame, so a picked object ended the run too. Now
 `stageElement` writes to the elements of the last frame. A pulse is one path, whatever its count of
 runs.
+
+**A field takes the pointer over all of its box**, the end where the cross of the search stands
+included. The window ended the search 18 pixels sooner, so a press there reached nothing. The state
+`search-end` holds it.
+
+**A letter that a field of number refuses still erases what is marked**, as in Chromium. The window
+kept the marks, as Dear ImGui does. The states `number-refused` and `number-refused-undone` hold it.
 
 **A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
 gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
@@ -755,6 +866,9 @@ button does nothing on either side there.
 that was copied whole from a terminal brings no blank with it. This holds for `ctrl+v` too.
 
 **`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
+
+**`/` marks all that the search holds**, so what is typed next replaces it. Dear ImGui gave the
+field the caret that it was left with, and the text went on from there.
 
 **Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
 the keyboard to the next control instead.
@@ -872,7 +986,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 295 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 325 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
