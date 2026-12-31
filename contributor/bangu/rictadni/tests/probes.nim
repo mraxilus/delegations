@@ -2,8 +2,7 @@
 ##   Probe of `tagger` takes each step of its run, from text of index file read to text written.
 ##   Probe of `suggester` takes steps of its run that its doc names, since network parts them.
 ##     Files, network and start of program are left out (`PROVENANCE.md`, Tests).
-##   Tag page runs same subcommands, so probe of subcommand counts that part of its act too.
-##     Cost: compiler to JavaScript makes other code of them, and nothing here counts that.
+##   Tag page runs same subcommands, which `probes_page.nim` counts there as JavaScript.
 ##   Each text here is fixed, or made from lists of project, so probe does same work in each run.
 
 {.experimental: "strictFuncs".}
@@ -15,17 +14,10 @@ import tallier/probes
 
 import ../src/rictadni
 import ../src/rictadni/lists/gismu
+import ./things
 
 
 const  #  Fix sizes and words that probes read.
-  COUNT_THINGS = 200  ## Count things of index; few million instructions read them.
-  COUNT_TAGS_THING = 8
-    ## Bound tags of thing made here, as trial of tag page does (`app/trial.nim`), so both read
-    ##   things of one shape; things take 1 to 8 in turn.
-  STRIDE_TAGS = 7  ## Hold step through list of gismu, which that trial gives reason of.
-  THING = "thing/100"  ## Hold thing in middle of index, which subcommands of one thing name.
-  GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
-  LUJVO = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
   WORD_LONG = "cizy".repeat(64) & "ci'a"
     ## Hold half of longest word of project record (`PROVENANCE.md`, Figures).
     ##   Its time grows faster than its length, so whole word would take tens of millions of
@@ -35,26 +27,6 @@ const  #  Fix sizes and words that probes read.
     ## Hold sentence that passage and page repeat.
   COUNT_SENTENCES = 50
     ## Count sentences of passage and of page, i.e. about 4 kB; few million instructions read them.
-
-
-func initTextIndex(count: int): string =
-  ## Write index file of so many things, each with 1 to 8 gismu of list, as `tagger` writes it.
-  ##   Lujvo comes last, on one thing, so `find` has one to rank and `untag` one to remove.
-  var tags: seq[Tag]
-  for entry in LIST_GISMU:
-    let reading = entry.word.readTag
-    if reading.is_tag and entry.word != GISMU: tags.add reading.tag
-  var
-    index: Index
-    next = 0
-  for k in 0..<count:
-    var held: seq[Tag]
-    for _ in 0 .. k mod COUNT_TAGS_THING:
-      held.add tags[next]
-      next = (next + STRIDE_TAGS) mod tags.len
-    index.addTags("thing/" & align($k, 3, '0'), held)
-  index.addTags(THING, [LUJVO.readTag.tag])
-  index.toNif
 
 
 func initSuggestions(count: int): seq[Suggestion] =
@@ -81,7 +53,7 @@ func initReply(suggestions: openArray[Suggestion]): Reply =
 
 
 let  #  Make inputs of probes once, so no probe counts their making.
-  TEXT_INDEX = initTextIndex(COUNT_THINGS)  ## Hold text of index file.
+  TEXT_INDEX = initTextIndex()  ## Hold text of index file.
   SUGGESTIONS = initSuggestions(COUNT_TAGS_MAX)  ## Hold as many suggestions as reader takes.
   TEXT_SUGGESTIONS = SUGGESTIONS.toNif  ## Hold what `suggester --nif` prints of them.
   REPLY = initReply(SUGGESTIONS)  ## Hold reply of service that gives them.
