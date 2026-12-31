@@ -18,6 +18,8 @@ type Bands = {
   choose: (band: number | null) => void;
   part: (band: number, isGone: boolean) => void;
   lose: (isLossy: boolean) => void;
+  deafen: (band: number, isDeaf: boolean) => void;
+  wake: (band: number) => void;
   hold: (band: number, isHeld: boolean) => void;
   fail: (band: number | null) => void;
   locks: () => number;
@@ -41,6 +43,12 @@ const [RECORDED_SHORT, SECONDS_SHORT] = ['build/recorder/drive_short.bands', 20]
 
 /** Band that goes out of reach, and moments of recording at which it goes and comes back. */
 const [GONE, GOES, COMES] = [2, 20, 25];
+
+/** Band that hears no ask for gaps for while, though it is linked. */
+const DEAF = 1;
+
+/** Seconds that page waits for gaps of band that is there, by `capture/stops.nim`. */
+const PATIENCE = 5;
 
 /** Cards, one for each band. */
 const PLACES = [0, 1, 2, 3];
@@ -206,9 +214,24 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await page.waitForFunction(() => window.bands.locks() === 0);
   check(await closes(page), 'page that saved its recording closes', 'asks');
 
-  // Record anew, and stop while one band is away: page waits until that has told all.
+  // Record anew, and stop while one band is away and other one leaves its gaps open.
+  //   Page waits until first one has told all, and until gaps of other are closed.
+  //   Gaps that are open before start close only after it, and belong to no recording.
+  await page.evaluate((band) => { window.bands.deafen(band, true); }, DEAF);
+  await run(page, 3);
   await page.click('#start');
-  await run(page, 4);
+  await run(page, 1);
+  await page.evaluate((band) => {
+    window.bands.deafen(band, false);
+    window.bands.lose(false);
+  }, DEAF);
+  await run(page, 2);
+  await says(page, `card-${DEAF}-lost`, /^nothing lost$/);
+  await page.evaluate((band) => {
+    window.bands.deafen(band, true);
+    window.bands.lose(true);
+  }, DEAF);
+  await run(page, 1);
   await page.evaluate((band) => { window.bands.part(band, true); }, GONE);
   await run(page, 4);
   await page.click('#start');
@@ -221,10 +244,26 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
       window.bands.part(band, false);
     }, GONE);
     await stands(page, GONE, 'Linked');
-    await run(page, SECONDS_SHORT - 9);
+    await run(page, 3);
+    await says(page, `card-${DEAF}-lost`, /^\d+ packets lost$/);
+    check(await page.getAttribute('html', 'data-recorder') === 'Waiting',
+      'page waits for gaps of band that is there', 'saved');
+    await page.evaluate((band) => { window.bands.deafen(band, false); }, DEAF);
+    await run(page, SECONDS_SHORT - 12);
   }, RECORDED_SHORT);
   await page.evaluate(() => { window.bands.lose(true); });
   await page.waitForSelector('html[data-recorder="Idle"]');
+
+  // Give up gaps that band never closes, few seconds after recording was stopped.
+  await page.evaluate((band) => { window.bands.deafen(band, true); }, DEAF);
+  await page.click('#start');
+  await run(page, 3);
+  await page.click('#start');
+  await run(page, PATIENCE - 1);
+  check(await page.getAttribute('html', 'data-recorder') === 'Waiting',
+    'page gives gaps their seconds', 'saved');
+  await saved(page, async () => { await run(page, 3); }, `${RECORDED}.copy`);
+  await page.evaluate((band) => { window.bands.deafen(band, false); }, DEAF);
 
   // Save without band that never comes back, where person asks for that.
   await page.click('#start');
@@ -235,6 +274,28 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await saved(page, async () => { await page.click('#start'); }, `${RECORDED}.copy`);
   await page.evaluate((band) => { window.bands.part(band, false); }, GONE);
   await stands(page, GONE, 'Linked');
+
+  // Start strip anew with band that wakes anew, whose clock then starts from nought.
+  await page.evaluate((band) => {
+    window.bands.part(band, true);
+    window.bands.wake(band);
+    window.bands.part(band, false);
+  }, GONE);
+  await stands(page, GONE, 'Linked');
+  const drawn = async (seconds: number): Promise<number> => {
+    await page.evaluate(() => { window.fills = 0; });
+    await run(page, seconds);
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+    });
+    return await page.evaluate(() => window.fills);
+  };
+  const strip = (): Promise<string> => page.evaluate((band) =>
+    (document.getElementById(`card-${band}-strip`) as HTMLCanvasElement).toDataURL(), GONE);
+  await drawn(2);
+  const first = await strip();
+  await drawn(1);
+  check(await strip() !== first, 'strip moves on with band that woke anew', 'still');
 
   // Move bands to other limbs, faster than each can be told.
   await page.evaluate(() => {
@@ -249,14 +310,6 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await told(page, '6,2,1,5');
 
   // Draw nothing while nothing comes, and something once it does.
-  const drawn = async (seconds: number): Promise<number> => {
-    await page.evaluate(() => { window.fills = 0; });
-    await run(page, seconds);
-    await page.evaluate(async () => {
-      for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
-    });
-    return await page.evaluate(() => window.fills);
-  };
   await drawn(0);
   const [idle, busy] = [await drawn(0), await drawn(1)];
   check(idle === 0 && busy > 0, 'strip is drawn for new packet alone', `${idle}, ${busy}`);

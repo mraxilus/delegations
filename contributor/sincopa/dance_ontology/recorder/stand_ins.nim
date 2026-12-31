@@ -1,16 +1,18 @@
 ## Stand in for bands and for radio in page, so recorder can be driven with no board at hand.
 ##
-##   |---------------|------------------------------------------------------------------|
-##   | Code          | Meaning                                                          |
-##   |---------------|------------------------------------------------------------------|
-##   | reading       | what chip of stand-in counts at reading of this number            |
-##   | level         | how loud its room is at level of this number                      |
-##   | `bands.run`   | let so many seconds go by, for boards and for clock of page       |
-##   | `bands.part`  | take band out of reach, or bring it back                          |
-##   | `bands.lose`  | let radio lose packets, as it does from start, or none            |
-##   | `bands.hold`  | let writes to band hang, or let them end                          |
-##   | `bands.fail`  | let band break off as page asks what it offers                    |
-##   |---------------|------------------------------------------------------------------|
+##   |----------------|-------------------------------------------------------------|
+##   | Code           | Meaning                                                     |
+##   |----------------|-------------------------------------------------------------|
+##   | reading        | what chip of stand-in counts at reading of this number      |
+##   | level          | how loud its room is at level of this number                |
+##   | `bands.run`    | let so many seconds go by, for boards and for clock of page |
+##   | `bands.part`   | take band out of reach, or bring it back                    |
+##   | `bands.lose`   | let radio lose packets, as it does from start, or none      |
+##   | `bands.deafen` | let band hear no ask for gaps, or hear them again           |
+##   | `bands.wake`   | start board anew, whose packets then count from nought      |
+##   | `bands.hold`   | let writes to band hang, or let them end                    |
+##   | `bands.fail`   | let band break off as page asks what it offers              |
+##   |----------------|-------------------------------------------------------------|
 ##
 ##   Boards gather and keep by code that real ones run (`boards/gathering`).
 ##     So page gets very bytes that board sends, and only radio and chips are made up here.
@@ -71,6 +73,7 @@ when defined(js):
     air: tuple[number: int, packet: Bytes]  ## Hold packet that radio took and did not send yet.
     gaps: Gaps  ## Hold what page still misses.
     taken: int  ## Count packets that radio took.
+    is_deaf: bool  ## Say that band hears no ask for gaps.
     tell: proc(bytes: seq[byte])
 
   #  Hold boards and clock, which browser's stand-ins and test both reach.
@@ -116,10 +119,11 @@ when defined(js):
     run: proc(seconds: float); now: proc(): float; hear: proc(band: int; tell: proc(b: seq[byte]));
     link: proc(band: int; is_linked: bool); near: proc(band: int): bool;
     part: proc(band: int; is_near: bool); miss: proc(band: int; bytes: seq[byte]);
-    lose: proc(is_lossy: bool);
+    lose: proc(is_lossy: bool); deafen: proc(band: int; is_deaf: bool); wake: proc(band: int);
     service, packets, limb, missing: cstring; count: int
   ) {.importjs: """
-((run, now, hear, link, isNear, part, miss, lose, SERVICE, PACKETS, LIMB, MISSING, count) => {
+((run, now, hear, link, isNear, part, miss, lose, deafen, wake,
+  SERVICE, PACKETS, LIMB, MISSING, count) => {
   const limbs = new Array(count).fill(0);
   const linked = new Array(count).fill(false);
   const busy = new Array(count).fill(false);
@@ -189,6 +193,8 @@ when defined(js):
   window.bands = {
     run,
     lose,
+    deafen,
+    wake,
     limbs,
     linked,
     locks: () => locks,
@@ -212,7 +218,7 @@ when defined(js):
       devices[band].dispatchEvent(new Event('gattserverdisconnected'));
     },
   };
-})(#, #, #, #, #, #, #, #, #, #, #, #, #)""".}
+})(#, #, #, #, #, #, #, #, #, #, #, #, #, #, #)""".}
     ## Put stand-ins where page looks for Bluetooth and for its clock, and give test its handles.
 
 
@@ -236,6 +242,8 @@ when defined(js):
       proc(band: int; bytes: seq[byte]) =
         var written: array[BYTES_GAPS, uint8]
         for i in 0..<min(bytes.len, BYTES_GAPS): written[i] = bytes[i]
-        BANDS[band].gaps = written.toGaps,
+        if not BANDS[band].is_deaf: BANDS[band].gaps = written.toGaps,
       proc(is_lossy: bool) = IS_LOSSY = is_lossy,
+      proc(band: int; is_deaf: bool) = BANDS[band].is_deaf = is_deaf,
+      proc(band: int) = BANDS[band] = Band(is_near: BANDS[band].is_near, tell: BANDS[band].tell),
       NAME_SERVICE, NAME_PACKETS, NAME_LIMB, NAME_MISSING, COUNT)
