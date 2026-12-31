@@ -23,8 +23,8 @@
 
 import std/[asyncjs, dom, math, options, strutils, times]
 
-import ./[bluetooth, places, strips, waits, words]
-import ../capture/[bands, packets, recalls, recordings, tallies]
+import ./[bluetooth, places, strips, words]
+import ../capture/[bands, packets, recalls, recordings, tallies, waits]
 
 
 type  #  Define cards, and recording that they fill.
