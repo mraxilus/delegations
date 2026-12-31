@@ -161,8 +161,8 @@ suite "Internal: Commands":
     let index = indexSample()
     for words in [
       @["tag", "alice", "cukta"], @["tag", "alice", "-"], @["untag", "photo", "pixra"],
-      @["find", "datni"], @["show"], @["show", "photo"], @["read", "datni"], @["read", "file", "bi"],
-      @["read"], @["frob"], @["-"], newSeq[string](),
+      @["find", "datni"], @["show"], @["show", "photo"], @["read", "datni"],
+      @["read", "file", "bi"], @["read"], @["frob"], @["-"], newSeq[string](),
     ]:
       checkpoint $words
       let has_verb = words.len > 0 and words[0] in ["tag", "untag", "find", "show"]
