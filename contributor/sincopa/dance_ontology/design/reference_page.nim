@@ -82,18 +82,18 @@ const  #  Hold snapshots and rulings of each card, and words page says turns in.
     said
 
   APPROVED = ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10",
-          "A11", "A12", "A13", "A14", "A15", "A16", "A17",
-          "B01", "B02", "B03", "B04", "B05", "B06", "B07",
-          "B08", "B09", "B10", "B11", "B12", "B13", "B14",
-          "B15", "B16", "B17", "B18", "B19", "B20", "B21",
-          "B22", "B23", "B24", "B25", "B26", "B27", "B28",
-          "C01", "C02", "C03", "C04", "C05", "C06", "C07",
-          "D01", "D02", "D03", "D04", "D05", "D06", "D07",
-          "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08",
-          "E09", "E10", "E11", "E12", "E13", "E14", "E15", "E16",
-          "E17", "E18", "E19", "E20", "E21", "E22", "E23", "E24",
-          "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E32",
-          "F01", "F02"]
+              "A11", "A12", "A13", "A14", "A15", "A16", "A17",
+              "B01", "B02", "B03", "B04", "B05", "B06", "B07",
+              "B08", "B09", "B10", "B11", "B12", "B13", "B14",
+              "B15", "B16", "B17", "B18", "B19", "B20", "B21",
+              "B22", "B23", "B24", "B25", "B26", "B27", "B28",
+              "C01", "C02", "C03", "C04", "C05", "C06", "C07",
+              "D01", "D02", "D03", "D04", "D05", "D06", "D07",
+              "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08",
+              "E09", "E10", "E11", "E12", "E13", "E14", "E15", "E16",
+              "E17", "E18", "E19", "E20", "E21", "E22", "E23", "E24",
+              "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E32",
+              "F01", "F02"]
     ## List ids Architect has approved: drawn right.  Added as they are ruled on.
     ##   Card that later ruling redraws leaves until Architect looks again.
   REJECTED: seq[string] = @[]  ## List ids Architect has ruled out.
@@ -217,7 +217,7 @@ func pageBody(parts: Parts): string =
       picks.add &"""<input type="radio" name="{id}" id="{at}"{checked}>"""
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
                  else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
-      frames.add &"""<div>{unpin(step.svg)}{says}""" &
+      frames.add &"""<div>{says}{unpin(step.svg)}""" &
           &"""<span class="step">{escapeMarkup(step.note)}</span></div>"""
       buttons.add &"""<label for="{at}">{escapeMarkup(step.pick)}</label>"""
     &"""{picks}<div class="frames">{frames}</div><div class="picks">{buttons}</div>"""
@@ -283,7 +283,7 @@ func pageBody(parts: Parts): string =
         &"A confirmed card now shows another still: `{id}`.  Its confirmation goes " &
         "back until the Architect confirms it again."
     &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}">""" &
-        &"""<div class="art{stepping}">{art}<span class="badges">{says}{badge}</span></div>""" &
+        &"""<div class="art{stepping}"><span class="badges">{says}{badge}</span>{art}</div>""" &
         &"""<figcaption><code>{escapeMarkup(id)}</code>""" &
         &"""<b>{escapeMarkup(label)}</b>{noted}{fix}</figcaption></figure>"""
 
@@ -672,9 +672,9 @@ func pageBody(parts: Parts): string =
   .tally { font: .82rem var(--mono); color: var(--dim); margin: .6rem 0 0; }
   .tally b { color: var(--ink); }
   .pic .art { position: relative; }
-  /* Badges share one row, and longer one takes row of its own where both do not fit. */
-  .badges { position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap;
-    gap: .15rem; pointer-events: none; }
+  /* Badges stand above drawing, and longer one takes row of its own where both do not fit. */
+  .badges { display: flex; flex-wrap: wrap; gap: .15rem; margin-bottom: .3rem; }
+  .badges:empty { display: none; }
   .badge { font: 600 .58rem/1 var(--sans); text-transform: uppercase;
     letter-spacing: .08em; padding: .2rem .3rem; border-radius: 2px;
     font-style: normal; }
@@ -682,7 +682,7 @@ func pageBody(parts: Parts): string =
   .badge.approved { background: var(--approved); color: var(--card); }
   .badge.rejected { background: var(--rejected); color: var(--card); }
   /* Cell is green only where Architect approved it *and* simulation reaches all of it.
-     Rejected: green where approved alone, which says nothing of second badge, so page
+     Not chosen: green where approved alone, which says nothing of second badge, so page
      reads finished wherever ruling is given. */
   .pic.part { border-color: var(--changes); background: var(--changes-wash); }
   .pic.unmet { border-color: var(--rejected); background: var(--rejected-wash); }
@@ -691,12 +691,11 @@ func pageBody(parts: Parts): string =
   .pic.rejected .art svg { opacity: .38; }
   .badge.changes { background: var(--changes); color: var(--card); }
   .badge.model, .badge.nomodel, .badge.unsure { background: var(--card); }
-  .frames .badge { position: absolute; top: 0; left: 0; }
+  .frames .badge { display: inline-block; margin-bottom: .3rem; }
   .badge.unsure { color: var(--changes-ink); border: 1px solid var(--changes); }
   .badge.model { color: var(--approved); border: 1px solid var(--approved); }
   .badge.nomodel { color: var(--rejected); border: 1px solid var(--rejected); }
   .pic.changes { border-color: var(--changes); background: var(--changes-wash); }
-  .pic.changes .art { padding-top: 2.3rem; }
   .pic .fix { color: var(--changes-ink); font: .62rem/1.35 var(--sans); }
   .pic { overflow: hidden; }
   .steps > input { position: absolute; width: 1px; height: 1px; opacity: 0; }
