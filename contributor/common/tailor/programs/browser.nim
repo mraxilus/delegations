@@ -77,6 +77,12 @@ proc laid*(parent: JsObject, nodes: seq[JsObject]) {.importjs: """((parent, node
   ## Put nodes in that order, and keep focus of keyboard, which browser drops from moved node.
 proc rect*(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## Read place of node in window.
+proc sized*(node: JsObject, handler: proc ()) {.importjs:
+  "((n, h) => { new ResizeObserver(() => { h(); }).observe(n); })(#, #)".}
+  ## Run handler once now, and then each time that size of node changes.
+proc heightLine*(node: JsObject): float {.importjs:
+  "parseFloat(getComputedStyle(#).lineHeight)".}
+  ## Read height of one line of words, in pixels.
 proc captured*(node, event: JsObject) {.importjs:
   "((n, e) => { try { n.setPointerCapture(e.pointerId); } catch (error) {} })(#, #)".}
   ## Give each later event of pointer to node; made event of test has no pointer to capture.

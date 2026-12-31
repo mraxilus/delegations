@@ -207,7 +207,8 @@ func renderFailure(why, got: string): string =
 
 proc askRelease*(version: string): Answer =
   ## Ask nim-lang.org by HEAD request whether it serves tarball of release koch would fetch.
-  let command = "curl -sS -I -o /dev/null --max-time " & $SECONDS_ASK & " -w " &
+  ##   Host sends each name on to release on GitHub, also one it lacks, so ask follows it (`-L`).
+  let command = "curl -sS -I -L -o /dev/null --max-time " & $SECONDS_ASK & " -w " &
     quoteShell("%{http_code}") & " " & quoteShell(urlRelease(version, PLATFORM_ASK))
   let (output, code) =
     try: execCmdEx(command)

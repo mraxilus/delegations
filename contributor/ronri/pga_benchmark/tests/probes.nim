@@ -20,7 +20,7 @@ import ../src/pga_benchmark/pages/[evaluation, hops, layers, proposal, search, s
 
 const  # Fix sizes of fixtures, so each probe runs ten million instructions at most.
   COUNT_LINES = 60  ## Count lines of body of page; so many take about 1.7 million instructions.
-  COUNT_BYTES = 3000  ## Count bytes of font face, so its encoding shows beside work on body.
+  COUNT_BYTES = 3000  ## Count bytes of font face, so walk of page that holds it shows beside body.
   COUNT_FUNCTIONS = 9
     ## Count functions of emitted C.
     ##   Each calls one before at two sites, so walk of each call doubles with each one more.
@@ -229,7 +229,7 @@ let  #  Build fixtures once, outside probes, so each probe counts its own step a
   }.toTable
   FILES = {"pga/signs.nim": "let x = 1\nlet y = 2\nlet z = 1\n"}.toTable
   FIGURES = initTable[string, string]()  # Argument names no figure.
-  FONT_FACES_HELD = {"x.ttf": "f".repeat(COUNT_BYTES)}.toTable
+  FONT_FACES_HELD = {"x.ttf": "f".repeat(COUNT_BYTES).toDataUrl("x.ttf")}.toTable
   BODY = "<h1>P01</h1><p class=\"note\">𝐦̲ ∧ 𝐧̅ · word of text</p>\n".repeat(COUNT_LINES)
   ALGEBRAS = @[algebraMeasured()]
   EMITTED_ALL = emitted()
@@ -269,7 +269,7 @@ proc renderProposal() {.apart.} =
 
 
 proc assemblePage() {.apart.} =
-  ## Put body in shell, box its marked letters, embed its font face, and digest it.
+  ## Put body in shell, box its marked letters, embed font face that is encoded, and digest it.
   ##   So `pages` does for each page.
   let page = assemble(SHELL, "Title", BODY, FONT_FACES_HELD)
   FOUND = int('@' notin page.replace("@font-face")) * page.count("class=\"mark") *
@@ -297,7 +297,8 @@ proc listGaps() {.apart.} =
 proc pressKey() {.apart.} =
   ## Decide which rows of docket show after one key press in its search box.
   ##   Press is one that ends word, so each row holds first word and is read whole for second.
-  FOUND = ROWS.countIt(it.isFound("weight 581"))
+  let words = toWords("weight 581")
+  FOUND = ROWS.countIt(it.isFound(words))
 
 
 proc tapMap() {.apart.} =

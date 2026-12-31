@@ -119,6 +119,7 @@ proc write*(
   let
     is_terminal = file.isatty
     form = formOutput(is_terminal, layout.toForm)
-    is_colored = form == crier.Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
+    is_colored = form == crier.Form.Terminal and
+        isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM"))
   file.write refused.mapIt(it.toNotice(@arguments)).render(form, is_colored), "\n"
   if form == crier.Form.Terminal: file.write "\n"  # Block ends with blank line, as crier parts two.

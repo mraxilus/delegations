@@ -1,4 +1,4 @@
-## Test desk: each act keeps it whole, and its file gives same desk back.
+## Test desk: each action keeps it whole, and its file gives same desk back.
 
 {.experimental: "strictFuncs".}
 
@@ -7,20 +7,20 @@ import std/[options, random, sequtils, strutils, unittest]
 import ../../programs/desks, ../../src/tailor
 
 const
-  SAMPLES = 2000  #  Count acts of random walk.
-  FLOOR = 1200  #  Bound acts that have to run, so that refusals hide nothing.
+  SAMPLES = 2000  #  Count actions of random walk.
+  FLOOR = 1200  #  Bound actions that have to run, so that refusals hide nothing.
   THINGS = 3..12  #  Bound things of random desk, so that walk neither ends nor crowds.
   TEXTS = ["milk \"two\"", "call (him)", "a", "tea # 4", "note", "tea, milk"]
     #  List words of notes, with bytes that text escapes.
   STROKE = 2..10  #  Bound places of random stroke.
 
 
-proc partsRandom(generator: var Rand, desk: Desk, act: Act): seq[Part] =
-  ## Give random parts that act takes, each thing out of desk.
+proc parametersRandom(generator: var Rand, desk: Desk, action: Action): seq[Parameter] =
+  ## Give random parameters that action takes, each thing out of desk.
   proc pointRandom(generator: var Rand): Point =
     ## Give any place.
     Point(x: generator.rand(UNITS - 1), y: generator.rand(UNITS - 1))
-  for slot in act.needs.slots:
+  for slot in action.needs.slots:
     result.add(
       case slot.kind
       of Kind.Thing: initThing(generator.sample(desk.things).name)
@@ -51,18 +51,18 @@ suite "Internal: Desk":
     check read.desk.toFile == TEXT_FIRST
 
 
-  test "random acts keep desk whole, and its file gives same desk back":
+  test "random actions keep desk whole, and its file gives same desk back":
     var
       generator = initRand(0)
       desk = TEXT_FIRST.toDesk.desk
       count = 0
     for _ in 1..SAMPLES:
-      let act = generator.sample(Act.toSeq)
-      if act == Act.Remove and desk.things.len <= THINGS.a: continue
-      if act in {Act.Draw, Act.Write} and desk.things.len >= THINGS.b: continue
+      let action = generator.sample(Action.toSeq)
+      if action == Action.Remove and desk.things.len <= THINGS.a: continue
+      if action in {Action.Draw, Action.Write} and desk.things.len >= THINGS.b: continue
 
-      # Refused act leaves desk alone, and other one leaves desk that reads back.
-      let outcome = desk.ran(act, generator.partsRandom(desk, act))
+      # Refused action leaves desk alone, and other one leaves desk that reads back.
+      let outcome = desk.ran(action, generator.parametersRandom(desk, action))
       if outcome.problem.isSome:
         check outcome.state == desk
         continue
@@ -88,11 +88,11 @@ suite "Internal: Desk":
         desk.things.add Thing(name: name, look: Look.Clock, size: generator.rand(1..3), at: at)
       let
         direction = generator.sample(Direction.toSeq)
-        pushed = desk.ran(Act.Push, [initThing("clock"), initDirection(direction)])
+        pushed = desk.ran(Action.Push, [initThing("clock"), initDirection(direction)])
       for i in 1..2:
         if desk.things[0].isOver(desk.things[i]): continue
         check not pushed.state.things[0].isOver(pushed.state.things[i])
-      let again = pushed.state.ran(Act.Push, [initThing("clock"), initDirection(direction)])
+      let again = pushed.state.ran(Action.Push, [initThing("clock"), initDirection(direction)])
       check again.problem.isSome
 
 
@@ -110,19 +110,19 @@ suite "Internal: Desk":
       place = initPlace(Point(x: 100, y: 100))
     for (text, name) in [("milk at ten", "milk"), ("Milk", "milk"), ("7 eggs", "note2"),
         ("clock", "note2"), ("to Anna", "note2")]:
-      check desk.ran(Act.Write, [place, initText(text)]).thing == some(name)
+      check desk.ran(Action.Write, [place, initText(text)]).thing == some(name)
     for word in WORDS_TAKEN:
-      check desk.ran(Act.Write, [place, initText(word)]).thing == some("note2")
+      check desk.ran(Action.Write, [place, initText(word)]).thing == some("note2")
 
 
-  test "act that makes thing names it by any words, and file gives them back":
+  test "action that makes thing names it by any words, and file gives them back":
     for name in ["tea", "Alice's Adventures", "2nd note", "жук", "a (b) #c", "\"x\""]:
       let
         place = [initPlace(Point(x: 300, y: 300)), initText("milk")]
         stroke = [initStroke(@["22".toPoint.get, "28".toPoint.get])]
       checkpoint name
-      for (act, parts) in [(Act.Write, place.toSeq), (Act.Draw, stroke.toSeq)]:
-        let desk = Desk().ran(act, parts, some(name)).state
+      for (action, parameters) in [(Action.Write, place.toSeq), (Action.Draw, stroke.toSeq)]:
+        let desk = Desk().ran(action, parameters, some(name)).state
         check desk.things.mapIt(it.name) == @[name]
         let read = desk.toFile.toDesk
         check read.problems.len == 0 and read.desk == desk
@@ -130,23 +130,24 @@ suite "Internal: Desk":
 
   test "note counts its letters, of any alphabet":
     let (desk, place) = (TEXT_FIRST.toDesk.desk, initPlace(Point(x: 100, y: 100)))
-    check desk.ran(Act.Write, [place, initText("ж".repeat(LETTERS_MOST))]).problem.isNone
-    check desk.ran(Act.Write, [place, initText("ж".repeat(LETTERS_MOST + 1))]).problem.isSome
+    check desk.ran(Action.Write, [place, initText("ж".repeat(LETTERS_MOST))]).problem.isNone
+    check desk.ran(Action.Write, [place, initText("ж".repeat(LETTERS_MOST + 1))]).problem.isSome
 
 
   test "thing that another one covers whole shows nowhere":
     var desk = TEXT_FIRST.toDesk.desk
     for thing in desk.things: check desk.isShowing(thing.name)
-    for told in readActs[Act]("(desk (move cup 34) (draw 22 28) (move picture 34))", ROOT).acts:
-      desk = desk.ran(told.act, told.parts).state
+    const text = "(desk (move cup 34) (draw 22 28) (move picture 34))"
+    for told in readActions[Action](text, ROOT).actions:
+      desk = desk.ran(told.action, told.parameters).state
     for thing in desk.things: check desk.isShowing(thing.name) == (thing.name != "cup")
 
 
   test "line follows move, size and push as thing does":
     const text = "(desk (draw 22 24 44) (move line 55) (size line +1) (push line left))"
     var desk = TEXT_FIRST.toDesk.desk
-    for told in readActs[Act](text, ROOT).acts:
-      let outcome = desk.ran(told.act, told.parts)
+    for told in readActions[Action](text, ROOT).actions:
+      let outcome = desk.ran(told.action, told.parameters)
       check outcome.problem.isNone
       desk = outcome.state
     let line = desk.thing("line").get

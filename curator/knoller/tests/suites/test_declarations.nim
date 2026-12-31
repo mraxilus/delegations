@@ -563,7 +563,7 @@ suite "Declarations":
   test "doc of routine named in backticks stays its own, above value opening `block`":
     # Case held: `∪` of `pga/operators.nim` of PGA library at `3d9696e`, line 401.
     #   Doc position read its doc as doc of `const 𝐞̄ₙ` right below it, and wrote it as `#`.
-    #   Domain: operator of each routine kind, under `when`, and doc after blank line.
+    #   Domain: operator of each routine kind, and under `when`.
     for kept in [
       "when IS_RIGID:\n  func `∪`*(m: Multivector): Multivector =\n" &
         "    ## Get right antisupport of multivector, i.e. 𝐦∪ = 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).\n" &
@@ -574,7 +574,6 @@ suite "Declarations":
         "      1\n    m + e\n",
       "proc `+`*(a, b: int): int =\n  ## Add.\n  let s = block:\n    a + b\n  s\n",
       "template `-`*(a: int): int =\n  ## Negate.\n  let s = block:\n    -a\n  s\n",
-      "func `*`*(a, b: int): int =\n\n  ## Scale.\n  let s = block:\n    a * b\n  s\n",
       "macro `@`*(a: untyped): untyped =\n  ## Quote.\n  let s = block:\n    a\n  s\n",
       "iterator `..<`*(a, b: int): int =\n  ## Walk.\n  let s = block:\n    a\n  yield s\n",
       "method `$`*(a: Base): string =\n  ## Show.\n  let s = block:\n    \"a\"\n  s\n",
@@ -583,6 +582,11 @@ suite "Declarations":
       checkpoint kept
       check checkDocs("a.nim", kept).len == 0
       check kept.fixed == kept
+    # Doc after blank line moves to line below signature, as doc of routine of plain name does.
+    let apart = "func `*`*(a, b: int): int =\n\n  ## Scale.\n  let s = block:\n    a * b\n  s\n"
+    check checkDocs("a.nim", apart).mapIt(it.line) == @[1]
+    check apart.fixed == apart.replace("=\n\n", "=\n")
+    check apart.fixed.isSettled
 
 
   test "doc of foreign routine stays its own, above local section and value opening `block`":
@@ -1788,6 +1792,125 @@ suite "Declarations":
       "proc isStill(recording: JsObject): bool = has(recording, \"key\")\n"
     check checkDocsMissing("a.nim", broken).mapIt(it.line) == @[4, 5, 6]
     check broken.documented.isDocumented  # one run writes each doc due
+
+
+  test "body in stack forwards where it applies one operator at most, whatever its length":
+    template linesDue(body: string): seq[int] =
+      ## Read each line that takes doc, where routine of `body` stands alone under its comment.
+      checkDocsMissing("a.nim", "# Forward.\nfunc apply(a, b: O): O = " & body & "\n")
+        .mapIt(it.line)
+    for body in [
+      "a",  # name
+      "entry(PICK)",  # call
+      "a.b[c].d(e, f = 1, g = 2)",  # field, index and named arguments
+      "a.from",  # field whose name is keyword
+      "return entry(a)",
+      "`if`(a, \"if\")",  # quoted name and string, which are no keyword
+      "twice(a)  #[ Note\n  if a: b ]#",  # comment running past line
+      "cast[O](a)",
+      "⊖a",  # operator, as `attitudePin` of `alias_results` of `pga_benchmark`
+      "a ∧ b",
+      "a in b",
+      "not a",
+      "clamp(a, -1, b)",  # sign of literal is part of it
+      "commandsOfPanel(a.view_of_model, b.view_of_model, CAPTIONS_OF_PANEL)",  # 68 bytes
+    ]:
+      checkpoint body
+      check body.linesDue.len == 0
+    for body in [
+      "(-a.x, -a.y)",  # own value, though short, as `-` of `vector.nim` of `dance_ontology`
+      "b ∨ (a ∧☆ b)",
+      "not (a in b)",
+      "if a: b else: c",
+      "(proc() = a.flipped)",  # closure, as `flipping` of `text_layers.nim` of `rictaigau`
+      "discard a.click()",
+      "a + b - c",
+      "twice(a); twice(b)",
+      "\"\"\"a\n  b\"\"\"",  # string running past line
+      "",
+    ]:
+      checkpoint body
+      check body.linesDue == @[2]
+
+
+  test "iterator in stack forwards where it holds one walk and one yield":
+    # Case held: `items` of `pga/algebra.nim` of PGA library, which stands among borrows.
+    check "# Borrow.\niterator items(b: O): char = (for d in string(b): yield d)\n".isDocumented
+    for body in [
+      "(for i in 0..<b.len: yield b[i])", "yield b", "(for d in b: echo d)",
+      "(for d in b: (log(d); yield d))",
+    ]:
+      checkpoint body
+      let source = "# Borrow.\niterator items(b: O): char = " & body & "\n"
+      check checkDocsMissing("a.nim", source).mapIt(it.line) == @[2]
+
+
+  test "operator takes doc where routine of plain name does, borrow and poison aside":
+    # Case held: arithmetic of `simulation/vector.nim` of `dance_ontology`, lines 59, 60 and 64.
+    #   Check read names alone, and operator in backticks is no name there (#2055).
+    #   Domain: operator of each routine kind, alone, nested, in stack and declared forward.
+    let found = "# Arithmetic of vectors, one operation to line.\n" &
+      "func `+`*(a, b: Vector): Vector = (a.x + b.x, a.y + b.y, a.z + b.z)\n" &
+      "func `*`*(a: Vector, length: Metres): Vector = a * float(length)\n"
+    check checkDocsMissing("a.nim", found).mapIt(it.line) == @[2, 3]
+    check found.documented.isDocumented
+    for keyword in ["converter", "func", "iterator", "macro", "method", "proc", "template"]:
+      for (shape, due) in [
+        ("K N*(a, b: V): V =\n  let c = a\n  c.added(b)\n", @[1]),
+        ("K N*(\n  a, b: V\n): V {.inline.} =\n  a.added(b)\n", @[1]),
+        ("when true:\n  K N*(a, b: V): V =\n    a.added(b)\n", @[2]),
+        ("proc f() =\n  ## Do.\n  K N*(a, b: V): V = a.added(b)\n", @[3]),
+        ("# Forward.\nK N*(a, b: V): V = a.added(b)\nK N*(a, b: W): W = (-a.x, -b.x)\n", @[3]),
+        ("K N*(a, b: V): V\nK N*(a, b: V): V =\n  a.added(b)\n", @[1, 2]),
+        ("K N(a, b: V): V =\n  a.added(b)\n", @[1]),
+        ("K N*(a: V): V {.inline, error: \"TODO:  |⊙ a\".}\n", @[1]),  # Planned (IV.1).
+        ("K N*(a: V): V {.\n  error: \"TODO: Unitize.\"\n.}\n", @[1]),
+        # Neither pragma below is one of routine, or one that excuses its doc.
+        ("K N*(a, error: V): V {.effectsOf: error, noinit.} =\n  a.added(error)\n", @[1]),
+        ("K N*(a {.error.}: V): V = a.flipped\n", @[1]),
+        ("K N*(a: V): V {.inline.} =  # {.borrow.}\n  a.flipped\n", @[1]),
+        ("K N*(a: V): V =\n  when IS_FLAT: {.error: \"Use other.\".}\n", @[1]),
+      ]:
+        for name in ["add", "`+`"]:
+          let source = shape.replace("K ", keyword & " ").replace("N", name)
+          checkpoint source
+          let reports = checkDocsMissing("a.nim", source)
+          check reports.mapIt(it.line) == due
+          check reports.allIt("got `" & keyword & " " & name.strip(chars = {'`'}) & "`" in it.brief)
+      for kept in [
+        "K `==`*(a, b: Moment): bool {.borrow.}\n",  # `leaves.nim` of `tsicrepu`
+        "K `==`*(p, q: Position): bool {.error:\n  \"Use `=~`.\"\n.}\n\n\n" &
+          "K `==`*(d, e: Direction): bool {.error:\n  \"Use `=~`.\"\n.}\n",
+          # `euclid.nim` of `pga_visualiser`: two poisons, and neither declares other forward
+        "K `=copy`*(a: var Held, b: Held) {.error.}\n",  # as `runtimes.nim` of `tsicrepu`
+      ]:
+        checkpoint kept
+        check kept.replace("K ", keyword & " ").isDocumented
+      # Doc that exempt operator holds still takes place of routine's doc.
+      for shape in [
+        "K N*(a, b: T): bool {.borrow.}  ## Compare.\n",
+        "K N*(a, b: T): bool {.error: \"Use `=~`.\".}\n\n  ## Compare.\n",
+      ]:
+        let
+          source = shape.replace("K ", keyword & " ")
+          (named, spelled) = (source.replace("N*", "eq*"), source.replace("N*", "`==`*"))
+        checkpoint spelled
+        check checkDocs("a.nim", spelled).mapIt(it.line) == @[1]
+        check spelled.fixed == named.fixed.replace("eq*", "`==`*")
+        check spelled.fixed.isSettled
+      # Neither of two such operators of one name declares other forward.
+      let
+        pair = "K `==`*(a, b: T): bool {.borrow.}  ## Compare.\n" &
+          "K `==`*(a, b: U): bool {.borrow.}\n"
+      check checkDocs("a.nim", pair.replace("K ", keyword & " ")).mapIt(it.line) == @[1]
+
+
+  test "default of parameter is no body, and body running past its line forwards nothing":
+    let defaulted = "# Forward.\nfunc apply(a: int = 1, b = 2): int = (if a > b: a else: b)\n"
+    check checkDocsMissing("a.nim", defaulted).mapIt(it.line) == @[2]
+    check "# Forward.\nfunc apply(a: int = 1 + 2 + 3): int = twice(a)\n".isDocumented
+    let spanned = "# Forward.\nfunc apply(a: int): int = twice(a,\n  a)\n"
+    check checkDocsMissing("a.nim", spanned).mapIt(it.line) == @[2]
 
 
   test "fix writes comments alone, so each token of code stays as it was":

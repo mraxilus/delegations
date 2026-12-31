@@ -102,12 +102,12 @@ type Wording* = enum
   ##     `NameRowHide` and `NamePickHide` both read "hide" today and are not one key.
   ##   Adding value here without row below does not compile, which is whole point of enum key.
   TipRowSelect, TipRowCommit, TipRowEdit, TipRowDiscardNew, TipRowDiscardEdit,
-  TipRowVisible, TipRowRemove, TipRowRadius,
+  TipRowVisible, TipRowDelete, TipRowRadius,
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
-  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsActs,
-  TipDiagnosticsProgram,
+  TipDiagnosticsCurve, TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages,
+  TipDiagnosticsActs, TipDiagnosticsProgram,
   TipDiagnosticsFrameArena, TipDiagnosticsPool, TipDiagnosticsScene,
   TipDiagnosticsPga, TipDiagnosticsAlgebra, TipDiagnosticsBoundary, TipDiagnosticsEuclidean,
   TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
@@ -117,7 +117,7 @@ type Wording* = enum
   TipChipAdd, TipChipUndo, TipChipRedo, TipChipAxes, TipChipGrid
 
   NameHeadObjects, NameHeadApply, NameHeadView, NameHeadDiagnostics,
-  NameRowCommit, NameRowEdit, NameRowDiscard, NameRowHide, NameRowShow, NameRowRemove,
+  NameRowCommit, NameRowEdit, NameRowDiscard, NameRowHide, NameRowShow, NameRowDelete,
   NameRowLabel, NameRowInk, NameRowSize, NameRowCoefficients,
   NameListSearch, NameListClear, NameListSelect,
   NameApplyArity, NameApplyUnary, NameApplyBinary, NameApplyOperation, NameApplyFirst,
@@ -151,9 +151,11 @@ type Wording* = enum
   NameTitle,
 
   NameHelpClose,
-  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
-  SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
-  SayListSearch, SayListClear,
+  SayScene, SayPath, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
+  SayMenuSaveScene, SayMenuSaveImage, SayMenuLoadScene, SayMenuDemo,
+  SayPickOperation, SayPickBack, SayPickClose, SayDiagnosticsCurve, SayDiagnosticsTimes,
+  SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
+  SayListSearch, SayListClear, SayRowDiscard,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
   NoteDiagnosticsAbout,
@@ -162,7 +164,7 @@ type Wording* = enum
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty,
+  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty, NoteAddressUnopened,
   NoteLoadPathEmpty, NoteSeedsPlaced, NoteDragSource, NoteDragGone, NoteDragUnchosen,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
@@ -176,7 +178,7 @@ type Wording* = enum
   HelpClickObject, HelpSameAndMenu, HelpSelectJustOne, HelpHoldShiftClick, HelpAddOrDrop,
   HelpClickSelected, HelpMenuBack, HelpClickEmpty, HelpClearOrSky, HelpPressHold,
   HelpSelectFills, HelpTapAnother, HelpAddToSelection,
-  HelpRunOperation, HelpChangeObject, HelpKeepStopDrawing, HelpRemoveSelection,
+  HelpRunOperation, HelpChangeObject, HelpKeepStopDrawing, HelpDeleteSelection,
   HelpClearClose,
   HelpCreatePoint, HelpRunCatalogue, HelpEveryObject, HelpWriteRead, HelpFurniture,
   HelpDragEmpty, HelpOrbit, HelpSlideSideways, HelpWheel, HelpMoveToward,
@@ -218,8 +220,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
   TipRowDiscardNew: [Language.English: "Discard this new object."],
   TipRowDiscardEdit: [Language.English: "Discard these changes."],
-  TipRowVisible: [Language.English: "Show or hide this object without removing it."],
-  TipRowRemove: [
+  TipRowVisible: [Language.English: "Show or hide this object without deleting it."],
+  TipRowDelete: [
     Language.English: "Delete this object; its handle is reused by the next one you add.",
   ],
   # Page read better than window here, so page's sentence is one both now say.
@@ -278,6 +280,11 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
 
   # Diagnostics: what this frame cost and what storage it stands in.
+  TipDiagnosticsCurve: [
+    Language.English:
+      "Share of the recent frames that took less than each time, from the fastest at the left to " &
+          "the slowest at the right. A long tail at the right is a frame that sometimes runs long.",
+  ],
   TipDiagnosticsFrames: [
     Language.English:
       "Milliseconds per drawn frame, oldest at the left and most recent at the right. An fps " &
@@ -365,7 +372,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
     Language.English: "Rename, recolour or reshape it; nothing changes until you save.",
   ],
   TipPickVisible: [
-    Language.English: "Show or hide the whole selection, without removing any of it.",
+    Language.English: "Show or hide the whole selection, without deleting any of it.",
   ],
   TipPickDelete: [
     Language.English: "Delete the whole selection; each handle is reused by the next add.",
@@ -403,7 +410,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameRowDiscard: [Language.English: "✕"],
   NameRowHide: [Language.English: "hide"],
   NameRowShow: [Language.English: "show"],
-  NameRowRemove: [Language.English: "remove"],
+  NameRowDelete: [Language.English: "delete"],
   NameRowLabel: [Language.English: "label"],
   NameRowInk: [Language.English: "colour"],
   NameRowSize: [Language.English: "size"],
@@ -412,7 +419,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Objects list around its rows.
   # Stands in empty field, which cannot wrap it, so it is one word; tooltip says by what.
   NameListSearch: [Language.English: "search"],
-  NameListClear: [Language.English: "×"],
+  NameListClear: [Language.English: "✕"],
   NameListSelect: [Language.English: "select all"],
 
   # Apply section.
@@ -553,23 +560,32 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTitle: [Language.English: "PGA Visualiser"],
 
   # Names screen reader says, where control wears mark, or word too short to stand alone.
-  NameHelpClose: [Language.English: "×"],
+  NameHelpClose: [Language.English: "✕"],
   SayScene: [Language.English: "3D view of the scene"],
+  SayPath: [Language.English: "breadcrumb"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
   SayChipHelp: [Language.English: "help"],
   SayHelp: [Language.English: "help"],
   SayHelpClose: [Language.English: "close help"],
   SayHelpTabs: [Language.English: "help sections"],
+  # Word that heads each group stands apart from its buttons, so each is named whole.
+  SayMenuSaveScene: [Language.English: "save scene"],
+  SayMenuSaveImage: [Language.English: "save image"],
+  SayMenuLoadScene: [Language.English: "load scene"],
   SayMenuDemo: [Language.English: "load the orrery, at one of three sizes"],
+  SayPickOperation: [Language.English: "operation"],
   # `back` of menu over selection, which leaves operation unapplied.
   SayPickBack: [Language.English: "cancel operation"],
-  SayPickClose: [Language.English: "cancel"],
+  SayPickClose: [Language.English: "clear selection"],
+  SayDiagnosticsCurve: [Language.English: "share of frames that took less than each time"],
+  SayDiagnosticsTimes: [Language.English: "time that each recent frame took"],
   SayDiagnosticsLog: [Language.English: "log probability axis"],
   SayDiagnosticsRatio: [Language.English: "full pixel ratio"],
   SayDiagnosticsOverlay: [Language.English: "SVG overlay"],
   SayListSearch: [Language.English: "search by label or kind"],
   SayListClear: [Language.English: "clear the search"],
+  SayRowDiscard: [Language.English: "discard"],
 
   # Sentences shown in place, where control has nothing to hover.
   NoteListEmpty: [
@@ -640,6 +656,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
   NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],
+  NoteAddressUnopened: [Language.English: "No browser opened that page."],
   NoteLoadPathEmpty: [Language.English: "Load path is empty; nothing read."],
   # Opens captured storyboard, before its first step.
   NoteSeedsPlaced: [Language.English: "Seeds placed."],
@@ -726,7 +743,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   HelpRunOperation: [Language.English: "run any operation on what you selected"],
   HelpChangeObject: [Language.English: "change the selected object's name, colour or coordinates"],
   HelpKeepStopDrawing: [Language.English: "keep the selection but stop drawing it"],
-  HelpRemoveSelection: [Language.English: "remove the selection from the scene"],
+  HelpDeleteSelection: [Language.English: "delete the selection from the scene"],
   HelpClearClose: [Language.English: "clear the selection and close this menu"],
   HelpCreatePoint: [Language.English: "create a point by typing its coordinates"],
   HelpRunCatalogue: [Language.English: "run any operation in the catalogue on what you selected"],
@@ -900,6 +917,15 @@ const NAME_AUTHORITY* = "Projective Geometric Algebra Illuminated"
   ##   Not catalogue row: it names no control and carries no sentence, and no translator
   ##   renames book.
 
+const  #  Spell path that stands above name of application, as `koch name-pages` prints it.
+  #   No catalogue row either: names of folders, which no translator renames.
+  #   `pages/shell.html` holds same parts in its markup, and suite holds both equal.
+  NAME_REPOSITORY* = "Delegations"
+  NAME_DOMAIN* = "Ronri"
+  MARK_PATH* = "›"  ## Separate names of path, with blank on each side.
+  ADDRESS_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Open page of repository, which links home page of each project.
+
 
 func captionWindow*(language: Language): string =
   ## Report caption desktop window wears: authority it replicates, then application's name.
@@ -1008,6 +1034,16 @@ func wheelWordsTaught*(
 
 
 
+#[ Names Said Aloud ]#
+
+func actSaid*(language: Language, act: Wording, label: string): string =
+  ## Name button of object's row by what it does and object it does it to: `edit ground`.
+  ##   Eye reads object beside button, and ear meets button alone.
+  case language
+  of Language.English: $wordingText(language, act) & " " & label
+
+
+
 #[ Outcomes ]#
 
 func appendWording*(
@@ -1082,10 +1118,10 @@ func savedMessage*(language: Language, label: string): string =
   of Language.English: "Saved `" & label & "`."
 
 
-func removedMessage*(language: Language, label: string): string =
+func deletedMessage*(language: Language, label: string): string =
   ## Report one object leaving scene.
   case language
-  of Language.English: "Removed `" & label & "`."
+  of Language.English: "Deleted `" & label & "`."
 
 
 func derivedMessage*(language: Language; label, kind: string): string =

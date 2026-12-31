@@ -58,12 +58,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, options, sequtils, strutils, tables]
+import std/[algorithm, json, options, os, sequtils, strutils, tables]
 import ../../knoller/src/knoller
 from ../../knower/src/knower/blocks import DIRECTORY_AGENTS
 import ./[
-  checker, compilers, coverage, dependencies, findings, font_stacks, imports, layout, markdown,
-  packages_node, projects, prose_own, provenance, toolchain, tree, workflows,
+  checker, compilers, coverage, dependencies, domains, findings, font_stacks, imports, layout,
+  markdown, packages_node, projects, prose_own, provenance, toolchain, tree, workflows,
 ]
 
 
@@ -398,6 +398,14 @@ func jobs*(tree: Tree, paths: openArray[string]): seq[Job] =
 func jobsAll*(tree: Tree): seq[Job] =
   ## Build jobs for every project, for `--all` rather than for one change.
   tree.jobsFor(tree.directoriesProject)
+
+
+proc baseNamed*(given = ""): string =
+  ## Name base that change is read against: one given, else env `BASE`, else `origin/main`.
+  ##   Empty one counts as none, since weekly run gives `BASE` with no push before it.
+  if given.len > 0: return given
+  let stated = getEnv("BASE")
+  if stated.len > 0: stated else: "origin/" & MAIN
 
 
 proc pathsPlanned*(root, base: string; tip = "HEAD"): seq[string] =

@@ -17,7 +17,7 @@ async function main(): Promise<number> {
   const browser = await chromium.launch(path === '' ? {} : { executablePath: path });
   console.log(`Chromium ${browser.version()} runs each page.`);
 
-  // Drive each medium on page of its own, side by side; one that stops leaves others to run.
+  // Drive each modality on page of its own, side by side; one that stops leaves others to run.
   //   Word as argument keeps drives whose name holds it, for person who changes one of them.
   const word = process.argv[2] ?? '';
   const drives = [...DRIVES_DESK, ...DRIVES_EDITOR, ...DRIVES_HOME]

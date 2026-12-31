@@ -90,9 +90,9 @@ static:
         "`."
 
 
-func sought*(lamp: Lamp, act: Option[Setting], words: seq[string]): Sought[Setting] =
+func sought*(lamp: Lamp, action: Option[Setting], words: seq[string]): Sought[Setting] =
   ## Lead word "bright" to light, as tag would, and word "soft" to two settings alike.
   for word in words:
-    if word == "bright": result.act = some(Setting.Light)
+    if word == "bright": result.action = some(Setting.Light)
     elif word == "soft": result.between = @[Setting.Light, Setting.Shade]
     else: result.missed.add word

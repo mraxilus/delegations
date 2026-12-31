@@ -2,6 +2,8 @@
 
 {.experimental: "strictFuncs".}
 
+import std/[algorithm, sugar]
+
 import ./fixtures
 # Opened with `{.all.}`, so suite checks private helper directly.
 #   `isBeyondDisc` is broad phase whose only property worth pinning is stated against it directly.
@@ -283,7 +285,7 @@ suite "Picking":
         anchor_aside = anchorZoomAt(
           catalogue, home, scale_home, view_home, 1200, 900, aside, is_banded = false
         )
-      check star.isSome and catalogue.labelAt(star.get).toText == "L  763-63"
+      check star.isSome and catalogue.labelAt(star.get).toText == "L 763-63"
       check anchor_aside.isSome
       check depthAlongSight(view_home, anchor_aside.get.at) > 1.0e6
 
@@ -429,7 +431,7 @@ suite "Picking":
       hidden, camera, scale, view_projection, width_pick, height_pick, on_star
     )
     check report_hidden.handle == some(0)
-    check report_hidden.count_rivals == 1  # Hidden star is no rival either.
+    check report_hidden.count_rivals_most == 1  # Hidden star is no rival either.
     var shown = initScene()
     shown.addObject(planet.toMultivector, "planet", Ink.Cobalt, radius = 0.3)
     shown.addObject(moon.toMultivector, "moon", Ink.Rose, radius = 0.02)
@@ -437,7 +439,7 @@ suite "Picking":
       on_moon = projectToScreen(view_projection, width_pick, height_pick, moon)
       report_shown = pickAt(shown, camera, scale, view_projection, width_pick, height_pick, on_moon)
     check report_shown.handle == some(1)
-    check report_shown.count_rivals == 2  # Planet under moon is still rival to it.
+    check report_shown.count_rivals_most == 2  # Planet under moon is still rival to it.
     # Star straight behind moon, on same ray from eye: moon hides it from pick.
     #   Being narrower than fingertip, moon does not hide it from crowd.
     let eye = camera.eye
@@ -449,7 +451,7 @@ suite "Picking":
       lunar, camera, scale, view_projection, width_pick, height_pick, on_moon
     )
     check report_lunar.handle == some(0)
-    check report_lunar.count_rivals == 2
+    check report_lunar.count_rivals_most == 2
     # Cursor on disc near its rim, star's centre past rim within pixel reach: planet.
     #   Star used to win on distance to its own centre. Cursor off disc: star.
     let near_rim = behind + 130.0 * worldPerPixelAt(behind, scale.scale) * frame_camera.axis_right
@@ -493,7 +495,7 @@ suite "Picking":
       alone, camera, scale, view_projection, width_pick, height_pick, centre
     )
     check report_alone.handle == some(0)
-    check report_alone.count_rivals == 1
+    check report_alone.count_rivals_most == 1
     # Second point nearly behind first, their dots overlapping.
     #   Still two, and one in front is what is picked.
     #   Dot narrower than fingertip hides other from pick, not from crowd; see pick's hiding rule.
@@ -508,13 +510,13 @@ suite "Picking":
       crowd, camera, scale, view_projection, width_pick, height_pick, centre
     )
     check report_crowd.handle == some(1)  # Nearer eye, cursor inside its dot.
-    check report_crowd.count_rivals == 2
+    check report_crowd.count_rivals_most == 2
     # Far from both, plane alone answers, as its own single candidate.
     let
       corner = ScreenPosition(x: centre.x + 300.0, y: centre.y + 200.0, depth: 0.0)
       report_plane = pickAt(crowd, camera, scale, view_projection, width_pick, height_pick, corner)
     check report_plane.handle == some(2)
-    check report_plane.count_rivals == 1
+    check report_plane.count_rivals_most == 1
     # Crowd reaches past pick.
     #   Second point inside `RADIUS_CROWD_TOUCH` but outside pick reach is rival, one past
     #   it is not. Placement along camera's own right axis.
@@ -528,7 +530,7 @@ suite "Picking":
         "q", Ink.Jade)
       let report = pickAt(apart, camera, scale, view_projection, width_pick, height_pick, centre)
       check report.handle == some(0)
-      check report.count_rivals == rivals
+      check report.count_rivals_most == rivals
     # Point beside picked line is rival too: finger may have meant it.
     var mixed = initScene()
     mixed.addObject(POINTS[0] ∧ POINTS[1], "l", Ink.Rose)
@@ -537,11 +539,83 @@ suite "Picking":
     let report_mixed = pickAt(
       mixed, camera, scale, view_projection, width_pick, height_pick, centre
     )
-    if report_mixed.handle == some(0): check report_mixed.count_rivals == 2
+    if report_mixed.handle == some(0): check report_mixed.count_rivals_most == 2
     # `pickNearest` is same walk's handle alone.
     check pickNearest(
       crowd, camera, scale, view_projection, width_pick, height_pick, centre
     ) == report_crowd.handle
+
+
+  test "in a heap of discs, the winner is exact and the rivals are never too few":
+    # Fault: pick kept first eight discs walked, narrow ones too, so wide disc after those hid
+    #   nothing, and finger on lone planet counted star behind it as rival.
+    # Reference hides point by every disc, then by nearest eight alone, which is what pick keeps.
+    const count_heaps = 400
+    let
+      camera = cameraFacingOrigin()
+      view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
+      scale = camera.drawExtentFor(height_pick, 0.0)
+      stance = camera.frame
+    var
+      generator = initRand(1974)
+      (count_exact, count_over) = (0, 0)
+    for _ in 0..<count_heaps:
+      # Lay points about cursor, deep and shallow, drawn narrow and wide.
+      var
+        scene = initScene()
+        seen: seq[tuple[at: ScreenPosition, depth, distance, radius: float]]
+      for _ in 0..<min(OBJECTS_MAX, 24):
+        let
+          axis = scale.eye + generator.rand(3.0..30.0) * stance.forward
+          per_pixel = worldPerPixelAt(axis, scale.scale)
+          place = axis + (generator.rand(-60.0..60.0) * per_pixel) * stance.axis_right +
+            (generator.rand(-60.0..60.0) * per_pixel) * stance.axis_up
+          radius = generator.sample([1.0, 12.0, 20.0, 40.0, 70.0, 100.0]) * per_pixel
+          at = projectToScreen(view_projection, width_pick, height_pick, place)
+          depth = depthAlongSight(view_projection, place)
+        scene.addObject(place.toMultivector, "p", Ink.Rose, radius = radius)
+        seen.add((
+          at, depth, hypot(at.x - centre.x, at.y - centre.y),
+          radiusPixelsAtDepth(radius, depth, scale.scale),
+        ))
+      # Take winner, and discs that can hide point, nearest first.
+      var
+        winner = none(int)
+        discs: seq[tuple[depth: float; at: ScreenPosition; radius: float]]
+      for i, one in seen:
+        let is_under = one.distance <= one.radius
+        if is_under and one.radius >= RADIUS_PICK_POINT:
+          discs.add((one.depth, one.at, one.radius))
+        if not is_under and one.distance > RADIUS_PICK_POINT: continue
+        if winner.isSome:
+          let
+            best = seen[winner.get]
+            is_under_best = best.distance <= best.radius
+          if is_under_best and not is_under: continue
+          if is_under == is_under_best and
+              (if is_under: one.depth >= best.depth else: one.distance >= best.distance): continue
+        winner = some(i)
+      discs.sort((a, b) => cmp(a.depth, b.depth))
+      # Count rivals that no disc hides, and those that nearest eight leave.
+      var counts: array[2, int]
+      for one in seen:
+        if winner.isNone: break
+        if one.distance > max(RADIUS_CROWD_TOUCH, max(RADIUS_PICK_POINT, one.radius)): continue
+        for which, count_kept in [len(discs), min(len(discs), HIDERS_MAX)]:
+          var is_hidden = false
+          for disc in discs[0..<count_kept]:
+            if disc.depth < one.depth and
+                hypot(one.at.x - disc.at.x, one.at.y - disc.at.y) <= disc.radius:
+              is_hidden = true
+          if not is_hidden: inc counts[which]
+      # Hold pick to both.
+      let report = pickAt(scene, camera, scale, view_projection, width_pick, height_pick, centre)
+      check report.handle == winner
+      check report.count_rivals_most == counts[1]
+      check counts[1] >= counts[0]
+      if len(discs) <= HIDERS_MAX: inc count_exact else: inc count_over
+    check count_exact >= count_heaps div 4
+    if OBJECTS_MAX >= 24: check count_over >= count_heaps div 10
 
 
   test "point at pivot is picked at screen centre":

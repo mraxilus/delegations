@@ -157,6 +157,42 @@ template withFolder*(folder, body: untyped) =
 
 
 
+#[ Digests ]#
+
+type  #  Define numbers and digests that suites share with scripts.
+  Lots* = object  ## Define generator of numbers that script beside suite shares.
+    state: int64
+
+  Digest* = distinct uint64  ## Define digest of many pictures, by FNV-1a over eight bytes at once.
+
+func initLots*(): Lots = Lots(state: 1)
+  ## Begin generator, which is that of Lehmer with factor 48271.
+
+
+func next*(lots: var Lots, most: int): int =
+  ## Draw next number of 0 .. `most`.
+  lots.state = lots.state * 48271 mod 2147483647
+  int(lots.state mod (most + 1))
+
+func initDigest*(): Digest = Digest(0xcbf29ce484222325'u64)
+  ## Begin digest.
+
+
+func add*(digest: var Digest, pixels: openArray[uint8]) =
+  ## Add picture, whose bytes come in eights.
+  for at in countup(0, pixels.high, 8):
+    var eight = 0'u64
+    for i in countdown(7, 0): eight = eight shl 8 or pixels[at+i]
+    digest = Digest((uint64(digest) xor eight) * 0x100000001b3'u64)
+
+
+func `==`*(a, b: Digest): bool {.borrow.}
+
+func `$`*(digest: Digest): string = "0x" & uint64(digest).toHex
+  ## Write digest as code spells it.
+
+
+
 #[ System ]#
 
 when defined(windows):
@@ -175,18 +211,26 @@ when defined(posix):
   template withoutRoot*(folder: string, body: untyped) =
     ## Run body as owner whom rights bind, since root writes whatever they say.
     ##   Folder and what it holds go to that owner, and come back.
+    ##   So does folder of temporary files where root alone may enter it, as `koch` gives each test
+    ##       file one.
     block:
-      let is_root = geteuid() == 0
-      if is_root:
+      let
+        is_root = geteuid() == 0
+        folder_shared = getTempDir().normalizedPath
+        is_private = is_root and fpOthersWrite notin folder_shared.getFilePermissions
+      proc giveAll(owner: Uid) =
+        ## Give owner folders, and all that first one holds.
+        if is_private: doAssert chown(cstring(folder_shared), owner, Gid(owner)) == 0
         for path in walkDirRec(folder).toSeq & folder:
-          doAssert chown(cstring(path), OWNER_OTHER, Gid(OWNER_OTHER)) == 0
+          doAssert chown(cstring(path), owner, Gid(owner)) == 0
+      if is_root:
+        giveAll(OWNER_OTHER)
         doAssert seteuid(OWNER_OTHER) == 0
       try: body
       finally:
         if is_root:
           doAssert seteuid(0) == 0
-          for path in walkDirRec(folder).toSeq & folder:
-            doAssert chown(cstring(path), 0, 0) == 0
+          giveAll(Uid(0))
 else:
   template withoutRoot*(folder: string, body: untyped) = body
     ## Run body, since read-only file binds each owner there.

@@ -293,6 +293,13 @@ func idPick*(proposal: Proposal): string =
   "pick-" & proposal.name
 
 
+func selectorPicked*(proposal: Proposal): string =
+  ## Select what each section of form holds while `proposal` is selected, for name after it.
+  ##   Radios open form, so sibling rule reads them. `body:has()` would walk whole page for each
+  ##     proposal at each click (PROVENANCE.md, Costs of pages).
+  "#" & idPick(proposal) & ":checked~section "
+
+
 func nameShort*(proposal: Proposal): string =
   ## Name proposal in words of its directory, as `Basis set forms`.
   result = proposal.name.replace('-', ' ')
@@ -1506,7 +1513,7 @@ func htmlLayers*(proposals: openArray[Proposal], urls: Table[string, string]): s
   #   Twin of selected card shows over it, above fade of every other card.
   var rules: seq[string]
   for proposal in layers.proposals:
-    let (picked, name) = ("body:has(#" & idPick(proposal) & ":checked) .layers ", proposal.name)
+    let (picked, name) = (selectorPicked(proposal) & ".layers ", proposal.name)
     rules.add picked & "[data-near~=\"" & name & "\"]{opacity:1}"
     rules.add picked & "[data-needed-by~=\"" & name & "\"]{border-style:dashed;" &
         "border-color:var(--bound)}"
