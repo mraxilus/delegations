@@ -11,7 +11,7 @@
 ##       Accepted -- rows say collect or drop for every edge at once.
 ##   `free` is at bottom and two-handed frames are at top.
 ##     That is because collect builds frame up and drop lets it fall.
-##     Rows are tower rather than list, and whole page keeps that sense.
+##     Rows are Hasse diagram rather than list, and whole page keeps that sense.
 ##       Close drawing points its ways out same way, and matrix orders its axes down it.
 ##   Each edge stands for pair of moves that cross it, because every move reverses.
 ##     Twenty moves are ten lines.
@@ -49,7 +49,7 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
   MARGIN = 44
   LUT_Y_BY_ROW = [510, 265, 70]
     ## Place row for each number of connections frame can carry.
-    ##   Descending, because tower is built upwards.
+    ##   Descending, because Hasse diagram is built upwards.
     ##     Hold nothing and you are at bottom; hold both hands and you are at top.
   WIDTH_NODE* = 74  ## Set width frame's picture is drawn at on map.
   RISE_NAME = 12  ## Set distance from top of picture up to its name.
@@ -86,8 +86,8 @@ func rowFrame(target: Frame): int = target.countHolds
   ## Get row that frame is drawn in.
 
 
-func constructOrderTower(): seq[Frame] {.compileTime.} =
-  ## Construct every frame in order tower stacks them, top row first.
+func constructOrderHasse(): seq[Frame] {.compileTime.} =
+  ## Construct every frame in order Hasse diagram stacks them, top row first.
   for row in countdown(LUT_Y_BY_ROW.high, 0):
     for key in ORDER_NODE:
       let candidate = fromKey(key)
@@ -124,15 +124,15 @@ func constructCentres(): array[FRAMES.len, (int, int)] {.compileTime.} =
 
 
 const  #  Lay map out once, at compile time, since `ORDER_NODE` is known there.
-  ORDER_TOWER = constructOrderTower()
+  ORDER_HASSE = constructOrderHasse()
   LUT_CENTRE_BY_FRAME = constructCentres()
 
-func orderTower*(): seq[Frame] = ORDER_TOWER
-  ## Get every frame in order tower stacks them, top row first.
+func orderHasse*(): seq[Frame] = ORDER_HASSE
+  ## Get every frame in order Hasse diagram stacks them, top row first.
   ##   Here rather than where it is read.
   ##     This module already decides where frame goes, for `ORDER_NODE` and `rowFrame` alike.
   ##   Anything else that puts frames in order takes order from here, and cannot drift from drawing.
-  ##     Matrix orders both its axes down tower, so reading it and reading map are same reading.
+  ##     Matrix orders both its axes down Hasse diagram, so it and map are read same way.
 
 
 func centreFrame*(target: Frame): (int, int) =
@@ -406,7 +406,7 @@ func edge(
     marks = (if is_lit: " lit" else: "") & (if is_taken: " taking" else: "") &
         waking(is_lit, is_lit_prev, was.isSome)
   # Two ends, asked for two different reasons.
-  #   With tower built upwards, they are not same end.
+  #   With Hasse diagram built upwards, they are not same end.
   #   What line is *called* is read from frame holding less.
   #   Where name is *written* is measured from whichever end is higher up drawing.
   let

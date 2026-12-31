@@ -1,17 +1,17 @@
 ## Pack readings of band on limb into bytes that radio carries, and read them back.
 ##
-##   |-----------|---------------------------------------------------------------------|
-##   | Code      | Meaning                                                             |
-##   |-----------|---------------------------------------------------------------------|
-##   | Reading   | turn and pull of limb at one moment, as counts of chip               |
-##   | Packet    | some readings on end, and loudness of room meanwhile                 |
-##   | loudness  | how loud hundredth of second was, in one byte                        |
-##   | pack      | bytes of packet, as `packets.proto` has them                         |
-##   | unpack    | packet of bytes, or none where they are cut or wrong                 |
-##   | sequence  | number of packet, off its bytes                                      |
-##   | toTurn    | what counts of gyroscope mean, in radians per second                 |
-##   | toPull    | what counts of accelerometer mean, in metres per second squared      |
-##   |-----------|---------------------------------------------------------------------|
+##   |----------|-----------------------------------------------------------------|
+##   | Code     | Meaning                                                         |
+##   |----------|-----------------------------------------------------------------|
+##   | Reading  | turn and pull of limb at one moment, as counts of chip          |
+##   | Packet   | some readings on end, and loudness of room meanwhile            |
+##   | loudness | how loud hundredth of second was, in one byte                   |
+##   | pack     | bytes of packet, as `packets.proto` has them                    |
+##   | unpack   | packet of bytes, or none where they are cut or wrong            |
+##   | sequence | number of packet, off its bytes                                 |
+##   | toTurn   | what counts of gyroscope mean, in radians per second            |
+##   | toPull   | what counts of accelerometer mean, in metres per second squared |
+##   |----------|-----------------------------------------------------------------|
 ##
 ##   Board and recorder both compile this module, so they never disagree on form of packet.
 ##   Module puts its Protocol Buffers together from `wires`, and that says why.
