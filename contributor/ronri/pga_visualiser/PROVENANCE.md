@@ -278,7 +278,7 @@ both sides:
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
 | Press the path above the name | `drivePathFollowed` | `--drive-touch`, up to the request |
-| Turn the wheel over a panel, and press an arrow in it | None: the browser glides | `--drive-glide` |
+| Scroll a panel by the wheel or by an arrow | None: the browser glides | `--drive-glide` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -598,11 +598,13 @@ stays, since the fifteen figures of its text no longer tell two steps apart. A b
 there, so the page takes the key away. The size takes no least value from `min`, from which a
 browser counts its steps.
 
-**Each event of the wheel over a field that has the keyboard is one step too**, however far the
-wheel turned, and the panel stays where it is. A browser does so by itself. A real wheel on Linux
-showed it on 2026-12-31, in Chrome for Testing 161.0.8219.4. But the browser tells its page of the
-change only once the field is left, and the camera would wait for that. So the page takes the step
-itself (`turnNumber`). Over any other field, the wheel moves the panel.
+**The wheel steps a number too, over a field that has the keyboard.** Each event of the wheel is one
+step, however far the wheel turned, and the panel stays where it is. Over any other field, the wheel
+moves the panel. A browser does all this by itself. A real wheel on Linux showed it on 2026-12-31,
+in Chrome for Testing 161.0.8219.4.
+
+But the browser tells its page of the change only once the field is left, and the camera would wait
+for that. So the page takes the step itself (`turnNumber`).
 
 The cost: a person who clicked a field and then scrolls over it changes its number. Rejected: a
 field that leaves the wheel to the panel on both, which breaks what a browser does everywhere else.
@@ -3629,10 +3631,12 @@ stands over 100,000 times deeper.
 
 **One notch zooms the same on both front-ends** (`interaction.factorWheel`). Each notch scales the
 distance to the pivot by `FACTOR_DOLLY_NOTCH` 1.12. The page counts `PIXELS_NOTCH` 100 px, or
-`LINES_NOTCH` 3 lines, as one notch (`bridge.nimNotchesWheel`). The desktop reads turns from SDL, and
-takes each for the pixels that a browser of the same system gives (`controls.notchesTurn`). A real
-wheel on Linux gives 120 px, so one turn zooms by 1.2 notches there, measured on 2026-12-28. On
-Windows it gives 100 px where the person set no other (Glide of a panel). `LINES_NOTCH` is assumed.
+`LINES_NOTCH` 3 lines, as one notch (`bridge.nimNotchesWheel`). `LINES_NOTCH` is assumed.
+
+The desktop reads turns from SDL, and takes each for the pixels that a browser of the same system
+gives (`controls.notchesTurn`). A real wheel on Linux gives 120 px, so one turn zooms by 1.2 notches
+there, measured on 2026-12-28. On Windows it gives 100 px where the person set no other (Glide of a
+panel).
 
 Rejected: a rate of its own on the page, `exp(0.0012 × travel)`, which drifted from the desktop by
 2% over three notches. Verified by driven check: three notches of 100 px scale the distance to the
