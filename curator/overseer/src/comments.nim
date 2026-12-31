@@ -4,8 +4,9 @@
 ##     That much is enough to find comments, and nothing more.
 ##   Every scanner feeds one accumulator: text gathers per line, newline flushes.
 ##
-##   Cost: TypeScript regex literals are unscanned, so `//` inside one opens false comment
-##     for rest of line. Accepted until real project hits it; fixture then lands.
+##   Cost: slash after `++`, `--` or block comment opens regex literal, though it divides there.
+##     Slash after `)` or `}` divides, though regex literal can stand there.
+##     Either misreads no further than end of its line.
 ##   Cost: markup scanner reads `<!-- -->` only.
 ##     So comments inside `<script>` and `<style>` stay unread.
 ##     Markup hosted in Nim string already carries same blind spot.
@@ -34,8 +35,14 @@ type  #  Define comment that scanner finds, and what scanner carries from line t
     comments: seq[Comment]
 
 
-const CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-  ## List characters that may precede quote in Nim generalized raw string literal.
+const  #  List characters of identifiers, and words that take value after them.
+  CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
+    ## List characters that may precede quote in Nim generalized raw string literal.
+  WORDS_VALUE = [
+    "await", "case", "delete", "do", "else", "in", "instanceof", "new", "of", "return", "throw",
+    "typeof", "void", "yield",
+  ]
+    ## List words of TypeScript that no operand ends with, so slash after one opens literal.
 
 
 func flush(scan: var Scan) =
@@ -197,54 +204,105 @@ func scanHashLeading(source: string): seq[Comment] =
 
 #[ Slash ]#
 
+func isPattern(source: string, i: int): bool =
+  ## Decide whether slash at `i` opens regex literal of TypeScript, rather than divides.
+  ##   Slash divides operand before it, i.e. name, number, literal or closed bracket.
+  var j = i - 1
+  while j >= 0 and source[j] in Whitespace: dec j
+  if j < 0: return true
+  if source[j] notin CHARS_IDENT: return source[j] notin {')', ']', '}', '"', '\'', '`', '$'}
+  let last = j
+  while j >= 0 and source[j] in CHARS_IDENT: dec j
+  source[j + 1 .. last] in WORDS_VALUE
+
+
 func scanSlash(source: string): seq[Comment] =
-  ## Scan TypeScript: `//` line, `/* */` block, string and template literals.
-  type State {.pure.} = enum Code, StrDouble, StrSingle, StrTemplate, Line, Block
+  ## Scan TypeScript: `//` line, `/* */` block, string, template and regex literals.
+  ##   Template `${}` of literal holds code again, with literals and comments of its own.
+  ##     So states stack, and each code state counts its open braces.
+  type State {.pure.} = enum
+    Code, StrDouble, StrSingle, StrTemplate, Pattern, PatternClass, Line, Block
+  const states_line = {
+    State.StrDouble, State.StrSingle, State.Pattern, State.PatternClass, State.Line,
+  }  # States that end with their line.
   var
     scan = Scan(line: 1)
-    state = State.Code
+    states = @[State.Code]  # Innermost state comes last.
+    braces = @[0]  # Open braces of each code state in `states`.
     is_line_start = false
     i = 0
   let n = source.len
   template at(k: int): char = (if k < n: source[k] else: '\0')
+  template enter(entered: State, count: int) =
+    ## Enter state from opener of `count` characters.
+    states.add entered
+    i += count
+  template leave(count: int) =
+    ## Return to state around this one, past closer of `count` characters.
+    discard states.pop
+    i += count
+  template escape() =
+    ## Pass escaped character; escaped newline continues literal, and still counts its line.
+    if at(i + 1) == '\n': scan.flush
+    i += 2
   while i < n:
     let c = source[i]
 
-    # Newline ends line comment and quoted strings; block comment and template survive it.
+    # Newline ends line comment, quoted string and regex literal; block and template survive it.
     if c == '\n':
-      if state in {State.Line, State.StrDouble, State.StrSingle}: state = State.Code
-      is_line_start = state == State.Block
+      while states[^1] in states_line: leave(0)
+      is_line_start = states[^1] == State.Block
       scan.flush
       inc i
       continue
 
-    case state
+    case states[^1]
     of State.Code:
-      if c == '/' and at(i + 1) == '/':
-        state = State.Line
-        i += 2
-        continue
-      if c == '/' and at(i + 1) == '*':
-        # Opener counts as line start so documentation `/**` sheds its second star.
-        state = State.Block
-        is_line_start = true
-        i += 2
-        continue
       case c
-      of '"': state = State.StrDouble
-      of '\'': state = State.StrSingle
-      of '`': state = State.StrTemplate
-      else: discard
-      inc i
-    of State.StrDouble, State.StrSingle, State.StrTemplate:
-      if c == '\\': i += 2
-      else:
-        let closer = case state
-          of State.StrDouble: '"'
-          of State.StrSingle: '\''
-          else: '`'
-        if c == closer: state = State.Code
+      of '/':
+        if at(i + 1) == '/': enter(State.Line, 2)
+        elif at(i + 1) == '*':
+          # Opener counts as line start so documentation `/**` sheds its second star.
+          is_line_start = true
+          enter(State.Block, 2)
+        elif source.isPattern(i): enter(State.Pattern, 1)
+        else: inc i
+      of '"': enter(State.StrDouble, 1)
+      of '\'': enter(State.StrSingle, 1)
+      of '`': enter(State.StrTemplate, 1)
+      of '{':
+        inc braces[^1]
         inc i
+      of '}':
+        # Brace that closes none ends template, and is passed over outside one.
+        if braces[^1] == 0 and states.len > 1:
+          discard braces.pop
+          leave(1)
+        else:
+          braces[^1] = max(braces[^1] - 1, 0)
+          inc i
+      else: inc i
+    of State.StrDouble, State.StrSingle, State.StrTemplate:
+      let closer = case states[^1]
+        of State.StrDouble: '"'
+        of State.StrSingle: '\''
+        else: '`'
+      if c == '\\': escape()
+      elif c == closer: leave(1)
+      elif states[^1] == State.StrTemplate and c == '$' and at(i + 1) == '{':
+        braces.add 0
+        enter(State.Code, 2)
+      else: inc i
+    of State.Pattern:
+      # Slash inside class of characters closes nothing.
+      if c == '\\': escape()
+      elif c == '[': enter(State.PatternClass, 1)
+      elif c == '/': leave(1)
+      else: inc i
+    of State.PatternClass:
+      if c == '\\': escape()
+      elif c == ']': leave(1)
+      else: inc i
     of State.Line:
       scan.text.add c
       inc i
@@ -259,9 +317,8 @@ func scanSlash(source: string): seq[Comment] =
         continue
       is_line_start = false
       if c == '*' and at(i + 1) == '/':
-        state = State.Code
         scan.text.add ' '
-        i += 2
+        leave(2)
       else:
         scan.text.add c
         inc i
