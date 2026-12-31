@@ -77,6 +77,7 @@ type  # Define algebra, toolchain, cost of one compile and candidate that evalua
     programs*: seq[string]
       ## Hold text of programs claims of proposal and its bases run, so digest moves when one does.
     claims*: JsonNode  ## List claims proposal makes; empty array for change.
+    is_apart*: bool  ## Tell whether evaluation leaves it out, since Nim does not build it.
 
 
 const  # Fix runs, entries and metrics of evaluation, and algebras it measures.

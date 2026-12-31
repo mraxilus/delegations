@@ -23,6 +23,9 @@
 ##   Deferred proposal waits on release outside project, as Architect ruled on 2026-11-15. It is
 ##     tested and reported when it opens, outside general evaluation. It is updated only where
 ##     Architect asks, so no run of every proposal reaches it.
+##   Proposal may name `compiler`, `nim` or `nimony`; Nim builds it where it names none.
+##     Evaluation builds with Nim alone, so proposal for Nimony is tested apart too. It is
+##     proposed as any other is, so `drive` holds its change to pin.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
@@ -69,6 +72,8 @@ import ./[changes, guard, markdown]
 type  # Define proposal as read from its directory, its status, and figure it embeds.
   StatusProposal* {.pure.} = enum  ## Define where proposal stands.
     Proposed, Implemented, Withdrawn, Deferred
+  Compiler* {.pure.} = enum  ## Define compiler that builds library with change of proposal.
+    Nim, Nimony
   Proposal* = object  ## Define one proposal exploration as read from its directory.
     number*: int  ## Hold number path and title carry, as `2`; zero where path gives none.
     name*: string  ## Name proposal by directory name after number, as `typed-multivectors`.
@@ -76,6 +81,7 @@ type  # Define proposal as read from its directory, its status, and figure it em
     title*: string  ## Hold heading of `proposal.md` after its citation.
     status*: StatusProposal  ## Tell where proposal stands.
     implemented_in*: string  ## Name library commit implementing it; empty unless implemented.
+    compiler*: Compiler  ## Tell which compiler builds library with its change.
     body*: seq[Block]  ## Hold blocks of `proposal.md` after title.
     change*: Change  ## Hold candidate edits; none where proposal carries no `change.md`.
     builds_on*: seq[string]  ## Name proposals whose changes apply first; empty where none.
@@ -102,6 +108,8 @@ const  # Name claim kinds, backends, sides, statuses, numbers, sections and link
   WIDTH_NUMBER = 2  ## Count digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
     ## Spell each status as `claims.json` does, in `StatusProposal` order.
+  WORDS_COMPILER = ["nim", "nimony"]
+    ## Spell each compiler as `claims.json` does, in `Compiler` order.
   NUMBERS_TOP* = 90..99
     ## Reserve numbers of block that counts down from P99, for proposal that waits on outside
     ##   release.
@@ -160,8 +168,13 @@ func isFrozen*(proposal: Proposal): bool =
 
 
 func isDeferred*(proposal: Proposal): bool =
-  ## Tell whether proposal waits on release outside project, tested apart from evaluation.
+  ## Tell whether proposal waits on release outside project.
   proposal.status == StatusProposal.Deferred
+
+
+func isTestedApart*(proposal: Proposal): bool =
+  ## Tell whether evaluation leaves proposal out, so its own notes hold its evidence.
+  proposal.isDeferred or proposal.compiler != Compiler.Nim
 
 
 func parseProposal*(
@@ -279,6 +292,14 @@ func parseProposal*(
     )
   else:
     proposal.status = StatusProposal(WORDS_STATUS.find(status))
+  let compiler = claims{"compiler"}.getStr(WORDS_COMPILER[ord(Compiler.Nim)])
+  if compiler notin WORDS_COMPILER:
+    findings.add Finding(
+      path: directory & "/claims.json",
+      message: "Compiler must be nim or nimony; got `" & compiler & "`.",
+    )
+  else:
+    proposal.compiler = Compiler(WORDS_COMPILER.find(compiler))
   proposal.implemented_in = claims{"implemented_in"}.getStr
   if proposal.status == StatusProposal.Implemented and proposal.implemented_in.len == 0:
     findings.add Finding(

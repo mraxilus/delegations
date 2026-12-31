@@ -2899,6 +2899,24 @@ suiteInProc "Internal: Proposals":
     check unopened.len == 1 and "`P99`" in unopened[0].message  # top block opens at P99
 
 
+  test "proposal for Nimony is proposed and tested apart, and unknown compiler is finding":
+    func compiled(compiler: string): (Proposal, seq[Finding]) =
+      ## Read well-formed proposal that names compiler.
+      let claims = %*{"status": "proposed", "compiler": compiler, "builds_on": [], "claims": []}
+      parseProposal(record_sign, "", claims, directory_sign)
+
+    let
+      (port, why_port) = compiled("nimony")
+      (_, why_unknown) = compiled("nim3")
+    check why_port.len == 0 and port.compiler == Compiler.Nimony
+    check port.isTestedApart and not port.isFrozen and not port.isDeferred
+      # evaluation leaves it out, and its change still applies at pin
+    check compiled("nim")[0].compiler == Compiler.Nim and not numbered(1).isTestedApart
+      # proposal that names no compiler builds with Nim
+    check numbered(99, "deferred").isTestedApart  # release it waits on builds it, not Nim
+    check why_unknown.len == 1 and "`nim3`" in why_unknown[0].message  # names unknown one
+
+
   test "builds on must list names, and absent list is finding, since proposal states its bases":
     let
       (_, single) = parseProposal(
@@ -3680,7 +3698,7 @@ suiteInProc "Internal: Edits":
 
 
   test "each kind of edit that misfits shows, under status that agrees with its note":
-    # Frozen P06 and P99 misfit at pin `7ef9f4d`, 30 edits of 32 and 16 of 21, and lost code.
+    # Frozen P06 and P21 misfit at pin `7ef9f4d`, 30 edits of 32 and 16 of 21, and lost code.
     let held = {"pga/h.nim": "func a*(): int = 1\n"}.toTable
     for (edit, label, status) in [
       (Edit(kind: KindEdit.Add, path: "pga/h.nim", replacement: "func a*(): int = 2\n"),
@@ -4407,32 +4425,38 @@ suiteInProc "Internal: Pages":
       for part in drawing.split('#')[1 .. ^1]: check "#" & part[0..<6] in colours
 
 
-  test "deferred proposal page says it is tested apart, with no failing chip for its evaluation":
-    let
-      record = Proposal(
-        number: 99,
-        name: "p",
-        directory: "proposals/99-p",
-        title: "P",
-        status: StatusProposal.Deferred,
-        claims: newJArray(),
-      )
-      body = bodyProposal(
-        record,
-        [record],
-        nil,
-        initTable[string, string](),
-        initTable[string, string](),
-        initTable[string, JsonNode](),
-        Spread(),
-        initTable[string, string](),
-        "bd6b23c590d7",
-        "",
-      )
-    check "<p class=\"meta\">deferred · pga <code>bd6b23c</code>" in body  # status in header
-    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # chip says why
-    check "no evaluation" notin body and "Claims</h3>" notin body  # nothing reads as failure
-    check "Deferred: general evaluation leaves this proposal out" in body  # notes hold evidence
+  test "page of proposal tested apart says why, with no failing chip for its evaluation":
+    for (status, compiler, standing, reason) in [
+      (StatusProposal.Deferred, Compiler.Nim, "deferred", Message.EvidenceDeferred),
+      (StatusProposal.Proposed, Compiler.Nimony, "proposed", Message.EvidenceNimony),
+    ]:
+      let
+        record = Proposal(
+          number: 99,
+          name: "p",
+          directory: "proposals/99-p",
+          title: "P",
+          status: status,
+          compiler: compiler,
+          claims: newJArray(),
+        )
+        body = bodyProposal(
+          record,
+          [record],
+          nil,
+          initTable[string, string](),
+          initTable[string, string](),
+          initTable[string, JsonNode](),
+          Spread(),
+          initTable[string, string](),
+          "bd6b23c590d7",
+          "",
+        )
+      checkpoint standing
+      check "<p class=\"meta\">" & standing & " · pga <code>bd6b23c</code>" in body  # in header
+      check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # chip too
+      check "no evaluation" notin body and "Claims</h3>" notin body  # nothing reads as failure
+      check words(reason) in body  # says why, and that notes hold evidence
 
 
 
@@ -5267,7 +5291,7 @@ suiteInProc "Internal: Proposal list":
     check "label.tick.unpick{display:none;--pick-on:1;" in body  # twin hidden at rest, ticked
 
 
-  test "list page names deferred proposal so, with no failing chip for its claims":
+  test "list page names proposal tested apart so, with no failing chip for its claims":
     func listing(proposals: seq[Proposal]): string =
       ## Render list page of proposals, none evaluated.
       htmlListing(
@@ -5284,10 +5308,15 @@ suiteInProc "Internal: Proposal list":
     let
       body = listing(@[listed(1), listed(99, "deferred")])
       alone = listing(@[listed(1)])
+    var port = listed(2)
+    port.compiler = Compiler.Nimony
+    let beside = listing(@[listed(1), port])
     check "<span class=\"chip \">deferred</span>" in body  # standing
     check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in body  # claims chip
     check body.count("no evaluation") == alone.count("no evaluation")
       # deferred one adds no failing chip, where P01 lacks evaluation it needs
+    check "<span class=\"chip \">" & words(Message.TestedApart) & "</span>" in beside  # P02 too
+    check beside.count("no evaluation") == alone.count("no evaluation")  # and fails no more
 
 
   test "Proposals page opens on proposals tab, with marginalia in tab beside it":

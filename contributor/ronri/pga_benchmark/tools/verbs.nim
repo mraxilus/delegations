@@ -537,6 +537,7 @@ proc candidates(
   ##   Candidate's programs are program texts, its bases' first, so digest moves when one does.
   ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
+  ##   One for Nimony shapes one that evaluation leaves out, so its edits still hold to pin.
   for (name, change) in changes:
     result.add Candidate(
       name: name,
@@ -569,6 +570,7 @@ proc candidates(
       changes: dependencies.mapIt(it.change) & @[proposal.change],
       programs: programs,
       claims: proposal.claims,
+      is_apart: proposal.isTestedApart,
     )
 
 
@@ -1136,19 +1138,20 @@ proc evaluate(which: string, is_thorough: bool) =
   let
     pin = commitPga()
     tried_before = readEvaluations()
+    evaluated = candidates.filterIt(not it.is_apart)
     selected = case which
-      of "all": candidates
-      of "stale": candidates.filterIt(
+      of "all": evaluated
+      of "stale": evaluated.filterIt(
         it.name notin tried_before or checkEvaluation(
           tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
       )
-      else: candidates.filterIt(it.name == which)
+      else: evaluated.filterIt(it.name == which)
   if selected.len == 0 and which == "stale":
     echo "Every evaluation is current."
     return
   if selected.len == 0: raise newException(
     ValueError,
-    "No change or proposal named `" & which & "`.",
+    "No change or proposal that Nim 2 builds has name `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
     "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
@@ -1264,6 +1267,7 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   for candidate in candidates:
     var copy = files
     for change in candidate.changes: result.add applyChange(copy, change, candidate.path)
+    if candidate.is_apart: continue
     let path = DIRECTORY_EVALUATIONS / candidate.name & ".json"
     if candidate.name notin evaluations:
       result.add Finding(
