@@ -7180,14 +7180,20 @@ proc placedNow() =
   DRAWING.chosenKept
 
 
+proc wordClosed()
+
+
 proc switched(flow: Flow, class_name: cstring, is_shown: bool) =
   ## jarco ja mipri ro linji .a ro glico valsi .a ro selma'o to `#1489` .e `#1948` toi
   ##   .i `CSS` po'o cu galfi ro valsi
-  ##   .i se ki'u bo le papri cu zbasu no dacti gi'e galfi no dacti be pa valsi
+  ##   .i se ki'u bo le papri cu zbasu no valsi gi'e basti no valsi
+  ##   .i pa valsi poi ca'o se ciska cu mulno ca la'e di'u
+  ##   .i ki'u bo le linji be ri cu cmene ta'i le pu se tcidu
   proc change() = EDITOR.toggled(class_name, not is_shown)
   if flow.isNil or IS_COMPOSING:
     change()
     return
+  wordClosed()
   placedNow()
   let growth = if class_name == "no-bars": GROWTH_BARS else: GROWTH_GLOSSES
   flow.reshaped(if is_shown: growth.least else: 1.0 / growth.most, change)
@@ -7524,9 +7530,6 @@ proc left() =
   kept()
   if KEPT_TEXT.lengthUnits > 0 and KEPT_TEXT == TEXT_CURRENT and
       KEPT_KEY.toKept.text == KEPT_TEXT: storedTo(KEPT_KEY, KEPT_TEXT.recorded)
-
-
-proc wordClosed()
 
 
 proc keptLater() =
