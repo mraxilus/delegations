@@ -51,6 +51,15 @@ flat list of nodes that point into that text, and `toTree` rebuilds a tree from 
 Cost: a caller in Nim writes the tree and reads it back.
 A plain lojban text in place of NIF raises `ValueError`. Verified by `suites/test_laws.nim`.
 
+**A node that marks an error is of no rule here.** The parser writes into such a node the rule where
+the grammar stopped, and its `rule` then gives that name. A walk that takes it for the rule of the
+node can leave out the broken sentence. So `isRule` of `pronouns.nim` answers no for each such node.
+Each walk imports the parser without `rule`, so one that reads it directly does not build.
+
+- Verified by `suites/test_laws.nim`. It writes each rule of the grammar in turn into the marks of
+  20 random texts, and no answer changes. Without the test for a mark in `isRule`, it fails.
+- Cost: a walk that needs the place where the grammar stopped has to read `stop`. None does today.
+
 ## What a ri counts
 
 **`references` finds the sumti that each `ri` repeats, by the rules of CLL alone.** It does not
@@ -289,8 +298,8 @@ model says where the writer meant more.
   somebody says. A name that opens a text is an address too. A remark of `sei` never is one. Both
   translators put `sei` beside the words of a speech to name the speaker.
 - A word of attitude alone is none, as `pei` in `.i pei`. The tree hangs it from the `.i`.
-- Words that the parser marks as wrong are sentences too. The tree hangs them from a `free` node, as
-  it hangs a remark, but with a `text` node of their own.
+- Words that the parser marks as wrong are a sentence too. So they are where the grammar joins none
+  of them, as in `vau gi pe do cpacu`, and a later `di'u` repeats them. A `li'u` alone is none.
 - `la'e` gives `is_fact`. The search reads it from the tree, so `la'e di'u .e di'u` marks both.
   `la'e lu'e di'u` marks none, since `lu'e` names the sign of a thing, and `la'e` undoes that
   (6.10).
