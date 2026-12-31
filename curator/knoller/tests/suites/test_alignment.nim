@@ -9,12 +9,26 @@ import std/[random, sequtils, strutils, unittest]
 import ../../src/knoller/[alignment, reports]
 import ./readings
 
-const SAMPLES = 400  ## Count random tables of law; none holds cell with bar.
+const  #  Bound random sources of laws, and give their lines.
+  SAMPLES = 400  ## Count random tables of law; none holds cell with bar.
+  SAMPLES_MIXED = 3_000  ## Count random sources whose lines mix rows, strings, code and symbols.
+  CHANGED_MIN = 1_500  ## Bound mixed sources fix changes from below; it changes 1,858 on 2.4.4.
+  PIECES = [
+    "## |---|---|", "## |--|--|", "## |:-:|---|", "## | a | b |", "## | abc | d|", "## | a  |  b |",
+    "## | 𝐦 | b |", "## | a |", "##   | a | b |", "##", "## Text.", "", "#!fix off", "#!fix on",
+    "\"b\"  ## |---|---|", "\"\"\"", "\"\"\"  ## |---|", "x = 1  ## | a | b |", "'a'  # | a |",
+    "\t## | a | b |", "#[", "]#", "## | \"a\" | b |", "## | a | b", "## |https://a.b/c|d |",
+  ]
+    ## Give lines that mixed sources draw from: rows, texts, strings, fences and blocks.
 
 
 func fixed(source: string): string =
   ## Fix tables of source, as `koch fix` does.
   fixAlignment("a.nim", source).source
+
+
+func isAscii(line: string): bool = line.allCharsInSet({'\0'..'\127'})
+  ## Decide whether line holds ASCII alone.
 
 
 func found(source: string): seq[(int, string)] =
@@ -91,8 +105,9 @@ suite "Article I.4":
       "## |---|\n#  | a |\n##   | ab |\n",  # Each prefix opens table of its own.
       "## |---|\n\n## | a  |\n",  # Blank line ends table.
       "##\n#\n\n",
-      "## |-:-|::-|\n## | a  | b |\n",  # `:` stands at end of separator cell alone.
-      "## |---|\n## |\ta |\n",  # Tab takes no fixed width, and `tab` rule reports it.
+      "## |-:-|\n## | a  |\n",  # `:` stands at end of separator cell alone.
+      "## |::-|\n## | a  |\n",  # It stands there once.
+      "## |---|\n## |\ta|\n",  # Tab takes no fixed width, and `tab` rule reports it.
     ]:
       checkpoint kept
       check kept.isSettled
@@ -128,6 +143,30 @@ suite "Article I.4":
           "with `-` up to bar of its column, or widen column in each row"),
     ]
     check short.fixed == "## |-----|\n## | a   |\n## |-----|\n"
+
+
+  test "law: fix changes whole-line comments alone, keeps their text, and settles, in any source":
+    randomize(0)
+    var changed = 0
+    for _ in 1..SAMPLES_MIXED:
+      var lines: seq[string]
+      for _ in 1..rand(3..10):
+        lines.add if rand(1.0) < 0.6: sample(PIECES[0..5]) else: sample(PIECES)
+      let
+        source = lines.join("\n")
+        after = source.fixed
+        lines_after = after.split('\n')
+      if after == source: continue
+      inc changed
+      checkpoint source
+      check after.fixed == after
+      check lines_after.len == lines.len
+      for k, line in lines_after:
+        if line == lines[k]: continue
+        check lines[k].strip.startsWith("#")
+        check line.isAscii and lines[k].isAscii
+        check line.multiReplace((" ", ""), ("-", "")) == lines[k].multiReplace((" ", ""), ("-", ""))
+    check changed >= CHANGED_MIN
 
 
   test "law: fix gives each random plain table rows of one length, with text of each cell kept":

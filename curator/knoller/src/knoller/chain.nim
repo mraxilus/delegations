@@ -319,6 +319,7 @@ func checkFormatting*(
   ##   In every dialect:
   ##     - X.9 trailing comments and spaces;
   ##     - X.2 banners;
+  ##     - I.4 tables of comments, in rows of ASCII alone;
   ##     - IV.4 messages;
   ##     - X.4 conditions and needless parentheses;
   ##     - STYLE.md §5 `to<Target>` calls and dotted call statements;
