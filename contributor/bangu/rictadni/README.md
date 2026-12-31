@@ -227,7 +227,10 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [rictadni](https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr) | home | a tagger in Lojban words |
+| [rictadni][home] ![][home.svg] | home | tags on any text or file, in Lojban words that find it |
+
+[home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
+[home.svg]: pages/pictures/rictadni.svg
 
 The project has one page, so this page is its home page too. The tag page tries each function of the
 project. It tags a thing, reads each tag, and finds tagged things by a gismu, a lujvo or an English

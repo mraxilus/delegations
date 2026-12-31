@@ -32,7 +32,7 @@ import ./pace
 
 
 type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
-  Title  ## le cmene be le papri
+  Heading  ## le stedu be le papri
   Search  ## le velski be le papri be'o poi lo sabji be le papri cu sisku ne'i ke'a
   Field  ## le cmene be le stuzi be lo nu ciska
   Hint  ## le se cusku be le kunti stuzi be lo nu ciska
@@ -83,7 +83,7 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
 
 
 const MESSAGES*: array[Message, array[Language, string]] = [
-  Message.Title: ["ricyso'o: Lojban trees", "ricyso'o .i lo lojbo tricu"],
+  Message.Heading: ["ricyso'o: Lojban trees", "ricyso'o .i lo lojbo tricu"],
   Message.Search: ["A parser of Lojban text that draws the tree of each sentence while a person " &
     "types, pastes or streams it word by word. One tree shows as bars under the words, as boxes " &
     "in boxes, or as NIF text that programs read. Each error stands at its word, with what the " &

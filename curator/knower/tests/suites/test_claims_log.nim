@@ -1791,7 +1791,7 @@ suite "Log of claims":
       case name
       of "waiting":
         check appendClaims(root, "HEAD", waiting, added) == 3
-        check claimsMoved(root, first, waiting).code == 1  # last commit is `test`
+        check commitWaiting(root, first, waiting).code == 1  # last commit is `test`
       of "earlier": writeFile(root / path, text & added.mapIt(it.lineClaim & "\n").join)
       else:
         check appendClaims(root, first, waiting, added) == 3
@@ -1800,7 +1800,7 @@ suite "Log of claims":
       discard root.git("commit -q --allow-empty -m 'fix(rictadni): hold it'")
       if name == "staged": discard root.git("add -A")
       if name == "waiting":
-        check claimsMoved(root, second, waiting).code == 0
+        check commitWaiting(root, second, waiting).code == 0
         check not fileExists(waiting)
       else: check commitClaims(root, second)
       check root.git("status --porcelain").len == 0
@@ -1949,7 +1949,7 @@ suite "Log of claims":
         discard appendClaims(root, branch, root / "none.txtpb", taken[0].claimsProject[0 .. 0])
       checkpoint branch
       check moveClaims(root, branch, waiting) == (max(3 * taken.len - 1, 0), path)
-      check readFile(waiting) == before  # `claimsMoved` frees rows once `HEAD` holds them
+      check readFile(waiting) == before  # `commitWaiting` frees rows once `HEAD` holds them
       if taken.len == 0:
         check not fileExists(root / path)
         removeDir(root)
@@ -1995,18 +1995,18 @@ suite "Log of claims":
       (PROJECT, PROJECT),
     ]
     for (branch, project) in outside:
-      check claimsMoved(root, branch, waiting) == lineNone(project, waiting)
+      check commitWaiting(root, branch, waiting) == lineNone(project, waiting)
     createDir(waiting.parentDir)
     writeFile(waiting, HEADER_LOG)
     for (branch, project) in outside:
-      check claimsMoved(root, branch, waiting) == lineNone(project, waiting)
+      check commitWaiting(root, branch, waiting) == lineNone(project, waiting)
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
     for (branch, project) in outside:
       checkpoint branch
       if project == "curator/knoller":
-        check claimsMoved(root, branch, waiting) == lineNone(project, waiting)  # others wait
+        check commitWaiting(root, branch, waiting) == lineNone(project, waiting)  # others wait
       else:
-        check claimsMoved(root, branch, waiting) == lineRows(project, waiting, branch)
+        check commitWaiting(root, branch, waiting) == lineRows(project, waiting, branch)
     check readFile(waiting).rowsLog == claims.len  # rows stay for work branch of their project
     removeDir(root)
 
@@ -2031,9 +2031,9 @@ suite "Log of claims":
           "` at `HEAD`.")
         line_none = (0, "No row of this branch waits in `" & waiting & "`.")
       checkpoint branch
-      check claimsMoved(root, branch, waiting) == line_none
+      check commitWaiting(root, branch, waiting) == line_none
       check appendClaims(root, "HEAD", waiting, claims & other) == claims.len + other.len
-      check claimsMoved(root, branch, waiting) == stand
+      check commitWaiting(root, branch, waiting) == stand
       check readFile(waiting).keysIn == other.mapIt(it.key).toHashSet  # other rows stay
       check readFile(waiting).startsWith(HEADER_LOG)  # file stays log that takes rows
       check readFile(waiting).endsWith("\n")
@@ -2047,18 +2047,18 @@ suite "Log of claims":
           "the log alone."
       check root.git("show --name-only --format= HEAD").strip == path
       check root.git("status --porcelain").strip.len == 0
-      check claimsMoved(root, branch, waiting) == line_none
+      check commitWaiting(root, branch, waiting) == line_none
 
       # Rows log holds that `HEAD` lacks commit with no row of branch waiting, and line says so.
       root.writeInto(path, readFile(root / path) & rowKind("builder", 1))
-      check claimsMoved(root, branch, waiting) == (0, "No row of this branch waits in `" &
+      check commitWaiting(root, branch, waiting) == (0, "No row of this branch waits in `" &
         waiting & "`; rows of `" & path & "` that `HEAD` lacked are committed.")
       check root.git("status --porcelain").strip.len == 0
 
       # File goes once no row of any project waits in it.
       removeFile(waiting)
       discard appendClaims(waiting.parentDir, "HEAD", waiting, claims)  # `HEAD` holds each
-      check claimsMoved(root, branch, waiting) == stand
+      check commitWaiting(root, branch, waiting) == stand
       check not fileExists(waiting)
       removeDir(waiting.parentDir)
       removeDir(root)
@@ -2082,14 +2082,14 @@ suite "Log of claims":
     discard root.git("add a.txt")
     discard root.git("commit -q -m 'test(knoller): hold a'")
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    check claimsMoved(root, branch, waiting) ==
+    check commitWaiting(root, branch, waiting) ==
       (1, $claims.len & " row(s) moved to `" & path & "` wait for its commit" & held)
     check root.subject == "test(knoller): hold a"
     check root.git("status --porcelain --untracked-files=all").strip == "?? " & path
     check fileExists(waiting)
     root.writeInto("a.txt", "b\n")
     discard root.git("commit -q -a -m 'fix(knoller): correct a'")
-    check claimsMoved(root, branch, waiting) == (0, $claims.len & " row(s) that waited in `" &
+    check commitWaiting(root, branch, waiting) == (0, $claims.len & " row(s) that waited in `" &
       waiting & "` stand in `" & path & "` at `HEAD`.")
     check not fileExists(waiting)
     removeDir(waiting.parentDir)
@@ -2101,7 +2101,7 @@ suite "Log of claims":
       waiting_busy = createTempDir("claims_", "_outside") / FILE_WAITING
     writeFile(busy / busy.git("rev-parse --git-path MERGE_HEAD").strip, "")
     check appendClaims(busy, "HEAD", waiting_busy, claims) == claims.len
-    check claimsMoved(busy, branch, waiting_busy) ==
+    check commitWaiting(busy, branch, waiting_busy) ==
       (1, $claims.len & " row(s) moved to `" & path & "` wait for its commit" & held)
     check busy.subject == "chore(curator): init"
     check fileExists(waiting_busy)

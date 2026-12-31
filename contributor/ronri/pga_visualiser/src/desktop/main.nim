@@ -527,7 +527,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
 
   TouchStage {.pure.} = enum  ## Define gestures `--drive-touch` makes, in order.
-    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Done
+    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Path, Done
 
   TouchDrive = object  ## Define what `--drive-touch` reads between frames, for its verdict.
     stage: TouchStage
@@ -553,6 +553,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover under that mouse, and once finger has tapped sheet beside it.
     count_clicked_sheet, count_clicked_view: int
       ## Count selected objects after click of that mouse, which moved nothing since finger.
+    is_repository_asked: bool  ## Tell whether tap on path asked for page of repository.
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -3265,6 +3266,18 @@ proc driveTouch(
     if phase == 3 * FRAMES_TOUCH_READ + 4:
       drive.count_clicked_view = len(panel.selection)
       is_over = true
+  of TouchStage.Path:
+    # Tap link above name, which frame loop of this run opens no browser for.
+    if phase == 0:
+      let place = ScreenPosition(
+        x: float(panel.box_path[0]) + 0.5 * float(panel.box_path[2]),
+        y: float(panel.box_path[1]) + 0.5 * float(panel.box_path[3]),
+      )
+      window.pushFinger(EventKind.FingerDown, place)
+      window.pushFinger(EventKind.FingerUp, place)
+    if phase == 2 * FRAMES_TOUCH_READ:
+      drive.is_repository_asked = panel.is_repository_asked
+      is_over = true
   of TouchStage.Done: discard
 
   # Begin next gesture once this one is over, and view that it moved has come to rest.
@@ -5159,6 +5172,11 @@ proc verdictDriven(
       &"{drive.count_clicked_sheet} selected after a tap on a control, " &
         &"{drive.count_clicked_view} after one on empty space",
     )
+    report(
+      "a tap on the path above the name asks for the page of the repository",
+      drive.is_repository_asked,
+      &"asked {drive.is_repository_asked}",
+    )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
     report(
@@ -5833,6 +5851,10 @@ proc runInteractive(
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
+    # Leave request standing in run that nobody attends, so it opens no browser there.
+    if panel.is_repository_asked and not (options.is_hidden or options.isDriven):
+      panel.is_repository_asked = false
+      if not openAddress(ADDRESS_REPOSITORY): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
       keepAlike(alike_drive, panel, options.directory_alike, count_drawn)

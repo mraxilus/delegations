@@ -52,6 +52,7 @@ env:
 jobs:
   list-projects:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       head: ${{ steps.select.outputs.head }}
     steps:
@@ -100,14 +101,10 @@ jobs:
         run: echo "$RUNNER_TEMP/nim-commit/bin" >> "$GITHUB_PATH"
 
       # Packages come from project's own declaration, as in `drive`.
-      - env:
-          PROJECT: ${{ matrix.dir }}
-        run: |
-          PACKAGES="$(nim r koch list-packages "$PROJECT")"
-          if [ -n "$PACKAGES" ]; then
-            sudo apt-get update -qq
-            echo "$PACKAGES" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
+        with:
+          of: ${{ matrix.dir }}
 
       # Atlas cache keyed and placed as in `drive`.
       - id: locked

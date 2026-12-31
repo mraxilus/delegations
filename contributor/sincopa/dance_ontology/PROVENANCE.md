@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 656b240b303d893c |
+| Rules   | 638cfd2002db417d |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -570,6 +570,11 @@ compare spans. A helper that the library does not need stays in its suite (Artic
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
 from `tools/title.nim`, so that a gallery sorts the body of work together.
+
+**Each published page opens with a link to the home page of the project.** `tools/title.nim` holds
+that link once, for the Explorer, the Reference and the viewer of the rig. It reads the address off
+the table of pages in `README.md` while it compiles, so no second copy of an address can go stale.
+Cost: that table names the home page on a line of its own, and a build without that line fails.
 
 ## Costs of the Explorer
 
@@ -4143,6 +4148,83 @@ those far past end".
   upper arm comes nearer to a part than its pair allows. The solver then stops the drag short.
 - Cost: no field for a knee or an ankle yet.
 
+## Pulls by hand
+
+**A person pulls one joint, and everything else stays where it stood** (`couple/pull.nim`). It is
+meant for a page and a window that both call it, so that both answer a drag alike. Nothing but its
+suite calls it yet. The solver alone would ease the whole couple toward rest. So each arm, each leg,
+each trunk and the place of the follow are asked to stay.
+
+An arm that does not come along moves by less than 1.4 cm in nine of ten small pulls. Verified by
+the law "pull leaves arms alone that do not come along".
+
+| Pulled | What comes along | Its end |
+| --- | --- | --- |
+| Elbow | the lower arm, which gives way where it must | the shoulder |
+| Free hand | the elbow, on the side where it was | the shoulder, the elbow and the wrist |
+| Joined hand | both hands, and both their arms | each joint of both arms |
+| Knee and foot | the rest of that leg | the hip, the knee, the floor and any other leg |
+| Head | nothing | the neck |
+| Chest, facing, place | the own arms; joined hands stay | the waist, and what the arms let |
+
+- **A joint stops at its end, and joined hands stay joined.** Where a pull breaks a limit that no
+  round of easing mends, the couple stay as they stood in the picture before. Verified by the law
+  "pull parts no hands, passes no end and no body, and leads back to where it began".
+- **A pull is measured from the couple as they were grabbed.** So out and back leads home, however
+  long it takes. Half of such pulls end within 0.7 to 2 cm of the start, and 95 in 100 within 5 cm.
+- **A dancer turns and steps by little at each call,** 10 degrees and 10 cm at most. A whole circle
+  faces as none does. A solver that is asked for it at once puts a dancer past the arms that bar the
+  way. Verified by the law "dancer goes on by little at each call, so nobody is put past what
+  bars way".
+- **A shin and a foot stop ahead of any other leg.** The solver has no capsule for them, so the pull
+  measures the gap itself, as a link 9 cm thick. A leg walks from where it stands, in 16 places, and
+  stops at the last open one. The first law of this list holds it too, with a measure of its own.
+- **A neck or a leg past its end comes back to it as the couple are grabbed.** The solver judges
+  both and moves neither, so a couple with one such neck could not be pulled at all.
+- **A target that is no number moves nobody,** as a ray that misses the room gives one.
+- **A step is held six times more firmly than elsewhere.** Without that, the joined arms hold a
+  follow back, and they go only six tenths of the way. With it they go 0.97 of a short step, and
+  0.96 of one of 20 cm, at the median. Verified by the law "pull brings head, chest, dancer and step
+  where it asks, and never other way". Cost: the solver reads one more number for it, which is
+  49 of the 21 million instructions of a settled pose.
+- **The shoulder rides with the elbow**, so both are solved at once, as the field of a joint has
+  them. Rejected: a shoulder that stands still. The elbow then lands up to 4 cm off its place.
+- **A free arm goes where its field is open.** Of 1,362 open places of a wrist, a pull reaches all
+  but 7, within 3 cm. Of 1,456 open places of an elbow, it reaches three in four. The field of an
+  elbow does not look at the forearm, which meets a body on the way. Verified by the law "pull takes
+  free arm to each place that field leaves open".
+- **Joined hands take both arms along loosely.** Rejected: firmly. Then the whole couple moves with
+  the hand. Rejected: not at all. Then an elbow wanders, and out and back leaves it 20 cm off.
+- **A change of a couple adds up** (`pull.Change`). Each point is told in terms of its own dancer.
+  So a share of a change moves another moment of a dance part of the way, however the couple have
+  turned. Verified by the law "change fits couple however they have turned".
+
+A pull takes this long at one call, on one core of the machine of a delegate. Measured 2026-12-28 on
+283 stations of the map, with 24 calls for each pull of up to 50 cm, each the least of three runs.
+
+| Pulled | Slowest | 99 in 100 | Median |
+| --- | ---: | ---: | ---: |
+| Facing | 5.6 ms | 3.2 ms | 0.20 ms |
+| Elbow | 1.5 ms | 0.5 ms | 0.08 ms |
+| Hand | 1.0 ms | 0.5 ms | 0.18 ms |
+| Place | 0.9 ms | 0.7 ms | 0.16 ms |
+| Head and chest | 0.8 ms | 0.7 ms | 0.15 ms |
+| Knee and foot | 0.7 ms | 0.4 ms | 0.21 ms |
+
+A dancer who is held against their arms takes 1.8 ms at the median, and 6.9 ms at most. Four shares
+of the turn are tried there. One picture has 16 ms.
+
+- Cost: many grabs drift, since each one starts where the last one ended. An elbow that was grabbed
+  20 times, 20 cm up and back, ended 1.4 cm off at the median. It ended 10 cm off for 5 in 100, and
+  24 cm at most.
+- Cost: a pull reads pictures, and not the way between two of them. An arm can swing round between
+  two, or through a body. Of 1,136 drags of a hand over 1 m, 14 did so, by over 1 cm. A proof of the
+  way (`clear.clearance`) would refuse them.
+- Cost: a couple who are let go need not stand. 7 of 2,264 do not, and then the caller keeps the
+  couple of the last picture that did.
+- Cost: the feet slide along with a dancer who is moved, since each leg hangs off its hips.
+- Unresolved: no trunk can be bent by hand. No limit of this project says how far a trunk leans.
+
 ## Limits of the couple model
 
 **What it does not hold.**
@@ -5285,6 +5367,90 @@ fit in nine gave none, and we expect that the picture cut the dancers off there.
 - Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
   drawn.
 
+## A camera that moves
+
+**A phone that somebody holds finds its place at each moment off the couple that it films**
+(`capture/paths.nim`). A phone on a stand has placed both bodies by then. The second phone stands
+where its own sights pass nearest to the parts of those bodies. Its film then shows a hand that a
+body hides from the first phone. Verified by the law "camera that walks and shakes is found, though
+bodies are guesses and some spots stray".
+
+- **A hand that films moves smoothly, so each moment holds the ones beside it.** That carries the
+  camera over moments that show nobody. Verified by the law "moments that show nobody, or two parts
+  elsewhere, are bridged by ones beside them".
+- **The search begins where the picture shows most of the couple.** It tries six bearings round
+  them, and follows the camera from there, ahead and back. Then the whole path settles at once.
+  Verified by the law "path runs back from moments that show most, as film begins with half of
+  couple".
+- **A part counts by how sure its reader is of it.** A reader names each part in each picture, even
+  where nobody stands. Counted alike, such parts led half of the drawn paths off by a quarter of
+  the way to the couple. Two laws verify that:
+  - "marks of nobody, which reader hardly believes, neither begin path nor lead it off";
+  - "spots that reader itself doubts count for little, though they agree and are most".
+- **A film that never shows enough gives no path, and so does one that hardly fits its path.** Ten
+  moments in a row have to show eight sure parts, on the mean. Then the picture has to fit the path
+  by 0.4. `fit` gives that figure to the caller: how near the sights pass their parts, on the mean,
+  where 10 cm off counts for half. Two laws verify that:
+  - "film that never shows enough of couple gives no path";
+  - "path that picture hardly fits is refused, as one of parts that stand elsewhere".
+- **Each moment says how well it fits (`fits`), and nought where it shows nobody.** The camera is
+  carried on there, and it is a guess. After 5 s with nobody it stood 2.5 m off, and after 20 s it
+  stood 6.5 m off. So a caller takes sights from moments that fit alone.
+- **A reader that takes each dancer for the other one is found out,** where the caller says which
+  part is whose. The search then tries both namings, and gives the better one back (`is_swapped`).
+  On 60 measured windows the true naming fitted better each time, by 0.16 at least. A wrong naming
+  fitted 0.5 at the median and 0.67 at most, so `fit` alone does not show it. Verified by the law
+  "reader that takes each dancer for other one is found out, and path is same".
+
+A probe outside the tree took 120 windows of measured couples, two seconds each. One phone stood
+still. The other walked, by half a metre at the median and 1.8 m at most. It swung meanwhile by 10
+degrees at the median, and 21 at most. The marks came from a real reader. One window showed too
+little of the couple, so the first phone stands alone there.
+
+Each row gives how far the wrists were off, over both dancers. Measured 2026-12-28.
+
+| What the pose was read off | Wrists off, mean | Median |
+| --- | ---: | ---: |
+| the phone on the stand alone | 98 mm | 87 mm |
+| both phones, the second one placed by this search | 84 mm | 72 mm |
+| the same, with its zoom a third too short | 84 mm | 72 mm |
+| the same, with its zoom half as long again | 84 mm | 72 mm |
+| both phones, the second one placed as it truly was | 83 mm | 72 mm |
+
+**The place itself comes out far off, and the hands do not mind.** The camera stood 42 cm off at the
+median, and was turned 4.5 degrees wrong. A step aside and a small turn draw nearly the same
+picture from three metres. So the sights still pass near the bodies, and that is all that the pose
+asks. With a wrong zoom the camera stands two metres off or more, and the sights still pass there.
+
+A second probe drew 100 walks of each of 18 kinds. They ran from 1.5 to 8 m off and from 0.3 to 3 m
+high. Phones were rolled by up to 90 degrees, shook by up to 10, and walked at up to 2 m/s. In 17
+kinds, each path was found, and none stood off by a quarter of the way to the couple. In the last
+one, the first phone had placed each part some 24 cm wrong, and no path was given.
+
+The picture fitted the path by 0.56 at the worst of those windows.
+
+One window took 8 ms, and three minutes of ten moments each second took 0.2 s. That is a release
+build on the machine of a delegate.
+
+- Rejected: a miss sized at a distance that stays fixed, as the tilt of a stand needs (A camera on a
+  stand). The bodies already have places here, so no camera gains by coming nearer. The wrists came
+  out the same.
+- Rejected: twelve bearings at two distances each. They found nothing more, at four times the time.
+- Rejected: a second round, where the pose of both phones places the second one again. The wrists
+  came out the same.
+- Cost: an error of the first phone goes on into the place of the second one. So the second phone
+  gains nothing where the first one placed the whole couple wrong.
+- Cost: the place of this camera is no measure of where the phone was.
+- Cost: dancers whose names change in the midst of a film lead the path off by metres. Those moments
+  fit little, and nothing mends them.
+- Cost: a mirrored picture fits by 0.72 at the median, and nothing tells it from a true one. A phone
+  that films its owner may write such a picture.
+- Cost: each place of the first phone counts alike, however little that phone trusts it.
+- Cost: a film that is upside down goes wrong. Of 100 such walks, 29 were found, 64 were refused and
+  7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
+- Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
+  real. No hand has filmed yet.
+
 ## The one pose of all sources
 
 **Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
@@ -6290,7 +6456,8 @@ one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
 slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
-`test_passages.nim` and `test_field.nim` add it too, and link nothing of the engine.
+`test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link nothing of the
+engine.
 
 **`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
 suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller

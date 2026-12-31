@@ -28,7 +28,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, json, strutils, tables]
+import std/[base64, json, sequtils, strutils, tables]
 from std/unicode import runeAt, runeLenAt
 
 import ../[changes, markdown]
@@ -60,12 +60,18 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     ##   Each Noto font face ships whole, as TrueType of its own release, never as subset (X.8).
     ##     Commit Mono is no Noto, so its Latin subset stays.
     ##   Same six as `pga_visualiser` page, from same store.
-  VIEWS* = [("home", Message.ViewHome), ("progress", Message.ViewProgress),
-    ("docket", Message.ViewPerformance), ("proposals", Message.ViewProposals)]
-    ## Pair page name with title for home and each view, in order bar shows them.
+  VIEWS* = [
+    ("progress", Message.ViewProgress),
+    ("docket", Message.ViewPerformance),
+    ("proposals", Message.ViewProposals),
+  ]
+    ## Pair page name with title for each view, in order bar shows them.
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
+  TITLES_PATH* = [Message.ViewRepository, Message.Domain, Message.ViewHome]
+    ## List titles that path of every page opens with: repository, domain, then project.
+  SEPARATOR = " › "  ## Separate names in path, as koch does.
   URL_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    ## Locate page of repository, which is to link home page of each project (#2008).
+    ## Locate page of repository, which links home page of each project (#2008).
     ##   Copies address that #2008 gives. No check compares both, since tests read this one alone.
   SKELETON_HOST* = (
     "<!doctype html><html lang=\"" & $LANGUAGE_SHOWN & "\"><head><meta charset=\"utf-8\">" &
@@ -252,12 +258,31 @@ func digestPage*(page: string): string =
 
 
 
-func htmlViews*(urls: Table[string, string], current: string, is_view = true): string =
-  ## Render bar every page opens with: home and each view, linked where published.
-  ##   `current` names view page belongs to. Page that is view itself marks it as current page,
-  ##     and proposal page marks its view alone.
-  ##   Home closes it with link to page of repository, as form of home pages asks (#2008).
-  result = "<nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
+func titlePath*(title = ""): string =
+  ## Name page by its whole path, as list of published pages and tab of browser show it.
+  ##   `title` is short title of page, as markup of message or datum; home takes none.
+  ##   Same rule as `titlePath` of `curator/overseer/src/homes.nim`. Hook of koch refuses call that
+  ##     publishes page under another title.
+  result = TITLES_PATH.mapIt(words(it)).join(SEPARATOR)
+  if title.len > 0: result.add SEPARATOR & title
+
+
+func htmlBar*(urls: Table[string, string], current: string, is_view = true): string =
+  ## Render bar every page opens with: path to page, then each view, linked where published.
+  ##   Path stands above heading and leaves page itself out, since heading names it (#2008).
+  ##     Domain is text alone, since no page shows domain by itself.
+  ##   `current` names view page belongs to, or home. Page that is view itself marks it as current
+  ##     page, and proposal page marks its view alone.
+  const separator = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
+  result = "<div class=\"masthead\"><nav aria-label=\"" & words(Message.PathNamed) & "\">" &
+      "<a href=\"" & URL_REPOSITORY & "\">" & words(Message.ViewRepository) & "</a>" & separator &
+      words(Message.Domain)
+  if current != "home":
+    let (title, url) = (words(Message.ViewHome), urls.getOrDefault("home"))
+    result.add separator & (
+      if url.len > 0: "<a href=\"" & escapeHtml(url) & "\">" & title & "</a>" else: title
+    )
+  result.add "</nav><nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
   for (name, message) in VIEWS:
     let
       title = words(message)
@@ -270,9 +295,7 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
       if url.len > 0: "<a" & mark & " href=\"" & escapeHtml(url) & "\">" & title & "</a>"
       else: "<span" & mark & ">" & title & "</span>"
     )
-  if current == "home":
-    result.add "<a href=\"" & URL_REPOSITORY & "\">" & words(Message.ViewRepository) & "</a>"
-  result.add "</nav>"
+  result.add "</nav></div>"
 
 
 

@@ -17,7 +17,7 @@ import std/[parseopt, sequtils, strutils]
 const  #  Spell values that option `--form` takes.
   FORM_TERMINAL* = "terminal"  ## Spell value of `--form` that prints finding in terminal form.
   FORM_LINE* = "line"  ## Spell value of `--form` that prints each finding on one line.
-  VERBS_LISTING = ["build-home", "fetch-assets", "fix", "merges", "roll"]
+  VERBS_LISTING = ["build-home", "fetch-assets", "fix", "merges", "name-pages", "roll"]
     ## List verbs that take more than one argument: files, pull requests, or prefixes of keys.
 
 
@@ -124,3 +124,11 @@ func unread*(options: Options, flags: set[Flag], has_project = false): seq[strin
   ##   Verb reads options of flags, and arguments only where it takes project.
   result = toSeq(options.given - flags).mapIt("--" & $it)
   if not has_project and options.project.len > 0: result.add options.project & options.rest
+
+
+func flagsPackages*(options: Options): set[Flag] =
+  ## List options that `list-packages` reads, by what it is asked for.
+  ##   Options of plan choose among projects, so they count only beside `--costs`.
+  ##     Project named, or no option, asks for packages of that project or of every one.
+  result = {Root, FormFinding}
+  if options.is_costs and options.project.len == 0: result.incl {Base, All, Costs}

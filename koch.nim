@@ -141,7 +141,7 @@ Verbs:
   check-drift    each charter section and checker path base changed since branch forked
   check-schemas  each folder of protobuf schemas branch changed, against version base shipped
   check-role     pull request's role line, label, title and form of body, from ROLE_* env
-  claims         move rows of log of claims that wait outside tree into log of branch
+  claims         commit rows of log of claims that wait outside tree to log of branch
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
   roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
@@ -156,6 +156,7 @@ Verbs:
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
   build-home     home page of project from table of its README, or page of repository; print path
+  name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
@@ -169,7 +170,7 @@ Options:
   --recent         projects whose code merged within last week
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
-  --costs          list-projects keeps projects carrying tests/probes.nim, here or at base
+  --costs          list-projects and list-packages keep projects carrying tests/probes.nim
   --node           list-projects keeps projects carrying node manifest beside its lock
   --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
@@ -278,7 +279,7 @@ proc runHook(root, event, input: string): int =
     branch_root = root.branch
     is_coordinator = branch_root == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay":
+  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay", "page":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -324,6 +325,16 @@ proc runHook(root, event, input: string): int =
       var found = checkWake(tool, data{"tool_input"}, getTime())
       if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
       refuse(found, 2)
+    of "page":
+      # Page is known by its title in list of artifacts, so call that publishes it is read (#2008).
+      #   File that hook cannot read leaves links unread, and tool then refuses it by itself.
+      let
+        call = data{"tool_input"}
+        path = call.pathIndex
+        text =
+          try: (if path.len > 0: readFile(path) else: call{"content"}.getStr)
+          except IOError: ""
+      refuse(checkPublished(root.readTree, tool, call, text), 2)
     of "relay":
       # Coordinator takes card and block from transcript, so their form is read as it arrives
       #     (row 65 of #1525).
@@ -464,7 +475,9 @@ proc runHook(root, event, input: string): int =
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
     #   Gap of each form follows them, then spread of each kind (#1179, #1515).
-    let rates = root.ratesTree & root.formsTree & root.spreadTree
+    let
+      tables = root.tablesTree
+      rates = tables.rates & tables.forms & tables.spread
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
@@ -581,6 +594,13 @@ proc reportHeld(held: seq[Finding], options: Options) =
   echo "Held for their projects (CURATOR.md, duty 3, and the skill /enact); each clears them " &
     "in its next pull request:"
   held.report(options)
+
+
+proc jobsCounted(options: Options, jobs: openArray[Job]): seq[Job] =
+  ## Keep jobs of projects that carry probes, here or at base, as `check-costs` counts them.
+  ##   Project whose branch drops its probes stays, since each one it drops is finding.
+  let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
+  jobs.filterIt(it in now or it in before)
 
 
 proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
@@ -764,11 +784,11 @@ proc run(options: Options): int =
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's and rest branch's do.
     #   They wait there since hook never writes in checkout that commits nothing.
-    #   Work branch of their project takes them into its log, in commit of its own (`claimsMoved`,
+    #   Work branch of their project takes them into its log, in commit of its own (`commitWaiting`,
     #       #1491).
-    #   Other checkout exits 1 only where rows wait (`claimsMoved`, #1117).
+    #   Other checkout exits 1 only where rows wait (`commitWaiting`, #1117).
     options.takeOnly({Root})
-    let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
+    let (code, line) = commitWaiting(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line
     return code
   of "figures":
@@ -776,9 +796,7 @@ proc run(options: Options): int =
     options.takeOnly({Root}, has_project = true)
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try:
-      lines = linesTree(options.root, options.project) & options.root.formsTree &
-        options.root.spreadTree
+    try: lines = linesTree(options.root, options.project, has_tables = true)
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1
@@ -992,6 +1010,25 @@ proc run(options: Options): int =
     if found.len == 0:
       echo built.path
       return 0
+  of "name-pages":
+    # Second argument names file of rows that repository never holds, as `build-home` takes it.
+    options.takeOnly({Root}, has_project = true)
+    let
+      tree = options.root.readTree
+      directory = options.project.strip(chars = {'/'})
+      extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+      pages = tree.pagesProject(directory) & extra.concat
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
+    if options.rest.len > 1 or pages.len == 0:
+      return options.command.refused(
+        "verb takes project whose README.md names its pages, and one file of rows; got `" &
+          options.project & "`"
+      )
+    stdout.write directory.names(pages, tree.addressRepository)
+    return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
     options.takeOnly({Root}, has_project = true)
@@ -1006,15 +1043,19 @@ proc run(options: Options): int =
     # Named project answers for that project, which is what runner asks per matrix job.
     #   Named none answers for machine: koch's own packages and every project's, unscoped.
     #     It does so since question is what must be installed rather than what one change touched.
+    #   `--costs` answers for `check-costs`: koch's own, and those of each project that it counts.
     #   Driver that fails is named on stderr, and exit is 1 (#934).
-    #     It is named on stderr since runner pipes stdout into installer.
+    #     It is named on stderr since action that installs reads stdout as list of packages.
     #     Exit is 1 so step that installs goes red rather than suite that needs package.
-    options.takeOnly({Root, FormFinding}, has_project = true)
+    options.takeOnly(options.flagsPackages, has_project = true)
     let
       tree = options.root.readTree
       (named, failed) =
         if options.project.len > 0:
           packagesSystem(options.root, tree, [options.project.strip(chars = {'/'})])
+        elif options.is_costs:
+          let counted = options.jobsCounted(options.jobsPlanned(tree))
+          systemRepository(options.root, tree, counted.mapIt(it.directory))
         else: systemRepository(options.root, tree, tree.directoriesProject)
     let (form, is_colored) = options.output(stderr)
     for package in named: echo package
@@ -1026,10 +1067,7 @@ proc run(options: Options): int =
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
-    if options.is_costs:
-      # Project whose branch drops its probes stays, since each one it drops is finding.
-      let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
-      jobs = jobs.filterIt(it in now or it in before)
+    if options.is_costs: jobs = options.jobsCounted(jobs)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0

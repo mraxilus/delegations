@@ -49,10 +49,9 @@ button { cursor: pointer; }
 .page { display: flex; flex-direction: column; min-height: 100vh; }
 .bar { display: flex; align-items: center; gap: 10px 20px; min-height: 45px; padding: 4px 32px;
   border-bottom: 1px solid var(--line); background: var(--bg); }
-.bar nav { font: 600 15px/1.3 var(--serif); margin-right: -10px; }
-.bar nav::after { content: "/"; margin-left: 10px; color: var(--muted); }
-.bar nav a { color: var(--accent); text-underline-offset: 3px; }
-.brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
+.bar nav { font-size: 12px; line-height: 1.4; color: var(--muted); white-space: nowrap; }
+.bar nav a { color: var(--accent); text-underline-offset: 2px; }
+.brand { margin: 0; font: 600 15px/1.3 var(--serif); }
 .tools { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .find { display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; }

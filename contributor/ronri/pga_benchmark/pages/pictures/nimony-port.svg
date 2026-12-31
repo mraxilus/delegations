@@ -1,0 +1,17 @@
+<!-- Same parts in library now, and in frame of compiler that has no release. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<rect x="34" y="46" width="104" height="108" rx="16" fill="#895412"/>
+<g fill="#fff0dd"><rect x="52" y="64" width="24" height="24" rx="7"/>
+<rect x="98" y="64" width="24" height="24" rx="7"/>
+<rect x="52" y="112" width="24" height="24" rx="7"/>
+<rect x="98" y="112" width="24" height="24" rx="7"/></g>
+<rect x="185" y="49" width="98" height="102" rx="14" fill="none" stroke="#fff0dd" stroke-width="5"
+stroke-dasharray="9 9"/>
+<g fill="#e4a969"><rect x="200" y="64" width="24" height="24" rx="7"/>
+<rect x="246" y="64" width="24" height="24" rx="7"/>
+<rect x="200" y="112" width="24" height="24" rx="7"/>
+<rect x="246" y="112" width="24" height="24" rx="7"/></g>
+<path d="M146 100H176M166 90L177 100L166 110" stroke="#632300" stroke-width="6"
+stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
