@@ -1,6 +1,6 @@
 ## Tag thing in front, read word chosen, and find tagged things, in browser: tagging part of page.
 ##   Part holds index, name of thing in front, and gismu suggested for its text.
-##   Each act runs verb of `tagger` through `run` of `commands.nim`.
+##   Each act answers verb of `tagger` through `answer` of `commands.nim`.
 ##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
 ##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
@@ -317,7 +317,7 @@ proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+    answer(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
   outcome.tagged(words)
 
 
@@ -325,14 +325,14 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
+    answer(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
 
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
+    answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
   if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
@@ -484,8 +484,8 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
     outcome = TALLY_PAGE.stage(Work.Verb):
-      if terms.len == 0: run(["show"], TAGGING_PAGE.index)
-      else: run(@["find"] & terms, TAGGING_PAGE.index)
+      if terms.len == 0: answer(["show"], TAGGING_PAGE.index)
+      else: answer(@["find"] & terms, TAGGING_PAGE.index)
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))

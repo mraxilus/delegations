@@ -432,6 +432,10 @@ suite "Internal: Commands":
         before = indexSample()
         outcome = run(arguments, before)
       check outcome.code in [0, 1, 2]  # exit codes of header alone
+      let data = answer(arguments, before)
+      check (data.code, data.report, data.printed, data.index) ==
+          (outcome.code, outcome.report, outcome.printed, outcome.index)  # `run` adds text alone
+      if arguments[0] != "read": check data.output == ""  # and caller of `answer` pays for none
       if outcome.code == 2: check outcome.report == USAGE  # usage error prints usage
       if outcome.code != 0 or arguments[0] notin ["tag", "untag"]:
         check outcome.index.isNone  # only verb done tagging changes index

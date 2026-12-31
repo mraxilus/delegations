@@ -17,9 +17,9 @@
 ##   Verbs compute; `app/tagger.nim` reads file, calls `run`, writes file where index changed,
 ##       and prints.
 ##   So suites drive every verb without file.
-##   Tag page runs same verbs in browser (`app/tagging.nim`).
+##   Tag page answers same verbs in browser (`app/tagging.nim`), through `answer`.
 ##     It reads entities verb printed from `printed`, and word `read` explains from `toExplanation`.
-##     So page never reads text of verb back.
+##     So page never reads text of verb back, and `run` alone renders that text.
 ##   One suite drives built binary too, for wiring (Article IX.5).
 ##   Entity prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
@@ -214,7 +214,7 @@ func isReadingIndex*(arguments: openArray[string]): bool =
   of Verb.Read: false
 
 
-func answer(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
+func answer*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
   ## Answer verb that arguments name, its entities in `printed` alone, with no line of text.
   ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
   ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
