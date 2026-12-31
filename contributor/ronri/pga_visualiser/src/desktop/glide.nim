@@ -189,9 +189,10 @@ proc ask*(glide: var Glide; aim: float; mover: Mover) =
 
 proc shift*(glide: var Glide, by: float) =
   ## Move whole glide, as where rows above what shows grew by so many pixels.
+  ##   Goal at very top stays there, since nothing grows above it.
   glide.top_from += by
-  glide.top_to += by
-  glide.aim += by
+  if glide.top_to > 0.0: glide.top_to += by
+  if glide.aim > 0.0: glide.aim += by
 
 
 proc step*(glide: var Glide, seconds: float): float =
