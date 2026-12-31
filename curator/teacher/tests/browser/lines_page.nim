@@ -56,6 +56,15 @@ proc stopsHeard(): int {.importjs: "(HELD.stops)".}
 proc languageHeard(): cstring {.importjs: "(HELD.language)".}
   ## Read language that page asked for.
 
+proc allowFiles(is_pressed: bool) {.importjs:
+    "((is_pressed) => { HELD.opened = 0; HTMLInputElement.prototype.click = function () { " &
+        "HELD.opened += 1; }; Object.defineProperty(navigator, 'userActivation', " &
+        "{value: {isActive: is_pressed}, configurable: true}); })(#)".}
+  ## Stand for browser that lists files of person only after they pressed something.
+
+proc filesOpened(): int {.importjs: "(HELD.opened)".}
+  ## Count lists of files that page asked browser for.
+
 proc submit(form: JsObject) {.importjs: "#.requestSubmit()".}
   ## Send form, as Enter in its field does.
 
@@ -195,6 +204,19 @@ proc checkSpoken() =
   expectThat byId("line").value.to(cstring).len == 0, "field is empty again"
   hear("undo", is_whole = true)
   expectThat all("#work-Lace:checked").len == 0, "voice presses button too"
+  let openings = all("[data-press]")
+  expectThat openings.len > 0, "page marks each button that opens file"
+  for opening in openings:
+    let name = acts.text(opening)
+    allowFiles(is_pressed = false)
+    hear(cstring(name), is_whole = true)
+    expectThat answer() == "Press “" & name & "” yourself. A browser lists your files only then.",
+      "page asks for press, and claims no more; got `" & answer() & "`"
+    expectThat filesOpened() == 0 and acts.text(DOCUMENT.activeElement) == name,
+      "next press of person meets that button"
+    allowFiles(is_pressed = true)
+    hear(cstring(name), is_whole = true)
+    expectThat filesOpened() == 1 and answer() == name, "words open file once person pressed"
   byId("line").value = cstring("clear bl")
   hear("la", is_whole = false)
   hear("lace", is_whole = true)
