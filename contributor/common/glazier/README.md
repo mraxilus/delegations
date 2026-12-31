@@ -182,7 +182,11 @@ proc saveScene(path: string, scene: Scene) =
   - Its box is in pixels of layout. `initTexture(is_smooth = false)` keeps each pixel a square, as
     `image-rendering: pixelated` does.
   - `fill` of the same size takes no new room, so one texture shows a film.
-  - `draw` and `fill` put back each setting of OpenGL. A scissor of yours cuts the picture.
+  - `draw` and `fill` put back each setting of OpenGL. A scissor of yours cuts the picture, and so
+    does your mask of colours.
+  - A canvas of yours takes the picture too, where it is as large as the window.
+  - Each edge and size of the box stays within 32,767 pixels of the screen. `draw` stops the program
+    past that, as a picture of 512 px does at 64 times its size.
   - Its window has to stand open. A texture that outlives it is refused.
 - **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
   once in each frame. A person can dismiss the dialog, and a system can have none.

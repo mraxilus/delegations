@@ -167,9 +167,15 @@ Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at f
 | Smoothed | 4,569,632 | 1,343,105 | 5 | 0 |
 | Kept as squares | 4,569,632 | 2,128 | 2,177 | 4,869 |
 
-- **Each box stood on the same pixels of the screen.** Chromium cuts a place and a size to 64ths of
-  a pixel, then rounds each edge by itself. That rule held on 500 boxes more. Edges that are rounded
-  from their exact place part on 4 of those.
+- **Each box stood on the same pixels of the screen**, and so did 2,964 boxes more, over nine
+  scales. `frameDrawn` takes the rule of Chromium's own source (`layout_unit.h`, `SnapSizeToPixel`):
+  - It holds a number in 32 bits, cuts it to 64ths of a pixel, then rounds each edge by itself.
+  - A size that comes to nothing is one pixel, where it holds more than four of the 64 parts. So a
+    thin line never vanishes.
+  - 700 of those boxes were made hard. Edges rounded from their exact place part on 131 of them.
+- **A box inside a parent at a fraction of a pixel can part by one pixel.** The browser cuts the
+  place of each parent by itself, and `draw` takes one sum. In a review, 15 of 400 such boxes
+  parted.
 - **A picture is smoothed between four pixels, also where it shrinks.** So does the canvas of a
   page, which keeps no smaller copies. Cost: a picture far below its size flickers as it moves.
 - **Squares part only where the middle of a pixel of the screen falls between two of the picture.**
@@ -177,7 +183,11 @@ Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at f
   one in the rest. The shader counts in whole numbers and always takes the left or upper one, so
   each graphics card draws the same squares.
 - **`draw` and `fill` put each setting back**, so they stand between any two calls of a program.
-  Cost: about 25 calls of OpenGL for each picture and frame.
+  - They turn off what would hide the picture or turn its light, as blending, depth or lines alone.
+    The scissor, the mask of colours and the frame buffer stay, because a program can want to cut.
+  - Cost: 33 calls of OpenGL for each picture and frame, and two for each capability that is on.
+- **A canvas of the program has to be as large as the window**, because the box is counted in that.
+  Rejected: the size of the canvas as an argument, since no user draws into a smaller one yet.
 - **A texture knows the number of its window.** One that outlives its window is refused, and gives
   nothing back. The card of the next window can use the same names again, so without the number it
   would take a picture of that one.
@@ -193,17 +203,18 @@ into 1,280 by 720 pixels:
 
 | Picture | `fill` | `draw` |
 | --- | ---: | ---: |
-| 512 by 512 | 0.08 and 0.20 ms | 2.4 and 8.7 ms |
-| 1,280 by 720 | 0.26 and 0.69 ms | 3.1 and 4.3 ms |
-| 1,920 by 1,080 | 0.63 and 2.44 ms | 3.2 and 4.7 ms |
+| 512 by 512 | 0.08 and 0.23 ms | 1.9 and 7.5 ms |
+| 1,280 by 720 | 0.27 and 0.74 ms | 2.4 and 3.5 ms |
+| 1,920 by 1,080 | 0.62 and 2.26 ms | 2.5 and 3.6 ms |
 
 *Checked.* `suite_textures.nim` of `tests/window` reads each pixel back, at each scale (Suites of
-the window). It holds the squares against a count on the processor. Five pictures and 40 boxes of
+the window). It holds the squares against a count on the processor. Five pictures and 60 boxes of
 the page stand in `canvases_page.nim`.
 
-Of 52 faults planted one at a time on 2026-12-31, 51 failed a test. The last one sets a filter that
-the shader never asks for. **Unverified:** a real graphics card, whose smoothing can round in
-another way.
+Of 74 faults planted one at a time on 2026-12-31, 72 failed a test, and the other two change
+nothing. One sets a filter that the shader never asks for. The other lets rows begin at each byte,
+where a row of whole pixels does so at each fourth. **Unverified:** a real graphics card, whose
+smoothing can round in another way.
 
 ## Dialog for a file
 
