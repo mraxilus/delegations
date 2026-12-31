@@ -144,6 +144,10 @@ needs it, so an import links it.
   That covers the keys of its own that a keyboard of Japan, Korea, Brazil or Apple has. Keys that
   play sound or open mail are left out. So is each event and button that nobody reads yet, and each
   comes as `Other` or `Unknown`.
+- **A key has the name that the W3C gives it**, which a page reads as `code`. So `toCode` reads the
+  name off the enum, and one file of settings binds the keys of both. The suite holds each name
+  against the table of Chromium 159. Rejected: the words of SDL3, since each user would then keep a
+  table from one to the other.
 - **Both backends of C take the binding.** So a program that needs no Dear ImGui stays in C.
 - **Windows exports the calls of OpenGL 1.1 alone.** There each call is a pointer that the driver
   gives once the context stands. The compiler writes that loader only where a program makes some

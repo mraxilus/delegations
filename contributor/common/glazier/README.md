@@ -162,6 +162,8 @@ proc saveScene(path: string, scene: Scene) =
   until something happens.
 - **Set `kind` of an event last** where a script makes one. Each other field begins with the same
   number, so a write to that field clears it.
+- **`event.key.scancode.toScancode.toCode` gives the name of a key as a page does**, such as `KeyP`
+  or `ArrowLeft`. One file of settings then binds the keys of both.
 - **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
   alone until then.
 - **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
