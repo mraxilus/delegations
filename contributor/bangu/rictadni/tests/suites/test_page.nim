@@ -173,7 +173,7 @@ suite "Internal: Build of tag page":
   test "path of page stands above its heading, as `koch name-pages` prints it, marked as names":
     let
       shell = readFile(PATH_SHELL).splitWhitespace.join(" ")  # Shell breaks long line.
-      path = "<nav translate=\"no\">" &  # Names stand in no table of words.
+      path = "<nav class=\"place\" translate=\"no\">" &  # Names stand in no table of words.
           "<a href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" lang=\"en\">" &
           "Delegations</a><span aria-hidden=\"true\"> › </span>Bangu</nav>"
     check shell.count(path) == 1
