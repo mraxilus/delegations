@@ -58,6 +58,7 @@ env:
 jobs:
   list-projects:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       node: ${{ steps.select.outputs.node }}
     steps:

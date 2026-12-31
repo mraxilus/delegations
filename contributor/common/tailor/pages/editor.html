@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Shell of page of editor; `tools/page.nim` fills style, font faces, script and link home.
+<!-- Shell of page of editor; `tools/page.nim` fills title, style, font faces, script and path.
      Words come from `programs/editors_shown.nim` and `programs/frames_shown.nim` as page opens:
      `data-shown` names each message.
      Text in `#sample` is data: Lojban sentences with their glosses, which settings change. -->
@@ -188,8 +188,10 @@ summary { min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: poi
 <body>
 <div class="page" id="page">
 <header class="bar">
-  @HOME@
-  <h1 class="brand" data-shown="Brand"></h1>
+  <div class="place">
+    @PATH@
+    <h1 class="brand" data-shown="Brand"></h1>
+  </div>
   <div class="tabs" id="views" role="tablist">
     <button type="button" role="tab" id="tab-editor" data-view="editor" data-shown="ViewEditor"
       aria-controls="view-editor"></button>

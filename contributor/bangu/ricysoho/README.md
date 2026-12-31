@@ -543,6 +543,7 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Long block draws each settled statement while its rest is read
   [OK] Three forms of one tree answer to clicks and arrow keys
   [OK] Text and form outlive new version of page
+  [OK] Page gives its place among all pages, above its heading and as its title
   [OK] Each shown word comes from the tables, and stands in its box in each language
 [Suite] Internal: Page of the tree, worker refused
   [OK] Page opens on an example, drawn
@@ -562,14 +563,16 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 
 ## ni'o ni'o ni'o lo papri
 
-| papri | tcini | le se jarco | le datnyvei ne'i `build/` |
-| --- | --- | --- | --- |
-| [ricyso'o: Lojban trees][tricu] | home | le tricu be ro lojbo jufra poi se ciska | tree.html |
+| papri | tcini | le se jarco |
+| --- | --- | --- |
+| [ricyso'o][tricu] ![][tricu.svg] | home | genturfa'i la lojban. gi'e pixra le tricu be ro jufra |
 
 [tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
+[tricu.svg]: pages/pictures/ricysoho.svg
 
 ni'o le vi selgu'a cu ponse pa papri po'o
   .i se ki'u bo ri cfari papri to `GUIDE.md` toi
+  .i `nim r tools/build.nim page` cu zbasu ri ne'i `build/tree.html`
 
 ni'o le papri cu pixra le tricu be ro jufra poi lo prenu cu ciska ke'a
   .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi

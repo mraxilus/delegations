@@ -11,6 +11,7 @@
 ##   | `words`   | words of table stay inside their boxes, page never scrolls sideways, and     |
 ##   |           | cost of frame stays in view beside each fault                                |
 ##   |           | contrast of text and of figures is what WCAG 2.2 asks                        |
+##   |           | path of page stands above its heading                                        |
 ##   | `false`   | same, over page in false language: each shown word comes from table          |
 ##   | `poster…` | poster of picture reaches person by link, by host of page, or by no button   |
 ##   | `measure` | no law: time of frame for each work and fault, on real clock                 |
@@ -45,6 +46,8 @@ const  #  Fix steps of clock, and acts of suite.
   HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
   LANGUAGE = Language.English  ## Hold language of page.
+  ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Hold address of page of repository, which root `README.md` names.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation]):not(.heard)"
     ## Select elements whose text comes from table; notation of picture is no word.
 
@@ -706,7 +709,7 @@ proc checkCost() =
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
-  let controls = all("input, button, summary")
+  let controls = all("a, input, button, summary")
   for control in controls & controls.reversed:
     control.focus()
     expectThat control.standsInWindow, "window shows control that has focus"
@@ -804,6 +807,25 @@ proc checkLanguage() =
   ended "Page names its language"
 
 
+proc checkPath() =
+  ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  ##   Mark between names comes from style sheet, so text of path holds none.
+  let (path, heading) = (all(".path")[0], all("h1")[0])
+  expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
+    "page shows its path"
+  for name in all(".path span"):
+    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
+  expectThat "underline" in $all(".path a")[0].styleOf.textDecorationLine.to(cstring),
+    "link of path looks as one"
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+    heading.getBoundingClientRect().top.to(float), "path stands above heading"
+  expectThat all(".path a").mapIt($it.getAttribute("href").to(cstring)) == @[ADDRESS_REPOSITORY],
+    "path links page of repository"
+  expectThat all(".path a, .path span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
+    "path reads as title"
+  ended "Path of page stands above its heading"
+
+
 
 #[ Measurement ]#
 
@@ -895,6 +917,7 @@ proc runSuite(mode: string) =
   of "words":
     checkCost()
     checkHearing()
+    checkPath()
     checkBoxes(is_false = false)
     checkContrast()
     checkContrastBetween()

@@ -1,4 +1,4 @@
-## Build each page: compile its script, then fill it, style, font faces and way home into its shell.
+## Build each page: compile its script, then fill it, style, font faces and path into its shell.
 ##   Run from directory of project: `nim r tools/page.nim`; writes `build/page/<name>.html`.
 ##   Page ships each font face whole, as `data:` source (Article X.8), since it loads nothing else.
 ##     `koch fetch-assets` serves them from store of repository.
@@ -12,7 +12,13 @@ when compileOption("profiler"):
 
 import std/[base64, os, osproc, sequtils, strutils]
 
-import ../programs/styles
+import ../programs/[frames_shown, styles]
+
+
+type  #  Define what table of pages gives each page.
+  Path = object  ## Define place of page among all published ones.
+    title: string  ## Hold whole path as text, i.e. `Delegations › Common › Tailor › Desk proof`.
+    links: string  ## Hold path as markup, up to page itself, which its heading names.
 
 
 const  #  Name pages, tokens and paths.
@@ -21,11 +27,12 @@ const  #  Name pages, tokens and paths.
   SUFFIX_FALSE = "_false"  ## Close name of page whose words are dressed, which drive alone reads.
   DIRECTORY_SHELLS = "pages"
   DIRECTORY_BUILT = "build" / "page"
-  PATH_TABLE = "README.md"  ## Locate table of pages, whose first row names home page.
-  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Locate koch, which serves store.
+  PROJECT = "contributor/common/tailor"  ## Name project as koch takes it.
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Locate koch, which serves store and names pages.
+  (TITLE_OPEN, TITLE_CLOSE) = ("<title>", "</title>")
   TOKEN_STYLE = "@STYLE@"
   TOKEN_SCRIPT = "@SCRIPT@"
-  TOKEN_HOME = "@HOME@"
+  TOKEN_PATH = "@PATH@"
   TOKEN_EMBED = "@EMBED:"  ## Open token of font face, i.e. `@EMBED:<file>@`.
 
 
@@ -55,27 +62,34 @@ proc embedded(text: string): string =
       "data:" & kind & ";base64," & encode(readFile(paths[i])))
 
 
-proc readHome(): string =
-  ## Write link to home page of project out of its row, so that table alone holds address.
-  ##   Name of project is same in each language, so it is data and no shown word (XIII).
-  let rows = readFile(PATH_TABLE).splitLines
-  for row in rows:
+proc readPaths(): seq[Path] =
+  ## Read path of each page but home page from koch, which builds it from table of `README.md`.
+  ##   So address stands in that table alone, and nobody types path.
+  ##   Path holds names alone, which stay in each language, so it is data and no shown word (XIII).
+  let
+    command = "nim r --hints:off " & quoteShell(PATH_KOCH) & " name-pages " & PROJECT &
+        " --root:" & quoteShell(PATH_KOCH.parentDir)
+    (output, code) = execCmdEx(command)
+    lines = output.splitLines
+  if code != 0:
+    raise newException(OSError, "Koch should name each page; got `" & output & "`.")
 
-    # Read title and name of address, as `| [Tailor][home] | home |` holds them.
-    let cells = row.split('|').mapIt(it.strip)
-    if cells.len < 4 or cells[2] != "home": continue
-    let parts = cells[1].split({'[', ']'})
-    if parts.len != 5: continue
-    let opening = "[" & parts[3] & "]: "
-    for line in rows:
-      if line.startsWith(opening):
-        return "<nav lang=\"en\" data-is=\"data\"><a href=\"" & line[opening.len .. ^1] & "\">" &
-            parts[1] & "</a></nav>"
-  raise newException(ValueError, "Table of pages should name home page; got none in `" &
-      PATH_TABLE & "`.")
+  # Take each three lines: title, address, and path as links; home page links repository alone.
+  for i, line in lines:
+    if i + 2 > lines.high or line.startsWith(' '): continue
+    if not lines[i + 2].startsWith("  <nav>") or lines[i + 2].count("<a ") != 2: continue
+    result.add Path(
+      title: line,
+      links: lines[i + 2].strip.replace("<nav>", "<nav lang=\"en\" data-is=\"data\">"),
+    )
 
 
-proc build(name, source, style, home: string, is_false: bool) =
+func titleShort(shell: string): string =
+  ## Read title that shell gives its page, which closes whole path.
+  shell[shell.find(TITLE_OPEN) + TITLE_OPEN.len ..< shell.find(TITLE_CLOSE)]
+
+
+proc build(name, source, style: string, paths: openArray[Path], is_false: bool) =
   ## Compile script of page, and write page; false one dresses each word of it.
   let
     stem = DIRECTORY_BUILT / name & (if is_false: SUFFIX_FALSE else: "")
@@ -89,14 +103,24 @@ proc build(name, source, style, home: string, is_false: bool) =
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; got `" & name & "`.")
 
-  # Drop comment of shell, then fill style, and script last, so none of its text reads as token.
+  # Drop comment of shell, then fill title, style and path, and script last, so none of its text
+  #   reads as token.
   let
     shell = readFile(DIRECTORY_SHELLS / name & ".html")
     (first, last) = (shell.find("<!--"), shell.find("-->"))
     bare = shell[0 ..< first] & shell[last + 4 .. ^1]
+    title = shell.titleShort
+    found = paths.filterIt(it.title.endsWith(SEPARATOR_PATH & title))
+  if found.len != 1:
+    raise newException(ValueError, "Table of pages should name page once; got `" & title & "`, " &
+        $found.len & " times.")
+  for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]:
+    if token notin bare:
+      raise newException(ValueError, "Shell should hold each token; got no `" & token & "` in `" &
+          name & "`.")
   writeFile(path_page,
-    bare.replace(TOKEN_STYLE, style).replace(TOKEN_HOME, home)
-      .replace(TOKEN_SCRIPT, "(() => {\n" & script & "\n})();"))
+    bare.replace(TITLE_OPEN & title, TITLE_OPEN & found[0].title).replace(TOKEN_STYLE, style)
+      .replace(TOKEN_PATH, found[0].links).replace(TOKEN_SCRIPT, "(() => {\n" & script & "\n})();"))
   echo path_page, " ", getFileSize(path_page), " bytes"
 
 
@@ -104,9 +128,9 @@ proc main(): int =
   ## Build each page; exit 1 where one fails.
   createDir(DIRECTORY_BUILT)
   try:
-    let (style, home) = (STYLE_SHARED.embedded, readHome())
+    let (style, paths) = (STYLE_SHARED.embedded, readPaths())
     for (name, source) in PAGES:
-      for is_false in [false, true]: build(name, source, style, home, is_false)
+      for is_false in [false, true]: build(name, source, style, paths, is_false)
   except CatchableError as error:
     stderr.write error.msg & "\n"
     return 1

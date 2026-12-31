@@ -88,7 +88,7 @@ import std/[algorithm, json, options, os, sequtils, sets, strutils, sugar]
 
 import ../[guard, markdown]
 from ./layers import ID_PICK_NONE, STYLE_UNPICK
-from ./shell import VIEWS
+from ./shell import TITLES_PATH, VIEWS
 from ./words import MARK_MESSAGE_CLOSE, MARK_MESSAGE_OPEN, Message, words
 
 
@@ -730,16 +730,15 @@ func checkWritten*(
 ): seq[Finding] =
   ## Turn each page whose strings lack character of bar into finding at its page.
   ##   Turn file where no string mixes ASCII with characters past it into finding at file.
-  ##   Bar of every page draws title of home and of each view (`VIEWS`), all ASCII.
-  ##     Bar of home also draws title of page of repository.
+  ##   Bar of every page draws titles of its path (`TITLES_PATH`) and of each view (`VIEWS`), all
+  ##     ASCII. Home names itself in its heading in place of its path.
   ##   Document maps page name to its `runs`, each with `codepoints`; page absent wrote nothing.
   var is_mixed = false
   for page in pages:
     var
       bar: seq[int]
       drawn: HashSet[int]
-    let titles = VIEWS.mapIt(it[1]) & (if page == "home": @[Message.ViewRepository] else: @[])
-    for message in titles:
+    for message in @TITLES_PATH & VIEWS.mapIt(it[1]):
       for character in words(message):
         if character != ' ' and ord(character) notin bar: bar.add ord(character)
     for run in written{page, "runs"}.getElems:

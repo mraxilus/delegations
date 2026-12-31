@@ -1,0 +1,18 @@
+<!-- Two values of different types, compared basis by basis. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<path d="M49.0 72V128M93.4 72V128M137.8 72V128M182.2 72V128M226.6 72V128M271.0 72V128"
+stroke="#e4a969" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g fill="#fff0dd"><rect x="32" y="38" width="34" height="34" rx="9"/>
+<rect x="76.4" y="38" width="34" height="34" rx="9"/>
+<rect x="120.8" y="38" width="34" height="34" rx="9"/>
+<rect x="165.2" y="38" width="34" height="34" rx="9"/></g>
+<g fill="#895412"><rect x="209.6" y="38" width="34" height="34" rx="9"/>
+<rect x="254" y="38" width="34" height="34" rx="9"/></g>
+<g fill="#895412"><rect x="32" y="128" width="34" height="34" rx="9"/>
+<rect x="76.4" y="128" width="34" height="34" rx="9"/></g>
+<g fill="#632300"><rect x="120.8" y="128" width="34" height="34" rx="9"/>
+<rect x="165.2" y="128" width="34" height="34" rx="9"/>
+<rect x="209.6" y="128" width="34" height="34" rx="9"/>
+<rect x="254" y="128" width="34" height="34" rx="9"/></g>
+</svg>
