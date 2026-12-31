@@ -61,6 +61,7 @@ suite "Internal: Packets":
       inc packed_count
       check packed.len <= BYTES_MOST
       check packed.bytes.unpack == some(packet)
+      check packed.sequence == packet.sequence
     check packed_count > TRIALS * 3 div 4
 
 

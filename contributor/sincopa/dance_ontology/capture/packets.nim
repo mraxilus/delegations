@@ -8,6 +8,7 @@
 ##   | loudness  | how loud hundredth of second was, in one byte                        |
 ##   | pack      | bytes of packet, as `packets.proto` has them                         |
 ##   | unpack    | packet of bytes, or none where they are cut or wrong                 |
+##   | sequence  | number of packet, off its bytes                                      |
 ##   | toTurn    | what counts of gyroscope mean, in radians per second                 |
 ##   | toPull    | what counts of accelerometer mean, in metres per second squared      |
 ##   |-----------|---------------------------------------------------------------------|
@@ -178,6 +179,14 @@ func pack*(packet: Packet): Bytes =
   result.put Field.Model, uint64(ord(packet.model))
   result.put Field.Program, uint64(packet.program)
   if result.is_over: result = Bytes()
+
+
+func sequence*(packed: Bytes): uint32 =
+  ## Read number of packet that `pack` wrote, which stands first in it.
+  ##   Nought is not written, so packet that opens with other field has that number.
+  var cursor = Cursor(stop: packed.len)
+  if cursor.takeNumber(packed.data) != Field.Sequence.head(Wire.Varint): return 0
+  uint32(cursor.takeNumber(packed.data))
 
 
 func takeCounts(cursor: var Cursor; bytes: openArray[byte]; packet: var Packet; field: Field) =

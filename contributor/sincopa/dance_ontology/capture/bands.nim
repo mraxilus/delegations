@@ -10,6 +10,9 @@
 ##   | NAME_LIMB         | name of what limb is written to, and read from                  |
 ##   | NAME_REST         | name of what minutes are written to that band stays awake       |
 ##   | NAME_HEALTH       | name of what is read to hear how band does, in words            |
+##   | NAME_MISSING      | name of what gaps are written to that band closes               |
+##   | Gaps              | packets that never came, by number of first one and mask        |
+##   | toBytes, toGaps   | gaps as they are written to band, and back                      |
 ##   | REWIND            | how many packets band sends again after link broke              |
 ##   | minutesAwake      | minutes after which band that nobody listens to may sleep       |
 ##   |-------------------|-----------------------------------------------------------------|
@@ -29,6 +32,10 @@ type
     None,
     LeadWristLeft, LeadWristRight, FollowWristLeft, FollowWristRight,
     LeadAnkleLeft, LeadAnkleRight, FollowAnkleLeft, FollowAnkleRight
+
+  Gaps* = object  ## Define packets that never came, among 64 that follow one another.
+    first*: uint32  ## Hold number of first one.
+    mask*: uint64  ## Hold bit for each one that never came: lowest one is first.
 
   Light* = tuple[red, green, blue: uint8]  ## Define how bright each part of light is.
 
@@ -53,6 +60,10 @@ const
     ## Name what minutes are written to, as 16 bits, lowest byte first.
   NAME_HEALTH* = "7a1c0005-5d2e-4b0f-9a57-0d64616e6365"
     ## Name what tells how band does, in words for whoever mends it. No program reads them.
+  NAME_MISSING* = "7a1c0006-5d2e-4b0f-9a57-0d64616e6365"
+    ## Name what gaps are written to, which band then closes from what it still holds.
+    ##   Program 6 is first one that has it.
+  BYTES_GAPS* = 12  ## Count bytes in which gaps are written.
   REWIND* = 8
     ## Send so many packets again once somebody listens anew.
     ##   Radio of board holds four at most, and program holds one more; rest is margin.
@@ -70,3 +81,15 @@ func minutesAwake*(is_proven: bool; told: uint16): int =
   if not is_proven: MINUTES_NEW
   elif told == 0: MINUTES_AWAKE
   else: int(told)
+
+
+func toBytes*(gaps: Gaps): array[BYTES_GAPS, uint8] =
+  ## Lay gaps out as they are written to band: number, then mask, lowest byte first.
+  for i in 0..3: result[i] = uint8((gaps.first shr (8 * i)) and 0xFF)
+  for i in 0..7: result[4+i] = uint8((gaps.mask shr (8 * i)) and 0xFF)
+
+
+func toGaps*(bytes: array[BYTES_GAPS, uint8]): Gaps =
+  ## Read gaps as recorder wrote them.
+  for i in countdown(3, 0): result.first = (result.first shl 8) or uint32(bytes[i])
+  for i in countdown(7, 0): result.mask = (result.mask shl 8) or uint64(bytes[4+i])

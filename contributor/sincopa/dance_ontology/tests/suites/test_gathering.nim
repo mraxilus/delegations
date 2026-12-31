@@ -5,6 +5,7 @@
 import std/[math, options, random, sequtils, unittest]
 
 import ../../boards/gathering
+import ../../capture/bands
 
 
 const
@@ -145,6 +146,17 @@ suite "Internal: Gathering":
           store.rewind count
           waits = max(first, waits - min(uint32(count), waits))
         check store.len == int(next - waits)
+        for number in 0'u32..next + 2:  # Find each one that it holds, sent or not, and no other.
+          let found = store.find(number)
+          check (found.len > 0) == (number >= first and number < next)
+          if found.len > 0: check found.sequence == number
+        var gaps = Gaps(first: uint32(rng.rand(int(next))), mask: rng.next)
+        let named = gaps
+        for i in 0'u32..63:
+          let number = named.first + i
+          if (named.mask shr i and 1) == 0 or number < first or number >= next: continue
+          check store.close(gaps).sequence == number
+        check store.close(gaps).len == 0 and gaps.mask == 0
 
 
   test "store gives packets in order, and leaves out oldest ones alone where it is full":
