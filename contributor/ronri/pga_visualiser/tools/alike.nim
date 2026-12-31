@@ -1807,6 +1807,26 @@ rest | 30
 state | tick-on-held
 lift | left
 rest | 30
+click | search | 0
+type | 0.5
+key | Control+a
+key | Control+v
+rest | 30
+state | pasted-nothing
+key | Control+z
+rest | 30
+state | pasted-nothing-undone
+key | Escape
+key | Escape
+click | add | 0
+rest | 60
+click | delete | 0
+rest | 60
+key | PageUp
+rest | 90
+state | panel-paged-gone
+click | undo | 0
+rest | 60
 move | 376 222
 press | left
 lift | left
