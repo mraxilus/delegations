@@ -5522,8 +5522,9 @@ that form for both (`capture/pieces.nim`).
 - **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
   motion and its samples of sound on one such clock. Android stamps the pictures of a film on
   another one, which stops while the phone sleeps, so the app adds the time slept
-  (`phone/android/Film.kt`). This is expected and not measured, since no film of a real phone is
-  here yet. So three claps still show whether its pictures and its sound agree.
+  (`phone/android/Film.kt`). On the first real recording, pictures and chip agreed within 3.5 ms
+  (A phone in a room). Unresolved: whether that holds after a phone has slept. So three claps still
+  show whether pictures and sound agree.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
 - A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
@@ -5909,14 +5910,99 @@ where hand holds it, up to one heading".
 - The moment of a picture is the middle of what its middle row saw. A phone reads its rows one after
   another, some 10 to 20 ms from first to last. Verified by the law "moment of picture is middle of
   what its rows saw, and shots that film dropped count not".
-- Cost: the heading stays open, and drifts as the chip does. The dancers or the room have to tell
-  it.
-- Cost: the place of the camera stays open too. Pull that is added up twice is metres off within
-  seconds.
-- Cost: chip and camera stand some tenths of a degree off the edges of the phone, and nothing takes
-  that off. Expected, and unmeasured.
-- Unresolved: no real film has been held against it yet. A phone on a stand has a second answer to
-  hold it against (A camera on a stand).
+- A film rounds its moments anew, so a picture and its shot lie 1 to 2 µs apart on a real phone. The
+  reader takes the two as one within a millisecond (`shotByPicture` of `capture/transcripts.nim`).
+- Cost: the heading and the place of the camera stay open here, since the chip alone cannot tell
+  them. Where the film shows a room, the next section finds both.
+
+## A phone in a room
+
+**One command finds where the phone was all through a recording, and judges its own answer**
+(`tools/rooms.nim`). Nobody looks at a picture. A path that fails one measure is left out of the
+session, and the command ends with 1.
+
+    nim r tools/rooms.nim <file.bands> <file.session>
+
+The film tells the shape of the room and no size. The chip tells the size, and which way is up. So
+`capture/rooms.nim` solves for both at once, by least squares. It looks for the phone at each fifth
+of a second, and for some 1,500 marks of the room. It also looks for what each lens and each chip
+adds of its own.
+
+1. **Marks are followed from picture to picture** (`capture/trails.nim`, `capture/greys.nim`). The
+   chip says where each mark falls next, so a hand may shake.
+2. **A first guess comes out of one linear solve,** with no start value. Each next round then counts
+   a mark that strays for less, so a person who walks through the picture does no harm alone.
+3. **Films are joined by marks that both show** (`capture/returns.nim`). Marks of two films that
+   look alike join nothing by themselves, since the pattern of a floor or a door repeats. Two
+   pictures at least have to stand at one place among the marks of the other film.
+4. **Each mark is then looked for in every picture,** three times over.
+
+**Nothing about the camera is taken as fixed.** Lens, zoom, focus, exposure and pace are read for
+each picture, since the hand that films changes them. A mark is found through another lens and at
+another zoom, because its patch is read at the size at which both draw alike. Verified by the law
+"path of phone is one that was drawn, through both films, each lens and each zoom". Its films part
+by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
+
+### What holds the answer to the truth
+
+- **Drawn rooms, whose path is known** (`tests/chambers.nim`). Over three rooms that the phone told
+  no lens of, the path was off by 0.7 to 1.0 cm at the median. Its size was off by 1.6 to 2.4%, and
+  its height over the floor by up to 3 cm. Measured 2026-12-31.
+- **Six measures that the solver never made small** (`capture/verdicts.nim`). On the first real
+  recording, of 30 s with three films and two lenses:
+
+| Measure | What it asks | Value | Bound |
+| --- | --- | ---: | ---: |
+| Weight | is the pull of the ground, which nobody tells, right? | 0.4% off | 3% |
+| Unseen | do marks fall right in pictures that were left out? | 4.1 px of 1,920 | 6 px |
+| Gap | do chip and film agree across time with no film? | 0.34 spreads | 3 |
+| Upright | do upright edges stand upright? | 0.5 degrees | 1 degree |
+| Blind | how long did too few marks hold the phone? | 0.3 s | 1.5 s |
+| Late | do the clocks of film and chip agree? | 3.5 ms | 12 ms |
+
+- **Recordings that were broken on purpose are refused.** The bounds stand between the good one and
+  the broken ones. Those are a chip that is 20 or 60 ms late, one that weighs 8% too much, and one
+  whose pull is upside down. Two laws keep two of them:
+  - "chip whose readings come late is found out, with nobody to look";
+  - "chip that weighs too much is found out, since it would make room too large".
+- **A lens that is told 8% too long does no harm,** since the solver finds its length again. The
+  path then moved by 0.6 cm at the median in the worst film, and by 1.7 cm at most.
+- Cost: one film of 30 s set these bounds. A longer night may need other ones, which nobody
+  measured.
+- A film that shares no mark with the others stands *loose*, by the chip alone. The path then says
+  how far it may be off, by how long the chip carried it. On the first real recording, the chip
+  alone was off by 1 cm at the median after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7
+  s.
+
+### What a lens does to the size
+
+**A lens that is taken as perfect makes the room 10% too small.** The main lens of the first real
+phone throws a mark out by up to 1% of its way from the middle. So the solver finds the bend of each
+lens. A probe outside the tree fitted 252 straight edges, with nothing of the room or of the path.
+It gave bends of 0.044 and -0.068, and the solver found the same shape some half stronger.
+
+- **The size stays unsure by some 7%, and the path by 1 cm,** where the phone does not tell where
+  its lens sits. That place and the size look alike in one short film. Drawn rooms gave the place
+  back up to 5 cm off.
+- App 13 therefore asks the phone how each lens bends and where it sits, and the solver starts from
+  that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
+- The chip is trusted to 2 mm/s for the root of a second. At 5, the pictures outweighed it, and
+  drawn rooms came out up to 4% too small.
+
+### What it costs, and what it leaves
+
+- It takes 48 s for that recording on one core, 17 of them to follow marks. The films are read at
+  half their size. The path came out the same within 0.5 cm at whole size, in four times the time.
+- Cost: time grows with the cube of the moments. So a film of 30 s takes seconds to solve, and one
+  of 4 minutes some minutes. Expected, and unmeasured.
+- Cost: films more than 16 s apart are not laid beside each other. Unresolved: a night of many
+  films.
+- Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
+- Unresolved: a film of a dance. Its room shows between two people who move.
+- Unresolved: a second real recording. Every figure of a real phone here comes from one.
+- Rejected: walls and furniture, which were found in a trial. They come after the camera is placed,
+  and place nothing.
+- Rejected: OpenCV. A page has to run the same code, and could not load it.
 
 ## The one pose of all sources
 
