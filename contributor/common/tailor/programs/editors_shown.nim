@@ -13,6 +13,8 @@ import std/[options, sequtils, strformat, strutils]
 
 import ../src/tailor
 
+import ./frames_shown
+
 
 type  #  Define messages and commands of page.
   Shown* {.pure.} = enum  ## Define each message of page that holds no value.
@@ -129,13 +131,13 @@ const  #  Hold words of page.
     Command.Text: ["As text", "lerpoi"],
     Command.Project: ["Developer", "finti"],
     Command.Ways: ["Ways in", "tadji"],
-    Command.Lojban: ["In Lojban", "lojbo"],
+    Command.Lojban: ["In Lojban", "la .lojban."],
     Command.English: ["In English", "glico bangu"],
   ]
   SYNONYMS = [
-    ("go back", Command.Undo), ("lojban", Command.Lojban), ("quiet", Command.Quiet),
-    ("reset", Command.StartOver), ("save", Command.Save), ("settings text", Command.Text),
-    ("smaji", Command.Quiet), ("sorcu", Command.Save), ("voksa", Command.Listen),
+    ("go back", Command.Undo), ("quiet", Command.Quiet), ("reset", Command.StartOver),
+    ("save", Command.Save), ("settings text", Command.Text), ("smaji", Command.Quiet),
+    ("sorcu", Command.Save), ("voksa", Command.Listen),
   ]
     ## List other words by which person names command.
 
@@ -154,10 +156,12 @@ func words*(command: Command): Words = LUT_NAME_BY_COMMAND[command]
 
 func toCommand*(line: string): Option[Command] =
   ## Read line that names command, and holds nothing else.
-  let bare = line.toLowerAscii.strip(chars = Whitespace + {'.', '!', '?'})
+  ##   `English` alone names none, since search finds setting of glosses by it.
+  if line.toLanguage == some(Language.Lojban): return some(Command.Lojban)
+  let bare = line.bared
   for command in Command:
     for name in command.words:
-      if name.toLowerAscii == bare: return some(command)
+      if name.bared == bare: return some(command)
   for (text, command) in SYNONYMS:
     if text == bare: return some(command)
 
@@ -179,9 +183,11 @@ func fittingShown*(names: openArray[Words]): Words =
       "ko cuxna " & names.listing(Language.Lojban, joint = ".a")]
 
 
-func takesShown*(helps: Words, about: Described): Words =
-  ## Say what setting changes, and which values it takes.
-  let unit = if about.unit.len > 0: " " & about.unit else: ""
+func takesShown*(about: Described): Words =
+  ## Say what setting changes, and which values it takes; row with no help says its name.
+  let
+    unit = if about.unit.len > 0: " " & about.unit else: ""
+    helps = if about.helps.allIt(it.len == 0): about.shown else: about.helps
   case about.kind
   of Kind.Amount:
     let (low, high) = (about.low.toText, about.high.toText)

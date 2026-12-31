@@ -16,10 +16,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, osproc, sequtils, strutils, unittest]
+import std/[options, os, osproc, posix, sequtils, strutils, unittest]
 
 import ricysoho
 
+import ../../app/saves
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 
 
@@ -39,6 +40,10 @@ const  #  Fix temporary prefix, environment names and build of suite.
     ## Hold source of `tagger`, found from this file.
   COUNT_LINES_BLOCKING = 8_000
     ## Count lines of suggestions that fill pipe past what it holds, so its writer waits for reader.
+  COUNTS_BOUNDED = [80, 400]
+    ## Count things of index that disk refuses: under 4,096 bytes, which C library holds back until
+    ##   file is closed, and past them.
+  COUNT_RUNS_AT_ONCE = 8  ## Count runs that change one index at once.
 
 
 proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answer =
@@ -54,6 +59,17 @@ proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answe
 proc runTagger(binary, path_index: string; arguments: openArray[string]): Answer =
   ## Run `tagger` with `KEY_INDEX` naming `path_index`; output and report read apart.
   binary.runTaggerUnder(KEY_INDEX & "=" & quoteShell(path_index), arguments)
+
+
+proc runTaggerBounded(binary, path_index: string; arguments: openArray[string]): Answer =
+  ## Run `tagger` as `runTagger` does, while system refuses each byte of file past first ones.
+  ##   Bound is one block of `ulimit`, i.e. 512 bytes, or 1,024 in some shells.
+  ##   Signal that system sends past bound is ignored, so write is refused as full disk refuses it.
+  ##   Report stays below bound, since it goes to file too.
+  let limited = "sh -c " & quoteShell("trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"")
+  binary.runTaggerUnder(
+    "env " & KEY_INDEX & "=" & quoteShell(path_index) & " " & limited, arguments
+  )
 
 
 func toIndex(rows: openArray[(string, seq[string])]): Index =
@@ -85,12 +101,12 @@ suite "Internal: Tagger":
       path = directory / "tagging" / "index"  # directory made by first write
       first = runTagger(binary, path, ["tag", "notes/plan.md", "datni", "vreji"])
     check first.code == 0 and first.report == ""  # done, nothing to report
-    check first.output == "notes/plan.md\tdatni vreji\n"  # entity line printed
+    check first.output == "notes/plan.md\tdatni vreji\n"  # resource line printed
     check readFile(path) ==
         toIndex([("notes/plan.md", @["datni", "vreji"])]).toNif  # written text of index
     let second = runTagger(binary, path, ["tag", "notes/plan.md", "datnyvei"])
     check second.output == "notes/plan.md\tdatni vreji datnyvei\n"  # tag added to file read
-    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0  # second entity
+    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0  # second resource
     check readFile(path) == toIndex([
       ("notes/plan.md", @["datni", "vreji", "datnyvei"]),
       ("photo", @["pixra"]),
@@ -106,7 +122,7 @@ suite "Internal: Tagger":
     check none.code == 1 and none.output == ""  # nothing found exits 1
 
 
-  test "untag rewrites index file, and entity left with no tag leaves it":
+  test "untag rewrites index file, and resource left with no tag leaves it":
     let path = directory / "untagging"
     writeFile(path, toIndex([("notes", @["datni", "datnyvei"]), ("photo", @["pixra"])]).toNif)
     let first = runTagger(binary, path, ["untag", "notes", "datni"])
@@ -114,15 +130,168 @@ suite "Internal: Tagger":
     check readFile(path) ==
         toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tag gone from file
     let last = runTagger(binary, path, ["untag", "notes", "datnyvreji"])
-    check last.code == 0 and last.output == ""  # last tag, by other spelling, takes entity
-    check readFile(path) == toIndex([("photo", @["pixra"])]).toNif  # entity gone from file
+    check last.code == 0 and last.output == ""  # last tag, by other spelling, takes resource
+    check readFile(path) == toIndex([("photo", @["pixra"])]).toNif  # resource gone from file
     check runTagger(binary, path, ["show"]).output == "photo\tpixra\n"  # show reads file
     let missing = runTagger(binary, path, ["show", "notes"])
-    check missing.code == 1  # entity gone, so show refuses it
-    check missing.report == "Entity should be in index; got `notes`.\n"  # report names it
+    check missing.code == 1  # resource gone, so show refuses it
+    check missing.report == "Resource should be in index; got `notes`.\n"  # report names it
 
 
-  test "refused verb leaves index file as it was":
+  test "change that disk refuses exits 1, says why, and leaves index whole":
+    # Found on 2026-12-31: on full disk, `tag` printed its line, exited 0 and left empty index.
+    #   System refuses bytes past bound here, as full disk does.
+    let folder = directory / "full"
+    for count in COUNTS_BOUNDED:
+      let path = folder / "index"
+      createDir(folder)
+      writeFile(path, toIndex(toSeq(1..count).mapIt(("notes" & $it, @["datni"]))).toNif)
+      let before = readFile(path)
+      check (before.len < 4_096) == (count == COUNTS_BOUNDED[0])  # each side of what is held back
+      for arguments in [@["tag", "photo", "pixra"], @["untag", "notes1", "datni"]]:
+        let refused = binary.runTaggerBounded(path, arguments)
+        checkpoint $count & " things, " & $arguments
+        check refused.code == 1 and refused.output == ""  # nothing says that change was kept
+        check refused.report == path & ": Index should take its change whole; got `File too " &
+            "large`. It stays as it was.\n"
+        check readFile(path) == before  # every tag kept
+        check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
+      removeDir(folder)
+
+
+  test "answer that standard output refuses exits 1 and says why":
+    # Found on 2026-12-31: `tagger show > copy` on full disk cut copy and exited 0.
+    let
+      path = directory / "shown"
+      copy = directory / "copy"
+      rows = toSeq(1..COUNTS_BOUNDED[0]).mapIt(("notes" & $it, @["datni"]))
+    writeFile(path, toIndex(rows).toNif)
+    let
+      whole = runTagger(binary, path, ["show"])
+      line = "env " & KEY_INDEX & "=" & quoteShell(path) & " sh -c " & quoteShell(
+        "trap '' XFSZ; ulimit -f 1; exec \"$0\" show >" & quoteShell(copy)
+      )
+      cut = binary.runTaggerUnder(line, [])
+    check whole.code == 0 and whole.output.len in 1_025..4_095  # past bound, and held back whole
+    check cut.code == 1
+    check cut.report == "Answer should reach standard output whole; got `File too large`.\n"
+    check readFile(copy).len < whole.output.len  # so copy is cut, and person was told
+
+
+  test "change keeps rights of index, and link that names it, and refuses pipe":
+    # Found on 2026-12-31: index of rights 0600 took 0644, link turned into file, and so did pipe.
+    let
+      folder = directory / "kept"
+      (path, named) = (folder / "index", folder / "named")
+    createDir(folder)
+    writeFile(named, toIndex([("notes", @["datni"])]).toNif)
+    setFilePermissions(named, {fpUserRead, fpUserWrite})
+    createSymlink("named", path)
+    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0
+    check path.symlinkExists  # link stands
+    check readFile(named) == toIndex([("notes", @["datni"]), ("photo", @["pixra"])]).toNif
+    check named.getFilePermissions == {fpUserRead, fpUserWrite}  # others still read nothing
+    check walkDir(folder).toSeq.len == 2  # link and file alone
+
+    # Give pipe as index, which rename would replace, as it would `/dev/null`.
+    let pipe = folder / "pipe"
+    check execCmd("mkfifo " & quoteShell(pipe)) == 0
+    let refused = runTagger(binary, pipe, ["tag", "photo", "pixra"])
+    check refused.code == 1 and refused.output == ""
+    check refused.report == pipe & ": Index should take its change whole; got `Not a plain " &
+        "file`. It stays as it was.\n"
+    check pipe.getFileInfo.isSpecial  # pipe stands
+
+
+  test "runs that change index at once each keep what every other one changed":
+    # Found on 2026-12-31: of 8 runs at once, one in six was refused, and tags of others were lost.
+    let
+      folder = directory / "at_once"
+      path = folder / "index"
+      rows = toSeq(1..COUNTS_BOUNDED[1]).mapIt(("notes" & $it, @["datni"]))
+    createDir(folder)
+    writeFile(path, toIndex(rows).toNif)
+    let answers = execProcesses(
+      toSeq(1..COUNT_RUNS_AT_ONCE).mapIt("env " & KEY_INDEX & "=" & quoteShell(path) & " " &
+          quoteShell(binary) & " tag photo" & $it & " pixra >/dev/null"),
+      n = COUNT_RUNS_AT_ONCE,
+    )
+    check answers == 0  # none is refused
+    check readFile(path) == toIndex(rows & toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(
+        ("photo" & $it, @["pixra"]))).toNif  # each change, in one whole file
+    check walkDir(folder).toSeq.mapIt(it.path) == @[path]  # nothing left beside
+
+
+  test "runs at once that start from folder before rename each keep what every other one changed":
+    # Found in review of #2178, 2026-12-31: each run chose file to read before its turn.
+    #   So it read old folder again, though other run had written new one, and lost its tag.
+    let
+      data = directory / "data_at_once"
+      path_old = data / "lojban_tagger" / "index"
+      prefix = "env -u " & KEY_INDEX & " -u " & KEY_INDEX_OLD & " XDG_DATA_HOME=" &
+          quoteShell(data) & " " & quoteShell(binary)
+    createDir(path_old.parentDir)
+    writeFile(path_old, toIndex([("notes", @["datni"])]).toNif)
+    check execProcesses(
+      toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(prefix & " tag photo" & $it & " pixra >/dev/null"),
+      n = COUNT_RUNS_AT_ONCE,
+    ) == 0
+    check readFile(data / "rictadni" / "index") == toIndex(@[("notes", @["datni"])] &
+        toSeq(1..COUNT_RUNS_AT_ONCE).mapIt(("photo" & $it, @["pixra"]))).toNif
+
+
+  test "change that nobody reads answer of holds no other change up":
+    # Found in review of #2178, 2026-12-31: turn lasted until answer was printed.
+    # Pipe is full before first run, so that run waits to print until it is ended.
+    let
+      folder = directory / "unread_answer"
+      (path, pipe) = (folder / "index", folder / "pipe")
+    createDir(folder)
+    check mkfifo(cstring(pipe), Mode(0o600)) == 0
+    let handle = posix.open(cstring(pipe), O_NONBLOCK or O_RDWR)
+    var filler: array[4_096, char]
+    for size in [filler.len, 1]:  # last byte that pipe takes goes in too
+      while posix.write(handle, addr filler[0], size) > 0: discard
+    let child = startProcess(
+      "exec env " & KEY_INDEX & "=" & quoteShell(path) & " " & quoteShell(binary) &
+          " tag first pixra >" & quoteShell(pipe),
+      options = {poEvalCommand},
+    )
+    while child.running and not path.fileExists: discard  # First change is saved in few ms.
+    check runTagger(binary, path, ["tag", "second", "pixra"]) ==
+        Answer(output: "second\tpixra\n")  # other one waits for no reader
+    check child.running  # first run waits still
+    child.terminate
+    discard child.waitForExit
+    child.close
+    discard posix.close(handle)
+    check readFile(path) == toIndex([("first", @["pixra"]), ("second", @["pixra"])]).toNif
+
+
+  test "subcommand that changes nothing waits for no turn":
+    let
+      folder = directory / "held"
+      path = folder / "index"
+    createDir(folder)
+    writeFile(path, toIndex([("notes", @["datni"])]).toNif)
+    let turn = waitTurn(path)  # as other run that changes index
+    for arguments in [@["show"], @["find", "datni"], @["read", "datni"]]:
+      checkpoint $arguments
+      check runTagger(binary, path, arguments).code == 0
+    turn.endTurn
+
+
+  test "index under folder that cannot be made exits 1 and says why":
+    let file = directory / "no_folder"
+    writeFile(file, "")
+    let refused = runTagger(binary, file / "index", ["tag", "photo", "pixra"])
+    check refused.code == 1 and refused.output == ""
+    check refused.report.startsWith(file / "index: Index should take its change whole; got `")
+    check refused.report.splitLines.len == 2  # one line, and no trace of program
+    check readFile(file) == ""  # what stood there stands
+
+
+  test "refused subcommand leaves index file as it was":
     let path = directory / "refusing"
     writeFile(path, toIndex([("notes", @["datni"])]).toNif)
     let
@@ -144,7 +313,7 @@ suite "Internal: Tagger":
       tagged = runTagger(
         binary, path_environment, ["--index:" & path_option, "tag", "photo", "pixra"]
       )
-    check tagged.code == 0 and tagged.output == "photo\tpixra\n"  # option consumed, verb ran
+    check tagged.code == 0 and tagged.output == "photo\tpixra\n"  # option consumed, subcommand ran
     check readFile(path_option) == toIndex([("photo", @["pixra"])]).toNif  # option's file
     check readFile(path_environment) == before  # environment's file untouched
     let shown = runTagger(binary, path_environment, ["--index:" & path_option, "show"])
@@ -209,7 +378,7 @@ suite "Internal: Tagger":
     check shown.code == 0 and shown.output == "" and shown.report == ""  # empty index
     check runTagger(binary, path, ["find", "datni"]).code == 1  # empty index finds nothing
     check runTagger(binary, path, ["untag", "notes", "datni"]).code == 0  # nothing to remove
-    check not fileExists(path)  # no verb changed index, so none wrote it
+    check not fileExists(path)  # no subcommand changed index, so none wrote it
 
 
   test "suggestions of `suggester --nif` reach index file through pipe, each with its confidence":
@@ -229,7 +398,7 @@ suite "Internal: Tagger":
     check empty.report.startsWith("Text should read as NIF")  # and report says so
 
 
-  test "each verb leaves standard input unread, but `tag <name> -`, whose name index can hold":
+  test "each subcommand leaves standard input unread, but `tag <name> -` with name index can hold":
     # `cat` after `tagger` prints what is left of pipe, so no clock decides verdict.
     let path = directory / "unread"
     writeFile(path, toIndex([("notes", @["datni"])]).toNif)
@@ -276,7 +445,7 @@ suite "Internal: Tagger":
       kept = "rictadni index 1\nnotes\tdatni+vreji\n"  # file as person holds it
     writeFile(path, kept)
     check runTagger(binary, path, ["show"]).output == "notes\tdatnyvei\n"  # old form read
-    check readFile(path) == kept  # verb that changes nothing writes nothing
+    check readFile(path) == kept  # subcommand that changes nothing writes nothing
     check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0
     check readFile(path) ==
         toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tags kept, form new
@@ -295,8 +464,33 @@ suite "Internal: Tagger":
     ]:
       writeFile(path, text)
       let shown = runTagger(binary, path, ["tag", "photo", "pixra"])
-      check shown.code == 1 and shown.output == ""  # refused before verb
+      check shown.code == 1 and shown.output == ""  # refused before subcommand
       check shown.report == path & place & ": " & problem & "\n"  # path:line: problem
       check readFile(path) == text  # malformed file never overwritten
+
+
+  test "`read` and usage errors answer beside broken index, and each other subcommand refuses it":
+    let (path, absent) = (directory / "broken", directory / "broken_absent")
+    writeFile(path, "no index\n")
+    for (arguments, code) in [
+      (@["read", "datnyvei"], 0), (@["read", "file", "bi"], 1),  # word is read, or refused
+      (@["read"], 2), (@["--nif", "read", "datni"], 2), (@["--nif"], 2), (@["frob"], 2),
+      (newSeq[string](), 2), (@["tag"], 2), (@["tag", "notes"], 2), (@["tag", "", "datni"], 2),
+      (@["untag", "notes"], 2), (@["find"], 2), (@["--nif", "find"], 2),
+      (@["show", "a", "b"], 2),  # usage
+    ]:
+      let answered = runTagger(binary, path, arguments)
+      checkpoint $arguments
+      check answered.code == code
+      check answered == runTagger(binary, absent, arguments)  # same answer as with no index
+    for arguments in [
+      @["show"], @["show", "notes"], @["--nif", "show"], @["find", "datni"],
+      @["tag", "notes", "vreji"], @["untag", "notes", "vreji"],
+    ]:
+      let refused = runTagger(binary, path, arguments)
+      checkpoint $arguments
+      check refused.code == 1 and refused.output == ""  # refused before subcommand
+      check refused.report.startsWith(path & ":1: Index should open with")  # names file and line
+    check readFile(path) == "no index\n"  # broken file never overwritten
 
   removeDir(directory)

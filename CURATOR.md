@@ -398,8 +398,8 @@ and the shared allowance. This section adds only what differs for a curator.
     A project that locks the moved one keeps building at its pin, and moves its lock once the
     moved project renames its inside.
 
-14. **Page of the repository.** Where any merge changed a table of pages, build and publish it
-    again (`GUIDE.md`, How to build home pages).
+14. **Pages above projects.** Where any merge changed a table of pages, build and publish
+    them again (`GUIDE.md`, How to build home pages).
 
 ## How to review a project
 

@@ -187,7 +187,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   options.effort = cstring($EFFORT_PAGE)
   var prompt: cstring
   timed(Work.Ask, proc() =
-    TALLY_PAGE.stage(Work.Verb): prompt = cstring(text.toPassage.toPromptAlone))
+    TALLY_PAGE.stage(Work.Subcommand): prompt = cstring(text.toPassage.toPromptAlone))
   let
     wait = beginWait()
     answered = await used.value.called(prompt, options).settled
@@ -196,7 +196,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     timed(Work.Answer, proc() =
-      let shown = TALLY_PAGE.stage(Work.Verb):
+      let shown = TALLY_PAGE.stage(Work.Subcommand):
         LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
             answered.value.modelApplied.toText)
       show(shown)
@@ -480,7 +480,7 @@ proc drawWords(language: Language) =
 
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
-  ##   worked example, then offer samples, and wire form, menu and keys.
+  ##   worked example, then offer samples, wire form, menu and keys, and load faces of font.
 
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
@@ -537,6 +537,7 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  discard loadFaces()
 
 
 load()

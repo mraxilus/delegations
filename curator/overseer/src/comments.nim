@@ -461,9 +461,9 @@ func scanXml(source: string): seq[Comment] =
 #[ Dispatch ]#
 
 func comments*(source: string, syntax: Syntax): seq[Comment] =
-  ## Extract comments of source under syntax; none for `Syntax.None`.
+  ## Extract comments of source under syntax; none for `Syntax.None` and `Syntax.Binary`.
   case syntax
-  of Syntax.None: @[]
+  of Syntax.Binary, Syntax.None: @[]
   of Syntax.Nim: source.scanNim
   of Syntax.Hash: source.scanHash
   of Syntax.HashSpaced: source.scanHashSpaced

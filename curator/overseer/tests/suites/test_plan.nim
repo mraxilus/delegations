@@ -415,6 +415,25 @@ quit(readFile("exit.txt").strip.parseInt)
     check tree.importers(DIRECTORY_TEACHER).len == 0  # comment names it, and nothing else
 
 
+  test "importer whose clone holds project in its folder of before stays importer after move":
+    # Case held (#2000): 12 projects pin commit that holds tallier under `curator/`.
+    #   Move of tallier would have left 5 names of its 16 importers.
+    # Domain: folder of before in either root, name that only looks alike, and folder of no project.
+    let nimble = "version = \"0.1.0\"\n"
+    for (folder, is_importer) in [
+      ("curator/tallier", true), ("contributor/ronri/tallier", true), (DIRECTORY_TALLIER, true),
+      ("curator/tallier2", false), ("xcurator/tallier", false), ("curator/src/tallier", false),
+      ("contributor/tallier", false),
+    ]:
+      checkpoint folder
+      let tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
+        entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"dependencies/other/" & folder & "/src\"\n"),
+        entry(DIRECTORY_TALLIER & "/tallier.nimble", nimble),
+      ]
+      check tree.importers(DIRECTORY_TALLIER) == (if is_importer: @[DIRECTORY_ALPHA] else: @[])
+
+
   test "suite of overseer or knower selects both, since suites of each import fixtures of other":
     let
       directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
@@ -678,6 +697,43 @@ quit(readFile("exit.txt").strip.parseInt)
     let whole = systemRepository(root, tree, [prints, refuses])
     check "git" in whole.packages and "curl" in whole.packages  # koch's own beside project's
     check whole.failed.mapIt(it.path) == @[refuses & "/" & FILE_DRIVER]  # so verb exits 1
+
+
+  test "build for Windows adds packages of its own verb, and selects project that carries it":
+    # Domain: driver with both verbs, with each one alone, and one whose verb for Windows fails.
+    let root = createTempDir("delegations_", "_windows")
+    defer: removeDir(root)
+    const
+      both = CONTRIBUTOR & "/ronri/both"
+      one = CONTRIBUTOR & "/ronri/one"
+      other = CONTRIBUTOR & "/ronri/other"
+      fails = CONTRIBUTOR & "/ronri/fails"
+      system = "import std/os\ncase paramStr(1)\nof \"" & VERB_SYSTEM & "\": echo \"curl\"\n"
+      windows = "of \"" & VERB_SYSTEM_WINDOWS & "\": echo \"curl\\nbinutils\"\n"
+    let tree = @[
+      entry(both & "/" & FILE_DRIVER, system & windows & "else: quit(2)\n"),
+      entry(one & "/" & FILE_DRIVER, system & "else: quit(2)\n"),
+      entry(
+        other & "/" & FILE_DRIVER,
+        "import std/os\ncase paramStr(1)\n" & windows & "else: quit(2)\n",
+      ),
+      entry(
+        fails & "/" & FILE_DRIVER,
+        system & "of \"" & VERB_SYSTEM_WINDOWS & "\": quit(1)\nelse: quit(2)\n",
+      ),
+    ]
+    for e in tree: root.writeInto(e.path, e.content)
+    for (directory, is_windows, packages) in {
+      both: (false, @["curl"]), both: (true, @["binutils", "curl"]), one: (true, @["curl"]),
+      other: (true, @["binutils", "curl"]),
+    }.mapIt((it[0], it[1][0], it[1][1])):
+      let read = packagesProject(root, tree, directory, is_windows)
+      check read.packages == packages  # package named twice is asked for once
+      check read.failed.len == 0
+    let failing = packagesProject(root, tree, fails, is_windows = true)
+    check failing.failed.mapIt(it.path) == @[fails & "/" & FILE_DRIVER]  # so verb exits 1 (#934)
+    let jobs = @[Job(directory: both, pin: PIN), Job(directory: one, pin: PIN)]
+    check tree.carryingOnly(jobs, VERB_SYSTEM_WINDOWS).mapIt(it.directory) == @[both]
 
 
   test "plan renders as matrix entries CI reads":

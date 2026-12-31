@@ -1,22 +1,28 @@
 ## Make program of settings out of one table, so that project describes each setting and codes none.
-##   Setting is act that lasts and takes one part: value out of short list, amount, or words.
+##   Setting is action that lasts and takes one parameter: value out of short list, amount or words.
 ##
-##   |--------------------------|------------------------------------------------------------|
-##   | Program gives            | Module derives                                             |
-##   |--------------------------|------------------------------------------------------------|
-##   | enum of settings         | acts, each by name that line and file hold                 |
-##   | `described(setting)`     | each routine that dialogue and reader of lines ask for     |
-##   | `sought`, if it wants    | what words lead to that table lacks, as by tags            |
-##   |--------------------------|------------------------------------------------------------|
+##   |-----------------------|--------------------------------------------------------|
+##   | Program gives         | Module derives                                         |
+##   |-----------------------|--------------------------------------------------------|
+##   | enum of settings      | actions, each by name that line and file hold          |
+##   | `described(setting)`  | each routine that dialogue and reader of lines ask for |
+##   | `sought`, if it wants | what words lead to that table lacks, as by tags        |
+##   |-----------------------|--------------------------------------------------------|
 ##
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
 ##     Setting that file lacks has its first value, so file gives same state at each read.
 ##     It is not in `chosen` then, so page can put value there that browser gives, as language.
-##     Change by any medium rewrites one value where it stands, so comments of person stay.
+##     Change by any modality rewrites one value where it stands, so comments of person stay.
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
 ##     Amount can hold fraction and stand below zero, and its table says so by its bounds alone.
+##   Table is constant, so compiler makes list of its words once, and no line pays for it.
+##     Declare `described` as template that names row of constant, as `LUT[setting]`.
+##       Routine works too, and copies whole row at each call in browser.
+##     Cost: table that program builds as it runs does not compile; compiler then says that it
+##         "requires too many iterations", or that it cannot evaluate at compile time.
+##     Cost: list adds about 2 kB to script of page for each switch.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 
@@ -28,7 +34,7 @@ when compileOption("profiler"):
 import std/[options, sequtils, strutils]
 from std/unicode import runeLen
 
-import ./[amounts, files, lines, parts, places, texts, words]
+import ./[amounts, files, lines, parameters, places, texts, words]
 
 
 type  #  Define what table says of setting, and state of all of them.
@@ -39,10 +45,11 @@ type  #  Define what table says of setting, and state of all of them.
 
   Stepping* = tuple[word: string, by: float]  ## Define word that steps amount, as "bigger".
 
-  Described* = object  ## Define all that media need to know of one setting.
-    shown*, helps*: Words  ## Hold its name, and what it changes.
+  Described* = object  ## Define all that modalities need to know of one setting.
+    shown*: Words
+    helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
-    kind*: Kind  ## Tell which part it takes: thing for value of list, amount or text.
+    kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
     low*, high*: float  ## Bound amount; high one bounds letters of text.
     step*: float = 1
@@ -53,7 +60,8 @@ type  #  Define what table says of setting, and state of all of them.
 
   Settings*[A] = object  ## Define value of each setting, and which ones person chose.
     values*: array[A, string]  ## Hold each value as its text, without marks.
-    chosen*: set[A]  ## Name settings that file or act gave value; page can work each other one out.
+    chosen*: set[A]
+      ## Name settings that file or action gave value; page can work each other one out.
 
 
 const  #  Name values that many settings share.
@@ -79,38 +87,38 @@ func toSlot(about: Described): Slot =
       is_smooth: about.is_smooth)
 
 
-func toPart*(about: Described, value: string): Part =
-  ## Give value as part that setting takes.
+func toParameter*(about: Described, value: string): Parameter =
+  ## Give value as parameter that setting takes.
   case about.kind
   of Kind.Amount: initAmount(value.toAmount.get)
   of Kind.Text: initText(value)
   else: initThing(value)
 
 
-func toValue(about: Described, now: string, part: Part): Result[string] =
-  ## Give value that part leads to from one that stands, or say which values setting takes.
+func toValue(about: Described, now: string, parameter: Parameter): Result[string] =
+  ## Give value that parameter leads to from one that stands, or say which values setting takes.
   template refuse(message: Words) =
     ## Give reason in place of value.
     result.problem = message
     return
-  case part.kind
+  case parameter.kind
   of Kind.Thing:
-    let at = about.names.find(if part.thing == FLIP: now else: part.thing)
+    let at = about.names.find(if parameter.thing == FLIP: now else: parameter.thing)
     if at < 0: refuse valueUnfit(about.values.mapIt(it.shown))
-    let goal = if part.thing == FLIP: (at + 1) mod about.values.len else: at
+    let goal = if parameter.thing == FLIP: (at + 1) mod about.values.len else: at
     result.value = some(about.values[goal].name)
   of Kind.Amount:
     # Step stops at last amount, and one that goes nowhere is refused.
     let
       scale = about.toSlot.scale
-      goal = if part.is_step: scale.stepped(now.toAmount.get, part.amount)
-        else: scale.fitted(part.amount)
-    if goal.isNone or (part.is_step and goal.get.toText == now):
-      refuse scale.amountUnfit(part.is_step)
+      goal = if parameter.is_step: scale.stepped(now.toAmount.get, parameter.amount)
+        else: scale.fitted(parameter.amount)
+    if goal.isNone or (parameter.is_step and goal.get.toText == now):
+      refuse scale.amountUnfit(parameter.is_step)
     result.value = some(goal.get.toText)
   else:
-    if part.text.runeLen > int(about.high): refuse lettersUnfit(int(about.high))
-    result.value = some(part.text)
+    if parameter.text.runeLen > int(about.high): refuse lettersUnfit(int(about.high))
+    result.value = some(parameter.text)
 
 
 func faults*(
@@ -121,8 +129,11 @@ func faults*(
   template expect(is_so: bool, fault: string) =
     ## Name fault where row breaks rule.
     if not is_so: result.add fault
-  expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such part")
-  let shown = @[about.shown, about.helps] & about.values.mapIt(it.shown)
+  expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such parameter")
+  let
+    is_helped = languages.anyIt(about.helps[it].len > 0)
+    shown = @[about.shown] & about.values.mapIt(it.shown) &
+        (if is_helped: @[about.helps] else: @[])
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
@@ -139,7 +150,7 @@ func faults*(
       expect(scale.stepped(about.low, by).isSome, "`" & word & "` goes by no whole count of steps")
     expect(about.first.toAmount.isSome, "first value is no number")
   if result.len > 0: return
-  expect(about.toValue(about.first, about.toPart(about.first)).value == some(about.first),
+  expect(about.toValue(about.first, about.toParameter(about.first)).value == some(about.first),
     "first value is none that setting takes")
 
 
@@ -149,45 +160,47 @@ func faults*(
 func initSettings*[A: enum](): Settings[A] =
   ## Build settings of new person.
   mixin described
-  for act in A: result.values[act] = act.described.first
+  for action in A: result.values[action] = action.described.first
 
 
-func part*[A: enum](settings: Settings[A], act: A): Part =
-  ## Give value of setting as part that its act takes.
+func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
+  ## Give value of setting as parameter that its action takes.
   mixin described
-  act.described.toPart(settings.values[act])
+  action.described.toParameter(settings.values[action])
 
 
-func needs*[A: enum](act: A): Needs =
-  ## Give one part that setting takes; act lasts, so that person steps value on.
+func needs*[A: enum](action: A): Needs =
+  ## Give one parameter that setting takes; action lasts, so that person steps value on.
   mixin described
-  let about = act.described
+  let about = action.described
   Needs(slots: @[about.toSlot], is_lasting: true)
 
 
 func offers*[A: enum](
-  settings: Settings[A], act: Option[A], given: openArray[Part]
+  settings: Settings[A], action: Option[A], given: openArray[Parameter]
 ): seq[string] =
-  ## Name values out of short list, where act takes one.
+  ## Name values out of short list, where action takes one.
   mixin described
-  if act.isSome and act.get.described.kind == Kind.Thing: act.get.described.names else: @[]
+  if action.isSome and action.get.described.kind == Kind.Thing: action.get.described.names else: @[]
 
 
-func current*[A: enum](settings: Settings[A], act: A, given: openArray[Part]): Option[Part] =
+func current*[A: enum](
+  settings: Settings[A], action: A, given: openArray[Parameter]
+): Option[Parameter] =
   ## Give value that setting has now, where steps start.
-  some(settings.part(act))
+  some(settings.parameter(action))
 
 
 func ran*[A: enum](
-  settings: Settings[A], act: A, parts: openArray[Part]
+  settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
   ## Set one value.
   mixin described
   result.state = settings
-  let read = act.described.toValue(settings.values[act], parts[0])
+  let read = action.described.toValue(settings.values[action], parameters[0])
   if read.value.isSome:
-    result.state.values[act] = read.value.get
-    result.state.chosen.incl act
+    result.state.values[action] = read.value.get
+    result.state.chosen.incl action
   else: result.problem = some(read.problem)
 
 
@@ -206,37 +219,35 @@ func beside*[A: enum](
 
 #[ Lines ]#
 
-func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
-  ## List words that name each setting and value, in both languages.
-  ##   Value that one setting alone has names that setting too, so "dark" is whole act.
+func phrasesDescribed[A: enum](): seq[Phrase[A]] =
+  ## List words that name each setting and value, in both languages, and words that step it.
   mixin described
   func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
     ## List each word that gives setting or value, once; language that program lacks gives none.
     (@[name] & shown.toSeq & said).filterIt(it.len > 0).mapIt(it.toLowerAscii).deduplicate
-  func spoken(value: Value): seq[string] = value.name.spoken(value.shown, value.said)
-    ## List each word that gives value.
-  var counts: seq[tuple[text: string, act: A]]
-  for act in A:
-    for value in act.described.values:
-      for text in value.spoken: counts.add (text, act)
-
-  # Name setting, then its values, and then words that step it.
-  for act in A:
-    let about = act.described
-    for text in spoken($act, about.shown, about.said):
-      result.add Phrase[A](words: text.toWords, act: some(act))
+  for action in A:
+    let about = action.described
+    for text in spoken($action, about.shown, about.said):
+      result.add Phrase[A](words: text.toWords, action: some(action))
     for value in about.values:
-      for text in value.spoken:
-        let owner = if counts.countIt(it.text == text) == 1: some(act) else: none(A)
-        result.add Phrase[A](words: text.toWords, act: owner,
-          parts: @[initThing(value.name)])
+      let parameters = @[initThing(value.name)]
+      for text in value.name.spoken(value.shown, value.said):
+        result.add Phrase[A](words: text.toWords, action: some(action), parameters: parameters)
     for (word, by) in about.steps:
-      let parts = @[initAmount(by, is_step = true)]
-      result.add Phrase[A](words: word.toWords, act: some(act), parts: parts)
-  for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parts: @[initThing(FLIP)])
+      let parameters = @[initAmount(by, is_step = true)]
+      result.add Phrase[A](words: word.toWords, action: some(action), parameters: parameters)
+  for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parameters: @[initThing(FLIP)])
 
 
-func sought*[A: enum](settings: Settings[A], act: Option[A], words: seq[string]): Sought[A] =
+func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
+  ## List words that name each setting and value.
+  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+  mixin described
+  const known = phrasesDescribed[A]()
+  known
+
+
+func sought*[A: enum](settings: Settings[A], action: Option[A], words: seq[string]): Sought[A] =
   ## Give each word back; program with tags has routine of its own, which goes before this one.
   Sought[A](missed: words)
 
@@ -249,7 +260,7 @@ func toFile*[A: enum](
 ): string =
   ## Write whole file of person who has none: each setting that menu lists, and then each key.
   var lines: seq[string]
-  for act in listed: lines.add toText($act, [settings.part(act)])
+  for action in listed: lines.add toText($action, [settings.parameter(action)])
   for key in keys: lines.add key.toText
   root.toFile(lines)
 
@@ -262,25 +273,25 @@ func readSettings*[A: enum](
   ##     So value that person types letter by letter never falls back between two letters.
   mixin described
   result.settings = before
-  let read = readActs[A](text, root)
+  let read = readActions[A](text, root)
   result.keys = read.keys
   result.problems = read.problems
   if read.problems.anyIt(it.words == root.rootMissing): return
-  for act in A:
-    if act notin read.broken and not read.acts.anyIt(it.act == act):
-      result.settings.values[act] = act.described.first
-      result.settings.chosen.excl act
+  for action in A:
+    if action notin read.broken and not read.actions.anyIt(it.action == action):
+      result.settings.values[action] = action.described.first
+      result.settings.chosen.excl action
 
   # Take each value; step would give other state at each read.
-  for told in read.acts:
+  for told in read.actions:
     let
-      part = told.parts[0]
-      is_step = (part.kind == Kind.Amount and part.is_step) or
-          (part.kind == Kind.Thing and part.thing == FLIP)
+      parameter = told.parameters[0]
+      is_step = (parameter.kind == Kind.Amount and parameter.is_step) or
+          (parameter.kind == Kind.Thing and parameter.thing == FLIP)
     if is_step:
       result.problems.add Problem(line: told.line, words: Message.StepInFile.words)
       continue
-    let outcome = result.settings.ran(told.act, told.parts)
+    let outcome = result.settings.ran(told.action, told.parameters)
     if outcome.problem.isNone: result.settings = outcome.state
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
 
@@ -291,6 +302,6 @@ func withSettings*[A: enum](text, root: string, before, after: Settings[A]): str
   ##   Value that page worked out stays out of file, until person chooses it.
   ##   Cost: undo of first choice writes value that stood before, so file holds it from then on.
   result = text
-  for act in A:
-    if before.values[act] != after.values[act] or act in after.chosen - before.chosen:
-      result = result.withAct(root, $act, [after.part(act)])
+  for action in A:
+    if before.values[action] != after.values[action] or action in after.chosen - before.chosen:
+      result = result.withAction(root, $action, [after.parameter(action)])

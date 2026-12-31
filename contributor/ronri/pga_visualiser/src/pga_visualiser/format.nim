@@ -300,13 +300,14 @@ func appendMagnitude*(storage: var openArray[char], cursor: var int, value: floa
   ##     Browser has no C runtime and states same rule in `formatMagnitude` at cost of
   ##     one string.
   ##     Suite's `magnitudesAgree` holds them to same answer.
+  ##   Zero takes no sign, which C would write.
   when defined(js):
     appendChars(storage, cursor, formatMagnitude(value))
   else:
     var buffer: array[32, char]
     let count = snprintf(
       cast[cstring](addr buffer[0]), csize_t(len(buffer)),
-      cstring("%." & $DIGITS_SIGNIFICANT & "g"), value
+      cstring("%." & $DIGITS_SIGNIFICANT & "g"), value + 0.0
     )
     appendChars(storage, cursor, buffer.toOpenArray(0, int(count) - 1))
 

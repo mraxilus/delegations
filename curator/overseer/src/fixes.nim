@@ -153,10 +153,6 @@ type  #  Define what fixers read, what they write, and one job of pool.
     context: ptr Context  ## Hold what tree, semantic pass and parser tell fixer.
 
 
-const ASKS_MAX = 8
-  ## Bound rounds of asking parser, as knoller's command line takes (`command.nim`).
-
-
 func nimblesLocked*(tree: Tree): seq[string] =
   ## Read path of each nimble file whose copy `atlas.lock` beside it holds.
   nimblesLocked(tree.mapIt((it.path, it.content)))

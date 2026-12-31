@@ -156,8 +156,9 @@ const  #  Describe each setting; every menu, name, limit and file reads this tab
     ## Hold description that page offers for each setting which nobody placed yet.
 
 
-func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
-  ## Read row of table.
+template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
+  ## Name row of table.
+  ##   Routine would copy whole row at each call in browser, since Nim lends no part of constant.
 
 
 static:
@@ -167,7 +168,7 @@ static:
         "`."
 
 
-const KEYS_FIRST = [  #  List keys of new person, each with its act.
+const KEYS_FIRST = [  #  List keys of new person, each with its action.
   ("Alt+T", Setting.Theme, initThing(FLIP)), ("Alt+F", Setting.Typeface, initThing(FLIP)),
   ("Alt+Up", Setting.Size, initAmount(2, is_step = true)),
   ("Alt+Down", Setting.Size, initAmount(-2, is_step = true)),
@@ -195,20 +196,20 @@ func listed*(editor: Editor): seq[Setting] = editor.curation.listed
 
 func toFile*(editor: Editor): string =
   ## Write whole file of new person, with its keys.
-  let keys = KEYS_FIRST.mapIt(Key[Setting](chord: it[0], act: it[1], parts: @[it[2]]))
+  let keys = KEYS_FIRST.mapIt(Key[Setting](chord: it[0], action: it[1], parameters: @[it[2]]))
   editor.settings.toFile(ROOT, editor.listed, keys)
 
 
 
 #[ Program ]#
 
-func offers*(editor: Editor, act: Option[Setting], given: openArray[Part]): seq[string] =
-  ## Name values out of short list, where act takes one.
-  editor.settings.offers(act, given)
+func offers*(editor: Editor, action: Option[Setting], given: openArray[Parameter]): seq[string] =
+  ## Name values out of short list, where action takes one.
+  editor.settings.offers(action, given)
 
-func current*(editor: Editor, act: Setting, given: openArray[Part]): Option[Part] =
+func current*(editor: Editor, action: Setting, given: openArray[Parameter]): Option[Parameter] =
   ## Give value that setting has now.
-  editor.settings.current(act, given)
+  editor.settings.current(action, given)
 
 func find*(editor: Editor, point: Point): Option[string] = none(string)
   ## Name nothing, since editor has no places on surface.
@@ -222,13 +223,13 @@ func beside*(
   ## Give no place, for same reason.
 
 
-func ran*(editor: Editor, act: Setting, parts: openArray[Part]): Outcome[Editor] =
-  ## Set one value; setting that stands in no menu is no act here.
+func ran*(editor: Editor, action: Setting, parameters: openArray[Parameter]): Outcome[Editor] =
+  ## Set one value; setting that stands in no menu is no action here.
   result.state = editor
-  if act notin editor.listed:
-    result.problem = some(actUnknown($act))
+  if action notin editor.listed:
+    result.problem = some(actionUnknown($action))
     return
-  let outcome = editor.settings.ran(act, parts)
+  let outcome = editor.settings.ran(action, parameters)
   result.state.settings = outcome.state
   result.problem = outcome.problem
 
@@ -237,12 +238,12 @@ func phrases*(editor: Editor): seq[Phrase[Setting]] =
   ## List words of table, and descriptions of project, for settings that stand in menu.
   let listed = editor.listed
   for phrase in editor.settings.phrases:
-    if phrase.act.isNone or phrase.act.get in listed: result.add phrase
+    if phrase.action.isNone or phrase.action.get in listed: result.add phrase
   for setting in listed:
     for way in editor.curation.ways[setting]:
-      result.add Phrase[Setting](words: way.text.toWords, act: some(setting))
+      result.add Phrase[Setting](words: way.text.toWords, action: some(setting))
 
 
-func sought*(editor: Editor, act: Option[Setting], words: seq[string]): Sought[Setting] =
+func sought*(editor: Editor, action: Option[Setting], words: seq[string]): Sought[Setting] =
   ## Lead words that no phrase holds to settings by their tags.
-  editor.curation.initCatalogue.soughtTagged(act, words)
+  editor.curation.initCatalogue.soughtTagged(action, words)

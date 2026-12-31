@@ -24,7 +24,7 @@ from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, citations_rule, citations_section, coverage, dependencies, domains,
   duplicates, english, fences_charter, findings, font_families, form, glossary, homes,
-  idioms, imports, justification, kinds, layout, names, packages_node, plan, prompts, prose,
+  idioms, imports, justification, kinds, layout, names, packages_node, plan, prints, prompts, prose,
   prose_own, provenance,
   record, toolchain, tree, waits, workflows,
 ]
@@ -72,19 +72,23 @@ func stampRules*(tree: Tree): string =
   tree.documentsRules.stampRules
 
 
-proc writeRowsRules*(root: string, tree: Tree): seq[string] =
-  ## Rewrite every project record's `Rules` row to tree's stamp; return paths that changed.
+proc writeRowsRules*(root: string, tree: Tree): tuple[paths: seq[string], refusal: string] =
+  ## Rewrite every project record's `Rules` row to tree's stamp, and list paths that changed.
   ##   Record is read from tree, as checks read it, and written back only when row moves.
   ##     So diff is that row alone, and duty 1's hand step is one verb.
+  ##   Records are written together, whole or not at all (`writeFiles` of knoller).
+  ##     Refusal says why system refuses one, and is empty where it takes each.
   let stamp_now = tree.stampRules
+  var records: seq[(string, string)]
   for directory in tree.directoriesProject:
     let path = directory & "/PROVENANCE.md"
     for e in tree:
       if e.path != path: continue
       let written = e.content.rewriteRowRules(stamp_now)
       if written != e.content:
-        writeFile(root / path, written)
-        result.add path
+        records.add (root / path, written)
+        result.paths.add path
+  result.refusal = writeFiles(records)
 
 
 proc findingsPruned*(
@@ -232,6 +236,7 @@ proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
     ## Alias context, since `let` would copy it.
   if e.path.isGlossary(context.directories): result.text.add checkGlossary(e.path, e.content)
   let rule = e.kind.get.rule
+  if rule.syntax == Syntax.Binary: return  # Its content is unread, and `checkPrints` holds it.
   result.text.add checkForm(e.path, e.content, rule)
   if rule.is_prose: result.text.add checkProse(e.path, e.content, rule.syntax)
   result.text.add checkJustification(e.path, e.content, rule)
@@ -362,10 +367,14 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
   # Each published page that project links stands in its table of pages (#2008).
   result.add tree.checkHomes
+  # Each print file is small, has its program, and has suite that repeats it (#2123).
+  result.add tree.checkPrints
   # Import by path stays inside its project, but among projects of checker (D1 of #927).
   #   Driver reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
   result.add tree.checkImportsDriver
+  # Curator project takes parser of language for its suites, and nothing else of contributor.
+  result.add tree.checkImportsCurator
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
   result.add tree.checkPackagesNode
   result.add tree.findingsLock(directories)

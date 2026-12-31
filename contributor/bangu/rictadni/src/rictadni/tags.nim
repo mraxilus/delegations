@@ -9,7 +9,7 @@
 ##   | RefusalTag          | why text is no tag                                          |
 ##   | explain             | that reason, as sentence                                    |
 ##   | `$`                 | lujvo form 4.12 scores lowest, or gismu itself              |
-##   | tanruUnits          | tag folded into tanru units, as `ricysoho` folds tanru |
+##   | tanruUnits          | tag folded into tanru units, as `ricysoho` folds tanru      |
 ##   | toTanru, readTanru  | words joined by `+`, as lujvo list writes tanru             |
 ##   |---------------------|-------------------------------------------------------------|
 ##
@@ -32,7 +32,7 @@
 ##   So tag keeps `se`, and `gismu` gives what search matches on.
 ##   `selci'a` and `ciska` are two tags.
 ##   Cmavo alone is no tag, nor lujvo of cmavo alone, nor lujvo ending in cmavo.
-##   4.11 step 2 ends tanru in gismu, and tag holding no gismu would match every entity.
+##   4.11 step 2 ends tanru in gismu, and tag holding no gismu would match every resource.
 ##   Text is trimmed, folded to lowercase, and stripped of commas before reading.
 ##   Capital marks irregular stress, which no brivla carries (3.1, 3.9).
 ##   Comma marks syllable break, and no two words differ by comma alone (3.3).
@@ -184,8 +184,12 @@ func explain*(reading: ReadingTag): string =
   of RefusalTag.Shape: "Text should be gismu or lujvo; got `" & text & "`."
 
 
-func `$`*(tag: Tag): string = $Tanru(parts: tag.words.mapIt(it.toPart))
+func `$`*(tag: Tag): string =
   ## Render tag as gismu, or as lujvo form 4.12 scores lowest, as `ricysoho` renders tanru.
+  ##   Word alone is its own form, so it makes no tanru: most tags hold one gismu, and list of
+  ##     things renders each.
+  if tag.words.len == 1: return $tag.words[0]
+  $Tanru(parts: tag.words.mapIt(it.toPart))
 
 
 func toTanru*(tag: Tag): string =

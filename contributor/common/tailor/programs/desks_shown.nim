@@ -1,5 +1,5 @@
 ## Hold each word that page of desk alone shows, by message and language.
-##   Names of acts and things stand in `desks.nim`, answers of dialogue in `words.nim`, and words
+##   Names of actions and things stand in `desks.nim`, answers of dialogue in `words.nim`, and words
 ##       that both pages show in `frames_shown.nim`.
 ##   Lojban here is choice of model, and no skilled reader has checked it.
 
@@ -40,7 +40,7 @@ const  #  Hold words of page.
     ],
     Shown.HelpSwipes: [
       "Swipe anywhere on the desk. A swipe goes from thing to thing, or cell by cell. " &
-          "A tap takes, and a long press leaves the act.",
+          "A tap takes, and a long press leaves the action.",
       "ko sakli le jubme .i lo nu tikpa cu cpacu .i lo nu clani danre cu cliva"
     ],
     Shown.HelpButton: [
@@ -61,7 +61,7 @@ const  #  Hold words of page.
       "lo krasi jubme cu zvati .i lo nu xruti cu dunda lo do jubme"
     ],
     Shown.AboutWays: [
-      "Each way of input has to reach each act. Fill the grid by using the desk.",
+      "Each way of input has to reach each action. Fill the grid by using the desk.",
       "ro tadji cu mapti ro se zukte .i ko pilno le jubme"
     ],
   ]

@@ -1,4 +1,4 @@
-## Find each text, box and mark that page and window draw otherwise, so both look as one product.
+## Find each thing that page and window draw or say otherwise, so both are one product.
 ##   Page and window show and do same things, and Architect set that rule (repository issue 1760).
 ##     `front_ends.nim` holds words that each names; this holds where and how each is drawn.
 ##   Both walk one script of states by clicks on words that person reads, and log each frame that
@@ -12,6 +12,7 @@
 ##     | ring    | colour                                  |
 ##     | stop    | which press of Tab brought ring here    |
 ##     | pointer | shape, as style sheets name it          |
+##     | said    | role, name, value, states, description  |
 ##     |---------|-----------------------------------------|
 ##   Pointer has no place, so its four figures are zero.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
@@ -33,6 +34,7 @@ type
     Mark = "mark"
     Pointer = "pointer"
     Ring = "ring"
+    Said = "said"
     Stop = "stop"
     Text = "text"
     Tick = "tick"
@@ -57,8 +59,8 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Mark: 2, Kind.Pointer: 1, Kind.Ring: 1, Kind.Stop: 1, Kind.Text: 4,
-    Kind.Tick: 1,
+    Kind.Box: 4, Kind.Mark: 2, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1,
+    Kind.Text: 4, Kind.Tick: 1,
   ]
 
 
@@ -122,6 +124,11 @@ func apart(a, b: Drawn): seq[string] =
     if a.cells[0] != b.cells[0]: result.add &"shape {b.cells[0]} for {a.cells[0]}"
   of Kind.Ring:
     if isColourApart(a.cells[0], b.cells[0]): result.add &"colour {b.cells[0]} for {a.cells[0]}"
+  of Kind.Said:
+    for index, part in ["role", "name", "value", "states", "description"]:
+      # Browser runs blanks together in name of control, and ear hears none.
+      let (said_a, said_b) = (a.cells[index].splitWhitespace, b.cells[index].splitWhitespace)
+      if said_a != said_b: result.add &"{part} `{b.cells[index]}` for `{a.cells[index]}`"
   of Kind.Stop: discard  # Same press of Tab names both, so place alone can differ.
   of Kind.Tick:
     if a.cells[0] != b.cells[0]: result.add &"on {b.cells[0]} for {a.cells[0]}"
@@ -131,6 +138,7 @@ func named(one: Drawn): string =
   ## Name line for person who reads finding.
   let place = &"{one.x:.1f}, {one.y:.1f}, {one.width:.1f} by {one.height:.1f}"
   if one.kind == Kind.Text: &"text `{one.cells[3]}` at {place}"
+  elif one.kind == Kind.Said: &"{one.cells[0]} said `{one.cells[1]}` at {place}"
   elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
   elif one.kind == Kind.Pointer: "pointer"
   else: &"{one.kind} at {place}"
@@ -152,6 +160,7 @@ func compare*(page, window: seq[Drawn]): seq[string] =
       if is_taken[index] or other.kind != one.kind: continue
       if one.kind == Kind.Text and one.cells[3] != other.cells[3]: continue
       if one.kind == Kind.Stop and one.cells[0] != other.cells[0]: continue
+      if one.kind == Kind.Said and one.cells[0] != other.cells[0]: continue
       let measured = (round(distance(one, other), 1), apart(one, other).len)
       if measured < least or one.kind == Kind.Stop: (least, found) = (measured, some(index))
     if found.isNone:
@@ -260,9 +269,50 @@ func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
 
 
 
+#[ Comparison of What Is Said ]#
+
+func compareSaid*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
+  ## Name each control that one front-end says otherwise, where figures move, wherever it stands.
+  ##   Figures are masked, and controls that one front-end alone has stand in `alone`.
+  func said(frame: seq[Drawn]): seq[Drawn] =
+    ## Take what frame says, in order that eye reads it.
+    for one in frame.sortedByIt((it.y, it.x)):
+      if one.kind == Kind.Said and one.cells[1] notin alone:
+        result.add one
+        for cell in result[^1].cells.mitems: cell = cell.masked
+  let (said_page, said_window) = (page.said, window.said)
+  func find(frame: seq[Drawn], one: Drawn): int = frame.findIt(it.cells[0..1] == one.cells[0..1])
+    ## Find control of same role and name.
+  for one in said_page:
+    let at = said_window.find(one)
+    if at < 0: continue
+    let said = apart(one, said_window[at]).join("; ")
+    if said.len > 0: result.add &"{one.named}: window's {said}"
+
+  # Leave out what stands under last shared control, since longer drawer pushes more out of view.
+  for (frame, other, side) in [
+    (said_page, said_window, "page"), (said_window, said_page, "window"),
+  ]:
+    var end_shared = 0
+    for index, one in frame:
+      if other.find(one) >= 0: end_shared = index
+    for one in frame[0..<end_shared]:
+      if other.find(one) < 0: result.add &"{side} alone says {one.named}"
+
+
+func findingsUnnamed(frame: seq[Drawn], side: string): seq[string] =
+  ## Name each control that says no name, which comparison passes where both sides lack one.
+  ##   Notice of outcome is its own words, and wears none.
+  for one in frame:
+    if one.kind == Kind.Said and one.cells[0] != "status" and one.cells[1].strip.len == 0:
+      result.add &"{side} says no name of {one.named}"
+
+
+
 #[ Script of States ]#
 
 const
+  MARK_ABOVE = "above "  ## Open mark of state that is compared down to height it gives.
   MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
   SCRIPT_ALIKE* = """
 alone | pga
@@ -292,10 +342,19 @@ alone | vsync
 alone | wait
 alone | · browser
 alone | · wait
+alone | full pixel ratio
 rest | 240
 state | open
-travel | 2
+over | Delegations | 0
+rest | 60
+state | path-over
+move | 1200 120
+travel | 1
 state | travel-view
+travel | 1
+state | travel-path
+travel | 1
+state | travel-brand
 travel | 6
 travel | -3
 state | travel-chips
@@ -416,14 +475,14 @@ click | CAMERA | 0
 state | help-camera
 click | KEYS | 0
 state | help-keys
-travel | 12
+travel | 13
 state | travel-help
 click | OPERATIONS | 0
 state | help-operations
 click | DRAG | 0
 over | KEYS | 0
 state | tab-over
-over | × | 0
+over | ✕ | 0
 rest | 60
 state | cross-over
 click | ? | 0
@@ -446,7 +505,7 @@ tick |  | 1
 tick |  | 2
 state | picked-two
 key | /
-travel | -15
+travel | -16
 state | travel-picks
 click | apply | 1
 state | picker
@@ -465,7 +524,7 @@ type | point
 state | edit-searched
 click | select all | 0
 state | edit-picked
-click | ✕ | 0
+click | ✕ | 1
 click | point | 0
 key | Escape
 key | Escape
@@ -501,7 +560,7 @@ state | search-clear
 move | 1200 120
 click | select all | 0
 state | search-picked
-click | ✕ | 0
+click | ✕ | 1
 click | point | 0
 key | Escape
 type | zzz
@@ -545,7 +604,7 @@ key | Escape
 click | view | 0
 rest | 60
 state | view
-travel | 22
+travel | 23
 state | travel-view-section
 tap | 45 | 0
 state | finger-number
@@ -678,6 +737,12 @@ tap | apply | 0
 key | /
 travel | 40
 state | travel-list
+key | Enter
+rest | 60
+travel | 3
+state | travel-removed
+travel | -5
+state | travel-back
 key | /
 type | att
 state | demo-search
@@ -711,10 +776,827 @@ state | demo-wide
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
     ##   Lines of `alone` stand first, and speak to comparison alone.
+  SCRIPT_FIELDS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | edit | 0
+rest | 30
+travel | 1
+state | tab-after-edit
+click | ✕ | 0
+rest | 30
+travel | 1
+state | tab-after-close
+click | edit | 0
+rest | 30
+travel | -1
+state | back-after-edit
+click | ✕ | 0
+rest | 30
+travel | -1
+state | back-after-close
+click | hide | 0
+rest | 60
+travel | 1
+state | tab-after-hide
+click | edit | 0
+rest | 30
+state | hidden-edit
+click | save | 0
+rest | 60
+click | show | 0
+rest | 60
+click | edit | 0
+rest | 30
+travel | 3
+state | edit-choice
+move | 100 625
+press | left
+lift | left
+key | Escape
+key | Escape
+rest | 30
+travel | 1
+state | tab-after-escape
+over | edit | 0
+press | left
+move | 1200 120
+lift | left
+travel | 1
+state | tab-after-slide
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | 1
+state | tab-after-name
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | -1
+state | back-after-name
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | 1
+state | tab-after-picks
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-picks
+click | add | 0
+click | save | 0
+rest | 30
+travel | 1
+state | tab-after-save
+click | undo | 0
+rest | 30
+travel | 1
+state | tab-after-undo
+click | redo | 0
+rest | 30
+travel | -1
+state | back-after-redo
+click | undo | 0
+click | ? | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-help
+click | search | 0
+travel | 2
+key | Enter
+rest | 30
+state | edit-entered
+travel | 1
+key | Enter
+rest | 30
+state | close-entered
+travel | 1
+state | close-entered-tab
+click | view | 0
+rest | 60
+travel | 1
+state | tab-after-view
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+travel | 17
+type | 200
+key | Enter
+state | lens-most
+key | Shift+Home
+type | 70.123456
+travel | -1
+rest | 30
+state | lens-left
+travel | 1
+type | 60
+key | Escape
+rest | 30
+state | lens-escaped
+travel | 1
+travel | -1
+key | Backspace
+state | lens-empty
+key | Enter
+state | lens-kept
+key | Shift+Home
+type | 6-1*2/3.4.5e2e
+key | Enter
+state | lens-odd
+key | Escape
+move | 290 861
+press | left
+move | 333 861
+state | lens-dragged
+move | 4333 861
+move | 4323 861
+lift | left
+state | lens-dropped
+move | 290 861
+press | left
+lift | left
+type | 50
+move | 330 861
+press | left
+lift | left
+key | Enter
+state | lens-clicked
+key | Shift+Home
+type | 45
+key | Enter
+key | Escape
+move | 1200 120
+click | view | 0
+click | add | 0
+click | 0 | 3
+type | 1000
+key | ArrowUp
+type | 25
+state | cell-stepped
+travel | 1
+type | -
+travel | 1
+rest | 30
+state | cell-minus
+type | -.5
+key | ArrowUp
+key | Escape
+rest | 30
+state | cell-escaped
+move | 250 520
+press | left
+lift | left
+type | 1e
+key | ArrowUp
+state | cell-worded
+key | Shift+Home
+type | 0.123456
+key | Enter
+type | 7
+key | Backspace
+travel | 1
+state | cell-mended
+key | Escape
+press | left
+move | 337 520
+state | cell-dragged
+move | 250 520
+state | cell-returned
+move | 500 520
+lift | left
+travel | 1
+state | tab-after-drag
+key | Escape
+move | 250 520
+press | left
+lift | left
+type | 2
+key | Enter
+key | Escape
+press | left
+lift | left
+key | ArrowUp
+key | Shift+Home
+type | 2
+key | Escape
+state | cell-kept
+press | left
+lift | left
+type | 1234.56
+key | Enter
+wheel | 1
+rest | 30
+state | cell-turned
+key | Shift+Home
+type | 1e18
+key | Enter
+wheel | 1
+rest | 30
+state | cell-still
+key | Shift+Home
+type | 1234.56
+key | Enter
+key | Escape
+click | PGA Visualiser | 0
+rest | 60
+click | PGA Visualiser | 0
+rest | 60
+state | cell-forgotten
+move | 1200 120
+click | 0.08 | 0
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | size-stepped
+key | Shift+Home
+type | 0
+key | Enter
+state | size-least
+click | ✕ | 0
+click | ground | 0
+click | view | 0
+rest | 60
+travel | 6
+key | ArrowUp
+state | motor-stepped | sliding
+key | ArrowDown
+travel | 11
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | distance-stepped | sliding
+key | Escape
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+state | view-again | sliding
+click | view | 0
+click | ground | 0
+key | Home
+rest | 120
+move | 1000 300
+press | left
+move | 1100 400
+rest | 60
+state | view-turned
+over | axes | 0
+rest | 60
+state | view-turned-over
+move | 1000 700
+lift | left
+press | right
+move | 1100 500
+rest | 60
+state | view-slid
+lift | right
+move | 800 500
+wheel | 3
+rest | 90
+state | view-near
+wheel | -8
+rest | 90
+state | view-far
+over | axes | 0
+rest | 60
+press | left
+rest | 60
+state | tip-held
+lift | left
+rest | 60
+state | tip-hushed
+press | left
+over | grid | 0
+rest | 60
+state | tip-slid
+lift | left
+key | Escape
+rest | 60
+state | tip-keyed
+click | c | 0
+rest | 120
+move | 1000 300
+press | left
+move | 1100 400
+lift | left
+press | right
+move | 1000 600
+lift | right
+wheel | 2
+rest | 90
+state | point-turned
+key | Escape
+click | view | 0
+rest | 60
+move | 200 600
+wheel | -2
+rest | 90
+state | drawer-scrolled
+wheel | -30
+rest | 90
+over | 45 | 0
+rest | 60
+state | tip-field
+press | left
+lift | left
+rest | 60
+state | tip-field-hushed
+wheel | 2
+rest | 60
+state | field-turned
+wheel | -3
+rest | 60
+state | field-turned-back
+key | Escape
+rest | 60
+state | tip-field-escaped
+""".replace(" | ", "\t")
+    ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
+    ##     zooms of view by mouse, and of words beside pointer.
+    ##   Stands apart, so walk of it runs beside longest one.
+  SCRIPT_TEXTS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | apply | 0
+rest | 60
+move | 140 202
+press | left
+lift | left
+rest | 60
+state | list-open | above 224
+key | Escape
+rest | 60
+state | list-escaped
+key | End
+rest | 60
+state | list-last
+move | 1200 120
+click | apply | 0
+rest | 60
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+type | one two.three f-g
+move | 80 340
+clicks | 2
+rest | 60
+state | text-word
+key | Shift+ArrowLeft
+rest | 30
+state | text-word-less
+move | 130 340
+clicks | 2
+rest | 60
+state | text-word-next
+key | Control+Shift+ArrowRight
+rest | 30
+state | text-word-more
+move | 68 340
+clicks | 2
+rest | 60
+state | text-blank
+move | 80 340
+clicks | 3
+rest | 60
+state | text-all
+move | 200 340
+clicks | 2
+rest | 60
+state | text-word-last
+move | 60 340
+press | left
+rest | 10
+move | 100 340
+rest | 10
+state | text-dragged
+move | 100 380
+rest | 10
+state | text-dragged-below
+move | 100 300
+rest | 10
+state | text-dragged-above
+move | 500 400
+rest | 10
+state | text-dragged-out
+lift | left
+rest | 60
+move | 80 340
+press | left
+lift | left
+rest | 60
+move | 160 340
+press | left shift
+lift | left
+rest | 30
+state | text-shift-pressed
+move | 60 340
+press | left shift
+lift | left
+rest | 60
+state | text-shift-pressed-back
+key | End
+move | 80 340
+press | left
+type | q
+move | 130 340
+rest | 10
+state | text-typed-held
+lift | left
+rest | 60
+key | Control+a
+type | 012345678901234567890123456789
+key | Control+a
+key | Control+c
+key | End
+type | abc
+key | Control+v
+rest | 30
+state | text-overfilled
+key | Control+z
+rest | 30
+state | text-overfilled-undone
+key | Control+a
+type | one two.three f-g
+rest | 60
+move | 60 340
+press | left
+move | 100 340
+lift | left
+rest | 30
+move | 75 340
+press | right
+lift | right
+rest | 30
+state | text-pressed-inside
+move | 150 340
+press | right
+lift | right
+rest | 30
+state | text-pressed-aside
+move | 80 340
+clicks | 2
+rest | 60
+move | 100 340
+press | left
+rest | 30
+state | text-pressed-held
+lift | left
+rest | 60
+move | 80 340
+clicks | 2
+rest | 60
+move | 60 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-marked
+key | Control+z
+rest | 30
+state | text-pasted-undone
+key | Control+a
+key | Control+Delete
+key | Control+Backspace
+rest | 30
+state | text-erased
+key | Control+z
+rest | 30
+state | text-undone
+key | Control+z
+rest | 30
+state | text-undone-typed
+key | Control+y
+rest | 30
+state | text-redone
+key | ArrowUp
+rest | 30
+state | text-up
+key | Shift+ArrowDown
+rest | 30
+state | text-down-marked
+key | ArrowDown
+type | x
+key | Tab
+key | Tab
+type | 0.5
+rest | 30
+key | Control+z
+rest | 30
+state | text-number-undone
+key | Control+z
+rest | 60
+state | text-undone-before
+key | Control+y
+rest | 30
+key | Control+y
+rest | 60
+state | text-redone-after
+move | 300 454
+press | right
+lift | right
+rest | 30
+state | text-number-kept
+move | 900 200
+press | right
+lift | right
+rest | 60
+state | text-number-left
+move | 45 454
+press | right
+lift | right
+rest | 60
+state | text-number-pressed
+key | Escape
+rest | 60
+state | text-escaped
+move | 100 340
+clicks | 2
+rest | 60
+move | 60 340
+press | middle
+key | Escape
+lift | middle
+rest | 60
+press | left
+lift | left
+rest | 60
+state | text-unpasted
+key | Control+a
+type | abc
+key | Control+a
+rest | 30
+type | xyz
+key | Control+a
+rest | 30
+key | End
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-remarked
+move | 50 340
+press | middle
+key | End
+lift | middle
+rest | 60
+state | text-pasted-end
+key | Control+a
+rest | 30
+move | 60 340
+press | middle
+move | 200 340
+lift | middle
+rest | 60
+state | text-pasted-dragged
+move | 60 454
+press | left
+lift | left
+rest | 60
+key | Escape
+rest | 90
+press | left
+lift | left
+rest | 60
+key | Shift+ArrowLeft
+rest | 30
+key | Escape
+rest | 60
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-number
+move | 60 454
+press | left
+lift | left
+rest | 90
+clicks | 2
+rest | 60
+key | Escape
+rest | 60
+move | 200 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-number-whole
+key | Control+a
+type | one two 7
+rest | 30
+move | 60 340
+clicks | 2
+rest | 60
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-inside
+clicks | 2
+rest | 60
+press | middle
+key | End
+lift | middle
+rest | 60
+state | text-pasted-inside-keyed
+key | Control+a
+type | 7
+key | Control+a
+rest | 30
+press | middle
+move | 60 454
+press | left
+lift | left
+lift | middle
+rest | 60
+state | text-pasted-elsewhere
+key | Escape
+rest | 90
+move | 60 454
+pace | 0
+press | middle
+lift | middle
+pace | 60
+rest | 60
+state | text-pasted-soon
+key | Escape
+rest | 90
+move | 60 340
+clicks | 2
+rest | 60
+key | Escape
+rest | 90
+press | middle
+move | 100 340
+lift | middle
+rest | 60
+state | text-pasted-unheld
+copy | ab\nc\n
+key | Control+v
+rest | 30
+state | text-pasted-lines
+move | 60 340
+key | Escape
+rest | 90
+clicks | 2
+rest | 60
+key | Escape
+rest | 90
+press | left
+rest | 60
+move | 100 340
+rest | 30
+state | text-pressed-unheld
+lift | left
+rest | 60
+key | Escape
+rest | 60
+key | Escape
+rest | 60
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+type | abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+rest | 30
+state | name-longest
+key | Control+z
+rest | 30
+state | name-undone
+key | Control+y
+key | Control+a
+key | Control+c
+key | ArrowRight
+key | ArrowLeft
+key | Control+v
+rest | 30
+state | name-pasted-over
+key | Control+a
+type |   one  two
+rest | 30
+state | name-blanks
+click | save | 0
+rest | 60
+state | name-blanks-saved
+click | edit | 0
+rest | 60
+click | one two | 1
+key | Control+a
+key | Delete
+rest | 30
+state | name-none
+key | PageDown
+rest | 30
+state | name-page-down
+key | PageUp
+rest | 30
+state | name-page-up
+key | Escape
+rest | 30
+state | name-escaped
+key | Escape
+rest | 60
+state | name-shut
+key | /
+type | abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ
+rest | 60
+state | search-longest
+key | Control+a
+key | Control+x
+rest | 30
+state | search-cut
+key | Control+z
+rest | 30
+state | search-cut-undone
+key | Escape
+rest | 30
+state | search-shed
+key | Control+z
+rest | 30
+state | search-shed-kept
+type | gro
+rest | 30
+state | search-typed
+key | Control+z
+rest | 30
+state | search-undone
+key | PageDown
+rest | 30
+state | search-page-down
+key | Control+a
+type | abcdefghijklmnopqrstuvwxyz0123456789ABC
+key | Home
+rest | 30
+state | search-far-start
+key | Control+a
+rest | 30
+state | search-far-all
+key | ArrowRight
+rest | 30
+state | search-far-end
+key | Shift+Home
+rest | 30
+state | search-far-marked
+key | End
+key | Tab
+rest | 30
+state | search-far-left
+key | Shift+Tab
+rest | 30
+state | search-far-back
+key | Escape
+key | Escape
+rest | 30
+key | /
+rest | 60
+state | search-emptied
+move | 40 221
+press | left
+lift | left
+type | abc def
+move | 40 221
+clicks | 2
+rest | 30
+state | search-word
+move | 228 221
+press | left
+lift | left
+rest | 60
+state | search-cleared
+click | c | 0
+click | edit | 0
+rest | 60
+move | 80 340
+press | left
+lift | left
+key | Control+a
+type | one
+key | Control+z
+rest | 60
+state | text-undone-picked
+""".replace(" | ", "\t")
+    ## Hold script of what is typed into fields of text, and of what mouse marks there.
+    ##   It undoes over fields, names object by most letters and by none, and overfills search.
+    ##   Last state undoes beside picked object, whose marker moves in each frame.
   SCRIPT_SCALED* = """
 rest | 240
-travel | 2
+travel | 1
 state | travel-view
+travel | 1
+state | travel-path
+travel | 1
+state | travel-brand
 travel | 4
 state | travel-chips
 press | left
@@ -747,6 +1629,19 @@ click | view | 0
 click | apply | 0
 click | objects | 0
 rest | 60
+click | search | 0
+type | abcdefghijklmnopqrstuvwxyz0123456789ABC
+rest | 30
+state | search-longest
+key | Control+a
+rest | 30
+state | search-far-all
+key | Home
+rest | 30
+state | search-far-start
+key | Escape
+key | Escape
+rest | 60
 click | ground | 0
 click | apply | 1
 state | picker
@@ -771,8 +1666,12 @@ state | demo
 """.replace(" | ", "\t")
     ## Hold script for other scales of screen: each kind of box, field and mark once, since both
     ##     sides walk it again at each.
-  WALKS_ALIKE* = [("1", SCRIPT_ALIKE), ("1.25", SCRIPT_SCALED), ("1.5", SCRIPT_SCALED)]
-    ## Name script that both sides walk at each scale of screen, as person sets it in system.
+  WALKS_ALIKE*: array[5, tuple[name, scale, script: string]] = [
+    ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
+    ("texts", "1", SCRIPT_TEXTS), ("scale_1.25", "1.25", SCRIPT_SCALED),
+    ("scale_1.5", "1.5", SCRIPT_SCALED),
+  ]
+    ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
     ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
     ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
 
@@ -784,17 +1683,31 @@ func wordsAlone*(script: string): seq[string] =
     if cells[0] == MARK_ALONE: result.add cells[1]
 
 
-func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
-  ## Read each state that script names, and whether its figures move from run to run.
+func states*(script: string): seq[tuple[name: string, is_moving: bool, foot: float]] =
+  ## Read each state that script names, whether its figures move from run to run, and how far down
+  ##     it is compared: browser draws open list itself, so state `above` that stops there.
   for line in script.splitLines:
-    let cells = line.split('\t')
-    if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
+    let
+      cells = line.split('\t')
+      mark = if cells.len > 2: cells[2] else: ""
+    if cells[0] != "state": continue
+    let foot = if mark.startsWith(MARK_ABOVE): mark[MARK_ABOVE.len..^1].parseFloat else: Inf
+    result.add (cells[1], mark == "moving", foot)
 
 
 func compareState*(
-  page, window: string; is_moving: bool; alone: seq[string]
+  page, window: string; is_moving: bool; alone: seq[string]; foot = Inf
 ): seq[string] =
   ## Compare logs of one state, by place where frame is still, and row by row where figures move.
-  let (page_drawn, window_drawn) = (page.toDrawn, window.toDrawn)
-  if is_moving: compareRows(page_drawn, window_drawn, alone)
-  else: compare(page_drawn, window_drawn)
+  ##   What stands under `foot` is left out.
+  let
+    page_drawn = page.toDrawn.filterIt(it.y < foot)
+    window_drawn = window.toDrawn.filterIt(it.y < foot)
+  result =
+    if is_moving:
+      compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)
+    else: compare(page_drawn, window_drawn)
+  # Height that leaves nothing would hold state to nothing.
+  if foot < Inf and (page_drawn.len == 0 or window_drawn.len == 0):
+    result.add "no line of both stands above height"
+  result.add findingsUnnamed(page_drawn, "page") & findingsUnnamed(window_drawn, "window")

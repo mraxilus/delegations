@@ -40,6 +40,10 @@ and the frame costs more. The faults stack, so many together can cost more than 
 To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
 in that order.
 
+**`contributor/common/tailor` gives each setting of the page one text,** and one table for it. A
+person changes a setting by a control, a key, a typed line, a voice, or the text itself. To import
+it, read `app/settings.nim`, `app/settings_page.nim` and `app/lines_page.nim`, in that order.
+
 ## The contrast
 
 `src/contrast.nim` tells how far two colours stand apart for the eye. It is the example of a project
@@ -53,24 +57,26 @@ cites CSS, since WCAG gives none.
 A project copies this one, and then deletes each part that it does not need:
 
 1. Delete the files of the part.
-2. Delete each line of a Nim, nimble or `cfg` file that holds one of its words, in capitals or not.
+2. Delete each line of a Nim, nimble, `cfg` or HTML file that holds one of its words, in capitals
+   or not. Each line that stands deeper under it goes too, and so does the bracket that closes them.
 3. Delete its section here. In the other sections, delete each path that is gone and each word that
    marks no line now. A section with no path left goes too. The test below reads this list.
 4. Cut the part from `PROVENANCE.md`, and run `atlas pin atlas.lock` where the nimble file changed.
+5. Where the page changed, run `nim r tools/build.nim recount`, unless Guard of the page went too.
 
-The rest then compiles, and holds nothing that served the part alone. `tests/test_parts.nim` holds
-that for each part, by steps 1 and 2 of this list.
+The rest then compiles, and holds no file and no word of the part. `tests/test_parts.nim` holds that
+for each part, by steps 1 and 2 of this list.
 
 ### Works
 
 - **It shows** a page, a terminal program, a profiler that finds a planted fault, and probes that
   hold the cost of a frame.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/programs/`, `tests/command_lines.nim`, `tests/probes.nim*`, `tests/suites_works.nim`,
+  `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
+  `tests/probes_page.nim`, `tests/suites_works.nim`, `tests/test_lojban.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
-  `tests/test_refusals.nim`, `tests/test_shown.nim`, `tests/test_timeline.nim`,
-  `tests/test_works*.nim`, `nim.cfg`,
-  `atlas.config`, `atlas.lock`.
+  `tests/test_refusals.nim`, `tests/test_s*.nim`, `tests/test_timeline.nim`,
+  `tests/test_views.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -79,6 +85,52 @@ that for each part, by steps 1 and 2 of this list.
   one line names each wrong option, and the option `--form` does nothing.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Settings
+
+- **It shows** how one text holds the settings and the keys of a page. The person changes it on the
+  page, by a control or in the text itself, and saves it as a file. The terminal program takes the
+  same file. The table and the reader come from `contributor/common/tailor`.
+- **Files:** `app/settings*.nim`, `tests/browser/settings_page.nim`, `tests/test_settings*.nim`,
+  `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`, `tests/browser/lines_page.nim`,
+  `tests/test_searches.nim`.
+- **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
+  `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
+  `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
+  `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
+- **What goes too:** the page forgets the language that a person chose. So a page with two languages
+  keeps this part.
+
+### Lines
+
+- **It shows** how a person types or says what the page does, as `plant blur`. A line presses a
+  button by its words, or changes a setting by the words of its table.
+- **Files:** `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`,
+  `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
+- **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
+  `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
+  `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
+  `askWhich`.
+
+### Views
+
+- **It shows** a list that a person keeps, gives out as a file and opens again. Each view has an
+  identifier with a type, from `curator/bouncer`. So a file that somebody opens twice adds no twin,
+  and an identifier of another type is refused.
+- **Files:** `app/views.nim`, `app/views_page.nim`, `tests/test_views.nim`,
+  `tests/browser/views_page.nim`.
+- **Words:** `views`, `bouncer`, `NameView`, `LineView`, `viewShown`, `removalShown`, `keepOne`,
+  `dataset.said`, `numberStrange`, `number.isSome`, `checkRows`.
+
+### Languages
+
+- **It shows** a page in two languages. The person chooses one, and the browser keeps the choice.
+  The table of words has a second column, and each sentence that counts has a second form.
+- **Files:** `app/languages.nim`, `tests/browser/language_page.nim`, `tests/test_lojban.nim`.
+- **Words:** `languages`, `lojban`, `nameShown`, `NAME_BY_LANGUAGE`, `chooseLanguage`,
+  `language_page`, `ricysoho/src`, `Ricysoho is folder`, `ricysoho too`.
+- **What stays:** each module of the page keeps what it said last, so that it can say it again. A
+  page in one language reads that no more, as `COUNTS_SHOWN` and `LINE_SAID`.
 
 ### Undo
 
@@ -91,10 +143,10 @@ that for each part, by steps 1 and 2 of this list.
 ### Poster
 
 - **It shows** work that takes longer than a frame may. The page gives it to a `Worker` and plays
-  on, and the terminal program shares it between the cores. The page then gives the person a file.
+  on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`.
+- **Words:** `poster`, `knoller`, `glazier`.
 
 ### Contrast
 
@@ -102,6 +154,13 @@ that for each part, by steps 1 and 2 of this list.
   sentence of each check. The page is held to it in Chromium.
 - **Files:** `src/contrast.nim`, `tests/browser/contrast_page.nim`, `tests/test_contrast.nim`.
 - **Words:** `contrast`.
+
+### Guard of the page
+
+- **It shows** how a project holds what a person waits for on its page, as a frame or a press. The
+  drive counts each act in Chromium, and fails where a count moved.
+- **Files:** `tests/browser/guard_page.nim`, `tests/costs_page.nim`, `tests/probes_page.nim`.
+- **Words:** `guard`, `recount`.
 
 ### Inspection
 
@@ -123,6 +182,7 @@ These run in this folder:
 ```sh
 nim r tools/build.nim page       # build/page/works.html, one file that loads nothing else
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
+nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --help
@@ -130,8 +190,9 @@ binaries/works --work:lace --picture
 binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
 binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each frame
 binaries/works --work:julia --fault:all           # every fault in each frame
+binaries/works --settings:teacher.nif.txt         # picture and faults that the page saved
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
-nim r -d:release app/poster_terminal.nim julia julia.ppm  # large picture, drawn on each core
+nim r -d:release app/poster_terminal.nim julia julia.png  # large picture, drawn on each core
 ```
 
 Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The
@@ -140,8 +201,8 @@ none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
 nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
-  --flags:"-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 \
-  -d:works.texts=100 -d:works.faults=Called" tests/programs/frame.nim
+  --flags:"-d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 -d:works.texts=100 \
+  -d:works.faults=Called" tests/programs/frame.nim
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
@@ -151,9 +212,10 @@ page and the program.
 
 ## Published pages
 
-A page on claude.ai starts no download of its own. So declare the capability `downloads` for the
-page, and then publish it. Without that, and for a visitor from outside, the page shows no button to
-save the large picture.
+A page on claude.ai starts no download of its own, and hears nobody by itself. So declare the
+capabilities `downloads` and `dictation` for the page, and then publish it. Without the first one,
+and for a visitor from outside, the page shows no button that saves a file. Without the second one,
+it asks the browser itself to hear, which a frame can refuse.
 
 The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
 page too.
@@ -168,5 +230,6 @@ page too.
 ## Status
 
 Every ring law is verified by exhaustive enumeration, in four ring sizes. The laws of the works
-hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect alone.
-Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.
+hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect or by
+the guard of the page alone. Nothing counts the last one, a blur that nobody sees. Unreviewed by a
+human.

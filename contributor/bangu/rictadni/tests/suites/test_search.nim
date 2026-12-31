@@ -1,29 +1,29 @@
 ## Hold search of `search.nim` to its laws.
 ##   Query shows what any of its terms finds, most terms first.
-##   So entities satisfying every term lead as conjunction finds them.
-##   More tags never lose entity.
+##   So resources satisfying every term lead as conjunction finds them.
+##   More tags never lose resource.
 ##   Lujvo term finds what its gismu find together.
 ##   English finds union of meanings.
 ##   CLL covers no search, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Random tags draw from twelve gismu of `POOL` alone, so entities share gismu and terms find
+##   Random tags draw from twelve gismu of `POOL` alone, so resources share gismu and terms find
 ##       often.
 ##   With every gismu of list, nearly every query would find nothing (Article IX.3).
-##   Half of queries name gismu of one entity index holds.
+##   Half of queries name gismu of one resource index holds.
 ##   So tag removed from it, and tag holding every gismu query names, change what query finds often.
 ##   Floors hold both counts.
 ##   English terms are every word that keyword, hint or gloss of meaning made of `POOL` holds.
 ##   They are enumerated whole.
 ##   Each may lead to gismu outside `POOL` too, which finds nothing here.
-##   Union law adds two or three entities, each tagged with gismu of one meaning of English word.
+##   Union law adds two or three resources, each tagged with gismu of one meaning of English word.
 ##   Meanings of that word hold two gismu sets, neither inside other.
 ##   So union outgrows every meaning alone often.
 ##   Floor holds that count.
 ##   Ranking law adds tag of `se` or `te` and one gismu of `POOL` to one to three names.
-##   So term holding cmavo ranks some entity often.
+##   So term holding cmavo ranks some resource often.
 ##   To up to two names it adds that run inside tanru of three words.
 ##   To up to two more, tanru of three holding same cmavo and gismu apart.
-##   So entity ranked by run in longer tanru alone comes often.
-##   So does entity holding both words yet unranked.
+##   So resource ranked by run in longer tanru alone comes often.
+##   So does resource holding both words yet unranked.
 ##   Floors hold both counts, and count where order moved.
 ##   Laws of tiers add same kind of tag, alone or inside tanru of three words.
 ##   They add it to one to three names of first pool, and its lujvo to query half time.
@@ -57,7 +57,7 @@ type  #  Define one random case of search.
     name: string  ## Name `tag` is added to.
     tag: Tag  ## Tag added: random, or holding every gismu query names as tag.
     lujvo: Tag  ## Hold random tag of two or three gismu, read back as lujvo.
-    pick: int  ## Hold natural number choosing entity, and tag of it removed.
+    pick: int  ## Hold natural number choosing resource, and tag of it removed.
 
 const  #  Fix seed, sample counts, floors and pool of laws of search.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
@@ -72,24 +72,24 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
     ## Bound from below terms of union law read as English; 10800 read at `SEED`.
   FLOOR_WIDER = 160
     ## Bound from below cases where union outgrows every meaning alone; 228 read at `SEED`.
-  FLOOR_REORDERED = 180  ## Bound from below cases where ranking moves entity; 244 read at `SEED`.
+  FLOOR_REORDERED = 180  ## Bound from below cases where ranking moves resource; 244 read at `SEED`.
   FLOOR_INSIDE = 180
-    ## Bound from below cases ranking entity by run in longer tanru; 240 read at `SEED`.
+    ## Bound from below cases ranking resource by run in longer tanru; 240 read at `SEED`.
   FLOOR_APART = 155
     ## Bound from below cases leaving cmavo apart from head unranked; 208 read at `SEED`.
   FLOOR_MIXED = 115
-    ## Bound from below cases whose query shows entities of two counts of terms or more; 152 read
+    ## Bound from below cases whose query shows resources of two counts of terms or more; 152 read
     ##   at `SEED`.
   FLOOR_RANKED = 80
-    ## Bound from below cases where rank moves entity at some count; 106 read at `SEED`.
+    ## Bound from below cases where rank moves resource at some count; 106 read at `SEED`.
   FLOOR_OUTRANKED = 60
-    ## Bound from below cases where ranked entity follows entity satisfying more terms; 82 read
+    ## Bound from below cases where ranked resource follows resource satisfying more terms; 82 read
     ##   at `SEED`.
   FLOOR_FOLLOWED = 80
-    ## Bound from below cases where entities satisfying fewer terms follow conjunction; 106 read
+    ## Bound from below cases where resources satisfying fewer terms follow conjunction; 106 read
     ##   at `SEED`.
   FLOOR_KEPT = 125
-    ## Bound from below cases where query shows entity, though conjunction finds none; 167 read
+    ## Bound from below cases where query shows resource, though conjunction finds none; 167 read
     ##   at `SEED`.
   LENGTH_TANRU = 4  ## Bound length of tanru `positions` is checked over, every one of three words.
   LENGTH_RUN = 3  ## Bound length of run `positions` looks for, every one of three words.
@@ -151,9 +151,14 @@ proc termsRandom(english: openArray[string]): seq[Term] =
   for _ in 1..rand(1..3): result.add termRandom(english)
 
 
-proc termsHeld(entity: Entity): seq[Term] =
-  ## Draw one or two terms, each gismu entity holds, so query finds entity.
-  for _ in 1..rand(1..2): result.add readTerm($entity.words.sample)
+func words(resource: Resource): seq[Word] =
+  ## Gather every gismu any tag of resource holds, sorted, none twice.
+  resource.tags.mapIt(it.gismu).concat.deduplicate.sorted
+
+
+proc termsHeld(resource: Resource): seq[Term] =
+  ## Draw one or two terms, each gismu resource holds, so query finds resource.
+  for _ in 1..rand(1..2): result.add readTerm($resource.words.sample)
 
 
 func tagCovering(terms: openArray[Term]): Tag =
@@ -163,20 +168,20 @@ func tagCovering(terms: openArray[Term]): Tag =
 
 
 func held(index: Index, pick: int): (string, Tag) =
-  ## Choose entity of nonempty index by `pick`, and one tag it holds.
-  let entity = index.entities[pick mod index.entities.len]
-  (entity.name, entity.tags[(pick div index.entities.len) mod entity.tags.len])
+  ## Choose resource of nonempty index by `pick`, and one tag it holds.
+  let resource = index.resources[pick mod index.resources.len]
+  (resource.name, resource.tags[(pick div index.resources.len) mod resource.tags.len])
 
 
 proc poolSamples(english: openArray[string]): seq[Sample] =
   ## Draw `SAMPLES` random cases into pool allocated once; caller seeds first.
-  ##   Query names gismu of entity `pick` chooses half time; tag added covers query half time.
+  ##   Query names gismu of resource `pick` chooses half time; tag added covers query half time.
   result = newSeqOfCap[Sample](SAMPLES)
   for _ in 1..SAMPLES:
     var sample = Sample(index: indexRandom(), pick: rand(int.high))
-    let is_held = rand(1) == 0 and sample.index.entities.len > 0
+    let is_held = rand(1) == 0 and sample.index.resources.len > 0
     sample.terms = (
-      if is_held: termsHeld(sample.index.entities[sample.pick mod sample.index.entities.len])
+      if is_held: termsHeld(sample.index.resources[sample.pick mod sample.index.resources.len])
       else: termsRandom(english)
     )
     sample.name = $rand(0..9)
@@ -187,9 +192,9 @@ proc poolSamples(english: openArray[string]): seq[Sample] =
 
 
 proc poolUnion(wide: openArray[string]): seq[Sample] =
-  ## Draw `SAMPLES` cases into pool allocated once, each random index with two or three entities
+  ## Draw `SAMPLES` cases into pool allocated once, each random index with two or three resources
   ##     added.
-  ##   Entities are tagged with gismu of one meaning of wide English word; caller seeds first.
+  ##   Resources are tagged with gismu of one meaning of wide English word; caller seeds first.
   result = newSeqOfCap[Sample](SAMPLES)
   for _ in 1..SAMPLES:
     let term = readTerm(wide.sample)
@@ -221,9 +226,9 @@ iterator served[T](pool: seq[T]): lent T =
   for i in 0..<pool.len: yield pool[i]
 
 
-func names(entities: openArray[Entity]): seq[string] =
-  ## List names of entities, in their order.
-  entities.mapIt(it.name)
+func names(resources: openArray[Resource]): seq[string] =
+  ## List names of resources, in their order.
+  resources.mapIt(it.name)
 
 
 func isHoldingText(tag: Tag, run: string): bool =
@@ -241,34 +246,34 @@ func termsGismu(words: openArray[Word]): seq[Term] =
   words.mapIt readTerm($it)
 
 
-func isSatisfyingAll(entity: Entity, terms: openArray[Term]): bool =
-  ## Test words of tags of entity hold every gismu of some gismu set of each term.
+func isSatisfyingAll(resource: Resource, terms: openArray[Term]): bool =
+  ## Test words of tags of resource hold every gismu of some gismu set of each term.
   ##   Oracle of conjunction, sharing no code with `isSatisfying`.
   var held: seq[Word]
-  for tag in entity.tags: held.add tag.words
+  for tag in resource.tags: held.add tag.words
   terms.allIt it.alternatives.anyIt(it.allIt(it in held))
 
 
-func isRankedText(entity: Entity, terms: openArray[Term]): bool =
-  ## Test tanru of some term read as tag holding cmavo stands unbroken in some tag of entity.
+func isRankedText(resource: Resource, terms: openArray[Term]): bool =
+  ## Test tanru of some term read as tag holding cmavo stands unbroken in some tag of resource.
   ##   Tanru is compared as text; oracle of `isRanked` while no tag holds `ke` or SE after SE.
   for term in terms:
     if not term.reading.is_tag or term.reading.tag.isGismuAlone: continue
     let run = term.reading.tag.toTanru
-    if entity.tags.anyIt(it.isHoldingText(run)): return true
+    if resource.tags.anyIt(it.isHoldingText(run)): return true
   false
 
 
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
-  ## Find names of entities satisfying every term, ranked ones first, then rest.
+  ## Find names of resources satisfying every term, ranked ones first, then rest.
   ##   Each tier is in order of index.
   ##   Oracle of conjunction, sharing no code with `find`; none where no term given.
   if terms.len == 0: return
   var rest: seq[string]
-  for entity in index.entities:
-    if not entity.isSatisfyingAll(terms): continue
-    if entity.isRankedText(terms): result.add entity.name
-    else: rest.add entity.name
+  for resource in index.resources:
+    if not resource.isSatisfyingAll(terms): continue
+    if resource.isRankedText(terms): result.add resource.name
+    else: rest.add resource.name
   result.add rest
 
 
@@ -279,10 +284,10 @@ func findUnion(index: Index, terms: openArray[Term]): seq[string] =
   let found_each = terms.mapIt(index.find([it]).names)
   for count in countdown(terms.len, 1):
     for is_ranked in [true, false]:
-      for entity in index.entities:
-        if found_each.countIt(entity.name in it) == count and
-            entity.isRankedText(terms) == is_ranked:
-          result.add entity.name
+      for resource in index.resources:
+        if found_each.countIt(resource.name in it) == count and
+            resource.isRankedText(terms) == is_ranked:
+          result.add resource.name
 
 
 func union(index: Index, term: Term): tuple[found: seq[string], widest: int] =
@@ -292,12 +297,12 @@ func union(index: Index, term: Term): tuple[found: seq[string], widest: int] =
     let found = index.findConjunction(termsGismu(meaning.words.filterIt(it.kind == Kind.Gismu)))
     names_union.add found
     result.widest = max(result.widest, found.len)
-  result.found = index.entities.names.filterIt(it in names_union)
+  result.found = index.resources.names.filterIt(it in names_union)
 
 
 
 suite "Internal: Search":
-  test "more tags never lose entity, fewer never gain one, and change moves its entity alone":
+  test "more tags never lose resource, fewer never gain one, and change moves its resource alone":
     randomize(SEED)
     let pool = poolSamples(englishPool())
     var (count_gained, count_lost) = (0, 0)
@@ -307,19 +312,19 @@ suite "Internal: Search":
       added.addTags(sample.name, [sample.tag])
       let found_added = added.find(sample.terms).names
       check found.allIt(it in found_added)  # monotonic in tags added
-      check found_added.allIt(it in found or it == sample.name)  # entity tagged alone joins
+      check found_added.allIt(it in found or it == sample.name)  # resource tagged alone joins
       check found_added.filterIt(it != sample.name) ==
-          found.filterIt(it != sample.name)  # entity tagged alone moves, rest keep their order
+          found.filterIt(it != sample.name)  # resource tagged alone moves, rest keep their order
       if found_added != found: inc count_gained
-      if sample.index.entities.len == 0: continue
+      if sample.index.resources.len == 0: continue
       let (name, tag) = sample.index.held(sample.pick)
       var removed = sample.index
       removed.removeTags(name, [tag])
       let found_removed = removed.find(sample.terms).names
       check found_removed.allIt(it in found)  # monotonic in tags removed
-      check found.allIt(it in found_removed or it == name)  # entity stripped alone leaves
+      check found.allIt(it in found_removed or it == name)  # resource stripped alone leaves
       check found_removed.filterIt(it != name) ==
-          found.filterIt(it != name)  # entity stripped alone moves, rest keep their order
+          found.filterIt(it != name)  # resource stripped alone moves, rest keep their order
       if found_removed != found: inc count_lost
     check count_gained >= FLOOR_GAINED  # tag added changes what query finds often
     check count_lost >= FLOOR_LOST  # tag removed changes what query finds often
@@ -342,18 +347,18 @@ suite "Internal: Search":
       var (counts, ranks) = (newSeq[int](), newSeq[bool]())
       for name in found:
         counts.add found_each.countIt(name in it)
-        ranks.add sample.index.entity(name).get.isRankedText(sample.terms)
+        ranks.add sample.index.resource(name).get.isRankedText(sample.terms)
       if counts.deduplicate.len > 1: inc count_mixed
       if (1..<found.len).anyIt(counts[it-1] == counts[it] and found[it-1] > found[it]):
         inc count_ranked  # names of index sort, so only rank breaks their order at one count
       let at_rest = ranks.find(false)
       if at_rest >= 0 and ranks[at_rest .. ^1].anyIt(it): inc count_outranked
-    check count_mixed >= FLOOR_MIXED  # query shows entities of several counts often
-    check count_ranked >= FLOOR_RANKED  # rank moves entity at some count often
+    check count_mixed >= FLOOR_MIXED  # query shows resources of several counts often
+    check count_ranked >= FLOOR_RANKED  # rank moves resource at some count often
     check count_outranked >= FLOOR_OUTRANKED  # count of terms outweighs rank often
 
 
-  test "entities satisfying every term come first, as conjunction of terms finds them":
+  test "resources satisfying every term come first, as conjunction of terms finds them":
     randomize(SEED)
     let pool = poolRanked(englishPool())
     var (count_followed, count_kept) = (0, 0)
@@ -367,7 +372,7 @@ suite "Internal: Search":
           not it.isSatisfyingAll(sample.terms))  # rest miss some term, so first tier is exact
       if conjunction.len > 0 and found.len > conjunction.len: inc count_followed
       if conjunction.len == 0 and found.len > 0: inc count_kept
-    check count_followed >= FLOOR_FOLLOWED  # entities satisfying fewer terms follow often
+    check count_followed >= FLOOR_FOLLOWED  # resources satisfying fewer terms follow often
     check count_kept >= FLOOR_KEPT  # ruling: query keeps what some term finds, often
 
 
@@ -414,7 +419,7 @@ suite "Internal: Search":
       check sample.index.find(newSeq[Term]()).len == 0  # empty query finds nothing
 
 
-  test "gismu finds entity tagged with lujvo holding it":
+  test "gismu finds resource tagged with lujvo holding it":
     let datnyvei = readTag("datnyvei").tag
     var index: Index
     index.addTags("notes", [datnyvei])
@@ -425,7 +430,7 @@ suite "Internal: Search":
     check index.find([readTerm("file")]).names == @["notes"]  # English of gloss finds it
 
 
-  test "lujvo finds entity holding its gismu in separate tags, at cost of relation":
+  test "lujvo finds resource holding its gismu in separate tags, at cost of relation":
     let (datni, vreji) = (readTag("datni").tag, readTag("vreji").tag)
     var index: Index
     index.addTags("apart", [datni, vreji])
@@ -497,9 +502,9 @@ suite "Internal: Search":
       "o/denied",
     ]  # ruling: tanru unit `se ciska` ranks first wherever it stands, net of cmavo around it
     check index.find([readTerm("ciska")]).names ==
-        index.entities.names  # ruling: gismu term ranks nothing
+        index.resources.names  # ruling: gismu term ranks nothing
     check index.find([readTerm("selselci'a")]).names ==
-        index.entities.names  # term whose cmavo fold away ranks nothing, as `ciska`
+        index.resources.names  # term whose cmavo fold away ranks nothing, as `ciska`
     check readTerm("selselci'a").specific.len == 0  # its two `se` cancel (12.11)
     check index.find([readTerm("selci'avei")]).names == @[
       "b/record", "m/reclining", "d/apart", "e/minutes", "f/grouped", "j/closed", "k/converse",
@@ -584,11 +589,11 @@ suite "Internal: Search":
       check found.names ==
           ranked.names & found_plain.filterIt(it notin ranked).names  # run first, tiers kept
       check found_plain.names ==
-          sample.index.entities.names.filterIt(it in found_plain.names)  # gismu term ranks none
+          sample.index.resources.names.filterIt(it in found_plain.names)  # gismu term ranks none
       if found.names != found_plain.names: inc count_reordered
       if ranked.anyIt(it.tags.allIt(it.words != specific)): inc count_inside
       if found_plain.anyIt(it notin ranked and it.tags.anyIt(it.isHoldingAll(specific))):
         inc count_apart
-    check count_reordered >= FLOOR_REORDERED  # ranking moves entities often enough to test
+    check count_reordered >= FLOOR_REORDERED  # ranking moves resources often enough to test
     check count_inside >= FLOOR_INSIDE  # run inside longer tanru ranks often
-    check count_apart >= FLOOR_APART  # cmavo apart from head leaves entity unranked often
+    check count_apart >= FLOOR_APART  # cmavo apart from head leaves resource unranked often

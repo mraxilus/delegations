@@ -55,12 +55,14 @@ suite "Internal: Strips":
       check seen > COLUMNS - 10
 
 
-  test "band that woke anew starts its strip anew, and one that is new shows nothing before it":
+  test "band that is new shows nothing before it, and packet that comes late changes no newer one":
     var strip: Strip
     check strip[0] == Column() and strip[COLUMNS-1] == Column()
-    for packet in packets(0, 60_000_000, 10 * RATE): strip.add packet
-    check strip[COLUMNS-20].turn > 0
     for packet in packets(0, MICROS_AWAKE, RATE): strip.add packet
     check strip[5].turn > 0
     check strip[60] == Column()  # Band had not read yet, 1.5 s before its newest reading.
     check strip[COLUMNS] == Column()
+    for packet in packets(0, 60_000_000, RATE): strip.add packet
+    let before = strip
+    for packet in packets(0, 10_000_000, 2 * RATE): strip.add packet  # Band sent it again.
+    check strip == before

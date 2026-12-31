@@ -6,6 +6,8 @@
 
 {.experimental: "strictFuncs".}
 
+from ./registers import Setting
+
 
 {.push header: "<Arduino.h>".}
 type Pin* {.importcpp: "PinName".} = object  ## Define pin by name of processor.
@@ -41,9 +43,38 @@ type Wire* {.importcpp: "TwoWire".} = object  ## Define wire that chips hang on.
 
 var WIRE_INSIDE* {.importcpp: "Wire1".}: Wire  ## Reach second wire, where motion chip hangs.
 
+proc begin*(wire: var Wire) {.importcpp: "#.begin()".}
+  ## Take wire into use.
+
 proc setClock*(wire: var Wire, hertz: uint32) {.importcpp: "#.setClock(#)".}
   ## Set how fast wire runs.
+
+proc call(wire: var Wire, address: uint8) {.importcpp: "#.beginTransmission(#)".}
+proc write(wire: var Wire, value: uint8) {.importcpp: "#.write(#)".}
+proc finish(wire: var Wire, is_last: bool): uint8 {.importcpp: "#.endTransmission(#)".}
+proc ask(wire: var Wire; address: uint8; count: csize_t): csize_t {.importcpp: "#.requestFrom(@)".}
+proc read(wire: var Wire): cint {.importcpp: "#.read()".}
 {.pop.}
 
 
 const CLOCK_WIRE* = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.
+
+
+proc set*(address: uint8, settings: openArray[Setting]): bool =
+  ## Set registers of chip in order, and say whether it took each one.
+  for setting in settings:
+    WIRE_INSIDE.call address
+    WIRE_INSIDE.write setting.register
+    WIRE_INSIDE.write setting.value
+    if WIRE_INSIDE.finish(is_last = true) != 0: return false
+  true
+
+
+proc read*(address, register: uint8; bytes: var openArray[uint8]): bool =
+  ## Read so many bytes of chip from register on, and say whether it gave them all.
+  WIRE_INSIDE.call address
+  WIRE_INSIDE.write register
+  if WIRE_INSIDE.finish(is_last = false) != 0: return false
+  if WIRE_INSIDE.ask(address, csize_t(bytes.len)) != csize_t(bytes.len): return false
+  for value in bytes.mitems: value = uint8(WIRE_INSIDE.read)
+  true

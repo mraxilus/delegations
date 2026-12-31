@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | 64efc07a116a6ad3 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -133,6 +133,22 @@ Html and Svg carry hand-written pages, which the layout check confines to `pages
   Prose and Gate cells equal the rule of the kind. It also covers the last extension of
   `koch.nim.cfg`, and a set of unregistered names. `test_layout.nim` yields one finding on
   `data.csv`, which names `curator/overseer/src/kinds.nim`.
+
+**A print file is the one binary that the repository holds, and `prints.nim` holds it to its
+terms**, as the Architect ruled (#2123D1 a). A person prints a `.3mf` with no program of the
+repository at hand, and on trust. So a program of the project has the name of the file, a suite
+names it, and it takes 1 MB at most. `GUIDE.md`, How to keep a print file, gives the steps.
+
+- `readTree` gives a binary its size and no content, since each check of the tree reads content as
+  text. So no check of form, of characters or of citations meets its bytes.
+- Rejected: a file that a release serves, since a delegate cannot make a release. Rejected: a print
+  file with no program, since nothing then shows that it lags.
+- Cost: koch reads the name of the file in a suite, and never whether the suite compares bytes. A
+  curator reads that in the pull request.
+- Cost: each version of a plate of 0.35 MB stays in the history for good.
+- Verified by `suites/test_prints.nim`, for each term broken alone, and both sides of the limit.
+  Verified by `suites/test_tree.nim` for the size, and by `suites/test_overseer.nim`: the whole pass
+  reports the terms of a print file and nothing else.
 
 **A kind whose language has a style guide is the only kind that `koch fix` writes.** The `Guide`
 column of the table is `RuleKind.has_guide`. STYLE.md is the guide of Nim, so Nim, NimScript and
@@ -570,7 +586,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1).
+printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
+are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -1749,9 +1766,9 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 ## Assets
 
 **One declaration of every file fetched at build time, in `assets.nim`.** CONTRIBUTOR.md names
-the class: *"binaries are never committed, and neither are fonts, images or any file the audit
-cannot read"*. Each one is recorded with origin, version, licence and checksum. The store is
-that class kept once, rather than once for each project.
+the class: a font face, an image or any other binary, which is never committed. Each one is
+recorded with origin, version, licence and checksum. The store is that class kept once, rather
+than once for each project.
 
 Two tables hold the rows: `ASSETS` each font face, and `ARCHIVES` each other file. The row of a
 font face is file, address, digest and the codepoints that the file maps. The first three are what
@@ -2047,8 +2064,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     with the same path as links for the head of the page. The name of a project is the title of its
     first row, up to a colon.
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
-    page of the table that links no page of the repository, or not its own home page. A page that
-    no table names, as one made from film, takes any path of the right form.
+    page of the table that does not link each page above it. Those are the page of the repository,
+    the page of its domain where one stands, and its own home page. A page that no table names, as
+    one made from film, takes any path of the right form.
   - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
     though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
@@ -2069,6 +2087,16 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
   The page of the repository shows the name of the project, since each one is a delegate. A project
   with no page stands on a line below the cards, with a link to its folder.
+- **Each domain has a page of its own, whose cards show screenshots,** as the Architect ruled on
+  2026-12-31 (#2008D7 a). It takes the same cards as the page of the repository, for the projects
+  of one domain. The `README.md` of the domain holds its address, which the path of each page links.
+  - A screenshot stands beside the page as `shots/<project>.png`, and nowhere in the repository.
+    Each project publishes its own beside its home page, and the server copies it from there.
+  - Rejected: a screenshot in the repository. Each change of a page would add a binary file that
+    no check can compare with the page. A picture made from film may not stand on GitHub either.
+  - Rejected: a screenshot that koch takes. It would build each project, and choose what to show.
+  - Cost: nothing says when a screenshot lags its page, so each project keeps that by hand.
+  - Cost: koch never sees the file. So a card whose screenshot is missing shows bare ground.
 - **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
   and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
@@ -2113,8 +2141,8 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   where the table of that project names it. A row for it here would be a second one.
 - **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
   the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
-- **The page of the repository and the home page of overseer stand side by side** in
-  `curator/overseer/build/`, under two names. So neither replaces the other.
+- **The pages above the projects and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, each under its own name. So none replaces another.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
   It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
@@ -2922,6 +2950,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2970,16 +3003,26 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
@@ -3041,6 +3084,21 @@ passes. The compiler tries each path from the folder of its source first, a bare
   statement. It walks each pair of projects of the checker, from sources and from tests. It holds
   eleven spellings of a search path. Verified by `suites/test_overseer.nim`: the finding reaches
   `auditTree`.
+
+**A curator project imports a contributor project outside `common` in its suites alone.**
+`checkImportsCurator` reads each Nim file of a curator project outside its `tests/`. An import that
+names such a project is a finding at its line. The import names it by its package, by `pkg/`, or by
+a path into the clone of it. A program of a curator then never waits on a project that curates
+nothing. A test of shown words still runs the parser of their language (Article XIII.10).
+
+- The Architect ruled so on #2153D1, option a.
+- Rejected: a move of the parser to `contributor/common/`. Four projects of `bangu` import it, and
+  each would change for the suite of one project.
+- Cost: a change of the parser can fail that suite, once its project moves its pin.
+- Cost: the check holds the folder, and never the reason. A suite that imports such a project for
+  another need passes, and a person who reads the diff finds it.
+- Cost: a module of the project itself that has the name of such a package is a finding too.
+- Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
 runs the verb `system` of each driver before the runner restores `dependencies/`. So a driver that
@@ -3111,11 +3169,14 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
-  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
-  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
-  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
-  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
+  in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
+  13. Some reach it through the clone of another package, and the curator projects import it by
+  path. Verified by `suites/test_plan.nim`.
+- A search path counts by the name of the project, and not by its folder. The clone of an importer
+  holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
+  importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
 - Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
@@ -3157,7 +3218,7 @@ project.
   nothing.
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
-  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - The suites of `curator/knoller` and `contributor/common/tallier` read their own `README.md`.
   - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
@@ -3367,12 +3428,13 @@ both. A project that declares nothing installs nothing, so the jobs of
 - Unverified on the runner for `test` until a job of a project that declares packages runs it.
   The lines are the ones that `drive` runs.
 
-**The jobs `test`, `drive` and `check-costs` run on `ubuntu-24.04`, the release that the machine
-baselines name.** They build and run the code of a project, so the toolchain of the image reaches
-what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of
-Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu
-26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark
-gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
+**The jobs `test`, `drive`, `check-costs` and `build-windows` run on `ubuntu-24.04`, the release
+that the machine baselines name.** They build and run the code of a project, so the toolchain of the
+image reaches what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind
+3.22.0 of Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to
+Ubuntu 26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of
+pga_benchmark gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines
+(#848).
 
 - Verified from the logs of the runner. Image `ubuntu-24.04` 20261101.360.1 drove pga_benchmark
   green on 2026-11-04, and image `ubuntu-26.04` 20261101.186.1 gave the 8 findings on 2026-11-09.
@@ -3520,7 +3582,8 @@ dispatch of `tools/build.nim` and selects the projects that name `drive`, the de
 `directoriesNode` uses one step earlier. `verbsDispatch` reads the dispatch of koch and of a project
 driver alike, with the opening line as an argument. Koch cases over parsed options, and a
 project driver over its first argument. Cost: a project that spells the verb otherwise is
-passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
+passed by in silence. So CONTRIBUTOR.md names `drive`, `head` and `system` outright, and `GUIDE.md`
+names `system-windows`.
 
 **It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
 `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
@@ -3694,7 +3757,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
@@ -3828,12 +3891,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
-  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
-  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
-  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
-  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
+- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
+  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
+  a copy, then a dry run, exited 0.
+
+**A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
+knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
+run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
+stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
+both verbs of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -6168,6 +6234,34 @@ pin of `curator/overseer`. The gate reads its verdict, and a run that names neit
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
+
+**`build-windows` builds the program of a project for Windows on Linux, and `drive-windows` runs it
+on `windows-latest`** (#1969). A project gains both by the verb `system-windows` of its driver, as
+it gains `drive` by that verb. `GUIDE.md`, How to run programs on Windows, says what a project
+writes.
+
+- **A person gets this very program,** so the run tests it. The action also refuses a program that
+  asks for a library which neither its folder nor Windows holds. The folder of Mesa would else give
+  that library here, as `libstdc++-6.dll`. Rejected: a build on Windows itself,
+  which tests another program. Rejected: Wine on the runner. Its packages and the compiler take
+  1.1 GB, and Wine has its own dialogs, registry and driver.
+- **Windows Server 2025 gives a program a desktop,** of 1024 by 768 pixels. Windows alone gives the
+  calls of OpenGL 1.1, so the window of `contributor/ronri/pga_visualiser` stops at
+  `glCreateShader`. With `opengl32.dll` of Mesa 26.3.3 beside it, each of its 26 runs passed.
+  Verified on the runner by runs 52262501227 and 52265212222, 2026-12-28.
+- **Mesa comes from MSYS2,** whose `pacman` stands on the runner and checks a signature. Cost: its
+  version moves by itself, as that of a package of Ubuntu does.
+- The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
+  the project needs it.
+- Cost: two jobs more for a change of such a project, of about 4 min each. Its drive takes longer,
+  so a delegate waits no longer.
+- Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
+- Cost: `koch check` runs neither job, so only the runner shows their result.
+- Cost: where the build of one project fails, GitHub skips the runs of each other one.
+- Verified by `suites/test_plan.nim` for the packages and the selection of a project.
+- Verified on the runner by run 52267979433, 2026-12-28. It refused a program that asks for
+  `libstdc++-6.dll`. A run that never ends stopped at its limit of 40 s, and the two runs beside it
+  passed.
 
 **`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
 projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one

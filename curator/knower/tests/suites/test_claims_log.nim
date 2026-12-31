@@ -15,6 +15,7 @@ import std/unittest
 import ../../../overseer/src/[commits, domains, hooks, transcripts]
 import ../../../overseer/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
+import ./fixtures_limits
 
 
 const  #  Name branch whose log suite writes, and hold parts of entry its rows come from.
@@ -1443,6 +1444,94 @@ suite "Log of claims":
     removeDir(other)
 
 
+  test "log that full disk refuses keeps each row whole, and takes new rows once it has room":
+    # Case held (#2138): ten rows added to eight, on disk of 64 KB with two free blocks.
+    #   `appendClaims` counted ten, log kept 14 of 18 with last one cut, and reader refused it.
+    # Domain: end of log at each place of its last block, so cut takes rows that stood too.
+    #   File of branch, and file that waits outside tree.
+    let
+      root = createTempDir("claims_", "_refused")
+      waiting = root / "outside" / FILE_WAITING
+    defer: removeDir(root)
+    var count_taken = 0  # Cases where cut would reach rows that stood.
+    for (branch, path) in [(BRANCH, root / BRANCH.pathLog), ("HEAD", waiting)]:
+      for count in 6..20:
+        checkpoint branch & " " & $count
+        let rows = rowsNumbered("row", count + 1)
+        removeFile(path)
+        check appendClaims(root, branch, waiting, rows[0 ..< count]) == count
+        let
+          before = readFile(path)
+          limit = limitSilent(before.len + rows[count].lineClaim.len + 1)
+        inc count_taken, ord(limit < before.len)
+        limit.limited:
+          expect IOError: discard appendClaims(root, branch, waiting, rows)
+        check readFile(path) == before
+        check toSeq(walkDir(path.parentDir)).len == 1  # no part of new text stays beside it
+        check appendClaims(root, branch, waiting, rows) == 1
+        check readFile(path) == before & rows[count].lineClaim & "\n"
+    check count_taken >= 20  # Floor of cases that lose old row, out of 30.
+
+
+  test "rows that move to file of branch leave other file whole where full disk refuses it":
+    # Domain: `claims.txtpb` that `HEAD` holds, whose rows of hand no commit holds (`gatherRows`).
+    #   Rest of that file is longer than limit, and file of branch is shorter.
+    let
+      root = repoBranch(BRANCH)
+      path = PROJECT / FILE_LOG
+      base = rowsNumbered("main", 30)
+      text = HEADER_LOG & base.mapIt(it.lineClaim & "\n").join
+      added = rowsNumbered("hand", 2)
+      grown = text & added.mapIt(it.lineClaim & "\n").join
+    defer: removeDir(root)
+    root.writeInto(path, text)
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log it'")
+    writeFile(root / path, grown)
+    check text.len.limitSilent >= BLOCK
+    text.len.limitSilent.limited: check not commitClaims(root, BRANCH)
+    check readFile(root / path) == grown
+    check readFile(root / BRANCH.pathLog).rowsLog == added.len  # copy goes first, so none is lost
+    check root.subject == "chore(rictadni): log it"
+    check commitClaims(root, BRANCH)
+    check readFile(root / path) == text
+    check readFile(root / BRANCH.pathLog) == HEADER_LOG & added.mapIt(it.lineClaim & "\n").join
+
+
+  test "claims says which file full disk refuses, and no row that waits is lost":
+    # Domain: log that rows move to, then file that they leave once `HEAD` holds each.
+    #   Rows of other project stay in that file, so its rest is longer than limit.
+    const branch = "curator/knoller/rule-docs"
+    let
+      root = repoBranch(branch)
+      waiting = createTempDir("claims_", "_outside") / FILE_WAITING
+      path = branch.pathLog
+      own = rowsNumbered("own", 20, project = "curator/knoller")
+      other = rowsNumbered("other", 40)
+      moved = HEADER_LOG & own.mapIt(it.lineClaim & "\n").join
+      stays = HEADER_LOG & other.mapIt(it.lineClaim & "\n").join
+    defer:
+      removeDir(waiting.parentDir)
+      removeDir(root)
+    check appendClaims(root, "HEAD", waiting, own & other) == own.len + other.len
+    let text = readFile(waiting)
+    for (limit, refused, is_held) in [
+      (moved.len.limitSilent, root / path, false), (stays.len.limitSilent, waiting, true),
+    ]:
+      checkpoint refused
+      check limit >= BLOCK
+      var answer: tuple[code: int, line: string]
+      limit.limited: answer = commitWaiting(root, branch, waiting)
+      check answer.code == 1
+      check "`" & refused & "`" in answer.line
+      check readFile(waiting) == text
+      check (root.subject == "chore(knoller): log the claims of the reviewer") == is_held
+    check readFile(root / path) == moved
+    check commitWaiting(root, branch, waiting) == (0, $own.len & " row(s) that waited in `" &
+      waiting & "` stand in `" & path & "` at `HEAD`.")
+    check readFile(waiting) == stays
+
+
   test "path names log where it is file of rolled rows or of one branch, and gives its project":
     # Branch can take name `claims`, so its file takes name of file of rolled rows.
     for (path, folder) in [
@@ -1630,11 +1719,17 @@ suite "Log of claims":
 
 
   test "stop whose log cannot be written counts none and raises nothing":
+    # Domain: folder that cannot be made, and full disk, which refuses message of stop too.
     let root = rootTemplates()
     createDir(root / "contributor/bangu")
     writeFile(root / PROJECT, "")  # project folder is file, so log cannot go under it
     check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents).isNone
     check not fileExists(root / FILE_WAITING)
+    removeFile(root / PROJECT)
+    0.limited:
+      check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents).isNone
+    check not fileExists(root / BRANCH.pathLog)
+    check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents) == some(3)
     removeDir(root)
 
 
@@ -2070,7 +2165,7 @@ suite "Log of claims":
     const
       branch = "curator/knoller/rule-docs"
       held = "; run `nim r koch claims` again once none holds: merge in progress, `test` as " &
-        "last commit, row lost from log, or error of git."
+        "last commit, row lost from log, or error of git or of disk."
     let claims = "curator".claimsProject  # rows of root curator, which branch of curator takes
 
     # Commit right after `test` waits for its `fix`, and rows stay in file outside tree.

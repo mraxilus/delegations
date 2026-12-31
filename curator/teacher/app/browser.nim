@@ -37,8 +37,14 @@ proc readFirst*(context: JsObject; width, height: int): int {.importjs:
     "((c, w, h) => c.getImageData(0, 0, w, h).data[0])(#, #, #)".}
   ## Read whole picture back from browser, and give its first byte.
 
+proc toArray*(elements: JsObject): seq[JsObject] {.importjs: "Array.from(#)".}
+  ## Copy list of browser into sequence.
+
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
+
+proc all*(selector: string): seq[JsObject] = DOCUMENT.querySelectorAll(cstring(selector)).toArray
+  ## Find each element that selector names.
 
 
 proc make*(tag: string, class_name = "", text = ""): JsObject =
@@ -51,3 +57,24 @@ proc make*(tag: string, class_name = "", text = ""): JsObject =
 proc listen*(element: JsObject, kind: string, handler: proc (event: JsObject)) =
   ## Wire handler to each event of kind at element.
   discard element.addEventListener(cstring(kind), handler)
+
+
+proc isTyping*(event: JsObject): bool {.importjs:
+    "((e) => e.target.matches('textarea, input[type=text]'))(#)".}
+  ## Tell whether person types into field, where each key is letter of theirs.
+
+
+func idChoice*(group, value: string): string = group & "-" & value
+  ## Name radio or check box on page, by its group and its value.
+
+
+proc makeChoice*(kind, group, value: string; words: JsObject; take: proc ()): JsObject =
+  ## Make label that holds radio or check box of group and its words, and wire pick of it.
+  result = make("label")
+  let choice = make("input")
+  choice.id = cstring(idChoice(group, value))
+  choice["type"] = cstring(kind)
+  choice.name = cstring(group)
+  choice.value = cstring(value)
+  choice.listen("change", proc (event: JsObject) = take())
+  result.append(choice, words)

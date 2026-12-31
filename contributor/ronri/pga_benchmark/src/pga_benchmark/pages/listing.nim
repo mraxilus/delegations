@@ -12,8 +12,9 @@
 ##   Graph lays proposals in layers, as columns, and draws links of selected ones (`layers.nim`).
 ##   Each proposal is read in place. Graph card and table row are labels of one radio per
 ##     proposal. Checked one shows whole proposal under table, as its own page renders it.
-##     Interaction is CSS, as shell's is. One rule per proposal ties its labels to its radio,
-##     and form's reset clears it.
+##     Interaction is CSS, as shell's is. One set of rules per proposal ties its labels and its
+##     reading to its radio, and form's reset clears it. Radios open form, so each rule reads its
+##     radio as sibling.
 ##   Selection holds one proposal alone, as Architect ruled (#1544D1). So radios form one group.
 ##     Selected card and tick take twin label of `pick-none`, and Close labels it. So second click
 ##       on card or tick clears selection, as before, with no script.
@@ -75,6 +76,8 @@ func htmlListing*(
   let graph = htmlLayers(proposals, urls)
   result = "<p class=\"lead\">" & words(Message.ListLead) & "</p><form class=\"picks\"><input " &
       "class=\"pick-none\" type=\"radio\" name=\"pick\" id=\"" & ID_PICK_NONE & "\" hidden>"
+  for proposal in proposals:
+    result.add "<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"" & idPick(proposal) & "\">"
   result.add "<section class=\"block\"><h2>" & words(Message.GraphTitle) & "</h2>"
   if graph.len == 0:
     result.add "<p class=\"note\">" & words(Message.GraphEmpty) & "</p>"
@@ -105,14 +108,14 @@ func htmlListing*(
   var rules: seq[string]
   for proposal in proposals:
     let
-      id = idPick(proposal)
+      (id, picked) = (idPick(proposal), selectorPicked(proposal))
       url = urls.getOrDefault(proposal.name)
       page =
         if url.len > 0:
           " · <a href=\"" & escapeHtml(url) & "\">" & words(Message.PageOwn) & "</a>"
         else: ""
-    result.add "<input class=\"pick\" type=\"radio\" name=\"pick\" id=\"" & id & "\"><article " &
-      "class=\"reading\"><label class=\"close\" for=\"" & ID_PICK_NONE & "\">" &
+    result.add "<article class=\"reading\" id=\"reading-" & proposal.name &
+      "\"><label class=\"close\" for=\"" & ID_PICK_NONE & "\">" &
       textClose(escapeHtml(proposal.citation)) & "</label>" & htmlProposal(
         proposal,
         proposals,
@@ -126,13 +129,12 @@ func htmlListing*(
         page,
         level = 2,
       ) & "</article>"
-    rules.add "body:has(#" & id & ":checked) [for=\"" & id & "\"]{--pick-on:1;" &
-        "--pick-ring:var(--status);--pick-fill:var(--status-wash)}"
-    rules.add "body:has(#" & id & ":focus-visible) [for=\"" & id & "\"]{outline:2px solid " &
-        "var(--bound);outline-offset:2px}"
-    rules.add "body:has(#" & id & ":checked) label.tick[for=\"" & id & "\"]{display:none}"
-    rules.add "body:has(#" & id & ":checked) label.tick.unpick[data-pick=\"" & proposal.name &
+    rules.add picked & "[for=\"" & id & "\"]{--pick-on:1;--pick-ring:var(--status);" &
+        "--pick-fill:var(--status-wash)}"
+    rules.add picked & "label.tick[for=\"" & id & "\"]{display:none}"
+    rules.add picked & "label.tick.unpick[data-pick=\"" & proposal.name &
         "\"]{display:inline-block}"
+    rules.add picked & "#reading-" & proposal.name & "{display:grid}"
   result.add "</section></form><style>" & STYLE_TICK_UNPICK & rules.join("") & "</style>"
 
 
@@ -153,6 +155,6 @@ func bodyListing*(
   result.add "</nav><section class=\"view view-proposals\">" & listing &
       "</section><section class=\"view view-marginalia\">" & marginalia & "</section><style>"
   for (name, _) in TABS:
-    result.add "body:has(#view-" & name & ":checked) .view:not(.view-" & name &
+    result.add ".tabs:has(#view-" & name & ":checked)~.view:not(.view-" & name &
         ") { display: none; }"
   result.add "</style></div>"
