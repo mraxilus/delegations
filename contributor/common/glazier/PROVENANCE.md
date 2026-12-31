@@ -199,9 +199,11 @@ into 1,280 by 720 pixels:
 
 *Checked.* `suite_textures.nim` of `tests/window` reads each pixel back, at each scale (Suites of
 the window). It holds the squares against a count on the processor. Five pictures and 40 boxes of
-the page stand in `canvases_page.nim`. Of 52 faults planted one at a time on 2026-12-31, 51 failed a
-test. The last one sets a filter that the shader never asks for. **Unverified:** a real graphics
-card, whose smoothing can round in another way.
+the page stand in `canvases_page.nim`.
+
+Of 52 faults planted one at a time on 2026-12-31, 51 failed a test. The last one sets a filter that
+the shader never asks for. **Unverified:** a real graphics card, whose smoothing can round in
+another way.
 
 ## Dialog for a file
 
