@@ -26,7 +26,8 @@ pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000
 **Each work can plant faults in its frame, one or many at once.** The picture then stays the same,
 and the frame costs more. The faults stack, so many together can cost more than their sum.
 
-**`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
+**`contributor/common/tallier` measures each stage of a frame,** and the works show how a project
+takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
@@ -200,7 +201,7 @@ program prepares each work and then draws one frame, so compare a run with fault
 none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
-nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
+nim r dependencies/tallier/contributor/common/tallier/tools/inspect.nim \
   --flags:"-d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 -d:works.texts=100 \
   -d:works.faults=Called" tests/programs/frame.nim
 ```

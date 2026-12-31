@@ -873,11 +873,11 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Tallier
 
-**Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
-prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
-and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads the settings and
-the lines (Settings), and `curator/bouncer` checks each identifier (Views). One suite runs the
-parser of `contributor/bangu/ricysoho` (Languages).
+**Each dependency is a project of this repository.** `contributor/common/tallier` measures, and
+`curator/crier` prints the findings (Options). For the poster (Poster), `curator/knoller` gives a
+pool of threads, and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads
+the settings and the lines (Settings), and `curator/bouncer` checks each identifier (Views). One
+suite runs the parser of `contributor/bangu/ricysoho` (Languages).
 
 Atlas restores one clone from `atlas.lock`, and that clone holds all seven. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
