@@ -81,17 +81,18 @@ suite "Internal: Settings":
 
 
   test "report quotes node of known setting alone, so it shows no key that person put in file":
-    const SECRET = "sk-ant-secret"
+    const secret = "sk-ant-secret"
     for text in [
-      toFile("(key_api \"" & SECRET & "\")"), "RICTADNI_API_KEY=" & SECRET, SECRET,
-      toFile("(effort huge) (key_api \"" & SECRET & "\")"), "(rictadni 1 (effort low) " & SECRET,
+      toFile("(key_api \"" & secret & "\")"), "RICTADNI_API_KEY=" & secret, secret,
+      toFile("(effort huge) (key_api \"" & secret & "\")"), "(rictadni 1 (effort low) " & secret,
     ]:
       let problems = text.readKept(PATH).problems
       check problems.len > 0
-      check SECRET notin problems.join("\n")
+      check secret notin problems.join("\n")
     check toFile("(key_api 1) (effort huge)").readKept(PATH).problems == [
       PATH & ":2: No action is called `key_api`. Line holds `(effort huge)`.",
-      PATH & ":2: This takes one of these: low, medium, high, xhigh, max. Line holds `(effort huge)`.",
+      PATH & ":2: This takes one of these: low, medium, high, xhigh, max. Line holds " &
+          "`(effort huge)`.",
     ]
 
 
@@ -113,10 +114,10 @@ suite "Internal: Settings":
 
 
   test "example of `README.md` reads whole, with each value that it shows":
-    const README = staticRead("../../README.md")
+    const readme = staticRead("../../README.md")
     let
-      first = README.find("(rictadni 1\n")
-      text = README[first ..< README.find("```", first)]
+      first = readme.find("(rictadni 1\n")
+      text = readme[first ..< readme.find("```", first)]
     check text.values == [some("openrouter"), some("anthropic/claude-opus-5.5"), some("high"),
         some("9000")]
 

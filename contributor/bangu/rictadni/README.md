@@ -288,6 +288,7 @@ It has two front ends, which share one source, `pages/tagger.html`:
   Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
   your settings. The page then shows each gismu with its confidence, and the menu holds the
   report.
+
   `--serve:<port>` or the file of settings takes another port. `RICTADNI_PAGE` names another built
   page. The server answers only requests of its own host and origin, and no other site may frame
   it. It has no token, so each user of your machine can spend your key through it.
