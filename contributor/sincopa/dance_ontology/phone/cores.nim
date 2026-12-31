@@ -22,7 +22,7 @@
 import std/[options, sets, strformat, strutils]
 
 import ./[diaries, links, nights, talks]
-import ../capture/[bands, bundles, packets, slots, stops, tallies, waits]
+import ../capture/[bands, bundles, packets, stops, tallies, waits]
 
 
 export diaries, links, nights, talks
