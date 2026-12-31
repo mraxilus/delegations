@@ -62,8 +62,8 @@ proposal depends on, and what its rejection blocks. The Proposals page names eve
 the undecided ones as a graph, and shows each selected proposal in place. Its second tab holds the
 marginalia: small changes tried at pin, and notes on the library.
 
-A **deferred** proposal waits on a release outside this project, as P99 waits on Nimony. It is
-tested and reported once, its number counts down from P99, and the Architect asks for each update.
+A **deferred** proposal needs a tool that no evaluation here builds with, as P99 needs Nimony. It is
+tested and reported apart, its number counts down from P99, and the Architect asks for each update.
 
 The library map on the Progress page reads the state of each box from the library at pin and from
 the catalogue. A box has a table of its own, or the library builds it from other operators, or the

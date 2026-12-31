@@ -1,43 +1,41 @@
-# Causes and patches of the faults of Nimony
+# Faults of Nimony that the port met
 
 [Faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists each
-fault that the port found and that still failed on master `b9e0222e` (2026-12-11). The issue of each
-fault holds a test. This file holds the rest: the cause and a workaround of eleven faults, a tested
-patch for seven of them, and a suggestion for the others. The patches of `compiler.md` are other
-ones, and build the port at `941d128`.
+fault of Nimony that this repository found, and the issue of each one holds its test. Each test ran
+again on Nimony 6.0.0, commit `a02d1c5c4`, on 2026-12-31. This file holds the result, and then the
+cause, a workaround and a fix for the faults where the review found one.
 
-- **Where each fault fails.** Each of the eleven fails on `1df3edf5` (2026-11-14). Each one but Y1
-  and Y9 also failed on `2c5b3dca` (2026-11-09), where the review records no run of these two. Each
-  one but Y9 fails on `941d128`, the commit of the port, which has no contract for the loop of Y9.
-- **What each patch was tested on.** The patch of Y9 ran alone on `1df3edf5`. Each other one ran
-  there beside the others and two more, for Y2 and Y5, which master has fixed since. Those of Y3,
-  Y4, Y6, Y7 and Y8 also ran alone on `2c5b3dca`. Each file of a fault then gave the result of Nim
-  2.4.0, apart from the cases that a section names.
-- **What the tests of Nimony gave.** The tests that a section names gave the same result on
-  `1df3edf5` with the patches and without, apart from two messages of Y9. Nobody ran the full suite.
-- **Duplicates.** The review searched the tracker of Nimony in November 2026. It found no issue of
-  Y3 or Y9. It also searched for Y24, Y35, Y37, Y42, Y43, Y45, Y47 and Y48, and each section or line
-  names what it found near.
-- **Where a patch no longer applies.** On `b9e0222e` and on `f43e88b7` (2026-12-27), `git apply`
-  refuses those of Y6, Y7 and Y9. Commit `f427e0e6` (2026-12-26) rewrites the place of Y7, so master
-  most likely has fixed that fault (90%). Nobody ran its test there.
-- **How to read this file.** `Archive` names the file of the fault in the archive of the port, as
-  `upstream/P5d.md`. The Architect holds that archive, outside the repository. Line numbers are
-  those of the commit that a section names. A hunk keeps no context line above 100 characters.
+- **Fixed.** Y7 (#1326): `export m except b` now hides a `b` that `m` re-exports. The port uses it.
+- **Fixed in part.** Y24 (#1336): the form with a conversion works, and the form with an exported
+  routine still fails.
+- **Refused by design.** Y6 (#1325): a `static` parameter of a set is now an error of its own. The
+  port holds its sets in an object (S9 of `deviations.md`).
+- **Worse.** Y35 (#1359): the compiler now crashes, where it gave a message.
+- **The other 20 still fail,** some with other words.
 
-| Fault | What fails | Archive | Fix |
-| --- | --- | --- | --- |
-| Y1 (#1320) | A constant `seq` of a `distinct` type does not fold | P5d | patch |
-| Y3 (#1322) | A constant from a constant with private fields fails | P3 | patch |
-| Y4 (#1323) | A constant fails on `[]`, `[]=` or `items` of its module | S2 | patch |
-| Y6 (#1325) | A template call in a `static` set or array argument does not match | P8 | patch |
-| Y7 (#1326) | `export m except b` does not hide a `b` that `m` re-exports | S7 | patch |
-| Y8 (#1327) | `.borrow` in the body of a template runs at the definition | L10 | patch |
-| Y9 (#1328) | A loop over an enum of 128 to 255 values breaks the contract of `..` | H2c | patch |
-| Y10 (#1329) | An importer cannot call a routine of an `{.untyped.}` template | L10b | suggested |
-| Y11 (#1330) | `in` on a set literal of `int` in `when` or `const` stops nimsem | L16 | suggested |
-| Y14 (#1333) | A parameter typed by its default fails for a caller above | L12 | suggested |
-| Y15 (#1334) | A `const` in n nested template calls runs 2^n times | L27 | suggested |
+The port works around six of them: Y1, Y3, Y4, Y8, Y10 and Y11. Five more are new, and the port
+works around four of those.
+
+| Fault | What fails on 6.0.0 | In the port |
+| --- | --- | --- |
+| Y1 (#1320) | A constant `seq` of a `distinct` type does not fold | S9, L3 |
+| Y3 (#1322) | A constant from a constant with private fields fails | S10 |
+| Y4 (#1323) | A constant fails on `[]`, `[]=` or `items` of its module | S2 |
+| Y8 (#1327) | `.borrow` in the body of a template runs at the definition | L5 |
+| Y9 (#1328) | A loop over an enum of 128 to 255 values breaks the contract of `..` | none |
+| Y10 (#1329) | An importer cannot call a routine of an `{.untyped.}` template | L5 |
+| Y11 (#1330) | `in` on a set literal of `int` in `when` or `const` stops nimsem | L2 |
+| Y14 (#1333) | A parameter typed by its default fails for a caller above | none |
+| Y15 (#1334) | A `const` in n nested template calls runs 2^n times | none |
+| Y49 | `T.high` in a template finds the `high` of Nimony for a `distinct` type | L6 |
+| Y50 | A constant in each of n modules in a chain runs 2ⁿ − 1 programs | S3, L3 |
+| Y51 | `for e in E` takes its first step apart, and the loop can run 13 times slower | L8 |
+| Y52 | A broken contract in a template names the line of the template alone | none |
+| Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
+
+**Patches.** The patches of Y1, Y3, Y4 and Y8 still apply to 6.0.0. PATCHRESULT
+The patch of Y9 no longer applies. A section names the commit that its line numbers and its patch
+belong to.
 
 ## Y1: A constant `seq` of a `distinct` type does not fold
 
@@ -218,184 +216,6 @@ index 192e219..9635013 100644
 - nim-lang/nimony#2866, commit `d5ebfc67`, which added `collectTopLevelIdents`.
 - Row S2 of `deviations.md`, which gives what this fault forced on the port.
 
-## Y6: A template call in a `static` set or array argument does not match
-
-**Cause,** by the lines of `2c5b3dca`:
-
-1. A template call in a `static` argument expands to `(expr <value>)`. `semTypeExpr` removes that
-   wrapper only at the root of the argument (`sem.nim` 1682-1697). So it stays inside the
-   `setconstr` of `{first()}`, and the `aconstr` of `[one(), 2]`.
-2. A `static` parameter binds only a canonical value. `isStaticValue` rejects a wrapped element
-   (`staticmatches.nim` 94-115), so the match fails.
-3. The two helpers that remove the wrapper are right only on the last tree of a cursor
-   (`typeprops.nim` 232-259). They step in with `inc`, which keeps the bound of the outer scope. So
-   inside an aggregate they misjudge the last child, by the code alone.
-
-**Workaround.** Bind the literal to a `const` first, as `const s = {first()}`, and pass `s`.
-
-**Fix.** The patch removes each pure wrapper at any depth, through two new helpers in
-`typeprops.nim`. The two old helpers walk the bounded scope of their node with `peekInto`.
-
-**Patch,** written for `2c5b3dca`. Tests of Nimony: the 5 tests `tstatic*` of `generics`.
-
-```diff
-diff --git a/src/nimony/sem.nim b/src/nimony/sem.nim
-index 3d7f2bf..09cc478 100644
---- a/src/nimony/sem.nim
-+++ b/src/nimony/sem.nim
-@@ -1689,9 +1689,10 @@
-   n = it.n
-   if context == AllowValues:
-     let emitted = cursorAt(dest, start)
--    if emitted.exprKind == ExprX and isPureTypeValueExpr(emitted):
-+    if hasPureValueExprs(emitted):
-       var buf = createTokenBuf(4)
--      buf.addSubtree typeValueExpr(emitted)
-+      var e = emitted
-+      copyPeelingValueExprs(buf, e)
-       dest.replace cursorAt(buf, 0), start
-   exprToType c, dest, it.typ, start, context, info
-   swap c.phase, phase
-diff --git a/src/nimony/typeprops.nim b/src/nimony/typeprops.nim
-index cba07b3..ebc569d 100644
---- a/src/nimony/typeprops.nim
-+++ b/src/nimony/typeprops.nim
-@@ -232,14 +232,19 @@ proc containsGenericParamsAux(n: var TypeCursor): bool =
- proc typeValueExpr*(n: Cursor): Cursor =
-   ## In a static type slot, a template expansion is emitted as `(expr … value)`.
-   ## Peel to `value` when present; otherwise return `n` unchanged.
-+  ## Walks a bounded scope: `isLastSon` misjudges a child that is not last
-+  ## of an unbounded cursor, e.g. one element of a set constructor.
-   result = n
-   if n.exprKind != ExprX: return
-   var e = n
--  inc e
--  while e.hasMore and not isLastSon(e):
--    skip e
--  if e.hasMore:
--    result = e
-+  e.peekInto:
-+    while e.hasMore:
-+      var next = e
-+      skip next
-+      if not next.hasMore:
-+        result = e
-+        break
-+      skip e
-
- proc isPureTypeValueExpr*(n: Cursor): bool =
-   ## True when `n` is an `(expr …)` whose prefix statements are only empty
-@@ -247,16 +252,49 @@ proc isPureTypeValueExpr*(n: Cursor): bool =
-   ## template in a type context.
-   if n.exprKind != ExprX: return true
-   var e = n
--  inc e
--  while e.hasMore and not isLastSon(e):
--    if e.stmtKind == StmtsS:
-+  result = false
-+  e.peekInto:
-+    while e.hasMore:
-+      var next = e
-+      skip next
-+      if not next.hasMore:
-+        result = true
-+        break
-+      if e.stmtKind != StmtsS: break
-       var probe = e
-+      var isEmpty = true
-       probe.peekInto:
--        if probe.hasMore: return false
--    else:
--      return false
--    skip e
--  result = e.hasMore
-+        if probe.hasMore: isEmpty = false
-+      if not isEmpty: break
-+      skip e
-+
-+proc hasPureValueExprs*(n: Cursor): bool =
-+  ## True when `n` is or holds a pure `(expr … value)`; see `isPureTypeValueExpr`.
-+  if n.kind != TagLit: return false
-+  if n.exprKind == ExprX and isPureTypeValueExpr(n): return true
-+  var e = n
-+  result = false
-+  e.peekInto:
-+    while e.hasMore:
-+      if hasPureValueExprs(e): return true
-+      skip e
-+
-+proc copyPeelingValueExprs*(dest: var TokenBuf; n: var Cursor) =
-+  ## Copy `n`, peeling each pure `(expr … value)` to its value, also inside an
-+  ## aggregate such as `{E.low..E.high}`: a static value is
-+  ## one canonical tree only when no element keeps its template wrapper.
-+  if n.kind == TagLit and n.exprKind == ExprX and isPureTypeValueExpr(n):
-+    var v = typeValueExpr(n)
-+    copyPeelingValueExprs(dest, v)
-+    skip n
-+  elif n.kind == TagLit:
-+    dest.addParLe(n.cursorTagId, n.info)
-+    n.into:
-+      while n.hasMore:
-+        copyPeelingValueExprs(dest, n)
-+    dest.addParRi()
-+  else:
-+    dest.takeTree n
-
- proc containsGenericParams*(n: TypeCursor): bool =
-   var n = n
-```
-
-**Related:**
-
-- nim-lang/nimony#2463, which added the removal at the root.
-- nim-lang/nimony#2485, closed, on the same wrapper in a range.
-- nim-lang/nimony#2726, open, on the order of the elements of a set. It is another fault, and Nim 2
-  rejects that program too.
-
-## Y7: `export m except b` does not hide a `b` that `m` re-exports
-
-**Cause,** by the lines of `2c5b3dca`:
-
-1. `doExportExcept` returns at once for a symbol of a module other than `m` (`semimport.nim`
-   441-444). So a `b` that `m` re-exports never enters the filter of `m`.
-2. An importer follows each re-export, and `loadInterface` merges the filter of the path into that
-   of each module on it (`programs.nim` 348-361). So a `b` in the filter of `m` would also hide the
-   `b` of its own module. Only the early return keeps it out.
-3. `import m except b` gives its filter to `loadInterface` in the same way (`semimport.nim`
-   144-145), and it hides `b`.
-4. `language.md` 4633-4668 says that an `except` list excludes symbols of the module that is
-   exported. No test of Nimony covers a name that it re-exports.
-
-**Workaround.** Hide the name in the module that re-exports it, as `export m_base except b` there.
-
-**Fix.** The patch removes the early return, and the two values that only it uses.
-
-**Patch,** written for `2c5b3dca`. Tests of Nimony: the 8 tests `treexport*` of `modules`.
-
-```diff
-diff --git a/src/nimony/semimport.nim b/src/nimony/semimport.nim
-index cfdb576..7277c12 100644
---- a/src/nimony/semimport.nim
-+++ b/src/nimony/semimport.nim
-@@ -439,9 +439,3 @@
--  let name = pool.symString(sym)
--  let suffix = pool.symModule(sym)
--  if not c.processedModules.hasKey(suffix) or
--      c.processedModules.getOrQuit(suffix) != moduleSym:
--    # doesn't belong to exported module, no need to consider
--    return
-   var basename = pool.symBasename(sym)
-   let strId = pool.strings.getOrIncl(basename)
-   if c.exports.hasKey(moduleSym):
-```
-
-**Related:**
-
-- nim-lang/nimony#2690, which added `unionFilter`: a name passes where one path lets it pass.
-- nim-lang/nimony#791, commit `dc4a15f0`, which added the early return.
-- nim-lang/nimony#794, commit `b59d2edb`, which writes the entries of `export` into the interface
-  file.
-
 ## Y8: `.borrow` in the body of a template runs at the definition
 
 **Cause,** by the lines of `1df3edf5`:
@@ -413,7 +233,7 @@ index cfdb576..7277c12 100644
 
 **Fix.** In the patch, the gate also waits while `c.inGenericDefinition > 0`. So each expansion
 checks the routine with concrete types. The patch mends the form `[T](t: typedesc[T])` with
-`inject`. The form `(T: typedesc)` still gives "not a type", and row L10 of `deviations.md` holds
+`inject`. The form `(T: typedesc)` still gives "not a type", and row L5 of `deviations.md` holds
 what that forced on the port. Without `inject`, the routine stays invisible to the caller.
 
 **Patch,** written for `1df3edf5`. Tests of Nimony: the 20 tests of `templates` and the 15 of
@@ -614,16 +434,68 @@ build no program, and make no instance.
 - nim-lang/nimony#2655, closed and not merged. It would compile the program of a call once for each
   process, and still start it at each call. So it does not mend this, by its code alone.
 
+## Y49: `T.high` in a template finds the `high` of Nimony for a `distinct` type
+
+**Test.** A module declares `Rank = distinct int` and a template `high` of its own for it. A second
+template, `last[T: Colour | Rank](t: typedesc[T]): T = T.high`, then gives 9223372036854775807 for
+`Rank`. Nim 2.4.4 gives the value of the own template.
+
+**Cause.** Not traced. The body likely binds `high` where the template is declared, since the enum
+`Colour` already matches the `high` of `system`.
+
+**Workaround.** Write one template for the enum, and another for the `distinct` types.
+
+## Y50: A constant in each of n modules in a chain runs 2ⁿ − 1 programs
+
+**Test.** Module `m0` holds `const c0 = f0(1)`, and each next module holds a constant computed from
+the one before. A clean build of 1 to 6 such modules runs 1, 3, 7, 15, 31 and 63 programs. It takes
+0.4, 1.0, 2.2, 4.7, 10.0 and 20.7 s.
+
+**Cause.** The program of a constant has a build and a cache of its own, `<module>.eval`. That build
+checks each imported module again, and so runs each constant of those modules again.
+
+**Workaround.** Keep one constant that needs a program in each chain, or use `let`.
+
+**Fix.** Suggested, not tested: let the build of such a program read the checked modules of the
+build that asks for it.
+
+## Y51: `for e in E` takes its first step apart
+
+**Test.** A routine negates an array of 16 floats, indexed by an enum, through `for e in E`. With
+`-d:danger`, 200 million calls take 6.2 s. With an iterator that counts from 0 to 15, they take
+0.46 s.
+
+**Cause.** The C code holds the first step before the loop. gcc 13.3.0 then stores the result in
+pairs that start at the second element. The copy of the result reads pairs that start at the first
+one. Each such read waits for two stores, which is likely and not measured by a counter.
+
+**Workaround.** Declare `iterator items(t: typedesc[E]): E` for the enum, as a loop over ordinals.
+
+## Y52: A broken contract in a template names the line of the template alone
+
+**Test.** `template get(a: untyped; i: int): untyped = a[pick(i)]` calls a `pick` that requires
+`i < 4`. `get(a, 7)` gives "contract violated" at the line of the template. No line names the call,
+where a type error adds "Trace: instantiation from here".
+
+**Workaround.** None. The port gives the message of the contract without the line of the caller.
+
+## Y53: A `static` parameter of a `distinct` type is not inferred
+
+**Test.** With `Mask = distinct uint64` and `Box[M: static Mask]`, a call of
+`func read[M: static Mask](b: Box[M])` fails: "does not match constraint Mask". The same code works
+for `uint64`, and for an object.
+
+**Workaround.** Use an object with one field.
+
 ## Thirteen more faults
 
 The review of the port met these on `1df3edf5`, and wrote no entry for them. The issue of each one
 holds its test. This list adds what the review found of the cause, and which text of Nimony the
-result breaks. Y42, Y43, Y45, Y47 and Y48 also occur on `941d128`.
+result breaks. Each one still fails on 6.0.0, and Y24 in one of its two forms.
 
 - **Y24 (#1336).** The program of `int(grade(2))` returns `(conv Grade 2)`, and the conversion
   around the call does not look through it (`expreval.nim` 1095-1150). A block form builds. Near
-  nim-lang/nimony#2926, closed. The form with a template works at run time, and with an exported
-  routine.
+  nim-lang/nimony#2926, closed. On 6.0.0 the form with a conversion works.
 - **Y27 (#1351).** Nested `mapIt` fails with "Type mismatch" inside `sequtils.nim`, and with "not a
   type" on `2c5b3dca`.
 - **Y28 (#1352).** An undeclared routine inside a conversion gives "got: auto".
@@ -634,9 +506,9 @@ result breaks. Y42, Y43, Y45, Y47 and Y48 also occur on `941d128`.
   `staticContracts`.
 - **Y32 (#1356).** In a type position, sem reads `sizes[0]` as a type before any fold. On `2c5b3dca`
   the message was "invalid array index type".
-- **Y35 (#1359).** The program of the constant holds the type, and none of the borrowed operators
-  that `..` needs since nim-lang/nimony#2915. It builds on `941d128`, and in a module that imports
-  the type.
+- **Y35 (#1359).** On 6.0.0 the compiler crashes in `nifcore.nim`. On `1df3edf5`, the program of the
+  constant held the type, and none of the borrowed operators that `..` needs since
+  nim-lang/nimony#2915. It builds on `941d128`, and in a module that imports the type.
 - **Y37 (#1361).** The checksum of a module holds the body of an inline or a generic routine only
   (`nifindexes.nim` 84-87). Near nim-lang/nimony#1878, closed.
 - **Y42 (#1366).** `differences.md` 58-65 says that a value bound to a range carries a proof

@@ -1,581 +1,42 @@
 # Port of the library to Nimony
 
-This change ports the library at pin to Nimony, the compiler that is to follow Nim 2. Each module
-keeps its name, its order and its functions, and the Cayley tables stay typed by `Basis`. The
-change adds `pga/basis.nim`, which declares `Basis` before the code that uses it. It splits
-`pga/cayleys.nim` into the folder `pga/cayleys/`, with the types, the functions and the tables in
-modules of their own, since Nimony evaluates a constant where it stands. The four macros become
-templates of the same names, and one plugin program, `pga/emitters.nim`, writes the code of all
-four. The suites run on `tests/unittest.nim`, a small stand-in for `std/unittest`, which Nimony
-lacks.
+This change ports the library at pin to Nimony 6.0.0, the compiler that follows Nim 2. Each public
+name stays, apart from the private helpers that Nimony must export between modules. The umbrella
+hides those again.
 
-The change builds under Nimony at 941d128 with the patches of `compiler.md`, and not under
-Nim 2.4.0. `deviations.md` gives each difference from the library at pin, and why Nimony needs it.
+- **New modules.** `pga/bases.nim` holds the configuration and declares `Basis`, and
+  `pga/digits.nim` holds the order of the bases. `pga/tables.nim` holds the types of the tables, and
+  `pga/constructions.nim` holds the code that fills them.
+- **One constant for all tables.** `pga/cayleys.nim` builds every table in one constant, and gives
+  each one its name of the library at pin.
+- **One plugin.** `pga/emitters.nim` keeps its name, and becomes the plugin behind the three
+  templates that write code.
+- **Tests.** The suites run on `tests/unittest.nim`, since Nimony has no such module.
 
-## Replace `pga.nim` from `24dfe8f08ca1fcac`
+The change builds under Nimony alone, with no patch of the compiler. `deviations.md` gives each
+difference from the library at pin, with its reason.
+
+## Edit `pga.nim`
 
 ```nim
-## Projective Geometric Algebra library and reference supporting rigid and conformal metrics.
-##
-## Up to 9D PGAs supported, however recommendation is <= 6D.
-##
-## Order of compile-time type bootstrapping:
-##   [Algebra, BasisDigits] -> Basis
-##   Basis -> BasisSigned
-##         -> Multivector
-##   BasisSigned -> BasesSigned
-##   BasesSigned -> [Cayley1D, Cayley2D]
-##
-## Under Nimony, type that plugin declares, and object type that constant uses, must come from
-##   imported module, and constant must come after functions that it calls. So `basis.nim` is
-##   split from Nim 2 library's `algebra.nim`, and folder `cayleys/` splits `cayleys.nim` into
-##   types, functions and tables. Each module imports only modules before it:
-##   pga/basis -> pga/algebra -> pga/cayleys/types -> pga/cayleys/functions
-##             -> pga/cayleys/definitions -> pga/cayleys -> pga/multivectors -> pga/operators
-##   pga/emitters is no module of library: it is program that emits code of each `define…`
-##     template, as plugin, where Nim 2 library uses macros.
-##
-## All operators are derived from (anti)metric and exterior product definitions.
-## Cayley tables are defined for each major operator.
-## Operators' tables are used to automatically construct their associated functions.
-##
-## Tests ordered to match as closely with equations in Lengyel's PGAI as possible.
-##
-## Heap usage avoided completely so user can fully control memory management.
-##   NOTE: Partially true in current implementation, but should be at end state.
-##
-## Operator precedence remains pre-determined by Nim.
-##   E.g. `∨` is additive, `∧` is multiplicative.
-##   Means that `a ∨ b ∧ c` parses as `a ∨ (b ∧ c)`, instead of `(a ∨ b) ∧ c`.
-##   Recommend to always parenthesize complex operations, or used named aliases.
-##
-## Source files ordered to be read as reference, with optimized compiled representation.
-## This file serves as documentation for underlying operators provided in `operators.nim`.
-##   Each operator is also documented in case symbols are non-obvious for those unfamiliar.
-## Each operator has human readable aliases for external use.
-##   Operators use symbols as base form to simplify equations at cost of typability.
-##   E.g. (∙𝐦 + ∘𝐦) ∨ (∙𝐧 + ∘𝐧) vs (bulk(𝐦) + weight(𝐦)).antiWedge(bulk(𝐧) + weight(𝐧))
-##   All operators and aliases should have documentation.
-##     Operators' documentation should specify what operator is and is called.
-##     Alias' documentation should specify what operator means/represents/how it's used.
-##
-## Extraction operators († = conformal only):
-##   |-----|-------------------|-------------|
-##   |Oper.| Name              | Lengyel     |
-##   |-----|-------------------|-------------|
-##   | ∙   | bulk(Round)   (†) | 𝐦∙          |
-##   | ∘   | weight(Round) (†) | 𝐦∘          |
-##   | ■   | bulkFlat       †  | 𝐦■          |
-##   | □   | weightFlat     †  | 𝐦□          |
-##   | {}  | selectGrade       | ⟨𝐦⟩         |
-##   | {}  | selectGradeAnti   | ⟨𝐦⟩         |
-##   | []  | selectPart        | 𝐦ₑ          |
-##   |-----|-------------------|-------------|
-##
-## Unary operators:
-##   |-----|-------------------|-------------|
-##   |Oper.| Name              | Lengyel     |
-##   |-----|-------------------|-------------|
-##   | \   | complementLeft    | 𝐦̲           |
-##   | /   | complementRight   | 𝐦̅           |
-##   | ★   | dualBulk          | 𝐦★          |
-##   | ☆   | dualWeight        | 𝐦☆         |
-##   | -   | negate            | -𝐦          |
-##   | ~   | reverse           | 𝐦̃           |
-##   | ~∘  | reverseAnti       | 𝐦̰           |
-##   |-----|-------------------|-------------|
-##
-## Binary operators:
-##   |-----|-------------------|-------------|
-##   |Oper.| Name              | Lengyel     |
-##   |-----|-------------------|-------------|
-##   | +   | add               | 𝐦 + 𝐧       |
-##   | ∙   | dot               | 𝐦 ∙ 𝐧       |
-##   | ∘   | dotAnti           | 𝐦 ∘ 𝐧       |
-##   | -   | subtract          | 𝐦 - 𝐧       |
-##   | ∧   | wedge             | 𝐦 ∧ 𝐧       |
-##   | ∨   | wedgeAnti         | 𝐦 ∨ 𝐧       |
-##   | ⟑   | wedgeDot          | 𝐦 ⟑ 𝐧       |
-##   | ⟇   | wedgeDotAnti      | 𝐦 ⟇ 𝐧       |
-##   |-----|-------------------|-------------|
-##
-## Norm operators:
-##   |-----|-------------------|-------------|
-##   |Oper.| Name              | Lengyel     |
-##   |-----|-------------------|-------------|
-##   | |   | norm              | ‖𝐦‖         |
-##   | |∙  | normBulk          | ‖𝐦‖∙        |
-##   | |∘  | normWeight        | ‖𝐦‖∘        |
-##   | |⊙ | normCenter      † | ‖𝐦‖⊙        |
-##   | |⊘ | normRadius      † | ‖𝐦‖⊘        |
-##   | ^   | unitize           | 𝐦̂           |
-##   | ^∙  | normalizeBulk     | 𝐦 ÷ ‖𝐦‖∙    |
-##   | ^∘  | normalizeWeight   | 𝐦 ÷ ‖𝐦‖∘    |
-##   |-----|-------------------|-------------|
-##
-## Property operators:
-##   |-----|-------------------|-------------|
-##   |Oper.| Name              | Lengyel     |
-##   |-----|-------------------|-------------|
-##   | ⊖  | attitude          | att(𝐦)      |
-##   | ⊟  | carrier         † | car(𝐦)      |
-##   | ⊞  | cocarrier       † | ccr(𝐦)      |
-##   | ⊙  | center          † | cen(𝐦)      |
-##   | ⊡  | container       † | con(𝐦)      |
-##   | ⊛  | partner         † | par(𝐦)      |
-##   | ∩   | support           | sup(𝐦)      |
-##   | ∪   | supportAnti       | asp(𝐦)      |
-##   |-----|-------------------|-------------|
-##
-## Compound operators:
-##   |-----|-----------------------|---------------|
-##   |Oper.| Name                  | Lengyel       |
-##   |-----|-----------------------|---------------|
-##   | ∨★  | contractBulk          | 𝐦 ∨ 𝐧★        |
-##   | ∨☆  | contractWeight        | 𝐦 ∨ 𝐧☆       |
-##   | ∧★  | expandBulk            | 𝐦 ∧ 𝐧★        |
-##   | ∧☆  | expandWeight          | 𝐦 ∧ 𝐧☆       |
-##   | ∨∧★ | projectCentral        | 𝐧 ∨ (𝐦 ∧ 𝐧★)  |
-##   | ∧∨★ | projectCentralAnti    | 𝐧 ∧ (𝐦 ∨ 𝐧★)  |
-##   | ∨∧☆ | projectOrthogonal     | 𝐧 ∨ (𝐦 ∧ 𝐧☆) |
-##   | ∧∨☆ | projectOrthogonalAnti | 𝐧 ∧ (𝐦 ∨ 𝐧☆) |
-##   |-----|-----------------------|---------------|
-##
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
 
 import ./pga/[algebra, cayleys, multivectors, operators]
-export cayleys, operators
-export multivectors except index
-# Internal helpers are exported for other modules of library, as Nimony has no `{.all.}`
-#   import; this hides them from importer, as Nim 2 library keeps them private.
-export algebra except BasisFlags, countSetBits, doAssert, toBasis, toDigits, toFlags, `and`,
-  `not`, `xor`
-
-
-
-#[ Extraction Operators ]#
-
-func selectElement*(m: Multivector, b: Basis): Coefficient {.inline.} = m[b]
-  ## Select specific basis element from multivector.
-
-func selectGrade*(m: Multivector, g: Grade): Multivector {.inline.} = m{g}
-  ## Select grade-vector part from multivector.
-
-func selectGradeAnti*(m: Multivector, g: GradeAnti): Multivector {.inline.} = m{g}
-  ## Select antigrade-vector part from multivector.
-
-when IS_RIGID:
-  func bulk*(m: Multivector): Multivector {.inline.} = ∙m
-    ## Extract bulk of multivector.
-    ##   Bulk contains object's position.
-
-  func weight*(m: Multivector): Multivector {.inline.} = ∘m
-    ## Extract weight of multivector.
-    ##   Weight contains object's attitude and orientation.
-    ##   Where weight is 0, object is contained by (N-1)D object at infinity.
-
-when IS_CONFORMAL:
-  func bulkFlat*(m: Multivector): Multivector {.inline.} = ■m
-    ## Extract flat bulk of multivector.
-    ##   Bulk contains object's position.
-
-  func bulkRound*(m: Multivector): Multivector {.inline.} = ∙m
-    ## Extract round bulk of multivector.
-    ##   Bulk contains object's position.
-
-  func weightFlat*(m: Multivector): Multivector {.inline.} = □m
-    ## Extract flat weight of multivector.
-    ##   Weight contains object's attitude and orientation.
-
-  func weightRound*(m: Multivector): Multivector {.inline.} = ∘m
-    ## Extract round weight of multivector.
-    ##   Weight contains object's attitude and orientation.
-
-
-
-#[ Norm Operators ]#
-
-func norm*(m: Multivector): MultivectorScalars {.inline.} = |m
-  ## Get geometric norm of multivector as distance from origin.
-
-func normalizeBulk*(m: Multivector): Multivector {.inline.} = ^∙m
-  ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏).
-
-func normalizeWeight*(m: Multivector): Multivector {.inline.} = ^∘m
-  ## Normalize multivector so weight norm has unit antiscalar magnitude, i.e. |𝐦|∘ = 𝟙.
-
-func unitize*(m: Multivector): Multivector {.inline.} = ^m
-  ## Normalize multivector so weight norm has unit antiscalar magnitude, i.e. 𝐦̂ = 𝐦 / ‖𝐦‖∘.
-  ##   Shorthand for weight normalization, i.e. weight has magnitude of one.
-  ##   Projects higher-dimensional representations of objects into Eucledian space.
-  ##     By scaling weight of 𝐦 to unit magnitude.
-
-when IS_RIGID:
-  func normBulk*(m: Multivector): MultivectorScalars {.inline.} = |∙m
-    ## Get bulk norm of multivector as size of bulk components.
-
-  func normWeight*(m: Multivector): MultivectorScalars {.inline.} = |∘m
-    ## Get weight norm of multivector as size of weight components.
-    ##   Interpreted as collective magnitude of components that extend in direction of eₙ.
-
-when IS_CONFORMAL:
-  func normBulkRound*(m: Multivector): MultivectorScalars {.inline.} = |∙m
-    ## Get round bulk norm of multivector as size of round bulk components.
-
-  func normWeightRound*(m: Multivector): MultivectorScalars {.inline.} = |∘m
-    ## Get round weight norm of multivector as size of round weight components.
-
-  func normBulkFlat*(m: Multivector): MultivectorScalars {.inline.} = |■m
-    ## Get flat bulk norm of multivector as size of flat bulk components.
-
-  func normWeightFlat*(m: Multivector): MultivectorScalars {.inline.} = |□m
-    ## Get flat weight norm of multivector as size of flat weight components.
-
-  func normCenter*(m: Multivector): MultivectorScalars {.inline, error: "TODO:  |⊙m".}
-    ## Get center norm of multivector.
-
-  func normRadius*(m: Multivector): MultivectorScalars {.inline.} = |⊘m
-    ## Get radius norm of multivector.
-
-
-
-#[ Property Operators ]#
-
-func attitude*(m: Multivector): Multivector {.inline.} = ⊖m
-  ## Get attitude of multivector as intersection with horizon.
-
-when IS_RIGID:
-  func support*(m: Multivector): Multivector {.inline.} = ∩m
-    ## Perform orthogonal projection of origin (i.e. eₙ) onto multivector.
-
-  func supportAnti*(m: Multivector): Multivector {.inline.} = ∪m
-    ## Perform orthogonal projection of horizon (i.e. e̅ₙ) onto multivector.
-
-when IS_CONFORMAL:
-  func carrier*(m: Multivector): Multivector {.inline.} = ⊟m
-    ## Get carrier of multivector as lowest dimensional flat object containing it, i.e. 𝐦 ∧ eₙ.
-    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0,
-    ##   Also add eₙ to each round component, making it flat geometry.
-    ##   Carrrier contains center of original multivector.
-
-  func carrierCo*(m: Multivector): Multivector {.inline.} = ⊞m
-    ## Get cocarrier of multivector as carrier of multivector's antidual, i.e. 𝐦☆ ∧ eₙ.
-    ##   Antidual used over dual to make signs more favourable.
-    ##   Cocarrrier contains center of original multivector.
-
-  func center*(m: Multivector): Multivector {.inline.} = ⊙m
-    ## Get center of multivector as round point with same position and radius, i.e. 𝐦⊞ ∨ 𝐦.
-    ##   Center of real object is real, center of imaginary object is imaginary.
-
-  func container*(m: Multivector): Multivector {.inline.} = ⊡m
-    ## Get container of multivector as smallest sphere containing it, i.e. 𝐦 ∧ (𝐦⊟)☆.
-    ##   Antidual used over dual to be consistent with expansions.
-    ##   Container of real object is real, container of imaginary object is imaginary.
-
-  func partner*(m: Multivector): Multivector {.inline.} = ⊛m
-    ## Get partner of multivector as same object with squared radius of opposite sign.
-    ##   I.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
-
-
-
-#[ Unary Operators ]#
-
-func complementLeft*(m: Multivector): Multivector {.inline.} = \m
-  ## Get left complement of multivector.
-
-func complementRight*(m: Multivector): Multivector {.inline.} = /m
-  ## Get right complement of multivector.
-
-func dualBulk*(m: Multivector): Multivector {.inline.} = ★m
-  ## Get right dual of multivector's bulk components.
-
-func dualWeight*(m: Multivector): Multivector {.inline.} = ☆m
-  ## Get right dual of multivector's weight components.
-
-func negate*(m: Multivector): Multivector {.inline.} = -m
-  ## Negate multivector.
-
-func reverse*(m: Multivector): Multivector {.inline.} = ~m
-  ## Reverse multivector.
-  ##   I.e. rearrange vector element factors so they wedge in reverse order.
-
-func reverseAnti*(m: Multivector): Multivector {.inline.} = ~∘m
-  ## Reverse complement of multivector.
-  ##   I.e. rearrange antivector element factors so they antiwedge in reverse order.
-
-
-
-#[ Binary Operators ]#
-
-func add*(m, n: Multivector): Multivector {.inline.} = m + n
-  ## Add multivectors.
-
-func add*(m: Multivector, s: Coefficient): Multivector {.inline.} = s + m
-  ## Add multivector and scalar.
-
-func add*(s: Coefficient, m: Multivector): Multivector {.inline.} = s + m
-  ## Add scalar and multivector.
-
-func dot*(m, n: Multivector): Multivector {.inline.} = m ∙ n
-  ## Multiply multivectors through inner product between bulks.
-
-func dotAnti*(m, n: Multivector): Multivector {.inline.} = m ∘ n
-  ## Multiply multivectors through inner product between weights.
-
-func subtract*(m, n: Multivector): Multivector {.inline.} = m - n
-  ## Subtract multivectors.
-
-func subtract*(m: Multivector, s: Coefficient): Multivector {.inline.} = m - s
-  ## Subtract scalar from multivector.
-
-func subtract*(s: Coefficient, m: Multivector): Multivector {.inline.} = s - m
-  ## Subtract multivector from scalar.
-
-func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
-  ## Multiply multivectors by combining jointly present dimensions.
-  ##   I.e. multiply through exterior product.
-  ##   Also called join operation, analogous to union.
-
-func wedge*(m: Multivector, s: Coefficient): Multivector {.inline.} = s ∧ m
-  ## Multiply multivector and scalar via exterior product.
-  ##   Equivalent to standard scalar product.
-
-func wedge*(s: Coefficient, m: Multivector): Multivector {.inline.} = s ∧ m
-  ## Multiply scalar and multivector via exterior product.
-  ##   Equivalent to standard scalar product.
-
-func wedgeAnti*(m: Multivector, n: Multivector): Multivector {.inline.} = m ∨ n
-  ## Multiply multivectors by combining jointly abscent dimensions.
-  ##   I.e. multiply through exterior antiproduct.
-  ##   Also called meet operation, analogous to intersection.
-
-func wedgeDot*(m, n: Multivector): Multivector {.inline.} = m ⟑ n
-  ## Multiply multivectors through geometric product.
-  ##   Incorporates wedge product, adding information.
-
-func wedgeDotAnti*(m, n: Multivector): Multivector {.inline.} = m ⟇ n
-  ## Multiply multivectors through geometric antiproduct.
-  ##   Incorporates antiwedge proudct, adding information.
-
-
-
-#[ Compound Operators ]#
-
-func contractBulk*(m, n: Multivector): Multivector {.inline.} = m ∨★ n
-  ## Multiply multivectors through right inner product bulk contraction, i.e. 𝐦 ∨ 𝐧★.
-
-func contractWeight*(m, n: Multivector): Multivector {.inline.} = m ∨☆ n
-  ## Multiply multivectors through right inner product weight contraction, i.e. 𝐦 ∨ 𝐧☆.
-
-func expandBulk*(m, n: Multivector): Multivector {.inline.} = m ∧★ n
-  ## Multiply multivectors through right inner product bulk expansion, i.e. 𝐦 ∧ 𝐧★.
-
-func expandWeight*(m, n: Multivector): Multivector {.inline.} = m ∧☆ n
-  ## Multiply multivectors through right inner product weight expansion, i.e. 𝐦 ∧ 𝐧☆.
-
-func projectCentral*(m, n: Multivector): Multivector {.inline.} = n ∨ (m ∧★ n)
-  ## TODO: Document.
-
-func projectCentralAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m ∨★ n)
-  ## TODO: Document.
-
-func projectOrthogonal*(m, n: Multivector): Multivector {.inline.} = n ∨ (m ∧☆ n)
-  ## TODO: Document.
-
-func projectOrthogonalAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m ∨☆ n)
-  ## TODO: Document.
+export algebra, cayleys, multivectors, operators
 ```
-
-## Add `pga/basis.nim`
 
 ```nim
-## Configure specific PGA, and define its `Basis` enum from digits of its basis vectors.
-##
-## Split from `algebra.nim` for Nimony: no signature or type section of module that calls plugin
-##   sees type that plugin declares. So this module holds what `Basis` needs before it exists:
-##   configuration, digit representation of bases, and their construction. Code typed over
-##   `Basis` stays in `algebra.nim`, which imports and re-exports this module.
-
-import std/[assertions, math, sequtils]
-
-
-
-#[ Library Configuration ]#
-
-# Allow importer to configure PGA variant and options. (e.g. `--define:pga.dimensions=3`).
-const
-  DIMENSIONS* {.intdefine: "pga.dimensions".} = 4
-  IS_CONFORMAL* {.booldefine: "pga.is_conformal".} = false
-  IS_RIGID* = not IS_CONFORMAL
-
-const
-  FLOAT_WIDTH* {.intdefine: "pga.float_width".} = 64
-  FLOAT_TOLERANCE* {.intdefine: "pga.float_tolerance".} = (when FLOAT_WIDTH == 32: 4 else: 9)
-    # Avoid small-value comparison failures.
-
-type Coefficient* = (when FLOAT_WIDTH == 32: float32 else: float64)
-const TOLERANCE_ABS* = Coefficient(10.pow(-FLOAT_TOLERANCE.float))
-
-# Validate configuration options are within library scope.
-#   Library allows up to 9D PGAs, however, after 6D, compile/run times are increasingly slow.
-#   9D limit is implementation restriction as bases are encoded as single decimal digits.
-#     Due to extremely slow performance on higher dimensions, limit is practical choice.
-#     Higher dimensionality potentially supportable by including alphanumeric bases (e.g. Eca41).
-#       Skipping `e` and `s` due to their pre-existing usage as prefixes.
-#   Each message is constant of its own: Nimony's `{.error.}` folds only literal or constant name.
-#   One `when` chain: build reports first failed check alone, as `static` block of Nim 2 library.
-when DIMENSIONS notin 2..6:
-  const message = "Dimensionality should be in the range 2..6; got `" & $DIMENSIONS & "`."
-  {.error: message.}
-elif not (IS_RIGID or DIMENSIONS >= 3):
-  const message = "Conformal Geometric Algebras must have dimensionality of 3 or more " &
-    "(2 Conformal + 1 Euclidean); got `" & $DIMENSIONS & "`."
-  {.error: message.}
-elif FLOAT_WIDTH != 32 and FLOAT_WIDTH != 64:  # Nimony has no set of `int`: `{32, 64}` crashes.
-  const message = "Float width should be either 32 or 64; got `" & $FLOAT_WIDTH & "`."
-  {.error: message.}
-
-
-
-#[ Type Definitions ]#
-
-type  ## Define independent type definitions needed at compile-time.
-  Algebra = seq[seq[BasisDigits]]  ## Define data structure for generating algebras.
-  BasisDigits* = distinct string  ## Define digit representation of basis.
-
-# Borrow necessary functions for using distinct types (i.e. for added type safety).
-#   Ideally Nim would have feature to auto borrow everything, but prevent interop.
-func `&`(a, b: BasisDigits): BasisDigits {.borrow.}
-func len*(b: BasisDigits): int {.borrow.}
-iterator items*(b: BasisDigits): char =
-  for d in string(b): yield d  # Nimony crashes on `(for ...)` as body.
-template `[]`*(b: BasisDigits, i: int): char {.used.} = string(b)[i]  # For cayleys/functions.nim.
-
-
-
-#[ Macro Helpers ]#
-
-func constructAlgebra(dimensions: int): Algebra {.noinit.} =
-  ## Construct algebra for `dimensions`-dimensional PGA.
-  ##   Follow Lengyel's basis convention as opposed to lexicographic ordering.
-  ##     For pedagogical interop with standard linear algebra and related math.
-  ##   Differences from lexicographical ordering:
-  ##     Order 3D 2-vectors by which basis does NOT appear (e₂₃, e₃₁, e₁₂).
-  ##       Matches with quaternion imaginary units i, j, k.
-  ##     Order 3D antiscalar in decending order (e₃₂₁),
-  ##       so motors can be sum of sin/cos instead of difference.
-  ##     Order 4D 2/3-vectors to align as right complements of basis vectors,
-  ##       to consider 4x4 transformation matrix rows as planes, columns as points.
-  ##       TODO: Understand statement above better.
-  ##   Cost of deviation from lexicographical ordering:
-  ##     Exterior product must round-trip bases through lexicographical ordering.
-  ##       Required by parity-based compute optimization (see `multipleExterior`).
-  ##   Keeps algebras in array by dimension, where Nim 2 library uses `Table`: Nimony's `Table`
-  ##     has no `toTable`, and its `[]` raises, so each read would need `try` or `getOrQuit`.
-
-  func toAlgebra(grades: seq[seq[string]]): Algebra =
-    ## Convert digits by grade to algebra.
-    ##   Nimony converts no `seq[seq[string]]` to `seq[seq[BasisDigits]]`, where Nim 2 does.
-    result = @[]
-    for grade in grades:
-      var bases: seq[BasisDigits] = @[]
-      for digits in grade: bases.add BasisDigits(digits)
-      result.add bases
-
-  func generateUpTo(algebras: var array[2..9, Algebra], dimensions: int) =
-    ## Populate missing algebras up to `dimensions`-dimensional PGA.
-    ##   Limited to 9 dimensions as relies on single digit representation.
-    var dimension = 5
-    while dimension <= dimensions:
-      let prev = algebras[dimension-1]
-      var curr = toAlgebra(@[@[""]])
-
-      # Construct non-(anti)scalar bases.
-      #   `concat` and `mapIt`, where Nim 2 library uses `&` and `=>`: Nimony has no `&` of seqs,
-      #     and no `=>`.
-      let digit_new = BasisDigits($dimension)
-      for i in 1..<len(prev):
-        curr.add(concat(prev[i], prev[i-1].mapIt(it & digit_new)))
-
-      # Construct antiscalar.
-      var antiscalar = ""
-      for i in 1..dimension: antiscalar.add char(ord('0') + i)
-      curr.add(@[antiscalar.toBasisDigits])
-
-      # Update algebra table.
-      algebras[dimension] = curr
-      dimension += 1
-
-  var algebras = default(array[2..9, Algebra])
-  algebras[2] = toAlgebra(@[@[""], @["1", "2"], @["12"]])
-  algebras[3] = toAlgebra(@[@[""], @["1", "2", "3"], @["23", "31", "12"], @["321"]])
-  algebras[4] = toAlgebra(@[
-    @[""],
-    @["1", "2", "3", "4"],
-    @["41", "42", "43", "23", "31", "12"],
-    @["423", "431", "412", "321"],
-    @["1234"],
-  ])
-  algebras.generateUpTo(dimensions)
-  algebras[dimensions]
-
-
-func toBasisNames(algebra: Algebra): array[1 shl DIMENSIONS, string] =
-  ## Convert algebra's grades into names of its bases, in order.
-  ##   Names in array, where Nim 2 library folds digits into `seq` for macro to name: plugin
-  ##     then reads plain array, and naming stays in `toBasisName`, with its inverse `toDigits`.
-  result = default(array[1 shl DIMENSIONS, string])
-  var i = 0
-  for grade in algebra:
-    for digits in grade:
-      result[i] = digits.toBasisName
-      i += 1
-
-
-
-#[ Basis Conversion ]#
-
-func `$`*(b: BasisDigits): string =
-  ## Convert basis' digits to string (without S/E prefix).
-  result = ""
-  for digit in b: result.add(digit)
-
-
-func toBasisDigits*(digits: string): BasisDigits {.inline, noinit.} =
-  ## Convert from string to digit representation of basis, checking for validity.
-  let digits_valid = 1..DIMENSIONS  # `let`: each `const` costs Nimony one compiled program.
-  for d in digits:
-    assert ord(d) - ord('0') in digits_valid,
-      "Found invalid digit `" & d & "` in digits=" & digits & "."
-  BasisDigits(digits)
-
-
-func toBasisName*(b: BasisDigits): string {.noinit.} =
-  ## Convert basis' digits to string (with S/E prefix).
-  if len(b) == 0: "S" else: "E" & $b
-
-
-
-#[ Basis Generation ]#
-
-template defineBasis(names: static[array[1 shl DIMENSIONS, string]]) {.plugin: "emitters".}
-  ## Define bases for PGA, as `Basis` enum of `names`.
-  ##   Last in module: Nimony evaluates `static(...)` where it stands, and has no `codeReordering`,
-  ##     which lets Nim 2 library define bases before helpers.
-  ##   No return type, where macro has `untyped`: Nimony gives every phase only to code of
-  ##     plugin template without one, and declarations need each phase.
-
-# Only for supported dimensions, so build reports message of check above alone: below 2D,
-#   `constructAlgebra` has no algebra, and its constant adds error of its own. Negative value
-#   still adds errors at `array[1 shl DIMENSIONS, string]` above, outside branch.
-when DIMENSIONS in 2..6:
-  const BASIS_NAMES = constructAlgebra(DIMENSIONS).toBasisNames
-    # Constant, where Nim 2 library passes `DIMENSIONS` to macro: in body phase, as `static(...)`
-    #   of this call is, Nimony evaluates no routine with nested routine ("ambiguous call"), but
-    #   constant of module evaluates it.
-  defineBasis(names = static(BASIS_NAMES))
+import ./pga/[algebra, cayleys, multivectors, operators]
+export algebra except BasisDigits, BasisFlags, countSetBits, toBasis, toDigits, toFlags, `and`,
+  `not`, `xor`
+export cayleys except CAYLEYS, Cayleys
+export multivectors, operators
 ```
 
-## Replace `pga/algebra.nim` from `3169d7dc1ecd4c82`
+## Replace `pga/algebra.nim` from `19b94149a2c1b077`
 
 ```nim
 ## Construct specific PGA's `Basis` enum and related types/procedures.
@@ -644,127 +105,90 @@ when DIMENSIONS in 2..6:
 ##   |--------|----------------------------|-----|--------------------|-------------------|---|
 ##
 
-import std/[assertions, bitops, math]
+import std/[assertions, bitops]
 
-import ./basis
-export basis except BasisDigits, toBasisDigits, toBasisName
-  # Kept here: `except` of `pga.nim` hides no name that this module re-exports.
+import ./[bases, digits]
+export bases
+export digits except Algebra, constructAlgebra, toBasisName
 
 
 
 #[ Type Definitions ]#
 
-type  ## Define independent type definitions needed at compile-time.
+type
   BasisFlags* = distinct uint  ## Define binary representation of 1-vectors present in basis.
-
-type  ## Define independent type definitions needed at runtime.
   Grade* = distinct int  ## Define grade selector for multivectors.
   GradeAnti* = distinct int  ## Define antigrade selector for multivectors.
 
+
 # Borrow necessary functions for using distinct types (i.e. for added type safety).
-#   Ideally Nim would have feature to auto borrow everything, but prevent interop.
-func `and`*(a, b: BasisFlags): BasisFlags {.borrow, used.}  # Used in cayleys/functions.nim.
-func `not`*(a: BasisFlags): BasisFlags {.borrow, used.}  # Used in cayleys/functions.nim.
-func `xor`*(a, b: BasisFlags): BasisFlags {.borrow, used.}  # Used in cayleys/functions.nim.
-func `==`(a, b: BasisFlags): bool {.borrow.}
+func `and`*(a, b: BasisFlags): BasisFlags {.borrow.}
+func `not`*(a: BasisFlags): BasisFlags {.borrow.}
+func `xor`*(a, b: BasisFlags): BasisFlags {.borrow.}
 func countSetBits*(b: BasisFlags): int {.borrow.}
-template `in`(c: char, b: BasisDigits): bool =
-  let digits = string(b)  # Copy: Nimony's C takes address of `string(b)` itself, which C rejects.
-  c in digits
-
-template borrowOperationsGrade(T: typedesc) {.untyped, dirty.} =
-  ## Borrow functions for performing basic operations on grades.
-  ##   `{.untyped, dirty.}`, where Nim 2 library's template has neither: typed template stops
-  ##     at `.borrow` ("[Bug]"), and untyped template injects routine of its body only where
-  ##     routine has `inject`, or template is dirty; `dirty` keeps six routines of Nim 2 library.
-  func `-`*(g, h: T): T {.borrow.}
-  func `*`*(g, h: T): T {.borrow.}
-  func `+`*(g, h: T): T {.borrow.}
-  func `<`*(g, h: T): bool {.borrow.}
-  func `<=`*(g, h: T): bool {.borrow.}
-  func `==`*(g, h: T): bool {.borrow.}
-borrowOperationsGrade(Grade)
-borrowOperationsGrade(GradeAnti)
 
 
-
-#[ Assertions ]#
-
-template doAssert*(condition: bool, message: string) =
-  ## Assert in every build, as Nim 2's `doAssert` does; Nimony has only `assert`.
-  ##   Fails through Nimony's `failedAssertImpl`, which ends path for its init check.
-  if not condition: failedAssertImpl(message)
-
-
-func toBinary(x: uint): string =
-  ## Format unsigned integer in binary, as `strformat`'s `:b` does; Nimony has neither.
-  result = if x == 0: "0" else: ""
-  var rest = x
-  while rest != 0:
-    result = (if (rest and 1) == 1: "1" else: "0") & result
-    rest = rest shr 1
+# Define basic operations on grades, where both operands share one kind.
+func `-`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) - int(h))
+func `*`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) * int(h))
+func `+`*[G: Grade | GradeAnti](g, h: G): G {.inline.} = G(int(g) + int(h))
+func `<`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) < int(h)
+func `<=`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) <= int(h)
+func `==`*[G: Grade | GradeAnti](g, h: G): bool {.inline.} = int(g) == int(h)
 
 
 
 #[ Basis Iteration ]#
 
 iterator items*(t: typedesc[Basis]): Basis =
-  ## Iterate bases in order, i.e. `for b in Basis`.
-  ##   Nimony's system has no `items` for enum types, where Nim 2's has.
-  for b in Basis.low..Basis.high: yield b
+  ## Iterate over every basis, in canonical order.
+  ##   Own loop, since one of Nimony takes its first step apart. So gcc writes result that is
+  ##     shifted by one coefficient, and stalls as it reads that back.
+  for i in 0..<(1 shl DIMENSIONS): yield Basis(i)
 
 
 
 #[ Basis Conversion ]#
 
-func toBasis*(b: BasisDigits): Basis {.noinit, used.} =  # Used in "cayleys/functions.nim".
-  ## Convert digit representation of basis to associated basis.
-  b.toFlags.toBasis
+func toDigits*(b: Basis): BasisDigits =
+  ## Convert basis to ordered digit representation.
+  BasisDigits(($b).substr(1))
 
 
-func toBasis*(b: BasisFlags): Basis {.noinit.} =
-  ## Convert binary flag representation of basis to associated basis.
-  ##   Searches bases, where Nim 2 library builds lookup table: each `const` costs Nimony one
-  ##     compiled program, and this function runs only at compile time.
-  for basis in Basis:
-    if basis.toFlags == b: return basis
-  doAssert false, "Found invalid basis flags: " & toBinary(uint(b))
-
-
-func toBasisFlags(flags: uint): BasisFlags {.inline, noinit.} =
-  ## Convert from unsigned integer to flag representation of basis, checking for validity.
-  let
-    mask = not ((2'u^DIMENSIONS) - 1)
-    digits_invalid = (flags and mask)
-  assert digits_invalid == 0,
-    "Found invalid flags `" & toBinary(digits_invalid) & "` in flags=" & toBinary(flags)
+func toFlags*(b: BasisDigits): BasisFlags =
+  ## Convert digits to binary flag representation of present 1-vectors.
+  var flags = 0'u
+  for d in b: flags = flags or (1'u shl (ord(d) - ord('1')))
   BasisFlags(flags)
 
 
-func toDigits*(b: Basis): BasisDigits {.noinit.} =
-  ## Convert basis to ordered digit representation.
-  toBasisDigits(($b)[1 .. ^1])
-
-
-func toFlags*(b: Basis): BasisFlags {.noinit.} =
+func toFlags*(b: Basis): BasisFlags = b.toDigits.toFlags
   ## Convert basis to binary flag representation of present 1-vectors.
-  ##   Converts directly, where Nim 2 library builds lookup table: each `const` costs Nimony
-  ##     one compiled program, and this function runs only at compile time.
-  b.toDigits.toFlags
 
 
-func toFlags*(b: BasisDigits): BasisFlags {.noinit.} =
-  ## Convert digits to binary flag representation of present 1-vectors.
-  var flags = 0'u
-  for i in 1..DIMENSIONS:
-    if char(ord('0') + i) in b:
-      flags = flags or (1'u shl (i - 1))
-  flags.toBasisFlags
+func toBasis*(b: BasisFlags): Basis =
+  ## Convert binary flag representation of basis to associated basis.
+  for basis in Basis:
+    if uint(basis.toFlags) == uint(b): return basis
+  raiseAssert("Found invalid basis flags: `" & $uint(b) & "`.")
+
+
+func toBasis*(b: BasisDigits): Basis = b.toFlags.toBasis
+  ## Convert digit representation of basis to associated basis.
+
+
+
+#[ Grade Aliasing ]#
+
+template low*[G: Grade | GradeAnti](t: typedesc[G]): G = G(0)
+  ## Alias (anti)scalar's (anti)grade index.
+
+template high*[G: Grade | GradeAnti](t: typedesc[G]): G = G(DIMENSIONS)
+  ## Alias (anti)antiscalar's (anti)grade index (where antiantiscalar is scalar).
 
 
 
 #[ Basis Aliasing ]#
-
 
 when IS_CONFORMAL:
   template infinity*(t: typedesc[Basis]): Basis = t.vectorLast
@@ -776,19 +200,26 @@ template origin*(t: typedesc[Basis]): Basis =
   when IS_RIGID: t.vectorLast else: t.vectorLast.pred
 
 
-template scalar*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I {.untyped.} =
-  ## Alias scalar's basis and (anti)grade indices.
-  ##   `.untyped`: Nimony binds generic body once at definition, where one body cannot
-  ##     serve both `Basis` and distinct grades, whose `low` and `high` are other overloads.
-  when I is GradeAnti:  I.high else: I.low
+template scalar*(t: typedesc[Basis]): Basis = t.low
+  ## Alias scalar's basis index.
 
-template scalarAnti*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I {.untyped.} =
-  ## Alias antiscalar's basis and (anti)grade indices.
-  when I is GradeAnti:  I.low else: I.high
+template scalar*[G: Grade | GradeAnti](t: typedesc[G]): G =
+  ## Alias scalar's (anti)grade index.
+  when G is GradeAnti: G.high else: G.low
+
+
+template scalarAnti*(t: typedesc[Basis]): Basis = t.high
+  ## Alias antiscalar's basis index.
+
+template scalarAnti*[G: Grade | GradeAnti](t: typedesc[G]): G =
+  ## Alias antiscalar's (anti)grade index.
+  when G is GradeAnti: G.low else: G.high
+
 
 template vector*[G: Grade | GradeAnti](t: typedesc[G]): G =
   ## Alias grade of (anti)vectors.
   when G is GradeAnti: G(DIMENSIONS - 1) else: G(1)
+
 
 template vectorAnti*[G: Grade | GradeAnti](t: typedesc[G]): G =
   ## Alias antigrade of (anti)vectors.
@@ -799,261 +230,341 @@ template vectorLast*(t: typedesc[Basis]): Basis = Basis(DIMENSIONS)
 
 
 
-#[ Grade Selection ]#
+#[ Basis Grading ]#
 
-template low*[G: Grade | GradeAnti](t: typedesc[G]): G = G(0)
-  ## Alias (anti)scalar's (anti)grade index.
+let LUT_GRADE_BY_BASIS = block:
+  ## Count vector factors of each basis.
+  ##   Computed at start, since constant would run program of its own in each module above.
+  var lut = default(array[Basis, Grade])
+  for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
+  lut
 
 
-template high*[G: Grade | GradeAnti](t: typedesc[G]): G = G(DIMENSIONS)
-  ## Alias (anti)antiscalar's (anti)grade index (where antiantiscalar is scalar).
-
-
-func grade*(b: Basis): Grade {.noinit.} =
+func grade*(b: Basis): Grade {.inline, noinit.} = LUT_GRADE_BY_BASIS[b]
   ## Count number of vector basis elements present in factorization of basis.
   ##   I.e. number of full dimensions occupied by given basis.
-  const lut_grade_by_basis = block:
-    ## Construct LUT for grade of basis element.
-    var lut {.noinit.}: array[Basis, Grade]
-    for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
-    lut
-
-  lut_grade_by_basis[b]
 
 
 func gradeAnti*(b: Basis): GradeAnti {.inline, noinit.} =
   ## Count number of vector basis elements absent in factorization of basis.
-  ##  I.e. number of empty dimensions unoccupied by basis.
-  GradeAnti(Grade.high - b.grade)
+  ##   I.e. number of empty dimensions unoccupied by basis.
+  GradeAnti(DIMENSIONS - int(b.grade))
 
-func toAnti*(grade: Grade): GradeAnti {.inline, noinit.} = GradeAnti(Grade.high - grade)
-  ## Covert grade to equivalent antigrade form.
+func toAnti*(grade: Grade): GradeAnti {.inline, noinit.} = GradeAnti(DIMENSIONS - int(grade))
+  ## Convert grade to equivalent antigrade form.
 
-func toBase*(grade: GradeAnti): Grade {.inline, noinit.} = Grade(GradeAnti.high - grade)
+func toBase*(grade: GradeAnti): Grade {.inline, noinit.} = Grade(DIMENSIONS - int(grade))
   ## Convert antigrade to equivalent grade form.
+
+
+
+#[ Basis Sets ]#
+
+type Bases* = object
+  ## Define set of bases, i.e. what multivector type stores.
+  ##   Mask in place of `set[Basis]`, since `static` parameter of Nimony cannot be set.
+  ##     Type holds its parameter as written, so `{E1, E2}` and `{E2, E1}` would differ.
+  ##   Fields are exported, since constant is spelled by its fields wherever it is read.
+  mask*: uint64  # One bit for each basis.
+  len*: int  # Count of bases, held since call as array length runs program at compile time.
+
+
+func contains*(bases: Bases; b: Basis): bool = ((bases.mask shr ord(b)) and 1'u64) == 1'u64
+  ## Determine if set holds basis.
+
+
+func incl*(bases: var Bases; b: Basis) =
+  ## Include basis in set.
+  bases.mask = bases.mask or (1'u64 shl ord(b))
+  bases.len = countSetBits(bases.mask)
+
+
+iterator items*(bases: Bases): Basis =
+  ## Iterate over bases of set, in canonical order.
+  for b in Basis:
+    if b in bases: yield b
+
+
+func toBases*(bases: varargs[Basis]): Bases =
+  ## Convert bases to their set.
+  result = default(Bases)
+  for b in bases: result.incl(b)
 ```
 
-## Replace `pga/cayleys.nim` from `4aa7a2507c537c06`
+## Add `pga/bases.nim`
 
 ```nim
-## Define and construct Cayley tables for any PGA.
+## Configure library and generate `Basis` enum of selected PGA.
+##
+## Separate from `algebra.nim` since Nimony checks signatures of module before it expands plugins.
+##   So module that generates type never names it in its own signatures.
+
+import std/[assertions, math]
+
+
+
+#[ Library Configuration ]#
+
+const  #  Allow importer to configure PGA variant and options. (e.g. `--define:pga.dimensions=3`).
+  DIMENSIONS* {.intdefine: "pga.dimensions".} = 4  ## TODO: Document.
+  IS_CONFORMAL* {.booldefine: "pga.is_conformal".} = false  ## TODO: Document.
+  IS_RIGID* = not IS_CONFORMAL  ## TODO: Document.
+
+const  #  Allow importer to configure float precision/tolerance for coefficient comparison.
+  FLOAT_WIDTH* {.intdefine: "pga.float_width".} = 64  ## TODO: Document.
+when FLOAT_WIDTH == 32:
+  const FLOAT_TOLERANCE* {.intdefine: "pga.float_tolerance".} = 4  ## TODO: Document.
+    # Avoid small-value comparison failures.
+else:
+  const FLOAT_TOLERANCE* {.intdefine: "pga.float_tolerance".} = 9  ## TODO: Document.
+
+# Validate configuration options are within library scope.
+when DIMENSIONS < 2 or DIMENSIONS > 6:  # Range test would run program of its own.
+  {.error: "Dimensionality should be in the range 2..6; got `" & $DIMENSIONS & "`.".}
+when IS_CONFORMAL and DIMENSIONS < 3:
+  {.error: "Conformal Geometric Algebras must have dimensionality of 3 or more " &
+    "(2 Conformal + 1 Euclidean); got `" & $DIMENSIONS & "`.".}
+when FLOAT_WIDTH != 32 and FLOAT_WIDTH != 64:
+  {.error: "Float width should be either 32 or 64; got `" & $FLOAT_WIDTH & "`.".}
+
+type Coefficient* = (when FLOAT_WIDTH == 32: float32 else: float64)
+  ## Define coefficient size based on configured precision.
+
+let TOLERANCE_ABS* = Coefficient(pow(10.0, -float(FLOAT_TOLERANCE)))
+  ## Set absolute tolerance for small coefficient comparisons.
+  ##   Computed at start, since constant would run program of its own in each module above.
+
+
+
+#[ Basis Generation ]#
+
+template defineBasis(dimensions: static[int]) {.plugin: "emitters".}
+  ## Define bases for `dimensions`-dimensional PGA.
+
+defineBasis(static(DIMENSIONS))
+```
+
+## Replace `pga/cayleys.nim` from `10ee66847e44b2bf`
+
+```nim
+## Define Cayley tables for any PGA.
 ##
 ## Cayleys exposed to importer so they can inspect algebra's definition.
 ##
-## Folder `cayleys/` holds types, functions and tables, each in module of its own, for Nimony.
-##   This module re-exports tables, and types that Nim 2 library makes public. `except` hides
-##     name alone: call still finds routine of `cayleys/types.nim` through type of its argument.
+## One constant holds all tables, since Nimony builds and runs one program for each constant.
+##   Each table keeps name of its own through template that reads its field.
 
-import ./cayleys/[definitions, types]
-export definitions
-export types except Chirality, Order, Partiality, Spatiality, toBasesSigned,
-  Left, Right, Bulk, Weight, Base, Anti  # Fields of enums: hiding type leaves them visible.
-```
-
-## Add `pga/cayleys/types.nim`
-
-```nim
-## Define types of Cayley tables and of algebraic distinctions.
-##
-## Module of its own for Nimony: Nimony evaluates `const` while it still checks signatures of its
-##   module, so type of same module is not yet complete there, and constant tables fail to build
-##   ("expression expected; tag: efld"). Types in module of their own are complete.
-##   Names are exported for `functions.nim` and `definitions.nim`; `../cayleys.nim` re-exports
-##     types that Nim 2 library keeps public.
-
-import std/assertions
-
-import ../algebra
+import ./[algebra, constructions, tables]
+export tables except Order
 
 
 
 #[ Type Definitions ]#
 
-type  ## Define type definitions dependent on `Basis` needed for macros.
-  BasisSigned* = object  ## Define signed representation of basis.
-    basis*: Basis
-    is_negated*: bool = false
-  BasesSigned* = object  ## Define signed bases of Cayley table cell, as their sum.
-    ##   Array with count, where Nim 2 library uses `seq`: plugin then reads table as plain value.
-    ##   One term for metric of each basis, and second where metric pairs conformal vectors
-    ##     (see `constructMetric`). `add` stops build where cell needs more.
-    elements: array[(when IS_CONFORMAL: 2 else: 1), BasisSigned]
-    count: int
-  Cayley1D* =  ## Define data structure for constructing unary algebra operations (map).
-    array[Basis, BasesSigned]
-  Cayley2D* =  ## Define data structure for constructing binary algebra operations.
-    array[Basis, array[Basis, BasesSigned]]  # Support conformal operators with second term.
+type Cayleys* = object
+  ## Define all Cayley tables of algebra, where each depends on tables before it alone.
+  complement*: Chiral[Cayley1D]
+  parts*: Partial[Formal[Cayley1D]]
+  reverse*: Spatial[Cayley1D]
+  metric*: Cayley1D
+  exomorphism_metric*: Spatial[Cayley1D]
+  wedge*: Spatial[Cayley2D]
+  dual*: Spatial[Chiral[Cayley1D]]
+  wedges_trans*: Spatial[array[Order, Cayley2D]]
+  interior*: Spatial[Partial[Chiral[Cayley2D]]]
+  dot*: Spatial[Cayley2D]
+  wedge_dot*: Spatial[Cayley2D]
+  norm_squared*: Partial[Formal[Cayley2D]]
+  attitude*: Cayley1D
+  norm_squared_radius*: Cayley2D  # Conformal only.
+  carrier*: Cayley1D  # Conformal only.
 
-type  ## Define type definitions for algebraic distinctions.
+
+
+#[ Cayley Definitions ]#
+
+const CAYLEYS* = block:
+  ## Define all Cayley tables, starting from metric and exterior product.
+  let
+    complement = Chiral[Cayley1D](
+      left: constructComplement(Chirality.Left),
+      right: constructComplement(Chirality.Right),
+    )
+    parts = Partial[Formal[Cayley1D]](
+      bulk: constructParts(Partiality.Bulk),
+      weight: constructParts(Partiality.Weight),
+    )
+    metric = constructMetric()
+    exomorphism_metric = constructSpatial(constructExomorphismMetric(metric), complement)
+    wedge = constructSpatial(constructProductExterior(complement, Spatiality.Base), complement)
+    dual = constructDuals(exomorphism_metric, complement)
+    wedges_trans = Spatial[array[Order, Cayley2D]](
+      base: constructProductsTransitional(
+        complement.left, dual.base.right, wedge, Chirality.Right, Spatiality.Base
+      ),
+      anti: constructProductsTransitional(
+        complement.left, dual.anti.right, wedge, Chirality.Right, Spatiality.Anti
+      ),
+    )
+    # TODO: Filter grade of bulk contraction instead of using transwedge.
+    dot = constructSpatial(
+      constructProductInterior(wedges_trans.base, Spatiality.Base, as_inner = true), complement
+    )
+  Cayleys(
+    complement: complement,
+    parts: parts,
+    metric: metric,
+    exomorphism_metric: exomorphism_metric,
+    wedge: wedge,
+    dual: dual,
+    wedges_trans: wedges_trans,
+    dot: dot,
+    reverse: Spatial[Cayley1D](
+      base: constructReverse(Spatiality.Base),
+      anti: constructReverse(Spatiality.Anti),
+    ),
+    # TODO: Derive from base operators.
+    interior: Spatial[Partial[Chiral[Cayley2D]]](
+      base: constructProductsInterior(dual, wedge, Spatiality.Base),
+      anti: constructProductsInterior(dual, wedge, Spatiality.Anti),
+    ),
+    wedge_dot: Spatial[Cayley2D](
+      base: constructProductGeometric(wedges_trans.base),
+      anti: constructProductGeometric(wedges_trans.anti),
+    ),
+    norm_squared: Partial[Formal[Cayley2D]](
+      bulk: constructNormsSquared(parts, Partiality.Bulk),
+      weight: constructNormsSquared(parts, Partiality.Weight),
+    ),
+    norm_squared_radius: constructNormSquaredRadius(dot.anti),
+    attitude: constructAttitude(wedge.anti),
+    carrier: constructCarrier(wedge.base),
+  )
+
+
+
+#[ Cayley Names ]#
+
+template CAYLEYS_COMPLEMENT*: Chiral[Cayley1D] = CAYLEYS.complement  ## TODO: Document.
+template CAYLEYS_PARTS*: Partial[Formal[Cayley1D]] = CAYLEYS.parts  ## TODO: Document.
+template CAYLEYS_REVERSE*: Spatial[Cayley1D] = CAYLEYS.reverse  ## TODO: Document.
+template CAYLEY_METRIC*: Cayley1D = CAYLEYS.metric  ## TODO: Document.
+template CAYLEYS_EXOMORPHISM_METRIC*: Spatial[Cayley1D] = CAYLEYS.exomorphism_metric
+  ## TODO: Document.
+template CAYLEYS_WEDGE*: Spatial[Cayley2D] = CAYLEYS.wedge  ## TODO: Document.
+template CAYLEYS_DUAL*: Spatial[Chiral[Cayley1D]] = CAYLEYS.dual  ## TODO: Document.
+template CAYLEYS_WEDGES_TRANS*: Spatial[array[Order, Cayley2D]] = CAYLEYS.wedges_trans
+  ## TODO: Document.
+template CAYLEYS_INTERIOR*: Spatial[Partial[Chiral[Cayley2D]]] = CAYLEYS.interior
+  ## TODO: Document.
+template CAYLEYS_DOT*: Spatial[Cayley2D] = CAYLEYS.dot  ## TODO: Document.
+template CAYLEYS_WEDGE_DOT*: Spatial[Cayley2D] = CAYLEYS.wedge_dot  ## TODO: Document.
+template CAYLEYS_NORM_SQUARED*: Partial[Formal[Cayley2D]] = CAYLEYS.norm_squared
+  ## TODO: Document.
+template CAYLEY_ATTITUDE*: Cayley1D = CAYLEYS.attitude  ## TODO: Document.
+when IS_CONFORMAL:
+  template CAYLEYS_NORM_SQUARED_RADIUS*: Cayley2D = CAYLEYS.norm_squared_radius
+    ## TODO: Document.
+  template CAYLEY_CARRIER*: Cayley1D = CAYLEYS.carrier  ## TODO: Document.
+```
+
+## Add `pga/constructions.nim`
+
+```nim
+## Construct Cayley tables of any PGA from its metric and exterior product.
+##
+## Ordinary code that runs at compile time, as constant of `cayleys.nim` calls it.
+##   Separate from it, since constant of Nimony cannot reach iterators of its own module.
+## Umbrella does not export it, so importer sees tables and not their construction.
+
+import std/[assertions, bitops]
+
+import ./[algebra, tables]
+
+
+
+#[ Type Definitions ]#
+
+type  #  Define type definitions for algebraic distinctions.
   Chirality* {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
   Partiality* {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.
   Spatiality* {.pure.} = enum Base, Anti  ## Define distinction between PGA's spacial duality.
 
-type  ## Define type defintions for containers of algebraic distinctions.
-  Chiral*[T] = object
-    left*, right*: T
-  Formal*[T] = object
-    when IS_CONFORMAL:
-      flat*, round*: T
-    else:
-      round*: T
-  Partial*[T] = object
-    bulk*, weight*: T
-  Spatial*[T] = object
-    base*, anti*: T
-
-## Define type definition for transwedge order.
-type Order* = distinct range[0..DIMENSIONS]
-#func `<=`(a, b: Order): bool {.borrow.}
-func `==`*(a, b: Order): bool {.borrow.}
-iterator items*(t: typedesc[Order]): Order =
-  for i in 0..DIMENSIONS: yield Order(i)
 
 
+#[ Term Storage ]#
 
-#[ Cell Operations ]#
-
-func `$`*(b: BasisSigned): string =
-  ## Convert signed basis to string, as Nim 2's generic object `$` does for messages.
-  ##   Nimony gives objects no generic `$`.
-  "(basis: " & $b.basis & ", is_negated: " & $b.is_negated & ")"
-
-
-func `$`*(cell: BasesSigned): string =
-  ## Convert cell to string, as Nim 2's `$` of `seq` does for messages.
-  result = "@["
-  for i in 0..<cell.count:
-    if i > 0: result.add ", "
-    result.add $cell.elements[i]
-  result.add "]"
+func add(bases: var BasesSigned; term: BasisSigned) =
+  ## Append term to sum.
+  assert bases.len < bases.terms.len, "Sum holds no more than two terms."
+  bases.terms[bases.len] = term
+  inc bases.len
 
 
-func len*(cell: BasesSigned): int {.inline.} = cell.count
-  ## Count signed bases in cell.
+func add(bases: var BasesSigned; terms: BasesSigned) =
+  ## Append all terms of other sum.
+  for term in terms: bases.add(term)
 
 
-func checked(i: int, cell: BasesSigned): int {.inline.} =
-  ## Check position against count of cell, with text of index check of `seq`.
-  assert i >= 0 and i < cell.count,
-    (if cell.count == 0: "index out of bounds, the container is empty"
-     else: "index " & $i & " not in 0 .. " & $(cell.count - 1))
-  i
+func delete(bases: var BasesSigned; i: int) =
+  ## Remove term from sum, keeping order of others.
+  for j in i ..< bases.len - 1: bases.terms[j] = bases.terms[j+1]
+  dec bases.len
+  bases.terms[bases.len] = default(BasisSigned)
 
 
-template `[]`*(cell: BasesSigned, i: int): BasisSigned = cell.elements[i.checked(cell)]
-  ## Get signed basis at position in cell; its fields are assignable where cell is.
-
-template `[]=`*(cell: var BasesSigned, i: int, b: BasisSigned) =
-  ## Set signed basis at position in cell, as element of `seq` is set.
-  cell.elements[i.checked(cell)] = b
-
-iterator items*(cell: BasesSigned): BasisSigned =
-  ## Iterate signed bases of cell in order.
-  for i in 0..<cell.count: yield cell.elements[i]
-
-
-func add*(cell: var BasesSigned, b: BasisSigned) =
-  ## Append signed basis to cell.
-  doAssert cell.count < cell.elements.len,
-    "Cell of Cayley table needs more terms than `BasesSigned` holds; got `" & $b & "` for `" &
-    $cell & "`."
-  cell.elements[cell.count] = b
-  cell.count += 1
-
-
-func add*(cell: var BasesSigned, others: BasesSigned) =
-  ## Append signed bases of other cell.
-  for b in others: cell.add b
-
-
-func add*(bases: var seq[BasisSigned], cell: BasesSigned) =
-  ## Append signed bases of cell to sequence, as `add` of `seq` to `seq` does.
-  for b in cell: bases.add b
-
-
-func find*(cell: BasesSigned, b: BasisSigned): int =
-  ## Find position of signed basis in cell, or -1, as `find` of `seq` does.
-  for i in 0..<cell.count:
-    if cell.elements[i] == b: return i
+func find(bases: BasesSigned; term: BasisSigned): int =
+  ## Find index of term in sum, or -1 where absent.
+  for i in 0..<bases.len:
+    if bases.terms[i] == term: return i
   -1
 
 
-func delete*(cell: var BasesSigned, i: int) =
-  ## Delete signed basis at position, keeping order of rest, as `delete` of `seq` does.
-  doAssert i >= 0 and i < cell.count,
-    "index out of bounds: '" & $i & "' < '" & $cell.count & "' failed"
-  for j in i ..< cell.count - 1: cell.elements[j] = cell.elements[j + 1]
-  cell.count -= 1
-  cell.elements[cell.count] = default(BasisSigned)  # Equal cells stay equal values.
-
-
-func toBasesSigned*(b: BasisSigned): BasesSigned =
-  ## Convert signed basis to cell of one term.
+func toBases(term: BasisSigned): BasesSigned =
+  ## Convert term to sum of it alone.
   result = default(BasesSigned)
-  result.add b
-
-
-
-#[ Table Operations ]#
-
-iterator pairs*[T](a: array[Basis, T]): (Basis, T) =
-  ## Iterate bases with elements of array that they index, as `pairs` of array does under Nim 2.
-  ##   Nimony's `pairs` gives position in array as `int`.
-  for b in Basis: yield (b, a[b])
-```
-
-## Add `pga/cayleys/functions.nim`
-
-```nim
-## Construct Cayley tables, and transform bases and tables.
-##
-## Module of its own for Nimony, where Nim 2 library keeps functions in `cayleys.nim` after its
-##   tables (`codeReordering`): Nimony evaluates `const` where it stands, so `definitions.nim`
-##   imports functions that its tables call. Those are exported, as is `horizon` for
-##   `operators.nim`, and `../cayleys.nim` re-exports none: Nim 2 library keeps them private.
-
-import std/[assertions, bitops, sequtils, strutils]
-
-import ../[algebra, basis]
-import ./types
+  result.add(term)
 
 
 
 #[ Operation Construction ]#
 
-func constructComplement*(chirality: Chirality): Cayley1D {.noinit.} =
+func constructComplement*(chirality: Chirality): Cayley1D =
   ## Construct Cayley table for left and right complements.
+  result = default(Cayley1D)
   for b in Basis:
-    result[b] = b.complement(chirality).toBasesSigned
+    result[b] = toBases(b.complement(chirality))
 
 
-func constructParts*(partiality: Partiality): Formal[Cayley1D] {.noinit.} =
+func constructParts*(partiality: Partiality): Formal[Cayley1D] =
   ## Construct Cayley table for (round/flat) bulk/weight.
   ##   We can derive RGA parts from metric instead, however, CGA requires explicit construction.
   ##   E.g. this is, in RGA, equivalent to applying exomporphism as 𝐆𝐦 or 𝔾𝐦.
 
-  func constructPart(inclusions, exclusions: seq[Basis]): Cayley1D {.noinit.} =
+  func constructPart(inclusions, exclusions: seq[Basis]): Cayley1D =
     ## Construct sub-slice of Cayley table respresenting identity map.
+    result = default(Cayley1D)
     for b in Basis:
-      result[b] = b.toSigned.toBasesSigned
+      result[b] = toBases(b.toSigned)
     result.filterFactors(inclusions)
     result.filterFactors(exclusions, as_exclusions = true)
 
-  let  # Element type given to `inclusions`: Nimony infers none for `@[]` of first branch.
+  let
     inclusions: seq[Basis] = case partiality
       of Partiality.Bulk: @[]
       of Partiality.Weight: @[Basis.origin]
-    exclusions = case partiality
+    exclusions: seq[Basis] = case partiality
       of Partiality.Bulk: @[Basis.origin]
       of Partiality.Weight: @[]
 
   when IS_RIGID:
     Formal[Cayley1D](round: constructPart(inclusions, exclusions))
   else:
-    Formal[Cayley1D](  # `concat`: Nimony has no `&` of seqs.
-      round: constructPart(inclusions, concat(exclusions, @[Basis.infinity])),
-      flat: constructPart(concat(inclusions, @[Basis.infinity]), exclusions),
+    Formal[Cayley1D](
+      round: constructPart(inclusions, exclusions & @[Basis.infinity]),
+      flat: constructPart(inclusions & @[Basis.infinity], exclusions),
     )
+
 
 func constructNormsSquared*(
   parts: Partial[Formal[Cayley1D]],
@@ -1085,13 +596,14 @@ func constructNormsSquared*(
     )
 
 
-func constructReverse*(spatiality: Spatiality): Cayley1D {.noinit.} =
+func constructReverse*(spatiality: Spatiality): Cayley1D =
   ## Construct Cayley table for (anti)reverse.
+  result = default(Cayley1D)
   for b in Basis:
-    result[b] = b.reverse(spatiality).toBasesSigned
+    result[b] = toBases(b.reverse(spatiality))
 
 
-func constructAnti*(cayley: Cayley1D, complements: Chiral[Cayley1D]): Cayley1D =
+func constructAnti(cayley: Cayley1D, complements: Chiral[Cayley1D]): Cayley1D =
   ## Construct anti version of 1D cayley table by applying right (left) complement before (after).
   result = default(Cayley1D)
   for m in Basis:
@@ -1105,7 +617,7 @@ func constructAnti*(cayley: Cayley1D, complements: Chiral[Cayley1D]): Cayley1D =
       )
 
 
-func constructAnti*(cayley: Cayley2D, complements: Chiral[Cayley1D]): Cayley2D =
+func constructAnti(cayley: Cayley2D, complements: Chiral[Cayley1D]): Cayley2D =
   ## Construct anti version of 2D cayley table by applying right (left) complement before (after).
   result = default(Cayley2D)
   for m in Basis:
@@ -1127,23 +639,32 @@ func constructAnti*(cayley: Cayley2D, complements: Chiral[Cayley1D]): Cayley2D =
         )
 
 
+func constructSpatial*(base: Cayley1D, complements: Chiral[Cayley1D]): Spatial[Cayley1D] =
+  ## Construct both spaces of 1D cayley table from its base space.
+  Spatial[Cayley1D](base: base, anti: base.constructAnti(complements))
+
+
+func constructSpatial*(base: Cayley2D, complements: Chiral[Cayley1D]): Spatial[Cayley2D] =
+  ## Construct both spaces of 2D cayley table from its base space.
+  Spatial[Cayley2D](base: base, anti: base.constructAnti(complements))
+
+
 func constructMetric*(): Cayley1D =
   ## Construct metric 𝖌 simplified as 1D cayley table.
   result = default(Cayley1D)
-  let
-    𝐞ₙ = Basis.vectorLast
-    𝐞ₙ₋₁ = 𝐞ₙ.pred
+  let 𝐞ₙ = Basis.vectorLast
   for b in Basis:
     if b.grade <= Grade.vector and b != 𝐞ₙ:
-      result[b] = b.toSigned.toBasesSigned
+      result[b] = toBases(b.toSigned)
 
   # Adjust metric to conformal structure if necessary.
   when IS_CONFORMAL:
-    result[𝐞ₙ] = BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true).toBasesSigned
-    result[𝐞ₙ₋₁] = BasisSigned(basis: 𝐞ₙ, is_negated: true).toBasesSigned
+    let 𝐞ₙ₋₁ = 𝐞ₙ.pred
+    result[𝐞ₙ] = toBases(BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true))
+    result[𝐞ₙ₋₁] = toBases(BasisSigned(basis: 𝐞ₙ, is_negated: true))
 
 
-func constructExomorphismMetric*(metric: Cayley1D): Cayley1D {.noinit.} =
+func constructExomorphismMetric*(metric: Cayley1D): Cayley1D =
   ## Construct metric exomorphism 𝐆 from metric 𝖌 simplified as 1D cayley table.
   ##   𝖌 expands to 𝐆 via 𝐆(𝐦 ∧ 𝐧) = (𝐆𝐦) ∧ (𝐆𝐧).
   ##   Likewise with `constructAnti` applied on output:
@@ -1151,6 +672,7 @@ func constructExomorphismMetric*(metric: Cayley1D): Cayley1D {.noinit.} =
   ##     Equivalent to expanding as 𝔾 via 𝔾(𝐦 ∨ 𝐧) = (𝔾𝐦) ∨ (𝔾𝐧).
   result = metric
 
+  # TODO: Describe stage's purpose.
   for operand in Basis:
     if operand.grade <= Grade.vector: continue
     var
@@ -1163,7 +685,7 @@ func constructExomorphismMetric*(metric: Cayley1D): Cayley1D {.noinit.} =
       if result[basis].len == 0:
         is_degenerate = true
         break
-      bases.add(result[basis])
+      bases.add(result[basis].toSigned)
     if is_degenerate: continue
 
     # Reconstruct resulting signed basis from vector components.
@@ -1173,10 +695,10 @@ func constructExomorphismMetric*(metric: Cayley1D): Cayley1D {.noinit.} =
       for i in 2..<bases.len:
         product = multiplyExterior(product.basis, bases[i])
 
-    result[operand] = product.basis.toBasesSigned
+    result[operand] = toBases(product.basis)
 
 
-func constructDual*(
+func constructDual(
   exomorphisms: Spatial[Cayley1D],
   complements: Chiral[Cayley1D],
   spatiality: Spatiality,
@@ -1197,10 +719,28 @@ func constructDual*(
     let
       product_signed = product.toSigned
       product_complement = complement[product_signed.basis].toSigned
-    result[operand] = BasisSigned(
+    result[operand] = toBases(BasisSigned(
       basis: product_complement.basis,
       is_negated: product_signed.is_negated xor product_complement.is_negated,
-    ).toBasesSigned
+    ))
+
+
+func constructDuals*(
+  exomorphisms: Spatial[Cayley1D], complements: Chiral[Cayley1D]
+): Spatial[Chiral[Cayley1D]] =
+  ## Construct Cayley tables for left and right duals in each space.
+
+  template constructDualsChiral(spatiality: Spatiality): Chiral[Cayley1D] =
+    ## Construct left and right dual of one space.
+    Chiral[Cayley1D](
+      left: constructDual(exomorphisms, complements, spatiality, Chirality.Left),
+      right: constructDual(exomorphisms, complements, spatiality, Chirality.Right),
+    )
+
+  Spatial[Chiral[Cayley1D]](
+    base: constructDualsChiral(Spatiality.Base),
+    anti: constructDualsChiral(Spatiality.Anti),
+  )
 
 
 func constructProductExterior*(
@@ -1254,6 +794,7 @@ func constructProductInterior*(
       of Spatiality.Base: wedges.base
       of Spatiality.Anti: wedges.anti
 
+  # TODO: Describe stage's purpose.
   for m in Basis:
     for n in Basis:
       # Skip if necessary dual is degenerate.
@@ -1289,17 +830,35 @@ func constructProductInterior*(
     for m in Basis:
 
       # Reduce transwedge to interior.
-      let m_order = case spatiality
+      let order_m = case spatiality
         of Spatiality.Base: Order(m.grade)
         of Spatiality.Anti: Order(m.gradeAnti)
-      if m_order != k: continue
+      if order_m != k: continue
 
+      # TODO: Describe stage's purpose.
       for n in Basis:
         if as_inner and m.grade == n.grade:  # Reduce interior to inner.
           result[m][n].add(wedges_trans[k][m][n])
         elif not as_inner:
           result[n][m].add(wedges_trans[k][m][n])
 
+
+func constructProductsInterior*(
+  duals: Spatial[Chiral[Cayley1D]], wedges: Spatial[Cayley2D], space_wedge: Spatiality
+): Partial[Chiral[Cayley2D]] =
+  ## Construct Cayley tables for all interior products of one wedge.
+
+  template constructChiral(space_dual: Spatiality): Chiral[Cayley2D] =
+    ## Construct left and right interior product of one dual.
+    Chiral[Cayley2D](
+      left: constructProductInterior(duals, wedges, space_dual, space_wedge, Chirality.Left),
+      right: constructProductInterior(duals, wedges, space_dual, space_wedge, Chirality.Right),
+    )
+
+  Partial[Chiral[Cayley2D]](
+    bulk: constructChiral(Spatiality.Base),
+    weight: constructChiral(Spatiality.Anti),
+  )
 
 
 func constructProductGeometric*(wedges_trans: array[Order, Cayley2D]): Cayley2D =
@@ -1355,10 +914,10 @@ func constructProductTransitional(
   for c in Basis:  # Note: Nesting likely required due to nature of transitive product.
 
     # Skip over grades of different orders.
-    let c_order = case spatiality
+    let order_c = case spatiality
       of Spatiality.Base: Order(c.grade)
       of Spatiality.Anti: Order(c.gradeAnti)
-    if c_order != order: continue
+    if order_c != order: continue
 
     # Detect if dual degenerates.
     if dual[c].len == 0: continue
@@ -1404,17 +963,36 @@ func constructProductTransitional(
 
 
 
+func constructNormSquaredRadius*(dot_anti: Cayley2D): Cayley2D =
+  ## Construct Cayley table for squared radius norm, i.e. antidot of grade N alone.
+  result = dot_anti
+  result.filterGrades(products = @[Grade.high])
+
+
+func constructAttitude*(wedge_anti: Cayley2D): Cayley1D =
+  ## Construct Cayley table for attitude, i.e. antiwedge with horizon.
+  var cayley = wedge_anti
+  cayley.applyConstant(Basis.horizon, Chirality.Right)
+
+
+func constructCarrier*(wedge: Cayley2D): Cayley1D =
+  ## Construct Cayley table for carrier, i.e. wedge with infinity.
+  var cayley = wedge
+  cayley.applyConstant(Basis.vectorLast.toSigned, Chirality.Right)
+
+
+
 #[ Basis Transformations ]#
 
 func complement(b: Basis, chirality: Chirality): BasisSigned =
   ## Get complement of basis (right by default).
   let
     mask = Basis.scalarAnti.toFlags
-    antibasis = (not b.toFlags and mask).toBasis.toSigned
-    antiscalar = case chirality
-      of Chirality.Left: multiplyExterior(antibasis, b.toSigned)
-      of Chirality.Right: multiplyExterior(b.toSigned, antibasis)
-  BasisSigned(basis: antibasis.basis, is_negated: antiscalar.basis.is_negated)
+    b_anti = toBasis(not b.toFlags and mask).toSigned
+    b_vee_b_anti = case chirality
+      of Chirality.Left: multiplyExterior(b_anti, b.toSigned)
+      of Chirality.Right: multiplyExterior(b.toSigned, b_anti)
+  BasisSigned(basis: b_anti.basis, is_negated: b_vee_b_anti.basis.is_negated)
 
 
 func reverse(b: Basis, spatiality: Spatiality): BasisSigned =
@@ -1433,7 +1011,8 @@ func multiplyExterior(
   ## Perform exterior product of two bases, reducing to its standard basis form.
   ##   If duplicate 1-vectors are present, `is_degenerate` returns true.
   ##   Uses bit operations instead of inverting vectors anti-commutively, remaining equivalent.
-  result = default(tuple[basis: BasisSigned, is_degenerate: bool])
+
+  result = (basis: default(BasisSigned), is_degenerate: false)
 
   # Degenerate in presence of duplicate vectors.
   let (a_flags, b_flags) = (a.basis.toFlags, b.basis.toFlags)
@@ -1457,8 +1036,7 @@ func multiplyExterior(
     is_negated: parity_a xor parity_b xor parity_order xor parity_product,
   )
 
-
-func toSigned*(b: Basis): BasisSigned {.noinit.} = BasisSigned(basis: b)
+func toSigned(b: Basis): BasisSigned = BasisSigned(basis: b)
   ## Convert basis to signed basis assuming positive.
 
 
@@ -1471,10 +1049,11 @@ func toSigned(product: BasesSigned): BasisSigned =
 
 #[ Cayley Transformations ]#
 
-func applyConstant*(
+func applyConstant(
   cayley: var Cayley2D, basis: BasisSigned, chirality: Chirality
-): Cayley1D {.noinit.} =
+): Cayley1D =
   ## Collapse 2D cayley into 1D by applying contstant unit basis to left or right operand.
+  result = default(Cayley1D)
 
   case chirality
     of Chirality.Left:
@@ -1487,16 +1066,16 @@ func applyConstant*(
   for operand in Basis:
     if result[operand].len == 0: continue
     let product_signed = result[operand].toSigned
-    result[operand] = BasisSigned(
+    result[operand] = toBases(BasisSigned(
       basis: product_signed.basis,
       is_negated: product_signed.is_negated xor basis.is_negated,
-    ).toBasesSigned
+    ))
 
 
 func filterBases(
   cayley: var Cayley1D,
-  operands = default(seq[Basis]),
-  products = default(seq[Basis]),
+  operands: seq[Basis] = default(seq[Basis]),
+  products: seq[Basis] = default(seq[Basis]),
   as_exclusions = false,
 ) =
   ## Filter out specific operands/products from 1D cayley table by bases.
@@ -1515,7 +1094,7 @@ func filterBases(
       cayley[operand] = default(BasesSigned)
 
 
-func filterBases*(
+func filterBases(
   cayley: var Cayley2D,
   operands_m: seq[Basis] = default(seq[Basis]),
   operands_n: seq[Basis] = default(seq[Basis]),
@@ -1523,8 +1102,6 @@ func filterBases*(
   as_exclusions = false,
 ) =
   ## Filter out specific operands/products from 2D cayley table by bases.
-  ##   Type given to each parameter that defaults to call: `applyConstant` calls this filter
-  ##     above its declaration, where Nimony types such parameter as `auto`.
   for m in Basis:
 
     # Filter by m operands.
@@ -1550,8 +1127,8 @@ func filterBases*(
 
 func filterGrades(
   cayley: var Cayley1D,
-  operands = default(seq[Grade]),
-  products = default(seq[Grade]),
+  operands: seq[Grade] = default(seq[Grade]),
+  products: seq[Grade] = default(seq[Grade]),
   as_exclusions = false,
 ) =
   ## Filter out specific operands/products from 1D cayley table by grades.
@@ -1571,11 +1148,11 @@ func filterGrades(
       cayley[operand] = default(BasesSigned)
 
 
-func filterGrades*(
+func filterGrades(
   cayley: var Cayley2D,
-  operands_m = default(seq[Grade]),
-  operands_n = default(seq[Grade]),
-  products = default(seq[Grade]),
+  operands_m: seq[Grade] = default(seq[Grade]),
+  operands_n: seq[Grade] = default(seq[Grade]),
+  products: seq[Grade] = default(seq[Grade]),
   as_exclusions = false,
 ) =
   ## Filter out specific operands/products from 2D cayley table by bases.
@@ -1610,7 +1187,7 @@ func filterFactors(
   ## Filter out specific operands/products from 1D cayley table.
   for f in factors:
     assert countSetBits(f.toFlags) == 1,
-      "Attempt to filter with non-grade 1 basis factor: `f=" & $f & "`."
+      "Attempt to filter with non-grade 1 basis factor: `" & $f & "`."
 
   for operand in Basis:
 
@@ -1650,25 +1227,24 @@ func merge(destination: var Cayley2D, source: Cayley2D, as_negated = false) =
         )
 
 
-func negate(cayley: var Cayley1D) {.used.} =  # Not used; provided for completion.
+func negate(cayley: var Cayley1D) =  # Not used; provided for completion.
   ## Negate all signed basis of 1D cayley table in place.
   for operand in Basis:
     if cayley[operand].len == 0: continue
-    cayley[operand][0].is_negated = not cayley[operand].toSigned.is_negated
+    cayley[operand].terms[0].is_negated = not cayley[operand].toSigned.is_negated
 
 
-func negate*(cayley: var Cayley2D) =
+func negate(cayley: var Cayley2D) =
   ## Negate all signed basis of 2D cayley table in place.
   for m in Basis:
     for n in Basis:
       for term in 0..<cayley[m][n].len:
-        cayley[m][n][term].is_negated = not cayley[m][n][term].is_negated
+        cayley[m][n].terms[term].is_negated = not cayley[m][n][term].is_negated
 
 
-func slice*(
-  cayley: Cayley2D, operand: Basis, chirality: Chirality
-): Cayley1D {.noinit.} =
+func slice(cayley: Cayley2D, operand: Basis, chirality: Chirality): Cayley1D =
   ## Extract vertical slice of 2D cayley as 1D map.
+  result = default(Cayley1D)
   for b in Basis:
     let terms = case chirality
       of Chirality.Left: cayley[operand][b]
@@ -1676,7 +1252,7 @@ func slice*(
     assert terms.len <= 1,
       "Attempt to convert 2D cayley to 1D with non-singleton product values;" &
       " got `" & $terms & "` for `" & $chirality & "` `" & $operand & "`."
-    result[b] = if terms.len == 1: terms.toSigned.toBasesSigned else: default(BasesSigned)
+    result[b] = terms
 
 
 
@@ -1684,14 +1260,11 @@ func slice*(
 
 func isNegatedFromOrderLexicographic(b: Basis): bool =
   ## Determine if canonically ordered basis is negated relative to lexicographical order.
-  ##   Counts directly, where Nim 2 library builds lookup table: each `const` costs Nimony one
-  ##     compiled program, and this function runs only at compile time.
   let digits = b.toDigits
   var inversions = 0
-  for i in 0..<len(digits):
-    for j in i + 1 ..< len(digits):
-      if digits[i] > digits[j]:
-        inversions += 1
+  for i in 0..<digits.len:
+    for j in i + 1 ..< digits.len:
+      if digits[i] > digits[j]: inversions += 1
 
   # Determine if parity (negation) bit set.
   (inversions and 1) == 1
@@ -1707,7 +1280,7 @@ func isNegatedByJoinLexicographic(a, b: BasisFlags): bool =
   # Count `a` flags greater than each `b` flag (i.e. requires swap).
   while b_flags_remaining != 0:
     let
-      offset_b_flags_min = trailingZeroBits(b_flags_remaining)  # Nimony's `countTrailingZeroBits`.
+      offset_b_flags_min = trailingZeroBits(b_flags_remaining)
       count_flags_where_a_greater = countSetBits(a_flags shr (offset_b_flags_min + 1))
     swaps += count_flags_where_a_greater
 
@@ -1727,202 +1300,231 @@ func horizon*(t: typedesc[Basis]): BasisSigned =
   Basis.origin.complement(Chirality.Right)
 ```
 
-## Add `pga/cayleys/definitions.nim`
+## Add `pga/digits.nim`
 
 ```nim
-## Define Cayley tables of algebra's operations.
+## Order bases of any PGA, each spelled by digits of its vector factors, e.g. `412` for 𝐞₄₁₂.
 ##
-## Module of its own for Nimony, where Nim 2 library defines tables first in `cayleys.nim`
-##   (`codeReordering`): Nimony evaluates `const` where it stands, so tables import functions
-##   that they call from `functions.nim`.
+## Free of configuration, so plugin that declares `Basis` runs same code as library.
 
-import ../algebra
-import ./[functions, types]
+import std/assertions
 
 
 
-#[ Cayley Definitions ]#
+#[ Type Definitions ]#
 
-const
-  CAYLEYS_COMPLEMENT* = Chiral[Cayley1D](
-    left: constructComplement(Chirality.Left),
-    right: constructComplement(Chirality.Right),
-  )
-  CAYLEYS_PARTS* = Partial[Formal[Cayley1D]](
-    bulk: constructParts(Partiality.Bulk),
-    weight: constructParts(Partiality.Weight),
-  )
-  CAYLEYS_REVERSE* = Spatial[Cayley1D](
-    base: constructReverse(Spatiality.Base),
-    anti: constructReverse(Spatiality.Anti),
-  )
-
-const
-  CAYLEY_METRIC* = constructMetric()
-  CAYLEYS_EXOMORPHISM_METRIC* = block:
-    let base = constructExomorphismMetric(CAYLEY_METRIC)
-    Spatial[Cayley1D](
-      base: base,
-      anti: base.constructAnti(CAYLEYS_COMPLEMENT),
-    )
-  CAYLEYS_WEDGE* = block:
-    let base = constructProductExterior(CAYLEYS_COMPLEMENT, Spatiality.Base)
-    Spatial[Cayley2D](
-      base: base,
-      anti: base.constructAnti(CAYLEYS_COMPLEMENT),
-    )
-
-const
-  CAYLEYS_DUAL* = Spatial[Chiral[Cayley1D]](
-    base: Chiral[Cayley1D](
-      left: constructDual(
-        CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, Spatiality.Base, Chirality.Left
-      ),
-      right: constructDual(
-        CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, Spatiality.Base, Chirality.Right
-      ),
-    ),
-    anti: Chiral[Cayley1D](
-      left: constructDual(
-        CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, Spatiality.Anti, Chirality.Left
-      ),
-      right: constructDual(
-        CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, Spatiality.Anti, Chirality.Right
-      ),
-    ),
-  )
-
-const
-  CAYLEYS_WEDGES_TRANS* = Spatial[array[Order, Cayley2D]](
-    base: constructProductsTransitional(
-      CAYLEYS_COMPLEMENT.left,
-      CAYLEYS_DUAL.base.right,
-      CAYLEYS_WEDGE,
-      Chirality.Right,
-      Spatiality.Base,
-    ),
-    anti: constructProductsTransitional(
-      CAYLEYS_COMPLEMENT.left,
-      CAYLEYS_DUAL.anti.right,
-      CAYLEYS_WEDGE,
-      Chirality.Right,
-      Spatiality.Anti,
-    ),
-  )
+type
+  BasisDigits* = distinct string  ## Define digit representation of basis.
+  Algebra* = seq[seq[BasisDigits]]  ## Define data structure for generating algebras, by grade.
 
 
-const
-  # TODO: Derive from base operators.
-  CAYLEYS_INTERIOR* = Spatial[Partial[Chiral[Cayley2D]]](
-    base: Partial[Chiral[Cayley2D]](
-      bulk: Chiral[Cayley2D](
-        left: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Base,
-          space_wedge = Spatiality.Base,
-          Chirality.Left,
-        ),
-        right: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Base,
-          space_wedge = Spatiality.Base,
-          Chirality.Right,
-        ),
-      ),
-      weight: Chiral[Cayley2D](
-        left: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Anti,
-          space_wedge = Spatiality.Base,
-          Chirality.Left,
-        ),
-        right: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Anti,
-          space_wedge = Spatiality.Base,
-          Chirality.Right,
-        ),
-      ),
-    ),
-    anti: Partial[Chiral[Cayley2D]](
-      bulk: Chiral[Cayley2D](
-        left: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Base,
-          space_wedge = Spatiality.Anti,
-          Chirality.Left,
-        ),
-        right: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Base,
-          space_wedge = Spatiality.Anti,
-          Chirality.Right,
-        ),
-      ),
-      weight: Chiral[Cayley2D](
-        left: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Anti,
-          space_wedge = Spatiality.Anti,
-          Chirality.Left,
-        ),
-        right: constructProductInterior(
-          CAYLEYS_DUAL,
-          CAYLEYS_WEDGE,
-          space_dual = Spatiality.Anti,
-          space_wedge = Spatiality.Anti,
-          Chirality.Right,
-        ),
-      ),
-    ),
-  )
-  CAYLEYS_DOT* = block:
-    # TODO: Filter grade of bulk contraction instead of using transwedge.
-    let base =
-      constructProductInterior(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base, as_inner = true)
-    Spatial[Cayley2D](
-      base: base,
-      anti: base.constructAnti(CAYLEYS_COMPLEMENT),
-    )
+# Borrow necessary functions for using distinct types (i.e. for added type safety).
+func `&`*(a, b: BasisDigits): BasisDigits {.borrow.}
+func `$`*(b: BasisDigits): string {.borrow.}
+func len*(b: BasisDigits): int {.borrow.}
+iterator items*(b: BasisDigits): char =
+  for d in string(b): yield d
+template `[]`*(b: BasisDigits; i: int): char = string(b)[i]
 
-const
-  CAYLEYS_WEDGE_DOT* = Spatial[Cayley2D](
-    base: constructProductGeometric(CAYLEYS_WEDGES_TRANS.base),
-    anti: constructProductGeometric(CAYLEYS_WEDGES_TRANS.anti),
-  )
 
-const
-  CAYLEYS_NORM_SQUARED* = Partial[Formal[Cayley2D]](
-    bulk: constructNormsSquared(CAYLEYS_PARTS, Partiality.Bulk),
-    weight: constructNormsSquared(CAYLEYS_PARTS, Partiality.Weight),
-  )
-when IS_CONFORMAL:
-  const CAYLEYS_NORM_SQUARED_RADIUS* = block:
-    var cayley = CAYLEYS_DOT.anti
-    cayley.filterGrades(products = @[Grade.high])
-    cayley
 
-const
-  CAYLEY_ATTITUDE*: Cayley1D = block:
-    var cayley = CAYLEYS_WEDGE.anti
-    cayley.filterBases(operands_n = @[Basis.horizon.basis])
-    if Basis.horizon.is_negated: cayley.negate()
-    cayley.slice(Basis.horizon.basis, Chirality.Right)
+#[ Basis Order ]#
 
-when IS_CONFORMAL:
-  const CAYLEY_CARRIER*: Cayley1D = block:
-    var cayley = CAYLEYS_WEDGE.base
-    cayley.applyConstant(Basis.infinity.toSigned, Chirality.Right)
+func toDigits*(bases: varargs[string]): seq[BasisDigits] =
+  ## Convert strings to digit representation of bases.
+  result = @[]
+  for digits in bases: result.add(BasisDigits(digits))
+
+
+func constructAlgebra*(dimensions: int): Algebra =
+  ## Construct algebra for `dimensions`-dimensional PGA.
+  ##   Limited to 9 dimensions as relies on single digit representation.
+  ##   Follow Lengyel's basis convention as opposed to lexicographic ordering.
+  ##     For pedagogical interop with standard linear algebra and related math.
+  ##   Differences from lexicographical ordering:
+  ##     Order 3D 2-vectors by which basis does NOT appear (e₂₃, e₃₁, e₁₂).
+  ##       Matches with quaternion imaginary units i, j, k.
+  ##     Order 3D antiscalar in decending order (e₃₂₁),
+  ##         so motors can be sum of sin/cos instead of difference.
+  ##     Order 4D 2/3-vectors to align as right complements of basis vectors,
+  ##         to consider 4x4 transformation matrix rows as planes, columns as points.
+  ##       TODO: Understand statement above better.
+  ##   Cost of deviation from lexicographical ordering:
+  ##     Exterior product must round-trip bases through lexicographical ordering.
+  ##       Required by parity-based compute optimization (see `multiplyExterior`).
+  assert dimensions in 2..9, "Order of bases relies on single digits."
+  result = case dimensions
+    of 2: @[toDigits(""), toDigits("1", "2"), toDigits("12")]
+    of 3: @[toDigits(""), toDigits("1", "2", "3"), toDigits("23", "31", "12"), toDigits("321")]
+    else: @[
+      toDigits(""),
+      toDigits("1", "2", "3", "4"),
+      toDigits("41", "42", "43", "23", "31", "12"),
+      toDigits("423", "431", "412", "321"),
+      toDigits("1234"),
+    ]
+
+  # Extend by one dimension at a time.
+  for dimension in 5..dimensions:
+    let
+      prev = result
+      digit_new = BasisDigits($dimension)
+    result = @[toDigits("")]
+
+    # Construct non-(anti)scalar bases.
+    for i in 1..<prev.len:
+      var bases = prev[i]
+      for b in prev[i-1]: bases.add(b & digit_new)
+      result.add(bases)
+
+    # Construct antiscalar.
+    result.add(@[prev[^1][0] & digit_new])
+
+
+func toBasisName*(b: BasisDigits): string =
+  ## Convert basis' digits to string (with S/E prefix).
+  if b.len == 0: "S" else: "E" & $b
 ```
 
-## Replace `pga/multivectors.nim` from `17defb086d8fae40`
+## Replace `pga/emitters.nim` from `ca8d81ed5e11d6c3`
+
+```nim
+## Plugin backing `defineBasis`, `defineBasisElementConstructors` and `defineOperator`.
+##
+## Spells each declaration as source, and parses it. So output reads as what one writes by hand.
+##   Cost: plugin carries parser of Nim, where one that builds trees needs none.
+
+import std/strutils
+import plugins, nimparser
+import ./digits
+
+proc toTree(code: string; info: LineInfo): NifBuilder =
+  ## Parse source, positioned at call that asked for it.
+  var tree = parseStmt(code, info)
+  result = createTree()
+  result.takeTree tree
+
+
+
+#[ Bases ]#
+
+proc names(dimensions: int): seq[string] =
+  ## Spell every basis, in canonical order.
+  result = @[]
+  for bases in constructAlgebra(dimensions):
+    for digits in bases: result.add toBasisName(digits)
+
+proc emitBasis(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineBasis <dimensions>)`.
+  ##
+  ## Output, as at 2D:
+  ##
+  ##   type Basis* = enum S, E1, E2, E12
+  let names = names(int(intValue(firstChild(callArgs(n)))))
+  result = toTree("type Basis* = enum " & names.join(", "), n.info)
+
+proc emitBasisElementConstructors(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineBasisElementConstructors <dimensions>)`.
+  ##
+  ## Output, for each basis but scalar:
+  ##
+  ##   func e1*(f: Coefficient): Multivector = initElement(E1, f)
+  ##     ## Initialize multivector as singular E1 basis element via UFCS shorthand.
+  ##   func e1*(s: static[string]): Multivector = initElement(E1, s.toCoefficient)
+  ##     ## Initialize multivector as singular E1 basis element via literal shorthand.
+  var code = ""
+  for name in names(int(intValue(firstChild(callArgs(n))))):
+    if name == "S": continue
+    let head = "func " & name.toLowerAscii & "*("
+    let body = "): Multivector = initElement(" & name
+    let docs = "  ## Initialize multivector as singular " & name & " basis element via "
+    code.add head & "f: Coefficient" & body & ", f)\n" & docs & "UFCS shorthand.\n"
+    code.add head & "s: static[string]" & body & ", s.toCoefficient)\n" & docs &
+             "literal shorthand.\n"
+  result = toTree(code, n.info)
+
+
+
+#[ Operators ]#
+
+proc rows(table: NifCursor): NifCursor =
+  ## Enter `(aconstr <type> <row>…)`, at its first row.
+  result = firstChild(table)
+  skip result
+
+proc field(n: NifCursor; name: string): NifCursor =
+  ## Read value of `(oconstr <type> (kv <name> <value>)…)`.
+  result = rows(n)
+  while symBasename(firstChild(result).symId) != name: skip result
+  result = rows(result)
+
+proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; product: string) =
+  ## Add product to sum of each basis that cell names.
+  var term = rows(field(cell, "terms"))
+  for i in 0 ..< int(intValue(firstChild(field(cell, "len")))):
+    let target = bases.find(symBasename(field(term, "basis").symId))
+    if sums[target].len > 0: sums[target].add " + "
+    if field(term, "is_negated").exprKind == TrueX: sums[target].add "-(" & product & ")"
+    else: sums[target].add product
+    skip term
+
+proc emitOperator(n: NifCursor): NifBuilder =
+  ## Input: `(stmts defineFunction <dimensions> <symbols> <docs> <table> <as_unary>)`, where table
+  ##   is constant `(aconstr <type> <row>…)`, whose rows are cells of map, or tables of product.
+  ##
+  ## Output, as of `∧` at 2D:
+  ##
+  ##   func `∧`*(m, n: Multivector): Multivector {.inline, noinit.} =
+  ##     ## Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.
+  ##     result[S] = m[S]*n[S]
+  ##     result[E1] = m[S]*n[E1] + m[E1]*n[S]
+  ##     …
+  var args = callArgs(n)
+  let bases = names(int(intValue(firstChild(args))))
+  skip args
+  let symbols = stringValue(args)
+  skip args
+  let docs = stringValue(args)
+  skip args
+  let table = args
+  skip args
+  let is_product = rows(table).exprKind == AconstrX
+  let has_operands = is_product and args.exprKind == FalseX
+
+  var sums = newSeq[string](bases.len)
+  var row = rows(table)
+  for a in bases:
+    if is_product:
+      var cell = rows(row)
+      for b in bases:
+        let factor = if has_operands: "n" else: "m"
+        sums.addTerms bases, cell, "m[" & a & "]*" & factor & "[" & b & "]"
+        skip cell
+    else:
+      sums.addTerms bases, row, "m[" & a & "]"
+    skip row
+
+  let operands = if has_operands: "m, n" else: "m"
+  var code = "func `" & symbols & "`*(" & operands & ": Multivector): Multivector " &
+             "{.inline, noinit.} =\n  ## " & docs & "\n"
+  for i, sum in sums:
+    code.add "  result[" & bases[i] & "] = " & (if sum.len > 0: sum else: "0.0") & "\n"
+  result = toTree(code, n.info)
+
+
+
+proc transform(n: NifCursor): NifBuilder =
+  ## Emit what template asks for.
+  case pluginName(n)
+  of "defineBasis": result = emitBasis(n)
+  of "defineBasisElementConstructors": result = emitBasisElementConstructors(n)
+  of "defineFunction": result = emitOperator(n)
+  else: result = errorTree("`emitters` backs no template of this name", n)
+
+saveTree transform(loadPluginInput())
+```
+
+## Replace `pga/multivectors.nim` from `f95565c659a1490a`
 
 ```nim
 ## Define fundamental geometric types of PGA.
@@ -1937,7 +1539,7 @@ when IS_CONFORMAL:
 #     I.e. to serve more as learning reference, optimising where necessary.
 # TODO: Implement SIMD cayley table based macros for operating on arrays of Multivectors.
 
-import std/[math, options, parseutils, strutils, unicode]
+import std/[assertions, bitops, math, options, strutils, unicode]
 
 import ./algebra
 
@@ -1945,142 +1547,113 @@ import ./algebra
 
 #[ Type Definition ]#
 
+type MultivectorOf*[B: static Bases] = object  ## TODO: Document.
+  elements: array[B.len, Coefficient]  ## TODO: Document.
+
+type BasesNamed = object
+  ## Define sets of bases that name multivector type.
+  all, scalars, even, odd: Bases
+  by_grade: array[Grade.low..Grade.high, Bases]
+
+const BASES = block:
+  ## Collect named sets of bases in one constant, since each constant runs program of its own.
+  var bases = BasesNamed(
+    all: default(Bases),
+    scalars: toBases(Basis.scalar, Basis.scalarAnti),
+    even: default(Bases),
+    odd: default(Bases),
+    by_grade: default(array[Grade.low..Grade.high, Bases]),
+  )
+  for b in Basis:
+    bases.all.incl(b)
+    bases.by_grade[b.grade].incl(b)
+    if int(b.grade) mod 2 == 0: bases.even.incl(b) else: bases.odd.incl(b)
+  bases
+
 type
-  Bases* = set[Basis]  ## TODO: Make distinct.
-  MultivectorOf*[B: static Bases] = object
-    elements: array[B.card, Coefficient]
-  Multivector* = MultivectorOf[{Basis.scalar..Basis.scalarAnti}]
+  Multivector* = MultivectorOf[static(BASES.all)]
     ## Define generalised multivector for n-dimensional PGA.
-  MultivectorScalars* = MultivectorOf[{Basis.scalar, Basis.scalarAnti}]
+  MultivectorScalars* = MultivectorOf[static(BASES.scalars)]
     ## Define generalised dual numbers for n-dimensional PGA.
-
-
-func constructLutKvector(): array[Grade.low..Grade.high, set[Basis]] =
-  ## Construct LUT for kvector basis sets.
-  ##   Outside plugin, which sees values but no `Basis`: Nimony runs plugin as program of its own.
-  result = default(array[Grade.low..Grade.high, set[Basis]])
-  for b in Basis:
-    result[b.grade].incl(b)
-
-func constructVectorParity(as_odd = false): set[Basis] =
-  ## Construct parity vector basis set.
-  result = {}
-  for b in Basis:
-    let is_even = int(b.grade) mod 2 == 0
-    if (not as_odd and is_even) or (as_odd and not is_even):
-      result.incl(b)
-
-template defineMultivectors(
-  kvectors: static[array[Grade.low..Grade.high, set[Basis]]];
-  even, odd: static[set[Basis]];
-) {.plugin: "emitters".}
-  ## Define specialized subtypes for n-dimensional PGA.
-  ##   This indirection is necessary as enums must be contiguous (e.g. for scalars/even/odd).
-  ##     The ideal would be using sub ranges (e.g. E1..E4 for grade 1, E41..E12 for grade 2).
-  ##   Plugin receives basis sets as values, and emits one type per set.
-  ##   No return type, where macro has `untyped`: Nimony gives every phase only to code of
-  ##     plugin template without one, and declarations need each phase.
-
-defineMultivectors(
-  kvectors = static(constructLutKvector()),
-  even = static(constructVectorParity()),
-  odd = static(constructVectorParity(as_odd = true)),
-)
+  MultivectorEven* = MultivectorOf[static(BASES.even)]
+    ## Define multivectors of even grade, i.e. motors.
+  MultivectorOdd* = MultivectorOf[static(BASES.odd)]
+    ## Define multivectors of odd grade, i.e. flectors.
+  Multivector0* = MultivectorOf[static(BASES.by_grade[Grade(0)])]
+  Multivector1* = MultivectorOf[static(BASES.by_grade[Grade(1)])]
+  Multivector2* = MultivectorOf[static(BASES.by_grade[Grade(2)])]
+when DIMENSIONS >= 3:
+  type Multivector3* = MultivectorOf[static(BASES.by_grade[Grade(3)])]
+when DIMENSIONS >= 4:
+  type Multivector4* = MultivectorOf[static(BASES.by_grade[Grade(4)])]
+when DIMENSIONS >= 5:
+  type Multivector5* = MultivectorOf[static(BASES.by_grade[Grade(5)])]
+when DIMENSIONS >= 6:
+  type Multivector6* = MultivectorOf[static(BASES.by_grade[Grade(6)])]
 
 
 
 #[ Multivector Accessors ]#
 
-func index*[B: static Bases](b: Basis): range[0 .. B.card-1] {.inline, noinit.} =
-  ## Convert basis to subset index.
-  ##   Note: returns range instead of int, avoiding uncecessary checks in generated output.
-  ##   Counts with table of `{Basis.scalar..b}` for each `b`, where Nim 2 library builds table of
-  ##     index for each `B`: Nimony's `const` in generic runs without `B`, and folds no set
-  ##     comparison, so test compares `card` instead. Range set of run-time `b` is loop, one
-  ##     basis per pass. Table stays in `index`: Nimony writes it once per instance, into C of
-  ##     main module, where C compiler folds constant `b`; other modules read it as `extern const`.
-  ##   States bound with `{.assume.}`: Nimony proves range at compile time, and cannot bound
-  ##     `ord(b)` or `card(...) - 1` alone. Holds: `b` is in `B`, as checked.
-  let i =
-    when B.card == card({Basis.scalar..Basis.scalarAnti}):
-      ord(b)
-    else:
-      const bases_up_to = block:
-        var lut {.noinit.}: array[Basis, Bases]
-        for b in Basis:
-          lut[b] = {Basis.scalar..b}
-        lut
-
-      doAssert b in B,
-        "Attempt invalid basis access on multivector; got `" & $b & "` for `" & $B & "`."
-      card(B * bases_up_to[b]) - 1
-  {.assume: 0 <= i and i < B.card.}
-  i
+func index[B: static Bases](b: Basis): int {.
+  inline, noinit, requires: (B.mask and (1'u64 shl ord(b))) != 0'u64
+.} =
+  ## Convert basis to its position in multivector, i.e. count bases stored before it.
+  ##   Contract refuses basis that multivector lacks, constant one already when program builds.
+  ##     It spells `b in B` by its operations, since only those fold.
+  countSetBits(B.mask and ((1'u64 shl ord(b)) - 1'u64))
 
 
-template `[]`*[B: static Bases](m: MultivectorOf[B], b: Basis): Coefficient =
+template `[]`*[B: static Bases](m: MultivectorOf[B]; b: Basis): Coefficient =
   ## Get coefficient of specific basis from multivector.
-  ##   No `static(...)` branch, where Nim 2 library has one: Nimony decides `when` of template
-  ##     where template is defined, so that branch never runs; `index` result needs no check.
-  m.elements[index[B](b)]
+  when B.len == ord(Basis.high) + 1: m.elements[ord(b)]
+  else: m.elements[index[B](b)]
 
 
-template `[]=`*[B: static Bases](m: var MultivectorOf[B], b: Basis, c: Coefficient) =
-  ## Set coefficient of specific basis in multivector.
-  ##   Replaces Nim 2 library's `var` template: Nimony has no overloading on `var`, and
-  ##     needs `[]=` for `m[b] = c`. Expansion of `[]` stays assignable, so `m[b] += c` works.
-  m.elements[index[B](b)] = c
+template `[]=`*[B: static Bases](m: var MultivectorOf[B]; b: Basis; s: Coefficient) =
+  ## Set coefficient of specific basis of multivector.
+  when B.len == ord(Basis.high) + 1: m.elements[ord(b)] = s
+  else: m.elements[index[B](b)] = s
 
 
-func `{}`*[G: Grade | GradeAnti](m: Multivector, grade: G): Multivector {.untyped.} =
-  ## Select (anti)grade-vector part from multivector, i.e. ⟨𝐦⟩k or ⟨𝐦⟩𝕜.
-  ##   `.untyped`: Nimony binds generic body once at definition, and only `GradeAnti`
-  ##     has `toBase`.
+template LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Bases] = BASES.by_grade
+  ## Read bases of each grade.
+
+
+func `{}`*(m: Multivector; grade: Grade): Multivector {.
+  requires: 0 <= int(grade) and int(grade) <= DIMENSIONS
+.} =
+  ## Select grade-vector part from multivector, i.e. ⟨𝐦⟩k.
   result = default(Multivector)
-  let g = when G is GradeAnti: grade.toBase else: grade
-  let bases = LUT_BASES_BY_GRADE[g]
-  for b in bases.a .. bases.b:  # Nimony has no `items` for stored `Slice`.
+  for b in LUT_BASES_BY_GRADE[grade]:
     result[b] = m[b]
 
 
-const LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Slice[Basis]] = block:
-  var
-    lut {.noinit.}: array[Grade.low..Grade.high, Slice[Basis]]
-    offset = 0
-  for g in Grade.low..Grade.high:
-    let coefficient_binomial = binom(int(Grade.high), int(g))
-    lut[g] =
-      if g == Grade.low or g == Grade.high: Basis(offset)..Basis(offset)
-      else: Basis(offset)..<Basis(offset + coefficient_binomial)
-    offset += coefficient_binomial
-  lut
+func `{}`*(m: Multivector; grade: GradeAnti): Multivector {.
+  requires: 0 <= int(grade) and int(grade) <= DIMENSIONS
+.} = m{grade.toBase}
+  ## Select antigrade-vector part from multivector, i.e. ⟨𝐦⟩𝕜.
 
 
 
 #[ Multivector Construction ]#
 
-func initElement*(b: Basis, scalar: Coefficient = 1'f): Multivector =
+func initElement*(b: Basis; scalar: Coefficient = 1.0): Multivector =
   ## Construct multivector with single basis element.
   result = default(Multivector)
   result[b] = scalar
 
 
-func parseFloat(s: string): Coefficient =
-  ## Parse coefficient from literal, as Nim 2's `strutils.parseFloat` does for constructors.
-  ##   Nimony has no `strutils.parseFloat`; `parseutils.parseFloat` returns characters read.
-  ##     It reads `infinity`, and no lone `.`, where Nim 2 does reverse.
-  ##   Rejects partial input with text of Nim 2, which raises `ValueError`; Nimony routine
-  ##     raises only where marked, so assertion stops program instead.
-  var value = 0.0
-  doAssert s.len != 0 and parseutils.parseFloat(s, value) == s.len, "invalid float: " & s
-  Coefficient(value)
+func toCoefficient(literal: string): Coefficient =
+  ## Convert literal of basis element constructor to coefficient, e.g. `2.5` of `e1"2.5"`.
+  try: result = Coefficient(parseFloat(literal))
+  except: raiseAssert("Found invalid coefficient literal: `" & literal & "`.")
 
 
-template defineBasisElementConstructors(bases: static[set[Basis]]) {.plugin: "emitters".}
-  ## Generate UFCS and literal constructors for each basis element.
-  ##   Plugin receives bases as value, and emits two functions per basis.
+template defineBasisElementConstructors(dimensions: static[int]) {.plugin: "emitters".}
+  ## Define UFCS and literal constructors for each basis element, e.g. `2.5.e1` and `e1"2.5"`.
 
-defineBasisElementConstructors(static({Basis.scalar.succ..Basis.scalarAnti}))
+defineBasisElementConstructors(static(DIMENSIONS))
 
 
 
@@ -2093,9 +1666,7 @@ func `==`*(m, n: Multivector): bool {.error:
 
 func `=~`(a, b: Coefficient): bool =
   ## Compare approximate equality between scalars, i.e. 𝐬 ≈ 𝐬.
-  ##   `float(...)`: Nim 2 types `max(1.0, x)` as 64-bit, also where `Coefficient` is 32-bit, so
-  ##     its tolerance is 64-bit; Nimony types it as `x`.
-  abs(a - b) <= TOLERANCE_ABS * max(1.0, float(max(abs(a), abs(b))))
+  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
 
 
 func `=~`*(m: Multivector, s: Coefficient): bool =
@@ -2134,30 +1705,28 @@ func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool =
 
 #[ Multivector Conversion ]#
 
-
 func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B] {.inline.} =
   ## Convert between compatible multivector forms.
   result = default(MultivectorOf[B])
   for b in A:
-    doAssert b in B or m[b] =~ 0.0,
-      "Attempt to convert mutlivector with coefficient conflict; got `" & $m[b] & "` for `" &
-      $b & "`."
     if b in B:
       result[b] = m[b]
+    else:
+      doAssert m[b] =~ 0.0, "Attempt to convert multivector with coefficient conflict; got `" &
+        $m[b] & "` for `" & $b & "`."
 
 
 # TODO: Define to converters for every compatible multivector forms.
 #   I.e. for all compatible demotions and promotion to full multivector.
 
 func toMultivector*[B: static Bases](m: MultivectorOf[B]): Multivector {.inline.} =
-  ## TODO: Define via macro.
-  result = default(Multivector)
-  for b in B:
-    result[b] = m[b]
+  ## Convert to generalised multivector, where absent bases hold 0.
+  toMultivectorOf[B, static(BASES.all)](m)
+
 
 func toMultivectorScalars*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
-  ## TODO: Define via macro.
-  toMultivectorOf[B, {Basis.scalar, Basis.scalarAnti}](m)
+  ## Convert to dual number, where all other coefficients must be 0.
+  toMultivectorOf[B, static(BASES.scalars)](m)
 
 
 
@@ -2165,8 +1734,8 @@ func toMultivectorScalars*[B: static Bases](m: MultivectorOf[B]): MultivectorSca
 
 func `+`*[B: static Bases](m, n: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit.} =
   ## Add multivectors, i.e. 𝐦 + 𝐧.
-  for b in B:
-    result[b] = m[b] + n[b]
+  for i in 0..<B.len:  # Same bases on each side, so no basis is looked up.
+    result.elements[i] = m.elements[i] + n.elements[i]
 
 
 func `+`*(s: Coefficient, m: Multivector): Multivector {.inline, noinit.} =
@@ -2174,7 +1743,6 @@ func `+`*(s: Coefficient, m: Multivector): Multivector {.inline, noinit.} =
   result[Basis.scalar] = s + m[Basis.scalar]
   for b in Basis.scalar.succ..Basis.scalarAnti:
     result[b] = m[b]
-
 
 
 template `+`*(m: Multivector, s: Coefficient): Multivector =
@@ -2211,10 +1779,16 @@ func `-`*(m: Multivector, s: Coefficient): Multivector {.inline, noinit.} =
 
 #[ Multivector Queries ]#
 
-func formatSigned(c: Coefficient): string =
-  ## Format coefficient with sign, as `fmt"{c:+1G}"` does.
-  ##   Nimony has no `strformat`; `formatFloat` is what `strformat` of Nim 2 calls for `G`.
-  result = formatFloat(float(c), precision = -1).toUpperAscii
+func toSubscript(b: Basis): string =
+  ## Convert basis' digits to subscript digits.
+  result = ""
+  for d in b.toDigits:
+    result.add($Rune(0x2080 + ord(d) - ord('0')))
+
+
+func formatSigned(s: Coefficient): string =
+  ## Convert coefficient to text, always signed, i.e. as `+1G` of Nim formats it.
+  result = formatFloat(float(s), precision = -1).toUpperAscii
   if not result.startsWith("-"): result = "+" & result
 
 
@@ -2223,20 +1797,13 @@ func `$`*(m: Multivector): string =
   result = ""
 
   # Format all non-scalar elements.
-  const codepoint_subscript_zero = 0x2080
   for b in Basis:
     if abs(m[b]) > TOLERANCE_ABS:
-      # Convert digits to subscript.
-      let b_string = $b
-      var subscript = ""
-      for c in b_string[1 .. ^1]:
-        let offset = ord(c) - ord('0')
-        subscript.add Rune(codepoint_subscript_zero + offset)
-      let postfix = case b
-        of Basis.scalar: "𝟏"
-        of Basis.scalarAnti: "𝟙"
-        else: "𝐞" & subscript
-      result = result & " " & formatSigned(m[b]) & postfix
+      let postfix =
+        if b == Basis.scalar: "𝟏"
+        elif b == Basis.scalarAnti: "𝟙"
+        else: "𝐞" & b.toSubscript
+      result.add(" " & formatSigned(m[b]) & postfix)
 
   # Handle case where all elements are epsilon.
   if result == "": return "0𝟏"
@@ -2244,75 +1811,58 @@ func `$`*(m: Multivector): string =
   # Cleanup formatting.
   for e in ["𝟏", "𝐞", "𝟙"]:  # Simplify unit vectors.
     result = result.replace("+1" & e, "+" & e).replace("-1" & e, "-" & e)
-  if result.startsWith(" +"): result = result[2 .. ^1]  # Clean up prefix.
+  if result.startsWith(" +"): result = result.substr(2)  # Clean up prefix.
   result = result.replace(" +", " + ").replace(" -", " - ")  # Add sign spacing.
 
 
 func grade*(m: Multivector): Option[Grade] =
   ## Get grade of multivector, if k-vector.
   result = none[Grade]()
-  var found_grade = false
   for b in Basis:
     if abs(m[b]) <= TOLERANCE_ABS: continue
-
-    if result.isNone:
-      found_grade = true
-      result = some(b.grade)
-    elif result.get != b.grade:  # Detect mixed grade.
-      return none[Grade]()
-
-  if not found_grade: result = some(Grade.low)  # Assume 0𝟏 is grade 0.
+    if result.isNone: result = some(b.grade)
+    elif result.get != b.grade: return none[Grade]()  # Detect mixed grade.
+  if result.isNone: result = some(Grade.low)  # Assume 0𝟏 is grade 0.
 
 
 func gradeAnti*(m: Multivector): Option[GradeAnti] =
   ## Get antigrade of multivector, if k-antivector.
-  result = none[GradeAnti]()
   let grade = m.grade
-  if grade.isNone: return
-  some(GradeAnti(Grade.high - grade.get))
-
+  if grade.isNone: none[GradeAnti]() else: some(grade.get.toAnti)
 
 template isMixed*(m: Multivector): bool = m.grade.isNone
   ## Determine if multivector is mixed grade.
 ```
 
-## Replace `pga/operators.nim` from `0cc880da7691782b`
+## Replace `pga/operators.nim` from `f641a7c75030f461`
 
 ```nim
-## TODO: Document.
+## Define operators of PGA, each from its Cayley table.
 
 # TODO: Implement in-place options for unary operators.
-#         Maybe best to use template for defining both at once?
+#   Maybe best to use template for defining both at once?
 
 import std/[math, options]
 
-import ./[algebra, cayleys, multivectors]
-from ./cayleys/functions import horizon  # Where Nim 2 library imports `cayleys {.all.}`.
+import ./[algebra, cayleys, constructions, multivectors]
 
 
 
-#[ Operator Macros ]#
+#[ Operator Plugin ]#
 
 # TODO: Can actually filter operands/product at cayley table step.
-#   That way can filter by grade aor basis.
+#   That way can filter by grade or basis.
 #   Similar to merge/negate.
-template defineOperator(
-  symbols, docs: static[string];
-  cayley: static[Cayley1D];
+template defineFunction(
+  dimensions: static[int]; symbols, docs: static[string]; cayley: typed; as_unary: static[bool]
 ) {.plugin: "emitters".}
-  ## Construct multivector mapping variant using provided Cayley table.
-  ##   Nim 2 library uses macro, which Nimony runs without access to library code.
-  ##   Plugin receives table as value, through `static(...)` at call site.
-  ##   No return type, where macro has `untyped`: Nimony gives every phase only to code of
-  ##     plugin template without one, and declarations need each phase.
+  ## Define function that computes evaluated Cayley table.
 
 
-template defineOperator(
-  symbols, docs: static[string];
-  cayley: static[Cayley2D];
-  as_unary: static[bool] = false;
-) {.plugin: "emitters".}
-  ## Construct multivector product variant using provided Cayley table.
+template defineOperator(symbols, docs, cayley: untyped; as_unary = false) =
+  ## Define operator that computes Cayley table, of one operand or of two.
+  ##   Table of two operands takes same operand twice with `as_unary`, e.g. for squared norms.
+  defineFunction(static(DIMENSIONS), symbols, static(docs), static(cayley), as_unary)
 
 
 
@@ -2321,171 +1871,170 @@ template defineOperator(
 defineOperator(
   symbols = "∙",
   docs = "Extract (round) bulk of multivector, i.e. 𝐦∙.",
-  cayley = static(CAYLEYS_PARTS.bulk.round),
+  cayley = CAYLEYS_PARTS.bulk.round,
 )
 defineOperator(
   symbols = "∘",
   docs = "Extract (round) weight of multivector, i.e. 𝐦∘.",
-  cayley = static(CAYLEYS_PARTS.weight.round),
+  cayley = CAYLEYS_PARTS.weight.round,
 )
 when IS_CONFORMAL:
   defineOperator(
     symbols = "■",
     docs = "Extract flat bulk of multivector, i.e. 𝐦■.",
-    cayley = static(CAYLEYS_PARTS.bulk.flat),
+    cayley = CAYLEYS_PARTS.bulk.flat,
   )
   defineOperator(
     symbols = "□",
     docs = "Extract flat weight of multivector, i.e. 𝐦□.",
-    cayley = static(CAYLEYS_PARTS.weight.flat),
+    cayley = CAYLEYS_PARTS.weight.flat,
   )
 
 defineOperator(
   symbols = "/",
   docs = "Get right complement of multivector, i.e. 𝐦̅.",
-  cayley = static(CAYLEYS_COMPLEMENT.right),
+  cayley = CAYLEYS_COMPLEMENT.right,
 )
 defineOperator(
   symbols = r"\",
   docs = "Get left complement of multivector, i.e. 𝐦̲.",
-  cayley = static(CAYLEYS_COMPLEMENT.left),
+  cayley = CAYLEYS_COMPLEMENT.left,
 )
 defineOperator(
   symbols = "~",
   docs = "Get reverse of multivector, i.e. 𝐦̃.",
-  cayley = static(CAYLEYS_REVERSE.base),
+  cayley = CAYLEYS_REVERSE.base,
 )
 defineOperator(
   symbols = r"~∘",
   docs = "Get antireverse of multivector, i.e. 𝐦̰.",
-  cayley = static(CAYLEYS_REVERSE.anti),
+  cayley = CAYLEYS_REVERSE.anti,
 )
 
 defineOperator(
   symbols = "★",
   docs = "Get right dual of multivector's bulk components, i.e. 𝐦★.",
-  cayley = static(CAYLEYS_DUAL.base.right),
+  cayley = CAYLEYS_DUAL.base.right,
 )
 
 defineOperator(
   symbols = "☆",
   docs = "Get right dual of multivector's weight components, i.e. 𝐦☆.",
-  cayley = static(CAYLEYS_DUAL.anti.right),
+  cayley = CAYLEYS_DUAL.anti.right,
 )
 
 defineOperator(
   symbols = "∧",
   docs = "Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.",
-  cayley = static(CAYLEYS_WEDGE.base),
+  cayley = CAYLEYS_WEDGE.base,
 )
 defineOperator(
   symbols = "∨",
   docs = "Multiply multivectors through exterior antiproduct, i.e. 𝐦 ∨ 𝐧.",
-  cayley = static(CAYLEYS_WEDGE.anti),
+  cayley = CAYLEYS_WEDGE.anti,
 )
 
 defineOperator(
   symbols = "∙",
   docs = "Multiply multivectors through inner product, i.e. 𝐦∙𝐧 = (𝐦ᵀ𝐆𝐧)𝟏.",
-  cayley = static(CAYLEYS_DOT.base),
+  cayley = CAYLEYS_DOT.base,
 )
 defineOperator(
   symbols = "∘",
   docs = "Multiply multivectors through inner antiproduct, i.e. 𝐦∘𝐧 = (𝐦ᵀ𝔾𝐧)𝟙.",
-  cayley = static(CAYLEYS_DOT.anti),
+  cayley = CAYLEYS_DOT.anti,
 )
 
 when IS_RIGID:
   defineOperator(
     symbols = "|∙²",
     docs = """Get bulk squared norm of multivector, i.e. ‖𝐦‖∙² = 𝐦∙𝐦.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.bulk.round),
+    cayley = CAYLEYS_NORM_SQUARED.bulk.round,
     as_unary = true,
   )
   defineOperator(
     symbols = "|∘²",
     docs = """Get weight squared norm of multivector, i.e. ‖𝐦‖∘² = 𝐦∘𝐦.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.weight.round),
+    cayley = CAYLEYS_NORM_SQUARED.weight.round,
     as_unary = true,
   )
 when IS_CONFORMAL:
   defineOperator(
     symbols = "|∙²",
     docs = """Get round bulk squared norm of multivector.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.bulk.round),
+    cayley = CAYLEYS_NORM_SQUARED.bulk.round,
     as_unary = true,
   )
   defineOperator(
     symbols = "|∘²",
-    docs = """Get round weight squared norm of multivector,
-    as squared size of round weight components.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.weight.round),
+    docs = "Get round weight squared norm of multivector, " &
+        "as squared size of round weight components.",
+    cayley = CAYLEYS_NORM_SQUARED.weight.round,
     as_unary = true,
   )
   defineOperator(
     symbols = "|■²",
     docs = """Get flat bulk squared norm of multivector.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.bulk.flat),
+    cayley = CAYLEYS_NORM_SQUARED.bulk.flat,
     as_unary = true,
   )
   defineOperator(
     symbols = "|□²",
     docs = """Get flat weight squared norm of multivector.""",
-    cayley = static(CAYLEYS_NORM_SQUARED.weight.flat),
+    cayley = CAYLEYS_NORM_SQUARED.weight.flat,
     as_unary = true,
   )
   defineOperator(
     symbols = "|⊘²",
     docs = """Get squared radius norm of multivector, i.e. ‖𝐦‖⊘² = 𝐦∘𝐦.""",
-    cayley = static(CAYLEYS_NORM_SQUARED_RADIUS),
+    cayley = CAYLEYS_NORM_SQUARED_RADIUS,
     as_unary = true,
   )
 defineOperator(
   symbols = "⊖",
   docs = "Get attitude of multivector, i.e. ⊖𝐦 = 𝐦 ∨ 𝐞̄ₙ.",
-  cayley = static(CAYLEY_ATTITUDE),
+  cayley = CAYLEY_ATTITUDE,
 )
 when IS_CONFORMAL:
   defineOperator(
     symbols = "⊟",
     docs = "Get carrier of multivector, i.e. 𝐦 ∧ 𝐞ₙ.",
-    cayley = static(CAYLEY_CARRIER),
+    cayley = CAYLEY_CARRIER,
   )
-
 
 defineOperator(
   symbols = "⟑",
   docs = "Multiply multivectors through geometric product, i.e. 𝐦 ⟑ 𝐧.",
-  cayley = static(CAYLEYS_WEDGE_DOT.base),
+  cayley = CAYLEYS_WEDGE_DOT.base,
 )
 defineOperator(
   symbols = "⟇",
   docs = "Multiply multivectors through geometric antiproduct, i.e. 𝐦 ⟇ 𝐧.",
-  cayley = static(CAYLEYS_WEDGE_DOT.anti),
+  cayley = CAYLEYS_WEDGE_DOT.anti,
 )
 
 defineOperator(
   symbols = "∧★",
   docs = "Multiply multivectors through right inner product bulk expansion, i.e. 𝐦 ∧ 𝐧★.",
-  cayley = static(CAYLEYS_INTERIOR.base.bulk.right),
+  cayley = CAYLEYS_INTERIOR.base.bulk.right,
 )
 
 defineOperator(
   symbols = "∧☆",
   docs = "Multiply multivectors through right interior product expansion, i.e. 𝐦 ∧ 𝐧☆.",
-  cayley = static(CAYLEYS_INTERIOR.base.weight.right),
+  cayley = CAYLEYS_INTERIOR.base.weight.right,
 )
 
 defineOperator(
   symbols = "∨★",
   docs = "Multiply multivectors through right interior product contraction, i.e. 𝐦 ∨ 𝐧★.",
-  cayley = static(CAYLEYS_INTERIOR.anti.bulk.right),
+  cayley = CAYLEYS_INTERIOR.anti.bulk.right,
 )
 
 defineOperator(
   symbols = "∨☆",
   docs = "Multiply multivectors through right inner product weight contraction, i.e. 𝐦 ∨ 𝐧☆.",
-  cayley = static(CAYLEYS_INTERIOR.anti.weight.right),
+  cayley = CAYLEYS_INTERIOR.anti.weight.right,
 )
 
 
@@ -2500,13 +2049,16 @@ func `∧`*(s: Coefficient, m: Multivector): Multivector {.inline, noinit.} =
   for b in Basis:
     result[b] = s * m[b]
 
+
 template `∧`*(m: Multivector, s: Coefficient): Multivector =
   ## Multiply multivector and scalar via exterior product, i.e. 𝐦 ∧ 𝐬.
   s ∧ m
 
+
 template `*`*(s: Coefficient, m: Multivector): Multivector =
   ## Multiply scalar and multivector via exterior product, i.e. 𝐬 ∧ 𝐦.
   s ∧ m
+
 
 template `*`*(m: Multivector, s: Coefficient): Multivector =
   ## Multiply multivector and scalar via exterior product, i.e. 𝐦 ∧ 𝐬.
@@ -2522,11 +2074,13 @@ func `|∙`*(m: Multivector): MultivectorScalars {.inline.} =
   result = default(MultivectorScalars)
   result[Basis.scalar] = (`|∙²`m)[Basis.scalar].sqrt
 
+
 func `|∘`*(m: Multivector): MultivectorScalars {.inline.} =
   ## Get (round) weight norm of multivector as size of (round) weight components.
   ##   I.e. ‖𝐦‖∘ = √(𝐦∘𝐦).
   result = default(MultivectorScalars)
   result[Basis.scalarAnti] = (`|∘²`m)[Basis.scalarAnti].sqrt
+
 
 when IS_CONFORMAL:
   func `|■`*(m: Multivector): MultivectorScalars {.inline.} =
@@ -2534,10 +2088,12 @@ when IS_CONFORMAL:
     result = default(MultivectorScalars)
     result[Basis.scalar] = (`|■²`m)[Basis.scalar].sqrt
 
+
   func `|□`*(m: Multivector): MultivectorScalars {.inline.} =
     ## Get flat weight norm of multivector.
     result = default(MultivectorScalars)
     result[Basis.scalarAnti] = (`|□²`m)[Basis.scalarAnti].sqrt
+
 
   func `|⊘`*(m: Multivector): MultivectorScalars {.inline.} =
     ## Get radius norm of multivector.
@@ -2549,7 +2105,7 @@ when IS_CONFORMAL:
 func `|`*(m: Multivector): MultivectorScalars {.inline.} =
   ## Get geometric norm of multivector as distance from origin.
   ##   I.e. for all objects in RGA, ‖𝐦‖ = ‖𝐦‖∙ + ‖𝐦‖∘,
-  ##     or for equivalent flat objects in CGA, ‖𝐦‖ = ‖𝐦‖■ + ‖𝐦‖□.
+  ##       or for equivalent flat objects in CGA, ‖𝐦‖ = ‖𝐦‖■ + ‖𝐦‖□.
   result = default(MultivectorScalars)
   when IS_RIGID:
     result[Basis.scalar] = (|∙m)[Basis.scalar]
@@ -2571,24 +2127,22 @@ func `|`*(m: Multivector): MultivectorScalars {.inline.} =
 func `^∙`*(m: Multivector): Multivector {.inline, noinit.} =
   ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏), i.e. 𝐦̂∙ = 𝐦 ÷ ‖𝐦‖∙.
   ##   Performs no-op where bulk norm is 0.
-  ##   `float(...)` and `Coefficient(...)`: Nim 2 types `1.0 / x` as 64-bit, also where
-  ##     `Coefficient` is 32-bit, and narrows product; Nimony types it as `x`, and narrows nothing.
   let
-    m_norm_bulk = (`|∙²`m)[Basis.scalar].sqrt
-    reciprocal = if m_norm_bulk != 0: 1.0 / float(m_norm_bulk) else: 1.0
+    norm_bulk_m = (`|∙²`m)[Basis.scalar].sqrt
+    reciprocal = if norm_bulk_m != 0.0: 1.0 / float(norm_bulk_m) else: 1.0  # As Nim 2 widens.
   for b in Basis:
-    result[b] = Coefficient(m[b] * reciprocal)
+    result[b] = Coefficient(float(m[b]) * reciprocal)
+
 
 func `^∘`*(m: Multivector): Multivector {.inline, noinit.} =
   ## Normalize multivector so weight norm has unit antiscalar magnitude (𝟙).
   ##   I.e. 𝐦̂∘ = 𝐦 ÷ ‖𝐦‖∘.
   ##   Performs no-op where weight norm is 0.
-  ##   `float(...)` and `Coefficient(...)`: as in `^∙`.
   let
-    m_norm_weight = (`|∘²`m)[Basis.scalarAnti].sqrt
-    reciprocal = if m_norm_weight != 0: 1.0 / float(m_norm_weight) else: 1.0
+    norm_weight_m = (`|∘²`m)[Basis.scalarAnti].sqrt
+    reciprocal = if norm_weight_m != 0.0: 1.0 / float(norm_weight_m) else: 1.0  # As Nim 2 widens.
   for b in Basis:
-    result[b] = Coefficient(m[b] * reciprocal)
+    result[b] = Coefficient(float(m[b]) * reciprocal)
 
 template `^`*(m: Multivector): Multivector = ^∘m
   ## Normalize multivector so weight norm has unit antiscalar magnitude (𝟙).
@@ -2602,20 +2156,22 @@ template `^`*(m: Multivector): Multivector = ^∘m
 when IS_RIGID:
   func `∩`*(m: Multivector): Multivector =
     ## Get right support of multivector, i.e. 𝐦∩ = 𝐦 ∨ (𝐞ₙ ∧ 𝐦☆).
-    const 𝐞ₙ = initElement(Basis.origin)
+    let 𝐞ₙ = initElement(Basis.origin)
     m ∨ (𝐞ₙ ∧ ☆m)
+
 
   func `∪`*(m: Multivector): Multivector =
     ## Get right antisupport of multivector, i.e. 𝐦∪ = 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).
-    const 𝐞̄ₙ = block:
+    let 𝐞̄ₙ = block:
       let h = Basis.horizon
-      h.basis.initElement(Coefficient(if h.is_negated: -1 else: 1))
+      initElement(h.basis, Coefficient(if h.is_negated: -1.0 else: 1.0))
     m ∧ (𝐞̄ₙ ∨ ★m)
+
 
 when IS_CONFORMAL:
   func `⊞`*(m: Multivector): Multivector =
     ## Get cocarrier of multivector, i.e. 𝐦☆ ∧ 𝐞ₙ.
-    const 𝐞ₙ = Basis.infinity.initElement()
+    let 𝐞ₙ = initElement(Basis.infinity)
     ☆m ∧ 𝐞ₙ
 
   func `⊙`*(m: Multivector): Multivector = ⊞m ∨ m
@@ -2624,508 +2180,94 @@ when IS_CONFORMAL:
   func `⊡`*(m: Multivector): Multivector = m ∧ ☆(⊟m)
     ## Get container of multivector, i.e. 𝐦 ∧ (𝐦⊟)☆.
 
+
   func `⊛`*(m: Multivector): Multivector =
     ## Get partner of multivector, i.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
-    let sign = Coefficient(-1^(int(m.grade.get) + 1))
+    let sign = Coefficient(if (int(m.grade.get) and 1) == 1: 1.0 else: -1.0)  # (-1)ᵏ⁺¹.
     sign * ⊡(☆m) ∨ ⊟m
 ```
 
-## Replace `pga/emitters.nim` from `fc17dca16b76e851`
+## Add `pga/tables.nim`
 
 ```nim
-## Emit code of library's templates, as one Nimony plugin program.
-##
-## Nim 2 library emits code from macros, through helpers of this module. Nimony replaces macros
-##   with plugins: programs of their own, which read and write NIF trees. So this module is
-##   program for every template of library: `defineBasis` (`basis.nim`), `defineMultivectors` and
-##   `defineBasisElementConstructors` (`multivectors.nim`), and `defineOperator` (`operators.nim`).
-##   It runs emitter of template that call names.
-##   Cost: change to program rebuilds it, each module that declares its templates, and each
-##     importer of such module.
-## Each template takes value that library constructs, through `static(...)`: names of bases for
-##   `defineBasis`, and data structure over `Basis` for each other. So program reads plain literal
-##   values: object as `(oconstr T (kv field value)*)`, array as `(aconstr T element*)`, set as
-##   `(setconstr T element*)`, enum value as symbol, e.g. `E12`.
-##   Program has no `Basis`, and asks compiler for order of its fields (`needTypes`): compiler
-##     then runs program again for same call, with declaration of `Basis`.
-##   `defineBasis` asks nothing.
-## Program writes declarations as parser writes them (`nim-parsed` NIF), and compiler checks them
-##   again in caller's scope. Docs of function travel as comment in its body, which compiler skips.
-## Imports `plugins`, where Nim 2 library uses `std/macros`: plugin that imports Nim parser builds
-##   it, with plugins it needs, before it runs.
+## Define types of Cayley tables, which hold product of every pair of bases.
 
-import std/[options, unicode]
+import std/assertions
 
-import plugins
+import ./algebra
 
 
 
-#[ Plugin Input ]#
+#[ Type Definitions ]#
 
-proc name(n: NifCursor): string =
-  ## Read name of enum value or other symbol, without module suffix, e.g. `E12`.
-  if n.kind == Ident: identText(n) else: symBasename(n.symId)
+type  #  Define type definitions dependent on `Basis`.
+  BasisSigned* = object  ## Define signed representation of basis.
+    basis*: Basis  ## TODO: Document.
+    is_negated*: bool  ## TODO: Document.
+  BasesSigned* = object
+    ## Define sum of signed bases, i.e. product of two bases.
+    ##   Fixed storage, since conformal metric pairs only two bases, so no product has more terms.
+    ##   Fields are exported, since constant is spelled by its fields wherever it is read.
+    len*: int  ## TODO: Document.
+    terms*: array[2, BasisSigned]  ## TODO: Document.
+  Cayley1D* =  ## Define data structure for constructing unary algebra operations (map).
+    array[Basis, BasesSigned]
+  Cayley2D* =  ## Define data structure for constructing binary algebra operations.
+    array[Basis, array[Basis, BasesSigned]]
 
-
-proc children(n: NifCursor, first = 0): seq[NifCursor] =
-  ## Read children of tree from position `first`, e.g. elements of `(aconstr T element*)`.
-  result = @[]
-  var child = firstChild(n)
-  var i = 0
-  while child.hasMore:
-    if i >= first: result.add child
-    i += 1
-    skip child
-
-
-proc field(value: NifCursor, field_name: string): NifCursor =
-  ## Read field of object value, i.e. `(oconstr T (kv field value)*)`, which names every field.
-  result = default(NifCursor)
-  for kv in children(value, first = 1):
-    let pair = children(kv)
-    if pair[0].name == field_name: return pair[1]
-
-
-proc toInt(n: NifCursor): int = int(intValue(firstChild(n)))
-  ## Read integer value, past its type suffix, i.e. `(suf 1 "i64")`.
-
-
-proc toBool(n: NifCursor): bool = n.exprKind == TrueX
-  ## Read boolean literal, i.e. `(true)` or `(false)`.
-
-
-proc toStr(n: NifCursor): string =
-  ## Read string literal, past suffix of raw or triple quoted string, e.g. `(suf "\\" "R")`.
-  if n.kind == StrLit: stringValue(n) else: stringValue(firstChild(n))
-
-
-proc fields(definitions: NifCursor, enum_type: SymId): Option[seq[string]] =
-  ## Read names of enum fields in order, where compiler gave declaration (`needTypes`).
-  ##   Declaration reads `(type :Name <export> <typevars> <pragmas> (enum <base> (efld ...)*))`.
-  for declaration in children(definitions):
-    let slots = children(declaration)
-    if slots[0].symId != enum_type: continue
-    var names: seq[string] = @[]
-    for field in children(slots[4], first = 1): names.add firstChild(field).name
-    return some(names)
-  none[seq[string]]()
-
-
-proc toBases(s: NifCursor, bases_all: seq[string]): seq[string] =
-  ## Read `set[Basis]` as names of its bases in `Basis` order, expanding ranges `(range a b)`.
-  var present = newSeq[bool](bases_all.len)
-  for element in children(s, first = 1):
-    let (first, last) =
-      if element.otherKind == RangeU: (children(element)[0], children(element)[1])
-      else: (element, element)
-    for i in bases_all.find(first.name) .. bases_all.find(last.name): present[i] = true
-  result = @[]
-  for i, b in bases_all:
-    if present[i]: result.add b
-
-
-proc typeElement(s: NifCursor): SymId = firstChild(firstChild(s)).symId
-  ## Read element type of set value, i.e. `Basis` of `(setconstr (set Basis) ...)`.
-
-
-proc typeIndex(table: NifCursor): NifCursor =
-  ## Read index type of array value, e.g. `Basis` of `(aconstr (array T (rangetype Basis a b)) x*)`,
-  ##   or `(i 64)` where array has integer index.
-  result = children(firstChild(table))[1]
-  if result.kind == TagLit: result = firstChild(result)
-
-
-
-#[ Cayley Tables ]#
-
-type  ## Define types of `cayleys/types.nim` as program reads them, with `seq` for each array.
-  BasisSigned = object  ## Define signed basis, by position of basis in `Basis`.
-    basis: int
-    is_negated: bool
-  BasesSigned = seq[BasisSigned]  ## Define signed bases of Cayley table cell, as their sum.
-  Cayley1D = seq[BasesSigned]  ## Define cell for each basis, in `Basis` order.
-  Cayley2D = seq[Cayley1D]  ## Define row for each basis, in `Basis` order.
-
-
-proc toBasesSigned(cell: NifCursor, bases_all: seq[string]): BasesSigned =
-  ## Read cell, i.e. `(oconstr BasesSigned (kv elements (aconstr T term*)) (kv count n))`.
-  result = @[]
-  let
-    count = toInt(cell.field("count"))
-    terms = children(cell.field("elements"), first = 1)
-  for i in 0..<count:
-    result.add BasisSigned(
-      basis: bases_all.find(terms[i].field("basis").name),
-      is_negated: terms[i].field("is_negated").toBool,
-    )
-
-
-proc toCayley1D(table: NifCursor, bases_all: seq[string]): Cayley1D =
-  ## Read 1D Cayley table, i.e. `array[Basis, BasesSigned]`.
-  result = @[]
-  for cell in children(table, first = 1): result.add toBasesSigned(cell, bases_all)
-
-
-proc toCayley2D(table: NifCursor, bases_all: seq[string]): Cayley2D =
-  ## Read 2D Cayley table, i.e. `array[Basis, array[Basis, BasesSigned]]`.
-  result = @[]
-  for row in children(table, first = 1): result.add toCayley1D(row, bases_all)
-
-
-
-#[ Syntax Emitters ]#
-
-proc emitExport(t: var NifBuilder, is_public: bool) =
-  ## Emit export slot of declaration, where Nim 2 library wraps name in `postfix(name, "*")`.
-  if is_public: t.addIdent "x" else: t.addEmptyNode
-
-
-proc emitIdent(name: string): NifBuilder =
-  ## Emit identifier, where Nim 2 library uses `ident(name)`.
-  result = createTree()
-  result.addIdent name
-
-
-proc emitCall(callee: string, arguments: varargs[NifBuilder]): NifBuilder =
-  ## Emit call, where Nim 2 library uses `newCall(ident(callee), arguments)`.
-  result = createTree()
-  result.withTree CallX, NoLineInfo:
-    result.addIdent callee
-    for argument in arguments: result.addTree argument
-
-
-proc emitInfix(left: NifBuilder, operator: string, right: NifBuilder): NifBuilder =
-  ## Emit infix operation, where Nim 2 library uses `infix(left, operator, right)`.
-  result = createTree()
-  result.withTree InfixX, NoLineInfo:
-    result.addIdent operator
-    result.addTree left
-    result.addTree right
-
-
-proc emitPrefix(term: NifBuilder, operator: string): NifBuilder =
-  ## Emit prefix operation, where Nim 2 library uses `prefix(term, operator)`.
-  result = createTree()
-  result.withTree PrefixX, NoLineInfo:
-    result.addIdent operator
-    result.addTree term
-
-
-proc emitFunc(
-  name, docs: string; params, pragma, body: NifBuilder; is_quoted = false; is_public = false
-): NifBuilder =
-  ## Emit AST of function definition.
-  ##   I.e. `(func name x . . (params ...) type (pragmas ...) . (stmts ...))`.
-  result = createTree()
-  result.withTree FuncS, NoLineInfo:
-    if is_quoted:
-      result.withTree QuotedX, NoLineInfo: result.addIdent name
+type  #  Define type defintions for containers of algebraic distinctions.
+  Chiral*[T] = object  ## TODO: Document.
+    left*, right*: T  ## TODO: Document.
+  Formal*[T] = object  ## TODO: Document.
+    when IS_RIGID:
+      round*: T  ## TODO: Document.
     else:
-      result.addIdent name
-    result.emitExport is_public
-    result.addEmptyNode  # Term rewriting pattern.
-    result.addEmptyNode  # Generic parameters.
-    result.addTree params  # Parameters, then result type.
-    result.addTree pragma
-    result.addEmptyNode  # Effects.
-    result.withTree StmtsS, NoLineInfo:
-      result.withTree CommentS, NoLineInfo: result.addStrLit docs
-      result.addTree body
+      flat*, round*: T  ## TODO: Document.
+  Partial*[T] = object  ## TODO: Document.
+    bulk*, weight*: T  ## TODO: Document.
+  Spatial*[T] = object  ## TODO: Document.
+    base*, anti*: T  ## TODO: Document.
+
+type Order* = distinct range[0..DIMENSIONS]  ## Define type definition for transwedge order.
 
 
-proc emitParams(result_type: string, names: seq[string], kind: NifBuilder): NifBuilder =
-  ## Emit parameters of one type, each as `(param name . . type .)`, then result type, which
-  ##   Nim 2 puts first in `nnkFormalParams`.
-  result = createTree()
-  result.withTree ParamsU, NoLineInfo:
-    for name in names:
-      result.withTree ParamU, NoLineInfo:
-        result.addIdent name
-        result.addEmptyNode  # Export.
-        result.addEmptyNode  # Pragmas.
-        result.addTree kind
-        result.addEmptyNode  # Default.
-  result.addIdent result_type
+func `==`*(a, b: Order): bool {.borrow.}
 
 
-proc emitPragma(names: seq[string]): NifBuilder =
-  ## Emit pragmas of declaration, or empty slot for none, where Nim 2 library uses `newEmptyNode()`.
-  result = createTree()
-  if names.len == 0:
-    result.addEmptyNode
-  else:
-    result.withTree PragmasU, NoLineInfo:
-      for name in names: result.addIdent name
-
-
-proc emitTypeDef(
-  name: string; pragma, body: NifBuilder; is_public = false
-): NifBuilder =
-  ## Emit AST of type definition.
-  ##   I.e. `(type name x . (pragmas ...) body)`.
-  result = createTree()
-  result.withTree TypeS, NoLineInfo:
-    result.addIdent name
-    result.emitExport is_public
-    result.addEmptyNode  # Generic parameters.
-    result.addTree pragma
-    result.addTree body
-
-
-proc emitSubscript(operand: string, basis: string): NifBuilder =
-  ## Emit AST of subscript operator for basis indexed object, e.g. `m[Basis.E1]`.
-  result = createTree()
-  result.withTree AtX, NoLineInfo:
-    result.addIdent operand
-    result.addIdent basis
-
-
-proc emitTerm(
-  left_name: string,
-  left_basis: string,
-  operator: string,
-  right_name: string,
-  right_basis: string,
-  as_negated = false,
-): NifBuilder =
-  ## Emit AST of signed term for multivector basis assignment, e.g. `-(m[Basis.E1]*n[Basis.E2])`.
-  let
-    left = emitSubscript(left_name, left_basis)
-    right = emitSubscript(right_name, right_basis)
-    term = emitInfix(left, operator, right)
-  if as_negated: emitPrefix(term, "-") else: term
-
-
-proc emitMultivectorOf(bases: seq[string]): NifBuilder =
-  ## Emit AST of `MultivectorOf` from presecibed set of bases.
-  result = createTree()
-  result.withTree AtX, NoLineInfo:
-    result.addIdent "MultivectorOf"
-    result.withTree CurlyX, NoLineInfo:
-      for b in bases:
-        result.withTree DotX, NoLineInfo:
-          result.addIdent "Basis"
-          result.addIdent b
+iterator items*(t: typedesc[Order]): Order =
+  ## TODO: Document.
+  for i in 0..DIMENSIONS: yield Order(i)
 
 
 
-#[ Basis Generation ]#
+#[ Term Access ]#
 
-proc emitEnumBasis(names: seq[string]): NifBuilder =
-  ## Emit enum to represent bases for `dimensions`-dimensional PGA.
-  ##   I.e. `type Basis* {.pure.} = enum ...`.
-  var fields = createTree()
-  fields.withTree EnumT, NoLineInfo:
-    fields.addEmptyNode  # Base type.
-    for name in names:
-      fields.withTree EfldU, NoLineInfo:
-        fields.addIdent name
-        fields.addEmptyNode4  # Export, pragmas, type, value.
-  emitTypeDef("Basis", pragma = emitPragma(@["pure"]), body = fields, is_public = true)
+func `[]`*(bases: BasesSigned; i: int): BasisSigned {.requires: 0 <= i and i < bases.len.} =
+  ## Get term of sum.
+  bases.terms[i]
 
 
-
-#[ Multivector Generation ]#
-
-proc emitMultivectors(kvectors: seq[seq[string]]; even, odd: seq[string]): NifBuilder =
-  ## Emit specialized subtypes for n-dimensional PGA.
-  result = createTree()  # NIF has no type section: each `type` declares one type.
-
-  # Define kvectors.
-  for grade, bases in kvectors:
-    result.addTree emitTypeDef(
-      name = "Multivector" & $grade,
-      pragma = emitPragma(@[]),
-      body = emitMultivectorOf(bases),
-      is_public = true,
-    )
-
-  # Define parity vectors.
-  let parities = [("MultivectorEven", even), ("MultivectorOdd", odd)]
-  for (name, bases) in parities:
-    result.addTree emitTypeDef(
-      name,
-      pragma = emitPragma(@[]),
-      body = emitMultivectorOf(bases),
-      is_public = true,
-    )
+iterator items*(bases: BasesSigned): BasisSigned =
+  ## Iterate over terms of sum.
+  for i in 0..<bases.len: yield bases.terms[i]
 
 
-proc emitBasisElementConstructors(bases: seq[string]): NifBuilder =
-  ## Emit UFCS and literal constructors for each basis element.
-  result = createTree()
-  for b in bases:
-
-    # Construct UFCS basis element constructor function.
-    result.addTree emitFunc(
-      name = toLower(b),
-      docs = "Initialize multivector as singular " & b & " basis element via UFCS shorthand.",
-      params = emitParams("Multivector", @["f"], emitIdent"Coefficient"),
-      pragma = emitPragma(@[]),
-      body = emitCall("initElement", emitIdent(b), emitIdent"f"),
-      is_public = true,
-    )
-
-    # Construct literal basis element constructor function.
-    var kind_literal = createTree()
-    kind_literal.withTree AtX, NoLineInfo:  # `static[string]`
-      kind_literal.addIdent "static"
-      kind_literal.addIdent "string"
-    result.addTree emitFunc(
-      name = toLower(b),
-      docs = "Initialize multivector as singular " & b & " basis element via literal shorthand.",
-      params = emitParams("Multivector", @["s"], kind_literal),
-      pragma = emitPragma(@[]),
-      body = emitCall("initElement", emitIdent(b), emitCall("parseFloat", emitIdent"s")),
-      is_public = true,
-    )
+# Nimony derives no text for objects, so both spell what Nim 2 derives.
+func `$`*(term: BasisSigned): string =
+  ## Convert signed basis to readable string representation.
+  "(basis: " & $term.basis & ", is_negated: " & $term.is_negated & ")"
 
 
-
-#[ Operator Generation ]#
-
-proc emitAssignments(expressions: seq[seq[NifBuilder]], bases_all: seq[string]): NifBuilder =
-  ## Emit collated assignments for each basis element, e.g. `result[E1] = t₀ + t₁`, or `0.0`.
-  result = createTree()
-  result.withTree StmtsS, NoLineInfo:
-    for b, terms in expressions:
-      # Sum terms from left, or assign zero.
-      var expression = createTree()
-      if terms.len == 0:
-        expression.addFloatLit 0.0
-      else:
-        expression.addTree terms[0]
-      for i in 1..<terms.len:  # Index, not slice: builder is not copied.
-        expression = emitInfix(expression, "+", terms[i])
-
-      result.withTree AsgnS, NoLineInfo:
-        result.addTree emitSubscript("result", bases_all[b])
-        result.addTree expression
-
-
-proc emitOperator(symbols, docs: string; cayley: Cayley1D; bases_all: seq[string]): NifBuilder =
-  ## Emit multivector mapping variant using provided Cayley table.
-
-  # Determine mappings needed for each basis element's coefficient assignment.
-  var expressions = newSeq[seq[NifBuilder]](bases_all.len)
-  for b, cell in cayley:
-    for destination in cell:
-      let source = emitSubscript("m", bases_all[b])
-      expressions[destination.basis].add(
-        if destination.is_negated: emitPrefix(source, "-") else: source
-      )
-
-  # Construct function definition from generated assignments.
-  emitFunc(
-    name = symbols,
-    docs = docs,
-    params = emitParams("Multivector", @["m"], emitIdent"Multivector"),
-    pragma = emitPragma(@["inline", "noinit"]),
-    body = emitAssignments(expressions, bases_all),
-    is_quoted = true,
-    is_public = true,
-  )
-
-
-proc emitOperator(
-  symbols, docs: string; cayley: Cayley2D; bases_all: seq[string]; as_unary = false
-): NifBuilder =
-  ## Emit multivector product variant using provided Cayley table.
-
-  # Determine calculations needed for each basis element's coefficient assignment.
-  var expressions = newSeq[seq[NifBuilder]](bases_all.len)
-  for m, row in cayley:
-    for n, cell in row:
-      for destination in cell:
-        expressions[destination.basis].add emitTerm(
-          "m", bases_all[m], "*", (if not as_unary: "n" else: "m"), bases_all[n],
-          as_negated = destination.is_negated,
-        )
-
-  # Construct function definition from generated assignments.
-  let names = if not as_unary: @["m", "n"] else: @["m"]
-  emitFunc(
-    name = symbols,
-    docs = docs,
-    params = emitParams("Multivector", names, emitIdent"Multivector"),
-    pragma = emitPragma(@["inline", "noinit"]),
-    body = emitAssignments(expressions, bases_all),
-    is_quoted = true,
-    is_public = true,
-  )
-
-
-
-#[ Program ]#
-
-proc emitStatements(code: NifBuilder): NifBuilder =
-  ## Emit code as statement list, which is one tree for several declarations. Also for enum:
-  ##   after lone `(type ...)`, importer finds no `$` for it.
-  result = createTree()
-  result.withTree StmtsS, NoLineInfo: result.addTree code
-
-
-proc emit(call, definitions: NifCursor): NifBuilder =
-  ## Emit code for call of template, or ask compiler for `Basis` fields, which emitters need.
-  let
-    callee = pluginName(call)
-    arguments = children(call, first = 1)
-  for argument in arguments:
-    if argument.kind == Symbol:  # Compiler takes name of constant for `static[T]`, unevaluated.
-      return errorTree(
-        "argument must be `static(...)` value, not name of constant; got `" & argument.name & "`",
-        argument,
-      )
-  if callee == "defineBasis":
-    var names: seq[string] = @[]
-    for element in children(arguments[0], first = 1): names.add toStr(element)
-    return emitStatements(emitEnumBasis(names))
-
-  # Read names of `Basis` fields, from type of argument that holds bases.
-  var basis_type: SymId
-  if callee == "defineMultivectors":
-    basis_type = typeElement(arguments[1])
-  elif callee == "defineBasisElementConstructors":
-    basis_type = typeElement(arguments[0])
-  elif callee == "defineOperator":
-    let index_type = typeIndex(arguments[2])
-    if index_type.kind != Symbol:  # Nimony, as Nim 2, matches same-shaped array of `int` index.
-      return errorTree("`cayley` must be indexed by `Basis`, not by integer", call)
-    basis_type = index_type.symId
-  else:
-    return errorTree("plugin `emitters` emits no template `" & callee & "`", call)
-  let found = fields(definitions, basis_type)
-  if found.isNone: return needTypes(basis_type)
-  let bases_all = found.get
-
-  if callee == "defineMultivectors":
-    var kvectors: seq[seq[string]] = @[]
-    for bases in children(arguments[0], first = 1): kvectors.add toBases(bases, bases_all)
-    let (even, odd) = (toBases(arguments[1], bases_all), toBases(arguments[2], bases_all))
-    return emitStatements(emitMultivectors(kvectors, even, odd))
-  if callee == "defineBasisElementConstructors":
-    return emitStatements(emitBasisElementConstructors(toBases(arguments[0], bases_all)))
-  let (symbols, docs) = (toStr(arguments[0]), toStr(arguments[1]))
-  if arguments.len == 3:
-    let cayley = toCayley1D(arguments[2], bases_all)
-    return emitStatements(emitOperator(symbols, docs, cayley, bases_all))
-  emitStatements(emitOperator(
-    symbols, docs, toCayley2D(arguments[2], bases_all), bases_all, as_unary = toBool(arguments[3])
-  ))
-
-
-proc main() =
-  ## Read call of template, and write its code in place of call.
-  let
-    call = loadPluginInput()  # `(stmts name argument*)`
-    definitions = loadTypeDefinitions()  # Declarations that plugin asked for with `needTypes`.
-  saveTree emit(call, definitions)
-
-
-main()
+func `$`*(bases: BasesSigned): string =
+  ## Convert sum to readable string representation.
+  result = "@["
+  for term in bases:
+    if result.len > 2: result.add(", ")
+    result.add($term)
+  result.add("]")
 ```
 
-## Replace `tests/suites.nim` from `a4a5af0a9f812900`
+## Replace `tests/suites.nim` from `2d3a65c648387d9e`
 
 ```nim
 ## TODO: Document.
@@ -3133,66 +2275,68 @@ main()
 
 import std/[assertions, math, options, random]
 
-import ../pga
-import ../pga/[algebra, basis, multivectors, operators]
 import ./unittest
+import ../pga
+import ../pga/digits
 
 randomize(0)
 
 
-proc gauss(mu = 0.0, sigma = 1.0): float =
-  ## Sample normal distribution through ratio of uniforms, as `gauss` of Nim 2's `std/random`.
-  ##   Nimony's `std/random` has no `gauss`. Its generator and seeding are those of Nim 2's,
-  ##     so samples agree with Nim 2's up to rounding.
-  let k = sqrt(2.0 / E)
-  var
-    a = 0.0
-    b = 0.0
+const SAMPLES = 512  ## TODO: Document.
+
+#  TODO: Document.
+let ELEMENTS = block:
+  var elements = default(array[Basis, Multivector])
+  for b in Basis: elements[b] = initElement(b)
+  elements
+
+let  #  TODO: Document.
+  𝟏 = ELEMENTS[Basis.scalar]  ## TODO: Document.
+  𝐞ₙ₋₁ = ELEMENTS[Basis.vectorLast.pred]  ## TODO: Document.
+  𝐞ₙ = ELEMENTS[Basis.vectorLast]  ## TODO: Document.
+  𝟙 = ELEMENTS[Basis.scalarAnti]  ## TODO: Document.
+
+
+proc gauss(mu, sigma: float): float =
+  ## Sample normal distribution through ratio of uniforms, as `gauss` of Nim does.
+  let K = sqrt(2.0 / E)
+  var a, b = 0.0
   while true:
     a = rand(1.0)
-    b = (2.0 * rand(1.0) - 1.0) * k
+    b = (2.0 * rand(1.0) - 1.0) * K
     if b * b <= -4.0 * a * a * ln(a): break
   mu + sigma * (b / a)
 
 
-const SAMPLES = 512
-
-let ELEMENTS = block:  # `let`: each `const` costs Nimony one compiled program.
-  var elements {.noinit.}: array[Basis, Multivector]
-  for b in Basis: elements[b] = b.initElement(1)
-  elements
-
-let
-  𝟏 = ELEMENTS[Basis.scalar]
-  𝐞ₙ₋₁ = ELEMENTS[Basis.vectorLast.pred]
-  𝐞ₙ = ELEMENTS[Basis.vectorLast]
-  𝟙 = ELEMENTS[Basis.scalarAnti]
-
-
-proc sampleMultivector*(grades = default(seq[Grade]), mu = 0.0, sigma = 1.0): Multivector =
+proc sampleMultivector*(grades: seq[Grade]; mu = 0.0; sigma = 1.0): Multivector =
+  ## TODO: Document.
   result = default(Multivector)
   for b in Basis:
     if len(grades) == 0 or b.grade in grades:
-      result[b] = Coefficient(gauss(mu, sigma))  # Nimony narrows `float` only on request.
+      result[b] = Coefficient(gauss(mu, sigma))
 
-var MULTIVECTORS: array[SAMPLES, Multivector]
-for i in 1..ELEMENTS.len: MULTIVECTORS[i] = ELEMENTS[Basis(i-1)]
-  # First element intentionally 0.
-for i in len(ELEMENTS) + 1 ..< SAMPLES:
-  # TODO: Sample likely troublesome values with small probability.
-  #   E.g. 0, NaNs, (-)inf, basis elements.
+let MULTIVECTORS = block:  ## TODO: Document.
+  var multivectors = default(array[SAMPLES, Multivector])
+  for i in 1..ELEMENTS.len: multivectors[i] = ELEMENTS[Basis(i-1)]
+    # First element intentionally 0.
+  for i in len(ELEMENTS) + 1 ..< SAMPLES:
+    # TODO: Sample likely troublesome values with small probability.
+    #   E.g. 0, NaNs, (-)inf, basis elements.
 
-  # Sample kvectors with small probability, otherwise mixed grade.
-  #   E.g. vectors (points), bivectors (lines), trivectors (planes), etc.
-  let grades = if rand(1'f) > 0.1: @[Grade(rand(DIMENSIONS - 1))] else: @[]
-  MULTIVECTORS[i] = sampleMultivector(grades)
+    # Sample kvectors with small probability, otherwise mixed grade.
+    #   E.g. vectors (points), bivectors (lines), trivectors (planes), etc.
+    let grades = if rand(1.0) > 0.1: @[Grade(rand(DIMENSIONS - 1))] else: @[]
+    multivectors[i] = sampleMultivector(grades)
+  multivectors
 
 
 iterator enumerateBasis(): (Basis, lent Multivector) =
+  ## TODO: Document.
   for b in Basis: yield (b, ELEMENTS[b])
 
 
 iterator enumerateBasisPair(): (Basis, Basis, lent Multivector, lent Multivector) =
+  ## TODO: Document.
   for b in Basis:
     for c in Basis:
       yield (b, c, ELEMENTS[b], ELEMENTS[c])
@@ -3200,7 +2344,8 @@ iterator enumerateBasisPair(): (Basis, Basis, lent Multivector, lent Multivector
 
 iterator sampleMultivectors(
   count: int = SAMPLES,
-): (lent Multivector, lent Multivector, lent Multivector) {.sideEffect.} =  # Draws random.
+): (lent Multivector, lent Multivector, lent Multivector) {.sideEffect.} =
+  ## TODO: Document.
   const i_max = len(MULTIVECTORS) - 1
   var c = count
   while c > 0:
@@ -3209,37 +2354,47 @@ iterator sampleMultivectors(
 
 
 # TODO: Add sqrt, abs, div, exp, etc. to library when homogeneous scalars are in.
-func sqrt(m: Multivector): MultivectorScalars =
-  ## Find square root of dual number, i.e. √𝐦.
+func sqrt[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+  ## Find square root of dual number via geometric product, i.e. ⟑√𝐦.
+  let
+    m_scalars = m.toMultivectorScalars
+    s = m_scalars[Basis.scalar]
+    t = m_scalars[Basis.scalarAnti]
   result = default(MultivectorScalars)
-  let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
-  if s != 0:
+  if s != 0.0:
     result[Basis.scalar] = s.sqrt
-    result[Basis.scalarAnti] = t / (2 * s.sqrt)
+    result[Basis.scalarAnti] = t / (2.0 * s.sqrt)
 
-func sqrtAnti(m: Multivector): MultivectorScalars =
-  ## Find square root of dual number, i.e. √𝐦.
+
+func sqrtAnti[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+  ## Find square root of dual number via geometric antiproduct, i.e. ⟇√𝐦.
+  let
+    m_scalars = m.toMultivectorScalars
+    s = m_scalars[Basis.scalar]
+    t = m_scalars[Basis.scalarAnti]
   result = default(MultivectorScalars)
-  let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
-  if t != 0:
-    result[Basis.scalar] = s / (2 * t.sqrt)
+  if t != 0.0:
+    result[Basis.scalar] = s / (2.0 * t.sqrt)
     result[Basis.scalarAnti] = t.sqrt
 
 
-
-func abs(m: Multivector): Multivector =
+func abs(m: Multivector): Multivector {.noinit.} =
   ## Find absolute value of multivector elementwise, i.e. |𝐦|.
-  result = default(Multivector)
   for b in Basis: result[b] = m[b].abs
+
+
+func negateParity(exponent: int): Coefficient =
+  ## Raise -1 to power, i.e. (-1)ᵏ, since `^` refuses exponent that is not proven natural.
+  Coefficient(if (exponent and 1) == 1: -1.0 else: 1.0)
 
 
 func `div`*(m: Multivector, norm: Coefficient): Multivector =
   ## Divide multivector by scalar norm magnitude.
   ##   No-op if `norm` magnitude is 0.
   result = m
-  if norm != 0:
-    for b in Basis:
-      result[b] /= norm
+  if abs(norm) <= TOLERANCE_ABS: return
+  for b in Basis:
+    result[b] = m[b] / norm
 
 
 func `div`*(m: Multivector, norm: MultivectorScalars): Multivector =
@@ -3247,15 +2402,18 @@ func `div`*(m: Multivector, norm: MultivectorScalars): Multivector =
   ##   I.e. 𝐦 / `norm` = 𝐦 / (‖𝐧‖𝟏 + ‖𝐧‖𝟙).
   ##   `norm` should have singular non-zero value at either 𝟏 or 𝟙.
   ##   No-op if `norm`'s magnitude is 0.
-  assert norm[Basis.scalar] == 0 or norm[Basis.scalarAnti] == 0,
-    "`norm=" & $norm.toMultivector & "` must be a bulk xor weight norm, not geometric norm."
-  m div (norm[Basis.scalar] + norm[Basis.scalarAnti])
+  let
+    s = norm[Basis.scalar]
+    t = norm[Basis.scalarAnti]
+  assert s == 0.0 or t == 0.0, "Provide bulk xor weight norm, not geometric norm; got `" &
+    $norm.toMultivector & "`."
+  m div (s + t)
 
 
 
 suite "Internal":
   test "`$`(b: BasisDigits): string":
-    let  # Run time: routines of library are no compile-time-only routines.
+    let
       a = $BasisDigits("")
       b = $BasisDigits("1")
       c = $BasisDigits("412")
@@ -3265,7 +2423,7 @@ suite "Internal":
 
 
   test "`$`(m: Multivector): string":
-    let 𝐞₁ = Basis.scalar.succ.initElement
+    let 𝐞₁ = initElement(Basis.scalar.succ)
     check $𝟏 == "𝟏"
     check $𝐞₁ == "𝐞₁"
     check $(𝟏 + 𝐞₁) == "𝟏 + 𝐞₁"
@@ -3285,13 +2443,13 @@ suite "Internal":
 suite "Chapter 2":
   test "Equation 2.1":
     for b, 𝐮 in enumerateBasis():
-      if b.grade == Grade(1):
+      if b.grade == Grade.vector:
         check 𝐮 ∧ 𝐮 =~ 0
 
 
   test "Equation 2.2-4":
     for b, c, 𝐮, 𝐯 in enumerateBasisPair():
-      if b.grade == Grade(1) and c.grade == Grade(1):
+      if b.grade == Grade.vector and c.grade == Grade.vector:
         check (𝐮 + 𝐯) ∧ (𝐮 + 𝐯) =~ 0  # 2.2a
         check (𝐮 ∧ 𝐮) + (𝐮 ∧ 𝐯) + (𝐯 ∧ 𝐮) + (𝐯 ∧ 𝐯) =~ 0  # 2.2b
         check (𝐮 ∧ 𝐯) + (𝐯 ∧ 𝐮) =~ 0  # 2.3
@@ -3310,15 +2468,15 @@ suite "Chapter 2":
 
 
   test "Equation 2.13":
-    var 𝐦 = ELEMENTS[Basis.scalar.succ]  # 1'e1
+    var 𝐦 = ELEMENTS[Basis.scalar.succ]  # `1'e1`
     for b in Basis:
-      if b.grade == Grade(1) and b != Basis.scalar.succ:
-        𝐦 = 𝐦 ∧ ELEMENTS[b]  # 1'e1 ∧ 1'e2 ∧ ... ∧ 1'en
+      if b.grade == Grade.vector and b != Basis.scalar.succ:
+        𝐦 = 𝐦 ∧ ELEMENTS[b]  # `1'e1 ∧ 1'e2 ∧ ... ∧ 1'en`
 
     # Handle special case due to Lengyel's choice of basis order.
-    let antiscalar = if DIMENSIONS != 3: 𝟙 else: -𝟙
+    let scalar_anti_signed = when DIMENSIONS != 3: 𝟙 else: -𝟙
 
-    check 𝐦 =~ antiscalar
+    check 𝐦 =~ scalar_anti_signed
 
 
   test "Equation 2.16":
@@ -3339,7 +2497,7 @@ suite "Chapter 2":
 
   test "Equation 2.18":
     for b, c, 𝐮, 𝐯 in enumerateBasisPair():
-      let sign = Coefficient(-1^(int(b.grade) * int(c.grade)))
+      let sign = negateParity(int(b.grade) * int(c.grade))
       check 𝐮 ∧ 𝐯 =~ sign ∧ (𝐯 ∧ 𝐮)
 
 
@@ -3353,7 +2511,7 @@ suite "Chapter 2":
     for b, 𝐮 in enumerateBasis():
       var 𝐮̅ = /𝐮
       for c in Basis:
-        𝐮̅[c] = Coefficient(-1^(int(b.grade) * int(b.gradeAnti))) * 𝐮̅[c]
+        𝐮̅[c] = negateParity(int(b.grade) * int(b.gradeAnti)) * 𝐮̅[c]
       check \𝐮 =~ 𝐮̅
 
 
@@ -3362,11 +2520,11 @@ suite "Chapter 2":
       check \(/𝐮) =~ 𝐮  # 2.22a
       check /(\𝐮) =~ 𝐮  # 2.22b
       check /(/𝐮) =~ \(\𝐮)  # 2.23a
-      check /(/𝐮) =~ Coefficient(-1^(int(b.grade) * int(b.gradeAnti))) ∧ 𝐮  # 2.23b
+      check /(/𝐮) =~ negateParity(int(b.grade) * int(b.gradeAnti)) ∧ 𝐮  # 2.23b
 
 
   test "Equation 2.24":
-    let 𝑠 = 123'f
+    let 𝑠 = Coefficient(123.0)
     for 𝐦, 𝐧, _ in sampleMultivectors():
       check /(𝑠 ∧ 𝐦) =~ 𝑠 ∧ /𝐦  # 2.24a
       check /(𝐦 + 𝐧) =~ /𝐦 + /𝐧  # 2.24b
@@ -3382,13 +2540,13 @@ suite "Chapter 2":
 
 
   test "Equation 2.28":
-    var 𝐦 = /ELEMENTS[Basis.scalar.succ]  # 1'e1
+    var 𝐦 = /ELEMENTS[Basis.scalar.succ]  # `1'e1`
     for b in Basis:
-      if b.grade == Grade(1) and b != Basis.scalar.succ:
-        𝐦 = 𝐦 ∨ /ELEMENTS[b]  # 1'e1 ∨ 1'e2 ∨ ... ∨ 1'en
+      if b.grade == Grade.vector and b != Basis.scalar.succ:
+        𝐦 = 𝐦 ∨ /ELEMENTS[b]  # `1'e1 ∨ 1'e2 ∨ ... ∨ 1'en`
 
     # Handle special case due to Lengyel's choice of basis order.
-    let scalar = if DIMENSIONS != 3: 𝟏 else: -𝟏
+    let scalar = when DIMENSIONS != 3: 𝟏 else: -𝟏
 
     check 𝐦 =~ scalar
 
@@ -3404,13 +2562,13 @@ suite "Chapter 2":
 
   test "Equation 2.31":
     for b, c, 𝐮, 𝐯 in enumerateBasisPair():
-      if b.gradeAnti == GradeAnti(1) and c.gradeAnti == GradeAnti(1):
+      if b.gradeAnti == GradeAnti.vectorAnti and c.gradeAnti == GradeAnti.vectorAnti:
         check 𝐮 ∨ 𝐯 =~ -(𝐯 ∨ 𝐮)
 
 
   test "Equation 2.32":
     for b, c, 𝐮, 𝐯 in enumerateBasisPair():
-      let sign = Coefficient(-1^(int(b.gradeAnti) * int(c.gradeAnti)))
+      let sign = negateParity(int(b.gradeAnti) * int(c.gradeAnti))
       check 𝐮 ∨ 𝐯 =~ sign ∧ (𝐯 ∨ 𝐮)
 
 
@@ -3455,7 +2613,7 @@ suite "Chapter 2":
 
 
   test "Equation 2.73":
-    let horizon = if IS_RIGID: 𝐞ₙ else: 𝐞ₙ₋₁
+    let horizon = when IS_RIGID: 𝐞ₙ else: 𝐞ₙ₋₁
     for 𝐦, _, _ in sampleMultivectors():
       check ⊖𝐦 =~ 𝐦 ∨ /horizon
 
@@ -3468,7 +2626,6 @@ suite "Chapter 2":
   test "Equation 2.87-89":
     when IS_RIGID:
       for 𝐦, _, _ in sampleMultivectors():
-        #echo &"{|∙𝐦=}, {sqrt(𝐦 ∙ 𝐦)=}"
         check |∙𝐦 =~ sqrt(𝐦 ∙ 𝐦)  # 2.87
         check |∘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)  # 2.88
         check ^𝐦 =~ 𝐦 div |∘𝐦  # 2.89a
@@ -3484,10 +2641,9 @@ suite "Chapter 2":
           𝐬 = (|𝐦)[Basis.scalar]
           𝑡 = (|𝐦)[Basis.scalarAnti]
         check |𝐦 =~ |∙𝐦 + |∘𝐦  # 2.90a
-        #echo &"{𝐦=}\n{|𝐦=}, {sqrt(𝐦 ∙ 𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}, {sqrt(𝐦 ∙ 𝐦) + sqrtAnti(𝐦 ∘ 𝐦)}"
         check |𝐦 =~ sqrt(𝐦 ∙ 𝐦) + sqrtAnti(𝐦 ∘ 𝐦)  # 2.90b
         if 𝑡 != 0:
-          check ^((|𝐦).toMultivector) =~ initElement(Basis.scalar, 𝐬 / 𝑡) + 𝟙  # 2.94
+          check ^toMultivector(|𝐦) =~ initElement(Basis.scalar, 𝐬 / 𝑡) + 𝟙  # 2.94
 
     when IS_CONFORMAL: skip()
 
@@ -3498,7 +2654,7 @@ suite "Chapter 2":
         let
           distance_a = toMultivector(|∙(⊖(𝐦 ∧ 𝐧))) div |∙(⊖𝐦 ∧ ⊖𝐧)
           distance_b = |∙(⊖(𝐦 ∧ 𝐧)) + |∘(𝐦 ∧ ⊖𝐧)
-          distance_b_unitized = (^(distance_b.toMultivector)){Grade.scalar}
+          distance_b_unitized = (^distance_b.toMultivector){Grade.scalar}
         check distance_a =~ distance_b_unitized
 
     when IS_CONFORMAL: skip()
@@ -3512,7 +2668,7 @@ suite "Chapter 2":
         let
           distance_a = (𝐦 ∨ 𝐧) + toMultivector(|∘(𝐦 ∧ ⊖𝐧))
           distance_b = |∙(⊖(𝐦 ∧ 𝐧)) + |∘(𝐦 ∧ ⊖𝐧)
-        check abs(^distance_a) =~ ^toMultivector(distance_b)
+        check abs(^distance_a) =~ ^distance_b.toMultivector
 
     when IS_CONFORMAL: skip()
 
@@ -3535,8 +2691,8 @@ suite "Chapter 2":
   test "Equation 2.119-120":
     for 𝐦, 𝐧, _ in sampleMultivectors():
       if 𝐦.grade.isNone or 𝐧.grade.isNone: continue
-      let (𝐦_grade, 𝐧_grade) = (𝐦.grade.get, 𝐧.grade.get)
-      if 𝐦_grade != 𝐧_grade: continue
+      let (grade_𝐦, grade_𝐧) = (𝐦.grade.get, 𝐧.grade.get)
+      if grade_𝐦 != grade_𝐧: continue
       check 𝐦 ∨ ★𝐧 =~ 𝐦 ∙ 𝐧  # 2.119
       check 𝐦 ∨ ☆𝐧 =~ (𝐦 ∘ 𝐧) ∨ 𝟏  # 2.120
 
@@ -3549,8 +2705,8 @@ suite "Chapter 2":
   test "Equation 2.122":
     for 𝐦, 𝐧, 𝐨 in sampleMultivectors():
       if 𝐦.grade.isNone or 𝐧.grade.isNone or 𝐨.grade.isNone: continue
-      let (𝐦_grade, 𝐧_grade, 𝐨_grade) = (𝐦.grade.get, 𝐧.grade.get, 𝐨.grade.get)
-      if 𝐦_grade - 𝐧_grade != 𝐨_grade: continue
+      let (grade_𝐦, grade_𝐧, grade_𝐨) = (𝐦.grade.get, 𝐧.grade.get, 𝐨.grade.get)
+      if grade_𝐦 - grade_𝐧 != grade_𝐨: continue
       check (𝐦 ∨★ 𝐧) ∙ 𝐨 =~ 𝐦 ∨ ★𝐧 ∨ ★𝐨  # 2.122a
       check (𝐦 ∨★ 𝐧) ∙ 𝐨 =~ 𝐦 ∨ ★(𝐧 ∧ 𝐨)  # 2.122b
 
@@ -3558,8 +2714,8 @@ suite "Chapter 2":
   test "Equation 2.123":
     for 𝐦, 𝐧, 𝐨 in sampleMultivectors():
       if 𝐦.grade.isNone or 𝐧.grade.isNone or 𝐨.grade.isNone: continue
-      let (𝐦_grade, 𝐧_grade, 𝐨_grade) = (𝐦.grade.get, 𝐧.grade.get, 𝐨.grade.get)
-      if 𝐦_grade != 𝐧_grade + 𝐨_grade: continue
+      let (grade_𝐦, grade_𝐧, grade_𝐨) = (𝐦.grade.get, 𝐧.grade.get, 𝐨.grade.get)
+      if grade_𝐦 != grade_𝐧 + grade_𝐨: continue
       check (𝐦 ∨★ 𝐧) ∙ 𝐨 =~ 𝐦 ∙ (𝐧 ∧ 𝐨)
 
   test "TODO: Add remaining chapter 2 tests":
@@ -3576,11 +2732,13 @@ suite "Chapter 3":
 suite "Chapter 4":
   test "Equation 4.45":
     skip()
+    # TODO: Implement correct versions of dual number operators.
     # when IS_RIGID: skip()
     # when IS_CONFORMAL:
     #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():
-    #     echo &"{𝐦=}, {|⊘𝐦=}, {sqrt(𝐦 ∘ 𝐦)=}"
-    #     check |⊘𝐦 =~ sqrt(𝐦 ∘ 𝐦)
+    #     if not(|⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)):
+    #       Echo &"{𝐦=}, {𝐦 ∘ 𝐦=}, {|⊘𝐦=}, {`|⊘²`(𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}".
+    #     check |⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)
 
 
   test "TODO: Add remaining chapter 4 tests":
@@ -3591,168 +2749,183 @@ suite "Chapter 4":
 suite "Chapter 5":
   test "TODO: Add remaining chapter 5 tests":
     skip()
-
-
-exitOnFailure()  # Last code of each test program: Nimony has no exit hook.
 ```
 
 ## Add `tests/unittest.nim`
 
 ```nim
-## Provide minimal `std/unittest` for test suites, since Nimony ships none.
-##   Same status lines as Nim 2's module, i.e. `[Suite]`, `[OK]`, `[FAILED]` and `[SKIPPED]`,
-##     so counts compare line for line with Nim 2 run.
-##   Exits with 1 at first failed check under `-d:nimUnittestAbortOnError:on`, as Nim 2's module
-##     does, and as test command of Nim 2 library asks. Without it, `exitOnFailure` exits with 1
-##     after last suite, as Nim 2's module does when program ends, since Nimony has no exit hook.
+## Provide part of `std/unittest` that suite uses, since Nimony has no such module yet.
+##
+## Suite and test print as they run, and program fails at its end where any check failed.
 
-import std/syncio
+import std/[exitprocs, syncio]
 
-type TestStatus* = enum OK, FAILED, SKIPPED
-
-const nimUnittestAbortOnError {.booldefine.} = false  ## Quit at first failed check.
+{.feature: "assumeSync".}
 
 var
-  testStatus: TestStatus = OK  ## Status of test that runs now.
-  testsFailed: int = 0  ## Count of failed tests so far.
+  tests_failed = 0  ## Count failed tests of run.
+  checks_failed = 0  ## Count failed checks of current test.
+  checks_passed = 0  ## Count passed checks of current test.
+  is_skipped = false  ## Note whether current test skipped.
 
 
-template suite*(name: string, body: untyped) =
-  ## Group tests under name.
-  echo "\n[Suite] ", name
+proc startSuite*(name: string) = echo "[Suite] ", name
+  ## Print name of suite.
+
+
+proc startTest*() =
+  ## Forget outcome of test before.
+  checks_failed = 0
+  checks_passed = 0
+  is_skipped = false
+
+
+proc finishTest*(name: string) =
+  ## Print outcome of test with its count of checks.
+  if checks_failed > 0: inc tests_failed
+  let state = if checks_failed > 0: "FAILED" elif is_skipped: "SKIPPED" else: "OK"
+  echo "  [", state, "] ", name, " (", checks_passed, ")"
+
+
+proc recordCheck*(is_passed: bool; expression: string) =
+  ## Count check, and print its expression where it fails first.
+  if is_passed: inc checks_passed
+  else:
+    if checks_failed == 0: echo "    Check failed: ", expression
+    inc checks_failed
+
+
+proc skip*() = is_skipped = true
+  ## Mark current test as skipped.
+
+
+proc finishRun*() =
+  ## Fail program where any test failed.
+  if tests_failed > 0: quit($tests_failed & " tests failed.")
+
+
+template suite*(name: string; body: untyped) {.untyped.} =
+  ## Group tests under one name.
+  startSuite(name)
   body
 
 
-template test*(name: string, body: untyped) =
-  ## Run test body, then print its status.
-  testStatus = OK
+template test*(name: string; body: untyped) {.untyped.} =
+  ## Run test in scope of its own.
+  startTest()
   block:
     body
-  echo "  [", $testStatus, "] ", name
-  if testStatus == FAILED: inc testsFailed
+  finishTest(name)
 
 
-template check*(condition: untyped) =
-  ## Fail test where condition is false.
-  if not condition:
-    testStatus = FAILED
-    echo "    Check failed: ", astToStr(condition)
-    when nimUnittestAbortOnError: quit 1
-
-
-template skip*() =
-  ## Mark test as skipped.
-  testStatus = SKIPPED
-
-
-template exitOnFailure*() =
-  ## Exit with 1 where any test failed.
-  if testsFailed > 0: quit 1
+template check*(condition: untyped) {.untyped.} =
+  ## Check condition, and go on where it fails.
+  recordCheck(condition, astToStr(condition))
 ```
 
-## Replace `tests/rga2d/test_rga2d.nim` from `d547dc49be5603d4`
+## Replace `tests/cga3d/test_cga3d.nim` from `6938a17df2823dba`
 
 ```nim
 discard """
 action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:pga.dimensions=2 -d:pga.is_conformal=false"
-"""
-
-include "../suites.nim"
-```
-
-## Replace `tests/rga3d/test_rga3d.nim` from `493f8f0f7c7f462a`
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:pga.dimensions=3 -d:pga.is_conformal=false"
-"""
-
-include "../suites.nim"
-```
-
-## Replace `tests/rga4d/test_rga4d.nim` from `903451850440e421`
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:pga.dimensions=4 -d:pga.is_conformal=false"
-"""
-
-include "../suites.nim"
-```
-
-## Replace `tests/rga5d/test_rga5d.nim` from `c2b95eeded73cd30`
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:pga.dimensions=5 -d:pga.is_conformal=false"
-"""
-
-include "../suites.nim"
-```
-
-## Replace `tests/rga6d/test_rga6d.nim` from `ad23bbc328373b81`
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:pga.dimensions=6 -d:pga.is_conformal=false"
-"""
-
-include "../suites.nim"
-```
-
-## Replace `tests/cga3d/test_cga3d.nim` from `2837e5f73f5af7a8`
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
+cmd: "nimony c -r $options $file"
 matrix: "-d:pga.dimensions=3 -d:pga.is_conformal=true"
 """
 
 include "../suites.nim"
 ```
 
-## Replace `tests/cga4d/test_cga4d.nim` from `d0ec63c9e65d4a11`
+## Replace `tests/cga4d/test_cga4d.nim` from `cbfbaaf3b2803b78`
 
 ```nim
 discard """
 action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
+cmd: "nimony c -r $options $file"
 matrix: "-d:pga.dimensions=4 -d:pga.is_conformal=true"
 """
 
 include "../suites.nim"
 ```
 
-## Replace `tests/cga5d/test_cga5d.nim` from `6ab24b81aa365f06`
+## Replace `tests/cga5d/test_cga5d.nim` from `cb8da34a3e0c5657`
 
 ```nim
 discard """
 action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
+cmd: "nimony c -r $options $file"
 matrix: "-d:pga.dimensions=5 -d:pga.is_conformal=true"
 """
 
 include "../suites.nim"
 ```
 
-## Replace `tests/cga6d/test_cga6d.nim` from `d79b910818c3883f`
+## Replace `tests/cga6d/test_cga6d.nim` from `beb122c1e1b5518e`
 
 ```nim
 discard """
 action: run
-cmd: "nim c --hints:on -d:testing -d:nimUnittestAbortOnError:on $options $file"
+cmd: "nimony c -r $options $file"
 matrix: "-d:pga.dimensions=6 -d:pga.is_conformal=true"
+"""
+
+include "../suites.nim"
+```
+
+## Replace `tests/rga2d/test_rga2d.nim` from `9db27779dfb6331c`
+
+```nim
+discard """
+action: run
+cmd: "nimony c -r $options $file"
+matrix: "-d:pga.dimensions=2 -d:pga.is_conformal=false"
+"""
+
+include "../suites.nim"
+```
+
+## Replace `tests/rga3d/test_rga3d.nim` from `e99f2cb038d4b093`
+
+```nim
+discard """
+action: run
+cmd: "nimony c -r $options $file"
+matrix: "-d:pga.dimensions=3 -d:pga.is_conformal=false"
+"""
+
+include "../suites.nim"
+```
+
+## Replace `tests/rga4d/test_rga4d.nim` from `00334c9d4cfa5c11`
+
+```nim
+discard """
+action: run
+cmd: "nimony c -r $options $file"
+matrix: "-d:pga.dimensions=4 -d:pga.is_conformal=false"
+"""
+
+include "../suites.nim"
+```
+
+## Replace `tests/rga5d/test_rga5d.nim` from `ec90e59a28aa37d6`
+
+```nim
+discard """
+action: run
+cmd: "nimony c -r $options $file"
+matrix: "-d:pga.dimensions=5 -d:pga.is_conformal=false"
+"""
+
+include "../suites.nim"
+```
+
+## Replace `tests/rga6d/test_rga6d.nim` from `48bb7f48e62b0346`
+
+```nim
+discard """
+action: run
+cmd: "nimony c -r $options $file"
+matrix: "-d:pga.dimensions=6 -d:pga.is_conformal=false"
 """
 
 include "../suites.nim"
