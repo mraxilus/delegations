@@ -130,6 +130,30 @@ suite "Article VI":
       check texts(source, Syntax.Slash) == expected
 
 
+  test "VI.5 Kotlin nests blocks, and holds code in template of each string":
+    let syntax = classify("app/Main.kt").get.rule.syntax
+    for (source, expected) in {
+      "val a = 1 // one\n/* two */ val b = \"//\" // three\n": @["one", "two three"],
+      "/** Open page.\n * It holds app.\n */\nclass A\n": @["Open page.", "It holds app."],
+      "/* a /* b */ c */ val x = 1 // d\n": @["a b c d"],  # inner block ends no outer one
+      "/* a /* b */\nval x = 1\n*/ // d\n": @["a b", "val x = 1", "d"],
+      "val s = \"${f(\"// x\")}\" // yes\n": @["yes"],  # string inside template of string
+      "val s = \"${if (a) { \"}\" } else { b }} // no\" // yes\n": @["yes"],  # braces nest
+      "val s = \"${a /* in */}\" // yes\n": @["in yes"],  # comment inside template
+      "val s = \"\\${\" // yes\n": @["yes"],  # escape opens no template
+      "val s = \"$a // no\" // yes\n": @["yes"],  # template of name alone
+      "val s = \"\"\"\n// no\n\"q\" \\\"\"\" // yes\n": @["yes"],  # raw string escapes nothing
+      "val s = \"\"\"a\"\"\"\" // yes\n": @["yes"],  # raw string that ends in quote
+      "val s = \"\"\"\"\"\" + \"\" // yes\n": @["yes"],  # empty raw string, and empty one
+      "val s = \"\"\"${f(\"\"\"// x\"\"\")}\"\"\" // yes\n": @["yes"],  # raw inside raw
+      "val c = '\"' // yes\nval d = '\\'' // too\n": @["yes", "too"],  # quotes as characters
+      "fun `it's \"fine`() = a / b / c // yes\n": @["yes"],  # quoted name, and division
+      "val r = (/* x */ 1) /`a` // yes\n": @["x yes"],  # slash before quoted name divides
+    }:
+      checkpoint source
+      check texts(source, syntax) == expected
+
+
   test "VI.5 protobuf schema and its text format comment forms":
     # Schema documents declaration with `//` line above it; record comments with `#`.
     const schema = "// Scene file.\nmessage Object {\n  string label = 3 [json_name = \"a//b\"];" &
