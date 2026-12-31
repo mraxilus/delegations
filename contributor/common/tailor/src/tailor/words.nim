@@ -26,7 +26,8 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction, ParameterUnfit,
+    LineGoesOn, WordsMissing, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction,
+    ParameterUnfit,
     NumberUnfit, PlaceNumber,
     # What file lacks.
     CommentOpen, CommentLong, WordBare, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested,
@@ -49,6 +50,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NothingToTake: ["Nothing to take stands there.", "no da se cuxna"],
     Message.LineNeedsPlaces: ["A line needs two places.", "lo linji cu nitcu re stuzi"],
     Message.LineGoesOn: ["Now choose where the line goes.", "ko cuxna lo stuzi be lo linji"],
+    Message.WordsMissing: ["This takes words, and got none.", "lo minde cu nitcu lo valsi"],
     Message.GiveDirection: ["Give a direction: left, right, up or down.", "ko cuxna lo farna"],
     Message.SayParameter: ["Say what the action still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],

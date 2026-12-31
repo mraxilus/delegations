@@ -32,8 +32,12 @@ Give a new name once the person pauses, as `grouped` in `programs/frames.nim` do
 
 A program that keeps a text of its own numbers its versions, in `settings.revision`. As a person
 starts to write, put a new version into your list, and pass its number to `replace`. Each letter
-after that changes that version in place, and passes nothing, until the person pauses. One undo then
-gives back the settings or the text, whichever changed last.
+after that changes that version in place, and passes nothing. A pause ends the version, and so does
+a change of a setting, an undo or a redo. One undo then gives back the settings or the text,
+whichever changed last.
+
+A program whose state wraps the settings gives `isAlike` for it, as `programs/editors.nim` does.
+Else the choice of a value that shows already takes a step of undo.
 
 A page shows `dialogue.choices[dialogue.cursor]` while `dialogue.is_choosing` holds. A person who
 only steps and takes then sees what `take` would run.

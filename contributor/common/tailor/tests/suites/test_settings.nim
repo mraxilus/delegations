@@ -371,6 +371,25 @@ suite "Internal: Action that takes words":
       else: check dialogue.last.get.given.mapIt(it.parameter.text) == @[words]
 
 
+  test "longer name of button or setting goes before name of row of words":
+    for (line, action) in [("find a book again", Shelf.Again), ("sisku krefu", Shelf.Again),
+        ("please find a book again", Shelf.Again), ("find mode on", Shelf.Mode),
+        ("sisku tadji jarco", Shelf.Mode), ("find a book against", Shelf.Find)]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say(line, Modality.Voice)
+      checkpoint line
+      check dialogue.last.get.action == action and dialogue.told.isNone
+
+
+  test "word that program knows goes before near miss of row of words":
+    for (line, value) in [("starch", none(string)), ("starch off", some("off"))]:
+      var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.action == some(Shelf.Order)
+      if value.isSome: check dialogue.state.values[Shelf.Order] == value.get
+
+
   test "name that two rows share asks which, and named one takes words of line":
     for shelf in [Shelf.Lend, Shelf.Return]:
       var dialogue = initDialogue[Settings[Shelf], Shelf](ordered)
@@ -407,10 +426,15 @@ suite "Internal: Action that takes words":
     check dialogue.told == some(lettersUnfit(12)) and dialogue.last.isNone
     for line in ["(find \"\")", "(find \" \")"]:
       dialogue.say(line, Modality.Keys)
-      check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
+      check dialogue.told == some(Message.WordsMissing.words) and dialogue.last.isNone
+
+    # Board that ends with no letter keeps row open, so next line gives its words.
     dialogue.say("find", Modality.Swipes)
     dialogue.finish(Modality.Swipes)
-    check dialogue.told == some(Message.SayParameter.words) and dialogue.last.isNone
+    check dialogue.told == some(Message.WordsMissing.words) and dialogue.last.isNone
+    check dialogue.action == some(Shelf.Find)
+    dialogue.say("a book", Modality.Voice)
+    check dialogue.last.get.given.mapIt(it.parameter.text) == @["a book"]
     for change in 0..4:
       var row = Shelf.Find.described
       case change
@@ -427,7 +451,7 @@ suite "Internal: Action that takes words":
     let
       text = ordered.toFile("shelf", Shelf.toSeq)
       after = ordered.ran(Shelf.Find, [initText("red")]).state
-    check "find" notin text and text.readSettings("shelf", ordered).settings == ordered
+    check "find" notin text and text.readSettings("shelf", ordered).settings.isAlike(ordered)
     let read = text.replace("(order on)", "(order on)\n  (find \"red book\")")
       .readSettings("shelf", initSettings[Shelf]())
     check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
