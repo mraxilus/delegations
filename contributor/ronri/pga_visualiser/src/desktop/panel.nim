@@ -3189,7 +3189,7 @@ proc layoutPath(panel: var Panel) =
     width = x_domain + Control.Path.widthLine(NAME_DOMAIN) - MARGIN
   panel.box_path = toBox(MARGIN, y, width_link, height)
   gui.sheetBegin(Sheet.Path, MARGIN, cfloat(y), cfloat(width), cfloat(height))
-  Spoken.Navigation.say(MARGIN, y, width, height, "")
+  Spoken.Navigation.say(MARGIN, y, width, height, words(SayPath))
   let
     state = press("##path", MARGIN, y, width_link, height, offset = 0.0)
     is_lit = state.is_over or state.is_focused
