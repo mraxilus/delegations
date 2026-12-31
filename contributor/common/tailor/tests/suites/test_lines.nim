@@ -470,6 +470,41 @@ suite "Internal: Lines of settings":
       check dialogue.between.len == 0
 
 
+  test "word for value belongs to settings that hold it, and to no other one":
+    for (line, between) in [("plant", @[Bench.Crack, Bench.Leak]),
+        ("bare", @[Bench.Crack, Bench.Paint]), ("harder", @[Bench.Heat, Bench.Speed]),
+        ("on", @[Bench.Crack, Bench.Leak, Bench.Motion])]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.between == between
+    for (line, bench, value) in [("leak plant", Bench.Leak, "on"),
+        ("paint bare", Bench.Paint, "none"), ("crack bare", Bench.Crack, "off"),
+        ("heat harder", Bench.Heat, "22"), ("speed harder", Bench.Speed, "25")]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.last.isSome and dialogue.state.values[bench] == value
+
+    # Setting that lacks word refuses it, and names nothing that would run.
+    var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+    dialogue.say("motion plant", Modality.Text)
+    check dialogue.is_refused and dialogue.told == some(Message.ParameterUnfit.words)
+    check dialogue.state == initSettings[Bench]()
+
+
+  test "word that means other value to each setting gives one that person names next":
+    for (line, bench, value) in [("bare", Bench.Crack, "off"), ("bare", Bench.Paint, "none"),
+        ("harder", Bench.Heat, "22"), ("harder", Bench.Speed, "25")]:
+      for modality in [Modality.Voice, Modality.Touch]:
+        var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+        dialogue.say(line, Modality.Voice)
+        if modality == Modality.Voice: dialogue.say($bench, modality)
+        else: dialogue.begin(bench, modality)
+        checkpoint line & ", " & $bench
+        check dialogue.last.isSome and dialogue.state.values[bench] == value
+
+
   test "words that no phrase holds lead on by what program finds":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("bright 35", Modality.Text)

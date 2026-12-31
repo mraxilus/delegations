@@ -272,6 +272,9 @@ suite "Internal: Lines of editor":
     check "skari".said.between == @[Setting.Theme, Setting.Colours]
     check "lerfu".said.between == @[Setting.Typeface, Setting.Size]
     check "style".said.between.len == 5 and "text".said.between.len == 8
+
+    # Setting that stands in no menu is none that value can mean.
+    check "off".said.between.allIt(it in FIRST.listed) and "off".said.between.len > 1
     check "color".said.action == some(Setting.Colours)  # Name of setting wins over tag.
 
 
