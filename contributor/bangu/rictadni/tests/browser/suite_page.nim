@@ -190,6 +190,13 @@ proc nextFrame(): Future[void] {.importjs:
     "(new Promise((done) => requestAnimationFrame(() => done())))".}
   ## Wait for next frame.
 
+
+proc painted(): Future[void] {.importjs:
+    "(new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))".}
+  ## Wait till browser painted, and till page did what it put off until then.
+  ##   It is wait of `nextFrame` in `app/browser.nim`, which page uses before it loads faces.
+  ##   Page asks before suite does, and browser keeps that order, so no clock decides verdict.
+
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
   ## Make event of field changed by typing, as browser makes it.
 
@@ -517,7 +524,7 @@ proc addServed(printed, reported: string, code: int) =
 
 func indexStored(): Index =
   ## Build index storage holds before page loads, by `run` of `tagger`.
-  run(["tag", NAME_STORED, TAG_STORED], Index()).index
+  run(["tag", NAME_STORED, TAG_STORED], Index()).index.get
 
 
 
@@ -839,6 +846,19 @@ proc checkExample() =
   ended "Page without runtime shows worked example by same reader, index kept, and models asked"
 
 
+proc checkFaces() {.async.} =
+  ## Check page asks for each of its font faces by itself, before person acts.
+  ##   Browser asks for face only once text is drawn with it, so first card would wait for one.
+  ##   Face that is asked for and fails is finding of `tools/drive/collector.nim`.
+  await painted()
+  let faces = DOCUMENT.fonts.toArray.to(seq[JsObject])
+  expectThat faces.len > 0, "page holds font faces of its own"
+  for face in faces:
+    expectThat $face.status.to(cstring) != "unloaded", "face is asked for before first act; got `" &
+        $face.family.to(cstring) & " " & $face.weight.to(cstring) & "`, which waits for its text"
+  ended "Page asks for each font face once it is painted, so no act waits for one"
+
+
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
   ##   Path over name of page holds one link, and that alone stands outside list.
@@ -882,7 +902,7 @@ proc checkTagging() =
   typeInto("name", NAME_TAGGED)
   expectThat texts("#tags .chip").len == 0, "new thing holds no tag"
   tagTyped(WORDS_TAGGED.join(" "))
-  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   checkProblems([])
   expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
@@ -900,7 +920,7 @@ proc checkTagging() =
   # Refuse every word where one is no tag, and say why, as `tag` of `tagger` does.
   tagTyped(WORDS_REFUSED.join(" "))
   let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
-  expectThat refused.code == 1 and not refused.is_changed, "`tag` refuses words whole"
+  expectThat refused.code == 1 and refused.index.isNone, "`tag` refuses words whole"
   checkProblems([("entry", refused.report.unmarked)])  # report of `tag`
   byId("entry").press("Enter")
   checkProblems([("entry", refused.report.unmarked)])  # said once, however often person tries
@@ -1077,13 +1097,13 @@ proc checkCard() =
   # Keep tag card reads, then drop it again, each by button of card.
   let read = $byId("card").querySelector(cstring(".title")).text
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat read in texts("#tags .chip"), "tag of card is tag of thing"
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardDrop(NAME_TAGGED),
     "button drops it"
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_TAGGED),
     "button keeps it again"
@@ -1094,12 +1114,12 @@ proc checkCard() =
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_STORED),
     "button names thing in front; got `" & texts("#card .actions button")[0] & "`"
   discard all("#card .actions button")[0].click()
-  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_STORED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardDrop(NAME_STORED),
     "button drops it"
   discard all("#tags .remove")[^1].click()
-  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index.get
   checkTags(NAME_STORED)
   expectThat texts("#card .actions button")[0] == LANGUAGE_PAGE.cardKeep(NAME_STORED),
     "button follows tag removed elsewhere"
@@ -1122,7 +1142,7 @@ proc checkCard() =
 
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index.get
   expectThat texts("#card .kind") == @[Message.CardGismu.words(LANGUAGE_PAGE)], "card names gismu"
   discard all("#card .actions button")[1].click()
   expectThat isShown("palette-back"), "button opens menu"
@@ -1131,7 +1151,7 @@ proc checkCard() =
     "rows are things tagged so"
   byId("query").press("Escape")
   discard all("#tags .remove")[^1].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   discard byId("card").querySelector(cstring(".close")).click()
   expectThat not isShown("card"), "button closes card"
@@ -1172,10 +1192,10 @@ proc checkFocus() =
   all("#tags .remove")[0].clickFocused
   expectThat byId("tags").isFocused, "list takes focus once thing holds no tag"
   INDEX_EXPECTED = run(@["untag", NAME_TAGGED] &
-      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index
+      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   tagTyped(WORDS_TAGGED.join(" "))
-  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   ended "Keyboard keeps its place in tags, as each is removed"
 
@@ -1212,7 +1232,7 @@ proc checkMenu() =
   # Tag third thing, then go back to thing in front.
   typeInto("name", NAME_THIRD)
   tagTyped(TAG_STORED)
-  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index.get
   checkTags(NAME_THIRD)
   typeInto("name", NAME_TAGGED)
 
@@ -1443,7 +1463,7 @@ proc checkRemoval() =
   ## Remove tag, as `untag` of `tagger` does.
   let removed = texts("#tags .chip")[0]
   discard all("#tags .remove")[0].click()
-  INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   checkNotice(some(Message.NoticeRemoved))
   discard all("#tags .chip")[0].click()
@@ -1465,7 +1485,7 @@ proc checkRefusedWrite() =
   expectThat isShown("warning"), "warning stays while its cause does"
   prototype.setItem = write
   tagTyped("finpe")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat not isShown("warning"), "warning goes once browser keeps index"
   ended "Page says so where browser refuses to keep index, till it keeps it again"
@@ -1476,12 +1496,12 @@ proc checkOtherPage() {.async.} =
   let
     other = addFrame()
     changed = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index.get
   discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
   await changed
   checkTags(NAME_TAGGED)
   tagTyped("mlatu")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   ended "Tag kept by other page of browser shows here, and stays after next tag here"
 
@@ -1490,13 +1510,13 @@ proc checkOtherPage() {.async.} =
   for (text, tag) in [(TEXT_UNREAD, "cinfo"), ("cukta", "xarju")]:
     writeStorage(cstring(KEY_INDEX), cstring(text))
     tagTyped(tag)
-    INDEX_EXPECTED = run(["tag", NAME_TAGGED, tag], INDEX_EXPECTED).index
+    INDEX_EXPECTED = run(["tag", NAME_TAGGED, tag], INDEX_EXPECTED).index.get
     expectThat storageText() == text, "page never writes over text it cannot read; got `" &
         storageText() & "`"
     expectThat isShown("warning"), "page says that it keeps nothing"
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
   tagTyped("tirxu")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   expectThat not isShown("warning"), "warning goes once storage holds text page can read"
   ended "Text page cannot read stays, though it came to storage between two acts"
@@ -1728,7 +1748,7 @@ proc checkProfile() {.async.} =
       trial.getBoundingClientRect().right.to(float) <= 0, "person meets no element of trial"
   await filled
   tagTyped("jmive")
-  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "jmive"], INDEX_EXPECTED).index
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "jmive"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   var listed: seq[int]
   while CELL_EMPTY in cells():
@@ -1800,6 +1820,7 @@ proc runSuite(mode: string) {.async.} =
   else:
     INDEX_EXPECTED = indexStored()
     checkExample()
+    await checkFaces()
     checkFront()
     checkTagging()
     checkCard()

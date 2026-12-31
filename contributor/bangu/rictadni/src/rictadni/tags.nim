@@ -184,8 +184,12 @@ func explain*(reading: ReadingTag): string =
   of RefusalTag.Shape: "Text should be gismu or lujvo; got `" & text & "`."
 
 
-func `$`*(tag: Tag): string = $Tanru(parts: tag.words.mapIt(it.toPart))
+func `$`*(tag: Tag): string =
   ## Render tag as gismu, or as lujvo form 4.12 scores lowest, as `ricysoho` renders tanru.
+  ##   Word alone is its own form, so it makes no tanru: most tags hold one gismu, and list of
+  ##     things renders each.
+  if tag.words.len == 1: return $tag.words[0]
+  $Tanru(parts: tag.words.mapIt(it.toPart))
 
 
 func toTanru*(tag: Tag): string =
