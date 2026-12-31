@@ -1862,12 +1862,21 @@ suite "Declarations":
         ("proc f() =\n  ## Do.\n  K N*(a, b: V): V = a.added(b)\n", @[3]),
         ("# Forward.\nK N*(a, b: V): V = a.added(b)\nK N*(a, b: W): W = (-a.x, -b.x)\n", @[3]),
         ("K N*(a, b: V): V\nK N*(a, b: V): V =\n  a.added(b)\n", @[1, 2]),
-        ("K N*(a, error: V): V {.raises: [].} =\n  a.added(error)\n", @[1]),  # No pragma `error`.
+        ("K N(a, b: V): V =\n  a.added(b)\n", @[1]),
+        ("K N*(a: V): V {.inline, error: \"TODO:  |⊙ a\".}\n", @[1]),  # Planned (IV.1).
+        ("K N*(a: V): V {.\n  error: \"TODO: Unitize.\"\n.}\n", @[1]),
+        # Neither pragma below is one of routine, or one that excuses its doc.
+        ("K N*(a, error: V): V {.effectsOf: error, noinit.} =\n  a.added(error)\n", @[1]),
+        ("K N*(a {.error.}: V): V = a.flipped\n", @[1]),
+        ("K N*(a: V): V {.inline.} =  # {.borrow.}\n  a.flipped\n", @[1]),
+        ("K N*(a: V): V =\n  when IS_FLAT: {.error: \"Use other.\".}\n", @[1]),
       ]:
         for name in ["add", "`+`"]:
-          let source = shape.replace("K ", keyword & " ").replace("N*", name & "*")
+          let source = shape.replace("K ", keyword & " ").replace("N", name)
           checkpoint source
-          check checkDocsMissing("a.nim", source).mapIt(it.line) == due
+          let reports = checkDocsMissing("a.nim", source)
+          check reports.mapIt(it.line) == due
+          check reports.allIt("got `" & keyword & " " & name.strip(chars = {'`'}) & "`" in it.brief)
       for kept in [
         "K `==`*(a, b: Moment): bool {.borrow.}\n",  # `leaves.nim` of `tsicrepu`
         "K `==`*(p, q: Position): bool {.error:\n  \"Use `=~`.\"\n.}\n\n\n" &
@@ -1877,6 +1886,23 @@ suite "Declarations":
       ]:
         checkpoint kept
         check kept.replace("K ", keyword & " ").isDocumented
+      # Doc that exempt operator holds still takes place of routine's doc.
+      for shape in [
+        "K N*(a, b: T): bool {.borrow.}  ## Compare.\n",
+        "K N*(a, b: T): bool {.error: \"Use `=~`.\".}\n\n  ## Compare.\n",
+      ]:
+        let
+          source = shape.replace("K ", keyword & " ")
+          (named, spelled) = (source.replace("N*", "eq*"), source.replace("N*", "`==`*"))
+        checkpoint spelled
+        check checkDocs("a.nim", spelled).mapIt(it.line) == @[1]
+        check spelled.fixed == named.fixed.replace("eq*", "`==`*")
+        check spelled.fixed.isSettled
+      # Neither of two such operators of one name declares other forward.
+      let
+        pair = "K `==`*(a, b: T): bool {.borrow.}  ## Compare.\n" &
+          "K `==`*(a, b: U): bool {.borrow.}\n"
+      check checkDocs("a.nim", pair.replace("K ", keyword & " ")).mapIt(it.line) == @[1]
 
 
   test "default of parameter is no body, and body running past its line forwards nothing":
