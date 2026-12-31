@@ -7,6 +7,7 @@
 #     Clone of tallier holds glazier too, which writes that poster as PNG file.
 #     Clone of tallier holds tailor too, which reads settings and lines of page.
 #     Clone of tallier holds bouncer too, which checks identifier of each view.
+#     Clone of tallier holds ricysoho too, whose parser one suite runs over Lojban of page.
 #     So `nim.cfg` names folder of each project that clone of tallier serves.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
