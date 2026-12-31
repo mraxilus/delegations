@@ -2054,8 +2054,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     with the same path as links for the head of the page. The name of a project is the title of its
     first row, up to a colon.
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
-    page of the table that links no page of the repository, or not its own home page. A page that
-    no table names, as one made from film, takes any path of the right form.
+    page of the table that does not link each page above it. Those are the page of the repository,
+    the page of its domain where one stands, and its own home page. A page that no table names, as
+    one made from film, takes any path of the right form.
   - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
     though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
@@ -2076,6 +2077,16 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
   The page of the repository shows the name of the project, since each one is a delegate. A project
   with no page stands on a line below the cards, with a link to its folder.
+- **Each domain has a page of its own, whose cards show screenshots,** as the Architect ruled on
+  2026-12-31 (#2008D7 a). It takes the same cards as the page of the repository, for the projects
+  of one domain. The `README.md` of the domain holds its address, which the path of each page links.
+  - A screenshot stands beside the page as `shots/<project>.png`, and nowhere in the repository.
+    Each project publishes its own beside its home page, and the server copies it from there.
+  - Rejected: a screenshot in the repository. Each change of a page would add a binary file that
+    no check can compare with the page. A picture made from film may not stand on GitHub either.
+  - Rejected: a screenshot that koch takes. It would build each project, and choose what to show.
+  - Cost: nothing says when a screenshot lags its page, so each project keeps that by hand.
+  - Cost: koch never sees the file. So a card whose screenshot is missing shows bare ground.
 - **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
   and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
@@ -2120,8 +2131,8 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   where the table of that project names it. A row for it here would be a second one.
 - **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
   the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
-- **The page of the repository and the home page of overseer stand side by side** in
-  `curator/overseer/build/`, under two names. So neither replaces the other.
+- **The pages above the projects and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, each under its own name. So none replaces another.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
   It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
