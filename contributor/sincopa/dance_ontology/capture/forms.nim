@@ -1,14 +1,14 @@
 ## Turn object into bytes by its type alone, and bytes back into it.
 ##
-##   |---------|-----------------------------------------------------------------------|
-##   | Code    | Meaning                                                               |
-##   |---------|-----------------------------------------------------------------------|
-##   | wire    | form in which field stands on wire                                     |
-##   | put     | field or whole object on end of message                                |
-##   | take    | next field, or whole object, off message                               |
-##   | toForm  | object as bytes                                                       |
-##   | toThing | object of those bytes, or none where they are of no such object        |
-##   |---------|-----------------------------------------------------------------------|
+##   |---------|-----------------------------------------------------------------|
+##   | Code    | Meaning                                                         |
+##   |---------|-----------------------------------------------------------------|
+##   | wire    | form in which field stands on wire                              |
+##   | put     | field or whole object on end of message                         |
+##   | take    | next field, or whole object, off message                        |
+##   | toForm  | object as bytes                                                 |
+##   | toThing | object of those bytes, or none where they are of no such object |
+##   |---------|-----------------------------------------------------------------|
 ##
 ##   Type is its own form on wire: field of it has number of its place in type.
 ##     So one writer and one reader serve each type, and no table stands beside them.

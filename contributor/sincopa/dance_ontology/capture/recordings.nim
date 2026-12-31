@@ -1,22 +1,22 @@
 ## Keep all that came to recorder in file, just as it came, and read file back.
 ##
-##   |---------------|-----------------------------------------------------------------|
-##   | Code          | Meaning                                                         |
-##   |---------------|-----------------------------------------------------------------|
-##   | Band          | what band calls itself, and which limb it is strapped to         |
-##   | Arrival       | one packet, from which band, and when it came                    |
-##   | Fact          | what recorder says in words                                      |
-##   | Motions       | some readings on end of one instrument of phone                  |
-##   | Track         | file of sound, and its place among samples of recording          |
-##   | Sampling      | moment by which microphone had given so many samples             |
-##   | Film          | file of film                                                     |
-##   | Picture       | picture of film, and when it was taken                           |
-##   | Shot          | what camera did for picture                                      |
-##   | Location      | place on Earth                                                   |
-##   | LINE_FORMAT   | line that file opens with                                        |
-##   | toPiece       | bytes that carry one of these, on end of file                    |
-##   | readRecording | recording of file, and what stopped reader                       |
-##   |---------------|-----------------------------------------------------------------|
+##   |---------------|----------------------------------------------------------|
+##   | Code          | Meaning                                                  |
+##   |---------------|----------------------------------------------------------|
+##   | Band          | what band calls itself, and which limb it is strapped to |
+##   | Arrival       | one packet, from which band, and when it came            |
+##   | Fact          | what recorder says in words                              |
+##   | Motions       | some readings on end of one instrument of phone          |
+##   | Track         | file of sound, and its place among samples of recording  |
+##   | Sampling      | moment by which microphone had given so many samples     |
+##   | Film          | file of film                                             |
+##   | Picture       | picture of film, and when it was taken                   |
+##   | Shot          | what camera did for picture                              |
+##   | Location      | place on Earth                                           |
+##   | LINE_FORMAT   | line that file opens with                                |
+##   | toPiece       | bytes that carry one of these, on end of file            |
+##   | readRecording | recording of file, and what stopped reader               |
+##   |---------------|----------------------------------------------------------|
 ##
 ##   Recorder keeps what came and works nothing out, so later reader finds all that there was.
 ##     Reader that turns it into session can then learn better way, and read old dance anew.
