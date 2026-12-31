@@ -632,6 +632,43 @@ suite "Internal: File of settings":
       check text.read.problems.mapIt(it.words) == @[words]
 
 
+  test "nothing in file is lost in silence: each part that counts for nothing is named at its line":
+    let
+      long = Message.CommentLong.words
+      bare = Message.WordBare.words
+      outside = "lamp".nodeOutside
+      unfit = Setting.Light.needs.slots[0].scale.amountUnfit
+    for (text, light, problems) in [
+      # One mark opens comment and next one ends it, so shell style hides line between them, and
+      #   leaves words of second comment bare.
+      ("(lamp 1\n (glow off)  # mine\n (light 35)  # low\n)", "20", @[(2, long), (3, bare)]),
+      ("(lamp 1\n # mine\n (light 35)\n # low\n)", "20", @[(2, long), (4, bare)]),
+      ("(lamp 1\n # two lines\n   of words #\n (light 35)\n)", "35", newSeq[(int, Words)]()),
+      ("(lamp 1\n # mine (first)\n   of two #\n (light 35)\n)", "35", newSeq[(int, Words)]()),
+      ("(lamp 1\n #(light 35)# #(glow off)#\n)", "20", newSeq[(int, Words)]()),
+      # Word without brackets.
+      ("(lamp 1\n light 35\n)", "20", @[(2, bare), (2, bare)]),
+      ("(lamp 1\n \"light\"\n (light 35)\n)", "35", @[(2, bare)]),
+      ("(lamp one (light 35))", "35", @[(1, bare)]),
+      ("(lamp (light 35))", "35", newSeq[(int, Words)]()),
+      # Node past end of list, or before its start.
+      ("(.nif27)\n(lamp 1)\n(light 35)\n", "20", @[(3, outside)]),
+      ("light\n(lamp 1 (light 35))\n(fan (glow off))", "35", @[(1, outside), (3, outside)]),
+      ("(.nif27)\n(lamp 1 (light 35))\n(lamp 1 (glow off))", "35", newSeq[(int, Words)]()),
+      # Setting that stands twice.
+      ("(lamp 1\n (light 30)\n (light 35)\n)", "35", @[(3, "light".settingTwice)]),
+      ("(lamp 1 (light 30))\n(lamp 1 (light 35))", "35", @[(2, "light".settingTwice)]),
+      ("(lamp 1\n (light 35)\n (light 99)\n)", "35", @[(3, unfit)]),
+      # Edition of any length.
+      ("(lamp 99999999999 (light 35))", "35", @[(1, Message.EditionNewer.words)]),
+      ("(lamp 0000000001 (light 35))", "35", newSeq[(int, Words)]()),
+    ]:
+      checkpoint text
+      let read = text.read
+      check read.settings.values[Setting.Light] == light
+      check read.problems.mapIt((it.line, it.words)) == problems
+
+
   test "action whose name file cannot hold stops build":
     # Writer puts name bare, so name of two words would come back as action and its parameter.
     check compiles(readActions[Whole]("", "lamp"))

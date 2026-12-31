@@ -29,8 +29,8 @@ type  #  Define languages and messages.
     LineGoesOn, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction, ParameterUnfit,
     NumberUnfit, PlaceNumber,
     # What file lacks.
-    CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
-    AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
+    CommentOpen, CommentLong, WordBare, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested,
+    DirectionUnfit, AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
     # What page asks next.
     WhichThing, Where, WhichWay, HowMuch, WhatWords, FromWhere, ThenWhere, Ready,
     # What buttons do.
@@ -60,6 +60,13 @@ const  #  Hold words of each message, in order of `Message`.
     Message.PlaceNumber:
       ["A place takes digits from 1 to 9, as 45.", "ko cusku lo judri mu'u li 45"],
     Message.CommentOpen: ["This comment has no closing `#`.", "lo pinka cu claxu lo fanmo"],
+    Message.CommentLong: [
+      "This comment ends on a later line, and hides what stands between.",
+      "lo pinka cu mipri lo liste"
+    ],
+    Message.WordBare: [
+      "This word stands alone, and means nothing here.", "lo valsi cu claxu lo smuni"
+    ],
     Message.ListClosed: ["This `)` closes nothing.", "lo fanmo cu claxu lo krasi"],
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
     Message.LiteralOpen: ["This text has no closing `\"`.", "lo lerpoi cu claxu lo fanmo"],
@@ -152,6 +159,12 @@ func keyTwice*(chord: string): Words =
       &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
+func settingTwice*(name: string): Words =
+  ## Name setting that file gives more than once.
+  [&"`{name}` stands twice, and the last one counts.",
+      &"zoi gy. {name} .gy. cu se ciska re roi .i lo ro moi cu se pilno"]
+
+
 func wordUnknown*(word: string): Words =
   ## Name word that nothing here reads.
   [&"I know no “{word}” here.", &"mi na jimpe zoi gy. {word} .gy."]
@@ -177,6 +190,12 @@ func parametersUnfit*(needed, given: int): Words =
   let parameters = if needed == 1: "1 parameter" else: &"{needed} parameters"
   [&"This action takes {parameters}; got {given}.",
       &"lo minde cu nitcu {needed} pagbu .i do dunda {given} pagbu"]
+
+
+func nodeOutside*(root: string): Words =
+  ## Say that part of file stands where no program reads it.
+  [&"This stands outside the list of `{root}`.",
+      &"lo lerpoi cu na nenri lo liste be zoi gy. {root} .gy."]
 
 
 func rootMissing*(root: string): Words =
