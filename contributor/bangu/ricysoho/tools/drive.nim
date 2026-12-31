@@ -30,8 +30,8 @@
 ##       sabji ke'a sepi'o lo sinxa namcu to `browser.nim` toi
 ##   .i le papri cu fasnu ne'i pa vreji pe vo'a ge'u zi'e noi le nu cipra cu vimcu ke'a
 ##
-## ni'o le nu cipra cu catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
-##     kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce to `endAll` toi
+## ni'o le nu cipra cu catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu
+##     catra kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce to `endAll` toi
 ##   .i `Chromium` jatna pa girzu pe vo'a
 ##   .i ku'i `Chrome` noi mulno cu zbasu ji'a pa pruce poi jatna pa drata girzu mu'u
 ##       `chrome_crashpad_handler`
@@ -92,6 +92,10 @@ const  # lo stodi pe le minde po'u `drive`
   ADDRESS_LOOPBACK = "127.0.0.1"
     ## le judri poi le samtci cu denpa lo nu cpedu bu'u ke'a ku'o zi'e noi no datskami cu ka'e klama
     ##     ke'a
+  WRITTEN_MOST = 4096
+    ## le jimte be lo se ciska be `Chromium` be'o poi le nu cipra cu ralte ke'a
+    ##   .i le romoi se ciska cu cusku lo krinu be lo nu `Chromium` cu sisti
+    ##   .i pa nu tcidu le tubnu cu dunda ji'a lo jimte be li 4096
   BODY_MOST = 1 shl 26
     ## le jimte be lo stuzi pe pa nu cpedu pe lo papri
     ##   .i le jimte cu barda ki'u lo nu lo papri cu benji ro lertai pe vo'a to `#1764` toi
@@ -172,13 +176,17 @@ proc serve(
     except OSError: return
 
 
-proc drain(handle: FileHandle) =
-  ## tcidu gi'e vimcu ro se ciska poi denpa ne'i le tubnu po'u `handle`
+proc drain(handle: FileHandle, written: var string) =
+  ## tcidu gi'e vimcu ro se ciska poi denpa ne'i le tubnu po'u `handle` gi'e ralte le romoi be ri
   ##   .i ki'u bo da'i pa tubnu poi mulno cu denpa ro nu cpedu pe lo papri poi cnino
   ##   .i `Chromium` cu ciska lo notci be ro nu lo papri cu merli lo se mipri
   ##   .i ti denpa no da ki'u lo nu `O_NONBLOCK` cu jitro le tubnu to `runPage` toi
-  var bytes: array[4096, char]
-  while read(handle, addr bytes, bytes.len) > 0: discard
+  var bytes = newString(WRITTEN_MOST)
+  while true:
+    let count = read(handle, addr bytes[0], bytes.len)
+    if count <= 0: return
+    written.add bytes[0..<count]
+    if written.len > WRITTEN_MOST: written = written[^WRITTEN_MOST .. ^1]
 
 
 proc endChildren(id: Pid) =
@@ -216,7 +224,7 @@ proc runPage*(
   ##     ku'o bu'u lo judri be le datnyvei
   ##   .i rinka lo nu `Chromium` cfari bu'u le papri
   ##   .i jarco lo selsku be le papri ca lo nu le papri cu cusku lo fanmo be vo'a kei .a lo nu le
-  ##       rairtei cu mulno
+  ##       rairtei cu mulno kei .a lo nu `Chromium` cu sisti
   ##   .i `window` cu du le ni le canko cu ganra ce'o le ni ri sraji
   let
     run = new RunPage
@@ -244,17 +252,28 @@ proc runPage*(
         options = {poStdErrToStdOut, poDaemon},
       )
       start = now()
+    var written: string
     try:
       if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
       asyncCheck server.serve(run, page, root, @headers)
       while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
         poll(20)
-        process.outputHandle.drain
+        process.outputHandle.drain(written)
+
+      # jarco lo krinu be lo nu le papri na cusku lo fanmo
+      if not run.is_done:
+        process.outputHandle.drain(written)
+        run.lines.add(
+          if process.running:
+            "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
+              "` cu mulno .i ku'i cusku no da"
+          else:
+            "`Chromium` cu bilga lo nu sisti ba lo nu le papri cu cusku lo fanmo .i ku'i pu " &
+              "sisti sepi'o le famna'u po'u li " & $process.peekExitCode & " .i le romoi se " &
+              "ciska be ri cu du `" & written.strip & "`"
+        )
     finally: process.endAll()
   finally:
     server.close()
     removeDir(profile)
-  if not run.is_done:
-    run.lines.add "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
-        "` cu mulno .i ku'i cusku no da"
   run[]
