@@ -617,6 +617,13 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The folder has a name of one length, whatever the id of the process.** The path of the program
+  stands above its stack, so a longer id can move the stack. The C library then copies in other
+  steps. Over ten lengths of the id, three of nine steps moved 2 to 19 of the 304 routines in the
+  probes of glazier. They moved by 216 bytes read at most, and never in the code of the program
+  itself (by hand, 2026-12-31). `test_inspections.nim` holds the name.
+  - Cost: a `TMPDIR` or an environment of another length still moves them. Guard gives such a
+    library a band, and `koch check-costs` counts both of its sides in one environment.
 - **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
   write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
   An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
