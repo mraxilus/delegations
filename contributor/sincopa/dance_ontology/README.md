@@ -189,7 +189,7 @@ pages/                             hand-written pages this project stands behind
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/android.nim                  make the app out of its parts, or compile its Kotlin alone
 tools/build.nim                    this project's verbs: pages, assets, types, kotlin, app, drive,
-                                   fixtures, confirmed, watched, modelled, rig, record,
+                                   snapshots, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, states, rises, passages,
                                    engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;

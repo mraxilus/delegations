@@ -19,11 +19,11 @@
 ##   |           | control page koch drive writes, into build/font-faces/written.json;   |
 ##   |           | hold costs and keyboard focus of Explorer to clicks and keys, and     |
 ##   |           | recorder and page of app to bands that stand in for real ones         |
-##   | fixtures  | rewrite design/review-fixtures.json from page just built: run when    |
+##   | snapshots | rewrite design/snapshots_review.json from page just built: run when   |
 ##   |           | Architect rules on cards, never to quiet check that says one moved    |
-##   | confirmed | rewrite design/confirmed-fixtures.json from page just built: run when |
+##   | confirmed | rewrite design/snapshots_confirmed.json from page just built: run when |
 ##   |           | Architect confirms stills, never to quiet check that says one moved   |
-##   | watched   | rewrite design/watched-fixtures.json from design/rig.json: run in     |
+##   | watched   | rewrite design/snapshots_watched.json from design/rig.json: run in    |
 ##   |           | pull request that moves still C card shows, never to quiet watch      |
 ##   | modelled  | rewrite design/modelled.json: which Reference cards simulation        |
 ##   |           | reaches, stamped, and only where stamp changed                        |
@@ -105,7 +105,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   Never committed: font faces are unregistered kind.
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<pages|assets|types|kotlin|app|drive|fixtures|confirmed|watched|modelled|rig|record|" &
+      "<pages|assets|types|kotlin|app|drive|snapshots|confirmed|watched|modelled|rig|record|" &
       "verdicts|answers|floors|states|rises|passages|boards|programs|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
@@ -169,7 +169,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     Verb `drive` fetches it at revision lock pins, so runner installs no browser.
     ##   `chromium` here is `shot`'s, which person runs by hand.
     ##     Verb `shot` prints it where it builds.
-    ##   `pages`, `fixtures`, `confirmed`, `watched` and `clean` need Nim alone.
+    ##   `pages`, `snapshots`, `confirmed`, `watched` and `clean` need Nim alone.
     ##   `verdicts` compiles engine, as `rig`, `modelled`, `answers`, `record` and `floors` do.
     ##     So each needs what `engine` needs.
   SOURCES = [
@@ -426,48 +426,48 @@ proc pages() =
   dress()
 
 
-proc fixtures() =
-  ## Write what every ruled card is drawn as now into `design/review-fixtures.json`.
+proc snapshots() =
+  ## Write what every ruled card is drawn as now into `design/snapshots_review.json`.
   ##   Second step on purpose.
-  ##     Ruling and fixture are added together or not at all.
+  ##     Ruling and snapshot are added together or not at all.
   ##     Check may say ruled card moved.
   ##       Running this to quiet that check would hand approval to picture nobody approved.
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/review-fixtures.json", readFile(page).toFixturesReview)
-  echo "wrote design/review-fixtures.json"
+  writeFile("design/snapshots_review.json", readFile(page).toSnapshotsReview)
+  echo "wrote design/snapshots_review.json"
 
 
 proc confirmed() =
-  ## Write which still every confirmed card stands for into `design/confirmed-fixtures.json`.
-  ##   Second step, as `fixtures` is, and for like reason.
-  ##     Confirmation and fixture are added together.
+  ## Write which still every confirmed card stands for into `design/snapshots_confirmed.json`.
+  ##   Second step, as `snapshots` is, and for like reason.
+  ##     Confirmation and snapshot are added together.
   ##     So build that says confirmed still moved is never quieted by running this alone.
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/confirmed-fixtures.json", readFile(page).toFixturesConfirmed)
-  echo "wrote design/confirmed-fixtures.json"
+  writeFile("design/snapshots_confirmed.json", readFile(page).toSnapshotsConfirmed)
+  echo "wrote design/snapshots_confirmed.json"
 
 
 proc watched() =
   ## Write every capsule end of still each C card shows, as page shows it.
-  ##   Ends land in `design/watched-fixtures.json`, read from `design/rig.json` (`design/watch`).
-  ##   Second step, as `fixtures` is, and for like reason.
+  ##   Ends land in `design/snapshots_watched.json`, read from `design/rig.json` (`design/watch`).
+  ##   Second step, as `snapshots` is, and for like reason.
   ##     It runs by hand in pull request that moves those stills.
   ##       So its diff shows each end before and after.
   ##     Run to quiet watch that says one moved, it would hide move nobody saw.
   let recording = PATH_RIG
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
-  writeFile(PATH_WATCHED, parseFile(recording).toFixturesWatched)
-  echo "wrote design/watched-fixtures.json"
+  writeFile(PATH_WATCHED, parseFile(recording).toSnapshotsWatched)
+  echo "wrote design/snapshots_watched.json"
 
 
 proc modelled() =
   ## Rewrite `design/modelled.json`: which cards simulation reaches.
-  ##   Second step, as `fixtures` is, and for like reason.
+  ##   Second step, as `snapshots` is, and for like reason.
   ##     Badge saying model agrees is claim, and it is added deliberately.
   ##     Build does not refresh it into agreeing with whatever model happens to say today.
   ##   Verb asks nothing again where its stamp is unchanged (`design/stamps`).
@@ -706,7 +706,7 @@ proc main(): int =
     of "kotlin": kotlin()
     of "app": app()
     of "drive": drive()
-    of "fixtures": fixtures()
+    of "snapshots": snapshots()
     of "confirmed": confirmed()
     of "watched": watched()
     of "modelled": modelled()

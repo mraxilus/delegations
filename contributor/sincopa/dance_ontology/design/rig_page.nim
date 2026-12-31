@@ -167,7 +167,7 @@ type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
     asks: seq[string]  ## List questions it stands for, as `design/asks` keys them.
-    classes: string  ## Hold its own classes, carrying kept and modelled.
+    classes: string  ## Hold its own classes, carrying approved and modelled.
     art: string  ## Hold inner markup of its drawing, badges and all.
     caption: string  ## Hold its caption, whole.
 

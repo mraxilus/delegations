@@ -1327,16 +1327,16 @@ suite "Internal: Stills C cards show, as they stand":
   #  Watch C01 to C07, which Architect left standing, unconfirmed (issue 611).
   #    Every law holds their moments as it holds any other.
   #    This watch reports where one moved, judging none.
-  test "each still a C card shows stands within a millimetre of its fixture, as page shows it":
+  test "each still a C card shows stands within a millimetre of its snapshot, as page shows it":
     #  Move past `MOVE_WATCHED` fails, naming card, capsule, end and move.
-    #    It names verb that writes fixture again too.
+    #    It names verb that writes snapshot again too.
     #      That verb runs by hand, in pull request that moves still, and never to quiet this.
     #    Twin card is read as page shows it, still it names mirrored (`design/twins`).
     #      So card that comes to show other still moves too.
     #    Card whose still holds no pose, or comes to hold one, is named as moved.
     let
       kept = parseFile(PATH_RIG)
-      fixture = parseFile(PATH_WATCHED)
+      snapshot = parseFile(PATH_WATCHED)
       marks = kept["marks"].getElems
     var shown: Table[string, JsonNode]
     for still in stillsShown(kept): shown[still["key"].getStr] = still
@@ -1345,25 +1345,25 @@ suite "Internal: Stills C cards show, as they stand":
       (ends, capsules_held) = (0, 0)
     for card in WATCHED:
       check card in shown
-      check fixture.hasKey(card)
-      if card notin shown or not fixture.hasKey(card): continue
-      let held = fixture[card].getElems
+      check snapshot.hasKey(card)
+      if card notin shown or not snapshot.hasKey(card): continue
+      let held = snapshot[card].getElems
       capsules_held += held.len
       if not shown[card].hasKey("points"):
-        if held.len > 0: moved.add &"{card} holds no pose, where fixture holds {held.len} capsules"
+        if held.len > 0: moved.add &"{card} holds no pose, where snapshot holds {held.len} capsules"
         continue
       let
         tags = shown[card]["tag"].getElems
         frame = shown[card]["points"][0]
       if tags.len != held.len:
-        moved.add &"{card} holds {tags.len} capsules, where fixture holds {held.len}"
+        moved.add &"{card} holds {tags.len} capsules, where snapshot holds {held.len}"
         continue
       for i in 0..<tags.len:
         var tag: seq[int]
         for figure in tags[i]: tag.add figure.getInt
         let was = @[held[i][0].getInt, held[i][1].getInt, held[i][2].getInt]
         if tag != was:
-          moved.add &"{card} capsule {i} is {tag}, where fixture holds {was}"
+          moved.add &"{card} capsule {i} is {tag}, where snapshot holds {was}"
           continue
         let (end_a, end_z) = capsuleAt(frame, i)
         for (side, now, offset) in [("a", end_a, 0), ("z", end_z, 3)]:
@@ -1380,7 +1380,7 @@ suite "Internal: Stills C cards show, as they stand":
                 &"moved {move * 1000.0:.1f} mm"
     let moved_all = moved.join("\n    ")
     checkpoint &"`{moved.len}` changes, `{ends}` of `{2 * capsules_held}` ends compared, past " &
-        &"`{MOVE_WATCHED * 1000.0}` mm; where change is meant, write fixture again with " &
+        &"`{MOVE_WATCHED * 1000.0}` mm; where change is meant, write snapshot again with " &
         &"`nim r tools/build.nim watched` in pull request that makes it:\n    {moved_all}"
     check moved.len == 0
     check ends == 2 * capsules_held
