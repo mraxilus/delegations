@@ -80,13 +80,15 @@ suite "Internal: Band":
       "THREAD_LOOP.rank BEFORE_RADIO", "rest MS_REST"])
     check program.body("noteLost(").isInOrder(["PACKETS_HELD = 0"])
     check program.body("give(").isInOrder(["handing(", "of Handing.Give:",
-      "PACKETS_BAND.write", "of Handing.Break:", "unlink()"])
+      "PACKETS_BAND.write", "of Handing.Break:", "if IS_BROKEN: startStuck()",
+      "IS_BROKEN = true", "unlink()"])
     check program.body("serve()").isInOrder([
       "if is_heard or isPlugged(): ms_heard = millis()", "FLAGS_CHIP.set SLEEPY",
-      "if not isLinked(): PACKETS_HELD = 0", "if is_heard and not is_heard_before:",
+      "if not isLinked():", "PACKETS_HELD = 0", "IS_BROKEN = false",
+      "if is_heard and not is_heard_before:",
       "STORE_BAND.rewind REWIND", "is_heard_before = is_heard",
-      "if PACKETS_HELD == 0 or not is_heard: MS_FREE = millis()", "if not is_heard: return",
-      "give waiting"])
+      "if PACKETS_HELD == 0 or PACKETS_HELD < HELD_BEFORE or not is_heard: MS_FREE = millis()",
+      "if not is_heard: return", "give waiting", "HELD_BEFORE = PACKETS_HELD"])
     check program.count("PACKETS_BAND.write") == 1  # Library waits for ever where radio is full.
 
 
@@ -105,12 +107,39 @@ suite "Internal: Band":
     for now in [0'u32, 1, 1'u32 shl 31, uint32.high]: check pace(now + 1, now) == Pace.Usual
 
 
-  test "radio gets one packet at time, and link that brings none through is broken":
-    for held in 0'u8..8:
-      for (ms_since, expected) in [
-        (0'u32, Handing.Hold), (5_000'u32, Handing.Hold), (5_001'u32, Handing.Break),
-      ]:
-        check handing(held, ms_since) == (if held == 0: Handing.Give else: expected)
+  test "radio gets no more packets than it may hold, and link that brings none through is broken":
+    for most in 1'u8..2:
+      for held in 0'u8..8:
+        for (ms_since, expected) in [
+          (0'u32, Handing.Hold), (5_000'u32, Handing.Hold), (5_001'u32, Handing.Break),
+        ]:
+          check handing(held, most, ms_since) == (if held < most: Handing.Give else: expected)
+
+
+  test "radio gets two packets at time only where it sends them whole and lost none of late":
+    for ms_since in [0'u32, 5_000, 10_000]:
+      for is_whole in [true, false]: check heldMost(is_whole, ms_since) == 1
+    for ms_since in [10_001'u32, 3_600_000, uint32.high]:
+      check heldMost(is_whole = true, ms_since) == 2 and heldMost(is_whole = false, ms_since) == 1
+
+
+  test "band asks radio for packets in one piece before first link, and calls out while alone":
+    # Radio cut each packet into ten pieces, and phone granted one piece for each meeting on some
+    #   links. First real band then brought three packets each second of sixteen.
+    let program = readFile("boards" / "band.nim")
+    check program.body("setup()").isInOrder([
+      "beginRadio()", "IS_WHOLE = askWhole()", "callOut()"])
+    # Command, count and order of its bytes are those of Bluetooth: bytes first, then microseconds.
+    check program.isInOrder([
+      "DEFAULT_PIECE = 0x2024'u16", "BYTES_WHOLE = 251'u16", "MICROS_WHOLE = 2120'u16"])
+    check program.body("askWhole()").isInOrder([
+      "[BYTES_WHOLE, MICROS_WHOLE]", "command(DEFAULT_PIECE, uint8(sizeof(wish))", "== 0"])
+    check program.body("serve()").isInOrder([
+      "if not isLinked():", "if millis() - ms_called > MS_CALL:", "ms_called = millis()",
+      "callOut()", "else: ms_called = millis()"])
+    # Packet that goes again was lost, so radio holds one at time from then on.
+    check program.body("serve()").isInOrder([
+      "waiting = STORE_BAND.close(gaps)", "inc HEALTH.again", "MS_AGAIN = millis()"])
 
 
   test "chip that gives nothing for two seconds has stopped, whenever that is":
