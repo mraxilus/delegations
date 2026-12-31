@@ -26,6 +26,8 @@ export extents.Extent
 
 
 when not defined(js):
+  import std/sequtils
+
   import ./[opengl, sdl3]
 
   export sdl3.Event, sdl3.EventKind, sdl3.MouseButton, sdl3.Scancode, sdl3.toEventKind,
@@ -250,29 +252,49 @@ when not defined(js):
       event.wheel.mouse_y *= factor
     else: discard
 
+  var TEXTS_POSTED: seq[string]
+    ## Hold each text that script posted, oldest first; global, as queue of SDL3 is.
+    ##   SDL3 keeps texts that it made itself, and of any other one its address alone.
+    ##   Cost: nothing for program whose script posts no text.
+
+
+  proc accept(window: Window, event: var Event) =
+    ## Carry event that was taken to pixels of layout, and let go texts that were taken before it.
+    ##   Its own text stands until later one is taken, longer than text of person does.
+    if window.units != 1.0: event.scalePointer(cfloat(1.0 / window.units))
+    if len(TEXTS_POSTED) == 0 or event.kind.toEventKind != EventKind.TextInput: return
+    for i, text in TEXTS_POSTED:
+      if cast[pointer](cstring(text)) == cast[pointer](event.text.text):
+        TEXTS_POSTED.delete(0..<i)  # Moves later texts, and never their letters.
+        return
+
 
   proc takeEvent*(window: Window, event: var Event): bool =
     ## Take next event, its places in pixels of layout, and report whether there was one.
     result = pollEvent(addr event)
-    if result and window.units != 1.0: event.scalePointer(cfloat(1.0 / window.units))
+    if result: window.accept(event)
 
 
   proc awaitEvent*(window: Window, event: var Event, milliseconds: int): bool =
     ## Take next event as `takeEvent` does, and wait for it so long at most.
     ##   Answer of `dialogs.nim` ends wait too.
     result = waitEventTimeout(addr event, int32(milliseconds))
-    if result and window.units != 1.0: event.scalePointer(cfloat(1.0 / window.units))
+    if result: window.accept(event)
 
 
   proc postEvent*(window: Window, event: Event) =
     ## Put event, its places in pixels of layout, on queue that `takeEvent` takes from.
     ##   So act of scripted run reaches program by way that act of person does.
     ##   Event names window here, since library that draws controls drops one that names none.
+    ##   Text is copied here, so script can let its own go.
     var carried = event
     let id = window.handle.windowId
     case event.kind.toEventKind
     of EventKind.KeyDown, EventKind.KeyUp: carried.key.window_id = id
-    of EventKind.TextInput: carried.text.window_id = id
+    of EventKind.TextInput:
+      carried.text.window_id = id
+      TEXTS_POSTED.add $event.text.text
+      carried.text.text = cstring(TEXTS_POSTED[^1])
     of EventKind.MouseMotion: carried.motion.window_id = id
     of EventKind.MouseButtonDown, EventKind.MouseButtonUp: carried.button.window_id = id
     of EventKind.MouseWheel: carried.wheel.window_id = id

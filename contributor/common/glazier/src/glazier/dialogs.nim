@@ -61,23 +61,31 @@ when not defined(js):
     ## Take answer of SDL3, on whatever thread it comes.
     ##   No list says that dialog failed, and empty one that person dismissed it.
     ##     Empty path names no file, so it counts as dismissed too.
+    ##   Person chooses one file, so several are pieces of one name that holds line breaks.
+    ##     Zenity writes one name to line, and SDL3 splits what it writes there.
     ##   Allocates nothing, since thread is not one that Nim started.
     if files.isNil:
       settle(Stage.Absent)
       return
-    if files[0].isNil or files[0][0] == '\0':
-      settle(Stage.Dismissed)
-      return
-    var count = 0
-    while files[0][count] != '\0':
+
+    # Join pieces again, each break where it stood.
+    var count, piece = 0
+    template add(letter: char) =
+      ## Add letter to path; path that is cut would name other file, so nobody gets it.
       if count == PATH_ANSWERED.high:
-        # Path that is cut would name other file, so nobody gets it.
         settle(Stage.Absent)
         return
-      PATH_ANSWERED[count] = files[0][count]
+      PATH_ANSWERED[count] = letter
       inc count
+    while not files[piece].isNil:
+      if piece > 0: add('\n')
+      var place = 0
+      while files[piece][place] != '\0':
+        add(files[piece][place])
+        inc place
+      inc piece
     PATH_ANSWERED[count] = '\0'
-    settle(Stage.Chosen)
+    settle(if count == 0: Stage.Dismissed else: Stage.Chosen)
 
 
   proc ask*(window: Window; asked: Asked; name, endings: string; proposed = ""): bool =
