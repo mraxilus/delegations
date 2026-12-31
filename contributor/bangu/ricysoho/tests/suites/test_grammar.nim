@@ -2187,6 +2187,17 @@ suite "Internal: Grammar":
     skip()  # `settle` cu facki lo fanmo ca lo nu le jufra cu mulno
 
 
+  test "Each error after a text that ends early has grammar read its own words alone":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    let
+      errors = newSeqWith(COUNT_SENTENCES, WORDS_REFUSED)
+      terminals = (@[TEXT_EARLY] & errors).join(" .i ").terminalsStream.get
+    var charts: ChartsKept
+    discard charts.mark(terminals, is_joining = true)
+    check charts.parts.count_terminals in 1 .. terminals.len  # `tried`
+
+
   test "Reader accepts what one pass accepts, and gives its tree or refusal, over random nests":
     var
       rng = initRand(SEED_NESTED)
