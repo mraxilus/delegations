@@ -58,7 +58,7 @@ proc copyProject(source, target: string) =
 suite "Build script before restore of packages":
   test "Build script prints each system package in copy of project that holds no package":
     let
-      directory = getTempDir() / ("rictadni_driver_" & $getCurrentProcessId())
+      directory = getTempDir() / ("rictadni_build_script_" & $getCurrentProcessId())
       cache = directory / "nimcache"
     removeDir(directory)
     copyProject(DIRECTORY_PROJECT, directory)

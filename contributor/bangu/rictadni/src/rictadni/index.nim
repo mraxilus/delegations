@@ -42,7 +42,7 @@ type  #  Define tag kept, resource, index, and outcome of reading index.
       ##   typed tag, or model gave none.
 
   Resource* = object  ## Define one tagged thing: name, and tags it keeps.
-    name*: string  ## Hold name of thing, i.e. path, URL or title.
+    name*: string  ## Hold name of resource, i.e. path, URL or title.
     kept*: seq[TagKept]  ## Hold tags in order added, none twice.
 
   Index* = object  ## Define every tagged resource, sorted by name.

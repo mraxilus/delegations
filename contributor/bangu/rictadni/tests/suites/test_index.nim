@@ -82,7 +82,7 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
     ## Bound from below removals in walks that change index; 426 of 847 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Bound from below removals that drop resource in walks; 213 at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals dropping resource in walks; 213 read at `SEED`.
   FLOOR_SHARED = 90
     ## Bound from below removals of tag another resource holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.

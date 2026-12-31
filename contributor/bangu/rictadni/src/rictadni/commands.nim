@@ -51,12 +51,12 @@ type  #  Define each subcommand, its outcome, and all reader knows of one word.
   Subcommand {.pure.} = enum  ## Define subcommand by word that names it.
     Tag = "tag", Untag = "untag", Find = "find", Show = "show", Read = "read"
 
-  Outcome* = object  ## Define what subcommand answers: exit code, output, report, index after.
+  Outcome* = object  ## Define what subcommand answers: exit code, output, report, changed index.
     code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Hold text for standard output.
     report*: string  ## Hold text for standard error.
     index*: Option[Index]
-      ## Hold index subcommand changed, which caller then writes; `none` after each other.
+      ## Hold index as subcommand left it, where it changed, for caller to write; else `none`.
       ##   So subcommand changing nothing copies no index, and no caller can write one by mistake.
     printed*: seq[Resource]
       ## Hold each resource subcommand printed, in its order; empty where subcommand prints none.
@@ -198,7 +198,7 @@ func subcommand(arguments: openArray[string]): Option[Subcommand] =
       of Subcommand.Tag, Subcommand.Untag: count >= 2 and arguments[place + 1].isNameValid
       of Subcommand.Find: count >= 1
       of Subcommand.Show: count <= 1
-      of Subcommand.Read: count >= 1 and place == 0  # explains words, so flag prints none
+      of Subcommand.Read: count >= 1 and place == 0  # explains words, so flag has none to print
     if is_fitting: return some(subcommand)
 
 
@@ -256,8 +256,8 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     if subcommand.get == Subcommand.Tag: result.index.get.addTagsKept(rest[0], kept)
     else: result.index.get.removeTags(rest[0], kept.mapIt(it.tag))
 
-    # Print thing as it now is, and drop index that holds as many of its tags as before.
-    #   `tag` only adds and `untag` only removes, and neither reaches other thing.
+    # Print resource as it now is, and drop index that holds as many of its tags as before.
+    #   `tag` only adds and `untag` only removes, and neither reaches other resource.
     let resource = result.index.get.resource(rest[0])
     if resource.isSome: result.printed = @[resource.get]
     if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
