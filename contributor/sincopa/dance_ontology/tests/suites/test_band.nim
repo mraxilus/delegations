@@ -26,7 +26,9 @@ func isInOrder(text: string; steps: openArray[string]): bool =
 func body(program, name: string): string =
   ## Cut routine out of program.
   let start = program.find("\nproc " & name)
-  if start < 0: "" else: program[start ..< max(start, program.find("\n\n\n", start + 1))]
+  if start < 0: return
+  let last = program.find("\n\n\n", start + 1)
+  program[start ..< (if last < 0: program.len else: last)]
 
 
 
@@ -145,8 +147,9 @@ suite "Internal: Band":
         "startOther()"])
     let taking = program[program.find("proc noteUpdate(") ..< program.find("proc NimMain()")]
     check taking.isInOrder([
-      "of updates.Act.Begin:", "refusal = updates.Standing.Refused", "refusal = PROGRESS.begin(",
-      "is_open = IS_OPEN and isPlaced())", "if refusal != updates.Standing.Refused: stay()",
+      "of updates.Act.Begin:", "refusal = updates.Standing.Refused",
+      "if head.isSome and stay():", "refusal = PROGRESS.begin(",
+      "is_open = IS_OPEN and isPlaced())",
       "of updates.Act.Piece:", "if PROGRESS.take(",
       "not keep(", "PROGRESS.standing = updates.Standing.Broken", "of updates.Act.End:",
       "if PROGRESS.isWhole:", "isReady(PROGRESS.head.length, PROGRESS.head.checksum)",
@@ -162,6 +165,7 @@ suite "Internal: Band":
     # Sketch that was loaded without starter would write record into its own code.
     check memory.body("make(").isInOrder([
       "if writes.len == 0 or not isPlaced() or not reach(): return", "for write in writes:"])
+    check memory.body("stay*(").isInOrder(["prove(running())", "isKept(running())"])
 
 
   test "band says that its program is good only once somebody listened, or replaces it":
@@ -169,7 +173,8 @@ suite "Internal: Band":
     check program.count("stay()") == 2
     check program.body("serve()").isInOrder([
       "if not is_heard: ms_listened = millis()",
-      "elif not is_good and millis() - ms_listened > MS_PROOF:", "is_good = true", "stay()"])
+      "elif not is_good and millis() - ms_listened > MS_PROOF:", "is_good = true",
+      "discard stay()"])
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":

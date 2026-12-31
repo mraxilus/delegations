@@ -113,6 +113,22 @@ suite "Internal: Slots":
     check board.record.prove(Slot.Second).len == 0
 
 
+  test "old program is written over only once new one starts from then on, whatever comes":
+    # Band erased old program though memory had refused mark that keeps new one.
+    #   Found by review of 2026-12-31: three starts later, half of program would have started.
+    var board = initBoard()
+    check board.record.isKept(Slot.First) and not board.record.isKept(Slot.Second)
+    (board.programs[Slot.Second], board.is_looking[Slot.Second]) = (2, true)
+    for write in board.record.choose(Slot.Second): board.make write
+    for _ in 1..3:
+      check not board.record.isKept(Slot.Second) and not board.record.isKept(Slot.First)
+      check board.start == Slot.Second
+    var refused = board  # Memory refuses mark, so old program is one that starts from here on.
+    check not refused.record.isKept(Slot.Second) and refused.record.isKept(Slot.First)
+    for write in board.record.prove(Slot.Second): board.make write
+    check board.record.isKept(Slot.Second) and not board.record.isKept(Slot.First)
+
+
   test "line that was torn counts for nothing, so later choice always counts":
     var board = initBoard()
     (board.programs[Slot.Second], board.is_looking[Slot.Second]) = (2, true)
