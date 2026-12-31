@@ -50,9 +50,10 @@ document.addEventListener('change', (e) => {
 // **Press inside marked text marks anew from there at once**, as in window.
 //   Browser would hold marks until button lifts, and carry text where reader holds still first.
 //   Field that lost keyboard keeps marks that nothing shows, and it would carry those too.
+//     Any button drops those, and right and middle ones keep marks of field that has keyboard.
 //   Second press at one place marks word, and third one all, so both keep what first one left.
 document.addEventListener('mousedown', (e) => {
-  if (e.button !== 0 || e.detail !== 1 || e.shiftKey) return;
+  if (e.button === 0 ? e.detail !== 1 || e.shiftKey : e.target === document.activeElement) return;
   if (e.target instanceof HTMLInputElement) getSelection()?.removeAllRanges();
 });
 

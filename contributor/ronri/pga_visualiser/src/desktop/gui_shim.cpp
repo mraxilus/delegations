@@ -2079,8 +2079,9 @@ static bool keepStroke(const SDL_Event* event) {
 // Hold text that undo gives back to field, or that press found there, until it has keyboard.
 static struct { ImGuiID id; int frame; char text[BYTES_TYPED]; int start, caret; } returned = {};
 
-// Hold where middle button went down in field, until field takes what was marked last.
-static struct { ImGuiID id; int frame; ImVec2 point; bool is_inside, is_lifted; } pasting = {};
+// Hold where middle button went down in field, and marks that it fell inside of, until it lifts.
+//   Late once it lifted before field had keyboard.
+static struct { ImGuiID id; ImVec2 point; int start, caret; bool is_late; } pasting = {};
 
 // Undo or redo one step of typed text, once every field is laid out: it can belong to another one,
 //   which then takes keyboard, as in browser.
@@ -2093,7 +2094,7 @@ static void takeStep() {
   typedSift();
   strokes_count = 0;
   if (returned.id != 0 && ImGui::GetFrameCount() - returned.frame > 6) returned.id = 0;
-  if (ImGui::IsMouseClicked(2) && pasting.frame != ImGui::GetFrameCount()) pasting = {};
+  if (pasting.is_late ? returned.id != pasting.id : ImGui::IsMouseReleased(2)) pasting = {};
   if (steps_typed != 0 && returned.id == 0) {
     const bool is_back = steps_typed > 0;
     steps_typed -= is_back ? 1 : -1;
@@ -2179,11 +2180,14 @@ static void keepMarked(ImGuiID id, const char* text, int start, int caret) {
   std::snprintf(now.piece, sizeof(now.piece), "%.*s", length, text + from);
   const bool is_same = id == marked.id && start == marked.start && caret == marked.caret &&
     std::strcmp(now.piece, marked.piece) == 0;
-  const bool is_anew = ImGui::IsItemActivated() || ImGui::GetMouseClickedCount(0) > 1 ||
-    (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A));
-  marked = now;
+  const ImGuiIO& io = ImGui::GetIO();
+  const bool is_pressed_again = ImGui::GetMouseClickedCount(0) > 1;
+  const bool is_anew = ImGui::IsItemActivated() || is_pressed_again ||
+    (io.KeyCtrl && !io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_A));
+  const bool is_unshared = id == id_unshared && !is_pressed_again;
   if (id == id_unshared) id_unshared = 0;
-  else if (!is_same || is_anew) SDL_SetPrimarySelectionText(marked.piece);
+  marked = now;
+  if (!is_unshared && (!is_same || is_anew)) SDL_SetPrimarySelectionText(marked.piece);
 #endif
 }
 
@@ -2257,25 +2261,26 @@ static int placePointed(const Letters& letters, const char* text) {
   return placeAt(ImGui::GetIO().MousePos, letters, text);
 }
 
-// Paste what was marked last at caret, once middle button that went down in field lifts.
-//   Press inside marks left them. Caret goes there if button lifts there too, and else text takes
-//     place of marks. Letters go in as typed ones do, so field refuses what it refuses there.
-//   Field can take keyboard after button lifts. One that lost it by then gets nothing.
-static void pasteMarked(ImGuiID id, const Letters& letters, const char* text_field) {
+// Paste what was marked last at caret of field that has keyboard, once middle button lifts.
+//   Button can have gone down elsewhere, since browser asks alone who has keyboard by then.
+//   Press inside marks left them. Caret goes there if button lifts there too and marks still stand,
+//     and else text takes place of marks.
+//   Letters go in as typed ones do, so field refuses what it refuses there.
+//   Pressed number that is shut opens just after button lifts, so paste waits for that.
+static void pasteMarked(ImGuiID id, const Letters& letters, const char* text_field, bool is_shut) {
 #ifdef __linux__
-  if (pasting.id != id) return;
-  if (ImGui::IsMouseReleased(2)) {
-    const ImVec2 from = ImFloor(pasting.point), to = ImFloor(ImGui::GetIO().MousePos);
-    pasting.is_lifted = true;
-    pasting.is_inside &= from.x == to.x && from.y == to.y;
-  }
-  if (!pasting.is_lifted) return;
+  const bool is_pressed = pasting.id == id;
+  if (!ImGui::IsMouseReleased(2) && !(is_pressed && pasting.is_late)) return;
   ImGuiInputTextState* state = ImGui::GetInputTextState(id);
-  if (state == nullptr || ImGui::GetActiveID() != id) {
-    if (returned.id != id) pasting = {};
+  if (is_shut || state == nullptr || ImGui::GetActiveID() != id) {
+    if (is_pressed) pasting.is_late = returned.id == id;
     return;
   }
-  if (pasting.is_inside) {
+  int start = 0, caret = 0;
+  readMarks(state, &start, &caret);
+  const ImVec2 from = ImFloor(pasting.point), to = ImFloor(ImGui::GetIO().MousePos);
+  if (is_pressed && start != caret && start == pasting.start && caret == pasting.caret &&
+      from.x == to.x && from.y == to.y) {
     const int place = placeAt(pasting.point, letters, text_field);
     state->SetSelection(place, place);
   }
@@ -2292,8 +2297,8 @@ static void pasteMarked(ImGuiID id, const Letters& letters, const char* text_fie
 //   there, unless press falls inside what is marked. Press beside field takes keyboard from it.
 //   Rejected: menu that browser opens for right one, whose entries keys give too.
 //   On Windows middle one does nothing: page refuses pan that it starts there.
-static void pressAside(ImGuiID id, const Letters& letters, const char* text) {
-  pasteMarked(id, letters, text);
+static void pressAside(ImGuiID id, const Letters& letters, const char* text, bool is_shut) {
+  pasteMarked(id, letters, text, is_shut);
 #ifdef _WIN32
   const bool is_middle = false;
 #else
@@ -2312,8 +2317,10 @@ static void pressAside(ImGuiID id, const Letters& letters, const char* text) {
   const bool is_inside = is_active && state->HasSelection() &&
     place >= ImMin(state->GetSelectionStart(), state->GetSelectionEnd()) &&
     place <= ImMax(state->GetSelectionStart(), state->GetSelectionEnd());
-  if (is_middle)
-    pasting = {id, ImGui::GetFrameCount(), ImGui::GetIO().MousePos, is_inside, false};
+  if (is_middle) {
+    pasting = {id, ImGui::GetIO().MousePos, 0, 0, false};
+    if (is_inside) readMarks(state, &pasting.start, &pasting.caret);
+  }
   if (is_active) {
     if (!is_inside) state->SetSelection(place, place);
     return;
@@ -2414,7 +2421,7 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   markReturned(id_field);
   const Letters letters = lettersOf(id_field, face_wanted, size, x, y, pad_x, pad_y);
   markByPointer(id_field, letters, before, buffer);
-  pressAside(id_field, letters, buffer);
+  pressAside(id_field, letters, buffer, false);
   is_changed |= followKeys(id_field, before, buffer, false, is_search);
   leaveQuietly();
   addStop(ImGui::GetItemID(), x, y, width, height, true, true);
@@ -2629,7 +2636,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     markReturned(id);
     const Letters letters = lettersOf(id, face_wanted, size, x, y, pad_x, pad_y);
     markByPointer(id, letters, before, number_text);
-    pressAside(id, letters, number_text);
+    pressAside(id, letters, number_text, false);
     is_edited |= followKeys(id, before, number_text, is_number_stepped, false);
     leaveQuietly();
     // Escape gives back text that was entered last, where Dear ImGui gives one field opened with.
@@ -2686,7 +2693,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   const bool is_let_go = ImGui::ButtonBehavior(box, id, &is_over, &is_held, 0);
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride))
     ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
-  pressAside(id, lettersOf(id, face_wanted, size, x, y, pad_x, pad_y), shown);
+  pressAside(id, lettersOf(id, face_wanted, size, x, y, pad_x, pad_y), shown, true);
   if (g.NavId == id && g.IO.NavVisible) ringFocus(x, y, width, height, radius, -1.0f);
   static bool is_dragged = false;
   static double number_dragged = 0.0;  // Hold figures that field does not show.
