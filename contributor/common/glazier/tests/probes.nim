@@ -109,6 +109,9 @@ proc draw(row: Row, count: int) =
   gui.text "Saved " &
     $count & " rows."
 """, PARTS)
+  SCRIPT_LONG = "face.src = '" & repeat("d09GMgABAAAAAE1cAA+", 12 * PARTS) &
+      "';\nrow.title =\n" & repeat("  // Sign.\n", 12 * PARTS) & "  name;\ntoast('Saved it.');\n"
+    ## Hold font face in one text, then many lines of comment inside one write.
   LABELS = toSeq(1..PARTS).mapIt("select " & $it & " rows of <b>mesh</b> &amp; plane")
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
@@ -262,6 +265,9 @@ proc readMarkup() {.apart.} = FINDINGS = PAGE.wordsMarkup(CONVENTIONS)
 proc readScript() {.apart.} = FINDINGS = SCRIPT.wordsScript(CONVENTIONS)
   ## Read script for words that it hands over itself.
 
+proc readScriptLong() {.apart.} = FINDINGS = SCRIPT_LONG.wordsScript(CONVENTIONS)
+  ## Read script with one long text and many lines of comment, where search from each place shows.
+
 proc readModule() {.apart.} = FINDINGS = MODULE.wordsNimWhole(CONVENTIONS)
   ## Read module of Nim for each word that reader can meet.
 
@@ -306,9 +312,11 @@ proc main() =
     "Frames must hold rows that changed; got `" & $rows & "`."
 
   # Read each source, whose every part holds as many words of its own.
-  for (probe, words) in [(readMarkup, 1), (readScript, 2), (readModule, 2)]:
+  for (probe, count) in [
+    (readMarkup, PARTS), (readScript, 2 * PARTS), (readScriptLong, 1), (readModule, 2 * PARTS),
+  ]:
     probe()
-    doAssert FINDINGS.len == words * PARTS, "Each part must hold its words; got `" &
+    doAssert FINDINGS.len == count, "Each part must hold its words; got `" &
         $FINDINGS.len & "`."
   lengthenLabels()
   doAssert LETTERS > LABELS.join.len, "Labels must grow; got `" & $LETTERS & "` bytes."
