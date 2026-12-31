@@ -1,5 +1,6 @@
 ## Hold arithmetic by which window takes its size and stands on its screen.
 ##   Rooms of screens and sizes are made up, over scales that systems offer.
+##   Suite runs in C and as script, since each holds number of 32 bits in its own way.
 ##   Not covered here: size that system grants, which `tests/window` asks for.
 
 {.experimental: "strictFuncs".}
