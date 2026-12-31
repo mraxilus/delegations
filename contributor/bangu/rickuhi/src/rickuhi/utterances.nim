@@ -14,8 +14,9 @@
 ##     It begins past each address and remark that opens it, and holds those after its first word.
 ##     Address, as `coi do`, is sentence where nothing else stands between two `.i`.
 ##       So is name that opens text, as `.djan. .i mi klama`.
-##     Remark of `sei` and word of attitude never are.
-##     Words that parser marks as wrong are, since it hangs them from `free` as text of their own.
+##     Whole remark of `sei` and word of attitude never are.
+##     Words that parser marks as wrong are, even where grammar joins none of them.
+##       So remark that breaks some rule is too, as `sei` alone.
 ##       Cost: quotation that parser breaks off gives as its last sentence one before break.
 ##   Quotation of `lu` and parenthesis of `to` hold sentences on level of their own.
 ##   `di'u` past first sentence of its level repeats sentence before it there.
