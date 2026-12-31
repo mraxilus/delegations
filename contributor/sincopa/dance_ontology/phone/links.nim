@@ -23,7 +23,7 @@
 import std/options
 
 import ./renewals
-import ../capture/[bands, packets, recalls, tallies, waits]
+import ../capture/[bands, bundles, packets, recalls, tallies, waits]
 
 
 export renewals
@@ -267,10 +267,10 @@ func tell(link: var Link; wish: Wish; now: float): Errand =
     return link.ask(now, Order.Write, Thing.Rest, bytes)
 
 
-func question(link: var Link; wish: Wish; program: openArray[byte]; now: float): Errand =
+func question(link: var Link; wish: Wish; bundle: Bundle; now: float): Errand =
   ## Pick question for band that sends: its new program, then gaps, then all that is small.
   if link.renewal.isBusy and Thing.Update in link.offers:
-    let message = link.renewal.next(program)
+    let message = link.renewal.next(bundle)
     return if message.len > 0: link.ask(now, Order.Write, Thing.Update, message)
       else: link.ask(now, Order.Read, Thing.Updated)
   if link.isSilent(now, MS_QUIET): return
@@ -288,7 +288,7 @@ func question(link: var Link; wish: Wish; program: openArray[byte]; now: float):
     return link.ask(now, Order.Weigh, Thing.Loudness)
 
 
-func next*(link: var Link; wish: Wish; program: openArray[byte]; now: float): Errand =
+func next*(link: var Link; wish: Wish; bundle: Bundle; now: float): Errand =
   ## Say what phone should do now; order is none where it should wait.
   ##   Caller asks after each thing that it told, and few times each second besides.
   case link.step
@@ -320,7 +320,7 @@ func next*(link: var Link; wish: Wish; program: openArray[byte]; now: float): Er
       let is_quiet = not link.isLinked or link.isSilent(now, MS_QUIET)
       return if is_quiet and now - link.asked_at > MS_ANSWER: link.cut(now) else: Errand()
     if now < link.due: return
-    if link.isLinked: return link.question(wish, program, now)
+    if link.isLinked: return link.question(wish, bundle, now)
     result = link.tell(wish, now)
     if result.order == Order.None: result = link.ask(now, Order.Listen, Thing.Packets)
   of Step.Cutting:

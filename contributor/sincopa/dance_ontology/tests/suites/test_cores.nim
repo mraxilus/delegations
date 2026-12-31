@@ -5,7 +5,7 @@
 
 import std/[options, random, sequtils, sets, strutils, tables, unittest]
 
-import ../../capture/[bands, forms, packets, recordings, transcripts]
+import ../../capture/[bands, bundles, forms, packets, recordings, slots, transcripts]
 import ../../phone/[cores, stand_ins]
 
 
@@ -259,9 +259,8 @@ suite "Internal: Cores":
 
 
   test "older band is given its new program, once person has pressed its button":
-    var program = newSeq[byte](30_001)
-    for i, value in program.mpairs: value = byte(i mod 251)
-    var house = initHouse(1, program = program)
+    let bundle = initBundle(30_001, PROGRAM_BAND + 1)
+    var house = initHouse(1, bundle = bundle)
     house.join
     house.run 130  # Band takes no program two minutes after it was started.
     check house.want(Want.Look).worn[0].renewing == Renewing.Older
@@ -273,7 +272,11 @@ suite "Internal: Cores":
     house.run 40
     let worn = house.want(Want.Look).worn[0]
     check worn.renewing == Renewing.None and worn.standing == Standing.Linked
-    check house.worlds[0].program == 7 and house.worlds[0].kept == program & @[255'u8, 255, 255]
+    # Last word is filled as blank memory is.
+    let kept = house.worlds[0].kept
+    check house.worlds[0].program == PROGRAM_BAND + 1 and house.worlds[0].slot == Slot.Second
+    check kept == bundle.piece(Slot.Second, 0, 30_004)
+    check kept[^4..^1] == @[byte(30_001 mod 251), 255, 255, 255]
 
 
   test "disk that refuses for while loses nothing, and one that refuses for good ends recording":

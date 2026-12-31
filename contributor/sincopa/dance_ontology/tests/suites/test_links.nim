@@ -4,9 +4,9 @@
 
 import std/[random, sequtils, unittest]
 
-import ../../capture/[bands, packets, pieces, tallies]
+import ../../capture/[bands, bundles, packets, slots, tallies]
 import ../../phone/[cores, stand_ins]
-from ../../capture/updates import BYTES_PIECE, Head
+from ../../capture/updates import BYTES_PIECE
 
 
 const
@@ -35,13 +35,13 @@ proc drive(
   world: var World;
   link: var Link;
   span: Slice[int];
-  program: openArray[byte] = [];
+  bundle = Bundle();
   wish = WISH_USUAL
 ) =
   ## Let time go from one millisecond to other.
   for ms in countup(span.a, span.b, STRIDE):
     for told in world.step(ms): link.tell ms, told
-    for told in world.take(ms, link.next(wish, program, float(ms))): link.tell ms, told
+    for told in world.take(ms, link.next(wish, bundle, float(ms))): link.tell ms, told
 
 
 
@@ -170,7 +170,7 @@ suite "Internal: Links":
         asked: seq[Thing]
       for ms in countup(0, 30_000, STRIDE):
         for told in world.step(ms): link.tell ms, told
-        let errand = link.next(WISH_USUAL, [], float(ms))
+        let errand = link.next(WISH_USUAL, Bundle(), float(ms))
         if errand.thing in {Thing.Limb, Thing.Rest} and asked.count(errand.thing) < 2:
           asked.add errand.thing
           if is_busy: link.refused float(ms)
@@ -210,27 +210,28 @@ suite "Internal: Links":
 
 
   test "new program goes on over links that break, and band then runs it":
-    var
-      world = initWorld(SEED)
-      link = initLink(0)
-      program = newSeq[byte](60_000)
-    for value in program.mitems: value = byte(world.rng.rand(255))
-    let head = Head(
-      model: Model.NanoFirst, program: 7, length: uint32(program.len), checksum: program.checksum)
-    # Band was started too long ago, so person has to press its button.
-    world.drive link, 0..150_000
-    link.renewal.want head
-    world.drive link, 150_005..160_000, program
-    check link.renewal.stage == Stage.Refused and link.isLinked and world.program == 6
-    link.tell 160_000, world.wake(160_000)
-    world.drive link, 160_005..163_000, program
-    check link.renewal.stage == Stage.Sending and link.renewal.place > 0
-    let before = link.renewal.place
-    world.is_near = false
-    world.drive link, 163_005..165_000, program
-    world.is_near = true
-    world.drive link, 165_005..165_500, program
-    check link.renewal.place >= before - BYTES_PIECE  # It goes on, and never starts over.
-    world.drive link, 165_505..200_000, program
-    check world.program == 7 and world.kept == program and link.program == 7
-    check link.renewal.stage == Stage.Whole and link.isLinked and world.clashes == 0
+    for slot in Slot:  # Band takes image for its free slot, and runs from there.
+      checkpoint $slot
+      let bundle = initBundle(60_000, PROGRAM_BAND + 1)
+      var
+        world = initWorld(SEED)
+        link = initLink(0)
+      world.slot = slot
+      # Band was started too long ago, so person has to press its button.
+      world.drive link, 0..150_000
+      link.renewal.want bundle
+      world.drive link, 150_005..160_000, bundle
+      check link.renewal.stage == Stage.Refused and link.isLinked and world.program == PROGRAM_BAND
+      link.tell 160_000, world.wake(160_000)
+      world.drive link, 160_005..163_000, bundle
+      check link.renewal.stage == Stage.Sending and link.renewal.place > 0
+      let place = link.renewal.place
+      world.is_near = false
+      world.drive link, 163_005..165_000, bundle
+      world.is_near = true
+      world.drive link, 165_005..165_500, bundle
+      check link.renewal.place >= place - BYTES_PIECE  # It goes on, and never starts over.
+      world.drive link, 165_505..200_000, bundle
+      check world.program == PROGRAM_BAND + 1 and link.program == PROGRAM_BAND + 1
+      check world.slot == slot.other and world.kept == bundle.piece(slot.other, 0, 60_000)
+      check link.renewal.stage == Stage.Whole and link.isLinked and world.clashes == 0

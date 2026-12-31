@@ -121,7 +121,7 @@ func standShown(worn: Worn): string =
   case worn.renewing
   of Renewing.Sending: return LANGUAGE_PAGE.updateShown(worn.share)
   of Renewing.Refused: return Message.PressButton.say
-  of Renewing.Whole: return Message.PutInPlace.say
+  of Renewing.Whole: return Message.StartsProgram.say
   of Renewing.Failed: return Message.UpdateFailed.say
   of Renewing.None, Renewing.Older: discard
   case worn.standing

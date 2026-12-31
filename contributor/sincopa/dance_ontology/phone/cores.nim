@@ -22,8 +22,7 @@
 import std/[options, sets, strformat, strutils]
 
 import ./[diaries, links, nights, talks]
-import ../capture/[bands, packets, pieces, stops, tallies, waits]
-from ../capture/updates import Head
+import ../capture/[bands, bundles, packets, slots, stops, tallies, waits]
 
 
 export diaries, links, nights, talks
@@ -84,8 +83,7 @@ type
     duties: seq[Duty]
     ended: seq[Ended]
     closings: seq[string]  ## Hold bands whose link should end.
-    head: Head  ## Tell of program that app brings for bands.
-    program: seq[byte]
+    bundle: Bundle  ## Hold program that app brings for bands.
     is_on, is_filming, is_wide, is_widenable, is_searching: bool
     notice: Notice
     detail, name: string
@@ -104,18 +102,18 @@ const
   NEAR = -55  ## Take band as near that is heard so strongly, in decibels to milliwatt.
   LOUD_MOST = 127  ## Bound how weak band is heard, since phone that knows nothing says anything.
   SENT_MOST = 140  ## Keep so many packets for page: ten seconds of them, as its strip shows.
-  PROGRAM_LEAST = 6'u32  ## Give newer program only to bands that take one over radio.
+  PROGRAM_LEAST = 7'u32  ## Give newer program only to bands that take one over radio.
   ADDRESS = 17  ## Count letters of address, as phone writes it.
 
 
-func initCore*(program: seq[byte]; number: uint32; settings: Settings): Core =
+func initCore*(bundle: Bundle, settings: Settings): Core =
   ## Start app, which brings this program for bands.
-  result = Core(settings: settings, program: program)
-  while result.program.len mod 4 != 0: result.program.add 0xFF
+  result = Core(settings: settings, bundle: bundle)
   if result.settings.minutes == 0: result.settings.minutes = MINUTES_USUAL
-  result.head = Head(
-    model: Model.NanoFirst, program: number, length: uint32(result.program.len),
-    checksum: result.program.checksum)
+
+
+func newest(core: Core): uint32 = core.bundle.heads[Slot.First].program
+  ## Get number of program that app brings.
 
 
 func millis(at: uint64): float = float(at) / 1e6
@@ -224,7 +222,7 @@ func arrive(core: var Core; at: uint64; i: int; bytes: openArray[byte]) =
   if member.link.tally.lost > lost + 1:  # One alone is asked for again, and is no news.
     core.diary.note at, &"{member.name}: {member.link.tally.lost - lost} packets missing, " &
         &"{member.link.wait.behind(at.millis):.0f} ms behind"
-  if member.link.renewal.stage == Stage.Whole and member.link.program == core.head.program:
+  if member.link.renewal.stage == Stage.Whole and member.link.program == core.newest:
     member.link.renewal = Renewal()
   if core.night.isSome and core.phase in {Phase.Recording, Phase.Waiting}:
     if member.place.isNone: member.place = some(core.night.get.add(member.name, member.limb))
@@ -463,7 +461,7 @@ func next*(core: var Core, at: uint64): seq[byte] =
       ## Alias band.
     let
       wish = Wish(limb: member.limb, minutes: core.settings.minutes, is_on: core.is_on)
-      errand = member.link.next(wish, core.program, now)
+      errand = member.link.next(wish, core.bundle, now)
     if errand.order != Order.None: return errand.toErrand(member.address)
     if member.link.step == Step.Lost:
       core.warn at, Notice.NoAnswer, member.name
@@ -492,14 +490,14 @@ func toWorn(core: Core; member: Member; now: float): Worn =
     elif link.isProven: Standing.Broken
     else: Standing.Joining
   if link.isLinked: result.behind = int(max(link.wait.behind(now), 0.0))
-  if core.head.length > 0:
-    result.share = int(100 * uint64(link.renewal.place) div core.head.length)
+  if link.renewal.length > 0:
+    result.share = int(100 * uint64(link.renewal.place) div link.renewal.length)
   result.renewing = case link.renewal.stage
     of Stage.None:
-      let is_older = link.program in PROGRAM_LEAST ..< core.head.program and
+      let is_older = link.program in PROGRAM_LEAST ..< core.newest and
         link.model in {Model.NanoFirst, Model.NanoSecond}
       if is_older: Renewing.Older else: Renewing.None
-    of Stage.Wanted, Stage.Begun, Stage.Sending, Stage.Ended: Renewing.Sending
+    of Stage.Wanted, Stage.Chosen, Stage.Begun, Stage.Sending, Stage.Ended: Renewing.Sending
     of Stage.Refused: Renewing.Refused
     of Stage.Whole: Renewing.Whole
     of Stage.Failed: Renewing.Failed
@@ -564,7 +562,8 @@ func ask*(core: var Core; at: uint64; ask: Ask): Sight =
   of Want.Copy: core.duties.add Duty.Copy
   of Want.Forget: core.diary.forget
   of Want.Renew:
-    if i >= 0 and core.phase == Phase.Idle: core.members[i].link.renewal.want core.head
+    if i >= 0 and core.phase == Phase.Idle and not core.bundle.isEmpty:
+      core.members[i].link.renewal.want core.bundle
   core.sight(at)
 
 

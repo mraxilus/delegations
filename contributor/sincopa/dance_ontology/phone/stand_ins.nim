@@ -19,7 +19,7 @@ import std/[options, random, tables]
 
 import ./cores
 import ../boards/gathering
-import ../capture/[bands, packets, pieces]
+import ../capture/[bands, bundles, packets, pieces, slots]
 from ../capture/updates as updates import Progress, begin, isWhole, take, toHead, toNumber
 from ../recorder/stand_ins as recorder import level, reading
 when defined(js):
@@ -34,7 +34,6 @@ const
   STRIDE* = 1000 div RATE  ## Move clock by so many milliseconds: one reading of band.
   PACKETS_KEPT = 400  ## Let band keep so many packets: 28 seconds.
   MS_AIR = 20  ## Let radio take so long for packet.
-  ROOM = 480 * 1024'u32  ## Give band room for so many bytes of program.
   OFFERS_ALL* = {Thing.Packets, Thing.Limb, Thing.Rest, Thing.Health, Thing.Missing, Thing.Update,
                  Thing.Updated}
     ## List what newest program of band offers.
@@ -51,6 +50,7 @@ type
     place*: int  ## Hold which stand-in of recorder says what band reads.
     rng*: Rand
     program*: int  ## Hold number of program that band runs.
+    slot*: Slot  ## Hold where it runs from.
     kept*: seq[byte]  ## Hold what came of new program.
     limb*: Limb
     minutes*: int
@@ -78,7 +78,7 @@ type
 proc initWorld*(seed: int): World =
   ## Lay band beside phone, with nothing said yet.
   World(
-    rng: initRand(seed), program: 6, offers: OFFERS_ALL, is_near: true, ms_answer: 40,
+    rng: initRand(seed), program: PROGRAM_BAND, offers: OFFERS_ALL, is_near: true, ms_answer: 40,
     loud: -60, micros_first: 1_000_000)
 
 
@@ -153,9 +153,11 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
       if world.answer == updates.Standing.Refused: world.answer else: world.progress.standing
     var bytes = @[uint8(ord(standing))]
     for shift in countup(0, 24, 8): bytes.add uint8((world.progress.next shr shift) and 0xFF)
+    bytes.add uint8(ord(world.slot.other))
     result.add Told(event: Event.Answered, thing: errand.thing, bytes: bytes)
     if world.progress.standing == updates.Standing.Whole:
-      # Band puts program in place, and starts anew with it.
+      # Band starts anew with its new program, from other slot.
+      world.slot = world.slot.other
       world.program = int(world.progress.head.program)
       result.add world.wake(ms)
 
@@ -258,9 +260,17 @@ func at*(house: House): uint64 = uint64(house.ms) * 1_000_000
   ## Get moment of phone.
 
 
-proc initHouse*(count: int; settings = Settings(); program: seq[byte] = @[]): House =
+func initBundle*(count: int, number: uint32): Bundle =
+  ## Make up program of so many bytes, whose image for each slot differs.
+  var images: array[Slot, seq[byte]]
+  for slot in Slot:
+    for i in 0..<count: images[slot].add byte((i + ord(slot)) mod 251)
+  images.initBundle(number)
+
+
+proc initHouse*(count: int; settings = Settings(); bundle = Bundle()): House =
   ## Lay so many bands beside phone, and start app.
-  result = House(core: initCore(program, 7, settings), ms: 1000)
+  result = House(core: initCore(bundle, settings), ms: 1000)
   for i in 0..<count:
     result.worlds.add initWorld(i + 1)
     result.worlds[i].place = i
@@ -369,7 +379,7 @@ when defined(js):
 
   proc main() =
     ## Lay four bands beside phone, and let page and test reach them.
-    HOUSE_PAGE = initHouse(4, program = newSeq[byte](BYTES_PROGRAM))
+    HOUSE_PAGE = initHouse(4, bundle = initBundle(BYTES_PROGRAM, PROGRAM_BAND + 1))
     expose(
       proc(line: cstring): cstring =
         let ask = line.toBytes.toThing(Ask).get(Ask())

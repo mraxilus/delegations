@@ -20,7 +20,7 @@
 import std/[locks, options, os, strformat, strutils, times]
 
 import ./[cores, disks]
-import ../capture/[forms, recordings]
+import ../capture/[bundles, forms, recordings]
 import ../recorder/words
 
 
@@ -121,7 +121,7 @@ proc open(
         text = kept.readFile
         found = text.toOpenArrayByte(0, text.high).toThing(Settings)
       if found.isSome: settings = found.get
-    CORE = initCore(env.read(program), uint32(number), settings)
+    CORE = initCore(env.read(program).toBundle(uint32(number)).get(Bundle()), settings)
     CORE.diary.origin = millis + offset - at div 1_000_000
     if fileExists(lines):
       CORE.diary.add lines.readFile
