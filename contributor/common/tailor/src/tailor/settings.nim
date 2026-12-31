@@ -254,7 +254,7 @@ func ran*[A: enum](
   elif action.described.has_value:
     result.state.values[action] = read.value.get
     result.state.chosen.incl action
-  elif read.value.get.strip.len == 0: result.problem = some(Message.SayParameter.words)
+  elif read.value.get.strip.len == 0: result.problem = some(Message.WordsMissing.words)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)

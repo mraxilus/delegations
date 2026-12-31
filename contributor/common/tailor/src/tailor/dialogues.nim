@@ -37,6 +37,8 @@
 ##   Program can give `actionsOffered(state, actions)` too, which orders its actions for steps.
 ##     Cost: compiler names no fault where it is not exported, or has other parameters.
 ##         Steps then take order of enum.
+##   Program can give `isAlike(a, b)` too, which says that person sees two states alike.
+##     State that wraps settings needs it: else choice of value that shows already is step of undo.
 ##   Page shows `choices[cursor]` while `is_choosing` holds, whichever modality steps, undo too.
 ##     Else take runs what person does not see.
 ##   Reader of lines asks for three more (`lines.nim`).
@@ -500,10 +502,15 @@ func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, modality: Modal
 
 func finish*[S, A](dialogue: var Dialogue[S, A], modality: Modality) =
   ## End stroke or words that person made so far, or run action that waits for activation alone.
+  mixin needs
   if dialogue.isWanting({Kind.Stroke}):
     if dialogue.traced.len > 1: dialogue.give(initStroke(dialogue.traced), modality)
     else: dialogue.answer(Message.LineNeedsPlaces)
-  elif dialogue.isWanting({Kind.Text}): dialogue.give(initText(dialogue.typed), modality)
+  elif dialogue.isWanting({Kind.Text}):
+    # Setting can hold no words as its value; other action goes on waiting for some.
+    if dialogue.typed.strip.len > 0 or dialogue.action.get.needs.is_lasting:
+      dialogue.give(initText(dialogue.typed), modality)
+    else: dialogue.answer(Message.WordsMissing)
   else: dialogue.activate(modality)
 
 
