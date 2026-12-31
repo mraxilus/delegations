@@ -35,9 +35,9 @@ const
   MS_REST = 1  ## Bound rest of reader by shortest one; last line waits so long at most.
   SCRIPT_TRACE* = """
 exec 3>"$1/trace"
-env --default-signal LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no \
-  --vex-guest-chase=no --child-silent-after-fork=yes --log-file="$1/trace" "$1/program" \
-  3>&- >"$1/output" 2>&1 &
+env --default-signal LD_BIND_NOW=1 valgrind --tool=lackey --vgdb=no --trace-mem=yes \
+  --basic-counts=no --vex-guest-chase=no --child-silent-after-fork=yes --log-file="$1/trace" \
+  "$1/program" 3>&- >"$1/output" 2>&1 &
 trap 'rm -rf "$1"; kill -9 $!; exit 1' TERM
 wait $!
 code=$?
@@ -51,6 +51,7 @@ echo "E $code" >&3
     ##   Program runs behind shell, which gives it no input, and closes pipe that it needs not see.
     ##     Shell has it ignore signals of keyboard too, so `env` puts them back.
     ##   Libraries are bound at start, else first call of each would pay for its search.
+    ##   Nobody debugs program, so `--vgdb=no` keeps valgrind from pipes that killed one leaves.
     ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
     ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
     ##   Child that program makes runs in its trace until it becomes other program, but silent.
