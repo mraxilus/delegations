@@ -113,6 +113,10 @@ it. So eyes aim and a key takes, and no code joins those two. Verified by `test_
 - **The same place taken twice ends a stroke**, so one signal both adds to a line and ends it.
 - **Steps go from thing to thing in the order of reading**, and not from cell to cell. So a step
   also reaches a thing that another one covers. Verified by `test_dialogues.nim`.
+- **A step opens the names of actions where the program holds no thing**, as one of settings does.
+  So `next` alone starts the walk, and `take` alone does too. A program gives `actionsOffered` where
+  its page orders its actions otherwise, or hides one. Verified by `test_settings.nim` and
+  `test_editors.nim`. Rejected: the answer that nothing stands there, which gave no way on.
 - **An action that is whole and waits for a yes offers two choices**: to run it, or to leave it. So
   a finger, eyes and one button answer it as a voice does.
 - **An action can last**, as each setting does. It then stays open once it ran, and each step takes
@@ -517,8 +521,11 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
   - A key that a person holds to steer a view is no action here, since an action runs once. Such a
     key goes by its place, where the hand rests, and the program reads it itself. That is how
     `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
-- **Limit: the page does not show which name `take` and `next` stand on**, so a person cannot see
-  that walk. The one button shows its own.
+- **The page frames what `take` would run, for a person who has three keys alone.** That is a row, a
+  letter or undo, in the frame of the one button. The branch of a row opens, and each of them comes
+  into view. The board of letters opens where the file gives `take` a key. Verified by the drive:
+  `next`, `take` and `leave` alone changed each of nine settings, in a window 400 pixels high.
+  - Cost: each walk starts at the first setting again, so the ninth one takes ten keys to open.
 - **The text of the person is written after each signal**, one value for each setting that changed.
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
