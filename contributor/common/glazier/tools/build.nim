@@ -46,7 +46,11 @@ const  #  Fix usage and packages.
 
 proc main(): int =
   ## Run verb that first argument names.
-  case (if paramCount() == 1: paramStr(1) else: "")
+  if paramCount() != 1:
+    stderr.write USAGE
+    return 2
+  # Koch finds verbs under line below alone, and passes any other form by in silence.
+  case paramStr(1)
   of "drive": execCmd("nim r --hints:off tools/window.nim drive")
   of "wine": execCmd("nim r --hints:off tools/window.nim wine")
   of "system":
