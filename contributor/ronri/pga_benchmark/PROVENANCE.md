@@ -2159,22 +2159,38 @@ of place control page holds; got `U+4E8C` in placeholder of field uncollected.
 words.** The script ties the words of a row to it by place alone. So a script that is one row out
 shows the wrong rows. No suite sees that, since the suites run the rule of the search natively.
 
-On each tab, `tools/drive/search.ts` types five texts with keys, with the typed rows shown. Three
-are the rarest word of the first, the middle and the last row. The fourth holds the first and the
-third of them, and the fifth is empty. The harness writes each text whose rows are not those that
-hold its words into `build/searched.json`. `render.nim` gives one finding for each such text and
-fault, since a script that fails keeps hundreds of rows.
+On each tab, `tools/drive/search.ts` types six texts with keys, with the typed rows shown:
+
+1. The rarest word of the first row, of the middle one and of the last one, which are three texts.
+2. The first and the third of those words at once.
+3. Nothing, which brings each row back.
+4. The symbol of the first row, then a part of its first word in upper case.
+
+The last text stays in the box while the next tab shows, and while the typed rows hide at the end.
+The read fails where a row stands on no tab before the first key. The harness writes each text whose
+rows are not those that hold its words into `build/searched.json`. `render.nim` gives one finding
+for each such text and fault, since a script that fails keeps hundreds of rows.
 
 The control page holds the same box and script over three rows. One stands whatever is typed, one
 hides whatever is typed, and one follows its words. The first two must raise their fault, and the
 third must raise none.
 
-- Verified by hand on 2026-12-31, by five faults planted in the built page, one at a time. The words
-  stood one row out, one row always showed, or the box gave no answer. Or no rule hid a row, or no
-  row came back. Each one raised 4 findings or more, and the page as built raised none.
-- Cost: 3.3 to 3.4 s for each `drive`, by the clock of node over six runs of the read on that day.
-  Those ran in Chromium 159.0.8154.112 on `linux amd64, 4 cores`.
-- Cost: five texts on each tab. So wrong words of one row alone are most likely unread.
+- Verified by hand on 2026-12-31, by faults planted in the built page, one at a time. Each one
+  failed the read, and the page as built raised none:
+  - The words stood one row out, or one row always showed.
+  - The box gave no answer, no rule hid a row, or no row came back.
+  - Words joined by "or", as one phrase, as whole words, or as starts of words.
+  - The script dropped symbols, or did not fold case.
+  - The script read only the rows of the tab that shows, or the shell hid rows only beside typed
+    ones.
+  - One row never showed, or the box took no click.
+- Cost: 3.9 to 4.1 s on Performance, by the clock of node over four runs. The whole harness took
+  65.5, 65.7 and 70.8 s without the read, and 63.7, 72.8 and 73.7 s with it, in turns. So its spread
+  hides the read. All ran in Chromium 159.0.8154.112 on `linux amd64, 4 cores` on 2026-12-31.
+- Cost: the words of one row alone can be wrong and pass, as two rows that exchange them. So can a
+  script that does not run at load, where a browser restores the text.
+- Cost: the read holds a row to its `data-find`, and not to the words that it draws. Suite
+  `Internal: Pages` holds that part. The dropdowns stand as they do at rest.
 
 Costs: the read of blocks and the collector read one viewport, the default of Playwright. So a
 string, a stack or a block that `@media` changes at another width is unread there. The harness
