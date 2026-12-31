@@ -289,8 +289,8 @@ when not defined(js):
     if not is_sharp and float(side) < min(box.right - box.left, box.foot - box.top):
       let (left, top) = (int(floor(box.left)) - reach, int(floor(box.top)) - reach)
       area.outline.addBox(Box(right: float(side), foot: float(side), radius: radius), Place())
-      area.soften(sigma, is_whole = true)
-      area.writeShadow(
+      area.inkStretched(
+        sigma,
         Patch(
           left: left,
           top: top,
@@ -301,8 +301,7 @@ when not defined(js):
       )
       return
     area.outline.addBox(taken.get, area.shift)
-    area.soften(sigma)
-    area.writeShadow(pixels)
+    area.inkSoft(sigma, pixels)
 
 
 

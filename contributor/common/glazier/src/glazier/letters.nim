@@ -234,8 +234,7 @@ when not defined(js):
     checkSoftness(sigma)
     area.beginLetter(patch, pixels.len, as_shadow = true)
     area.outline.addLetter(outline, placing)
-    area.soften(sigma)
-    area.writeShadow(pixels)
+    area.inkSoft(sigma, pixels)
 
 else:
   const REFUSAL =

@@ -307,28 +307,20 @@ when not defined(js):
       blurAxis(0..<sheet.height, sheet.width, sheet.pixels[line*width+at])
 
 
-  func soften*(area: var Area, sigma: float, is_whole = false) =
+  func soften(area: var Area, sigma: float, seen: Patch) =
     ## Fill outline, and blur it as shadow of page is, whose blur is twice `sigma`.
-    ##   Sheet goes past patch as far as blur reaches, so what stands beside patch blurs into it.
-    ##   `is_whole` has it hold all of shadow, whichever part patch shows, on tight picture.
-    if area.outline.isEmpty:  # Space has no outline.
+    ##   Sheet goes past pixels that are seen as far as blur reaches, since that ink blurs in.
+    if area.outline.isEmpty or seen.width <= 0 or seen.height <= 0:  # Space has no outline.
       area.sheet.begin(0, 0, 0, 0)
       return
-    if is_whole: area.sheet.form = FormSheet.PictureTight
     let
       reach = sigma.reachSoft
       ink =
         if area.sheet.form == FormSheet.Picture: area.sheet.picture else: area.outline.bounds
-    var (left, top, right, foot) = (
-      ink.left - reach, ink.top - reach, ink.right + reach, ink.foot + reach
-    )
-    if not is_whole:
-      let (first, above) = (
-        area.patch.left + int(area.shift.x) - reach, area.patch.top + int(area.shift.y) - reach
-      )
-      (left, top) = (max(left, first), max(top, above))
-      right = min(right, first + area.patch.width + 2 * reach)
-      foot = min(foot, above + area.patch.height + 2 * reach)
+      left = max(ink.left, seen.left) - reach
+      top = max(ink.top, seen.top) - reach
+      right = min(ink.right, seen.left + seen.width) + reach
+      foot = min(ink.foot, seen.top + seen.height) + reach
     area.sheet.begin(left, top, max(0, right - left), max(0, foot - top))
     if area.sheet.pixels.len == 0: return  # Patch stands past shadow.
     area.fill
@@ -343,32 +335,66 @@ when not defined(js):
 
 
   func stretch(at, count, whole: int): int =
-    ## Find line of sheet that stands for line of whole shadow, whose middle its middle one fills.
+    ## Find line of small shadow that stands for line of whole one, whose middle its middle fills.
     let middle = count div 2
     if at < middle: at elif at >= whole - middle: at - whole + count else: middle
 
 
-  func writeShadow*(area: Area, whole: Patch, pixels: var openArray[uint8]) =
-    ## Write shadow that sheet holds, stretched to whole one, which patch shows part of.
-    let (patch, sheet_width) = (area.patch, area.sheet.width)
+  func write(area: Area; whole, small: Patch; pixels: var openArray[uint8]) =
+    ## Write part of whole shadow that patch shows, from small one, of which sheet holds that part.
+    let (patch, sheet_left, sheet_width) = (area.patch, area.sheet.left, area.sheet.width)
     var i = 0
     for y in patch.top - whole.top ..< patch.top - whole.top + patch.height:
-      let row = stretch(y, area.sheet.height, whole.height) * sheet_width
+      let row = stretch(y, small.height, whole.height) + small.top - area.sheet.top
       for x in patch.left - whole.left ..< patch.left - whole.left + patch.width:
+        let column = stretch(x, small.width, whole.width) + small.left - sheet_left
         pixels[i] =
           if y notin 0..<whole.height or x notin 0..<whole.width: 0
-          else: area.sheet.pixels[row+stretch(x, sheet_width, whole.width)]
+          else: area.sheet.pixels[row*sheet_width+column]
         inc i
 
 
-  func writeShadow*(area: Area, pixels: var openArray[uint8]) =
-    ## Write shadow that stands where its shape does.
-    area.writeShadow(
-      Patch(
-        left: area.sheet.left - int(area.shift.x),
-        top: area.sheet.top - int(area.shift.y),
-        width: area.sheet.width,
-        height: area.sheet.height,
-      ),
-      pixels,
+  func inkSoft*(area: var Area, sigma: float, pixels: var openArray[uint8]) =
+    ## Write outline, blurred as shadow of page is, whose blur is twice `sigma`.
+    let (across, down) = (int(area.shift.x), int(area.shift.y))
+    var seen = area.patch
+    seen.left += across
+    seen.top += down
+    area.soften(sigma, seen)
+    let small = Patch(
+      left: area.sheet.left,
+      top: area.sheet.top,
+      width: area.sheet.width,
+      height: area.sheet.height,
     )
+    var whole = small
+    whole.left -= across
+    whole.top -= down
+    area.write(whole, small, pixels)
+
+
+  func inkStretched*(area: var Area, sigma: float, whole: Patch, pixels: var openArray[uint8]) =
+    ## Write whole shadow, whose middle is stretched from that of outline, which starts at zero.
+    ##   Sheet holds alone what patch shows of it, so large corner costs no more than small one.
+    let
+      (patch, reach, ink) = (area.patch, sigma.reachSoft, area.outline.bounds)
+      small = Patch(
+        left: -reach, top: -reach, width: ink.right + 2 * reach, height: ink.foot + 2 * reach
+      )
+
+    func seen(first, count, start, whole, small, reach: int): tuple[first, count: int] =
+      ## Find lines of outline that patch shows along one axis: first one, and count.
+      let (least, most) = (max(first, start) - start, min(first + count, start + whole) - start - 1)
+      if least > most: return
+      result.first = stretch(least, small, whole) - reach
+      result.count = stretch(most, small, whole) - reach - result.first + 1
+
+    let
+      across = seen(patch.left, patch.width, whole.left, whole.width, small.width, reach)
+      down = seen(patch.top, patch.height, whole.top, whole.height, small.height, reach)
+    area.sheet.form = FormSheet.PictureTight
+    area.soften(
+      sigma,
+      Patch(left: across.first, top: down.first, width: across.count, height: down.count),
+    )
+    area.write(whole, small, pixels)
