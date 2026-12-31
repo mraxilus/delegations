@@ -82,6 +82,12 @@ proc isAtop(mark: JsObject): bool {.importjs:
   ## Decide whether mark, or mark beside it, lies over all else at its centre.
   ##   Two marks can meet, and each stays seen, so either one passes.
 
+proc isClear(text: JsObject): bool {.importjs:
+    "((t) => { t.scrollIntoView({block: 'center'}); const b = t.getBoundingClientRect(); " &
+        "const e = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); " &
+        "return e === t && getComputedStyle(t).backgroundColor !== 'rgba(0, 0, 0, 0)'; })(#)".}
+  ## Decide whether text lies over all else on ground of its own, so no line runs through it.
+
 proc groundUnder(element: JsObject): cstring {.importjs:
     "((e) => { while (e) { const c = getComputedStyle(e).backgroundColor; " &
         "if (c !== 'rgba(0, 0, 0, 0)') return c; e = e.parentElement; } return 'rgb(0, 0, 0)'; " &
@@ -156,6 +162,10 @@ proc checkBoxes() =
         "`" & text & "` stays in its box"
       lines.add (text, k, line)
   expectThat lines.len > 150, "page draws its words; got `" & $lines.len & "` lines"
+
+  # Hold that browser rounds no glyph to whole pixels, on labels, which have no letter spacing.
+  let widths = all(".line b").mapIt(it.box.right - it.box.left)
+  expectThat widths.anyIt(abs(it - round(it)) > 0.1), "browser keeps true width of each glyph"
 
   # Compare lines of two texts; line box of small text reaches past its glyphs, so 3 px may meet.
   #   Lines of one text stay out, since line boxes of tight heading always meet.
@@ -381,10 +391,13 @@ proc checkCurves() =
 
 
 proc checkAtop() =
-  ## Hold that nothing covers any mark: no ground, bar, band or line.
+  ## Hold that nothing covers any mark: no ground, bar, band or line; and none any value of weeks.
   for selector in [".curve .dot", ".strip .dot", ".week .dot"]:
     for i, dot in all(selector):
       expectThat dot.isAtop, "mark " & $i & " of `" & selector & "` lies over all else"
+
+  for value in all(".week .value"):
+    expectThat value.isClear, "no line runs through `" & value.text & "` of weeks"
 
   # No week need stand at its goal today, so move one onto middle of that line.
   for i, plot in all(".week .plot"):
@@ -395,7 +408,7 @@ proc checkAtop() =
       " + 0.75px)")
     expectThat dot.isAtop, "week at goal of plot " & $i & " lies over its line"
     dot.style.bottom = kept
-  ended "Nothing covers any mark"
+  ended "Nothing covers any mark or value"
 
 
 proc checkAxes() =
@@ -495,7 +508,8 @@ proc checkCounts() =
   ## Hold that page loses no claim and no role between its parts.
   let
     counts = all(".counts")[0].text.numbers  # Claims, ranges, roles, then days.
-    few = all(".few")[0].text.numbers  # Roles, least count, claims.
+    few = all(".few")[0].text.numbers & @[0.0, 0, 0]
+      # Roles, least count, claims; page says nothing where each role takes row.
     rows = all("tbody .count b").mapIt(it.text.numbers[0])
     names = all("tbody th").mapIt(it.text)
   expectThat rows.sum + few[2] == counts[0], "claims of rows and of others are all claims"

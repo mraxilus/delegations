@@ -13,12 +13,14 @@ import ../../src/knower/[claims_measures, claims_page]
 
 
 const  #  Fix ends of figures.
-  CLAIMS_MOST = 99_999  ## Hold count of claims of one role; largest role holds 1,241 today.
+  CLAIMS_MOST* = 99_999
+    ## Hold count of claims of one role, which build looks for on this page.
   GAIN_LEAST = -999.0
-    ## Hold least gain over past share: claim that says 99.9% and misses loses 997 points to coin.
+    ## Hold least gain over past share: claim that says 99.9% and misses loses 997 points to share
+    ##     of 100%.
   WEEKS_MOST = 60  ## Hold count of weeks: logs that nobody rolls for one year hold 53.
   DOTS_MOST = 10  ## Hold count of marks of curve: steps of 5% from 50% to 100%.
-  CLAIMS_SMALL = 29  ## Hold claims of role that takes no row, one under least count of row.
+  CLAIMS_SMALL = CLAIMS_MEASURE_MIN - 1  ## Hold most claims of role that takes no row.
   MONDAY_FIRST = "2026-11-16"  ## Hold Monday of first claim of tree.
 
 
@@ -42,7 +44,8 @@ func group(name: string; gap, order, gain, coverage: Option[Measure]; share: flo
 
 
 proc weeks(): seq[FiguresWeek] =
-  ## Write weeks whose bands reach each end of their axis; first and last value are widest.
+  ## Write weeks whose bands reach each end of their axis, up to first and last value.
+  ##   Each of those is widest, but for first range, whose value stands on line of goal.
   let monday = MONDAY_FIRST.parse("yyyy-MM-dd", utc())
   for i in 0..<WEEKS_MOST:
     let is_high = i mod 2 == 0 or i == WEEKS_MOST - 1
@@ -51,7 +54,11 @@ proc weeks(): seq[FiguresWeek] =
       count: CLAIMS_MOST,
       gap: (if is_high: measure(-0.5, -0.5, 0.5) else: measure(-0.5, 0.5, 0.5)),
       order: (if is_high: measure(0, 1, 1) else: measure(0, 0, 1, is_thin = true)),
-      coverage: (if is_high: measure(1, 1, 1) else: measure(0, 0, 1)),
+      coverage: (
+        if i mod 12 == 0: measure(0.7, 0.75, 0.8)  # Plot marks last 12, so it opens with this one.
+        elif is_high: measure(1, 1, 1)
+        else: measure(0, 0, 1)
+      ),
     )
 
 

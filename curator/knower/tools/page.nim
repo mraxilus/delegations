@@ -197,6 +197,8 @@ proc writePages(kinds: openArray[Kind]) =
       figures = (if kind == Kind.Extreme: figuresExtreme() else: page.get)
       text = shell.filledPage(figures, voice, commit, faces)
       path = LUT_PATH_BY_KIND[kind]
+    if (voice.countShown(CLAIMS_MOST) in text) != (kind == Kind.Extreme):
+      raise newException(ValueError, "Page `" & $kind & "` should show figures of its own kind.")
     writeFile(path, text)
     echo path
     echo "sha256 ", text.digestText, ", bytes ", text.len

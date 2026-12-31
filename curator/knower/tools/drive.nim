@@ -51,6 +51,7 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
     ## Hold flags of every run: headless, and no part of browser that page does not need.
     ##   Chromium of store else rounds width of each glyph to whole pixels, and viewer can see
     ##       wider ones.
+    ##     Sibling lacks that flag until its project answers #2139.
   LUT_TYPE_BY_EXTENSION = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".woff2": "font/woff2", ".ttf": "font/ttf",
