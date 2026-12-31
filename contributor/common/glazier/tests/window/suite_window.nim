@@ -9,7 +9,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, os, strutils, unittest]
+import std/[enumutils, math, options, os, sequtils, strutils, unittest]
 
 when not defined(windows):
   import std/[osproc, strformat, tempfiles]
@@ -340,6 +340,17 @@ proc hold() =
           check pressed.isSome and pressed.get.key.scancode.toScancode == code
           check pressed.isSome and pressed.get.key.keycode == printed
           check pressed.isSome and pressed.get.key.is_down == is_down
+
+
+    test "each key that a keyboard writes with has a name, in any country":
+      # Numbers are those of USB: 50 names one that no system tells apart from `Backslash`.
+      var count = 0
+      for keys in [4'u32..49'u32, 51'u32..101'u32, 103'u32..115'u32, 133'u32..133'u32,
+          135'u32..139'u32, 144'u32..148'u32, 224'u32..231'u32]:
+        for number in keys:
+          check number.toScancode != Scancode.Unknown
+          inc count
+      check count == Scancode.items.toSeq.len - 1  # So test names each key that module lists.
 
 
     test "characters come as the layout of the person composes them":
