@@ -14,7 +14,7 @@
 ##   |             | path of page stands above its heading                                      |
 ##   | `false`     | same, over page in false language: each shown word comes from table        |
 ##   | `languages` | page opens in language that serves person, and one press changes it all    |
-##   | `settings`  | text of settings and page never disagree, over four visits                 |
+##   | `settings`  | text of settings and page never disagree, over five visits                 |
 ##   | `lines…`    | typed line does what control does, and spoken one too, by browser, by host |
 ##   |             | or by neither                                                              |
 ##   | `views`     | page keeps views, over four visits, and gives and takes them as file       |

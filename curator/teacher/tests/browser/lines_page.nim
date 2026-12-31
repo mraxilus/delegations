@@ -155,6 +155,28 @@ proc checkTyped() =
   ended "Typed line does what control does, and page answers it"
 
 
+proc checkRows() =
+  ## Hold line that reaches row of view, whose words hold value (`views_page.nim`).
+  let part = all(".views")[0]
+  part.open = false
+  for is_open in [true, false]:
+    discard typeLine("kept views")
+    expectThat part.open.to(bool) == is_open, "line opens list by its heading, and closes it again"
+  discard typeLine("keep this view")
+  expectThat part.open.to(bool), "list opens, so person sees what button says there"
+  discard typeLine("view 1")
+  let shown = acts.text(all(".views li button")[0])
+  expectThat answer() == shown, "answer names view; got `" & answer() & "`"
+  pick("language", "jbo")
+  expectThat answer() != shown and answer() == acts.text(all(".views li button")[0]),
+    "answer follows language; got `" & answer() & "`"
+  pick("language", "en")
+  discard byId("line").focus()
+  discard typeLine("remove view 1")
+  expectThat $DOCUMENT.activeElement.id.to(cstring) == "line", "person types on in field"
+  ended "Line reaches row of view, and leaves person where they type"
+
+
 proc checkSpoken() =
   ## Hold that page hears between two presses alone, shows words as they come, and runs whole ones.
   let button = buttonsSpeak()[0]
@@ -232,6 +254,7 @@ proc checkLines*(mode: string) {.async.} =
     ended "Page offers no voice where nothing hears"
   else:
     if mode == "lines": checkTyped()
+    if mode == "lines": checkRows()
     checkSpoken()
     await checkRefused(is_browser = mode == "lines")
   reportEnd(if countFailures() > 0: 1 else: 0)
