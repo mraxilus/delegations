@@ -3,9 +3,10 @@
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart.
 
-**Three groups of parts are here today.** The first draws letters, boxes and lines in the pixels of
-a browser. The second writes a picture and a film, and saves any file. The third tests the words
-that a person reads. The others stand in `contributor/ronri/pga_visualiser`.
+**Four groups of parts are here today.** The first opens a window of the system, and asks a person
+for a file. The second draws letters, boxes and lines in the pixels of a browser. The third writes a
+picture and a film, and saves any file. The fourth tests the words that a person reads. The others
+stand in `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -18,6 +19,8 @@ which the other parts arrive.
 
 | Import | Gives | Links |
 | --- | --- | --- |
+| `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
+| `glazier/dialogs` | the question where to save a file, or which one to open | SDL3 |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
 | `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
 | `glazier/kerning` | how far a letter moves towards the one before it | nothing |
@@ -25,14 +28,48 @@ which the other parts arrive.
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
+| `glazier` | each part above, all of which a running window takes | the same |
+| `glazier/sdl3`, `glazier/opengl` | a library one to one, for the rest of it | itself |
+| `glazier/builds` | SDL3 at its digest, and the flags for a program with a window | nothing |
 | `glazier/literals` | each word that a source writes itself, with its line | nothing |
 | `glazier/words` | a shown word made longer, for a test of its box | nothing |
-| `glazier` | each part that a running window takes, so all but the two before this row | the same |
 
 ## How to use it
 
 `GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
 this one.
+
+```nim
+import std/options
+import glazier/windows
+
+proc main() =
+  ## Open window, and draw until person closes it.
+  var opened = openWindow("Works", (width: 1440, height: 900), size_least = (320, 480))
+  if opened.isNone: quit failure()  # No screen is here, or driver has no OpenGL 3.3.
+  var
+    window = move opened.get
+    event: Event
+    is_open = true
+  window.show
+  window.fit((1440, 900))
+  while is_open:
+    window.followScale
+    while window.takeEvent(event):
+      case event.kind.toEventKind
+      of EventKind.MouseMotion: aim(event.motion.x, event.motion.y)  # Pixels of layout, as `px`.
+      of EventKind.Quit: is_open = false
+      else: discard
+    draw(window.sizeDrawn)
+    window.present
+```
+
+```nim
+import glazier/builds  # In program of build, since driver imports no package.
+
+prepareSdl3(Host.Linux)
+run("nim", @["c", "-o:binaries/works"] & flagsWindow(Host.Linux) & "app/works.nim")
+```
 
 ```nim
 import glazier/[letters, shapes]
@@ -104,6 +141,33 @@ proc saveScene(path: string, scene: Scene) =
   let failure = save.finish
   if failure.isSome: echo "Scene is not saved: ", osErrorMsg(failure.get)
 ```
+
+### Windows and dialogs
+
+- **Count in pixels of layout**, which are the `px` of a page. A person sets a scale of the screen,
+  as 150%, and the window follows it. `sizeDrawn` alone gives pixels of the screen, for OpenGL.
+- **Call `followScale` once before each frame.** A person can drag the window to another screen. It
+  then keeps its size of layout and its middle.
+- **A window has one owner, and closes as that one lets it go.** The compiler refuses a copy.
+  - A routine inside yours that uses the window holds it, so it stays open past the end of yours.
+    Give such a routine the window as a parameter.
+  - A window at the top of a module closes as the program ends.
+- **It opens hidden.** What answers a screen reader has to stand before `show`. A run that nobody
+  looks at never calls `show`, and reads its picture back.
+- **A window that stands still calls `awaitEvent`** in place of `takeEvent`. It then draws nothing
+  until something happens.
+- **Set `kind` of an event last** where a script makes one. Each other field begins with the same
+  number, so a write to that field clears it.
+- **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
+  alone until then.
+- **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
+  once in each frame. A person can dismiss the dialog, and a system can have none.
+  - One question stands at once. `ask` gives `false` while another one waits.
+  - On Windows, a name that a person types without an ending comes without one.
+- **One window for each program**, since the events of all windows come on one queue.
+- **On a page, both fail the build**, because its browser has the window and the dialog.
+- **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
+  names into `system` of your driver, which imports no package.
 
 ### Letters and shapes
 
@@ -246,11 +310,16 @@ func shown(message: Message): string =
 
 ## Build and test
 
+From a tree with nothing built, `drive` fetches 16 MB and takes under a minute on 4 cores. It opens
+each window on a screen of its own, so it takes no pointer from you.
+
 ```sh
 nim r koch check                                   # from repository root: every check
 nim r koch test contributor/common/glazier         # this project alone, in C and as a script
 nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
+nim r koch drive contributor/common/glazier        # each suite that opens a window
 nim r tools/build.nim system                       # in this folder: the packages that it needs
+nim r tools/build.nim wine                         # in this folder: the same windows under Wine
 ```
 
 This project publishes no page.
@@ -258,7 +327,7 @@ This project publishes no page.
 ## Status
 
 Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
-but those that write files passes on ARM too, in an emulator. On a page, those that test words work,
-and the others fail the build. **Unverified:** a true Windows machine, and macOS. No project imports
-it yet.
+but those that write files or open a window passes on ARM too, in an emulator. On a page, those that
+test words work, and the others fail the build. **Unverified:** a true Windows machine, macOS, a
+real graphics card and a real dense screen. No project imports it yet.
 Unreviewed by a human.
