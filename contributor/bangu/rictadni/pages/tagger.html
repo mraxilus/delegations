@@ -16,12 +16,13 @@
        Placeholder `@STYLE@` takes shared style, whose placeholders `@EMBED:<file>@` take font
        faces of store. `@SCRIPT@` takes script, and `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take
        worked example `alice` of `tools/examples.nim`. `@WORKS@` takes each sample that git holds no
-       copy of, as JSON. Build replaces each before page ships.
+       copy of, as JSON. `@TITLE@` and `@PATH@` take whole path of page and path over its name, as
+       `koch name-pages` prints them. Build replaces each before page ships.
        Fields `entry` and `query` take 500 characters, since time to read one word grows with square
        of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
        Cost: browser cuts longer paste, and gives no notice.
        No doctype, html, head or body: provider of page wraps it. -->
-<title data-word="PageTitle"></title>
+<title>@TITLE@</title>
 <meta name="claude:search" content="A tagger whose tags are lojban words. A person names a thing,
   tags it with gismu or lujvo, reads what each tag means, and finds tagged things by lojban or
   English. Claude can suggest gismu for a pasted text. A quiet light page in the style of the
@@ -30,7 +31,7 @@
 <style>@STYLE@</style>
 <style>
 /* Path of page over its name, as `koch name-pages` prints it, in shared look of each Lojban page.
-   It stays on one line beside notice of bar, which other pages lack.
+   It stays on one line, since notice of bar stands beside it.
    Pad of link stands over it alone, since pad under it would leave box of path. */
 .bar .place { white-space: nowrap; }
 .bar .place a { margin-bottom: 0; padding-bottom: 0; }
@@ -232,8 +233,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 <div class="page" lang="en">
   <header class="bar">
     <div>
-      <nav class="place" translate="no"><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-        lang="en">Delegations</a><span aria-hidden="true"> › </span>Bangu</nav>
+      <div class="place" translate="no">@PATH@</div>
       <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
         data-word="BarAbout"></span></h1>
     </div>
