@@ -1184,7 +1184,9 @@ suite "Internal: Live text":
     for n, (start, ending) in QUOTES_TYPED.cycle(2):
       let
         letters = (if n < QUOTES_TYPED.len: LETTERS_TYPED else: LETTERS_BROKEN)
-        is_open = ending == ""  # no famvla cu fanmo le nenri selci'a
+        # no famvla cu fanmo le nenri selci'a
+        #   .i lo nenri be zo lo'u .a zo zoi na selci'a
+        is_open = ending == "" and ["lu ", "to ", "tu'e "].anyIt(start.endsWith(it))
       checkpoint "`" & start & "` `" & letters & "` `" & ending & "`"
       var
         # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
