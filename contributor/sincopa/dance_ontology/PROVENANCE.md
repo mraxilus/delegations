@@ -5150,7 +5150,7 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   calls out anew each 10 s. Three laws drive that decision over time, and one reads in the source
   what the band then does.
   - In the emulator, program 7 called nobody for the 40 s after such an end. Program 10 was linked
-    again 10 s after it, and 63 s after it where nobody had asked for packets. Measured 2026-12-31.
+    again 8 s after it, and 63 s after it where nobody had asked for packets. Measured 2026-12-31.
   - The first real phone once found its band no more for 2 minutes, until somebody pressed the
     button. This may be why, and nothing in that log can tell.
   - Cost: a start anew loses what the band kept, half a minute at most.
