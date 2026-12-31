@@ -37,7 +37,7 @@ proc readFirst*(context: JsObject; width, height: int): int {.importjs:
     "((c, w, h) => c.getImageData(0, 0, w, h).data[0])(#, #, #)".}
   ## Read whole picture back from browser, and give its first byte.
 
-proc toArray(elements: JsObject): seq[JsObject] {.importjs: "Array.from(#)".}
+proc toArray*(elements: JsObject): seq[JsObject] {.importjs: "Array.from(#)".}
   ## Copy list of browser into sequence.
 
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))

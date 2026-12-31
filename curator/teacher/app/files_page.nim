@@ -1,4 +1,4 @@
-## Give file to person, by route that page learns as it opens.
+## Give file to person, by route that page learns as it opens, and take one that they choose.
 ##
 ##   |-----------------------------------|----------------------------------------------------|
 ##   | Page stands                       | Route                                              |
@@ -46,6 +46,12 @@ proc toAddress*(file: JsObject): cstring {.importjs: "URL.createObjectURL(#)".}
 
 proc dropAddress(address: cstring) {.importjs: "URL.revokeObjectURL(#)".}
   ## Let browser drop file of address.
+
+
+proc readFile*(input: JsObject, take: proc (text: cstring)) {.importjs:
+    "((input, take) => { const file = input.files[0]; input.value = ''; " &
+        "if (file) file.text().then(take); })(#, #)".}
+  ## Read file that person chose, and forget choice, so that same file can come again.
 
 
 proc whenGiving*(show: proc ()) =

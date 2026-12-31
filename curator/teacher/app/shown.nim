@@ -59,13 +59,13 @@ type  #  Define words of page by message and language.
     NameMotion
     NameUndo, NameRedo
     NamePoster, LinePosterDrawn, LinePosterFailed
-    LineFileAsked, LineFileCrowded
+    LineFileAsked, LineFileCrowded, LineFileFailed
     # Line that person types or speaks (`lines_page.nim`): its name, and example of what it takes.
     NameLine, ExampleLine
     NameVoice, NameVoiceStop, LineVoiceFailed
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
-    NameSettingsBefore, LineSettingsFailed, LineSettingsForeign, LineKeyUnknown
+    NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -470,6 +470,10 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "Too many files. Try again in a moment.",
       Language.Lojban: "du'e datnyvei .i ko za'u re'u troci ba zi",
     ],
+    Message.LineFileFailed: [
+      Language.English: "This browser cannot save the file.",
+      Language.Lojban: "le vi samtci cu na ka'e ralte le datnyvei",
+    ],
     Message.NameLine: [
       Language.English: "Type what to do",
       Language.Lojban: "ko ciska lo te minde",
@@ -515,10 +519,6 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.NameSettingsBefore: [
       Language.English: "Bring my text back",
       Language.Lojban: "pilno le purci lerpoi",
-    ],
-    Message.LineSettingsFailed: [
-      Language.English: "This browser cannot save the file.",
-      Language.Lojban: "le vi samtci cu na ka'e ralte le datnyvei",
     ],
     Message.LineSettingsForeign: [
       Language.English: "That file holds no settings of this page.",

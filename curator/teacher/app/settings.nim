@@ -12,8 +12,6 @@
 ##   Browser gives first value of `SETTINGS_BROWSER`, so file leaves them out until person chooses.
 ##   Tailor is package (Article II.8), in clone that holds tallier too (`nim.cfg`).
 ##     It takes standard library alone, so page and terminal program both read file by it.
-##   Page imports its modules one by one, since umbrella of tailor exports `Message` and `Language`,
-##       and page has own ones.
 
 {.experimental: "strictFuncs".}
 
@@ -23,7 +21,7 @@ import pkg/tailor/[amounts, files, lines, parameters, settings]
 from pkg/tailor/words as spoken import nil
 
 import ../src/works
-import ./[picks, shown]
+import ./[picks, shown, shown_tailor]
 
 export settings
 
@@ -90,17 +88,6 @@ static:
 
 
 #[ Table ]#
-
-func toSpoken*(language: Language): spoken.Language = parseEnum[spoken.Language]($language)
-  ## Give language as tailor names it; both take tag that browser knows.
-
-
-func toWords(message: Message): spoken.Words =
-  ## Give words of message in each language, so that line can use each of them.
-  ##   Language that page lacks gives empty cell, which tailor passes over.
-  for language in Language:
-    result[language.toSpoken] = message.words(language, is_false = false)
-
 
 func toSwitched(
   name, help: Message; said: seq[string] = @[]; on: seq[string] = @[]; off: seq[string] = @[]

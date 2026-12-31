@@ -12,7 +12,6 @@
 ##   Module makes its own elements, so project that leaves it out changes no other file but lines
 ##       that name it.
 ##   Page gives routine that reads its settings, and one that shows them.
-##   Storage can refuse, as in private window or in frame of host; page then forgets at its end.
 ##   Cost: page keeps one text for that button, and forgets it at its end.
 ##   Cost: first text stands in storage once person changes one setting, so key that later edition
 ##       adds reaches that person only by act Start over.
@@ -24,7 +23,16 @@ import std/[algorithm, jsffi, options, sequtils]
 import pkg/tailor/[files, texts]
 from pkg/tailor/words as spoken import nil
 
-import ./[browser, files_page, settings, shown, wording]
+import ./[
+  browser,
+  files_page,
+  settings,
+  shown,
+  shown_tailor,
+  storage_page,
+  texts_page,
+  wording,
+]
 
 
 const
@@ -37,7 +45,6 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   KEPT_NOW: Kept  ## Hold settings that text gives, and those of browser where text is silent.
   KEYS: seq[Key[Setting]]
   PROBLEMS: seq[Saying]  ## Hold what is wrong with each line and key that page passes over.
-  PROBLEMS_SHOWN: seq[string]
   OPENING: Kept  ## Hold settings that page opened with, before it read any text.
   READ: proc (): Kept  ## Hold routine of page that gives settings as they stand.
   SHOW: proc (kept: Kept, is_act: bool, extent: Extent)
@@ -47,28 +54,9 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   FIELD, LIST, LINE, DETAILS, BUTTON_BEFORE: JsObject
   LINE_SAID: Saying  ## Hold what line says of file, for change of language.
 
-proc readKept(key: cstring): cstring {.importjs:
-    "((key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } })(#)".}
-  ## Read value that browser keeps; empty where it keeps none, or refuses.
-
-proc keep(key, value: cstring) {.importjs:
-    "((key, value) => { try { localStorage.setItem(key, value); } catch {} })(#, #)".}
-  ## Keep value in browser, where it allows that.
-
-proc readFile(input: JsObject, take: proc (text: cstring)) {.importjs:
-    "((input, take) => { const file = input.files[0]; input.value = ''; " &
-        "if (file) file.text().then(take); })(#, #)".}
-  ## Read file that person chose, and forget choice, so that same file can come again.
-
 
 
 #[ Text ]#
-
-func toSaying(problem: Problem): Saying =
-  ## Give what is wrong with line, for language that page shows then.
-  (proc (language: Language): string =
-    language.problemShown(problem.line, problem.words[language.toSpoken]))
-
 
 func toSaying(key: Key[Setting], words: spoken.Words): Saying =
   ## Give why key can never act, for language that page shows then.
@@ -79,23 +67,20 @@ proc drawText() =
   ## Show text and all that page passes over in it, where person looks at them.
   if not DETAILS.open.to(bool): return
   if FIELD.value.to(cstring) != cstring(TEXT): FIELD.value = cstring(TEXT)
-  let problems = PROBLEMS.mapIt(it(language()))
-  if problems == PROBLEMS_SHOWN: return  # Person who hears page hears each write.
-  PROBLEMS_SHOWN = problems
-  LIST.replaceChildren()
-  for problem in problems: LIST.append(make("li", text = problem))
+  LIST.draw(PROBLEMS)
 
 
-proc sayFile() =
-  ## Write line of file anew, in language that page shows now.
-  LINE.textContent = cstring(if LINE_SAID.isNil: "" else: LINE_SAID(language()))
+proc sayFile(saying: Saying) =
+  ## Write line of file, in language that page shows now.
+  LINE_SAID = saying
+  LINE.textContent = cstring(if saying.isNil: "" else: saying(language()))
 
 
 proc saySettings*() =
   ## Write each sentence of module anew, in language that page shows now.
   if DETAILS.isNil: return
   drawText()
-  sayFile()
+  sayFile(LINE_SAID)
 
 
 proc take(text: string) =
@@ -147,11 +132,10 @@ proc keepSettings*() =
   drawText()
 
 
-proc joinText(event: JsObject) =
+proc joinText(text: string) =
   ## Take text that other tab wrote, with what this page shows as its values.
   ##   So picture of one tab stays when person picks other one in second tab.
-  if event.key.to(cstring) != KEY or event.newValue.isNull: return
-  take(($event.newValue.to(cstring)).toReadable)
+  take(text.toReadable)
   discard writeNow()
   drawText()
 
@@ -196,35 +180,14 @@ proc endKey() =
 
 #[ Entry ]#
 
-proc saveFile() =
-  ## Give text to person as file, and say what came of it.
-  cstring(TEXT).toFile("text/plain").give(NAME_FILE, proc (giving: Giving) =
-    LINE_SAID =
-      case giving
-      of Giving.Asked: Message.LineFileAsked.toSaying
-      of Giving.Taken: (proc (language: Language): string = language.givenShown(NAME_FILE))
-      of Giving.Declined: nil
-      of Giving.Crowded: Message.LineFileCrowded.toSaying
-      of Giving.Failed: Message.LineSettingsFailed.toSaying
-    sayFile())
-
-
 proc openFile(text: string) =
   ## Take file that person chose, unless it holds no list of page, as picture or other text.
   let
     readable = text.toReadable
     is_foreign = readable.readSettings(ROOT, KEPT_NOW).problems.anyIt(
       it.words == spoken.rootMissing(ROOT))
-  LINE_SAID = (if is_foreign: Message.LineSettingsForeign.toSaying else: nil)
+  sayFile(if is_foreign: Message.LineSettingsForeign.toSaying else: nil)
   if not is_foreign: replaceText(readable)
-  sayFile()
-
-
-proc makeAct(name: Message, act: proc ()): JsObject =
-  ## Make button under text, and wire its act.
-  result = make("button", name)
-  result["type"] = cstring("button")
-  result.listen("click", proc (event: JsObject) = act())
 
 
 proc prepareSettings*(
@@ -234,50 +197,43 @@ proc prepareSettings*(
   (READ, SHOW, OPENING, KEPT_NOW) = (read, show, read(), read())
   DETAILS = make("details", "settings")
   FIELD = make("textarea", "field")
-  LIST = make("ul")
+  LIST = makeProblems()
   LINE = make("p")
   let
     help = make("p", Message.LineSettings, "about")
-    problems = make("div")
     acts = make("div", "acts")
-    file = make("input")
+    (opening, file) = makeOpening(Message.NameSettingsOpen, openFile)
   help.id = cstring("settings-help")
   FIELD.setAttribute("aria-describedby", help.id)
   FIELD.label(Message.HeadSettings)
   FIELD.spellcheck = false
   FIELD.dataset.notation = cstring("")  # Text of file is no word of table.
-  problems.setAttribute("role", "status")  # Around list, which keeps role of its own.
-  problems.append(LIST)
   LINE.setAttribute("role", "status")
-  file["type"] = cstring("file")
-  file.accept = cstring(".nif,.txt")
-  file.hidden = true
   BUTTON_BEFORE = makeAct(Message.NameSettingsBefore, proc () =
     let text = TEXT_BEFORE
     replaceText(text))
   BUTTON_BEFORE.hidden = true
   acts.append(
-    makeAct(Message.NameSettingsOpen, proc () = discard file.click()),
+    opening,
     makeAct(Message.NameSettingsReset, proc () = replaceText(TEXT_FIRST)),
     BUTTON_BEFORE,
     file,
   )
-  whenGiving(proc () = acts.prepend(makeAct(Message.NameSettingsSave, saveFile)))
-  DETAILS.append(make("summary", Message.HeadSettings), help, FIELD, problems, acts, LINE)
+  whenGiving(proc () = acts.prepend(makeAct(
+    Message.NameSettingsSave, proc () = giveText(TEXT, NAME_FILE, sayFile))))
+  DETAILS.append(make("summary", Message.HeadSettings), help, FIELD, LIST, acts, LINE)
   discard all(".side")[0].append(DETAILS)
 
   # Read text of last visit, or first one, and follow each change of person from now on.
   let kept = $readKept(KEY)
   DOCUMENT.listen("keydown", takeKey)
   DOCUMENT.listen("keyup", proc (event: JsObject) = endKey())
-  WINDOW.listen("storage", joinText)
+  whenOther(KEY, joinText)
   DETAILS.listen("toggle", proc (event: JsObject) = drawText())
   FIELD.listen("input", proc (event: JsObject) =
     follow($FIELD.value.to(cstring), is_act = false))
   FIELD.listen("change", proc (event: JsObject) =
     follow($FIELD.value.to(cstring), is_act = true))
-  file.listen("change", proc (event: JsObject) =
-    file.readFile(proc (text: cstring) = openFile($text)))
   take(if kept.len > 0: kept.toReadable else: TEXT_FIRST)
   showText(is_act = false)
   if PROBLEMS.len > 0: DETAILS.open = true  # So person sees line that page passes over.

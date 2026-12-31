@@ -21,6 +21,7 @@ import ./[
   settings,
   settings_page,
   shown,
+  shown_tailor,
   voice_page,
   wording,
 ]
