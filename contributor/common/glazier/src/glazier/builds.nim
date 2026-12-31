@@ -34,8 +34,7 @@ const  #  Pin sources, and name where products land.
   BUILD_WINDOWS = BUILD / "windows"
   PREFIXES_SDL3: array[Host, string] = [BUILD / "sdl3", BUILD_WINDOWS / "sdl3"]
     ## Name where SDL3 is installed for each system; cache of runner holds first one.
-  FILE_MADE = "made.txt"
-    ## Name file that says what prefix was made from; written last, so half of one says nothing.
+  FILE_MADE = "made.txt"  ## Name file that says what prefix was made from.
   STACK_BYTES = 8 * 1024 * 1024
     ## Give program as much stack on Windows as Linux gives, so run on one speaks for other.
     ##   Linker gives 2 MiB where nobody tells it.
@@ -105,13 +104,17 @@ proc digest*(path: string): string =
 
 proc fetch*(url, path, digest_pinned: string) =
   ## Fetch file once, and refuse each byte that its digest does not bind.
+  ##   File takes its place once it is whole and right, so what stands there is never other one.
   if path.digest == digest_pinned: return
+  let part = &"{path}.{getCurrentProcessId()}"  # So two runs write two files.
   createDir path.parentDir
-  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", path, url])
-  let digest_got = path.digest
+  defer: removeFile(part)
+  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", part, url])
+  let digest_got = part.digest
   if digest_got != digest_pinned:
     raise newException(OSError, &"File `{url}` must have digest `{digest_pinned}`; got " &
       &"`{digest_got}`.")
+  moveFile(part, path)
 
 
 
@@ -150,20 +153,22 @@ proc isStanding*(host: Host): bool =
 proc prepareSdl3*(host: Host) =
   ## Build SDL3 for system into its prefix, unless it stands there already.
   ##   Linux loads it as library, and program for Windows holds it whole.
-  let (prefix, path_made) = (PREFIXES_SDL3[host], PREFIXES_SDL3[host] / FILE_MADE)
+  ##   Run works in folder of its own, and prefix takes its place whole at end.
+  ##     So run that is cut leaves none that later one trusts, and one beside it spoils neither.
+  ##     Cost: run that is killed leaves its folder in `build/`, of about 100 MB.
   if host.isStanding: return
-
-  # Fetch and unpack sources anew, so nothing of older build reaches this one.
   let
     archive = BUILD / "archives" / URL_SDL3.extractFilename
-    root = getCurrentDir() / BUILD / "sdl3_" & toLowerAscii($host)
+    root = getCurrentDir() / BUILD / &"sdl3_{toLowerAscii($host)}_{getCurrentProcessId()}"
     sources = root / "SDL3-" & VERSION_SDL3
+    prefix = root / "prefix"
   fetch(URL_SDL3, archive, DIGEST_SDL3)
-  removeDir root
+  removeDir root  # Process of same number can have left it.
   createDir root
+  defer: removeDir root
   run("cmake", ["-E", "chdir", root, "cmake", "-E", "tar", "xf", getCurrentDir() / archive])
 
-  # Read what `cmake` found before anything is compiled, since it stops for no missing part.
+  # Read what `cmake` found before anything is compiled, since it can lack part and go on.
   var options = @["-S", sources, "-B", root / "made", "-DCMAKE_BUILD_TYPE=Release",
     "-DSDL_TEST_LIBRARY=OFF", "-DSDL_X11_XSCRNSAVER=OFF", "-DSDL_X11_XTEST=OFF"]
   if host == Host.Windows:
@@ -179,13 +184,18 @@ proc prepareSdl3*(host: Host) =
     ))
     if len(finding) > 0: raise newException(OSError, finding)
 
-  # Build and install, and say so last, so prefix that is half made is made again.
+  # Build and install in folder of run, with what says how it was made.
   run("cmake", ["--build", root / "made", "-j", $countProcessors()])
-  removeDir prefix
-  run("cmake", ["--install", root / "made", "--prefix", getCurrentDir() / prefix])
+  run("cmake", ["--install", root / "made", "--prefix", prefix])
   copyFile(sources / "LICENSE.txt", prefix / "LICENSE.txt")
-  writeFile(path_made, host.made)
-  removeDir root
+  writeFile(prefix / FILE_MADE, host.made)
+
+  # Take place of older one, whose words go first, so half of it is trusted by nobody.
+  if host.isStanding: return
+  removeFile(PREFIXES_SDL3[host] / FILE_MADE)
+  removeDir PREFIXES_SDL3[host]
+  createDir PREFIXES_SDL3[host].parentDir
+  moveDir(prefix, PREFIXES_SDL3[host])
 
 
 func flagsLibraries*(description: string): seq[string] =
