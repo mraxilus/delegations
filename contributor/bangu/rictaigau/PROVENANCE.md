@@ -953,6 +953,11 @@ ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be le se sisku ta'i le pors
     .a le smuni to `#1245` toi** Verified by `suites/test_search.nim`.
   .i lo cmene be lo se zukte cu lidne lo glico valsi Verified by `browser/suite_editor.nim`.
   .i lo smuni cu mapti va'o lo nu le se sisku cu krasi pa valsi po'o to `search.nim` toi
+  .i pa namcu cu sinxa pa nu mapti ca lo nu sisku to `Rank` toi
+  .i se ki'u bo pa selci'a cu clani fi li su'e 65535 Verified by `suites/test_search.nim`.
+  .i ki'u bo pa `Match` ne'i `Option` cu se fukpi ca ro nu cipra pa selci'a
+  .i `soughtNow` cu temci li 9.9 `ms` pu lo nu galfi gi'e temci li 5.0 `ms` ba ri
+  .i ri cu cnano re nu merli be 54 lerfu be'o ne'i `Chromium` de'i `2026-12-31`
   .i pa se sisku poi du pa valsi cu jarco ro se zukte to le vomoi pixra .e `D2 b` pe `#1254` toi
   .i pa lerfu be le se sisku cu se pixra pu lo nu le papri cu sisku to `sought` toi
       Verified by `browser/suite_writing.nim`.
@@ -1988,9 +1993,9 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
 | --- | --- | ---: |
 | `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 328 074 |
 | `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 448 457 |
-| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 157 |
 | `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 582 100 |
 | `openTree` | le tricu be pa ju'agri | 1 331 126 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 319 153 |
 | `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
 | `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
 | `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
