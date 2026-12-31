@@ -24,7 +24,7 @@ from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, citations_rule, citations_section, coverage, dependencies, domains,
   duplicates, english, fences_charter, findings, font_families, form, glossary, homes,
-  idioms, imports, justification, kinds, layout, names, packages_node, plan, prompts, prose,
+  idioms, imports, justification, kinds, layout, names, packages_node, plan, prints, prompts, prose,
   prose_own, provenance,
   record, toolchain, tree, waits, workflows,
 ]
@@ -236,6 +236,7 @@ proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
     ## Alias context, since `let` would copy it.
   if e.path.isGlossary(context.directories): result.text.add checkGlossary(e.path, e.content)
   let rule = e.kind.get.rule
+  if rule.syntax == Syntax.Binary: return  # Its content is unread, and `checkPrints` holds it.
   result.text.add checkForm(e.path, e.content, rule)
   if rule.is_prose: result.text.add checkProse(e.path, e.content, rule.syntax)
   result.text.add checkJustification(e.path, e.content, rule)
@@ -366,10 +367,14 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
   # Each published page that project links stands in its table of pages (#2008).
   result.add tree.checkHomes
+  # Each print file is small, has its program, and has suite that repeats it (#2123).
+  result.add tree.checkPrints
   # Import by path stays inside its project, but among projects of checker (D1 of #927).
   #   Driver reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
   result.add tree.checkImportsDriver
+  # Curator project takes parser of language for its suites, and nothing else of contributor.
+  result.add tree.checkImportsCurator
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
   result.add tree.checkPackagesNode
   result.add tree.findingsLock(directories)

@@ -10,7 +10,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, exitprocs, os, osproc, sequtils, strutils, unicode, unittest]
+import std/[algorithm, os, osproc, sequtils, strutils, unicode, unittest]
 
 import ../src/tallier/[inspections, routines, scripts]
 
@@ -36,6 +36,8 @@ proc runsWith(inspected: InspectedScript, text: string): seq[int] =
 
 proc compileCommand(): string =
   ## Compile command once for each test that runs it, and give its path.
+  ##   Last line of this module removes its folder.
+  ##     Procedure of `addExitProc` cannot, since Nim frees each global before it runs (#2170).
   result = getTempDir() / "tallier_scripted_" & $getCurrentProcessId() / "inspect"
   createDir(result.parentDir)
   doAssert execCmdEx("nim c --hints:off --nimcache:" & quoteShell(result.parentDir / "cache") &
@@ -45,7 +47,6 @@ proc compileCommand(): string =
 let
   INSPECTION = inspectScript(PATH_PROGRAM)  ## Hold one run of program, which tests read.
   COMMAND = compileCommand()
-addExitProc(proc() = removeDir(COMMAND.parentDir))
 
 
 suite "Internal: Scripts":
@@ -209,3 +210,6 @@ suite "Internal: Scripts":
       inc count_copies
       check "\n      100 | " & ($line.number).align(5) & "  " & line.text & "\n" in lines
     check count_copies == 2
+
+
+removeDir(COMMAND.parentDir)

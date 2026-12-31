@@ -17,6 +17,12 @@
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
 ##     Amount can hold fraction and stand below zero, and its table says so by its bounds alone.
+##   Table is constant, so compiler makes list of its words once, and no line pays for it.
+##     Declare `described` as template that names row of constant, as `LUT[setting]`.
+##       Routine works too, and copies whole row at each call in browser.
+##     Cost: table that program builds as it runs does not compile; compiler then says that it
+##         "requires too many iterations", or that it cannot evaluate at compile time.
+##     Cost: list adds about 2 kB to script of page for each switch.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 
@@ -40,7 +46,8 @@ type  #  Define what table says of setting, and state of all of them.
   Stepping* = tuple[word: string, by: float]  ## Define word that steps amount, as "bigger".
 
   Described* = object  ## Define all that modalities need to know of one setting.
-    shown*, helps*: Words  ## Hold its name, and what it changes.
+    shown*: Words
+    helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
     kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
@@ -123,7 +130,10 @@ func faults*(
     ## Name fault where row breaks rule.
     if not is_so: result.add fault
   expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such parameter")
-  let shown = @[about.shown, about.helps] & about.values.mapIt(it.shown)
+  let
+    is_helped = languages.anyIt(about.helps[it].len > 0)
+    shown = @[about.shown] & about.values.mapIt(it.shown) &
+        (if is_helped: @[about.helps] else: @[])
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
@@ -209,34 +219,32 @@ func beside*[A: enum](
 
 #[ Lines ]#
 
-func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
-  ## List words that name each setting and value, in both languages.
-  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+func phrasesDescribed[A: enum](): seq[Phrase[A]] =
+  ## List words that name each setting and value, in both languages, and words that step it.
   mixin described
   func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
     ## List each word that gives setting or value, once; language that program lacks gives none.
     (@[name] & shown.toSeq & said).filterIt(it.len > 0).mapIt(it.toLowerAscii).deduplicate
-  func spoken(value: Value): seq[string] = value.name.spoken(value.shown, value.said)
-    ## List each word that gives value.
-  var counts: seq[tuple[text: string, action: A]]
-  for action in A:
-    for value in action.described.values:
-      for text in value.spoken: counts.add (text, action)
-
-  # Name setting, then its values, and then words that step it.
   for action in A:
     let about = action.described
     for text in spoken($action, about.shown, about.said):
       result.add Phrase[A](words: text.toWords, action: some(action))
     for value in about.values:
-      for text in value.spoken:
-        let owner = if counts.countIt(it.text == text) == 1: some(action) else: none(A)
-        result.add Phrase[A](words: text.toWords, action: owner,
-          parameters: @[initThing(value.name)])
+      let parameters = @[initThing(value.name)]
+      for text in value.name.spoken(value.shown, value.said):
+        result.add Phrase[A](words: text.toWords, action: some(action), parameters: parameters)
     for (word, by) in about.steps:
       let parameters = @[initAmount(by, is_step = true)]
       result.add Phrase[A](words: word.toWords, action: some(action), parameters: parameters)
   for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parameters: @[initThing(FLIP)])
+
+
+func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
+  ## List words that name each setting and value.
+  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+  mixin described
+  const known = phrasesDescribed[A]()
+  known
 
 
 func sought*[A: enum](settings: Settings[A], action: Option[A], words: seq[string]): Sought[A] =

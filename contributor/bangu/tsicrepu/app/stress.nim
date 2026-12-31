@@ -16,6 +16,7 @@ import protobuf_serialization
 
 import ../src/tsicrepu
 import ../src/tsicrepu/[recognisers, runtimes]
+import ./saves
 import ./teaching/[corpora, stresses]
 
 
@@ -74,7 +75,7 @@ proc main(): int =
         found[vowel.is_stressed] += ord(curve.chance(vowel) >= least)
       echo &"From {least} on: {found[true]} of {counts[true]} stressed vowels, and ",
         &"{found[false]} of {counts[false]} others."
-    writeFile(path, Protobuf.encode(curve.toPart))
+    path.save Protobuf.encode(curve.toPart)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1

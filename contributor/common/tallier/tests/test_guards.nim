@@ -170,6 +170,7 @@ suite "Internal: Guards":
       path = FOLDER / "costs.nim"
     discard run("nim c --hints:off --nimcache:" & quoteShell(FOLDER / "cache_command") & " -o:" &
       quoteShell(command) & " " & quoteShell(PATH_COMMAND))
+    writeFile(path, "Baseline that stood here before is gone.")
     discard run(quoteShellCommand(
       [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
     let baseline = readFile(path).readBack

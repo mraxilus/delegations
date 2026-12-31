@@ -1,27 +1,27 @@
-## Find tagged entities by terms, each read as lojban tag or as English, reduced to gismu.
+## Find tagged resources by terms, each read as lojban tag or as English, reduced to gismu.
 ##
 ##   Term reads as lojban first (`tags.nim`), else as English (`english.nim`). Either way it
 ##     becomes alternatives: gismu sets, any one of which satisfies term. Term in lojban gives one
 ##     alternative, gismu of its tanru; English gives one per meaning it leads to.
-##   Entity satisfies term where every gismu of one alternative appears in any of its tags. So
+##   Resource satisfies term where every gismu of one alternative appears in any of its tags. So
 ##     `vreji` finds `datnyvei`, and `datnyvei` finds what `datni` and `vreji` tag together.
 ##     Rejected: matching tags whole, which would make lujvo invisible to search for its gismu.
-##     It would lose recall Architect asked for ("all tagged entities come up").
+##     It would lose recall Architect asked for ("all tagged resources come up").
 ##     Cost: order and relation of gismu are lost.
 ##     Tanru `patfu mamta` and lujvo `mampa'u` hold one set, so each finds other.
 ##     CLL 4.5 calls tanru ambiguous for same reason.
-##   Query finds each entity satisfying any of its terms, most terms first.
-##   That is entities satisfying every term, then those satisfying one fewer, down to one.
+##   Query finds each resource satisfying any of its terms, most terms first.
+##   That is resources satisfying every term, then those satisfying one fewer, down to one.
 ##   Architect ruled so: term finding nothing, as English word no list holds, then empties no
 ##       result.
-##   Entities satisfying every term come first as conjunction of terms finds them, in same order.
+##   Resources satisfying every term come first as conjunction of terms finds them, in same order.
 ##     Cost: terms count alike.
-##     So entity satisfying two broad terms comes before entity satisfying one narrow term.
+##     So resource satisfying two broad terms comes before resource satisfying one narrow term.
 ##     Term query names twice counts twice.
 ##   Matching reads gismu alone, so `selci'a` finds what `ciska` finds.
-##   Term in lojban holding cmavo also ranks first each entity holding matching tag (`runs.nim`).
+##   Term in lojban holding cmavo also ranks first each resource holding matching tag (`runs.nim`).
 ##   Tag matches where its tanru units hold tanru units of term unbroken, in order.
-##   Architect ruled that search for `selci'a` lists first each entity whose tag holds `se` right
+##   Architect ruled that search for `selci'a` lists first each resource whose tag holds `se` right
 ##       before `ciska`.
 ##   Ruling holds wherever pair stands, as `selci'a`, `selci'avei` and `veirselci'a` do.
 ##   By same ruling, net result of cmavo around pair decides.
@@ -46,24 +46,24 @@
 ##     So term `selci'avei` ranks tag `vreta se ciska vreji`, where left grouping (5.3) binds
 ##         `vreta` to `se ciska` first.
 ##     Term whose cmavo all fold away, as `selselci'a`, ranks nothing, as gismu term does.
-##     Cost: rank orders entities satisfying same count of terms, in two tiers, ranked then rest.
+##     Cost: rank orders resources satisfying same count of terms, in two tiers, ranked then rest.
 ##     Each tier is in order of index.
-##     Ranked entity comes after every entity satisfying more.
+##     Ranked resource comes after every resource satisfying more.
 ##   Term reading as neither lojban nor known English holds no alternative.
-##   So it satisfies no entity, and query shows what its other terms find.
+##   So it satisfies no resource, and query shows what its other terms find.
 ##   Caller reports term, so report says why it adds nothing.
-##   Cost: every entity tested against every term, with no early exit at first term it fails.
+##   Cost: every resource tested against every term, with no early exit at first term it fails.
 ##   Index of shell tool is read whole anyway.
 ##   So walk is small part of command (measured, Figures of PROVENANCE).
-##   Words of entity are gathered once, never once for each term.
+##   Words of resource are gathered once, never once for each term.
 ##   Gathering for each term would gather same words again for each term of query.
-##     List they stand in serves each entity in turn, so walk makes one list for whole index.
+##     List they stand in serves each resource in turn, so walk makes one list for whole index.
 ##     It holds cmavo too, and word twice where two tags hold it, since neither changes answer:
 ##         alternative holds gismu alone, and test asks only whether word stands there.
 ##     Rejected: no list, each gismu sought in tags, since English word of 107 meanings then costs
 ##         more than list saves.
 ##   Tag folds into tanru units only where term ranks, as fold costs more than rest of walk.
-##   Walk keeps place of each entity found, and copies entity once, in its order.
+##   Walk keeps place of each resource found, and copies resource once, in its order.
 
 {.experimental: "strictFuncs".}
 
@@ -80,7 +80,7 @@ type  #  Define one term of query, as read.
     meanings*: seq[Meaning]  ## Hold meanings term leads to as English; empty where lojban read.
     alternatives*: seq[seq[Word]]  ## Hold gismu sets, any one of which satisfies term.
     specific*: seq[TanruUnit]
-      ## Hold tanru units of lojban term holding cmavo, which rank entities first.
+      ## Hold tanru units of lojban term holding cmavo, which rank resources first.
       ##   Empty where term holds none, or where its cmavo all fold away.
 
 
@@ -100,10 +100,10 @@ func readTerm*(text: string): Term =
     if alternative notin result.alternatives: result.alternatives.add alternative
 
 
-func gather(held: var seq[Word], entity: Entity) =
-  ## Gather each word of each tag of entity, in place of words held before.
+func gather(held: var seq[Word], resource: Resource) =
+  ## Gather each word of each tag of resource, in place of words held before.
   held.setLen(0)
-  for at in 0..<entity.kept.len: held.add entity.kept[at].tag.words
+  for at in 0..<resource.kept.len: held.add resource.kept[at].tag.words
 
 
 func isSatisfying(held: openArray[Word], term: Term): bool =
@@ -111,45 +111,45 @@ func isSatisfying(held: openArray[Word], term: Term): bool =
   term.alternatives.anyIt it.allIt(it in held)
 
 
-func isSatisfying*(entity: Entity, term: Term): bool =
-  ## Test entity holds every gismu of some alternative of term.
+func isSatisfying*(resource: Resource, term: Term): bool =
+  ## Test resource holds every gismu of some alternative of term.
   var held: seq[Word]
-  held.gather(entity)
+  held.gather(resource)
   held.isSatisfying(term)
 
 
-func isRanked*(entity: Entity, terms: openArray[Term]): bool =
-  ## Test entity holds tag whose tanru units hold specific tanru units of some term.
+func isRanked*(resource: Resource, terms: openArray[Term]): bool =
+  ## Test resource holds tag whose tanru units hold specific tanru units of some term.
   ##   They hold them unbroken and unchanged.
   ##   Term that ranks nothing folds no tag, as gismu and English term do.
   for term in terms:
     if term.specific.len > 0 and
-        entity.kept.anyIt(it.tag.tanruUnits.isHoldingUnchanged(term.specific)): return true
+        resource.kept.anyIt(it.tag.tanruUnits.isHoldingUnchanged(term.specific)): return true
   false
 
 
-func find*(index: Index, terms: openArray[Term]): seq[Entity] =
-  ## Find every entity satisfying any term, in tiers.
+func find*(index: Index, terms: openArray[Term]): seq[Resource] =
+  ## Find every resource satisfying any term, in tiers.
   ##   Tiers put most terms satisfied first, then ranked before rest, each tier in order of index.
   ##   None where no term given.
 
-  # Sort entities into tiers by count of terms satisfied, then by rank, in one walk of index.
-  # Words of each entity are gathered once, since every term reads them.
-  # Entity is alias of its place, since `for` over entities copies each one in JavaScript.
+  # Sort resources into tiers by count of terms satisfied, then by rank, in one walk of index.
+  # Words of each resource are gathered once, since every term reads them.
+  # Resource is alias of its place, since `for` over resources copies each one in JavaScript.
   # Tier holds two fields, never `array[bool, …]`: JavaScript indexes that by boolean itself.
   #   Nim 2.4.4 does so, and `test_javascript.nim` trips on it.
   var
     tiers = newSeq[tuple[ranked, rest: seq[int]]](terms.len + 1)
     held: seq[Word]
-  for at in 0..<index.entities.len:
-    template entity: untyped = index.entities[at]
-    held.gather(entity)
+  for at in 0..<index.resources.len:
+    template resource: untyped = index.resources[at]
+    held.gather(resource)
     let count = terms.countIt(held.isSatisfying(it))
     if count == 0: continue
-    if entity.isRanked(terms): tiers[count].ranked.add at
+    if resource.isRanked(terms): tiers[count].ranked.add at
     else: tiers[count].rest.add at
 
   # Join tiers, most terms first, ranked tier before rest at each count.
   for count in countdown(terms.len, 1):
-    for at in tiers[count].ranked: result.add index.entities[at]
-    for at in tiers[count].rest: result.add index.entities[at]
+    for at in tiers[count].ranked: result.add index.resources[at]
+    for at in tiers[count].rest: result.add index.resources[at]

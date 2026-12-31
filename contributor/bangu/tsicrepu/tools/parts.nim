@@ -12,7 +12,7 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, strutils]
 
-import ./recordings
+import ./[recordings, writes]
 
 
 const  #  Fix paths of part and of its schema.
@@ -33,23 +33,27 @@ const  #  Fix paths of part and of its schema.
 
 proc convert(way, source, target: string): bool =
   ## Turn text of part into bytes, or bytes into text, as `way` says.
+  ##   `protoc` says nothing where disk is full, so `cat` writes what it gives.
   let command = ["protoc", "--" & way & "=" & MESSAGE, "--proto_path=" & DIRECTORY_SCHEMA, SCHEMA]
-  execCmd(
-    command.quoteShellCommand & " < " & quoteShell(source) & " > " & quoteShell(target)) == 0
+      .quoteShellCommand & " < " & quoteShell(source) & " | cat > " & quoteShell(target)
+  execCmd(["bash", "-o", "pipefail", "-c", command].quoteShellCommand) == 0
 
 
 proc writePart*(part, path: string): bool =
   ## Write bytes of part as text, under header that says what it is.
-  let text = part & ".txtpb"
+  ##   Old text stands until new one is whole.
+  let
+    text = part & ".txtpb"
+    copy = path & ".part"
   defer: removeFile(text)
-  if not "decode".convert(part, text): return false
-  writeFile(path, HEADER & readFile(text))
-  true
+  result = "decode".convert(part, text) and copy.writeWhole(HEADER, [text])
+  if result: moveFile(copy, path)
 
 
 proc completeModel*(path, directory: string): Option[string] =
   ## Give path of file with model, then part; none on failure.
   ##   Name holds digests of both, so no other pair ever serves in its place.
+  ##     Name never changes, so file that lacks bytes is made anew, where it would serve for good.
   ##   Each file with other part goes, since each takes 131 MB.
   ##     Cost: run that still opens such file then fails, while one that opened it goes on.
   createDir(directory)
@@ -64,10 +68,7 @@ proc completeModel*(path, directory: string): Option[string] =
     whole = directory / (path.digest & ending)
   for file in walkFiles(directory / ("*" & ENDING)):
     if not file.endsWith(ending): discard file.tryRemoveFile  # Run beside this one can be first.
-  if not whole.fileExists:
-    copyFile(path, copy)
-    let file = open(copy, fmAppend)
-    file.write readFile(part)
-    file.close
+  if not whole.fileExists or whole.getFileSize != path.getFileSize + part.getFileSize:
+    if not copy.writeWhole(files = [path, part]): return
     moveFile(copy, whole)
   some(whole)

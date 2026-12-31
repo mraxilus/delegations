@@ -18,13 +18,13 @@ second time.
 ### Tagger
 
 **Tag**:
-The words of one tanru that an entity carries, read from a gismu or a lujvo. Its last word is a
+The words of one tanru that a resource carries, read from a gismu or a lujvo. Its last word is a
 gismu.
 _Avoid_: label, keyword, tag word
 
-**Entity**:
+**Resource**:
 One thing that carries tags, named by any text, such as a path, a URL or a title.
-_Avoid_: item, object, document, file
+_Avoid_: entity, item, object, document, file
 
 **Term**:
 One word of a query: a gismu, a lujvo or an English word.
