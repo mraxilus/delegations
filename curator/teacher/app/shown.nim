@@ -778,7 +778,7 @@ func problemShown*(language: Language, line: int, words: string): string =
   ## Say what is wrong with line of text that person keeps; words come in same language.
   case language
   of Language.English: dressed(&"Line {line}: {words}", IS_FALSE)
-  of Language.Lojban: dressed(&"linji {line}: {words}", IS_FALSE)
+  of Language.Lojban: dressed(&"{line}moi linji: {words}", IS_FALSE)
 
 
 func keyShown*(language: Language, chord, words: string): string =
@@ -849,7 +849,7 @@ func budgetShown*(language: Language, budget: float): string =
   let time = &"{language.numberShown(budget)}{SPACE_UNIT}ms"
   case language
   of Language.English: dressed(&"Code, {time} at most", IS_FALSE)
-  of Language.Lojban: dressed(&"samselpla: su'e {time}", IS_FALSE)
+  of Language.Lojban: dressed(&"samselpla · jimte: {time}", IS_FALSE)
 
 
 func axisShown*(language: Language, milliseconds: float): string =

@@ -15,8 +15,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "HeadlessChrome/153.0.8010.12 1280x800",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 732_516, Words: 26_576_783, WordsFirst: 2_461_163,
-      WordsMiddle: 2_403_107, WordsMost: 2_420_017, Copies: 143_737, Nodes: 1_111, Styles: 11,
+      Calls: 11, CallsInside: 732_522, Words: 26_577_875, WordsFirst: 2_461_345,
+      WordsMiddle: 2_403_107, WordsMost: 2_420_199, Copies: 143_737, Nodes: 1_111, Styles: 11,
       Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
