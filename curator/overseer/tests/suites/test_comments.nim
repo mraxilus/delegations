@@ -96,6 +96,40 @@ suite "Article VI":
     check texts("let c = 'it\\'s'; // yes\n", Syntax.Slash) == @["yes"]  # escaped quote
 
 
+  test "VI.5 template of TypeScript literal holds code again, to its own closing brace":
+    for (source, expected) in {
+      "let s = `${f(`//`)}`; // yes\n": @["yes"],  # literal inside template of literal
+      "let s = `${f(\"}`\")} // no`; // yes\n": @["yes"],  # brace inside string of template
+      "let s = `${{a: {b: 1}}.a.b} // no`; // yes\n": @["yes"],  # braces nest
+      "let s = `${a /* in */}`; // yes\n": @["in yes"],  # comment inside template
+      "let s = `\\${` /* yes */;\n": @["yes"],  # escape opens no template
+      "let s = `a\n${\n  b // in\n} // no\n`; // yes\n": @["in", "yes"],  # template spans lines
+      "if (a) { b(); } // yes\n}\n// last\n": @["yes", "last"],  # brace that closes none
+    }:
+      checkpoint source
+      check texts(source, Syntax.Slash) == expected
+
+
+  test "VI.5 escaped line end inside literal continues it, and still counts its line":
+    for quote in ['"', '`']:
+      check comments("let s = " & quote & "a\\\n// no" & quote & "; // yes\n", Syntax.Slash) ==
+        @[Comment(line: 2, text: "yes")]
+
+
+  test "VI.5 regex literal of TypeScript hides quotes and slashes, and division opens none":
+    for (source, expected) in {
+      "a.replace(/[\"'`/]/g, '') // yes\n": @["yes"],  # class holds quotes and slash
+      "let r = /\\/\\//; // yes\n": @["yes"],  # escaped slashes
+      "return /`/.test(a) // yes\n// next\n": @["yes", "next"],  # word before it
+      "let s = `${a.replace(/\"/g, '')}`; // yes\n// next\n": @["yes", "next"],  # in template
+      "let q = a / b / c; // yes\n": @["yes"],  # divides name
+      "let q = (a) / 2 / d[0] / 3; // yes\n": @["yes"],  # divides closed bracket
+      "let q = a++ / 2;\n// next\n": @["next"],  # misread ends with its line
+    }:
+      checkpoint source
+      check texts(source, Syntax.Slash) == expected
+
+
   test "VI.5 protobuf schema and its text format comment forms":
     # Schema documents declaration with `//` line above it; record comments with `#`.
     const schema = "// Scene file.\nmessage Object {\n  string label = 3 [json_name = \"a//b\"];" &
