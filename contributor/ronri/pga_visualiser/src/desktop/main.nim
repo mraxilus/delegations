@@ -3875,6 +3875,7 @@ func roleTold(role: string): string =
   of "group": "Group"
   of "image": "Image"
   of "link": "Link"
+  of "navigation": "Navigation"
   of "searchbox": "SearchInput"
   of "spinbutton": "SpinButton"
   of "status": "Status"
@@ -3912,6 +3913,8 @@ proc saidApart(tree: string): seq[string] =
     let cells = line.split('\t')
     if cells[0] == "said" and not nodes.anyIt(it.isSaid(cells)): result.add cells[5..^1].join(" ")
   for id in tree.strays: result.add &"stray {id}"
+  # Page hides mark of path from reader, so no line of tree says it.
+  if nodes.anyIt(MARK_PATH in [it.name, it.value]): result.add &"mark `{MARK_PATH}`"
 
 
 const TEXT_HUGE_DRIVEN = "1e300"

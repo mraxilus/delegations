@@ -39,6 +39,7 @@ type
     Group = "group"
     Image = "image"
     Link = "link"
+    Navigation = "navigation"
     Status = "status"
     Tab = "tab"
     TabList = "tablist"
@@ -61,7 +62,7 @@ const
     Spoken.Button, Spoken.CheckBox, Spoken.ComboBox, Spoken.FieldNumber, Spoken.FieldSearch,
     Spoken.FieldText, Spoken.Link, Spoken.Tab,
   }  ## Hold those that take pointer and keyboard, each by name that Dear ImGui knows it by.
-  SPOKEN_HOLDING = {Spoken.Dialog, Spoken.Group, Spoken.TabList}
+  SPOKEN_HOLDING = {Spoken.Dialog, Spoken.Group, Spoken.Navigation, Spoken.TabList}
     ## Hold those that stand around others, which then stand under them in tree.
 
 
@@ -255,6 +256,7 @@ when IS_SPEAKING:
       of Spoken.Group: ROLE_GROUP
       of Spoken.Image: ROLE_IMAGE
       of Spoken.Link: ROLE_LINK
+      of Spoken.Navigation: ROLE_NAVIGATION
       of Spoken.Status: ROLE_STATUS
       of Spoken.Tab: ROLE_TAB
       of Spoken.TabList: ROLE_TAB_LIST
