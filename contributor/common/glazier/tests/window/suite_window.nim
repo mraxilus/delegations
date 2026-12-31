@@ -37,6 +37,7 @@ when not defined(windows):
     SCALE_TOLD = 0'f32  ## Hold scale; 0 leaves that of system.
     DENSITY_TOLD = 1'f32  ## Hold pixels for each unit of SDL3; 2 plays system that counts points.
     FLAGS_TOLD = 0'u64  ## Hold flags that window has on top of its own.
+    FRAMES_WAITED = cint(-1)  ## Hold how many frames of screen window asked to wait for.
 
   proc symbolOf(library: pointer, name: cstring): pointer {.header: "<dlfcn.h>", importc: "dlsym".}
     ## Find routine that library after this program holds under name.
@@ -59,6 +60,15 @@ when not defined(windows):
   proc densityOfScreen(window: HandleWindow): cfloat
     {.cdecl, exportc: "SDL_GetWindowPixelDensity".} = DENSITY_TOLD
     ## Answer in place of SDL3, for system that counts window in points, as macOS does.
+
+
+  proc intervalSet(interval: cint): bool {.cdecl, exportc: "SDL_GL_SetSwapInterval".} =
+    ## Keep what window asks, since driver in software has no screen to wait for.
+    FRAMES_WAITED = interval
+    true
+
+  proc framesWaited(): cint = FRAMES_WAITED
+    ## Read how many frames of screen each frame of window waits for.
 
 
   proc sizeInPixels(window: HandleWindow; width, height: ptr cint): bool
@@ -115,6 +125,14 @@ proc isFilled(window: Window): bool =
     if pixel != [255'u8, 128, 0]: return false
   true
 
+when defined(windows):
+  proc intervalRead(interval: ptr cint): bool
+    {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetSwapInterval".}
+    ## Read what driver holds.
+
+  proc framesWaited(): cint = intervalRead(addr result)
+    ## Read how many frames of screen each frame of window waits for.
+
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
 
@@ -167,6 +185,15 @@ proc hold() =
         for _ in 1..2:
           check window.isFilled
           window.present
+
+
+    test "each frame waits for the screen, unless the program says otherwise":
+      let window = open()
+      check framesWaited() == 1  # Each driver begins with one of two, so window asks itself.
+      window.waitScreen(false)
+      check framesWaited() == 0
+      window.waitScreen(true)
+      check framesWaited() == 1
 
 
     test "a window that its owner let go is closed, and another one opens":
