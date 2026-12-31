@@ -5342,7 +5342,7 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): nimble file of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 8  # knower nimble moved key
-    root.writeInto("curator/tallier/src/tallier.nim", "discard\n")
+    root.writeInto("contributor/common/tallier/src/tallier.nim", "discard\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): source of tallier'")
     check runHook(root, toolchain, "path") == "built from b"

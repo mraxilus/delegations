@@ -56,14 +56,14 @@ func isTitleCased(title: string): bool =
 
 
 func titlePage(page: string): string =
-  ## Read page's own name, after work's name and space that follows it.
+  ## Read page's own name, at end of path that is its title.
   let opens = page.find("<title>")
   doAssert opens >= 0, "Page carries no title."
   let
     shuts = page.find("</title>", opens)
     named = page[opens+"<title>".len..<shuts]
-  doAssert named.startsWith(WORK & " "), "Title opens with no name of work; got `" & named & "`."
-  named[(WORK&" ").len .. ^1]
+  doAssert named.startsWith(toTitle("")), "Title opens with no path of work; got `" & named & "`."
+  named[toTitle("").len..^1]
 
 
 func pageIndex(name: string): int =
@@ -93,18 +93,14 @@ template holdPage(name: string) =
   ##   Template, not routine, so each `check` fails law that holds it.
   let written = writtenPage(name)
   check written.len > 0  # written and read back (IX.5)
-  # Every page workbench writes is one project stands behind.
-  #   So title is work's name, space, then page's own name (Architect, 2026-10-21).
-  #     No dash, and no mock-up form.
-  #   Asserted against constant, so title cannot drift while test still passes.
-  check "<title>" & WORK & " " in written
-  check "<title>" & WORK & " — " notin written
-  check "<title>" & WORK & " Mockup" notin written
+  # Title is whole path of page, and same path stands above its short heading (GUIDE.md, How to
+  #   build home pages). No mock-up is published.
+  check "<title>Delegations › Síncopa › Dance Ontology › " in written
+  check "Mockup" notin titlePage(written)
+  check written.find(LINKS_PATH) in 0..<written.find("<h1>" & titlePage(written) & "</h1>")
   # Every published title reads in title case, so published set is one consistent form.
   #   Rig viewer shipped with sentence for title while every page beside it was cased.
   check isTitleCased(titlePage(written))
-  # Reader who came by link of one page finds way to all others.
-  check written.find(LINK_HOME) in 0..<written.find("<h1>")
   # Rule 26 ranks move's stages, and markup can only rank them through `keyTimes`.
   #   Without it, browser spreads frames evenly, so turn, settle and reset all read at one speed.
   #   Every animated element carries its own clock, on every page.
@@ -252,13 +248,26 @@ suite "Internal: Every page this project publishes":
     check isTitleCased(TITLE)
 
 
-  test "each page links the home page above its heading":
-    #  Check link once, and that viewer and Explorer open with it; law of Reference holds it there.
-    check "href=\"https://claude.ai/artifact/" in LINK_HOME
-    check HEAD_BODY.find(LINK_HOME) in 0..<HEAD_BODY.find("<h1>")
+  test "each page has its whole path as title, and links it above its short heading":
+    #  Hold path as `koch name-pages` prints it: hook on publish reads neither its words nor order.
+    #    Each address is first one of its `README.md`, as koch takes it.
+    #    Law of Reference holds it there, and drive holds heading that script of Explorer writes.
+    func addressFirst(readme: string): string =
+      ## Read first address of published page in text.
+      let at = readme.find("https://claude.ai/artifact/")
+      readme[at..<readme.find(AllChars - Letters - Digits - {':', '/', '.'}, at)]
+    let (repository, home) =
+      (readFile("../../../README.md").addressFirst, readFile("README.md").addressFirst)
+    check repository != home
+    check LINKS_PATH == "<nav><a href=\"" & repository & "\" lang=\"en\">Delegations</a>" &
+        "<span aria-hidden=\"true\"> › </span>Síncopa<span aria-hidden=\"true\"> › </span>" &
+        "<a href=\"" & home & "\">Dance Ontology</a></nav>"
+    check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
+    check HEAD_BODY.find(LINKS_PATH) in 0..<HEAD_BODY.find("<h1>" & TITLE & "</h1>")
     let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
-    check explorer.find(LINK_HOME) in 0..<explorer.find("<div id=\"app\">")
-    check explorer.count(LINK_HOME) == 1
+    check "<title>" & toTitle("Explorer") & "</title>" in explorer
+    check explorer.find(LINKS_PATH) in 0..<explorer.find("<div id=\"app\">")
+    check explorer.count(LINKS_PATH) == 1
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":

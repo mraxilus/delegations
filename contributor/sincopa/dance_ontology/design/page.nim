@@ -12,6 +12,8 @@ import std/[strformat, strutils]
 
 import ../tools/title
 
+export title
+
 
 const STYLE* = """<style>
 :root {
@@ -43,9 +45,8 @@ body { margin: 0; padding: 2rem 1.25rem 5rem; background: var(--paper);
   color: var(--ink); font: 16px/1.6 var(--sans); }
 .page { max-width: 62rem; margin: 0 auto; }
 h1, h2, h3 { font-family: var(--serif); text-wrap: balance; }
-.kicker { font: 500 0.7rem/1 var(--mono); letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--dim); margin: 0; }
-h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.05; margin: 0.7rem 0 0;
+""" & STYLE_PATH &
+    """h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.05; margin: 0.7rem 0 0;
   letter-spacing: -0.025em; font-weight: 650; }
 .top { border-bottom: 2px solid var(--ink); padding-bottom: 1.25rem;
   margin-bottom: 1.5rem; }
@@ -150,13 +151,7 @@ func escapeMarkup*(text: string): string =
   ## Escape text for markup: ampersand and angle brackets.
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
-func toTitle*(name: string): string = WORK & " " & name
-  ## Name of work, space, then page's own name: what tab, gallery and page's heading show.
-
-
 func document*(title, page_body: string): string =
   ## Wrap one page: shared style sheet, then whatever page is about.
-  ##   Title is what browser tab and published gallery both show.
-  ##     So it carries name of work as well as name of page.
-  ##   Project stands behind every page this wraps: name of work, space, then page's own name.
+  ##   Title is what browser tab and published gallery both show, so it is whole path of page.
   &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n{STYLE}{page_body}"
