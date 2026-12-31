@@ -49,7 +49,8 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
   HEAD:curator/crier/src HEAD:curator/crier/crier.nimble \
   HEAD:curator/bouncer/src HEAD:curator/bouncer/bouncer.nimble \
   HEAD:curator/knower/src HEAD:curator/knower/knower.nimble \
-  HEAD:curator/tallier/src HEAD:curator/tallier/tallier.nimble HEAD:koch.nims 2>/dev/null |
+  HEAD:contributor/common/tallier/src HEAD:contributor/common/tallier/tallier.nimble \
+  HEAD:koch.nims 2>/dev/null |
   tr '\n' ' ')"
 
 if [ "$1" = start ]; then
