@@ -3,13 +3,14 @@
 **What it is.** One alignment pragma makes each multivector start on a multiple of 16 bytes. Its
 size and every signature stay as at pin.
 
-**What it is for.** A large `seq` of multivectors then starts on a cache line, so each multivector
-touches no more lines than it fills. Work that mostly moves data runs faster, as a sum. The products
-run in about the same time.
+**What it is for.** Under `--mm:orc`, the default, a large `seq` of multivectors then starts on a
+cache line. So each multivector touches no more lines than it fills. Work that mostly moves data
+runs faster, as a sum. The products run in about the same time.
 
 **What it costs.** A caller that places multivectors in memory of its own must start them on 16
 bytes, as `alloc` does. Where it starts them 8 bytes in, the default build stops, and at pin it
-runs. At cga5d under SSE2, two operations of seven run up to ×1.10 of pin on one machine.
+runs. At cga5d under SSE2, `/ m` and `★ m` run up to ×1.10 of pin. Under AVX2, `-m` at rga3d reads
+×1.15.
 
 ## Problem
 
@@ -52,9 +53,15 @@ into a line, so each element touches one line more than it holds:
   such a block, the default SSE2 build stops on an aligned move, and at pin the same program runs.
   The library at pin leaves memory management to the caller. `pga_visualiser`, the one importer in
   this repository, keeps no multivector in raw memory.
+- **Other memory managers.** Under `--mm:refc`, `--mm:markAndSweep` or `-d:useMalloc`, a large `seq`
+  starts inside a line, at pin and with this change. So the change gains nothing there.
+- **Small sequences.** A `seq` under about 4 KiB starts 16 bytes into a line, and 8 bytes at pin. So
+  it gains no line.
 - **Slower at cga5d.** On the Xeon of model 167 under SSE2, `/ m` at cga5d reads ×1.06 of pin and
   `★ m` ×1.10. Under AVX2 there, `-m` at rga3d reads ×1.15 and `★ m` ×1.07. An alignment of 64
   bytes reads within ×0.06 of each one, so the width does not cause it. The cause is not isolated.
+  On an Emerald Rapids Xeon under SSE2, 16 bytes also runs `/ m` and `★ m` at cga5d slower than pin.
+  There, 64 bytes runs five of the seven operations at ×1.07 to ×1.11.
 - **Objects of callers.** An object of a caller that holds a multivector beside other fields pads
   to the new alignment. With an `int32` on each side of a multivector at rga4d, it takes 160 bytes
   in place of 144. The type, its field and every signature stay. So a caller that lets the compiler
@@ -102,14 +109,28 @@ bytes, padded to the alignment of its element. Up to 16 bytes, the allocator ret
 then starts 32 or 64 bytes past it.
 
 So 16 bytes guarantees only an offset of 0, 16, 32 or 48 bytes, and a large `seq` starts on a line
-by the way of the allocator. The probe reads large `seq`s alone.
+by the way of the allocator. On 2026-12-31, at pin `681633c` and rga4d, a probe read these offsets
+of a `seq` of 1 024:
+
+| Build | Pin | This change |
+|-------|----:|------------:|
+| `--mm:orc`, `--mm:arc` | 56 | 0 |
+| `--mm:refc`, `--mm:markAndSweep` | 16 | 16 |
+| `-d:useMalloc` | 24 | 32 |
+
+Under `--mm:refc`, `m + n` takes 4.68 ns at pin and with the change, in three runs.
 
 ### Laws
 
 `layout.nim` holds at rga2d, rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits. A run by hand on
 2026-12-31 also held it there under `--mm:orc`, `--mm:arc` and `--mm:refc`, each with SSE2 and with
-AVX2. Its law on raw memory takes a block of 1 024 multivectors, which starts 48 bytes into a line.
-So a copy that aligns to 64 bytes fails that law, at each of the three algebras tried.
+AVX2. Two laws hold what an alignment of 16 bytes alone does not promise:
+
+- **Raw memory.** A block of 1 024 multivectors starts 48 bytes into a line, and must still start on
+  the alignment of the type. A copy at 64 bytes fails the law of `alignof` first, and fails this one
+  too where the first is taken out.
+- **A large `seq`** starts on a line. At pin that law fails, at 56 bytes. It holds under `--mm:orc`
+  and `--mm:arc` with the allocator of Nim, and is out of the build elsewhere.
 
 ### Timing
 
@@ -142,6 +163,8 @@ The gain is largest where an operation does little arithmetic for each byte that
 
 - **64 bytes.** On this machine it reads within ×0.12 of 16 bytes at each cell but one. There
   `m ∙ n` at cga5d under AVX2 reads ×1.18 of pin, and 16 bytes ×0.99.
+- **32 bytes.** It gained nothing on `-m` at rga4d and cga4d under AVX2, nor on `m + n` and `-m`
+  under AVX-512. The Emerald Rapids Xeon timed it on 2026-10-04.
 - **Other machines.** Two other Xeons timed 64 bytes at pin `d9be8ae`, on 2026-10-03 and
   2026-10-04. There `m + n` read ×0.70 to ×0.88 of pin. At all cells but two, 16 bytes read within
   ×0.10 of 64.
@@ -149,5 +172,6 @@ The gain is largest where an operation does little arithmetic for each byte that
   ratio inside the range of its runs is weak evidence.
 - **The evaluation.** The bench aligns its own pools and results, so the evaluation shows only what
   intermediates inside the library gain. On 2026-12-31 it moves no function, and each claim passes.
-  Its 111 measurands at rga4d read ×0.99 to ×1.01, and the 211 at cga5d ×0.93 to ×1.08.
-  `timing.nim` exits zero when it runs, so its figures never guard.
+  Its 88 measurands at rga3d read ×1.00, and the 111 at rga4d ×0.99 to ×1.02. The 171 at cga4d read
+  ×0.99 to ×1.01, and the 211 at cga5d ×0.98 to ×1.05. `timing.nim` exits zero when it runs, so its
+  figures never guard.
