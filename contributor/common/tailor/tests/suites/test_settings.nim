@@ -31,6 +31,17 @@ func described(plain: Plain): Described =
   for value in result.values.mitems: value.shown[Language.Lojban] = ""
 
 
+type  #  Define tables of one button, whose name alone differs.
+  Whole {.pure.} = enum Reset = "reset_view"
+  Parted {.pure.} = enum Reset = "reset view"
+  Keyed {.pure.} = enum Reset = "key"
+
+
+func described(button: Whole | Parted | Keyed): Described =
+  ## Give button that sets lamp back.
+  Described(shown: ["set back", "krefu"], has_value: false)
+
+
 func valuesAll(setting: Setting): seq[string] =
   ## List every value of setting; text gives some.
   let about = setting.described
@@ -449,3 +460,10 @@ suite "Internal: File of settings":
     ]:
       checkpoint text
       check text.read.problems.mapIt(it.words) == @[words]
+
+
+  test "action whose name file cannot hold stops build":
+    # Writer puts name bare, so name of two words would come back as action and its parameter.
+    check compiles(readActions[Whole]("", "lamp"))
+    check not compiles(readActions[Parted]("", "lamp"))
+    check not compiles(readActions[Keyed]("", "lamp"))
