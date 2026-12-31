@@ -320,6 +320,27 @@ suite "Internal: State of editor":
       check dialogue.value(Setting.Theme) == value
 
 
+  test "walk goes over settings in order of outline, and over none that stands in no menu":
+    for editor in [FIRST, Setting.Weight.added("weight of the letters")]:
+      var dialogue = initDialogue[Editor, Setting](editor)
+      let order = editor.curation.tree.order(editor.curation.placed)
+      check order.len == editor.listed.len
+      for setting in order:
+        dialogue.receive(Signal.Next, Modality.Keys)
+        check dialogue.is_choosing and dialogue.choices[dialogue.cursor].action == setting
+      dialogue.receive(Signal.Next, Modality.Keys)
+      check dialogue.cursor == 0
+      check dialogue.choices.len == order.len
+
+
+  test "next and take say that nothing stands there, where project placed no setting":
+    for (signal, message) in [(Signal.Next, Message.NothingHere),
+        (Signal.Previous, Message.NothingHere), (Signal.Take, Message.NothingToTake)]:
+      var dialogue = initDialogue[Editor, Setting](initEditor(""))
+      dialogue.receive(signal, Modality.Keys)
+      check dialogue.told == some(message.words) and not dialogue.is_choosing
+
+
   test "undo gives back value and place":
     var dialogue = "dark".said
     dialogue.replace(dialogue.state.withPlaces(TEXT_PLACES.without(@["tarmi"])))
