@@ -9,7 +9,7 @@
 ##     Repository reads only registered file kinds.
 ##     It is published at fixed URL listed in `../README.md`.
 ##     Republishing rebuilt file to that URL is whole release step.
-##     Project stands behind it, so its title is name of work, then page's own name.
+##     Project stands behind it, so its title is its whole path (`title.toTitle`).
 ##   `tests/suites/test_marks.nim` drives `buildPage` for every page, so every gate runs under
 ##       `nim r koch test` (Article IX.6).
 ##   Each chain's parts are built once in process and kept (`LUT_PARTS_BY_KIND`).

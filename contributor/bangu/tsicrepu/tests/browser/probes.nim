@@ -83,6 +83,13 @@ proc readContrast*(selector: cstring): float {.importjs: """(element => {
   return (high + 0.05) / (low + 0.05);
 })(document.querySelector(#))""".}
   ## Give contrast of text of element against page, as WCAG 2.2 defines it.
+proc widthsText*(selector: cstring): seq[float] {.importjs: """(selector =>
+  [...document.querySelectorAll(selector)].map(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().width;
+  }))(#)""".}
+  ## List width of text of each element, without padding of its box.
 proc measureHidden*(): int {.importjs: """(() => {
   const heard = document.getElementById('heard');
   heard.style.paddingTop = '1500px';
