@@ -301,7 +301,7 @@ proc hold() =
     test "a texture gives its room back, and never that of a later window":
       let window = open()
       type Asking = proc (name: Uint): Boolean {.stdcall.}
-        ## Define call that tells whether card knows name.
+        #  Define call that tells whether card knows name.
       var names: array[3, Uint]
       proc held(names: array[3, Uint]): array[3, bool] =
         ## Tell which of three names card still knows.
