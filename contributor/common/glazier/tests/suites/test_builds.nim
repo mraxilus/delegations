@@ -184,7 +184,7 @@ suite "Internal: Builds":
     const driver = staticRead("../../tools/build.nim").splitLines
     let opening = driver.find("  case paramStr(1)")
     check opening >= 0
-    for verb in ["drive", "system"]:
+    for verb in ["drive", "system", "system-windows"]:
       var is_found = false
       for line in driver[max(opening, 0) .. ^1]:
         if line.startsWith("  of \"" & verb & "\":"): is_found = true

@@ -1,11 +1,13 @@
 ## Answer verbs of glazier's own, from directory of project: `nim r tools/build.nim <verb>`.
-##   |--------|---------------------------------------------------------------------------|
-##   | Verb   | Does                                                                      |
-##   |--------|---------------------------------------------------------------------------|
-##   | drive  | build SDL3, and run each suite that opens window (`tools/window.nim`)     |
-##   | system | print packages that parts and suites need, one per line                   |
-##   | wine   | do same as `drive` for Windows, under Wine                                |
-##   |--------|---------------------------------------------------------------------------|
+##   |----------------|-------------------------------------------------------------------|
+##   | Verb           | Does                                                              |
+##   |----------------|-------------------------------------------------------------------|
+##   | drive          | build SDL3, and run each suite of window (`tools/window.nim`)     |
+##   | system         | print packages that parts and suites need, one per line           |
+##   | system-windows | print those that `windows` needs too, so runner takes them there  |
+##   | windows        | build suites of window as one program, which runs on real Windows |
+##   | wine           | do same as `drive` for Windows, under Wine                        |
+##   |----------------|-------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or suite failed, 2 usage error.
 ##
 ##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs it
@@ -21,7 +23,8 @@ import std/[os, osproc]
 
 
 const  #  Fix usage and packages.
-  USAGE = "Usage: nim r tools/build.nim <drive|system|wine>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/build.nim <drive|system|system-windows|windows|wine>\n"
+    ## Hold text printed on usage error.
   SYSTEM = [
     ("cmake", "configures and builds SDL3, and unpacks its archive"),
     ("coreutils", "`sha256sum`, which holds that archive to its digest"),
@@ -45,7 +48,12 @@ const  #  Fix usage and packages.
   ]
     ## List packages, each with reason (Article II.8); `system` prints names alone.
     ##   `builds.nim` lists those of window too, for each user; `test_builds.nim` compares both.
-    ##   `wine` asks for two more, which no runner installs, since they weigh 1.1 GB there.
+    ##   `wine` asks for Wine too, which no runner installs, since both weigh 1.1 GB there.
+  SYSTEM_WINDOWS = [
+    ("g++-mingw-w64-x86-64-posix", "compiles SDL3 and program for Windows"),
+    ("libz-mingw-w64-dev", "deflate and checksum of PNG file, for program on Windows"),
+  ]
+    ## List packages that build for Windows needs beside those above, each with its reason.
 
 
 proc main(): int =
@@ -56,9 +64,13 @@ proc main(): int =
   # Koch finds verbs under line below alone, and passes any other form by in silence.
   case paramStr(1)
   of "drive": execCmd("nim r --hints:off tools/window.nim drive")
+  of "windows": execCmd("nim r --hints:off tools/window.nim windows")
   of "wine": execCmd("nim r --hints:off tools/window.nim wine")
   of "system":
     for (package, _) in SYSTEM: echo package
+    0
+  of "system-windows":
+    for (package, _) in SYSTEM_WINDOWS: echo package
     0
   else:
     stderr.write USAGE
