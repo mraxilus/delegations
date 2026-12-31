@@ -36,9 +36,9 @@
 ##   | worded    | build every page in false language, whose messages run longer and in |
 ##   |           | brackets, into `build/worded/<name>.worded.html`; finding for each   |
 ##   |           | word that page shows and no table holds (`worded.nim`)               |
-##   | acts      | build pages of Progress, Performance and Proposals, and hold each act |
-##   |           | of reader there, as key press or tap, to counts that `tests/` keeps  |
-##   |           | of it; any count that moved is finding                               |
+##   | acts      | build pages of Progress, Performance and Proposals, and hold each    |
+##   |           | act of reader there, as key press or tap, to counts that `tests/`    |
+##   |           | keeps of it; any count that moved is finding                         |
 ##   | recount   | build those pages, and write those counts again, as                  |
 ##   |           | `tests/costs_<page>.nim`                                             |
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
