@@ -1223,15 +1223,20 @@ suite "Internal: Suggester":
         fpGroupRead, fpGroupExec, fpOthersRead, fpOthersExec}  # 0755 whatever umask, so not shared
     createDir(folder / "binaries")
     createSymlink(binary.path, folder / "binaries" / "suggester")
+    createDir(directory / "tool_user" / "rictadni")
+    writeFile(directory / "tool_user" / "rictadni" / "settings.nif",
+        "(rictadni 1 (service chat) (model \"" & MODEL_SUITE & "\") (effort low))")
     for example in EXAMPLES:
       for service in [Service.Claude, Service.OpenRouter]:
         let exchanges = example.toExchanges(service)
         # Shell sets workspace, under new name and old, and model under old (#946).
+        #   File of person names each setting otherwise.
         check binary.runLine([(KEY_WORKSPACE, "wrkspc_01AbCdEf"), (KEY_WORKSPACE.toKeyOld,
-            "wrkspc_01AbCdEf"), (KEY_MODEL.toKeyOld, MODEL_SUITE)], example.toCommand(service),
+            "wrkspc_01AbCdEf"), (KEY_MODEL.toKeyOld, MODEL_SUITE),
+            (KEY_FOLDER, directory / "tool_user")], example.toCommand(service),
             folder = folder) == toExited(service.readReply(exchanges[^1].reply),
             example.toPassage, service.toSettings.model, exchanges.mapIt(noteReplayed(
-            DIRECTORY_EXAMPLES, it.request, it.label)))  # replayed, though shell sets them
+            DIRECTORY_EXAMPLES, it.request, it.label)))  # replayed, though shell and file set them
 
 
   test "worked example lacking name, argument or tags does not compile, as rule of data asks":
