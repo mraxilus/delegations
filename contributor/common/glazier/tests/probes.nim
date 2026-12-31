@@ -77,12 +77,7 @@ func changed(lights: seq[uint8]): seq[uint8] =
     light = not light
 
 
-let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
-  CANVAS = draw(RowFirst.Top)
-  WINDOW = draw(RowFirst.Bottom)
-  WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
-  WINDOW_READ = WINDOW.toLights
-  WINDOW_TYPED = WINDOW_READ.changed
+const  #  Hold sources that probes read; as constants they move no memory of other probes.
   PAGE = repeat("""
 <!-- Row of objects. --><li class="row" title="@WORD:TipRow@"><b translate="no">mesh <i>two</i></b>
   <button type="button" aria-label="@WORD:NameRowHide@">&times;</button><p>@WORD:NoteRow@
@@ -113,6 +108,13 @@ proc draw(row: Row, count: int) =
       "';\nrow.title =\n" & repeat("  // Sign.\n", 12 * PARTS) & "  name;\ntoast('Saved it.');\n"
     ## Hold font face in one text, then many lines of comment inside one write.
   LABELS = toSeq(1..PARTS).mapIt("select " & $it & " rows of <b>mesh</b> &amp; plane")
+
+let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
+  CANVAS = draw(RowFirst.Top)
+  WINDOW = draw(RowFirst.Bottom)
+  WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
+  WINDOW_READ = WINDOW.toLights
+  WINDOW_TYPED = WINDOW_READ.changed
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
 var  #  Hold what probes make, which `main` then reads.
