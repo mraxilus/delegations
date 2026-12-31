@@ -49,7 +49,7 @@ suite "Justification":
     # Argument buried in body is argument reader never meets, so run ends before it.
     let buried = "// Wire WebGL.\nexport {};\n\n\n// Kept here; " & MARKER & " host is node.\n"
     check checkJustification("p/src/glue.ts", buried, ts()).len == 1
-    check header(comments(buried, Syntax.Slash)) == "Wire WebGL."  # run stops at code
+    check header(comments(buried, Syntax.TypeScript)) == "Wire WebGL."  # run stops at code
 
 
   test "file without comments at all is finding, never crash":

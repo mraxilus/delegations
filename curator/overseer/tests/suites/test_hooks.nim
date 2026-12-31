@@ -8,7 +8,7 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
+import ../../src/[findings, findings_log, homes, hooks, lags, markdown, merges, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -5466,10 +5466,24 @@ suite "Hooks":
     root.writeInto("curator/overseer/overseer.nimble", "requires \"nim == 0.0.1\"\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): hooks'")
-    discard root.git("checkout -q -b curator/x")
+
+    # Scope weekly run, whose `BASE` is empty since no push stands before it (#2125).
+    #   Runs koch built here, as `list-projects` of `check.yml` does, so test shares one build.
+    root.writeInto("curator/overseer/tests/probes.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(curator): add probes'")
+    discard root.git("update-ref refs/remotes/origin/main HEAD")
+    for flags in ["", " --costs"]:
+      let (output, code) = execCmdEx(
+        "BASE= " & (built / "koch").quoteShell & " list-projects --recent" & flags,
+        workingDir = root
+      )
+      checkpoint output
+      check code == 0 and "curator/overseer" in output
 
     # Pass each call on branch of root curator, then refuse it on branch `coordinator`.
     #   Git hook refuses with exit 1, and hook of Claude Code with exit 2.
+    discard root.git("checkout -q -b curator/x")
     let
       calls = [
         ("path", 2, "koch.coordinator-act", $(%*{"tool_name": "Write", "cwd": root,
@@ -5541,9 +5555,7 @@ suite "Hooks":
     for entry in settings{"hooks", "PreToolUse"}:
       if entry{"hooks"}.getElems.anyIt(it{"command"}.getStr.endsWith(" page")):
         tools.add entry{"matcher"}.getStr.split({'|', '(', ')'})
-    for tool in [
-      "Artifact", "create_from_type", "edit_version", "publish_files", "publish_version"
-    ]:
+    for tool in @["Artifact"] & @TOOLS_PUBLISH:
       checkpoint tool
       check tool in tools
     discard root.git("reset -q --hard")

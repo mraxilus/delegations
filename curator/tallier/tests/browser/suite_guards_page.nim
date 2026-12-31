@@ -21,14 +21,18 @@ const  #  Locate programs, and list what each fault raises.
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
+  PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
+  PATH_SCROLLED = FOLDER_PROGRAMS / "scrolled.nim"
+  PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
+  PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
-  DRAWING = {CountPage.Styles, CountPage.Layouts}
+  DRAWING = {CountPage.Styles, CountPage.Layouts, CountPage.ElementsStyled}
   LUT_COUNTS_BY_FAULT = {
     "Copied": WORDS_ALL + {CountPage.CallsInside, CountPage.Copies},
     "Called": WORDS_ALL + {CountPage.CallsInside},
     "Walked": WORDS_ALL,
-    "LaidOut": WORDS_ALL + DRAWING,
+    "LaidOut": WORDS_ALL + {CountPage.Styles, CountPage.Layouts},
     "Styled": WORDS_ALL + {CountPage.Styles},
     "Rebuilt": WORDS_ALL + {CountPage.CallsInside, CountPage.Nodes},
     "Unsteady": {CountPage.CallsInside, CountPage.Words, CountPage.WordsMost},
@@ -178,6 +182,27 @@ suite "Internal: Guards of Page":
       check raised == counts
 
 
+  test "rule of style that touches more elements is told by them alone":
+    # Both pages run one script, and turn outline of box, or of each element in it.
+    #   Program turns it once more between two counts, and nobody counts that.
+    proc hostRuled(name, rule: string, more = ""): Host =
+      ## Give host of page with that rule of style.
+      hostWith(name, "<style>b { display: block; } " & rule & " { outline: 1px solid; }</style>" &
+        "<div>" & "<b>b</b>".repeat(100) & """</div><script>globalThis.turnBox = () => {
+          document.querySelector("div").classList.toggle("on");
+        };</script>""" & more)
+    let
+      narrow = takeBaselinePage(PATH_STYLED, hostRuled("narrow", ".on"))
+      dearer = guardPage(PATH_STYLED, hostRuled("wide", ".on b"), narrow).dearer
+    check narrow.costs[0].counts[CountPage.ElementsStyled] == 3
+    check dearer.mapIt((it.name, it.count, it.after)) ==
+      @[("turnCounted of styled", CountPage.ElementsStyled, 3 * 100)]
+    for mark in ["tallierOpen", "tallierClose"]:
+      check "must leave marks" in told(PATH_STYLED, hostRuled("marking", ".on", "<script>" &
+        "console.timeStamp('" & mark & "');</script><script>const turn = turnBox;" &
+        "turnBox = () => { turn(); console.timeStamp('" & mark & "'); };</script>"))
+
+
   test "clock moves by hand alone, and mark takes routine of each shape":
     # Program raises where clock breaks its law, or where marked routine gives other result.
     let clocked = takeBaselinePage(PATH_CLOCKED, Host(chromium: BROWSER))
@@ -279,6 +304,35 @@ suite "Internal: Guards of Page":
     check awaited.find("pressButton of awaited").counts[CountPage.Calls] == 3
     check (drawn[CountPage.Calls], drawn[CountPage.Nodes]) == (3, 1 + 2 + 3)
     check awaited.find("drawLate of awaited").counts[CountPage.Calls] == 1
+
+    # Object in place of worker, from script before those of page, costs page nothing more.
+    var standing = host
+    standing.script = FOLDER / "standing.js"
+    writeFile(standing.script, """
+      if (Date.now() !== 1700000000000) throw new Error("Clock must come first.");
+      globalThis.Worker = class {
+        asked = 0;
+        postMessage() {
+          this.asked += 1;
+          queueMicrotask(() => this.onmessage({ data: this.asked }));
+        }
+      };""")
+    let stood = takeBaselinePage(PATH_AWAITED, standing)
+    check stood.costs == awaited.costs and stood.tracer == awaited.tracer & " standing.js"
+    writeFile(standing.script, "throw new Error('Script broke.');")
+    check "Script broke." in told(PATH_AWAITED, standing)
+    writeFile(standing.script, "// \xE9")
+    check "must be UTF-8" in told(PATH_AWAITED, standing)
+
+    # Script of page counts, also where text of first script is same.
+    const summing = "addEventListener('click', () => { for (let at = 0; at < 9; at += 1) at; });"
+    writeFile(standing.script, summing)
+    var twin = hostWith("twin", "<script>" & summing & "</script>")
+    let alone = takeBaselinePage(PATH_PROBES, twin)
+    twin.script = standing.script
+    check takeBaselinePage(PATH_PROBES, twin).costs == alone.costs
+    check alone.find("pressButton of probed_page").counts[CountPage.Words] >
+      BEFORE.find("pressButton of probed_page").counts[CountPage.Words]
     check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
     check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
     check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
@@ -305,7 +359,7 @@ suite "Internal: Guards of Page":
 
     # Wait that never ends is refused, also in page that asks for file after file meanwhile.
     host.seconds = 3
-    check "or page that is never ready" in told(PATH_AWAITED, host, " -d:is_never")
+    check "or program waits for what never comes" in told(PATH_AWAITED, host, " -d:is_never")
     host = hostWith("asking", answering & """<script>
       const ask = () => fetch("data:,a").then(ask);
       addEventListener("click", ask, { once: true });
@@ -381,6 +435,175 @@ suite "Internal: Guards of Page":
     </script>""")
     let both = told(PATH_ANSWERED, failing, " -d:is_twice")
     check "must hold no other one" in both and "Page raised `Error: Press broke." in both
+
+
+  test "load of page counts where program asks for it, with its last picture and own marks alone":
+    # Page copies value for each row, and once more in promise, for own marks, and at picture.
+    #   Its long loop makes task that browser tells as slow. List of kinds can be `Set` too.
+    proc hostLoading(name: string, rows: int): Host =
+      ## Give host of page that draws so many rows as it opens, and has no script where it has none.
+      let path = FOLDER / name & ".html"
+      result = Host(chromium: BROWSER, page: path)
+      writeFile(path, "<!DOCTYPE html><button>Add</button><ul id=\"rows\"></ul>")
+      if rows > 0: writeFile(path, readFile(path) & """<script>
+        const copy = (0, eval)("(function nimCopy(row) { return row; })");
+        const hear = (list) => {
+          for (const { entryType } of list.getEntries()) {
+            if (entryType !== "mark") throw new Error("Page heard of `" + entryType + "`.");
+            copy(0);
+          }
+        };
+        const kinds = PerformanceObserver.supportedEntryTypes.filter((kind) => kind !== "mark");
+        for (const type of kinds) new PerformanceObserver(hear).observe({ type, buffered: true });
+        new PerformanceObserver(hear).observe({ entryTypes: new Set(kinds) });
+        performance.mark("before");
+        new PerformanceObserver(hear).observe({ type: "mark", buffered: true });
+        new PerformanceObserver(hear).observe({ entryTypes: [...kinds, "mark"] });
+        performance.mark("opened");
+        try {
+          new PerformanceObserver(hear).observe({ entryTypes: "mark" });
+          throw new Error("Page must read list.");
+        } catch (error) { if (!(error instanceof TypeError)) throw error; }
+        for (let at = 0; at < 5e6; at += 1) at;
+        const rows = document.querySelector("#rows");
+        for (let row = 0; row < """ & $rows & """; row += 1) rows.append(copy("row"));
+        Promise.resolve(0).then(copy);
+        new ResizeObserver(() => { copy(0); }).observe(rows);
+      </script>""")
+    let
+      host = hostLoading("loading", 10)
+      loaded = takeBaselinePage(PATH_LOADED, host)
+      load = loaded.find("openPage of loaded")
+      silent = takeBaselinePage(PATH_LOADED, hostLoading("silent", 0)).find("openPage of loaded")
+    check (load.counts[CountPage.Calls], load.counts[CountPage.Copies]) == (1, 10 + 1 + 3 + 1)
+    check (silent.counts[CountPage.CallsInside], silent.counts[CountPage.Words]) == (0, 0)
+    check load.counts[CountPage.WordsMost] == load.counts[CountPage.Words]
+    check load.uncounted == DRAWING + {CountPage.Nodes}
+
+    # Program that waits gets same load, and page of several documents has none that is whole.
+    check takeBaselinePage(PATH_LOADED, host, FLAGS_DEFAULT & " -d:is_waiting")
+      .find("openPage of loaded") == load
+    let leaving = hostWith("leaving", "<script>location.replace(\"loading.html\");</script>")
+    check "got `2` of them" in told(PATH_LOADED, leaving)
+
+    # Count of load moves no other one, and more work in it is told by its name.
+    check takeBaselinePage(PATH_LOADED, host, FLAGS_DEFAULT & " -d:is_pressing").costs ==
+      loaded.costs.filterIt(it.name == "pressButton of loaded")
+    let dearer = guardPage(PATH_LOADED, hostLoading("loading_more", 20), loaded).dearer
+    check dearer.allIt(it.name == "openPage of loaded")
+    for count in [CountPage.Words, CountPage.Copies]: check dearer.anyIt(it.count == count)
+
+    # Page has one load, and library has none.
+    for (flags, words) in [
+      (" -d:is_twice", "got `openAgain of loaded` after `openPage of loaded`"),
+      (" -d:is_nested", "got `openPage of loaded` in `askPage of loaded`"),
+    ]:
+      check words in told(PATH_LOADED, host, flags)
+    check "`page` of host must open one" in told(PATH_LOADED, Host(chromium: BROWSER))
+
+
+  test "input reaches page as that of person, and its drag captures pointer":
+    # Page makes one node for each move of each finger or button that it holds, and three at focus.
+    #   Press of button opens panel under pointer, and browser then tells panel of it by itself.
+    #   Its own routine of same name as that of guard changes nothing.
+    let
+      sent = takeBaselinePage(PATH_SENT, hostWith("sent", """<style>
+          body { margin: 0; } #view, #first { width: 600px; height: 200px; touch-action: none; }
+          #press, #panel, #tap { position: absolute; top: 200px; width: 90px; height: 90px; }
+          #press, #panel { left: 0; } #tap { left: 200px; }
+        </style><div id="view"></div><div id="press"></div><div id="tap"></div>
+        <textarea id="first" style="margin-top: 90px"></textarea><input id="second"><script>
+        function tallierInput() { throw new Error("Page asked for no input."); }
+        const view = document.querySelector("#view"), held = new Set();
+        const press = document.querySelector("#press");
+        const mark = () => { view.append(document.createElement("i")); };
+        view.addEventListener("pointerdown", ({ pointerId }) => {
+          view.setPointerCapture(pointerId);
+          held.add(pointerId);
+        });
+        view.addEventListener("pointermove", ({ pointerId, buttons }) => {
+          if (held.has(pointerId)) for (let made = 0; made < buttons; made += 1) mark();
+        });
+        view.addEventListener("wheel", ({ deltaY, clientX }) => {
+          if (deltaY === 120 && clientX === 100) mark();
+        });
+        view.addEventListener("pointerup", ({ pointerId }) => { held.delete(pointerId); });
+        press.addEventListener("click", () => {
+          mark();
+          const panel = document.createElement("div");
+          panel.id = "panel";
+          panel.addEventListener("mouseenter", () => { mark(); panel.remove(); });
+          document.body.append(panel);
+        });
+        const tap = document.querySelector("#tap");
+        tap.addEventListener("click", mark);
+        tap.addEventListener("dblclick", () => { throw new Error("Tap joined other one."); });
+        const first = document.querySelector("#first");
+        let is_down = false;
+        addEventListener("click", () => { if (is_down) mark(); });
+        first.addEventListener("keydown", ({ key, code, keyCode, shiftKey }) => {
+          if (key === "w") {
+            is_down = true;
+            first.addEventListener("keyup", () => { is_down = false; }, { once: true });
+          }
+          if (key === "C" && code === "KeyC" && keyCode === 67 && shiftKey) {
+            mark();
+            first.addEventListener("keyup", mark, { once: true });
+          }
+        });
+        document.querySelector("#second").addEventListener("focus", () => {
+          for (let made = 0; made < 3; made += 1) mark();
+        });
+      </script>"""))
+      nodes = sent.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
+      still = sent.find("moveFocusBack of sent").counts
+    check nodes == @[("clickMouse of sent", 2 * (1 + 1 + 1)), ("dragMouse of sent", 2 * 10),
+      ("dragRight of sent", 2 * 10), ("holdKey of sent", 1 + 1), ("letKey of sent", 1),
+      ("moveFocus of sent", 3),
+      ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3),
+      ("tapFinger of sent", 2), ("turnWheel of sent", 1), ("typeCapital of sent", 1 + 1 + 1)]
+    check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
+    for (flags, words) in [
+      (" -d:is_unnamed", "Key must be letter"), (" -d:is_nowhere", "Browser must take input"),
+      (" -d:is_outside", "Press must hit window"), (" -d:is_beside", "Press must hit window"),
+      (" -d:is_held", "One button must be released"),
+      (" -d:is_reaching", "Page must send input alone"),
+      (" -d:is_alone", "must be given to `followProgram`"),
+    ]:
+      check words in told(PATH_SENT, build("None"), flags)
+
+    # Page hears same fields as from person: button and those that are held, code, shift, and way.
+    let heard = told(PATH_SENT, hostWith("telling", """<style>
+        body { margin: 0; } #first { position: absolute; top: 330px; }
+      </style><div id="tap"></div><textarea id="first"></textarea><input><script>
+        const tell = (type, name) => addEventListener(type, (event) => {
+          document.title += [type, ...name(event)].join(" ") + ",";
+        });
+        for (const type of ["pointerdown", "pointerup", "pointermove"]) {
+          tell(type, ({ button, buttons }) => [button, buttons]);
+        }
+        for (const type of ["keydown", "keyup"]) {
+          tell(type, ({ code, shiftKey }) => [code, shiftKey]);
+        }
+        tell("wheel", ({ deltaX, deltaY }) => [deltaX, deltaY]);
+      </script>"""), " -d:is_telling")
+    for words in [
+      "pointerdown 0 1,", "pointerup 0 0,pointermove -1 0,", "pointerdown 2 2,", "pointerup 2 0,",
+      "wheel 0 120,wheel 0 -120,", "keydown Space false,", "keyup Digit1 false,",
+      "keydown KeyC true,keyup KeyC true,", "keydown Tab true,keyup Tab true,",
+    ]:
+      check words in heard
+
+
+  test "scroll by key or finger ends with its input, and page of list that opens counts nowhere":
+    let
+      scrolled = takeBaselinePage(PATH_SCROLLED, hostWith("scrolling", """<style>
+          body { margin: 0; height: 9000px; } select { position: fixed; top: 0; left: 0; }
+        </style><select><option>first</option><option>second</option></select><script>
+          addEventListener("scroll", () => { document.body.append(document.createElement("i")); });
+        </script>"""))
+      nodes = scrolled.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
+    check nodes[1..2] == @[("dragPage of scrolled", 10), ("turnPage of scrolled", 1)]
 
 
   test "clock of tallier counts nowhere, also in page inside page":
@@ -601,8 +824,9 @@ suite "Internal: Guards of Page":
       " --nimcache:" & quoteShell(FOLDER / "cache_reader") & " " &
       quoteShell(FOLDER / "reader.nim")) == readFile(path)
     check readFile(path) == BEFORE.toModule(PATH_PROBES)
-    for option in ["--chromium:", "--page:", "--page:" & build("None").page]:
-      checkpoint option  # Page wants browser, and option wants name.
+    for option in [
+      "--chromium:", "--page:", "--script:", "--page:" & build("None").page, "--script:" & path]:
+      checkpoint option  # Page and script want browser, and option wants name.
       let (output, code) = execCmdEx(quoteShellCommand([COMMAND, option, PATH_PROBES, path]))
       check code == 2 and output.startsWith("Usage: ")
     let (output, code) = execCmdEx(quoteShellCommand([COMMAND, path, path]))

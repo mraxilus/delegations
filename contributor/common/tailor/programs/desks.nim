@@ -132,8 +132,8 @@ func nameTaken(name: string): Words =
 
 func index(desk: Desk, name: string): Option[int] =
   ## Find thing by name.
-  let at = desk.things.mapIt(it.name).find(name)
-  if at < 0: none(int) else: some(at)
+  for i, thing in desk.things:
+    if thing.name == name: return some(i)
 
 
 func thing*(desk: Desk, name: string): Option[Thing] =
