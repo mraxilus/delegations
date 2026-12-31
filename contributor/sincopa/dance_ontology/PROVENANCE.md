@@ -5035,9 +5035,9 @@ small board makes the band that the Architect wants, of the size of a fitness tr
 | Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
 
 Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its newer chip.
-Both were built on 2026-12-31. A Nano of the first version ran the program on 2026-12-28, and a
-phone linked it. No small board has run yet. What this section says of time, radio and power on a
-board is expected, and unmeasured, where it gives no date.
+Both were built on 2026-12-31. A Nano of the first version ran program 5 on 2026-12-28, and a phone
+linked it. Program 6 ran in an emulator alone, and no small board has run yet. What this section
+says of time, radio and power on a board is expected, and unmeasured, where it gives no date.
 
 - **The program of the Nano asks at start which motion chip answers.** The second version carries
   `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`.
@@ -5106,20 +5106,50 @@ stands in functions that need no board (`boards/paces.nim`), and laws drive thos
   waits" drives the decision itself.
 - **A band that stands still for 10 s starts anew by itself, and says so after.** The mark of how it
   ended outlives the start. Cost: it loses what it kept, half a minute at most. No file tells of
-  that, so a reader sees a second wearing and the time between. No real band has started anew yet.
-- **Three gaps of the program are known, and none has met a real band.** They wait for its next
-  version, since each new one asks the Architect to load it.
-  - A computer that holds the cable open and never reads it stops the loop, by the source of the
-    core. The band then starts anew after 10 s.
-  - A band that started anew forgets that somebody listened before, so it sleeps after five minutes.
-  - A chip that stops for good leaves a band that is linked and sends nothing.
+  that, so a reader sees a second wearing and the time between. A band that froze was in use, so it
+  waits as long as before until it sleeps.
+- **A motion chip that gives nothing for 2 s is started anew.** Cost: those 2 seconds are lost.
+  Verified by the law "chip that gives nothing for two seconds has stopped, whenever that is".
 - **A band says each 5 seconds how it does** (`sayHealth`): its readings, its packets, its longest
   pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
-  log of a phone shows which side of a link failed.
-- **A known loss: a band that sends what it kept loses about every second packet.** After a walk out
-  of range, 51 of 103 packets went missing, and 56 of 116 after the first link. A link that keeps
-  up lost none. Measured 2026-12-28. It happens only where the radio holds two packets or more, so
-  one at a time is the next thing to try.
+  log of a phone shows which side of a link failed. The cable takes some letters at a time, so a
+  computer that never reads it stops nothing.
+- **The radio gets one packet at a time** (`handing`). Program 5 gave it up to three, and lost every
+  second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
+  of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
+  real Nano.
+  - Unresolved: why the radio loses them. Program 6 has met no real radio yet.
+  - Cost: one packet for each time that the radio meets the phone.
+- **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
+  band holds half a minute of packets, sent or not, and sends those again before any new one. One
+  ask names up to 64 numbers, and the next one goes on where it stopped. Two laws verify this:
+  - "each packet comes, though radio loses fifth of them and link breaks for 20 seconds";
+  - "packets that band forgot are asked few times, and later gaps are still closed".
+- Rejected: to ask for the oldest gaps first until they come. The recorder then ran after what the
+  band forgot, and 55 more packets went missing in the minute after a walk of 40 s.
+
+**The program of the band runs in an emulator before a person loads it.** Renode 1.16.1 stands for
+the board, and a motion chip of our own gives it 238 readings a second. A test build leads the
+stream between the program and its radio out of the emulator. There, Bumble 0.0.236 stands for the
+radio and for the phone. The files stand outside the repository. All of this ran on 2026-12-31:
+
+| Out of reach | The radio loses | Missing from program 5 | Missing from program 6 |
+| ---: | --- | ---: | ---: |
+| 10 s | every second packet of a heap | 202 of 691 | 0 of 691 |
+| 10 s | one packet in ten | not tried | 1 of 738 |
+| 3 s | one packet in four | not tried | 0 of 628 |
+
+The radio takes 20 ms for each packet in all three. The phone still asked for that one packet as the
+second run ended.
+
+- **It found a fault that no law had.** Program 6 first took the silence before a second link for a
+  stuck radio, and cut that link at once.
+- A program that stands still started anew after 10 s in it, and said so. A motion chip that died
+  gave readings again after 2 s.
+- Cost: the radio of the board and its thread are not in it. So it cannot show why the real radio
+  loses packets, nor a loop that starves that thread.
+- Rejected: the radio that Renode models itself. Each gap in its model that was closed showed the
+  next one, and no link came about.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
@@ -5212,7 +5242,8 @@ wrists and ankles alone (#2061).
   by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
   file then holds each reading, by `tools/heard.nim`.
 - **Stop waits for each band that still holds a part of the dance,** and the person can save without
-  it. Verified by the same drive.
+  it. It also waits for packets that never came, for 5 s at most, since the band may have forgotten
+  them. Verified by the same drive.
 - **A band is up to date only once its least wait stands still for a second**
   (`recorder/waits.nim`). A band that comes back sends what it kept faster than time goes, so each
   packet waits less than the one before. Verified by the law "band that was away is behind until its
@@ -5223,8 +5254,9 @@ wrists and ankles alone (#2061).
   parts from that of page". Cost: a band that was away for ten minutes shows 120 ms less than it is
   behind.
 - **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
-  keep packets by the code of the board. Only the radio and the chips are made up. No real band has
-  been on the page yet.
+  keep packets by the code of the board. Only the radio and the chips are made up, and that radio
+  loses each ninth packet. So the page has to ask for those, or its file is not whole. No real band
+  has been on the page yet.
 - The page draws a strip only after a packet of its band. Verified by the same drive.
 - Rejected: a program for the desktop. It would need a Bluetooth library for each system.
 - It asks the device to stay awake while it records, and asks again each time a person comes back to
