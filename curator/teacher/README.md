@@ -75,9 +75,8 @@ for each part, by steps 1 and 2 of this list.
   `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
   `tests/probes_page.nim`, `tests/suites_works.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
-  `tests/test_refusals.nim`, `tests/test_searches.nim`, `tests/test_settings*.nim`,
-  `tests/test_shown.nim`, `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`,
-  `atlas.config`, `atlas.lock`.
+  `tests/test_refusals.nim`, `tests/test_s*.nim`, `tests/test_timeline.nim`,
+  `tests/test_views.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -95,7 +94,7 @@ for each part, by steps 1 and 2 of this list.
 - **Files:** `app/settings*.nim`, `tests/browser/settings_page.nim`, `tests/test_settings*.nim`,
   `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`, `tests/browser/lines_page.nim`,
   `tests/test_searches.nim`.
-- **Words:** `settings`, `tailor`, `Flag.Kept`, `problemShown`, `keyShown`, `LineKeyUnknown`,
+- **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
   `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
   `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
   `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
@@ -112,6 +111,16 @@ for each part, by steps 1 and 2 of this list.
   `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
   `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
   `askWhich`.
+
+### Views
+
+- **It shows** a list that a person keeps, gives out as a file and opens again. Each view has an
+  identifier with a type, from `curator/bouncer`. So a file that somebody opens twice adds no twin,
+  and an identifier of another type is refused.
+- **Files:** `app/views.nim`, `app/views_page.nim`, `tests/test_views.nim`,
+  `tests/browser/views_page.nim`.
+- **Words:** `views`, `bouncer`, `NameView`, `LineView`, `viewShown`, `removalShown`, `keepOne`,
+  `dataset.said`, `numberStrange`, `number.isSome`.
 
 ### Languages
 

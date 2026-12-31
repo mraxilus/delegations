@@ -55,8 +55,8 @@ Verified by hand, 2026-12-28.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 115 s for ten parts, once, on the machine of Figures. Verified by hand,
-  2026-12-31.
+- **Cost:** the test takes 154 s for eleven parts, once, on the machine of Figures. Verified by
+  hand, 2026-12-31.
 - **One part can need another one.** Settings goes with Lines, and a page with two languages needs
   Settings to keep the choice. `README.md` says so in the part.
 
@@ -344,7 +344,7 @@ compiler removed.
 
 **The page is one file, and loads nothing else.** `tools/page.nim` fills `pages/works.html` with
 the script, the words and the font faces. It ships each font face whole, so the file holds about
-4.9 MB, and 3.6 MB of that is font faces.
+5.0 MB, and 3.6 MB of that is font faces.
 
 **Each act changes state alone, and the next frame draws it.** A page that is paused draws once
 for each act, and then asks for no frame. The page opens paused where the person asked the system
@@ -405,7 +405,7 @@ language with a decimal comma, and a project that needs one adds its own branch.
 **A model wrote the Lojban, and no skilled reader has checked it** (Article XIII.10).
 
 - **The grammar is checked.** The parser of `contributor/bangu/ricysoho`, at `260cc08d9`, reads each
-  of the 125 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
+  of the 152 texts. Verified by hand, 2026-12-31. No test repeats it (Open questions).
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
@@ -501,11 +501,12 @@ five visits. Each cell gives the slowest one first, then the middle one:
 | First typed line of a visit | 13.1, 12.5 |
 | Opening of the page, of about 260 | 25 more |
 
-- **The script grew from 0.6 to 1.3 MB,** and the time of the opening goes mostly into reading it.
+- **The script grew from 0.6 to 1.3 MB,** and to 1.4 MB with the kept views. The time of the
+  opening goes mostly into reading it.
 - **The build works out the first file and the list of phrases.** Tailor derives that list anew for
   each line, which took 12 of the 15 ms of a line here.
 - **Cost:** a change on the page reads the whole text twice, once to write its value and once to
-  take what the text then says. So a press on a language counts 10 times as many words of script as
+  take what the text then says. So a press on a language counts 9 times as many words of script as
   without the text. That takes 1.1 of its 2.4 ms.
 
 Verified by `test_settings.nim`, over 400 random picks, in C and as a script. The program is held by
@@ -552,6 +553,46 @@ shows, in both languages. The modes `lines`, `lines_host` and `lines_none` hold 
 
 A hundred and twenty-five errors were planted one at a time in both parts, and each one fails a
 suite. Verified by hand, 2026-12-31.
+
+## Views
+
+**A person keeps a view, comes back to it, and gives the list on as a file.** A view is the picture,
+the turn of its colours, and its faults. `app/views.nim` holds the text, and `app/views_page.nim`
+the list on the page.
+
+**Each view has an identifier with a type, as `view_01h455vb4pex5vsknk084sn02q`.** The type
+`TypeId[View]` of `curator/bouncer` makes it and checks it.
+
+- **A file that somebody opens twice adds no twin.** A view of the same identifier takes the place
+  of the one that stands here, so a file that somebody changed brings the change.
+- **An identifier of another type breaks its view alone.** In code, it fails the build.
+- **Rejected: a name that the person types.** It needs a field more, and two views can share a name.
+  Cost: the page names a view by its place in the list, and a place moves when a view goes.
+
+**The text is the source, as it is for the settings** (Settings). A view comes, changes and goes in
+its place, so the comments of a person stay. A view that nobody can read stays in the text, and the
+page names it with its line.
+
+- **No act loses a view.** One button brings the list back from before the last change, and the
+  focus goes there as a view goes. Cost: the page keeps one such list, until the visit ends.
+- **A view that a person shows is a pick,** so undo takes it back.
+- **A line reaches each row by its number,** as `view 2` or `remove view 2`. *Remove* alone names no
+  row, so the line does not take it. A number that no row has gets an answer that names that number.
+- **Two tabs show one list.** A tab keeps its picture, since a view is no state of the page.
+- **The settings and the views share one route** for storage, for files and for what is wrong:
+  `app/storage_page.nim`, `app/files_page.nim` and `app/texts_page.nim`. Rejected: views as nodes of
+  the settings file. That file goes to the terminal program too, which shows no list.
+- **Cost:** a voice can write `view two`, and the page takes digits alone.
+
+- **Any text takes a view,** broken ones too. A new view stands before a comment that nobody closed,
+  since the reader stops there. Without that rule, the page said that it kept a view and lost it.
+
+Verified by `test_views.nim`, in C and as a script. It compares 400 random changes with a plain
+list. It also gives a view to 400 random texts, whole and broken, and takes it back. The suite of
+the page holds the rest in its mode `views`, over four visits.
+
+Forty errors were planted one at a time in this part, and each one fails a suite. Verified by hand,
+2026-12-31.
 
 ## Picks and undo
 
@@ -817,9 +858,9 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 **Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
 prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
 and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads the settings and
-the lines (Settings).
+the lines (Settings), and `curator/bouncer` checks each identifier (Views).
 
-Atlas restores one clone from `atlas.lock`, and that clone holds all five. So `atlas.config` names
+Atlas restores one clone from `atlas.lock`, and that clone holds all six. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
 
 - **Cost:** the start hook of koch counts the later commits of tallier alone. A change to one of the
