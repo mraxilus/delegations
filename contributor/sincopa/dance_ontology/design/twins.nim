@@ -16,7 +16,7 @@
 ##     Laws that read stills read it too (`suites/test_asks.nim`).
 ##     So what laws hold is what page shows.
 ##   Joined hands keep their order: page draws each as dot, and laws find each arm by name.
-##     Strain each pose tried keeps answered still's order.
+##     Discomfort of each pose tried keeps answered still's order.
 
 {.experimental: "strictFuncs".}
 

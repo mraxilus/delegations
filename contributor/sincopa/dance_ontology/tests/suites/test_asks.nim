@@ -777,7 +777,7 @@ suite "Internal: Simulation against Reference":
     #    Each keeps pose nearest to ease that holds (`walk.standing`, `walk.plannedStill`).
     #    Search ends early only at pose at ease, which nothing betters.
     #    Red with first plan that held kept, measured 2026-10-03.
-    #      C06 stood follow's waist at its end, strain 1.00.
+    #      C06 stood follow's waist at its end, discomfort 1.00.
     #      Other path of same style held at 0.19.
     var distances = 0
     for _ in stands(HUMAN): inc distances
@@ -791,9 +791,9 @@ suite "Internal: Simulation against Reference":
         candidates = (if still["planned"].getBool: STYLES.len * paths * ways else: distances * ways)
         stood = still["strain"].getFloat
       var easiest = Inf
-      for strain in still["tried"].getElems:
-        if strain.kind != JNull: easiest = min(easiest, strain.getFloat)
-      checkpoint &"`{key}` stood at strain `{stood}`; easiest pose tried held at `{easiest}`."
+      for gave in still["tried"].getElems:
+        if gave.kind != JNull: easiest = min(easiest, gave.getFloat)
+      checkpoint &"`{key}` stood at discomfort `{stood}`; easiest pose tried held at `{easiest}`."
       check stood == easiest  # Exact: one recording writes both.
       if stood > 0.0: check still["tried"].len == candidates
       inc checked

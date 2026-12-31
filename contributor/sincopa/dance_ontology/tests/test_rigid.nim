@@ -77,7 +77,7 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
     ## Define one walk's crossings of seam at 270 by any arm between two moments.
     ##   Each that landed past edge by more than its give is named.
 
-  Posed = tuple[key: string, is_holding: bool, strain: Strain, depth: Metres, pair: string,
+  Posed = tuple[key: string, is_holding: bool, discomfort: Discomfort, depth: Metres, pair: string,
                      apart, parted: Metres]
     ## Define one still of corpus stood live once, and every measure two laws read of it.
 
@@ -179,10 +179,10 @@ proc live(key: string, is_positive: bool): Went
 proc standLive(question: StillAsked): tuple[is_holding: bool, couple: Couple, links: seq[Link]] =
   ## Stand couple live for still, at distance and way about kept answer gives, and hold stood.
   ##   Simulation answers mirror twin as other twin reflected (`walk.twinAnswering`).
-  ##     So twin's answer is stood as other twin, which shows same holds, strain and heights.
+  ##     So twin's answer is stood as other twin, which shows same holds, discomfort and heights.
   ##   Twin stood raw there may not hold, measured 2026-10-04.
   ##     Right to left at half, either way, stood 0.36 apart wound minus half, does not hold.
-  ##     It strains 1.01, where left to right wound plus half is at ease.
+  ##     Its discomfort is 1.01, where left to right wound plus half is at ease.
   let
     where = answered().stillKept(question.key)
     twin = twinAnswering(question.links, question.turns, question.is_away)
@@ -1423,10 +1423,10 @@ suite "Internal: Arms move as arms do":
 
 #[ Stills At Ease ]#
 
-const  #  Bound overlap, strain, join and parting each still stands within.
+const  #  Bound overlap, discomfort, join and parting each still stands within.
   SLOP = Metres(0.005)  ## Allow engine's own linear slop, metres: overlap it never resolves.
   AT_EASE = 0.1
-    ## Bound strain no dancer feels: two degrees of twenty into ease.
+    ## Bound discomfort no dancer feels: two degrees of twenty into ease.
     ##   Ease is assumed to begin there, under what its own start is known to.
   DEGREE = toRadians(1'deg)  ## Hold one degree.
   JOINED = Metres(0.005)  ## Bound metres joined hands may sit apart and still be joined: slop.
@@ -1489,11 +1489,11 @@ proc overlap(couple: Couple): tuple[depth: Metres, pair: string] =
 var STILLS_POSED: seq[Posed]  ## Hold corpus of stills, stood once.
 
 
-func named(strain: Strain): string =
-  ## Name joint strain sits at, as echo writes it: which joint, whose, and on which arm.
-  if strain.at.isNone: return "no joint"
+func named(discomfort: Discomfort): string =
+  ## Name joint discomfort sits at, as echo writes it: which joint, whose, and on which arm.
+  if discomfort.at.isNone: return "no joint"
   let
-    at = strain.at.get
+    at = discomfort.at.get
     (joint, arm) =
       case at.joint.kind
       of KindJoint.Freedom: (toLowerAscii($at.joint.freedom.dof), " " & $at.joint.freedom.arm)
@@ -1519,15 +1519,15 @@ proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once.
-  ##   Strain is for one law; overlap, joined hands and parted joints for other.
+  ##   Discomfort is for one law; overlap, joined hands and parted joints for other.
   ##   Two laws stood same eight poses each, 6.2 s apiece, measured 2026-09-24.
   if STILLS_POSED.len == 0:
     for question in STILLS[0..<CORPUS]:
       let (is_holding, couple, _) = standLive(question)
       var still: Posed =
-        (question.key, is_holding, Strain(), Metres(0.0), "", Metres(0.0), Metres(0.0))
+        (question.key, is_holding, Discomfort(), Metres(0.0), "", Metres(0.0), Metres(0.0))
       if is_holding:
-        still.strain = couple.strainWorst
+        still.discomfort = couple.discomfortWorst
         (still.depth, still.pair) = couple.overlap
         for i in 0..<question.links.len: still.apart = max(still.apart, couple.poseLink(i).apart)
         for who in Body:
@@ -1539,23 +1539,23 @@ proc poses(): seq[Posed] =
 
 
 suite "Internal: Every still stands at ease":
-  #  Answer Architect: every state is easily doable in reality, without strain, effort or forcing.
+  #  Answer Architect: every state is easily doable in reality, with no strain, effort or force.
   #    No clipping, no dislocations, no cheating.
   #    Read where couple stand for each still.
   #      Nothing at any end past `AT_EASE`, nothing through anything, nothing pulled apart.
   #      Hands joined.
   test "still couple stand for has nothing at its end":
-    #  Read strain as nought outside every ease band, one at some end.
+    #  Read discomfort as nought outside every ease band, one at some end.
     #    Every arm, held or free, both waists, every collarbone.
-    #      Free arm shoved to its end by partner's trunk is strain couple feel, as held one's is.
+    #      Free arm shoved to its end by partner's trunk counts, as held one's does.
     #    Where to stand is kept answer; pose there is stood live (`poses`).
     for still in poses():
       let where = answered().stillKept(still.key)
       check where.is_holding
       check still.is_holding
-      echo &"    {still.key}: stood {float(where.apart):.2f}, strain {still.strain.most:.2f} " &
-          &"at {still.strain.named}"
-      check still.strain.most <= AT_EASE
+      echo &"    {still.key}: stood {float(where.apart):.2f}, " &
+          &"discomfort {still.discomfort.most:.2f} at {still.discomfort.named}"
+      check still.discomfort.most <= AT_EASE
 
 
   test "free hand hangs relaxed, its fingers curled toward its palm":
@@ -1802,14 +1802,14 @@ suite "Internal: Every still stands at ease":
       (is_free_holding, free_at, _) = standLive(asked("right to left at half, either way"))
       (asked_way, free_way) = (answered().stillKept("right to left at half"),
                              answered().stillKept("right to left at half, either way"))
-      (asked_strain, free_strain) = (asked_at.strainWorst, free_at.strainWorst)
-    echo &"    right to left at half: asked way stood {float(asked_way.apart):.2f} strain " &
-        &"{asked_strain.most:.2f}; either way stood {float(free_way.apart):.2f} at " &
-        &"{float(free_way.turns):+.1f} strain {free_strain.most:.2f}"
+      (asked_discomfort, free_discomfort) = (asked_at.discomfortWorst, free_at.discomfortWorst)
+    echo &"    right to left at half: asked way stood {float(asked_way.apart):.2f} discomfort " &
+        &"{asked_discomfort.most:.2f}; either way stood {float(free_way.apart):.2f} at " &
+        &"{float(free_way.turns):+.1f} discomfort {free_discomfort.most:.2f}"
     check is_asked_holding
     check is_free_holding
-    check free_strain.most <= asked_strain.most
-    check free_strain.most <= AT_EASE
+    check free_discomfort.most <= asked_discomfort.most
+    check free_discomfort.most <= AT_EASE
     asked_at.free()
     free_at.free()
 
@@ -1824,7 +1824,7 @@ suite "Internal: Every still stands at ease":
       let (is_holding, couple) =
         stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turnsSimulation, is_away = false,
               head = Body.Two, apart = Metres(0.44))
-      got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
+      got[run] = (if is_holding: some(couple.discomfortWorst.most) else: none(float))
       couple.free()
     for run in 1..got.high: check got[run] == got[0]
 

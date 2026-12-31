@@ -185,8 +185,9 @@ func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"planned\":{recording.is_planned}"
   if key.len > 0:
     var tried: seq[string]
-    for strain in recording.tried: tried.add (if strain.isSome: strain.get.toFigure else: "null")
-    bits.add &"\"strain\":{toFigure(recording.strain)}"
+    for gave in recording.tried: tried.add (if gave.isSome: gave.get.toFigure else: "null")
+    # Keep older word as key, as `readings.Glance` does, and for its reason.
+    bits.add &"\"strain\":{toFigure(recording.discomfort)}"
     bits.add wrap("\"tried\":[" & tried.join(",") & "]")
   let first = recording.stills[0]
   var tag, radii: seq[string]
@@ -297,7 +298,7 @@ proc recordJob*(job: Job): tuple[note, text: string] =
     result.note =
       if recording.stills.len > 0:
         &"{ask.key}: {float(recording.turns):+.2f} turns, stood {float(recording.apart):.2f}, " &
-            &"strain {recording.strain:.2f} of {recording.tried.len} tried"
+            &"discomfort {recording.discomfort:.2f} of {recording.tried.len} tried"
       else: &"{ask.key}: {float(twin.turns):+.2f} turns, no pose holds"
     if twin.is_reflected: result.note &= ", kept to mirror"
     result.text = bodyOfSweep(recording, ask.key, (if twin.is_reflected: ask.key else: ""))
