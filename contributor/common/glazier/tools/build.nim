@@ -30,6 +30,7 @@ const  #  Fix usage and packages.
     ("coreutils", "`sha256sum`, which holds that archive to its digest"),
     ("curl", "fetches that archive"),
     ("gcc", "compiles SDL3 and each program"),
+    ("libbrotli1", "unpacks font face of page into form that window reads"),
     ("libc6-dev", "headers of C, which compiler only recommends"),
     ("libgl-dev", "headers of OpenGL, and library that window links"),
     ("libgl1-mesa-dri", "OpenGL in software, for machine with no card"),
