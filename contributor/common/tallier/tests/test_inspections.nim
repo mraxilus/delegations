@@ -243,6 +243,13 @@ suite "Internal: Inspections":
       check (count_divisions > 0) == has_cold
 
 
+  test "folder has name of one length, whichever process inspects":
+    # Found by root curator on 2026-12-31 (#2182): longer path can move stack, and so counts.
+    for id in [1, 9, 10, 99_999, 100_000, 4_194_303]:
+      check nameFolder(id).len == nameFolder(0).len
+    check nameFolder(1) != nameFolder(10)
+
+
   test "command that is killed stops its program, and leaves no folder":
     # Found by reviewer on 2026-12-25: valgrind ran on, with nobody to read its trace.
     let folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
@@ -254,10 +261,12 @@ suite "Internal: Inspections":
         "-d:ended.path=" & quoteShell(folder / "pipe"), PATH_ENDED, "work"])
       pipe = open(folder / "pipe")  # Opens once program does, and ends as program ends.
     check pipe.readLine == "running"
+    let folder_command = getTempDir() / nameFolder(command.processID)
+    check dirExists(folder_command)
     command.kill
     discard command.waitForExit
     check pipe.readAll == ""  # Program that nobody stopped writes here before it ends.
-    check not dirExists(getTempDir() / "tallier_inspect_" & $command.processID)
+    check not dirExists(folder_command)
     pipe.close
     command.close
 
