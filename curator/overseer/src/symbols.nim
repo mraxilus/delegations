@@ -3,7 +3,7 @@
 ##   Asks serve fixers whose rule text cannot settle (`koch fix`, `koch check`).
 ##   Tree tells what knoller's command line reads from disk:
 ##     Project of path is its directory, whose nimble file names pin.
-##     Root file takes pin of driver.
+##     Root file takes pin of checker.
 ##     Includer of file is read among Nim files of tree.
 ##   Pass runs at root of project, root for root file.
 ##   File under `tests/` of project compiles with `-d:testing`.
@@ -55,11 +55,11 @@ proc resolve*(root: string, tree: Tree, queries: openArray[Query]): seq[Answer] 
   for query in queries:
     let
       directory = query.path.directoryProject
-      pin = tree.pin(if directory.len == 0: DIRECTORY_DRIVER else: directory)
+      pin = tree.pin(if directory.len == 0: DIRECTORY_OVERSEER else: directory)
     if pin.isNone:
       result.add Answer(path: query.path, reason: "project pins no compiler")
       continue
-    let bin = toolchains.binFor(pin.get)
+    let bin = toolchains.fetchBin(pin.get)
     if bin.isNone:
       result.add Answer(path: query.path, reason: "no compiler serves pin `" & pin.get & "`")
       continue

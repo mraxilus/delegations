@@ -13,7 +13,7 @@
 ##     `fixProven` runs compiler of each pin asked once on all its sources (`answered`).
 ##     It holds answers by path in `Context`.
 ##     It fixes again each entry that asked, at most `ASKS_MAX` times.
-##   Pin is that of project holding file, driver's for root file.
+##   Pin is that of project holding file, checker's for root file.
 ##     It is served as `resolve` of knoller serves it.
 ##     So each project reads with grammar of its pin.
 ##       2.2.12 lexes as names glyphs that 2.4.0 lexes as operators.
@@ -742,9 +742,9 @@ func fixEntries*(
 
 
 func pinFor(tree: Tree, path: string): string =
-  ## Read pin of project holding path, driver's for file at root; empty where none is pinned.
+  ## Read pin of project holding path, checker's for file at root; empty where none is pinned.
   let directory = path.split('/').directoryProject
-  tree.pin(if directory.len == 0: DIRECTORY_DRIVER else: directory).get("")
+  tree.pin(if directory.len == 0: DIRECTORY_OVERSEER else: directory).get("")
 
 
 proc answered*(

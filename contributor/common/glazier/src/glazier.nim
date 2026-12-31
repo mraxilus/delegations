@@ -13,6 +13,9 @@
 ##   |------------------|------------------------------------------------------|---------|
 ##   Umbrella is for program that opens window, and links what each of its modules links.
 ##     Cost: program that opens none imports module it needs alone, as `glazier/pictures`.
+##   Two modules stand outside it, since test or build of program takes them, and no window does.
+##     `words.nim` makes shown words longer, so test can ask whether their box holds them.
+##     `literals.nim` finds words that source writes itself, past table that should hold them.
 ##
 ##   Order of types, each built from those before it:
 ##     Save -> saves

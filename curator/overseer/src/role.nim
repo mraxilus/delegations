@@ -37,7 +37,7 @@
 ##     `check-scope` already fails it.
 ##     Expected role cannot be derived from name grammar rejects.
 ##   Cost: issue carries no branch, so which label it needs is judgement, and stays ledger's.
-##   Cost: comment is unreachable, and is what remains of CONTRIBUTOR.md's first carried rule.
+##   Cost: comment is unreachable, and is what remains of CONTRIBUTOR.md's first checklist rule.
 ##   Cost: labels are searched for expected string rather than compared whole.
 ##     Label is added when work hands across, and never removed.
 ##   Cost: stray lines in shapes of listed block pass above role line, as block itself does.
