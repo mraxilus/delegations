@@ -2029,6 +2029,9 @@ proc handleEvent(
       if (event.key.modifiers and (MODIFIER_CONTROL or MODIFIER_ALT or MODIFIER_COMMAND)) == 0:
         gui.tab(is_back = (event.key.modifiers and MODIFIER_SHIFT) != 0)
       return
+    if gui.isPopupOpen() and
+        (event.key.modifiers and (MODIFIER_CONTROL or MODIFIER_COMMAND)) == 0:
+      gui.key(cast[cint](event.key.keycode), (event.key.modifiers and MODIFIER_ALT) != 0)
     if gui.isTyping(): return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
@@ -2088,7 +2091,7 @@ proc handleEvent(
       panel.is_search_focus_wanted = true
     elif gui.isFocused():
       # Leave keys of view to control that Tab reached, as page's canvas does without focus.
-      if not is_accelerator and not is_alted: gui.key(cast[cint](event.key.keycode))
+      if not is_accelerator: gui.key(cast[cint](event.key.keycode), is_alted)
     elif not is_accelerator and not is_alted:
       # Answer keys 3D view binds, what makes canvas reachable without pointer.
       #   Chord that missed every branch above falls through rather than orbiting by

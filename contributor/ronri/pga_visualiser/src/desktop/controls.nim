@@ -16,7 +16,7 @@
 import std/[hashes, math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./[glide, gui, speech, typing]
+import ./[choosing, glide, gui, speech, typing]
 
 
 
@@ -27,6 +27,7 @@ type
     is_pressed*, is_held*, is_over*, is_focused*: bool
     is_entered*: bool  ## Tell whether Enter pressed it, which ticks no box in browser.
     is_spaced*: bool  ## Tell whether Space pressed it, which opens no link in browser.
+    is_begun*: bool  ## Tell whether pointer pressed it this frame, before it lifts.
 
   Edited* = object  ## Define what became of number in field this frame.
     is_typed*: bool  ## Tell whether reader typed, so number moved with each key.
@@ -358,6 +359,7 @@ proc press*(
     is_focused: (bits and 8) != 0,
     is_entered: (bits and 16) != 0,
     is_spaced: (bits and 32) != 0,
+    is_begun: (bits and 64) != 0,
   )
 
 
@@ -396,7 +398,7 @@ proc drawTip*() =
   let is_over_same =
     TIP_OVER.isSome and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get)
   # Open list covers its field, and pointer has not left that.
-  if not gui.isPopupOpen():
+  if not gui.isListMet():
     if not is_over_same: IS_TIP_HUSHED = false
     TIP_OVER_LAST = TIP_OVER
   TIP_OVER = none(Told)
@@ -632,6 +634,50 @@ proc typedStep(
   step.get[1].give(text, start, caret)
   1
 
+var
+  CHOOSING = Choosing()
+    ## Hold list that stands open; mutable, since keys and pointer move what is lit.
+    ##   Global, as glide is: no more than one list stands open at time.
+  LETTERS_LIST = Letters()
+    ## Hold letters that find entry; mutable, since each one joins those before it.
+
+proc listOpen(index, is_pointed: cint) {.cdecl, exportc: "listOpen".} =
+  ## Take from shim that list opened.
+  CHOOSING = initChoosing(int(index), is_pointed != 0)
+proc listLit(): cint {.cdecl, exportc: "listLit".} = cint(CHOOSING.lit)
+  ## Give shim entry that is lit.
+proc listShown(): cint {.cdecl, exportc: "listShown".} = cint(CHOOSING.shown)
+  ## Give shim entry that field shows.
+proc listMove(index: cint) {.cdecl, exportc: "listMove".} = CHOOSING.moveTo(int(index))
+  ## Move what is lit to entry that key reached.
+proc listPoint(over, is_moved, is_pressed: cint) {.cdecl, exportc: "listPoint".} =
+  ## Take from shim entry that pointer stands on, or -1.
+  CHOOSING.point(
+    if over < 0: none(int) else: some(int(over)), is_moved = is_moved != 0,
+    is_pressed = is_pressed != 0,
+  )
+proc isListLeaving(index, taken: cint): cint {.cdecl, exportc: "isListLeaving".} =
+  ## Tell shim whether field lets go of keyboard as its list shuts.
+  cint(CHOOSING.isLettingGo(int(index), int(taken)))
+proc listPlace(
+  top, foot, entries, row, edges, screen: cfloat; top_list, height: var cfloat
+) {.cdecl, exportc: "listPlace".} =
+  ## Give shim place of list.
+  let placed = place(
+    float(top), float(foot), float(entries), float(row), float(edges), float(screen)
+  )
+  (top_list, height) = (cfloat(placed.top), cfloat(placed.height))
+proc choiceStep(index, count, step, is_open: cint): cint {.cdecl, exportc: "choiceStep".} =
+  ## Move choice for shim by key, named by its place in `Step`.
+  cint(step(int(index), int(count), Step(step), is_open != 0))
+proc choiceFind(
+  letter: cint; now: cdouble; index: cint; entries: ptr UncheckedArray[cstring]; count: cint
+): cint {.cdecl, exportc: "choiceFind".} =
+  ## Move choice for shim to entry that typed letters name.
+  cint(
+    LETTERS_LIST.find(char(letter), float(now), int(index), entries.toOpenArray(0, count - 1))
+  )
+
 var GLIDING = Glide()
   ## Hold glide of part that scrolls; mutable, since each frame brings it on.
   ##   Global, as parts that shim lays out are: wheel and keys of any of them start it.
@@ -734,12 +780,15 @@ proc choose*(
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
   tip(x, y, width, look.heightBox, told)
-  let taken = gui.choose(
-    id, cfloat(x), cfloat(y + look.heightBox + 2.0), cfloat(width),
-    state.is_pressed or is_forced, look.face, cfloat(look.size),
-    LUT_RGBA_BY_TONE[look.ink].channels, LUT_RGBA_BY_TONE[Tone.AccentWash].channels, index,
-    addr entries[0], cint(entries.len),
-  )
+  let
+    is_begun = state.is_begun and not gui.isTouched()  # Finger opens list as it lifts.
+    taken = gui.choose(
+      id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox),
+      state.is_pressed or is_begun or is_forced, is_begun, look.face, cfloat(look.size),
+      cfloat(look.pad_x), LUT_RGBA_BY_TONE[look.ink].channels,
+      LUT_RGBA_BY_TONE[look.fill].channels, LUT_RGBA_BY_TONE[Tone.Border].channels, index,
+      addr entries[0], cint(entries.len),
+    )
   let is_open = gui.isListOpen(id)
   if is_open:  # Field keeps its ring under list, as in browser.
     gui.ringField(
@@ -748,10 +797,16 @@ proc choose*(
     )
   template nameSaid(at: int): cstring = (if names.len > 0: names[at] else: entries[at])
     ## Name entry as ear hears it.
+  # Keys move what field shows, and choice waits until list shuts. Ear hears name of choice where
+  #   entries have names, and else what field shows: so does browser.
+  let
+    index_shown = gui.choiceShown(id)
+    shown = if index_shown in 0..<entries.len: index_shown else: index
   Spoken.ComboBox.say(
-    x, y, width, look.heightBox, said, told, nameSaid(index), some((State.Expanded, is_open))
+    x, y, width, look.heightBox, said, told, nameSaid(if names.len > 0: index else: shown),
+    some((State.Expanded, is_open)),
   )
-  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
+  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[shown])
   if not is_open:
     # Say entry that shows, since reader takes value of shut list from it.
     Spoken.Entry.say(

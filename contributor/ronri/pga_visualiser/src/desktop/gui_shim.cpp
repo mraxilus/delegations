@@ -73,6 +73,7 @@ struct Face {
   float units;    // Units of font face in its em square, which advance of each letter counts in.
   float kerning[95][95];  // Move second letter by this share of em square, by pair of ASCII ones.
   bool is_joining;  // Tell whether it draws `fi` and its like as one letter, as browsers ask.
+  float rises[4], falls[4];  // Reach of each file over baseline and under it, as shares of its em.
 };
 // Hold font face of each role, in order of `look.Face`.
 static Face faces[4] = {};
@@ -163,11 +164,12 @@ static const unsigned char* findTable(const unsigned char* data, size_t size, co
 //   Each merged font face is scaled so its em square is as large as first one's, as browser has
 //     it. Dear ImGui alone would match their heights, and draw operators smaller.
 static void loadFace(Face* face, const char* path, const char* const fallbacks[], int count) {
-  *face = Face{nullptr, 1.362f, 1000.0f, {}, false};
+  *face = Face{nullptr, 1.362f, 1000.0f, {}, false, {}, {}};
   if (path == nullptr || path[0] == '\0') return;
   float ascent = 0.0f, descent = 0.0f;
   if (!measureFace(path, &ascent, &descent, &face->units)) return;
   face->reach = ascent + descent;
+  face->rises[0] = ascent, face->falls[0] = descent;
   readPairs(path, face);
   const float size = 16.0f;
   ImFontAtlas* atlas = ImGui::GetIO().Fonts;
@@ -189,8 +191,13 @@ static void loadFace(Face* face, const char* path, const char* const fallbacks[]
     static const ImWchar SHAPES[] = {0x2500, 0x27bf, 0};
     merge.GlyphExcludeRanges = i == count - 1 ? nullptr : SHAPES;
     if (!measureFace(fallbacks[i], &ascent, &descent, &units) || face->font == nullptr ||
-        atlas->AddFontFromFileTTF(fallbacks[i], size * (ascent + descent), &merge) == nullptr)
+        atlas->AddFontFromFileTTF(fallbacks[i], size * (ascent + descent), &merge) == nullptr) {
       is_font_loaded = false;
+      continue;
+    }
+    const int source = face->font->Sources.Size - 1;
+    if (source < IM_COUNTOF(face->rises))
+      face->rises[source] = ascent, face->falls[source] = descent;
   }
 }
 
@@ -547,8 +554,15 @@ bool guiFontFaceHasGlyph(int face, unsigned int codepoint) {
 
 static bool keepStroke(const SDL_Event* event);
 static bool keepTurn(const SDL_Event* event);
+// Keep alt itself from Dear ImGui, which takes keyboard from its control to look for bar of menus.
+//   Key that is pressed with it still says so.
+static bool keepAlt(const SDL_Event* event) {
+  return (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) &&
+    (event->key.key == SDLK_LALT || event->key.key == SDLK_RALT);
+}
 bool guiProcessEvent(const SDL_Event* event) {
-  return keepStroke(event) || keepTurn(event) || ImGui_ImplSDL3_ProcessEvent(event);
+  return keepAlt(event) || keepStroke(event) || keepTurn(event) ||
+    ImGui_ImplSDL3_ProcessEvent(event);
 }
 
 bool guiWantsMouse() { return ImGui::GetIO().WantCaptureMouse; }
@@ -1349,6 +1363,7 @@ static ImGuiID id_kept = 0;        // Name of that one.
 static int sheet_laid = 0;     // Rank of sheet being laid out.
 static int steps_sought = 0;   // Presses of Tab since last frame, less those with shift.
 static int key_sought = 0;     // Key that focused control or part that scrolls it answers.
+static bool is_key_alted = false;  // Whether alt was held with it, which list alone answers.
 static bool is_view_held = false;    // Tell whether Tab sets out from 3D view.
 static bool is_view_ringed = false;  // Tell whether Tab brought keyboard there.
 
@@ -1410,6 +1425,8 @@ extern "C" float glideStep(float seconds);
 extern "C" float pixelsTurn(float height);
 extern "C" int isTurnOfPanel(double now, float x, float y, int modifiers, int is_field);
 
+static bool is_list_open = false;  // Whether list stood open as frame began; it stands over sheets.
+static bool is_list_left = false;  // Whether wheel turned beside it, which shuts it.
 static ImGuiID id_glided = 0;  // Part that glides, by id, since list that scrolls can close.
 // Wheel since last frame, down where below 0: whole notches, parts of one, and events less those
 //   of other way. Cost: number off its step ends one step apart where frame hears both ways.
@@ -1489,6 +1506,11 @@ static void takeTurn(double now) {
   number_open.events = 0;  // Those of field that lost keyboard before it answered them.
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   ImGuiWindow* window = g.HoveredWindow;
+
+  // Shut open list where wheel turns beside it, and scroll nothing by that turn, as browser does.
+  is_list_left = is_list_open && (turned.part != 0.0f || turned.notches != 0.0f) &&
+    (window == nullptr || (window->Flags & ImGuiWindowFlags_Popup) == 0);
+  if (is_list_left) turned = {};
 
   // Give wheel over number field that is typed into to its number, one step for each event.
   //   Browser does so however far wheel turned, and then scrolls nothing. Run of wheel that began
@@ -1629,9 +1651,7 @@ static void scrollFocused(int key) {
 void guiTab(bool is_back) { steps_sought += is_back ? -1 : 1; }
 
 // Hand key that Dear ImGui is not told of to focused control, by its SDL keycode.
-void guiKey(int keycode) { key_sought = keycode; }
-
-static bool is_list_open = false;  // Whether list stood open as frame began; it stands over sheets.
+void guiKey(int keycode, bool is_alted) { key_sought = keycode, is_key_alted = is_alted; }
 
 void guiFrameBegin(float scale, double now) {
   ImGui_ImplOpenGL3_NewFrame();
@@ -1653,11 +1673,12 @@ void guiFrameBegin(float scale, double now) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const bool is_shut = g.NavWindow != nullptr && !g.NavWindow->Active;
   ImGui::NewFrame();
+  is_list_open = guiIsPopupOpen();
   takeTurn(now);
   if (is_shut) g.NavId = 0;
-  is_list_open = guiIsPopupOpen();
   stops.resize(0);
-  if (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2)) {
+  if (!is_list_open &&
+      (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2))) {
     is_view_ringed = false;
     is_view_held = ImGui::GetCurrentContext()->HoveredWindow == nullptr;
   }
@@ -1676,8 +1697,9 @@ void guiFrameBegin(float scale, double now) {
 bool guiIsTouched() { return ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen; }
 
 static void takeStep();
+static ImGuiID id_unlisted = 0;  // Field whose list was shut this frame.
 void guiFrameEnd() {
-  if (key_sought != 0) scrollFocused(key_sought);
+  if (key_sought != 0 && !is_key_alted) scrollFocused(key_sought);
   key_sought = 0;
   takeStep();
   if (asked.kind == ASK_FOCUS) {
@@ -1696,6 +1718,15 @@ void guiFrameEnd() {
   // Finger that tapped control is no pointer over it, and mouse still lies where it was.
   if (guiIsTouched()) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
   ImGui::Render();
+  ImGuiContext& context = *ImGui::GetCurrentContext();
+  // Leave keyboard on field whose list was shut, which Dear ImGui hands to what press met.
+  for (const Stop& stop : stops)
+    if (id_unlisted != 0 && stop.id == id_unlisted) {
+      const bool is_ringed = context.NavCursorVisible;
+      landOn(stop);
+      context.NavCursorVisible = is_ringed;
+    }
+  id_unlisted = 0;
   // Widen each clip box to whole pixels of screen: backend cuts part of pixel off its top.
   ImDrawData* drawn = ImGui::GetDrawData();
   const float density = drawn->FramebufferScale.x;
@@ -1819,7 +1850,8 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
   if (is_focused) ringFocus(x, y, width, height, radius, offset);
   return (is_pressed ? 1 : 0) | (ImGui::IsItemActive() ? 2 : 0) | (is_over ? 4 : 0) |
-         (is_focused ? 8 : 0) | (is_entered ? 16 : 0) | (is_keyed && !is_entered ? 32 : 0);
+         (is_focused ? 8 : 0) | (is_entered ? 16 : 0) | (is_keyed && !is_entered ? 32 : 0) |
+         (ImGui::IsItemActivated() && ImGui::IsMouseClicked(0) ? 64 : 0);
 }
 
 // Take pointer over box, so what lies under it takes none; for heading that rows pass under.
@@ -2066,7 +2098,7 @@ static bool keepStroke(const SDL_Event* event) {
       : is_marking ? -1 : key == SDLK_BACKSPACE ? STROKE_ERASE_LEFT
       : key == SDLK_DELETE ? STROKE_ERASE_RIGHT : -1;
   } else if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN) {
-    key_sought = key;  // Caret stays, and part that field stands in scrolls.
+    key_sought = key, is_key_alted = false;  // Caret stays, and part that field stands in scrolls.
     return true;
   } else if (!isNumberTyped()) {
     kind = key == SDLK_UP ? STROKE_TEXT_START : key == SDLK_DOWN ? STROKE_TEXT_END : -1;
@@ -2766,32 +2798,33 @@ void guiCaretLaid(int* from, int* until) {
     : state->GetSelectionStart() == *until ? state->GetSelectionEnd() : state->GetSelectionStart();
 }
 
-// Move choice of shut list by key, as browsers do; report which it moves to.
-//   Letters pick next entry that begins with them, and those typed within one second join.
-static int stepChoice(int key, int index, const char* const items[], int count) {
-  const int page = 3;
-  static char typed[32];
-  static double typed_at = -1.0;
-  const int moved = key == SDLK_UP || key == SDLK_LEFT ? index - 1
-    : key == SDLK_DOWN || key == SDLK_RIGHT ? index + 1 : key == SDLK_PAGEUP ? index - page
-    : key == SDLK_PAGEDOWN ? index + page : key == SDLK_HOME ? 0
-    : key == SDLK_END ? count - 1 : -2;
-  if (moved != -2) return ImClamp(moved, 0, count - 1);
-  if (key <= ' ' || key >= 127) return index;
-  if (ImGui::GetTime() - typed_at > 1.0) typed[0] = '\0';
-  typed_at = ImGui::GetTime();
-  const size_t length = std::strlen(typed);
-  if (length + 1 >= sizeof(typed)) return index;
-  typed[length] = (char)key;
-  typed[length + 1] = '\0';
-  for (int step = length == 0 ? 1 : 0; step < count; ++step) {
-    const int item = (index + step) % count;
-    if (ImStrnicmp(items[item], typed, length + 1) == 0) return item;
-  }
-  return index;
+// Rules of `choosing.nim`, which `controls.nim` hands over: what is lit in open list, what its
+//   field shows, and where it stands.
+extern "C" void listOpen(int index, int is_pointed);
+extern "C" int listLit();
+extern "C" int listShown();
+extern "C" void listMove(int index);
+extern "C" void listPoint(int over, int is_moved, int is_pressed);
+extern "C" int isListLeaving(int index, int taken);
+extern "C" void listPlace(float top, float foot, float entries, float row, float edges,
+                          float screen, float* top_list, float* height);
+extern "C" int choiceStep(int index, int count, int step, int is_open);
+extern "C" int choiceFind(int letter, double now, int index, const char* const items[], int count);
+
+// Move choice by key: by way that `Step` counts, or to entry that letter finds.
+static int stepChoice(int key, int index, const char* const items[], int count, bool is_open) {
+  static const int KEYS[] = {SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT, SDLK_PAGEUP, SDLK_PAGEDOWN,
+                             SDLK_HOME, SDLK_END};
+  for (int step = 0; step < IM_COUNTOF(KEYS); ++step)
+    if (key == KEYS[step]) return choiceStep(index, count, step, is_open);
+  if (key < ' ' || key >= 127) return index;
+  return choiceFind(key, ImGui::GetTime(), index, items, count);
 }
 
 bool guiIsListOpen(const char* id) { return ImGui::IsPopupOpen(id); }
+
+// Tell whether list stood open as frame began, or stands open now: it covers pointer all that time.
+bool guiIsListMet() { return is_list_open || guiIsPopupOpen(); }
 
 // Hold entries of open list as it was laid out last, for what is said of each.
 struct Choice { ImGuiID id; ImRect box; };
@@ -2803,78 +2836,225 @@ ImGuiID guiChoiceLaid(int index, float* box) {
   return choices[index].id;
 }
 
-// Open list of choices under box that caller drew; report which was taken, -1 for none.
-//   `is_wanted` opens it, as press of that box asks.
-int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int face_wanted,
-              float size, const float* ink, const float* wash, int index,
-              const char* const items[], int count) {
+// Hold how list that stands open was laid out; no more than one is open at time.
+//   What is lit in it, and what its field shows, stands in `choosing.nim`.
+static struct {
+  ImGuiID id;          // Field that it hangs from, or 0.
+  int frame;           // Frame that laid it out last, since field can go while it stands open.
+  float width;         // Width of its longest entry.
+  ImVector<float> tops;  // Top of each entry from top of first, and foot of last.
+} list_open = {};
+int guiChoiceShown(const char* id) {
+  return list_open.id != 0 && list_open.id == ImGui::GetID(id) ? listShown() : -1;
+}
+
+// Measure line of entry as browser does, by tallest of font faces that draw its letters.
+//   List of browser asks for no letters at fractions of pixel, so reach is rounded and no more.
+static float measureEntry(int face_wanted, float size, const char* text, float* ascent,
+                          float* descent) {
   const Face& face = faceOf(face_wanted);
-  choices.resize(0);
-  // Pointer that presses beside open list shuts it, so press that reader asks for does too.
-  const bool is_shutting = asked.kind == ASK_PRESS && ImGui::IsPopupOpen(id);
-  bool is_entry_asked = false;
-  if (is_wanted && !is_shutting) ImGui::OpenPopup(id);
-  static ImGuiID id_open = 0;
-  if (!ImGui::IsPopupOpen(id)) {
-    ImGuiContext& g = *ImGui::GetCurrentContext();
-    // Escape leaves keyboard on field that list hung from, and ring on it, as in browser.
-    if (id_open == ImGui::GetID(id)) {
-      id_open = 0;
-      if (ImGui::IsKeyPressed(ImGuiKey_Escape)) g.NavCursorVisible = true;
-    }
-    if (key_sought == 0 || !g.NavCursorVisible || g.NavId != ImGui::GetID(id)) return -1;
-    const int moved = stepChoice(key_sought, index, items, count);
-    key_sought = 0;
-    return moved;
+  const float pixels = size * ImGui::GetCurrentContext()->CurrentPixelDensity;
+  // Round plainly: `onPixel` takes hair under half for half, and 0.423 of 13 pixels is that.
+  const auto rounded = [&](float reach) { return ImFloor(reach * pixels + 0.5f) * size / pixels; };
+  *ascent = rounded(face.rises[0]), *descent = rounded(face.falls[0]);
+  return walkLetters(face, size, 0.0f, false, false, text, endOf(text, -1),
+                     [&](const ImFontGlyph* glyph, float, float, ImFontBaked*) {
+    const int source = (int)glyph->SourceIdx;
+    if (source == 0 || source >= IM_COUNTOF(face.rises)) return;
+    *ascent = ImMax(*ascent, rounded(face.rises[source]));
+    *descent = ImMax(*descent, rounded(face.falls[source]));
+  });
+}
+
+// Lay out list once, as it opens: entry is as high as its line and room around it, and 24 at least.
+//   Cost: walks every letter of every entry, and scene of 5040 objects has as many.
+static const float PAD_ENTRY = 4.0f, HEIGHT_ENTRY = 24.0f;
+static void layList(int face_wanted, float size, const char* const items[], int count) {
+  list_open.tops.resize(count + 1);
+  list_open.width = 0.0f;
+  float top = 0.0f;
+  for (int item = 0; item < count; ++item) {
+    float ascent = 0.0f, descent = 0.0f;
+    list_open.width =
+      ImMax(list_open.width, measureEntry(face_wanted, size, items[item], &ascent, &descent));
+    list_open.tops[item] = top;
+    top += ImMax(onPixel(HEIGHT_ENTRY), ascent + descent + 2.0f * onPixel(PAD_ENTRY));
   }
-  id_open = ImGui::GetID(id);
-  const float height_row = IM_ROUND(size * 1.9f);
-  const float height = ImMin(height_row * (float)count + 8.0f, 0.5f * ImGui::GetIO().DisplaySize.y);
-  const float room_below = ImGui::GetIO().DisplaySize.y - y;
-  ImGui::SetNextWindowPos(ImVec2(x, room_below < height ? y - height : y), ImGuiCond_Always);
-  ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Always);
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f, 4.0f));
-  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
-  ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 5.0f);
+  list_open.tops[count] = top;
+}
+
+// Open list of choices at box of field that caller drew; report which was taken, -1 for none.
+//   `is_wanted` opens it, and `is_pointed` says that press of pointer asks so.
+//   `pad_x` is room of field left of its text, `ground` its colour, and `bar` that of scroll bar.
+int guiChoose(const char* id, float x, float y, float width, float height, bool is_wanted,
+              bool is_pointed, int face_wanted, float size, float pad_x, const float* ink,
+              const float* ground, const float* bar, int index, const char* const items[],
+              int count) {
+  static const ImU32 LIT = IM_COL32(0x19, 0x67, 0xd2, 255), EDGE = IM_COL32(0x76, 0x76, 0x76, 255);
+  static const float LIT_INK[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+  ImGuiContext& g = *ImGui::GetCurrentContext();
+  const ImGuiID id_field = ImGui::GetID(id);
+  const bool is_open = ImGui::IsPopupOpen(id);
+  choices.resize(0);
+  size = onPixel(size);  // Browser hands size of letters on to its list as whole number.
+
+  // Take what keys reached, where list was shut by Escape or by press beside it.
+  const auto shut = [&](int taken) {
+    g.NavCursorVisible = !isListLeaving(index, taken);
+    id_unlisted = id_field;
+    list_open.id = 0;
+    return taken == index ? -1 : taken;
+  };
+  if (list_open.id == id_field && list_open.frame < g.FrameCount - 1) list_open.id = 0;
+  if (!is_open && list_open.id == id_field) return shut(listShown());
+
+  // Answer keys of field whose list is shut.
+  const bool is_keyed =
+    !is_open && key_sought != 0 && g.NavCursorVisible && g.NavId == id_field;
+  const int key = is_open || is_keyed ? key_sought : 0;
+  const bool is_across = is_key_alted && (key == SDLK_UP || key == SDLK_DOWN);
+  const bool is_opening = !is_open && (is_wanted || is_across || key == SDLK_F4);
+  if (key != 0) key_sought = 0;
+  if (is_keyed && !is_opening)
+    return is_key_alted ? -1 : stepChoice(key, index, items, count, false);
+  if (is_opening) {
+    ImGui::OpenPopup(id);
+    list_open.id = id_field;
+    listOpen(index, is_pointed || (is_wanted && !g.NavCursorVisible));
+    layList(face_wanted, size, items, count);
+  }
+  if (list_open.id != id_field || !ImGui::IsPopupOpen(id)) return -1;
+  list_open.frame = g.FrameCount;
+
+  // Place list under its field, or over it where more room is there; bar takes room of its own.
+  const float edge = bordered(1.0f), side = 4.0f;
+  const ImVec2 screen = g.IO.DisplaySize;
+  float row_most = 0.0f;
+  if (list_open.tops.Size != count + 1) layList(face_wanted, size, items, count);
+  for (int item = 0; item < count; ++item)
+    row_most = ImMax(row_most, list_open.tops[item + 1] - list_open.tops[item]);
+  const float whole = list_open.tops[count];
+  // Browser places its list by whole pixels of layout, whatever scale of screen is.
+  const float foot = ImFloor(onPixel(y + height) + 0.5f), top = ImFloor(onPixel(y) + 0.5f);
+  float top_list = 0.0f, tall = 0.0f;
+  listPlace(top, foot, whole, row_most, 2.0f * edge, screen.y, &top_list, &tall);
+  const bool is_barred = whole + 2.0f * edge > tall + 0.5f;
+  const float density = g.CurrentPixelDensity;
+  const float wide = ImMin(screen.x, ImMax(onPixel(x + width) - onPixel(x),
+    ImCeil(list_open.width + pad_x + 2.0f + 2.0f * edge + (is_barred ? side : 0.0f))));
+  const ImVec2 corner(ImMin(onPixel(x), screen.x - wide), ImFloor(top_list * density) / density);
+  const ImRect box(corner, ImVec2(corner.x + wide,
+                                  onPixel(ImMin(top_list + ImCeil(tall), screen.y))));
+  const ImVec2 from(ImFloor(box.Min.x), ImFloor(box.Min.y));
+  ImGui::SetNextWindowPos(from, ImGuiCond_Always);
+  ImGui::SetNextWindowSize(ImVec2(ImCeil(box.Max.x) - from.x, ImCeil(box.Max.y) - from.y),
+                           ImGuiCond_Always);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+  ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
   int taken = -1;
-  if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove)) {
+  bool is_left = is_list_left;
+  if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
+                            ImGuiWindowFlags_NoBackground)) {
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ImDrawList* list = window->DrawList;
     // Sheets that are laid out after this one rose over list as it opened.
-    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-    const float across = ImGui::GetContentRegionAvail().x;
-    const float ascent = ascentOf(face_wanted, size);
-    const float tall = heightOf(face_wanted, size);
-    for (int item = 0; item < count; ++item) {
-      const ImVec2 at = ImGui::GetCursorScreenPos();
-      ImGui::PushID(item);
-      const bool is_pressed = ImGui::InvisibleButton(
-        "##item", ImVec2(across, height_row), ImGuiButtonFlags_EnableNav) ||
-        isAsked(ImGui::GetItemID(), ASK_PRESS);
-      is_entry_asked |= isAsked(ImGui::GetItemID(), ASK_PRESS);
-      choices.push_back(Choice{ImGui::GetItemID(),
-                               ImRect(at, ImVec2(at.x + across, at.y + height_row))});
-      if (item == index && ImGui::IsWindowAppearing()) {
-        ImGui::SetScrollHereY();
-        ImGui::SetItemDefaultFocus();
+    ImGui::BringWindowToDisplayFront(window);
+    ImGui::SetCursorPos(ImVec2(0.0f, 0.0f));
+    ImGui::Dummy(ImVec2(1.0f, whole + window->Size.y - (box.GetHeight() - 2.0f * edge)));
+    const ImRect inner(ImVec2(box.Min.x + edge, box.Min.y + edge),
+                       ImVec2(box.Max.x - edge, box.Max.y - edge));
+    const float shown = inner.GetHeight(), right = inner.Max.x - (is_barred ? side : 0.0f);
+    const float reach = ImMax(0.0f, whole - shown);
+    const ImVec2 pointer = g.IO.MousePos;
+
+    // Move what is lit by key, and bring it into view by nearest edge.
+    //   Entry that shows as list opens stands at its foot, where list is longer than that.
+    float scroll = ImGui::IsWindowAppearing()
+      ? ImClamp(list_open.tops[listLit() + 1] - shown, 0.0f, reach) : window->Scroll.y;
+    if (ImGui::IsWindowAppearing()) ImGui::SetScrollY(scroll);
+    //   What opened it does nothing more in it.
+    if (is_opening) is_left = false;
+    else if (is_across) is_left = true;
+    else if (key == SDLK_RETURN || key == SDLK_KP_ENTER) taken = listLit();
+    else if (key != 0 && !is_key_alted) {
+      const int moved = stepChoice(key, listLit(), items, count, true);
+      if (moved != listLit()) {
+        listMove(moved);
+        const float at = ImMin(ImMax(scroll, list_open.tops[moved + 1] - shown),
+                               list_open.tops[moved]);
+        if (at != scroll) {
+          stopGlide(window);
+          ImGui::SetScrollY(scroll = at);
+        }
       }
-      if (ImGui::IsItemHovered() || ImGui::IsItemFocused() || item == index)
-        drawPlate(ImGui::GetWindowDrawList(), at, ImVec2(at.x + across, at.y + height_row), 5.0f,
-                  0.0f, 0.0f, tint(wash, 1.0f));
-      if (ImGui::IsItemVisible())
-        guiLineWrite(face_wanted, size, 0.0f, false, at.x + 5.0f,
-                     at.y + ImFloor(0.5f * (height_row - tall)) + ascent, ink, 1.0f, items[item],
-                     -1);
-      // Tab takes what is lit and moves on.
-      if (is_pressed || (steps_sought != 0 && ImGui::IsItemFocused())) {
-        taken = item;
-        ImGui::CloseCurrentPopup();
-      }
-      ImGui::PopID();
     }
-    if (is_shutting && !is_entry_asked) ImGui::CloseCurrentPopup();
+    // Tab takes what is lit and stays on field, and next one moves on.
+    if (steps_sought != 0) taken = listLit(), steps_sought = 0;
+
+    // Say which entry pointer stands on, and take what is lit where button lifts over one.
+    int over = -1;
+    if (ImRect(inner.Min, ImVec2(right, inner.Max.y)).Contains(pointer))
+      for (int item = 0; item < count; ++item)
+        if (pointer.y < inner.Min.y - scroll + list_open.tops[item + 1]) {
+          over = item;
+          break;
+        }
+    const bool is_moved = g.IO.MouseDelta.x != 0.0f || g.IO.MouseDelta.y != 0.0f;
+    listPoint(over, is_moved, ImGui::IsMouseClicked(0));
+    for (int button = 0; button < 3 && !is_opening; ++button) {
+      if (ImGui::IsMouseReleased(button) && over >= 0 && scrolled != window->ID)
+        taken = listLit();
+      if (ImGui::IsMouseClicked(button) && !box.Contains(pointer)) is_left = true;
+    }
+
+    // Draw entries that show, and bar beside them; log says where field and list stand.
+    const ImRect both(ImVec2(ImMin(box.Min.x, x), ImMin(box.Min.y, y)),
+                      ImVec2(ImMax(box.Max.x, x + width), ImMax(box.Max.y, y + height)));
+    if (keepBox("list", both.Min.x, both.Min.y, both.GetWidth(), both.GetHeight()))
+      look_kept.appendf("%d\n", listLit());
+    drawPlate(list, box.Min, box.Max, 0.0f, 0.0f, 0.0f, tint(ground, 1.0f));
+    list->PushClipRect(inner.Min, ImVec2(right, inner.Max.y), true);
+    bool is_entry_asked = false;
+    for (int item = 0; item < count; ++item) {
+      const ImRect at(ImVec2(inner.Min.x, inner.Min.y - scroll + list_open.tops[item]),
+                      ImVec2(right, inner.Min.y - scroll + list_open.tops[item + 1]));
+      const ImGuiID id_entry = window->GetID(item);
+      choices.push_back(Choice{id_entry, at});
+      if (isAsked(id_entry, ASK_PRESS)) taken = item, is_entry_asked = true;
+      if (at.Max.y <= inner.Min.y || at.Min.y >= inner.Max.y) continue;
+      const bool is_lit = item == listLit();
+      if (is_lit) drawPlate(list, at.Min, at.Max, 0.0f, 0.0f, 0.0f, LIT);
+      float ascent = 0.0f, descent = 0.0f;
+      measureEntry(face_wanted, size, items[item], &ascent, &descent);
+      const float slack = 0.5f * (at.GetHeight() - ascent - descent);
+      drawLine(list, face_wanted, size, 0.0f, false, false, at.Min.x + pad_x,
+               onPixel(at.Min.y + slack) + ascent, is_lit ? LIT_INK : ink, 1.0f, items[item],
+               endOf(items[item], -1));
+    }
+    list->PopClipRect();
+    drawPlate(list, box.Min, box.Max, 0.0f, 0.0f, 1.0f, EDGE);
+    if (is_barred) {
+      const float length = ImMax(24.0f, shown * shown / whole);
+      const float room = shown - length;
+      const ImVec2 thumb(right, inner.Min.y + (reach > 0.0f ? room * scroll / reach : 0.0f));
+      ImGui::SetCursorScreenPos(thumb);
+      ImGui::InvisibleButton("##thumb", ImVec2(side, length));
+      if (ImGui::IsItemActive() && room > 0.0f) {
+        stopGlide(window);
+        ImGui::SetScrollY(ImClamp(scroll + g.IO.MouseDelta.y * reach / room, 0.0f, reach));
+      }
+      drawPlate(list, ImVec2(right, onPixel(thumb.y)),
+                ImVec2(right + side, onPixel(thumb.y + length)), 2.0f, 0.0f, 0.0f, tint(bar, 1.0f));
+    }
+
+    // Press that reader asks for beside list shuts it too, as press of pointer does.
+    if (asked.kind == ASK_PRESS && !is_entry_asked && !is_opening) is_left = true;
+    if (taken < 0 && is_left) taken = listShown();
+    if (taken >= 0) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
-  ImGui::PopStyleVar(3);
-  return taken;
+  ImGui::PopStyleVar(2);
+  return taken < 0 ? -1 : shut(taken);
 }
 
 // ---- Sheets ----

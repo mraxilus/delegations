@@ -786,8 +786,10 @@
   .drawer-scroll, .help-rows { scrollbar-width: none; }
   @supports selector(::-webkit-scrollbar) {
     .drawer-scroll, .help-rows { scrollbar-width: auto; }
-    .drawer-scroll::-webkit-scrollbar, .help-rows::-webkit-scrollbar { width: 4px; }
-    .drawer-scroll::-webkit-scrollbar-thumb, .help-rows::-webkit-scrollbar-thumb {
+    .drawer-scroll::-webkit-scrollbar, .help-rows::-webkit-scrollbar,
+    select::-webkit-scrollbar { width: 4px; } /* Browser gives it to list that `select` opens. */
+    .drawer-scroll::-webkit-scrollbar-thumb, .help-rows::-webkit-scrollbar-thumb,
+    select::-webkit-scrollbar-thumb {
       background: var(--border);
       border-radius: 2px;
     }

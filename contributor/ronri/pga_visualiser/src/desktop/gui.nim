@@ -186,11 +186,14 @@ proc ringField*(x, y, width, height, radius, offset: cfloat) {.
 proc isPopupOpen*(): bool {.importc: "guiIsPopupOpen", sideEffect.}
   ## Report whether list of choices stands open.
 
+proc isListMet*(): bool {.importc: "guiIsListMet", sideEffect.}
+  ## Report whether list of choices stood open at any time of this frame.
+
 proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
   ## Move keyboard to next control, or to one before, once this frame is laid out.
   ##   Walks 3D view, then each `Sheet` in its order, then 3D view again.
 
-proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
+proc key*(keycode: cint, is_alted: bool) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
 proc frameBegin*(scale: cfloat, now: cdouble) {.importc: "guiFrameBegin", sideEffect.}
@@ -451,10 +454,13 @@ proc numberShown*(): cstring {.importc: "guiNumberShown", sideEffect.}
   ## Report text that field of number laid out last shows.
 
 proc choose*(
-  id: cstring; x, y, width: cfloat; is_wanted: bool; face: Face; size: cfloat;
-  ink, wash: Channels; index: cint; entries: ptr cstring; count: cint;
+  id: cstring; x, y, width, height: cfloat; is_wanted, is_pointed: bool; face: Face;
+  size, pad_x: cfloat; ink, ground, bar: Channels; index: cint; entries: ptr cstring; count: cint;
 ): cint {.importc: "guiChoose", sideEffect.}
-  ## Open list of choices under box; report which was taken, -1 for none.
+  ## Open list of choices at box of field; report which was taken, -1 for none.
+
+proc choiceShown*(id: cstring): cint {.importc: "guiChoiceShown", sideEffect.}
+  ## Tell which entry keys reached in list that field opened, or -1 where none stands open.
 
 
 
