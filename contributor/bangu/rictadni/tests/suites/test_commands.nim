@@ -3,7 +3,7 @@
 ##   Each is held for `tag`, `untag`, `find`, `show`, `read` and every usage error.
 ##   So are suggestions `tag <name> -` reads, and flag `--nif`, over each verb.
 ##   CLL covers no verb, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Verbs are driven through `run` alone, with index built in memory.
+##   Verbs are driven through `run`, with index built in memory, and `answer` is held against it.
 ##   `test_tagger.nim` drives built binary for wiring to file and streams (Article IX.5).
 ##   Random argument lists draw verb, name and word from small vocabularies.
 ##   Vocabularies hold refused, misspelt and usage-breaking choices.
@@ -157,17 +157,19 @@ suite "Internal: Commands":
     check page.code == 1 and page.report == readTag("-").explain & "\n" and page.index.isNone
 
 
-  test "each verb that answers from index asks for it, and `read`, or words with no verb, do not":
+  test "each verb that answers from index asks for it, and `read` and usage errors do not":
     let index = indexSample()
     for words in [
       @["tag", "alice", "cukta"], @["tag", "alice", "-"], @["untag", "photo", "pixra"],
       @["find", "datni"], @["show"], @["show", "photo"], @["read", "datni"],
       @["read", "file", "bi"], @["read"], @["frob"], @["-"], newSeq[string](),
+      @["tag"], @["tag", "alice"], @["tag", "", "cukta"], @["untag", "photo"], @["find"],
+      @["show", "photo", "alice"],
     ]:
       checkpoint $words
-      let has_verb = words.len > 0 and words[0] in ["tag", "untag", "find", "show"]
-      check words.isReadingIndex == has_verb and isReadingIndex(@["--nif"] & words) == has_verb
-      if not has_verb:
+      let is_asking = run(words, index).code != 2 and words[0] != "read"
+      check words.isReadingIndex == is_asking and isReadingIndex(@["--nif"] & words) == is_asking
+      if not is_asking:
         let (held, empty) = (run(words, index), run(words, Index()))
         check (held.code, held.output, held.report, held.printed) ==
             (empty.code, empty.output, empty.report, empty.printed)  # index changes no answer
@@ -432,10 +434,12 @@ suite "Internal: Commands":
         before = indexSample()
         outcome = run(arguments, before)
       check outcome.code in [0, 1, 2]  # exit codes of header alone
-      let data = answer(arguments, before)
-      check (data.code, data.report, data.printed, data.index) ==
-          (outcome.code, outcome.report, outcome.printed, outcome.index)  # `run` adds text alone
-      if arguments[0] != "read": check data.output == ""  # and caller of `answer` pays for none
+      for (given, whole) in [(arguments, outcome),
+          (@["--nif"] & arguments, run(@["--nif"] & arguments, before))]:
+        let data = answer(given, before)
+        check (data.code, data.report, data.printed, data.index) ==
+            (whole.code, whole.report, whole.printed, whole.index)  # `run` adds text alone
+        if "read" notin given[0..<min(2, given.len)]: check data.output == ""  # and pays for none
       if outcome.code == 2: check outcome.report == USAGE  # usage error prints usage
       if outcome.code != 0 or arguments[0] notin ["tag", "untag"]:
         check outcome.index.isNone  # only verb done tagging changes index
