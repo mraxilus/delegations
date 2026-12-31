@@ -3230,7 +3230,6 @@ func readJoined(charts: var ChartsKept, before: Joint, run: openArray[Terminal])
   result = charts.readKept(run)
   if before notin JOINTS_CONTEXT or not charts.isRead(result) or
       charts.isJoined(result, before, run): return
-  if before == Joint.Inner and run[run.high] == Selmaho.Tuhe.toTerminal: return
   let place = charts.readKept(run, if before == Joint.Inner: MARK_INNER else: MARK_AFTER)
   if charts.isRead(place): result = place
 
@@ -3321,6 +3320,11 @@ func toContext(before: Joint): seq[Terminal] =
 func toJoint(terminals: openArray[Terminal], opener: int): Joint =
   ## dunda le klesi be le krasi be le nenri selci'a pe le kravla
   if terminals[opener] == Selmaho.Tuhe.toTerminal: Joint.Inner else: Joint.Empty
+
+
+func pieceFirst(terminals: openArray[Terminal], opener: int): Piece =
+  ## dunda le pamoi pagbu be le nenri selci'a pe le kravla
+  Piece(start: opener + 1, before: terminals.toJoint(opener))
 
 
 func endAt(ends: openArray[End], opener: int): int =
@@ -3617,14 +3621,16 @@ func solve(
     if result.isSome: return
 
 
-func textClosed(texts: openArray[Text], terminals: openArray[Terminal], n, i: int): int =
+func textClosed(
+    texts: openArray[Text], terminals: openArray[Terminal], n, i: int
+): Option[int] =
   ## dunda le selci'a poi le famvla pe `i` cu fanmo ke'a
   ##   .i `n` cu du le romoi selci'a poi ca'o kalri
-  ##   .i li 0 jalge va'o lo nu le genvla cu fanmo no selci'a
-  if not terminals[i].isCloser: return 0
+  ##   .i dunda no da va'o lo nu le genvla cu fanmo no selci'a
+  if not terminals[i].isCloser: return
   let opener = OPENERS[CLOSERS.find(Selmaho(int(terminals[i])))].toTerminal
   for k in countdown(n, 1):
-    if terminals[texts[k].opener] == opener: return k
+    if terminals[texts[k].opener] == opener: return some(k)
 
 
 func settle(
@@ -3669,9 +3675,9 @@ func settle(
     template piece: untyped = text.pieces[text.pieces.high]
       ## datcme le romoi pagbu be le selci'a
     let
-      closed = (if i > part.b: 0 else: texts.textClosed(terminals, n, i))
+      closed = (if i > part.b: none(int) else: texts.textClosed(terminals, n, i))
       is_ended = n > 0 and result.ends.endAt(text.opener) <= i
-      is_over = i > part.b or is_ended or closed > 0
+      is_over = i > part.b or is_ended or closed.isSome
       is_cut = not is_over and i > piece.start and (n > 0 or i > least) and
         terminals.isCutAt(i, some(terminals[i - 1]))
     if not is_over and not is_cut:
@@ -3679,9 +3685,8 @@ func settle(
         if n == NESTS_MOST:
           result.deep = some(i)
           return
-        let first = Piece(start: i + 1, before: terminals.toJoint(i))
         texts.setLen(n + 1)
-        texts.add Text(opener: i, is_free: i in free, pieces: @[first])
+        texts.add Text(opener: i, is_free: i in free, pieces: @[terminals.pieceFirst(i)])
         inc n
       inc i
       continue
@@ -3718,8 +3723,7 @@ func settle(
         return
       let joint = next.get(Joint.Statement)
       if joint.isClash(terminals[i]):  # ro pagbu cu lidne lo jufra
-        let start = text.opener + 1
-        text.pieces = @[Piece(start: start, before: terminals.toJoint(start - 1))]
+        text.pieces = @[terminals.pieceFirst(text.opener)]
       else: text.pieces.add Piece(start: i, before: joint)
       inc i
       continue
@@ -3729,7 +3733,7 @@ func settle(
     var harm = Harm.None
     for k in 0 ..< text.pieces.len: harm = max(harm, text.pieces[k].harm)
     if harm == Harm.Free and not text.is_free: harm = Harm.Closed
-    if closed == n and not is_ended: inc i
+    if closed == some(n) and not is_ended: inc i
     dec n
     piece.harm = max(piece.harm, harm)
 
