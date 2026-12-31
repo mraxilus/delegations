@@ -102,11 +102,17 @@ suite "Internal: Sentences shown":
     check "Of the 56 marks here, 1 has left the grey bar. If each figure were right, luck would " &
       "take about 4." in PLAIN.outsideShown(1, 56, 3.5)
 
-    check PLAIN.weeksShown("", "", 1).endsWith("Monday. The last week holds 1 claim so far.")
-    check PLAIN.weeksShown("2026-11-23", "", 0) == "Each mark is one week, by its Monday. Ranges " &
-      "of 90% start in the week of 23 Nov. The last week holds 0 claims so far."
-    check PLAIN.weeksShown("", "2026-12-28", 400) == "Each mark is one week, by its Monday. The " &
-      "week of 28 Dec has too few claims for a mark yet."
+    check PLAIN.weeksShown("", "", 1, 0).endsWith("Monday. The last week holds 1 claim so far.")
+    check PLAIN.weeksShown("2026-11-23", "", 0, 0) == "Each mark is one week, by its Monday. " &
+      "Ranges of 90% start in the week of 23 Nov. The last week holds 0 claims so far."
+    check PLAIN.weeksShown("", "2026-12-28", 400, 0) == "Each mark is one week, by its Monday. " &
+      "The week of 28 Dec has too few claims for a mark yet."
+    check PLAIN.weeksShown("", "", 2, 1) == "Each mark is one week, by its Monday. 1 earlier " &
+      "week has no mark here, and counts in every other figure. The last week holds 2 claims " &
+      "so far."
+    check PLAIN.weeksShown("", "", 2, 1200) == "Each mark is one week, by its Monday. 1,200 " &
+      "earlier weeks have no mark here, and count in every other figure. The last week holds 2 " &
+      "claims so far."
 
     check PLAIN.rolledShown(1, "2026-11-30") == "1 older claim, of 30 November 2026, is folded " &
       "into sums. No figure here counts it, so the week of that day misses it."
@@ -149,7 +155,7 @@ suite "Internal: Sentences shown":
         DRESSED.countsShown(2, 2, 2, "2026-12-01", "2026-12-02"),
         DRESSED.marksShown(7, 201, 3), DRESSED.bandShown("1", "2"),
         DRESSED.dotShown(0.5, 0.6, 0.4, 0.7, 2), DRESSED.curveShown("pga", 2, 1),
-        DRESSED.outsideShown(1, 2, 0.2), DRESSED.weeksShown("2026-11-23", "", 2),
+        DRESSED.outsideShown(1, 2, 0.2), DRESSED.weeksShown("2026-11-23", "", 2, 3),
         DRESSED.weekShown("2026-11-23", "+7", "+5.0", "+9.0"),
         DRESSED.seriesShown("Points off", [("2026-11-23", "+7", "good")]),
         DRESSED.rolledShown(2, "2026-11-30"), DRESSED.bandsShown(20, 30, 10),

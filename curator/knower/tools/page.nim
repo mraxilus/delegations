@@ -7,7 +7,7 @@
 ##   | page    | read logs of claims of tree, fill their figures, words of `app/shown.nim`  |
 ##   |         | and each font face of store into `pages/forecasts.html`, and write         |
 ##   |         | `build/page/forecasts.html`                                                |
-##   | drive   | build page, and second one in false voice, run                             |
+##   | drive   | build page, one in false voice and one of figures at their ends, run       |
 ##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that page     |
 ##   |         | draws, and write `build/font-faces/written.json` for `koch drive`          |
 ##   |---------|----------------------------------------------------------------------------|
@@ -28,13 +28,18 @@ when compileOption("profiler"):
   import std/nimprof
 
 from std/xmltree import escape
-import std/[base64, json, options, os, osproc, tables]
+import std/[base64, json, options, os, osproc, sequtils, tables]
 import std/strutils except escape
 
 import ../app/[drawing, shown]
 import ../src/knower/claims_page
+import ../tests/browser/figures_extreme
 import ./drive
 
+
+type
+  Kind {.pure.} = enum  ## Define pages of build: one that ships, and two that drive alone reads.
+    Shipped, False, Extreme
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
@@ -46,8 +51,11 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page.
   PATH_PAGE = DIRECTORY_PAGE / "forecasts.html"  ## Hold page as built, which ships.
-  PATH_PAGE_FALSE = DIRECTORY_PAGE / "forecasts_false.html"
-    ## Hold page in false voice, which drive alone reads.
+  LUT_PATH_BY_KIND: array[Kind, string] = [
+    PATH_PAGE,
+    DIRECTORY_PAGE / "forecasts_false.html",
+    DIRECTORY_PAGE / "forecasts_extreme.html",
+  ]  ## Hold page of each kind as built: in words of table, in false voice, and of `figuresExtreme`.
   DIRECTORY_DRIVE = ROOT_BUILT / "drive"
     ## Hold directory drive serves files of, collector among them.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
@@ -69,15 +77,21 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_PART = "@PART:"  ## Hold token of part that `app/drawing.nim` draws: `@PART:<Part>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
   RUNS_SUITE = [
-    (mode: "words", is_false: false, width: 360, height: 780),
-    (mode: "words", is_false: false, width: 720, height: 900),
-    (mode: "words", is_false: false, width: 901, height: 900),
-    (mode: "words", is_false: false, width: 1600, height: 1000),
-    (mode: "marks", is_false: false, width: 360, height: 780),
-    (mode: "marks", is_false: false, width: 1280, height: 900),
-    (mode: "themes", is_false: false, width: 1280, height: 900),
-    (mode: "false", is_false: true, width: 360, height: 780),
-    (mode: "false", is_false: true, width: 901, height: 900),
+    (mode: "words", kind: Kind.Shipped, width: 360, height: 780),
+    (mode: "words", kind: Kind.Shipped, width: 720, height: 900),
+    (mode: "words", kind: Kind.Shipped, width: 901, height: 900),
+    (mode: "words", kind: Kind.Shipped, width: 1600, height: 1000),
+    (mode: "marks", kind: Kind.Shipped, width: 360, height: 780),
+    (mode: "marks", kind: Kind.Shipped, width: 1280, height: 900),
+    (mode: "themes", kind: Kind.Shipped, width: 1280, height: 900),
+    (mode: "false", kind: Kind.False, width: 360, height: 780),
+    (mode: "false", kind: Kind.False, width: 901, height: 900),
+    (mode: "words", kind: Kind.Extreme, width: 360, height: 780),
+    (mode: "words", kind: Kind.Extreme, width: 720, height: 900),
+    (mode: "words", kind: Kind.Extreme, width: 901, height: 900),
+    (mode: "words", kind: Kind.Extreme, width: 1600, height: 1000),
+    (mode: "marks", kind: Kind.Extreme, width: 360, height: 780),
+    (mode: "marks", kind: Kind.Extreme, width: 901, height: 900),
   ]
     ## Hold each run of suite: mode, page and size of window.
     ##   Phone comes first, then pane beside chat, then narrowest window where rows of table stand
@@ -168,11 +182,7 @@ proc filledPage(
     raise newException(ValueError, "Token `" & TOKEN_EMBED & "` should be filled.")
 
 
-func path(is_false: bool): string = (if is_false: PATH_PAGE_FALSE else: PATH_PAGE)
-  ## Give path of built page, in words of table or in false voice.
-
-
-proc writePages(kinds: openArray[bool]) =
+proc writePages(kinds: openArray[Kind]) =
   ## Build page of each kind, write it, and print its path and digest.
   let page = ROOT_TREE.figuresTree
   if page.isNone: raise newException(ValueError, "Logs of tree should hold one judgement.")
@@ -181,12 +191,14 @@ proc writePages(kinds: openArray[bool]) =
     faces = shell.fontFaces
     commit = commitLogs()
   createDir(DIRECTORY_PAGE)
-  for is_false in kinds:
+  for kind in kinds:
     let
-      voice = Voice(language: LANGUAGE_PAGE, is_dressed: is_false)
-      text = shell.filledPage(page.get, voice, commit, faces)
-    writeFile(is_false.path, text)
-    echo is_false.path
+      voice = Voice(language: LANGUAGE_PAGE, is_dressed: kind == Kind.False)
+      figures = (if kind == Kind.Extreme: figuresExtreme() else: page.get)
+      text = shell.filledPage(figures, voice, commit, faces)
+      path = LUT_PATH_BY_KIND[kind]
+    writeFile(path, text)
+    echo path
     echo "sha256 ", text.digestText, ", bytes ", text.len
 
 
@@ -264,29 +276,31 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc runSuite(chromium, page, mode: string; width, height: int): bool =
-  ## Run suite on page in mode, and print what it logged; tell whether it passed.
+proc runSuite(chromium: string; kind: Kind; mode: string; width, height: int): bool =
+  ## Run suite on page of kind in mode, and print what it logged; tell whether it passed.
   ##   Suite is only script of page, and stands at its end.
   let
     suite = "<script>\n" & readFile(DIRECTORY_DRIVE / "suite_page.js") & "\n</script></body>"
-    whole = page.replace("<body>", "<body data-mode=\"" & mode & "\">").replace("</body>", suite)
+    whole = readFile(LUT_PATH_BY_KIND[kind])
+      .replace("<body>", "<body data-mode=\"" & mode & "\">")
+      .replace("</body>", suite)
     run = chromium.runPage(whole, DIRECTORY_DRIVE, width, height)
-  echo "Mode `", mode, "`, window ", width, " by ", height, ":"
+  echo "Page `", kind, "`, mode `", mode, "`, window ", width, " by ", height, ":"
   for line in run.lines: echo line
   result = run.code == 0
   if not result:
-    stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" & $run.code &
-        "`."
+    stderr.writeLine "Suite of page `" & $kind & "` should pass in mode `" & mode &
+        "`; got exit `" & $run.code & "`."
 
 
 proc prepareDrive(): string =
-  ## Build both pages, suite and collector, and give Chromium; empty where any of them fails.
+  ## Build page of each kind, suite and collector, and give Chromium; empty where any of them fails.
   let scripts = [
     (PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js"),
     (PATH_SUITE, DIRECTORY_DRIVE / "suite_page.js"),
   ]
   if compileScripts(scripts) != 0: return ""
-  writePages([false, true])
+  writePages(toSeq(Kind))
   findChromium()
 
 
@@ -316,8 +330,7 @@ proc runDrive(): int =
 
   # Run every mode, so that one run of drive shows each failure.
   for run in RUNS_SUITE:
-    let page = readFile(run.is_false.path)
-    if not chromium.runSuite(page, run.mode, run.width, run.height): result = 1
+    if not chromium.runSuite(run.kind, run.mode, run.width, run.height): result = 1
   if result != 0: return result
 
   # Collect page, then control page that `koch drive` writes, which must declare no font face.
@@ -350,7 +363,7 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "page":
-    writePages([false])
+    writePages([Kind.Shipped])
     0
   of "drive": runDrive()
   else:
