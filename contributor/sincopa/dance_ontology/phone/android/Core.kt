@@ -9,7 +9,7 @@ object Core {
   init { System.loadLibrary("dance") }
 
   @JvmStatic external fun open(
-    at: Long, folder: ByteArray, program: ByteArray, number: Int, millis: Long, offset: Long
+    at: Long, folder: ByteArray, program: ByteArray, millis: Long, offset: Long
   )
   @JvmStatic external fun tell(
     at: Long, event: Int, address: ByteArray, thing: Int, number: Int, bytes: ByteArray

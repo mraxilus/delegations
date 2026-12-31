@@ -4,8 +4,11 @@
 
 import std/[options, unittest]
 
+import protobuf_serialization
+
 import ../../capture/[bundles, slots, updates]
 import ../../phone/[renewals, stand_ins]
+from ../../capture/bundles_schema as schema import nil
 
 
 const
@@ -72,9 +75,14 @@ suite "Internal: Renewals":
       check renewal.stage == Stage.Failed
 
 
-  test "bundle is one file, which comes back whole, and no other file is one":
-    let bytes = BUNDLE.toBytes
-    check bytes.toBundle(8) == some(BUNDLE)
-    for cut in [0, 3, 4, 4 + int(BUNDLE.heads[Slot.First].length)]:
-      check bytes[0..<cut].toBundle(8).isNone
-    check newSeq[uint8](4_000).toBundle(8).isNone
+  test "bundle is one file, which comes back whole by its schema, and no other file is one":
+    let
+      bytes = BUNDLE.toBytes
+      told = Protobuf.decode(bytes, schema.Program)
+    check bytes.toBundle == some(BUNDLE) and BUNDLE.number == 8
+    check told.number == 8 and told.first.len == int(BUNDLE.heads[Slot.First].length)
+    check told.second == BUNDLE.piece(Slot.Second, 0, BUNDLE.heads[Slot.Second].length)
+    for cut in 0..<bytes.len: check bytes[0..<cut].toBundle.isNone
+    # Program of cable is no bundle: it opens with end of stack, and then where code begins.
+    check (@[uint8(0), 0, 4, 32, 1, 1, 1, 0] & newSeq[uint8](4_000)).toBundle.isNone
+    check newSeq[uint8](4_000).toBundle.isNone

@@ -46,7 +46,6 @@ func codesKotlin*(): string =
   var names: seq[string]
   for name in LUT_NAME_BY_THING: names.add "\"" & name & "\""
   result.add "object Codes {\n" &
-    "  const val PROGRAM = " & $PROGRAM_BAND & "\n" &
     "  const val RATE_SOUND = " & $RATE_SOUND & "\n" &
     "  const val BYTES_MESSAGE = " & $BYTES_MESSAGE & "\n" &
     "  const val KIND_FILM = \"" & KIND_FILM & "\"\n" &

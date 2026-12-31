@@ -13,7 +13,7 @@
 ##   Whole app needs more, which person keeps in folder that `DANCE_ANDROID` names:
 ##     - `build-tools`: `aapt2`, `d8`, `zipalign` and `apksigner` of Google's build tools;
 ##     - `sysroot`: headers and libraries of phone, out of Google's native kit;
-##     - `band.bin`: program of band as Arduino made it of sketch that verb `boards` writes;
+##     - `band.bin`: program of band for both its slots, as verb `programs` writes it;
 ##     - `key.jks`: key that signs app, whose password stands in `DANCE_KEY`.
 ##   Rejected: Gradle. It fetches its own tools by themselves, and app has six classes.
 ##   Cost: phone takes app only where same key signed it as last time, so key is never lost.
@@ -24,8 +24,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc]
+import std/[options, os, osproc]
 
+import ../capture/[bands, bundles]
 import ../phone/[codes, manifest]
 
 
@@ -93,6 +94,12 @@ proc app(compiler, platform: string) =
     if not (own / part).fileExists and not (own / part).dirExists:
       quit("App needs `" & part & "` in folder that " & VARIABLE_TOOLS & " names; got `" &
         own & "`.", 1)
+  let
+    text = readFile(own / "band.bin")
+    bundle = text.toOpenArrayByte(0, text.high).toBundle.get(Bundle())
+  if bundle.number != PROGRAM_BAND:
+    quit("App brings program `" & $PROGRAM_BAND & "` of band; got `" & $bundle.number &
+      "` in its `band.bin`. Verb `programs` makes it.", 1)
   kotlin(compiler, platform)
   for folder in [assets, FOLDER / FOLDER_BINARY]:
     removeDir folder

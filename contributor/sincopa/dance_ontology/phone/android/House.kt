@@ -37,7 +37,7 @@ object House {
     val app = context.applicationContext
     val millis = System.currentTimeMillis()
     val program = app.assets.open("band.bin").use { it.readBytes() }
-    Core.open(now(), app.filesDir.path.toByteArray(), program, Codes.PROGRAM, millis,
+    Core.open(now(), app.filesDir.path.toByteArray(), program, millis,
       TimeZone.getDefault().getOffset(millis).toLong())
     keepCrashes()
     radio = Radio(app)

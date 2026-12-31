@@ -105,8 +105,7 @@ proc onLoad(machine: ptr Machine; reserved: pointer): cint
 #[ App ]#
 
 proc open(
-  env: Env; class: Handle; at: int64; folder, program: ByteArray; number: cint;
-  millis, offset: int64
+  env: Env; class: Handle; at: int64; folder, program: ByteArray; millis, offset: int64
 ) {.exportc: "Java_dance_Core_open", cdecl, dynlib.} =
   ## Start app: folder that it keeps for itself, program for bands, and time of day.
   guarded(uint64(at)):
@@ -121,7 +120,7 @@ proc open(
         text = kept.readFile
         found = text.toOpenArrayByte(0, text.high).toThing(Settings)
       if found.isSome: settings = found.get
-    CORE = initCore(env.read(program).toBundle(uint32(number)).get(Bundle()), settings)
+    CORE = initCore(env.read(program).toBundle.get(Bundle()), settings)
     CORE.diary.origin = millis + offset - at div 1_000_000
     if fileExists(lines):
       CORE.diary.add lines.readFile

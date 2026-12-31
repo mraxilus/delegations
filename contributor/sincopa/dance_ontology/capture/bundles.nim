@@ -3,67 +3,65 @@
 ##   |----------|--------------------------------------------------------------------|
 ##   | Code     | Meaning                                                            |
 ##   |----------|--------------------------------------------------------------------|
+##   | Program  | file that app carries, as `bundles.proto` has it                   |
 ##   | Bundle   | program built for each slot, with head of both                     |
 ##   | piece    | bytes of one of them                                               |
-##   | toBytes  | bundle as one file, which app carries                              |
+##   | toBytes  | bundle as that file                                                |
 ##   | toBundle | bundle of that file, or none where it is no such file              |
 ##   |----------|--------------------------------------------------------------------|
 ##
 ##   Program runs only where linker laid it, so band takes image that was built for its free slot
 ##       (`slots`).
-##   File says how long first image is, and then holds both.
+##   File says number of its program itself, so app never sends old one under new number.
 
 {.experimental: "strictFuncs".}
 
 import std/options
 
-import ./[packets, pieces, slots, updates]
+import ./[forms, packets, pieces, slots, updates]
 
 
-type Bundle* = object  ## Define one program for both slots.
-  heads*: array[Slot, Head]
-  bytes: seq[byte]
-  starts: array[Slot, int]  ## Hold where each image begins.
+type
+  Program* = object  ## Define file that brings program, field by field as its schema has it.
+    number*: uint32
+    first*, second*: seq[byte]
 
-
-const BYTES_LENGTH = 4  ## Count bytes in which file says how long its first image is.
+  Bundle* = object  ## Define one program for both slots.
+    heads*: array[Slot, Head]
+    images: array[Slot, seq[byte]]
 
 
 func initBundle*(images: array[Slot, seq[byte]], number: uint32): Bundle =
-  ## Lay both files of linker together, and fill last word of each as blank memory is.
-  for slot in Slot:
-    result.starts[slot] = result.bytes.len
-    result.bytes.add images[slot]
-    while result.bytes.len mod 4 != 0: result.bytes.add 0xFF
-    template inner: untyped = result.bytes.toOpenArray(result.starts[slot], result.bytes.high)
-      ## Alias image.
+  ## Take both files of linker, and fill last word of each as blank memory is.
+  result.images = images
+  for slot, image in result.images.mpairs:
+    while image.len mod 4 != 0: image.add 0xFF
     result.heads[slot] = Head(
-      model: Model.NanoFirst, program: number, length: uint32(inner.len), checksum: inner.checksum)
+      model: Model.NanoFirst, program: number, length: uint32(image.len), checksum: image.checksum)
 
 
-func isEmpty*(bundle: Bundle): bool = bundle.bytes.len == 0
+func number*(bundle: Bundle): uint32 = bundle.heads[Slot.First].program
+  ## Get number of program, which both images share; nought where nobody brought one.
+
+
+func isEmpty*(bundle: Bundle): bool = bundle.number == 0
   ## Say whether nobody brought program.
 
 
 func piece*(bundle: Bundle; slot: Slot; place, count: uint32): seq[byte] =
   ## Get bytes of image for this slot, from this place on.
-  let start = bundle.starts[slot] + int(place)
-  @(bundle.bytes.toOpenArray(start, start + int(count) - 1))
+  @(bundle.images[slot].toOpenArray(int(place), int(place + count) - 1))
 
 
 func toBytes*(bundle: Bundle): seq[byte] =
   ## Write bundle as one file.
-  for k in 0..<BYTES_LENGTH:
-    result.add uint8((bundle.heads[Slot.First].length shr (8 * k)) and 0xFF)
-  result.add bundle.bytes
+  Program(
+    number: bundle.number, first: bundle.images[Slot.First], second: bundle.images[Slot.Second]
+  ).toForm
 
 
-func toBundle*(bytes: openArray[byte], number: uint32): Option[Bundle] =
-  ## Read bundle of file, for program of this number.
-  if bytes.len < BYTES_LENGTH: return
-  let middle = BYTES_LENGTH + int(bytes.toNumber(0))
-  if middle notin BYTES_LENGTH + 1 ..< bytes.len: return
-  let images = [
-    Slot.First: @(bytes.toOpenArray(BYTES_LENGTH, middle - 1)),
-    Slot.Second: @(bytes.toOpenArray(middle, bytes.high))]
-  some(initBundle(images, number))
+func toBundle*(bytes: openArray[byte]): Option[Bundle] =
+  ## Read bundle of file.
+  let program = bytes.toThing(Program).get(Program())
+  if program.number == 0 or program.first.len == 0 or program.second.len == 0: return
+  some(initBundle([Slot.First: program.first, Slot.Second: program.second], program.number))

@@ -112,10 +112,6 @@ func initCore*(bundle: Bundle, settings: Settings): Core =
   if result.settings.minutes == 0: result.settings.minutes = MINUTES_USUAL
 
 
-func newest(core: Core): uint32 = core.bundle.heads[Slot.First].program
-  ## Get number of program that app brings.
-
-
 func millis(at: uint64): float = float(at) / 1e6
   ## Turn moment of phone into milliseconds.
 
@@ -496,8 +492,8 @@ func toWorn(core: Core; member: Member; now: float): Worn =
   let is_held = core.phase != Phase.Idle
   result.renewing = case link.renewal.stage
     of Stage.None:
-      let is_older = link.program in PROGRAM_LEAST ..< core.newest and
-        link.model in {Model.NanoFirst, Model.NanoSecond}
+      let is_older = link.program >= PROGRAM_LEAST and link.program < core.bundle.number and
+          link.model in {Model.NanoFirst, Model.NanoSecond}
       if is_older: Renewing.Older else: Renewing.None
     of Stage.Wanted, Stage.Chosen, Stage.Begun, Stage.Sending, Stage.Ended:
       if is_held: Renewing.Waiting else: Renewing.Sending

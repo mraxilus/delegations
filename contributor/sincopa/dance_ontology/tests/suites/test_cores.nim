@@ -258,6 +258,14 @@ suite "Internal: Cores":
     check ask.toForm.toThing(Ask) == some(ask)
 
 
+  test "app that brings no program calls no band older":
+    var house = initHouse(1)
+    house.join
+    house.run 5
+    check house.want(Want.Look).worn[0].renewing == Renewing.None
+    check house.want(Want.Renew, ADDRESSES[0]).worn[0].renewing == Renewing.None
+
+
   test "older band is given its new program, once person has pressed its button":
     let bundle = initBundle(30_001, PROGRAM_BAND + 1)
     var house = initHouse(1, bundle = bundle)
