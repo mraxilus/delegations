@@ -273,7 +273,7 @@ export async function driveFieldsHeld(page: Page): Promise<void> {
   });
   const count_basis = await page.evaluate(() => nimBasisCount());
   report(
-    'each field of number takes huge one, and the camera stands somewhere',
+    'each field of number takes huge one, and the camera stands somewhere, as on the desktop',
     count_fields > 2 * count_basis && count_standing === count_fields,
     `1e300 into ${count_fields} fields, camera stands after ${count_standing}`,
   );

@@ -12,7 +12,7 @@
            dunda ke'a
        .i lo minde po'u `page` pe `tools/build.nim` basti le sinxa
        .i le calku cu vasru no `doctype` .e no `html` .e no `head` .e no `body` -->
-<title data-caption="Title">rictaigau: Lojban editor</title>
+<title>Delegations › Bangu › rictaigau</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 @STYLE@
@@ -29,8 +29,23 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
    .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
    .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
-.bar { transition: opacity .2s; }
-.page.quiet .bar { opacity: 0; }
+.bar, .path-page { transition: opacity .2s; }
+.page.quiet :is(.bar, .path-page) { opacity: 0; }
+
+/* le pluta fi le papri pe le sorcu to `#2008` toi
+   .i ri zvati le gapru be le cmene be le papri gi'e muvdu fa'a le gapru ca lo nu le papri cu muvdu
+   .i se ki'u bo le linji poi stali cu cpacu no drata canlu
+   .i pa degji poi pencu le pluta ca lo nu ri se mipri cu jarco le pluta gi'e cliva no papri */
+.path-page { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0
+    max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; line-height: 1.4;
+  color: var(--muted); }
+.path-page a { color: inherit; }
+.page.quiet .path-page { pointer-events: none; }
+@media (min-width: 761px) { .path-page { padding-inline: 32px; } }
+/* le pluta cu fanmo bu'u `139.6 px` ne'i pa fonxa
+   .i va'o `335 px` le mlana cu cfari bu'u `139 px` gi'e gapru le fanmo be le pluta
+   .i se ki'u bo pa cmalu fonxa cu mipri le mulno pluta ze'a lo nu le mlana cu kalri */
+@media (max-width: 340px) { .page.sided .path-page { visibility: hidden; } }
 
 /* le se ciska cu ganra le mulno se viska to `#1431` toi
    .i pa linji cu se katna bu'u le korbi be le papri po'o */
@@ -38,6 +53,45 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .text { position: relative; font-size: 23px; }
+
+/* pa valsi cu ganra le selma'o .e le glico valsi poi se jarco ke'a to `#1489` toi
+   .i ro valsi cu ponse le re klani ta'i lo lerfu
+   .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
+   .i pa kunti stuzi poi bavla'i pa valsi cu ganra pa lerfu
+   .i pa stuzi poi vasru no valsi cu ganra le selci'a be vo'a po'o */
+.no-gloss { --on-class: 0; }
+.no-english { --on-english: 0; }
+.flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
+    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px)); }
+.flow .col + .col { --n-class: 1; --n-english: 1; }
+
+/* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi
+   .i ki'u bo pa namcu poi ro dacti cu cpacu ke'a cu rinka lo nu le skami cu jdice le ka se viska be
+       ro dacti
+   .i se ki'u bo `--bars` pe `ricysoho/style` cu na cenba */
+.editor.no-bars { --bars: initial; }
+.no-bars .col { padding-bottom: var(--gl, 17px); }
+
+/* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
+   .i le dacti cu zvati le pamoi valsi gi'e clani ro valsi poi le linji cu vasru ke'a
+   .i `text_layers.nim` cu ciska `margin-right` ta'i lo nu merli gi'e ciska `top` ta'i le ni gapru
+   .i se ki'u bo pa linji poi cliva cu muvdu no drata
+   .i `z-index` cu rinka lo nu le pevycpu cu pencu le linji bu'u ro valsi poi cnita ke'a
+   .i se ki'u bo pa valsi cu bilga lo nu ri na ponse lo sepli porsi be lo nu cpana
+   .i da'i `isolation: isolate` cu jgari `z-index` ne'i pa valsi
+   .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
+.flow .ann { bottom: 0; }
+.flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
+.flow .cell i.hl { z-index: 2; }
+.flow .cell i .more.e { right: 0; }
+
+/* le skami na ganra pa pagbu poi surla to `rested` pe `text_layers.nim` toi
+   .i `hidden` cu mipri le pagbu lo nu cuxna .e lo nu sisku ji'a
+   .i se ki'u bo ri cu zvati ze'a lo nu le jibni pagbu cu denpa lo nu ganra po'o
+   .i `auto` cu curmi lo nu le samtci cu ganra ro pagbu poi jibni le se viska ca pa pixra
+   .i pa samtci poi na jimpe le remoi javni cu ganra ri gi'e jarco ri ji'a */
+.unit.rest { overflow: hidden; content-visibility: auto; }
+.waking .unit.rest { content-visibility: hidden; }
 
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
@@ -153,9 +207,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   color: var(--muted); pointer-events: none; }
 .editor:not(.empty) ~ .blank { display: none; }
 .editor .w { cursor: text; }
-/* ro valsi cu pa girzu be lo nu pixra
-   .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
-.editor .tk { isolation: isolate; }
 /* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
    .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
    .i `.early` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
@@ -376,9 +427,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 }
 </style>
 <div class="page opening" lang="en">
+  <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
+  <div class="path-page" lang="en"><nav><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    lang="en">Delegations</a><span aria-hidden="true"> › </span>Bangu</nav></div>
   <header class="bar">
     <h1 class="brand"><span lang="jbo" aria-hidden="true">rictaigau</span> <span
-      class="sub hidden-text" data-caption="Title">rictaigau: Lojban editor</span></h1>
+      class="sub hidden-text" data-caption="Heading">rictaigau: Lojban editor</span></h1>
     <div class="tools">
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
         aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor"

@@ -1,4 +1,4 @@
-## Test reader of lines: one act in many words, part by part, and with what other medium points at.
+## Test reader of lines: one action in many words, one parameter at time, and with what focus is on.
 
 {.experimental: "strictFuncs".}
 
@@ -12,24 +12,24 @@ import ./[lamps, samples]
 let DESK_FIRST = TEXT_FIRST.toDesk.desk  #  Hold desk that each line starts from.
 
 
-func said(desk: Desk, lines: varargs[string]): Dialogue[Desk, Act] =
+func said(desk: Desk, lines: varargs[string]): Dialogue[Desk, Action] =
   ## Say each line to desk.
-  result = initDialogue[Desk, Act](desk)
-  for line in lines: result.say(line, Medium.Voice)
+  result = initDialogue[Desk, Action](desk)
+  for line in lines: result.say(line, Modality.Voice)
 
 
-func at(dialogue: Dialogue[Desk, Act], name: string): string =
+func at(dialogue: Dialogue[Desk, Action], name: string): string =
   ## Name place of thing.
   dialogue.state.place(name).get.toDigits
 
 
 suite "Internal: Lines":
-  test "act in brackets does as its parts do, over each part of each act":
-    for act in Act:
-      for parts in DESK_FIRST.partsAll(act):
+  test "action in brackets does as its parameters do, over each parameter of each action":
+    for action in Action:
+      for parameters in DESK_FIRST.parametersAll(action):
         let
-          line = toText($act, parts)
-          expected = DESK_FIRST.ran(act, parts)
+          line = toText($action, parameters)
+          expected = DESK_FIRST.ran(action, parameters)
           dialogue = DESK_FIRST.said(line)
         checkpoint line
         check dialogue.state == expected.state and dialogue.told == expected.problem
@@ -42,7 +42,7 @@ suite "Internal: Lines":
         let
           digits = cell.toDigits
           spoken = digits.mapIt(ones[ord(it) - ord('1')]).join(" ")
-          expected = DESK_FIRST.ran(Act.Move, [initThing(thing.name), initPlace(cell)]).state
+          expected = DESK_FIRST.ran(Action.Move, [initThing(thing.name), initPlace(cell)]).state
         for line in ["Move the " & thing.name & " to " & digits & ".",
             "put " & thing.name & " at " & spoken, digits & " " & thing.name & " move",
             "muvdu le " & thing.shown(Language.Lojban) & " bu'u " & digits]:
@@ -57,7 +57,7 @@ suite "Internal: Lines":
     check DESK_FIRST.said("draw 45 27").state.things[^1].stroke.len == 2
 
 
-  test "each act comes in one spoken line":
+  test "each action comes in one spoken line":
     check DESK_FIRST.said("push the cup left").at("cup") != "67"
     check DESK_FIRST.said("size the cup three").state.thing("cup").get.size == 3
     check DESK_FIRST.said("make the cup bigger").state.thing("cup").get.size == 3
@@ -98,15 +98,15 @@ suite "Internal: Lines":
     check DESK_FIRST.said("write tea at home").isWanting({Kind.Place})
 
 
-  test "act waits for each part that line lacks, and next line gives it":
+  test "action waits for each parameter that line lacks, and next line gives it":
     var dialogue = DESK_FIRST.said("move")
     check dialogue.isWanting({Kind.Thing})
-    dialogue.say("the clock", Medium.Voice)
+    dialogue.say("the clock", Modality.Voice)
     check dialogue.isWanting({Kind.Place})
-    dialogue.say("purple", Medium.Voice)
+    dialogue.say("purple", Modality.Voice)
     check dialogue.told == some("purple".wordUnknown) and dialogue.isWanting({Kind.Place})
-    dialogue.say("forty five", Medium.Voice)
-    check dialogue.at("clock") == "45" and dialogue.act.isNone
+    dialogue.say("forty five", Modality.Voice)
+    check dialogue.at("clock") == "45" and dialogue.action.isNone
     check DESK_FIRST.said("write", "33", "at home by ten").state.things[^1].text == "at home by ten"
     check DESK_FIRST.said("draw", "22", "28", "done").state.things[^1].look == Look.Line
     check DESK_FIRST.said("write milk", "here").at("milk") == "55"
@@ -122,19 +122,19 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST and dialogue.told.isSome
 
 
-  test "line that says more than one act runs none, and says so":
+  test "line that says more than one action runs none, and says so":
     for line in ["move clock to 45 then push cup left", "move the cup to 45 and the note to 22",
         "remove clock, cup and note", "move clock and cup to 45", "push the cup left right",
         "put the clock at the top left 45", "push the cup to the note", "no, remove the clock",
         "cancel remove clock", "undo remove clock", "remove the clock and stop"]:
       let dialogue = DESK_FIRST.said(line)
       checkpoint line
-      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.OneAct.words)
-      check dialogue.act.isNone
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.OneAction.words)
+      check dialogue.action.isNone
     for line in ["remove clock left", "push the cup to the middle"]:
       let dialogue = DESK_FIRST.said(line)
       checkpoint line
-      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.PartUnfit.words)
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.ParameterUnfit.words)
 
 
   test "word that agrees with line, and place that thing comes from, change nothing of it":
@@ -145,16 +145,16 @@ suite "Internal: Lines":
     check DESK_FIRST.said("move the clock", "the clock to 45").at("clock") == "45"
 
 
-  test "line that fails leaves older act as it waited":
+  test "line that fails leaves older action as it waited":
     var dialogue = DESK_FIRST.said("size cup")
     check dialogue.isWanting({Kind.Amount}) and dialogue.amount == 2
     for line in ["size picture 9", "picture 4", "size picture 3 and note 1"]:
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       checkpoint line
       check dialogue.told.isSome and dialogue.state == DESK_FIRST and dialogue.amount == 2
-      check dialogue.part(Kind.Thing).get.part.thing == "cup"
-    dialogue.take(Medium.Keys)
-    check dialogue.state == DESK_FIRST and dialogue.last.get.given[0].part.thing == "cup"
+      check dialogue.parameter(Kind.Thing).get.parameter.thing == "cup"
+    dialogue.take(Modality.Keys)
+    check dialogue.state == DESK_FIRST and dialogue.last.get.given[0].parameter.thing == "cup"
     dialogue = DESK_FIRST.said("move cup", "size the note 9", "45")
     check dialogue.at("cup") == "45"
 
@@ -162,44 +162,44 @@ suite "Internal: Lines":
   test "short word is never near miss, since many words lie one letter off it":
     for word in ["cuq", "clok"]:
       let dialogue = DESK_FIRST.said("remove the " & word)
-      check dialogue.told == some(word.wordUnknown) and dialogue.act.isNone
+      check dialogue.told == some(word.wordUnknown) and dialogue.action.isNone
 
 
   test "word one letter off waits for yes, and no drops it":
     var dialogue = DESK_FIRST.said("remove the pictura")
     check dialogue.state == DESK_FIRST and dialogue.isReady
-    check dialogue.given.mapIt(it.by) == @[Medium.Voice]
-    dialogue.say("yes", Medium.Voice)
+    check dialogue.given.mapIt(it.by) == @[Modality.Voice]
+    dialogue.say("yes", Modality.Voice)
     check dialogue.state.thing("picture").isNone
     dialogue = DESK_FIRST.said("remove the pictura", "no")
-    check dialogue.state == DESK_FIRST and dialogue.act.isNone
+    check dialogue.state == DESK_FIRST and dialogue.action.isNone
 
 
-  test "word one letter off waits for yes also where thing is in hand":
+  test "word one letter off waits for yes also where thing is held":
     var dialogue = DESK_FIRST.said("cup", "remova")
     check dialogue.state == DESK_FIRST and dialogue.isReady
     check dialogue.told == some(Message.SayYes.words)
-    dialogue.say("yes", Medium.Voice)
+    dialogue.say("yes", Modality.Voice)
     check dialogue.state.thing("cup").isNone
 
 
-  test "line heard with doubt waits for yes, over each part of each act":
-    for act in Act:
-      for parts in DESK_FIRST.partsAll(act):
-        let (line, expected) = (toText($act, parts), DESK_FIRST.ran(act, parts))
-        var dialogue = initDialogue[Desk, Act](DESK_FIRST)
-        dialogue.say(line, Medium.Voice, is_unsure = true)
+  test "line heard with doubt waits for yes, over each parameter of each action":
+    for action in Action:
+      for parameters in DESK_FIRST.parametersAll(action):
+        let (line, expected) = (toText($action, parameters), DESK_FIRST.ran(action, parameters))
+        var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+        dialogue.say(line, Modality.Voice, is_unsure = true)
         checkpoint line
         check dialogue.state == DESK_FIRST and dialogue.isReady
         check dialogue.told == some(Message.SayYes.words)
-        dialogue.say("yes", Medium.Voice)
+        dialogue.say("yes", Modality.Voice)
         check dialogue.state == expected.state and dialogue.told == expected.problem
     for line in ["remove the cup", "write milk at 82", "draw from 22 to 28", "make the cup bigger"]:
-      var dialogue = initDialogue[Desk, Act](DESK_FIRST)
-      dialogue.say(line, Medium.Voice, is_unsure = true)
+      var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+      dialogue.say(line, Modality.Voice, is_unsure = true)
       checkpoint line
       check dialogue.state == DESK_FIRST and dialogue.isReady
-      dialogue.say("yes", Medium.Voice)
+      dialogue.say("yes", Modality.Voice)
       check dialogue.state == DESK_FIRST.said(line).state
 
 
@@ -207,36 +207,38 @@ suite "Internal: Lines":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
     for line in ["yes", "no", "undo", "xruti"]:
-      dialogue.say(line, Medium.Voice, is_unsure = true)
+      dialogue.say(line, Modality.Voice, is_unsure = true)
       checkpoint line
       check dialogue.state == state and dialogue.isReady
       check dialogue.told == some(Message.SayAgain.words)
-    dialogue.say("yes", Medium.Voice)
+    dialogue.say("yes", Modality.Voice)
     check dialogue.state.thing("picture").isNone
 
 
-  test "each word that points takes hand as it stood then":
-    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+  test "each word that points takes focus as it stood then":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
     dialogue.pointed = @[
-      Pointed(at: "27".toPoint.get, near: some("clock"), by: Medium.Eyes),
-      Pointed(at: "82".toPoint.get, by: Medium.Touch),
+      Pointed(at: "27".toPoint.get, near: some("clock"), by: Modality.Eyes),
+      Pointed(at: "82".toPoint.get, by: Modality.Touch),
     ]
-    dialogue.aim("55".toPoint.get, Medium.Eyes)
-    dialogue.say("put this there", Medium.Voice)
+    dialogue.aim("55".toPoint.get, Modality.Eyes)
+    dialogue.say("put this there", Modality.Voice)
     check dialogue.at("clock") == "82"
     let ran = dialogue.last.get
-    check ran.given.mapIt(it.by) == @[Medium.Eyes, Medium.Touch] and ran.by_go == Medium.Voice
+    check ran.given.mapIt(it.by) == @[Modality.Eyes, Modality.Touch] and
+        ran.by_activation == Modality.Voice
     check "put this there, and that here".countPointing == 4
 
 
   test "each name that page shows works as input, in both languages":
     for language in Language:
-      for act in Act: check DESK_FIRST.said(LUT_NAME_BY_ACT[act][language]).act == some(act)
+      for action in Action:
+        check DESK_FIRST.said(LUT_NAME_BY_ACTION[action][language]).action == some(action)
       for thing in DESK_FIRST.things:
         check DESK_FIRST.said(thing.shown(language)).near == some(thing.name)
       for direction in Direction:
         let name = LUT_NAME_BY_DIRECTION[direction][language]
-        check DESK_FIRST.said("move cup 55", "push cup", name).last.get.act == Act.Push
+        check DESK_FIRST.said("move cup 55", "push cup", name).last.get.action == Action.Push
 
 
   test "place takes no sign, and note keeps words that hold one":
@@ -249,7 +251,7 @@ suite "Internal: Lines":
     for text in ["set fridge at minus 18", "meet at 3 plus 2", "profit in plus 12"]:
       let dialogue = DESK_FIRST.said("write " & text)
       checkpoint text
-      check dialogue.isWanting({Kind.Place}) and dialogue.given.anyIt(it.part.text == text)
+      check dialogue.isWanting({Kind.Place}) and dialogue.given.anyIt(it.parameter.text == text)
 
     # Dash between words is no sign, and so is "point" before place.
     check DESK_FIRST.said("move clock - 45").at("clock") == "45"
@@ -277,7 +279,7 @@ suite "Internal: Lines of settings":
       ("clear glass", 50, "glass"),
     ]:
       checkpoint line
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       check dialogue.state.values[Setting.Light] == $light
       check dialogue.state.values[Setting.Shade] == shade
 
@@ -333,7 +335,7 @@ suite "Internal: Lines of settings":
     ]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
       checkpoint line
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       if value.len > 0:
         check dialogue.state.values[setting] == value and dialogue.told.isNone
       else: check dialogue.state == initSettings[Setting]() and dialogue.told.isSome
@@ -345,7 +347,7 @@ suite "Internal: Lines of settings":
         ("tone 2 point 0", Dial.Tone, "2"), ("plus 5", Dial.Plus, "5"),
         ("tone minus two", Dial.Tone, "-2")]:
       var dialogue = initDialogue[Settings[Dial], Dial](initSettings[Dial]())
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       checkpoint line
       check dialogue.state.values[dial] == value and dialogue.told.isNone
 
@@ -355,7 +357,7 @@ suite "Internal: Lines of settings":
         ("reach +=0.7", Setting.Reach.needs.slots[0].scale),
         ("light up by 3", Setting.Light.needs.slots[0].scale)]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       checkpoint line
       check dialogue.state == initSettings[Setting]()
       check ("steps of " & scale.step.toText & ".") in dialogue.told.get[Language.English]
@@ -363,7 +365,7 @@ suite "Internal: Lines of settings":
 
   test "word that opens with number is named whole":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("tilt 3d", Medium.Text)
+    dialogue.say("tilt 3d", Modality.Text)
     check dialogue.told == some("3d".wordUnknown)
 
 
@@ -371,53 +373,53 @@ suite "Internal: Lines of settings":
     for (line, setting) in [("soft 25", some(Setting.Light)), ("soft 2.5", none(Setting)),
         ("soft more", some(Setting.Light))]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       checkpoint line
-      check dialogue.act == setting
+      check dialogue.action == setting
 
 
   test "numbers that make no one amount are refused, and change nothing":
     for line in ["light 5 -3", "light 14-16", "light 5+5", "light 10 20", "light -5 -5"]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       checkpoint line
       check dialogue.state == initSettings[Setting]()
       check dialogue.told == some(Scale(low: 0, high: 60, step: 5).amountUnfit)
 
 
   test "line that names two settings, or value that its setting has no room for, runs none":
-    for (line, told) in [("timer and glow off", Message.OneAct), ("cancel glass", Message.OneAct),
-        ("light up down", Message.OneAct), ("glass and cloth", Message.OneAct),
-        ("light off", Message.PartUnfit)]:
+    for (line, told) in [("timer and glow off", Message.OneAction),
+        ("cancel glass", Message.OneAction), ("light up down", Message.OneAction),
+        ("glass and cloth", Message.OneAction), ("light off", Message.ParameterUnfit)]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       checkpoint line
       check dialogue.state == initSettings[Setting]() and dialogue.told == some(told.words)
 
 
-  test "line that act refuses is told from word that nobody knows":
+  test "line that action refuses is told from word that nobody knows":
     for (line, is_refused) in [("light 7", true), ("light 99", true), ("light 5-3", true),
         ("light off", true), ("glass and cloth", true), ("cancel glass", true), ("light 35", false),
         ("light", false), ("fnord", false), ("light fnord", false), ("under", false),
         ("off", false)]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       checkpoint line
       check dialogue.is_refused == is_refused
 
 
   test "setting stays open for next value alone":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("light", Medium.Voice)
-    dialogue.say("thirty five", Medium.Voice)
+    dialogue.say("light", Modality.Voice)
+    dialogue.say("thirty five", Modality.Voice)
     check dialogue.state.values[Setting.Light] == "35"
-    dialogue.say("forty", Medium.Voice)
+    dialogue.say("forty", Modality.Voice)
     check dialogue.state.values[Setting.Light] == "40"
 
 
   test "words of setting keep their case, after to":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("Set the label to Mi tavla do", Medium.Voice)
+    dialogue.say("Set the label to Mi tavla do", Modality.Voice)
     check dialogue.state.values[Setting.Label] == "Mi tavla do"
 
 
@@ -427,51 +429,51 @@ suite "Internal: Lines of settings":
       var (sure, unsure) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
         initDialogue[Lamp, Setting](initSettings[Setting]()))
       for line in lines:
-        sure.say(line, Medium.Voice)
-        unsure.say(line, Medium.Voice, is_unsure = line == lines[^1])
+        sure.say(line, Modality.Voice)
+        unsure.say(line, Modality.Voice, is_unsure = line == lines[^1])
       checkpoint lines.join(", ")
       check unsure.state == initSettings[Setting]() and unsure.isReady
-      unsure.say("yes", Medium.Voice)
+      unsure.say("yes", Modality.Voice)
       check unsure.state == sure.state and sure.state != initSettings[Setting]()
 
 
   test "words end their setting, and line of other setting is no words":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("label", Medium.Voice)
-    dialogue.say("light 35", Medium.Voice)
+    dialogue.say("label", Modality.Voice)
+    dialogue.say("light 35", Modality.Voice)
     check dialogue.state.values[Setting.Light] == "35"
     check dialogue.state.values[Setting.Label] == "desk"
-    for line in ["label", "light and dark"]: dialogue.say(line, Medium.Voice)
-    check dialogue.state.values[Setting.Label] == "light and dark" and dialogue.act.isNone
+    for line in ["label", "light and dark"]: dialogue.say(line, Modality.Voice)
+    check dialogue.state.values[Setting.Label] == "light and dark" and dialogue.action.isNone
 
 
   test "value that several settings take waits for one of them, and runs there":
     for (line, value) in [("off", "off"), ("hide", "off"), ("jarco", "on")]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Voice)
+      dialogue.say(line, Modality.Voice)
       checkpoint line
-      check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.act.isNone
-      dialogue.say("glow", Medium.Voice)
+      check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.action.isNone
+      dialogue.say("glow", Modality.Voice)
       check dialogue.state.values[Setting.Glow] == value and dialogue.between.len == 0
       check dialogue.state.values[Setting.Timer] == "off"
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("timer on", Medium.Voice)
+    dialogue.say("timer on", Modality.Voice)
     check dialogue.state.values[Setting.Timer] == "on"
 
 
   test "words that no phrase holds lead on by what program finds":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.say("bright 35", Medium.Text)
+    dialogue.say("bright 35", Modality.Text)
     check dialogue.state.values[Setting.Light] == "35"
     dialogue.leave
-    dialogue.say("soft", Medium.Text)
+    dialogue.say("soft", Modality.Text)
     check dialogue.between == @[Setting.Light, Setting.Shade] and dialogue.told.isSome
 
     # Value tells apart settings that word alone does not.
     for (line, light, shade) in [("soft 35", "35", "paper"), ("glass soft", "20", "glass"),
         ("soft 7", "20", "paper"), ("soft off", "20", "paper")]:
       dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       checkpoint line
       check dialogue.state.values[Setting.Light] == light
       check dialogue.state.values[Setting.Shade] == shade
@@ -479,12 +481,12 @@ suite "Internal: Lines of settings":
 
   test "value that open setting cannot take asks for one that can":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
-    dialogue.begin(Setting.Light, Medium.Keys)
-    dialogue.say("off", Medium.Voice)
-    check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.act.isNone
-    dialogue.begin(Setting.Glow, Medium.Keys)
+    dialogue.begin(Setting.Light, Modality.Keys)
+    dialogue.say("off", Modality.Voice)
+    check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.action.isNone
+    dialogue.begin(Setting.Glow, Modality.Keys)
     check dialogue.state.values[Setting.Glow] == "off"
-    dialogue.say("on", Medium.Voice)
+    dialogue.say("on", Modality.Voice)
     check dialogue.state.values[Setting.Glow] == "on"
 
 
@@ -494,13 +496,13 @@ suite "Internal: Words":
       check message.words[Language.English] != message.words[Language.Lojban]
     for words in [Scale(low: 1, high: 5).amountUnfit,
         Scale(low: -2.5, high: 5e18, step: 0.5).amountUnfit, lettersUnfit(9), "x".keyTwice,
-        valueUnfit([["off", "mipri"], ["on", "jarco"]]), "x".wordUnknown, "x".actUnknown,
-        "x".thingUnknown, "x".roomMissing, partsUnfit(1, 2), "x".rootMissing]:
+        valueUnfit([["off", "mipri"], ["on", "jarco"]]), "x".wordUnknown, "x".actionUnknown,
+        "x".thingUnknown, "x".roomMissing, parametersUnfit(1, 2), "x".rootMissing]:
       check words[Language.English] != words[Language.Lojban] and words.allIt(it.len > 0)
 
 
-  test "count of parts takes its plural":
-    check partsUnfit(1, 0)[Language.English] == "This act takes 1 part; got 0."
-    check partsUnfit(2, 1)[Language.English] == "This act takes 2 parts; got 1."
+  test "count of parameters takes its plural":
+    check parametersUnfit(1, 0)[Language.English] == "This action takes 1 parameter; got 0."
+    check parametersUnfit(2, 1)[Language.English] == "This action takes 2 parameters; got 1."
     check lettersUnfit(1)[Language.English] == "This takes at most 1 letter."
     check lettersUnfit(0)[Language.English] == "This takes at most 0 letters."

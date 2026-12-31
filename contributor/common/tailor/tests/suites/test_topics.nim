@@ -1,4 +1,4 @@
-## Test topics and outline: tree keeps what sorts, act stands at its places, and one branch is open.
+## Test topics and outline: tree keeps what sorts, action stands at its places, one branch is open.
 ##   Tags are those of nine settings of editor, in gismu, and random ones out of same words.
 
 {.experimental: "strictFuncs".}
@@ -8,7 +8,7 @@ import std/[options, random, sequtils, strutils, unittest]
 import ../../src/tailor
 
 
-type Topical {.pure.} = enum  #  Name acts of small program, each about few tags.
+type Topical {.pure.} = enum  #  Name actions of small program, each about few tags.
   Theme, Typeface, Size, Spacing, Glosses, Bars, Labels, Colours, Heading
 
 
@@ -32,7 +32,7 @@ const
     Known(tag: "klesi", names: @["kind"]), Known(tag: "linji", names: @["line"]),
   ]
     ## Hold table of words, as developer of editor would write it.
-  LUT_TAGS_BY_ACT: array[Topical, string] = [
+  LUT_TAGS_BY_ACTION: array[Topical, string] = [
     Topical.Theme: "papri skari tarmi",
     Topical.Typeface: "lerfu tarmi klesi ciska",
     Topical.Size: "lerfu barda ciska tarmi",
@@ -49,20 +49,20 @@ const
   ]
 
 
-func tagsAll(): seq[seq[string]] = LUT_TAGS_BY_ACT.mapIt(it.splitWhitespace)
-  ## List tags of each act.
+func tagsAll(): seq[seq[string]] = LUT_TAGS_BY_ACTION.mapIt(it.splitWhitespace)
+  ## List tags of each action.
 
 
 func placedAll(): seq[Placed[Topical]] =
-  ## List each act at each of its places in tree.
-  var tags: seq[tuple[act: Topical, tags: seq[string]]]
-  for act in Topical: tags.add (act, LUT_TAGS_BY_ACT[act].splitWhitespace)
+  ## List each action at each of its places in tree.
+  var tags: seq[tuple[action: Topical, tags: seq[string]]]
+  for action in Topical: tags.add (action, LUT_TAGS_BY_ACTION[action].splitWhitespace)
   tags.placed(TREE)
 
 
-func acts(rows: seq[Row[Topical]]): seq[Topical] =
-  ## List acts that rows show, from first to last.
-  rows.filterIt(it.act.isSome).mapIt(it.act.get)
+func actions(rows: seq[Row[Topical]]): seq[Topical] =
+  ## List actions that rows show, from first to last.
+  rows.filterIt(it.action.isSome).mapIt(it.action.get)
 
 
 proc tagsAny(generator: var Rand): seq[string] =
@@ -84,7 +84,7 @@ suite "Internal: Topics":
     check tagsAll().countPaths == 16576
 
 
-  test "act stands once in each widest topic that its tags hold, and nowhere else":
+  test "action stands once in each widest topic that its tags hold, and nowhere else":
     for tags in tagsAll():
       let places = tags.places(TREE)
       check places.len >= 1
@@ -106,7 +106,7 @@ suite "Internal: Topics":
       let tree = tags.propose(WORDS)
       for topic in tree:
         let judged = topic.judge(tree, tags)
-        check judged.acts.len >= 2
+        check judged.actions.len >= 2
         if topic.len == 1: continue
         check judged.reason notin {Reason.Alone, Reason.Whole, Reason.Same, Reason.Empty}
         check topic[0..0] in tree
@@ -115,7 +115,7 @@ suite "Internal: Topics":
     check count >= SAMPLES div 2  # Fewer would mean that samples share no tags.
 
 
-  test "each kept topic holds act that stands nowhere else, and smallest one goes first":
+  test "each kept topic holds action that stands nowhere else, and smallest one goes first":
     for widest in ["ciska", "tarmi"]:
       let less = TREE.filterIt(it[0] != widest)
       check tagsAll().anyIt(it.places(less).len == 0)
@@ -140,39 +140,39 @@ suite "Internal: Outlines":
   test "closed outline is list of widest topics":
     let rows = TREE.outline(placedAll(), @[])
     check rows.mapIt(it.topic) == @[@["ciska"], @["tarmi"]]
-    check rows.allIt(not it.is_open and it.depth == 0 and it.act.isNone)
+    check rows.allIt(not it.is_open and it.depth == 0 and it.action.isNone)
 
 
-  test "each act shows at each of its places, once, and one branch is open":
+  test "each action shows at each of its places, once, and one branch is open":
     for each in placedAll():
       let rows = TREE.outline(placedAll(), each.topic)
       checkpoint $each
-      check rows.acts.count(each.act) == 1 and rows.acts.deduplicate == rows.acts
+      check rows.actions.count(each.action) == 1 and rows.actions.deduplicate == rows.actions
       for row in rows:
-        if row.act == some(each.act): check row.topic == each.topic
-        if row.act.isNone: check row.is_open == each.topic.isUnder(row.topic)
+        if row.action == some(each.action): check row.topic == each.topic
+        if row.action.isNone: check row.is_open == each.topic.isUnder(row.topic)
         check row.topic.len <= 1 or each.topic.isUnder(row.topic[0..^2])
 
 
-  test "act without topic stands last at root":
-    let rows = TREE.outline(placedAll() & Placed[Topical](act: Topical.Size), @[])
-    check rows[^1] == Row[Topical](act: some(Topical.Size)) and rows[^1].depth == 0
+  test "action without topic stands last at root":
+    let rows = TREE.outline(placedAll() & Placed[Topical](action: Topical.Size), @[])
+    check rows[^1] == Row[Topical](action: some(Topical.Size)) and rows[^1].depth == 0
 
 
-  test "order walks each act once":
+  test "order walks each action once":
     let order = TREE.order(placedAll())
-    check order.len == LUT_TAGS_BY_ACT.len and order.deduplicate == order
+    check order.len == LUT_TAGS_BY_ACTION.len and order.deduplicate == order
 
 
-  test "search shows each found act once, and topic that it names one level open":
-    for act in Topical:
+  test "search shows each found action once, and topic that it names one level open":
+    for action in Topical:
       for named in @[newSeq[Topic]()] & TREE.mapIt(@[it]):
         let
-          found = placedAll().filterIt(it.act == act)[0..0]
+          found = placedAll().filterIt(it.action == action)[0..0]
           rows = TREE.outlineFound(placedAll(), found, named)
-        checkpoint $act & " " & $named
-        check act in rows.acts and rows.acts.deduplicate == rows.acts
+        checkpoint $action & " " & $named
+        check action in rows.actions and rows.actions.deduplicate == rows.actions
         for row in rows:  # Open topic shows something, so no branch ends in nothing.
           if row.is_open: check rows.anyIt(it != row and it.topic.isUnder(row.topic))
     let rows = TREE.outlineFound(placedAll(), @[], @[@["ciska"]])
-    check rows.acts == @[Topical.Spacing, Topical.Heading]
+    check rows.actions == @[Topical.Spacing, Topical.Heading]

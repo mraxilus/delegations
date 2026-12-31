@@ -133,6 +133,8 @@ nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
 nim r tools/build.nim worded        # the same in a false language; name words that no table holds
+nim r tools/build.nim acts          # hold each act of a reader on three pages to its counts
+nim r tools/build.nim recount       # write those counts again, into tests/costs_<page>.nim
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
 nim r tools/build.nim batches       # the figures of tallier, held to those of this project
@@ -176,12 +178,14 @@ src/pga_benchmark/notes.nim        notes on library source, anchored by quote
 src/pga_benchmark/proposals.nim    proposal directories: record, change, claims
 src/pga_benchmark/evaluations.nim  try change or proposal on copy of library at pin
 src/pga_benchmark/head.nim         hold pin to head, and every file and page to pin
+src/pga_benchmark/files.nim        write each file that somebody keeps
 src/pga_benchmark/pages/           shell assembly, one renderer per page kind, docket's search
 src/pga_benchmark/pages/words.nim  every word that the pages show, in one table
 tools/build.nim                    driver: every verb, standard library alone
 tools/verbs.nim                    each verb that compiles project code, run through the driver
 tools/drive/                       render harness: what pages draw and ship, and crowded cards
 tests/                             suites, the testament stubs that run them, and the layout control
+tests/probes_<page>.nim             each act of a reader on one page, whose counts drive holds
 ```
 
 ## Status

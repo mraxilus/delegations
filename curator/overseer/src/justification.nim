@@ -1,6 +1,7 @@
 ## Demand each file of gated kind argue for itself in its header (CONTRIBUTOR.md Boundaries).
 ##   Architect admits TypeScript where JavaScript is forced.
 ##   Architect admits C++ or C where no Nim import expresses library.
+##   Architect admits Kotlin where Android itself calls class of app.
 ##   That gate lived in prose alone: registry admitted `.ts` on extension and asked nothing.
 ##     So "only where unavoidable" bound nobody.
 ##     Check reads gate instead.

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -64,6 +64,8 @@ carries the name of the verb that it runs, so a red job names the command to run
 - Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
   projects whose code changed. One rule serves all of them. `check-costs` alone refuses `--recent`,
   since it compares each project with its base, and a window of a week has no base.
+- The base is the one given, else the environment variable `BASE`, else `origin/main` (`baseNamed`).
+  An empty `BASE` counts as none, since the weekly run has no push before it (#2125).
 - A verb refuses an option or an argument that it does not read, with usage and exit 2. So a
   typo never passes as an input that nothing reads. A line above the usage names what is refused
   and why (`command.nim`). Verified by `suites/test_command.nim`, which sets each option beside
@@ -140,8 +142,8 @@ nimble carry it, and they are the kinds that read as Nim syntax. No other langua
   kinds of Nim syntax and no other kind.
 
 **A gated kind argues for itself in its header, and the gate is checked rather than trusted.**
-`Cpp` and `C` join TypeScript as languages admitted only where Nim cannot serve. `.hpp` reads
-as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
+`Cpp`, `C` and Kotlin join TypeScript as languages admitted only where Nim cannot serve. `.hpp`
+reads as C++ and `.h` as C, because the name alone cannot tell them apart. `justification.nim`
 demands `not Nim because <reason>` in the opening comment run. A gap of one line is allowed,
 so an include guard above the block, and a blank line inside it, both keep the run whole.
 
@@ -163,6 +165,20 @@ the hook glue of the curator: the command that Claude Code runs, and the scripts
 as hooks. It never enters a project, by the ruling of the Architect (CONTRIBUTOR.md, The
 language is Nim). Verified by `suites/test_layout.nim`.
 
+**Kotlin and Swift are the languages of a phone app, each for the classes that the system itself
+calls**, as the Architect ruled on #2112. Android starts an app through a class that the app writes,
+and answers through others, as for a device that Bluetooth finds. The compiler of Nim writes no such
+class. `.kt` has its row, and it is gated as TypeScript is. Every other part of an app stays Nim, as
+the page that it shows and the manifest that its build writes.
+
+- `.swift` has no row until an iPhone app starts, since no file needs one before.
+- Rejected: a rule for each system that calls classes of its own language. The Architect named these
+  two alone.
+- Rejected: Java, which needs no compiler beside the one of a Java kit. The Architect ruled for
+  Kotlin.
+- Rejected: Nim that writes the class files itself, which nobody can read as source.
+- Unchecked: that a file of Kotlin holds only classes that Android calls. A curator reads that.
+
 **Protocol Buffers is admitted by rule, and not by gate.** Its schema is the form of data that
 one program writes and another reads, as the Architect ruled on #761. No Nim serves a schema
 that both Nim and a page read, so no header argues for it. A schema takes the `//` syntax. A
@@ -182,13 +198,21 @@ Verified by `suites/test_kinds.nim`, which holds both rows, and by `suites/test_
 - YAML and protobuf text format: `#` at line start, or after whitespace, outside quotes. Inside
   double quotes, a backslash escapes the next character, as both formats read it.
 - Ignore files: a leading `#` only.
-- TypeScript and protobuf schemas: `//`, `/* */`, the string forms, and doc stars stripped.
+- C, C++ and protobuf schemas: `//`, `/* */`, strings and characters, and doc stars stripped. A
+  quote inside a number of C++ parts its digits.
+- TypeScript: the same comments and strings. A template `${}` holds code again, and a regex literal
+  hides its quotes and slashes. A slash opens such a literal only where no value stands before it,
+  and only where the literal closes on its line.
+- Kotlin: the same comments, where blocks nest. `"""` opens a raw string, each string holds
+  templates, and backticks quote a name. It has no regex literal.
 - Markup: `<!-- -->`, which may span lines.
 
 Whitespace runs collapse, so texts compare stably.
 
 - Rejected: real parsers, which cost dependencies for a question that needs no syntax tree.
-- Cost, assumed: a TypeScript regex literal that holds `//` opens a false comment.
+- Cost: the slash after a `}` of TypeScript opens a regex literal, though it can divide an object.
+  That misread ends with its line, unless the literal hides the opener of a block comment.
+- Cost: a raw string of C++, `R"(…)"`, reads as a plain one, so a quote inside it ends it.
 - Cost: the markup scanner reads `<!-- -->` only, so comments inside `<script>` and `<style>`
   stay unread. Markup inside a Nim string has the same blind spot.
 - Cost: no escape counts inside single quotes, as in YAML, so `\'` ends a protobuf text string.
@@ -536,7 +560,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1).
+printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
+are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -1901,6 +1926,19 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
   the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/overseer`. So
   each new row starts a new entry of each cache.
 
+**Two rows let a check compile the Kotlin of an Android app** (#2112). They give the compiler of
+Kotlin 2.5.0 (Apache 2.0), and the library of Android 35, revision 2, whose calls it checks. Android
+comes under the licence of its own kit. So the repository holds its address alone, and no copy. The
+project unpacks both under `build/`, and runs the compiler with a Java runtime of its machine.
+
+- Verified on 2026-12-31. `koch fetch-assets` filled an empty store with the 91,490,731 and
+  64,273,788 bytes in 1.5 s, and served them warm. The first digest is the one that JetBrains
+  publishes beside its archive. The list of Google gives the size and the SHA-1 of the second.
+- Verified by hand on the same day, with Java 21. The compiler took 3.9 to 6.2 s for two classes. It
+  refused one misspelled call of `WebSettings`, with its file, line and column.
+- The name of the package of Google holds its version and its revision, and its folder holds
+  neither. So the test of addresses takes that form for that host alone.
+
 **The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
 (#1581). The Architect ruled that a published model hears first (#919D1 a). Three rows give ONNX
 Runtime 1.32.0 (MIT), then the small ZIPA model and the list of its symbols (CC BY 4.0). Both files
@@ -2002,6 +2040,8 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
     page of the table that links no page of the repository, or not its own home page. A page that
     no table names, as one made from film, takes any path of the right form.
+  - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
+    though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
     own code, and the server sets the title of the call in the page anyway.
   - Cost: the hook reads the table of the checkout that Claude Code runs in. So a new title in a
@@ -2477,7 +2517,9 @@ lags, and a project leaves the series only when the Architect asks.
   curators moved learns of the lag at `koch check`, which judges the merge with `main`.
 - `koch releases` sends a HEAD request for the `linux_x64` tarball that koch fetches, so a release
   counts once koch can serve it. 200 reads as published, 404 as missing, and else as unread. Cost:
-  three asks where nothing is newer, four with `--newer`, each 0.18 s to 0.55 s, 2026-11-26.
+  three asks where nothing is newer, four with `--newer`, each 0.14 s to 0.83 s, 2026-12-31.
+  - The ask follows a redirect. nim-lang.org answers 302 for each name, also for one that it lacks.
+    The release of `nim-lang/website` on GitHub then answers 200 or 404 (2026-12-31, #2124).
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
@@ -2492,7 +2534,7 @@ lags, and a project leaves the series only when the Architect asks.
   the pin moves.
 - Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
   purpose into the search and the notice, 2026-11-26. It fails on each of 7 put into the modes,
-  2026-12-12. `askRelease`, which no suite reaches, holds by reading.
+  2026-12-12. A fake `curl` that redirects holds `askRelease`, and no suite asks the real host.
 - By hand, `koch releases` names 2.4.2 and exits 0 in 1.31 s, and 1.03 s with `--newer`, 2026-12-12.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
@@ -2871,6 +2913,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2919,16 +2966,26 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
@@ -3060,11 +3117,14 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
-  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
-  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
-  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
-  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
+  in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
+  13. Some reach it through the clone of another package, and the curator projects import it by
+  path. Verified by `suites/test_plan.nim`.
+- A search path counts by the name of the project, and not by its folder. The clone of an importer
+  holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
+  importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
 - Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
@@ -3106,7 +3166,7 @@ project.
   nothing.
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
-  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - The suites of `curator/knoller` and `contributor/common/tallier` read their own `README.md`.
   - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
@@ -3643,7 +3703,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
@@ -3777,12 +3837,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
-  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
-  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
-  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
-  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
+- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
+  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
+  a copy, then a dry run, exited 0.
+
+**A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
+knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
+run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
+stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
+both verbs of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No

@@ -223,7 +223,7 @@ proc constructEntries(language: Language): array[COUNT_ENTRIES, HelpEntry] {.com
   add(HelpPath.Menu, NamePickApply, HelpRunOperation)
   add(HelpPath.Menu, NamePickEdit, HelpChangeObject)
   add(HelpPath.Menu, NamePickHide, HelpKeepStopDrawing)
-  add(HelpPath.Menu, NamePickDelete, HelpRemoveSelection)
+  add(HelpPath.Menu, NamePickDelete, HelpDeleteSelection)
   add(HelpPath.Menu, NamePickClose, HelpClearClose)
 
   # Name rows by button rather than by where it sits.

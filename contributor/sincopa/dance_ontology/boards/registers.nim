@@ -47,16 +47,16 @@ const  #  Name chip on its wire, and set it.
 const  #  Read counts.
   BYTES_READING* = 12  ## Read so many bytes of chip for each reading.
   STEP_TURN = 0.07  ## Read one count of chip as so many degrees per second.
-  SCALE_TURN = STEP_TURN / (RANGE_TURN / 32768.0)  ## Turn count of chip into one of packet.
+  SCALE_TURN* = STEP_TURN / (RANGE_TURN / 32768.0)  ## Turn count of chip into one of packet.
 
 
-func toCount(low, high: uint8): int16 = cast[int16](uint16(low) or (uint16(high) shl 8))
+func toCount*(low, high: uint8): int16 = cast[int16](uint16(low) or (uint16(high) shl 8))
   ## Read count off its two bytes.
 
 
-func toCountTurn(count: int16): int16 =
+func scaled*(count: int16, scale: float): int16 =
   ## Get count of packet, which stands at end of its range where limb was faster.
-  let scaled = round(float(count) * SCALE_TURN)
+  let scaled = round(float(count) * scale)
   if scaled >= float(int16.high): int16.high
   elif scaled <= float(int16.low): int16.low
   else: int16(scaled)
@@ -65,5 +65,5 @@ func toCountTurn(count: int16): int16 =
 func toReading*(bytes: array[BYTES_READING, uint8]): Reading =
   ## Read both instruments off bytes of chip.
   for k in 0..2:
-    result.turn[k] = toCount(bytes[2*k], bytes[2*k+1]).toCountTurn
+    result.turn[k] = toCount(bytes[2*k], bytes[2*k+1]).scaled(SCALE_TURN)
     result.pull[k] = toCount(bytes[2*k+6], bytes[2*k+7])
