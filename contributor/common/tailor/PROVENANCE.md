@@ -364,7 +364,11 @@ holds its own beside its actions. A refusal comes in both languages at once, so 
 - **The Lojban is the choice of a model, and no skilled reader has checked it.** The grammar of
   `ricysoho` reads each whole text, which shows form, and not sense. Verified by `test_lojban.nim`.
 - **Each name that a page shows also works as input**, in both languages. Verified by
-  `test_lines.nim`.
+  `test_lines.nim`, and for the commands of the editor by `test_editors.nim`.
+- **The language names itself `la .lojban.`**, as `contributor/bangu/rictaigau` writes it. The
+  articles of the Lojban Wikipedia that `ricysoho` tests with write it so too. `lojbo` says that
+  something belongs to it, and still works as input. Cost: a line that names a command loses each
+  dot before the page compares it.
 
 ## Programs
 
@@ -462,10 +466,14 @@ its message. A shell holds the last name of its title alone, in English. The bui
 the page in the table of pages by it.
 
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
-  reads both builds in each view, three widths and two languages. It fails on a word without
+  reads both builds in each view, five widths and two languages. It fails on a word without
   brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
-  it found both.
-- Names of things on small cards, and words of a person in a row, can end in an ellipsis.
+  it found both. The narrowest width is 320 pixels, which WCAG 2.2 asks for in criterion 1.4.10.
+- **The example of the typed line is text behind it, and no placeholder.** A browser cuts a
+  placeholder in silence and never wraps it, and at 360 pixels both examples lost their end. Cost:
+  a placeholder of one space tells the style whether the line is empty.
+- Names of things on small cards, and words of a person in a row, can end in an ellipsis. So can the
+  words of a note, whose card shows only the lines that fit above its name.
 
 **The style is a copy of a few shades and rules** of `contributor/bangu/ricysoho`, so that pages
 look alike. Repository issue 1058 asks each project for as few imports as it can. Cost: a shade that
