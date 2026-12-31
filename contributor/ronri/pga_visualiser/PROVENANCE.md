@@ -606,6 +606,11 @@ in Chrome for Testing 161.0.8219.4.
 But the browser tells its page of the change only once the field is left, and the camera would wait
 for that. So the page takes the step itself (`turnNumber`).
 
+**A run of the wheel that began over the panel moves the panel alone**, though a field comes under
+the pointer meanwhile. So nobody changes a number by scrolling past it. A run ends once the wheel
+rests for half a second, the pointer moves 10 px, or another key is held. A browser holds the page
+to that, and `glide.TurnRun` the window (`mouse_wheel_phase_handler.cc`, read on 2026-12-31).
+
 The cost: a person who clicked a field and then scrolls over it changes its number. Rejected: a
 field that leaves the wheel to the panel on both, which breaks what a browser does everywhere else.
 
@@ -656,22 +661,33 @@ These rules go with it:
 - a part of a notch, as a touchpad sends it, moves the panel at once;
 - on Windows a notch goes as far as the person told the system: 100/3 px for each line, or one page
   (`web_input_event_builders_win.cc`, read on 2026-12-31);
+- parts that are each less than a pixel add up, since Dear ImGui scrolls by whole pixels alone. A
+  finger that drags slowly needs the same;
 - a finger, the bar and Tab put the panel where they want it, and end its glide;
 - where rows above the view grow, the whole glide moves with them.
 
-Three differences stay:
+These differences stay:
 
 - `controls.nim` holds one glide. So where a second panel sets out while the first one glides, the
   first one stands at its end at once. In a browser both glide;
 - a key moves the panel from the frame after the one that hears it, 8 ms at 120 frames in a second;
+- a browser glides the wheel and the keys apart, and the window adds both to one goal. A notch and
+  an arrow within one glide end 154 px down there, and 160 px here. An arrow and then a notch end
+  127 to 130 px down there. Measured on 2026-12-31 by a real wheel, in four runs of each;
+- a notch or a key ends the run of the panel after a finger. In a browser, a notch within that run
+  did nothing (one run, on that day);
 - SDL gives each part of a notch alike. So a mouse of finer steps moves the panel at once, where a
   browser on Windows glides (read in the same file).
 
 *Checked.* Verified by the suite of `glide`, over four runs of a browser that a real wheel and real
 keys drove on Linux. No frame of three of them stands over 0.6 px apart. None of the turn back
-stands over 1.9 px apart, where the browser was up to a third of a frame late. Verified by
-`--drive-glide`, which reads the panel in each frame after a notch, a part of one and an arrow. The
-comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
+stands over 1.9 px apart, where the browser was up to a third of a frame late.
+
+Verified by `--drive-glide`, which reads the panel in each frame after a notch, a part of one and an
+arrow. It also scrolls a field under the pointer, and turns on. Verified by breaks on purpose on
+2026-12-31: each of five fails the suite or that run.
+
+The comparison holds a panel at rest alone, since the scripted wheel of a browser jumps.
 
 
 ## Text fields
