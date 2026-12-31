@@ -716,8 +716,9 @@ type  #  Define options of command line, and state of each scripted drive.
   ActAlike {.pure.} = enum  ## Define acts of script that window and page both walk.
     Click = "click"  ## Click text that stands on screen, `index` naming which of several.
     Clicks = "clicks"  ## Press button and let it go so many times at once, where pointer is.
+    Copy = "copy"  ## Put text on clipboard, as another program does; `\n` in it ends line.
     Key = "key"  ## Press key and let it go.
-    Lift = "lift"  ## Let go of button that `Press` holds.
+    Lift = "lift"  ## Let go of button, by its name.
     Move = "move"  ## Move pointer to place in window, as `x y`.
     Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
     Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
@@ -3864,7 +3865,7 @@ proc driveGlide(
   ##   Click on heading leaves pointer over drawer, and Tab after it brings keyboard into drawer.
   ##   Field of lens then opens at foot, leaves pointer as drawer goes up, and comes back under it.
   ##     Same run of wheel turns on there, and one more turn comes once that run has ended.
-  ##     Frame then hears turn up and less of one down, which move neither number nor drawer.
+  ##     Frame then hears turn up and half of one down, which move neither number nor drawer.
   const
     frame_brand = 3  # Past startup, so first frame's layout has settled.
     frame_heading = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
@@ -4365,6 +4366,8 @@ proc driveAlike(
     of 5:
       if drive.is_met and step.act != ActAlike.Over: window.pushAway()
     else: discard
+  of ActAlike.Copy:
+    if phase == 0: setClipboardText(cstring(step.text.replace("\\n", "\n")))
   of ActAlike.Key:
     var (name, modifiers) = (step.text, 0'u16)
     for (opening, scancode, keycode, modifier) in MODIFIERS_ALIKE:
@@ -4402,11 +4405,10 @@ proc driveAlike(
   of ActAlike.Press, ActAlike.Lift:
     # Hold shift around press alone, as `left shift` asks: down frame before it, up frame after.
     let is_shifted = step.text.endsWith(" shift")
-    if step.act == ActAlike.Press:
-      drive.button =
-        if step.text.startsWith("right"): MouseButton.Right
-        elif step.text.startsWith("middle"): MouseButton.Middle
-        else: MouseButton.Left
+    drive.button =
+      if step.text.startsWith("right"): MouseButton.Right
+      elif step.text.startsWith("middle"): MouseButton.Middle
+      else: MouseButton.Left
     if is_shifted and phase in [0, 2]:
       pushKey(
         window, Scancode.ShiftLeft, KEYCODE_SHIFT,
@@ -5667,8 +5669,8 @@ proc verdictDriven(
     )
     let way = moves[AskGlide.Tremble][^1]
     report(
-      "a frame that hears as many turns up as down moves neither that number nor the drawer",
-      way == 0.0 and degrees[3] == degrees[2],
+      "a frame that hears a turn up and half of one down moves neither that number nor the drawer",
+      way == 0.0 and degrees[3] > 0.0 and degrees[3] == degrees[2],
       &"{way} px, lens {degrees[3]}",
     )
   if options.is_picks_driven:
