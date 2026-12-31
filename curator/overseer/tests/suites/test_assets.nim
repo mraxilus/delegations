@@ -192,8 +192,17 @@ suite "Assets":
       let numbers = part[part.rfind({'@', '-', 'v'})+1..^1].split('.')
       numbers.len > 1 and numbers.allIt(it.len > 0 and it.allCharsInSet(Digits))
 
+    func isPackageAndroid(whole: string): bool =
+      ## Judge whether address names package of Google, as `platform-35_r02.zip` does.
+      ##   Host keeps each package in one folder, so its name alone gives version and revision.
+      const host = "https://dl.google.com/android/repository/"
+      if not whole.startsWith(host) or not whole.endsWith(".zip"): return
+      let parts = whole[host.len ..< ^".zip".len].split('-')[^1].split("_r")
+      parts.len == 2 and parts.allIt(it.len > 0 and it.allCharsInSet(Digits))
+
     func isPinned(whole: string): bool =
       ## Judge whether any folder of address is whole commit, or ends with version.
+      if whole.isPackageAndroid: return true
       let folders = whole.split('/')[3..^2]  # past scheme and host, short of file name
       folders.anyIt(it.isVersion or (it.len == 40 and it.allCharsInSet(HexDigits)))
 
@@ -207,6 +216,9 @@ suite "Assets":
       "https://cdn.jsdelivr.net/gh/o/r@main/font.ttf",
       "https://cdn.jsdelivr.net/npm/pkg@latest/font.ttf",
       "https://cdn.jsdelivr.net/npm/pkg@5/font.ttf",
+      "https://dl.google.com/android/repository/platform-35.zip",
+      "https://dl.google.com/android/repository/platform-latest_r02.zip",
+      "https://example.org/android/repository/platform-35_r02.zip",
       "https://github.com/o/r/archive/master.tar.gz",
       "https://github.com/o/r/archive/refs/heads/main.zip",
       "https://github.com/o/r/releases/download/nightly/tool-1.2.0.tgz",
