@@ -21,6 +21,7 @@ const  #  Name repository, project and addresses that tests read.
   TABLE = "# viewer\n\n| Page | State | What it shows | Built from |\n| --- | --- | --- | --- |\n" &
     "| [Viewer](" & HOME & ") | home | points, and `lines` | x.html |\n" &
     "| [Old *form*][old] | tool | a & b < c |\n\n[old]: " & OLD & "\n"
+  ABOVE_OLD = Above(repository: OLD)  ## Name page of repository alone, before domain has page.
 
 
 func treeWith(readme: string; more: seq[Entry] = @[]): Tree =
@@ -81,13 +82,17 @@ suite "Checking":
     check treeWith("See " & OLD & " and " & OLD_SHORT & ".").checkHomes.len == 1
 
 
-  test "page of other project, page of repository and address in example pass":
+  test "page of other project, pages above projects and address in example pass":
     let
       other = entry("contributor/ronri/view/README.md", "| [View](" & OLD & ") | home | lines |")
       root = entry("README.md", "See [all](" & HOME & ").")
       links = "See " & OLD & " and " & HOME & ".\n```\n" & HOME & "2\n```\n"
       nimble = entry("contributor/ronri/view/view.nimble", TEXT_NIMBLE)
     check treeWith(links, @[other, root, nimble]).checkHomes.len == 0
+    # Page of domain stands in README.md of domain alone.
+    let above = entry("contributor/ronri/README.md", "[Ronri](" & HOME & "4)")
+    check treeWith("See " & HOME & "4.").checkHomes.len == 1
+    check treeWith("See " & HOME & "4.", @[above]).checkHomes.len == 0
     # Case: table of nested folder is no table of project, so it lets no page pass.
     let nested = entry(DIRECTORY & "/proposals/README.md", other.content)
     check treeWith("# viewer\n", @[nested]).checkHomes.mapIt(it.path) == @[nested.path]
@@ -149,12 +154,23 @@ suite "Naming":
     let pages = TABLE.pages(README)
     let
       separator = "<span aria-hidden=\"true\"> › </span>"
-      named = DIRECTORY.names(pages, OLD)
-    check DIRECTORY.bar(pages, 1, OLD) ==
+      named = DIRECTORY.names(pages, ABOVE_OLD)
+    check DIRECTORY.bar(pages, 1, ABOVE_OLD) ==
       "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a>" & separator & "Ronri" & separator &
         "<a href=\"" & HOME & "\">Viewer</a></nav>"
     check named.count("\n") == 6
     check "\nDelegations › Ronri › Viewer › Old *form*\n  " & OLD in named
+    # Domain is link once README.md of domain links its page, and text alone until then.
+    let other = "https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN"
+    check DIRECTORY.bar(pages, 0, Above(repository: OLD, domain: other)) ==
+      "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a>" & separator &
+        "<a href=\"" & other & "\">Ronri</a></nav>"
+    let tree = treeWith(TABLE, @[
+      entry("README.md", OLD),
+      entry("contributor/ronri/README.md", "[Ronri](" & other & "), " & HOME),
+    ])
+    check tree.above(DIRECTORY) == Above(repository: OLD, domain: other)
+    check treeWith(TABLE).above(DIRECTORY) == Above()
 
 
   test "call that publishes page gives its path as title, in either form of its address":
@@ -182,7 +198,9 @@ suite "Naming":
       (publish, %*{"title": "Delegations › Síncopa › Dance Ontology › Steps"}, 0),
       (publish, %*{"title": "Delegations › Curator › Overseer"}, 0),
       (publish, %*{"title": "Delegations › Sincopa › Dance"}, 1),  # folder is no name of domain
-      (publish, %*{"title": "Delegations › Ronri"}, 1),
+      (publish, %*{"title": "Delegations › Ronri"}, 0),  # first publish of page of domain
+      (publish, %*{"title": "Delegations › Logic"}, 1),
+      (publish, %*{"title": "Delegations"}, 1),
       (publish, %*{"title": "Delegations › Ronri › "}, 1),
       (publish, %*{"title": "Steps"}, 1),
       (edit, %*{"slug": slug}, 0),  # edit keeps title of page
@@ -214,6 +232,17 @@ suite "Naming":
     # Page of repository opens every path, so it links none.
     check publish.rules(%*{"slug": other, "title": "Delegations"}, "<h1>x</h1>").len == 0
 
+    # Page of domain takes its own path, and links page of repository; projects then link both.
+    let
+      address = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+      placed = tree & @[entry("contributor/ronri/README.md", "[Ronri](" & address & ")")]
+      call_domain = %*{"slug": address, "title": "Delegations › Ronri"}
+    check placed.checkPublished(publish, call_domain, linked).len == 0
+    check placed.checkPublished(publish, call_domain, "<h1>Ronri</h1>").len == 1
+    check placed.checkPublished(publish, %*{"slug": address, "title": path}, linked).len == 1
+    check placed.checkPublished(publish, call, linked).mapIt(address in it.message) == @[true]
+    check placed.checkPublished(publish, call, linked & "<a href=\"" & address & "\">").len == 0
+
     # Tool of harness takes title from page, and call of it that names no file publishes none.
     let file = %*{"file_path": "/x/index.html", "url": OLD}
     check "Artifact".rules(file, "<title>" & path & "</title>" & linked).len == 0
@@ -244,7 +273,7 @@ suite "Naming":
 
 suite "Pages":
   test "home page opens with first row, links page of repository, and gives card to each other":
-    let page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
+    let page = DIRECTORY.pageProject(TABLE.pages(README), ABOVE_OLD, "0123abcd", "2026-12-28")
     check "<html lang=\"en\">" in page and "<title>Delegations › Ronri › Viewer</title>" in page
     check "<body>\n<div lang=\"en\">\n<nav>" in page  # host writes root of its own
     check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a><span aria-hidden=\"true\"> › " &
@@ -252,16 +281,17 @@ suite "Pages":
     check "<h1>Viewer</h1><p class=\"shows\">points, and lines</p>" in page  # mark of code goes
     check page.count("<li>") == 1  # no card of page itself
     let titled = TABLE.replace("Old *form*", "Viewer: old").pages(README)
-    check "<h2>old</h2>" in DIRECTORY.pageProject(titled, OLD, "0123abcd", "2026-12-28")
+    check "<h2>old</h2>" in DIRECTORY.pageProject(titled, ABOVE_OLD, "0123abcd", "2026-12-28")
     check "<p class=\"shows\">a &amp; b &lt; c</p>" in page  # text of table opens no markup
     check "0123abcd · <time>2026-12-28</time>" in page
     check "@TITLE@" notin page and "@BODY@" notin page and "@SEARCH@" notin page
-    check "<nav>" notin DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
+    let alone = DIRECTORY.pageProject(TABLE.pages(README), Above(), "0123abcd", "2026-12-28")
+    check "<nav>" notin alone
 
 
   test "page takes its colours of each look from their rule, and dark ones for each way to ask":
     let
-      page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(TABLE.pages(README), ABOVE_OLD, "0123abcd", "2026-12-28")
       whole = treeWith(TABLE).groups.pageRepository("0123abcd", "2026-12-28")
     for built in [page, whole]:
       check built.count(STYLES[Theme.Light]) == 1 and built.count(STYLES[Theme.Dark]) == 2
@@ -297,7 +327,7 @@ suite "Pages":
       pages[i].state = TEXT_MARKUP
       pages[i].shows = TEXT_MARKUP & "@EMBED:NotoSans-Regular.ttf@"
     let
-      page = DIRECTORY.pageProject(pages, OLD, "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(pages, ABOVE_OLD, "0123abcd", "2026-12-28")
       home = Home(directory: DIRECTORY, page: pages[0], count: 2)
       whole = @[Group(name: "ronri", theme: "Logic.", homes: @[home])]
         .pageRepository("0123abcd", "2026-12-28")
@@ -347,6 +377,30 @@ suite "Pages":
     check page.count("No page yet: ") == 1
     check "/tree/main/contributor/ronri/quiet\" translate=\"no\">quiet</a>, <a href=" in page
     check @[entry("README.md", "")].groups.len == 0  # domain with no project gives no part
+    # Name of domain leads to its page, once README.md of domain links one.
+    let linked = (tree & @[entry("contributor/ronri/README.md", "[Ronri](" & OLD & ")")])
+      .groups.pageRepository("0123abcd", "2026-12-28")
+    check "<h2>ronri</h2>" in page and "<h2><a href=\"" & OLD & "\">ronri</a></h2>" in linked
+    check linked.count("<h2><a") == 1
+
+
+  test "page of domain gives each of its projects one card, by screenshot beside page":
+    let
+      tree = treeWith(TABLE.replace("](" & HOME & ")", "](" & HOME & ") ![](x.svg)"), @[
+        entry("contributor/ronri/quiet/README.md", "# quiet\n"),
+        entry("contributor/ronri/quiet/quiet.nimble", ""),
+        entry("contributor/bangu/parser/README.md", TABLE),
+        entry("contributor/bangu/parser/parser.nimble", ""),
+      ])
+      group = tree.groups.filterIt(it.directory == "contributor/ronri")[0]
+      page = group.pageDomain(OLD, "0123abcd", "2026-12-28")
+    check "<title>Delegations › Ronri</title>" in page and "<h1>Ronri</h1><p>Computing.</p>" in page
+    check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a></nav>" in page
+    check page.count("<li>") == 1 and "<img" notin page and "data:image" notin page
+    check "style=\"background-image: url(shots/viewer.png)\"" in page  # missing file shows ground
+    check "<h2 translate=\"no\">viewer</h2>" in page and "2 pages" in page and "parser" notin page
+    check "No page yet: <a href=" in page and ">quiet</a>" in page
+    check "<nav>" notin group.pageDomain("", "0123abcd", "2026-12-28")
 
 
   test "domain is as wide as its cards, from one column to widest page":
@@ -466,7 +520,7 @@ suite "Pages":
   test "each font face goes into page as data, and missing one gives no page":
     let
       directory = createTempDir("overseer_", "_homes")
-      page = DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(TABLE.pages(README), Above(), "0123abcd", "2026-12-28")
     defer: removeDir(directory)
     let whole = page.embedded(
       proc(file: string): string =
@@ -499,6 +553,11 @@ suite "Pages":
     let (whole, _) = built("", @[])
     check whole == root / "curator/overseer/build/repository.html"
     check whole.readFile.count("<li>") == 2
+    for (folder, name) in {"contributor/ronri": "Ronri", "curator": "Curator"}:
+      let (page, refused) = built(folder, @[])
+      check refused.len == 0
+      check page == root / "curator/overseer/build" / folder.lastPathPart & ".html"
+      check "<h1>" & name & "</h1>" in page.readFile and page.readFile.count("<li>") == 1
 
     # Refuse letter that one font face of three lacks, and keep page that stands.
     let refused = built(DIRECTORY, extra)

@@ -155,7 +155,7 @@ Verbs:
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
-  build-home     home page of project from table of its README, or page of repository; print path
+  build-home     home page of project from table of its README, or page of domain or repository
   name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
@@ -1031,7 +1031,7 @@ proc run(options: Options): int =
         "verb takes project whose README.md names its pages, and one file of rows; got `" &
           options.project & "`"
       )
-    stdout.write directory.names(pages, tree.addressRepository)
+    stdout.write directory.names(pages, tree.above(directory))
     return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
