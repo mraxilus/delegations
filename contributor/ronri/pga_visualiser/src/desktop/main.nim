@@ -747,7 +747,7 @@ type  #  Define options of command line, and state of each scripted drive.
     frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
     box_aimed: array[4, cfloat]  ## Keep where that stood as pointer was moved over it.
-    is_right: bool  ## Tell whether held button is right one.
+    button: MouseButton  ## Hold which button is held.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
     apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
@@ -4396,17 +4396,18 @@ proc driveAlike(
   of ActAlike.Press, ActAlike.Lift:
     # Hold shift around press alone, as `left shift` asks: down frame before it, up frame after.
     let is_shifted = step.text.endsWith(" shift")
-    if step.act == ActAlike.Press: drive.is_right = step.text.startsWith("right")
+    if step.act == ActAlike.Press:
+      drive.button =
+        if step.text.startsWith("right"): MouseButton.Right
+        elif step.text.startsWith("middle"): MouseButton.Middle
+        else: MouseButton.Left
     if is_shifted and phase in [0, 2]:
       pushKey(
         window, Scancode.ShiftLeft, KEYCODE_SHIFT,
         (if phase == 0: MODIFIER_SHIFT_LEFT else: 0'u16), is_down = phase == 0,
       )
     if phase == ord(is_shifted):
-      window.pushButton(
-        is_down = step.act == ActAlike.Press,
-        if drive.is_right: MouseButton.Right else: MouseButton.Left,
-      )
+      window.pushButton(is_down = step.act == ActAlike.Press, drive.button)
   of ActAlike.Travel:
     let
       count = step.text.parseInt

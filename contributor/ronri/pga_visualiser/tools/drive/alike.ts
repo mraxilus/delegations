@@ -490,7 +490,7 @@ export async function driveAlike(
   let count_states = 0;
   const stops: string[] = [];
   const fields_corrected = new Set<string>();
-  let button: 'left' | 'right' = 'left';
+  let button: 'left' | 'middle' | 'right' = 'left';
   let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
     pointer = [x, y];
@@ -578,7 +578,7 @@ export async function driveAlike(
     } else if (act === 'press' || act === 'lift') {
       // Hold shift around press alone, as `left shift` asks.
       const [named, modifier] = text.split(' ');
-      if (act === 'press') button = named === 'right' ? 'right' : 'left';
+      if (act === 'press') button = named === 'right' || named === 'middle' ? named : 'left';
       if (modifier === 'shift') await page.keyboard.down('Shift');
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
       if (modifier === 'shift') await page.keyboard.up('Shift');

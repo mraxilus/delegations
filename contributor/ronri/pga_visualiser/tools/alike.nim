@@ -1247,6 +1247,26 @@ press | right
 lift | right
 rest | 30
 state | text-pressed-aside
+move | 80 340
+clicks | 2
+rest | 60
+move | 100 340
+press | left
+rest | 30
+state | text-pressed-held
+lift | left
+rest | 60
+move | 80 340
+clicks | 2
+rest | 60
+move | 60 340
+press | middle
+lift | middle
+rest | 60
+state | text-pasted-marked
+key | Control+z
+rest | 30
+state | text-pasted-undone
 key | Control+a
 key | Control+Delete
 key | Control+Backspace
