@@ -36,6 +36,7 @@ around three of those.
 | Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
 | Y54 | `sqrt` runs in software in a build for a browser | none |
 | Y55 | A global of about 1 MB with a default breaks memory in WebAssembly, in silence | none |
+| Y56 | A search whose answer is constant runs at each call in WebAssembly | none |
 
 **Patches.** Those of Y1, Y3, Y4 and Y8 apply to 6.0.0 as they stand. A build with all four passes
 the test of each one. It also passes the folders `const`, `consteval`, `templates` and `borrows` of
@@ -516,6 +517,31 @@ into the global. The JavaScript compares each frame with `SP_MIN`, the end of th
 WebAssembly holds no such check, so the stack runs into the data below it.
 
 **Workaround.** Mark the global `{.noinit.}`, since the memory of a new module is zero.
+
+## Y56: A search whose answer is constant runs at each call in WebAssembly
+
+**Test.** `get(m, A) + get(m, D)` reads two elements of an array by their constant indices:
+
+```nim
+type E = enum A, B, C, D
+type S = object
+  xs: array[4, float]
+const SET: array[4, E] = [A, B, C, D]
+func at(e: E): int {.inline.} =
+  for i in 0..<4:
+    if SET[i] == e: return i
+  0
+func get(m: S, e: static[E]): float {.inline.} = m.xs[at(e)]
+proc sum(m: S): float {.exportc.} = get(m, A) + get(m, D)
+```
+
+`nimony -d:danger c` gives two loads and one sum, since gcc folds both searches. As WebAssembly,
+`sum` keeps two loops, and `wasm-opt -O3` of Binaryen 123 keeps them too.
+
+**Cause.** Likely, and not traced: no optimiser runs behind the WebAssembly of Nimony. The emitted
+code also adds the constant 0 to addresses.
+
+**Workaround.** Let a plugin write the offset itself, as `typed.md` does.
 
 ## Thirteen more faults
 

@@ -6,12 +6,14 @@ holds none of it, since the port follows the library at pin.
 
 - **The plugin writes one overload for each pair of types.** Each overload names the element that it
   reads and writes by its offset, as `m.elements[0]`. With `m[E1]` in its place, the library took
-  0.90 ms in a frame at 512 satellites, against 0.24 with offsets and 0.52 with no types. So the
-  search for the index of a basis stays in the WebAssembly, though the basis is a constant.
+  0.75 ms in a frame at 512 satellites, against 0.24 with offsets, in 4 rounds of one run. So the
+  search for the index of a basis stays in the WebAssembly, though the basis is a constant (Y56 of
+  `upstream.md`).
 - **The field `elements` is public.** The generated code stands in another module than the type, and
   Nimony has no import of private names. Cost: an importer reaches the field too.
 - **`toPoint` stands for `toMultivectorOf`.** Nimony reads no parameter of a type back, so the call
-  of P04, `toMultivectorOf[MultivectorOdd.B, Point.B]`, has no form there.
+  of P04, `toMultivectorOf[MultivectorOdd.B, Point.B]`, has no form there. It also takes the library
+  from 0.24 to 0.22 ms in the same run, against `toMultivectorOf` with both sets spelled.
 - **It serves rga4d alone.** A form for each algebra is work for the proposal that brings typed
   values to the port.
 

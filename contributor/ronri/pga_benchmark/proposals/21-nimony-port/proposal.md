@@ -7,7 +7,7 @@ lines takes the place of the macros, and the compiler needs no patch.
 **What it is for.** It shows what the library gains and loses under Nimony. For 9 algebras the
 suites pass as under Nim 2, and 422 670 regression lines have the same bytes. The port also builds
 for a browser. There, each frame of a page that moves 512 objects takes a third of the time of the
-JavaScript of Nim 2. Builds without Nimony gain as much or more.
+JavaScript of Nim 2. Nim 2 to WebAssembly gains more, and P04 alone gains less.
 
 **What it costs.** A clean build takes 1.8 to 3.5 times as long as under Nim 2. A second build of
 the same source takes no time. The kernels run at the speed of Nim 2. The tests hold a small

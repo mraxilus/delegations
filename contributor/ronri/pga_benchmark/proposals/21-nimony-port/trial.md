@@ -72,13 +72,15 @@ The runs used Chromium 159.0.8154.112 on `linux amd64, 4 cores`, an Intel Xeon a
 costs about 0.03 µs. The step falls between 8 and 9 doubles, and between 16 and 17 narrow floats. A
 multivector at 4D takes 128 bytes, and each operator makes a new one.
 
-- **The count of arrays fits the time.** One frame at 512 makes 8 730 arrays, nearly all of 128
-  bytes. At 0.5 µs for each, they take 4.4 ms, and the library takes 4.7.
+- **The count of arrays fits most of the time.** One frame at 512 makes 8 730 arrays, nearly all of
+  128 bytes. At 0.5 to 0.7 µs for each, they take 4.4 to 6.1 ms, and the library takes 4.7. So
+  allocation is likely most of the cost, and the high end of that probe is too high for this page.
 - **P04** gives a point 4 numbers and a motor 8, so each value of the scene fits in 64 bytes. The
   same frame then makes 11 812 arrays, and the library takes 1.1 ms.
 - **32-bit floats** make the whole multivector fit. With `-d:pga.float_width=32`, a frame at 512
-  satellites took 2.94 ms, against 2.81 with P04 in the same 4 rounds. But places then move by up to
-  0.2% after 500 frames. The page leaves that build out, since P04 gains as much and keeps each bit.
+  satellites took 2.94 ms, against 2.81 with P04 in the same 4 rounds. But numbers then move. After
+  500 frames, one near the scene moves by up to 0.0001, and a mark far from it by up to 0.24% (512
+  satellites). The page leaves that build out, since P04 gains as much and keeps each bit.
 
 ## What a page needs beside the port
 

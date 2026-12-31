@@ -340,9 +340,9 @@ things:
 this proposal. Each object is a point with a motor of its own. A whole frame takes 6.29 ms at pin
 and 2.78 ms here, and the library takes 4.73 and 1.14 ms of it. The vertices are equal, bit for bit.
 
-**The gain comes from one limit of Chromium.** It takes 0.5 to 0.7 µs to allocate an array of more
-than 64 bytes, and about 0.03 µs for one of 64. At 4D, each type of one grade or one parity takes
-64 bytes at most, and the whole multivector takes 128. The runs are of 2026-12-31, in Chromium
+**The gain likely comes from one limit of Chromium.** It takes 0.5 to 0.7 µs to allocate an array of
+more than 64 bytes, and about 0.03 µs for one of 64. At 4D, each type of one grade or one parity
+takes 64 bytes at most, and the whole multivector takes 128. The runs are of 2026-12-31, in Chromium
 159.0.8154.112 on `linux amd64, 4 cores`.
 
 ### Alignment
