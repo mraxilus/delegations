@@ -4733,6 +4733,12 @@ proc woken(element: JsObject) =
   element.toggled("rest", false)
 
 
+proc restsFreed(flow: Flow) =
+  ## fanmo le nu ro pagbu poi surla cu mipri le selci'a be vo'a to `reshaped` toi
+  ##   .i ba bo le samtci cu jdice lo du'u ma kau se ganra
+  flow.box.toggled("waking", false)
+
+
 proc isPatchable(view: View, u: int): bool =
   ## jdice lo du'u `patched` cu ka'e cenba le dacti be le pagbu `u`
   view.units[u].last >= view.units[u].first and view.elements[u].tokensOf.len > 0
@@ -5096,6 +5102,7 @@ proc unitsLoaded(flow: Flow) =
     return
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
   if found.isNone:
+    flow.restsFreed
     flow.place_drawn = some(place)
     if IS_HEIGHT_HELD:
       heightFreed()
@@ -7105,7 +7112,12 @@ proc reshaped(flow: Flow, growth: float, change: proc()) =
 
   # ro pagbu poi na ba se viska cu surla to `rested` toi
   #   .i se ki'u bo le skami cu ganra le se viska po'o ca le ca gunka
-  #   .i `unitsLoaded` cu pixra ro ri ca lo bavla'i pixra
+  #   .i pa ri cu surla ze'a lo nu ri darno le se viska to `SCREENS_LOADED` toi
+  #   .i `waking` cu fanta ze'a lo nu lo jibni be ri cu denpa kei lo nu le samtci cu ganra ri
+  #   .i da'i le samtci cu ganra ro pagbu poi jibni ke'a ca le bavla'i pixra
+  #   .i le papri cu ganra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
+  #   .i pa nu danre .a pa nu muvdu le papri cu fanmo la'e di'u ji'a to `restsFreed` toi
+  #   .i ki'u bo pa nu cuxna ro da .e pa nu sisku na facki le selci'a poi se mipri
   #   .i le papri cu tcidu le ni clani be ro pagbu pu lo nu ciska
   #   .i le pagbu be le se cuxna .e le pagbu be le korbi cu stali
   #   .i ki'u bo pa batke .a le liste cu ka'e cuxna pa darno valsi
@@ -7125,6 +7137,7 @@ proc reshaped(flow: Flow, growth: float, change: proc()) =
       view.heights[u] = r.height.to(float)
       if (r.bottom.to(float) <= head or r.top.to(float) >= foot) and not view.isTyped(u):
         resting.add (view, u)
+  if resting.len > 0: flow.box.toggled("waking", true)
   for (view, u) in resting: view.rested(u)
   # pa cmene pe pa pagbu poi surla cu cliva ki'u lo nu le cuxna ka'e cenba pu lo nu ri se pixra
   for view in flow.views:
@@ -10238,7 +10251,8 @@ proc wiredEditor() =
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
-      IS_REVEALING = false)
+      IS_REVEALING = false
+      if not DRAWING.isNil: DRAWING.restsFreed)
   # pa nu pencu .a pa nu muvdu le papri fi le prenu .a pa nu cuxna pa drata dacti cu mulno le valsi
   #     poi ca'o se ciska to `#1489D7` toi
   for name in [cstring("pointerdown"), "wheel", "touchstart"]:

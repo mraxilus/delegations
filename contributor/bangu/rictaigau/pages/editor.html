@@ -71,8 +71,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .flow .cell i .more.e { right: 0; }
 
 /* le skami na ganra pa pagbu poi surla to `rested` pe `text_layers.nim` toi
+   .i `hidden` cu mipri le pagbu lo nu cuxna .e lo nu sisku ji'a
+   .i se ki'u bo ri cu zvati ze'a lo nu le jibni pagbu cu denpa lo nu ganra po'o
+   .i `auto` cu curmi lo nu le samtci cu ganra ro pagbu poi jibni le se viska ca pa pixra
    .i pa samtci poi na jimpe le remoi javni cu ganra ri gi'e jarco ri ji'a */
-.unit.rest { overflow: hidden; content-visibility: hidden; }
+.unit.rest { overflow: hidden; content-visibility: auto; }
+.waking .unit.rest { content-visibility: hidden; }
 
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
