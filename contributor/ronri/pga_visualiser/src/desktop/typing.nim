@@ -2,7 +2,8 @@
 ##
 ## Dear ImGui edits text of field, yet parts words elsewhere, and undoes letter by letter.
 ##   So shim hands it none of these keys (`gui_shim.cpp`, `keepStroke`), and asks this module.
-##   Letters, single steps and clipboard stay with Dear ImGui, which answers them as browser does.
+##   Letters and single steps stay with Dear ImGui, which answers them as browser does.
+##   So does clipboard, whose text comes to it with its lines joined.
 ##
 ## Authority is Chromium 161, run on 2026-12-28 over each place of texts of `test_typing.nim`:
 ##
@@ -13,6 +14,7 @@
 ##   | `stopAfter`     | `NextWordPositionInternal`                             |
 ##   | `Steps`         | `UndoStack`, one for all fields of page                |
 ##   | `note`          | `TypingCommand`, which joins keys into one step        |
+##   | `joinLines`     | `TextFieldInputType::HandleBeforeTextInsertedEvent`    |
 ##
 ## Windows parts two of these otherwise, and `as_windows` says which.
 ##   Read in source of Chromium on 2026-12-28, and never run here, since each run was on Linux:
@@ -37,6 +39,7 @@ const
   STEPS_TYPED* {.define: "visualiser.steps_typed".} = 100
     ## Keep this many steps, about as many as Dear ImGui keeps (99); oldest goes first.
     ##   Cost: 17 kB. Browser keeps 1000.
+  LETTERS_BREAK = {'\n', '\r'}  ## End line of pasted text at any of these.
 
 static: doAssert STEPS_TYPED >= 1, &"Undo must keep one step; got `{STEPS_TYPED}`."
 
@@ -238,6 +241,20 @@ func toEdit*(stroke: Stroke): Option[Edit] =
   of Stroke.EraseLeft: some(Edit.EraseWord)
   of Stroke.EraseRight: some(Edit.EraseWordNext)
   else: none(Edit)
+
+
+
+#[ Clipboard ]#
+
+func joinLines*(text: var openArray[char]): int =
+  ## Join lines of pasted text in place, and give its new length, as field of one line takes it.
+  ##   Breaks at its very end go, so line copied whole brings no blank; each other one is blank.
+  var length = len(text)
+  while length > 0 and text[length-1] in LETTERS_BREAK: dec length
+  for place in 0..<length:
+    if text[place] == '\r' and place + 1 < length and text[place+1] == '\n': continue
+    text[result] = if text[place] in LETTERS_BREAK: ' ' else: text[place]
+    inc result
 
 
 

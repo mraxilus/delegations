@@ -571,6 +571,12 @@ const IS_WINDOWS = defined(windows)  ## Tell whether words end as browser ends t
 template toLetters(text: cstring): untyped = text.toOpenArray(0, text.len - 1)
   ## Read text of shim in place.
 
+proc typedJoin(text: cstring) {.cdecl, exportc: "typedJoin".} =
+  ## Join lines of text that field is about to take; see `typing.joinLines`.
+  if text.len == 0: return
+  let letters = cast[ptr UncheckedArray[char]](text)
+  letters[letters.toOpenArray(0, text.len - 1).joinLines] = '\0'
+
 proc typedNote(
   field: uint32; before: cstring; start_before, caret_before: cint; text: cstring;
   start, caret, edit: cint;

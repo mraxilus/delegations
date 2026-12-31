@@ -402,6 +402,16 @@ when not defined(js):
       check count_changed > RUNS div 2
 
 
+    test "pasted lines are joined by blanks, and breaks at their end go":
+      # Each row holds what was copied, then what field of Chromium took.
+      for (text, joined) in [
+        ("ab\n", "ab"), ("ab\r\n", "ab"), ("\n\n", ""), ("", ""), ("ab", "ab"),
+        ("\nab", " ab"), ("a\n\nb", "a  b"), ("a\nb\r\nc", "a b c"), ("a\rb\r", "a b"),
+      ]:
+        var letters = text.toSeq
+        check letters[0..<letters.joinLines].join == joined
+
+
     test "field of longest text is held whole, and longer one is cut":
       let text = 'x'.repeat(BYTES_TYPED + 5)
       check text.toTyped(0, text.len).toText == 'x'.repeat(BYTES_TYPED - 1)

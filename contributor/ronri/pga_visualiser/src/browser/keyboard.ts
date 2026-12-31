@@ -49,11 +49,11 @@ document.addEventListener('change', (e) => {
 
 // **Press inside marked text marks anew from there at once**, as in window.
 //   Browser would hold marks until button lifts, and carry text where reader holds still first.
+//   Field that lost keyboard keeps marks that nothing shows, and it would carry those too.
 //   Second press at one place marks word, and third one all, so both keep what first one left.
 document.addEventListener('mousedown', (e) => {
   if (e.button !== 0 || e.detail !== 1 || e.shiftKey) return;
-  if (e.target instanceof HTMLInputElement && e.target === document.activeElement)
-    getSelection()?.removeAllRanges();
+  if (e.target instanceof HTMLInputElement) getSelection()?.removeAllRanges();
 });
 
 // Refuse pan that middle button starts on Windows, since window has none and wheel scrolls.
@@ -120,7 +120,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   // Mark nothing outside field: browser would mark every word of page, and window marks none.
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
     if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox') e.preventDefault();
     return;
   }
