@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f739a32b545dfbee |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -568,13 +568,11 @@ integer is refused for a span.
 compare spans. A helper that the library does not need stays in its suite (Article IX.11).
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
-(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
-from `tools/title.nim`, so that a gallery sorts the body of work together.
+(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It takes
+its title, and the path above its heading, from `tools/title.nim`.
 
-**Each published page opens with a link to the home page of the project.** `tools/title.nim` holds
-that link once, for the Explorer, the Reference and the viewer of the rig. It reads the address off
-the table of pages in `README.md` while it compiles, so no second copy of an address can go stale.
-Cost: that table names the home page on a line of its own, and a build without that line fails.
+**The published page opens with the links of its path** (Pages and build), which the shell lacks. So
+a page that somebody serves from their own machine keeps its plain name, and stands alone.
 
 ## Costs of the Explorer
 
@@ -5017,63 +5015,135 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
 ## A band on a limb
 
 **A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
-Architect has four boards of the kind Arduino Nano 33 BLE Sense Rev2 (#2061). The first recording
-takes one on each wrist of the couple, and two phones that film.
+Architect has boards of the kind Arduino Nano 33 BLE Sense, and one that was seen is of the first
+version (#2061). The first dance to record takes one on each wrist of the couple, and two phones
+that film.
 
 **The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
 board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
 `boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
 
 **One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
-its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+its motion chip and its lights, and everything else is one. The Nano serves the first dance. The
 small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
 
 | Board | Module | Core | Storage | Memory |
 | --- | --- | --- | ---: | ---: |
-| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Arduino Nano 33 BLE Sense, either | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
 | Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
 
-Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
-were built on 2026-12-28. No board has run either yet.
-Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its newer chip.
+Both were built on 2026-12-31. A Nano of the first version ran program 5 on 2026-12-28, and a phone
+linked it. Program 6 ran in an emulator alone, and no small board has run yet. What this section
+says of time, radio and power on a board is expected, and unmeasured, where it gives no date.
 
+- **The program of the Nano asks at start which motion chip answers.** The second version carries
+  `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`.
+- **The older chip is asked each millisecond whether it has a reading.** Nothing that this project
+  found says that a wire leads from its pin to the processor. Cost: a tick comes up to 1.2 ms late.
+- **The older chip reads 238 times a second by its data sheet,** since its next slower rate is 119.
+  The first real one gave 234 to 235, measured 2026-12-28. It counts turn as the small board does,
+  and pull by half as much again (`boards/registers_nano.nim`). The suite `Internal: Registers of
+  older Nano` holds each value to a table of the data sheet.
+- **The older chip can drift up to ten times more.** Its maker gives 30 degrees a second as typical,
+  and `attitudes.DRIFT` takes 3. The first real one stood 3.4 off at rest. That stayed within 0.1
+  over a minute, measured 2026-12-28. Another chip can stand further off, so whoever reads such a
+  band gives the search a wider spread.
+- **The axes of the older chip are left-handed,** as Figure 1 of its data sheet draws them. So the
+  program turns `y` of both instruments over. Without that, each turn counts the other way round
+  against the pull. Verified by the law "turn of older chip carries its pull along, as body that
+  turns under its weight does".
+  - A real band was shaken through 3,000 degrees in 11 seconds. The way up that its turns gave then
+    stood 3.8 degrees off the pull, and 144 with the axes as the chip has them. Measured 2026-12-28.
 - **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
   Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
   the board. It raises no pin as a reading is ready.
 - **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
   only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
   everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
-  nobody knows. The Nano waits so too.
+  nobody knows. The newer Nano waits so too.
 - **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
   Verified by the law "each count of chip comes out as turn that it means, or as end of range".
-- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
-  first reading and its span, so the reader needs no rate.
-- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
-  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
-  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
-  part and one more hole in the housing.
+- **It reads 208 times a second,** where the newer Nano reads 200 times. A packet holds the tick of
+  its first reading and its span, so the reader needs no rate.
+- **It sleeps two hours after somebody last listened,** and two taps alone wake it. So a dancer can
+  leave the phone for a break, and the band links again by itself. Two hours take some 24 mAh,
+  expected. A recorder can write another time to the band (`NAME_REST`), and none does yet.
+  Verified by the law "band waits for its phone as long as somebody told it, and new one does
+  not".
+- **A band to which nobody listened yet sleeps after five minutes.** So does one whose part does
+  not start, since its cell would run flat otherwise. A band stays awake while it draws from USB,
+  since a computer could not reach it otherwise. Rejected: a switch, which is one more part and
+  one more hole in the housing.
 - **A trap in the files of its maker:** they number the lights one too high. So the pin that they
   call blue light feeds the motion chip. The program names each pin as the processor does. Verified
   by the law "each light stands for its own pin, and none for pin that feeds motion chip".
 - **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
-reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
-never delays a reading.
+reading, a thread fetches the reading, and the loop hands packets to the radio. The thread of the
+chip goes first of all, so a slow radio never delays a reading. What the band decides by its clock
+stands in functions that need no board (`boards/paces.nim`), and laws drive those.
 
+- **The loop goes before the thread of the radio, and rests a millisecond after each pass**
+  (`rank`). That thread waits without rest, so nothing behind it runs for sure. Three facts of the
+  library force the rest of this design:
+  - With equal rank, the first real Nano never called out. In 6 seconds, its radio sent 0 times
+    beside the thread of the chip, and 711 times without it. A sketch read the state of the radio.
+    Measured 2026-12-28.
+  - Behind the radio, the loop stood still for up to 187 ms, and the band froze twice in a minute.
+    Measured on the same day. The likely cause (80%) stands in the source of the library. The
+    reports of the radio ran over their 256 bytes, and the library waits for ever for a lost one.
+  - The library also waits for the radio inside a pass, and the radio cannot answer while the loop
+    goes first. So the thread of the chip puts the loop behind the radio once a pass takes longer
+    than 5 ms (`watchLoop`).
+- **In this order, the longest pause in each 5 seconds was 3 to 13 ms.** A steady link lost no
+  packet in 3 min 20 s. Both were measured on the first real Nano, 2026-12-28. The law "loop goes
+  before radio and rests after each pass, and gives way where pass lasts" reads the order in the
+  source. The law "loop is late past what pass usually takes, and frozen past what library ever
+  waits" drives the decision itself.
+- **A band that stands still for 10 s starts anew by itself, and says so after.** The mark of how it
+  ended outlives the start. Cost: it loses what it kept, half a minute at most. No file tells of
+  that, so a reader sees a second wearing and the time between. A band that froze was in use, so it
+  sleeps after two hours alone, and forgets any other time that somebody told it.
+- **A motion chip that gives nothing for 2 s is started anew.** Cost: those 2 seconds are lost.
+  Verified by the law "chip that gives nothing for two seconds has stopped, whenever that is".
+- **A band says each 5 seconds how it does** (`sayHealth`): its readings, its packets, its longest
+  pause, and what the radio holds. A phone reads it over the air, and a computer by its cable. So a
+  log of a phone shows which side of a link failed. The cable takes some letters at a time, so a
+  computer that never reads it stops nothing.
+- **The radio gets one packet at a time** (`handing`). Program 5 gave it up to three, and lost every
+  second packet of what the band had kept. After a walk out of range, 51 of 103 went missing, and 56
+  of 116 after the first link. A link that keeps up lost none. Measured 2026-12-28, on the first
+  real Nano.
+  - Unresolved: why the radio loses them. Program 6 has met no real radio yet.
+  - Cost: one packet for each time that the radio meets the phone.
+- **The recorder asks for each packet that never came** (`NAME_MISSING`, `capture/recalls.nim`). The
+  band holds half a minute of packets, sent or not, and sends those again before any new one. One
+  ask names up to 64 numbers, and the next one goes on where it stopped. Two laws verify this:
+  - "each packet comes, though radio loses fifth of them and link breaks for 20 seconds";
+  - "packets that band forgot are asked few times, and later gaps are still closed".
+- Rejected: to ask for the oldest gaps first until they come. The recorder then ran after what the
+  band forgot, and 55 more packets went missing in the minute after a walk of 40 s.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
+- **A trial of 64 seconds lost nothing.** One Nano sent 998 packets to a phone beside it, and each
+  one came. The radio held half of them 24 ms longer than the quickest one, and one of them 127 ms.
+  The two clocks parted by 15 millionths. Measured 2026-12-28, with no body between.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
   listen to leaves the board. The sound of a film then sets the clock of the band.
-- It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
-  radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
-  oldest ones alone where it is full".
+- It keeps the packets of half a minute, by the rate of its chip. A limb that whips fills a packet
+  with fewer readings, so the band then keeps less. A body between the band and its recorder stops
+  the radio for seconds at a time. Verified by the law "store gives packets in order, and leaves
+  out oldest ones alone where it is full".
 - It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
-  up to four packets that it took, and never says which. The reader drops what came before. Two laws
-  verify this:
+  up to four packets that it took, and never says which. The reader drops each copy, and puts one
+  that had never come in its place (`capture/tallies.nim`). The page counts its lost packets by the
+  same rule. Three laws verify this:
   - "store sends its last packets again, as many as nothing overwrote, and then goes on";
-  - "packets that band sends again after its link broke count once".
+  - "packets that band sends again after its link broke count once";
+  - "packet that radio lost as link broke takes its place once band sends it again".
 - It sets the count of packets in the radio back to zero as a link breaks. `ArduinoBLE` 2.1.1 never
   does, and it waits for ever once that count reaches four. So the program reaches a field that the
   library keeps to itself. A later library without that field stops the build.
@@ -5101,17 +5171,109 @@ ways.
 - Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
   the tools of Arduino, or a board.
 
-## A recording of bands
+## The program of a band
 
-**The recorder keeps each packet as it came, with the moment at which it came**
+**The program of the band runs in an emulator before a person loads it.** Renode 1.16.1 stands for
+the board, and a motion chip of our own gives it 238 readings a second. A test build leads the
+stream between the program and its radio out of the emulator. There, Bumble 0.0.236 stands for the
+radio and for the phone. The files stand outside the repository. The phone was out of reach for 10
+seconds in each run, and heard the band for 24 seconds after that:
+
+| The radio loses | Missing from program 5 | Missing from program 6 |
+| --- | ---: | ---: |
+| every second packet of a heap | 257 of 991 | 0 of 991 |
+| one packet in ten | 86 of 989 | 0 of 984 |
+| one packet in five | 193 of 992 | 7 of 949 |
+
+The radio takes 20 ms for each packet. The phone still asked for those seven as the last run ended.
+Program 6 is that of commit `474e4827a`, and all of this section ran on 2026-12-31.
+
+- The phone in these runs asks by a copy of the rule, in Python. So the table shows what the band
+  does, and the suite `Internal: Recalls` holds the rule of the recorder itself.
+- The radio loses packets by a rule that was made to match the log of the real band. So the table
+  shows that program 6 withstands such a loss, and not that the real radio loses packets that way.
+- **A silence before a link is no sign of a stuck radio.** So the band counts it only while
+  somebody listens. Verified by the law "loop goes before radio and rests after each pass, and gives
+  way where pass lasts".
+- A program that stands still started anew after 10 s in it, and said so. A motion chip that died
+  gave readings again after 2 s.
+- Cost: the radio of the board and its thread are not in it. So it cannot show why the real radio
+  loses packets, nor a loop that starves that thread.
+- Rejected: the radio that Renode models itself. Each gap in its model that was closed showed the
+  next one, and no link came about.
+
+**The Nano takes a new program over the radio, so its cable is for the first one alone**
+(`capture/updates.nim`, `boards/programs.nim`). A person who has to open a housing and find a
+computer puts each update off. The band keeps the new program in the upper half of its memory while
+the old one runs. Once each byte is there and the checksum holds, it copies the new one over the old
+one, and starts anew.
+
+- In the emulator, program 6 took a program 7 of 372,816 bytes over two links that broke, and came
+  back as program 7. That is the size of the real one. Each link went on where the last one had
+  ended.
+- It refused a program of its own number. A program with a wrong checksum left program 6 running,
+  and so did a file with the bootloader before it.
+- **It takes one only in the two minutes after a hand gave it power or pressed its button.** One
+  that it took in them may go on later, over a link that broke. Nothing proves who sent the program.
+  Cost: whoever stands by in those minutes, with a tool of their own, can load what they like. The
+  start after an update opens it for two minutes more.
+  - Rejected: a signature. Somebody would keep its key for ever, and a key that is lost ends each
+    update over the radio.
+- **It takes no bytes that cannot start the board** (`isBootable`). A checksum proves only that the
+  bytes are those that were sent. The first two words of a program say where its stack and its code
+  begin, and both have to lie where this board has them.
+- Laws hold what the band takes, above all these four:
+  - "program comes whole, each byte once and in order, though answers go missing";
+  - "head that is refused ends no update that is under way, or one that is whole";
+  - "only bytes that can start board are taken for program";
+  - "each page is erased once, before its first byte is written".
+- Cost: `band.nim` and `programs.nim` need a board, so suites read there only the order of steps.
+  The emulator alone drives them, and no check runs it.
+- Cost: the last copy takes some 12 seconds, expected. A board that loses its power in them has no
+  program, and only its cable brings one back. A press of its button in them does the same. So the
+  light stands white, and whoever updates a band waits until it takes its colour again.
+- Cost: an older program comes back by the cable alone.
+- Unresolved: whether the real radio stays linked while the board erases its memory. The processor
+  stands still at each page then, for 85 ms by
+  [one report](https://github.com/nrf-rs/nrf-hal/pull/385). The emulator has no such stop.
+- Unresolved: no recorder sends a program yet.
+- The small board takes none. Its bootloader checks a program by a sum of its own, and nobody has
+  tried to write that sum from here.
+
+**Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
+old recording knows what it reads. A board keeps its program for as long as nobody loads another
+one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
+axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
+packet says which board and which program made it".
+
+## A recording
+
+**The recorder keeps all that came to it, just as it came, with the moment at which it came**
 (`capture/recordings.nim`). It works nothing out. So a later reader can learn a better way, and read
 an old dance again. The file stands in pieces as the file of a session does, and one module holds
 that form for both (`capture/pieces.nim`).
 
-- Each packet is a piece of its own, so a recorder that dies loses the last one alone. Verified by
+- **One file holds each source of a phone beside its bands.** They are the motion of the phone, its
+  sound, its films with each picture, its place, and what it says in words. Sound and film are files
+  of their own, and the recording says when they were taken.
+- **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
+  motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
+- Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
-- Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
-  Expected, and unmeasured with bands.
+- A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
+  or a film that is wrong stops it, since later pieces count on the places of those. Two laws verify
+  this:
+  - "piece that no recorder writes costs itself alone, and is counted";
+  - "band or film that is wrong stops reader, since what comes after counts on its place".
+- **The type of each thing is its form in the file too.** A field takes its number from its place in
+  its type, so one writer and one reader serve all ten kinds. Verified by the law "schema reads what
+  recorder writes, and reader takes what schema writes".
+- Cost: a new field joins at the end of its type, and none may leave.
+- Cost: 20 bytes beside each packet. One band took 2.4 kB a second, and the motion of the phone 6.0.
+  That is 34 MB and 86 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
+  band and phone. A dance all night fills more bytes, and nobody has measured that.
+- Cost: the place where people danced is private. So a recording is as private as its film.
+- Unresolved: no recorder writes the sources of the phone in this form yet.
 
 **One page records up to four bands** (`recorder/`). A person connects each band on the card of its
 limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
@@ -5123,13 +5285,29 @@ wrists and ankles alone (#2061).
 - **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
   by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
   file then holds each reading, by `tools/heard.nim`.
-- **Stop waits for each band that still holds a part of the dance,** and the person can save without
-  it. Verified by the same drive.
-- **A band is up to date only once its least wait stands still for a second.** A band that comes
-  back sends what it kept faster than time goes, so each packet waits less than the one before.
+- **Stop waits for each band that still holds a part of the dance** (`capture/stops.nim`), and the
+  person can save without it. A band that is back closes its gaps first, for 5 s at most, since it
+  may have forgotten some.
+  - No file of 500 lacked a packet that its band held, at up to a fifth lost. Verified by the law
+    "recording that was stopped has all that its band held, however late that comes back".
+  - The page itself is held by the same drive. One band there leaves its gaps open for a while, and
+    in another recording for good.
+- **A packet from before the start belongs to no recording.** A gap can be open as a recording
+  starts, and close after. Verified by the law "count that starts anew knows nothing of packets
+  before it, and asks for none of them".
+- **A band is up to date only once its least wait stands still for a second**
+  (`capture/waits.nim`). A band that comes back sends what it kept faster than time goes, so each
+  packet waits less than the one before. Verified by the law "band that was away is behind until its
+  heap is through, and live second later".
+- **That least wait grows by itself, by twice what two crystals part.** Else a band that runs 100
+  millionths off reads as half a second behind after 83 minutes. A recording that is stopped then
+  waits for it for ever. Verified by the law "band is live through whole night, however its crystal
+  parts from that of page". Cost: a band that was away for ten minutes shows 120 ms less than it is
+  behind.
 - **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
-  keep packets by the code of the board. Only the radio and the chips are made up. No real band has
-  been on the page yet.
+  keep packets by the code of the board. Only the radio and the chips are made up, and that radio
+  loses each ninth packet. So the page has to ask for those, or its file is not whole. No real band
+  has been on the page yet.
 - The page draws a strip only after a packet of its band. Verified by the same drive.
 - Rejected: a program for the desktop. It would need a Bluetooth library for each system.
 - It asks the device to stay awake while it records, and asks again each time a person comes back to
@@ -5139,7 +5317,9 @@ wrists and ankles alone (#2061).
 **A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
 sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
 counts from zero, so it is a source of its own from there on. Verified by the law "band that woke
-anew is source of its own, and packets that never came are counted".
+anew is source of its own, and packets that never came are counted". The phone gives its own motion
+in the form that a band has, so one code follows both. Verified by the law "session holds what phone
+felt, each reading once and at its moment".
 
 **The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
 radio only ever adds time, so no arrival comes before the line that the clock follows. Such lines
@@ -5252,7 +5432,7 @@ though radio held packets of each band another time".
   "band tells nothing past what it read, nor off sight that is short, all noise or none".
 - Cost: two films that no band links stand apart by as much as their least waits differ.
 
-A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
+A probe outside the tree rehearsed such a dance three times. Four bands on wrists woke before
 it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
 seconds before, and saw one way in five wrong, each moment for itself. The table gives how far the
 way of a forearm points off. Each figure is the range over 24 fits, of four bands to two films in
@@ -5310,13 +5490,14 @@ of the couple over the floor is off. Measured 2026-12-28.
 | standing feet alone, where the picture shows no room | 16.8 cm | 32.9 cm |
 | a phone that stands still | 2.2 cm | 4.6 cm |
 
-- Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
-  phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
-  pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Rejected for now: a fit that needs the motion chip of the phone that moves, or a band on it. The
+  turn gains nothing where the picture shows the room, and 6 cm where it does not. The pull gains
+  2 cm, and with faults of reading twice as large it lost 3 cm. A recording keeps that motion all
+  the same, since a later fit can use it.
 - Cost: the still phone of the probe knows its own place and turn exactly. A real one has to find
   them first, and no figure here holds that fault.
-- Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
-  can tell.
+- Unresolved: whether this holds on a real film. The first dance to record has both kinds of phone,
+  so it can tell.
 
 ## A camera on a stand
 
@@ -5450,6 +5631,27 @@ build on the machine of a delegate.
   7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
 - Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
   real. No hand has filmed yet.
+
+## A camera in a hand
+
+**A phone that films feels which way it looks** (`capture/phones.nim`). Its chip tells turn and
+pull, as the chip of a band does, and the same code follows both (`capture/attitudes.nim`). So up is
+known at each picture, though a hand moves the phone. Verified by the law "camera is known to look
+where hand holds it, up to one heading".
+
+- The hand of that law swings by some two radians a second, and the chip adds 0.3 degrees a second.
+  The picture then leaned by under one degree on average, in each of the four ways to hold a phone.
+- The moment of a picture is the middle of what its middle row saw. A phone reads its rows one after
+  another, some 10 to 20 ms from first to last. Verified by the law "moment of picture is middle of
+  what its rows saw, and shots that film dropped count not".
+- Cost: the heading stays open, and drifts as the chip does. The dancers or the room have to tell
+  it.
+- Cost: the place of the camera stays open too. Pull that is added up twice is metres off within
+  seconds.
+- Cost: chip and camera stand some tenths of a degree off the edges of the phone, and nothing takes
+  that off. Expected, and unmeasured.
+- Unresolved: no real film has been held against it yet. A phone on a stand has a second answer to
+  hold it against (A camera on a stand).
 
 ## The one pose of all sources
 
@@ -5753,28 +5955,36 @@ reads 62%.
 
 ## Pages and build
 
-**Every published title is the name of the work, then the name of the page.** The project stands
-behind each of the three pages that it publishes, so every title takes this one form. A gallery then
-sorts the pages of the work together.
+**The title of every published page is its whole path,** and `Delegations › Síncopa › Dance
+Ontology › Explorer` is one. The list of pages and the tab of a browser then say where the page
+belongs. `GUIDE.md`, How to build home pages, gives the form.
 
-Each page takes its own name after the name of the work:
+**The same path stands above the heading, and its steps are links.** The first one leads to the page
+of the repository, and the last one to the home page of this project. The domain has no page, so it
+is a word alone. The heading itself is short, and holds the name of the page. The home page has the
+first link alone, since its own path ends there.
 
-- the Explorer is `Dance Ontology Explorer`
-- the Reference is `Dance Ontology Reference`
-- the rig viewer is `Dance Ontology Simulation`.
+**`tools/title.nim` gives both to three pages:** the Explorer, the Reference and the Simulation.
+Inside the project the third one is the rig viewer, because simulation already names the body
+simulation. koch makes the home page, and a probe outside the tree makes the page of turns. The page
+of the recorder opens from disk, so it has a plain title and no path.
 
-Inside the project the third page is the rig viewer, because simulation already names the body
-simulation.
+- `tests/suites/test_marks.nim` holds the path whole, in the words and the order that
+  `koch name-pages` prints, with both addresses. It holds the title of each of the three pages, and
+  the short heading of two. Red on 2026-12-31, on each of six faults planted in a copy.
+- The heading of the Explorer comes from its script. So the drive holds the heading of each page to
+  the last step of its title (`tools/drive/headings.ts`).
+- The hook on each publish refuses another title, and a page that lacks one of the two addresses. It
+  reads neither the words of the path nor its place.
+- Both addresses are read while the module compiles. Cost: a build stops where the `README.md` of
+  the root no longer names the page of the repository as `[Delegations](…)`.
 
-The name of the work is spelt once, as `WORK` in `tools/title.nim` (Article II.1).
-`design/page.nim` and `tools/bundle.nim` put it in front of the name of each page, with a space
-and no dash.
-The heading of each page shows the same title. The workbench takes it from `page.toTitle`, and the
-Explorer takes it from `WORK` in `app/app.nim`.
-
-`tests/suites/test_marks.nim` asserts that each page it builds carries the name of the work, then
-its own name. It asserts it against the constant, rather than against a repeated literal.
-**Verified** on 2026-10-21: a dash put back into `page.toTitle` reddens that suite.
+**A picture stands for each page on its card** (`pages/pictures/`). `curator/overseer` drew the five
+of them, and `GUIDE.md`, How to build home pages, gives their size, their colours and their style.
+The Reference and the Explorer show holds as their pages draw them, and the home page shows the
+crossed one. Where two arms cross, a mask cuts the gap out of the lower arm alone. A stroke in the
+colour of the ground cut the ring of the dancer behind it too. Each one was looked at as a card, on
+2026-12-31.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of

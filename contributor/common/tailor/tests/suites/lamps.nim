@@ -28,6 +28,18 @@ type  #  Define lamp by its settings.
     Tone = "tone"
     Depth = "depth"
 
+  Bench* {.pure.} = enum  ## Define settings of work bench, some of which share words of values.
+    Crack = "crack"
+    Leak = "leak"
+    Motion = "motion"
+    Paint = "paint"
+    Heat = "heat"
+    Speed = "speed"
+    Clear = "clear"
+
+  Turn* {.pure.} = enum  ## Define setting that takes name of signal.
+    Take = "take"
+
 
 const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Light: Described(
@@ -82,7 +94,44 @@ func described*(dial: Dial): Described =
       step: step, is_smooth: dial in {Dial.Point, Dial.Depth}, first: "0")
 
 
+func described*(bench: Bench): Described =
+  ## Give row of bench: "plant" turns two of three switches on, "bare" means other value to paint,
+  ##     and "harder" goes by other step for speed than for heat.
+  func switch(name: string, off: seq[string] = @[], on: seq[string] = @[]): Described =
+    ## Give row that is on or off, with words of its own for both.
+    Described(shown: [name, name], helps: [name, name], kind: Kind.Thing, first: "off", values: @[
+      Value(name: "off", shown: ["off", "mipri"], said: off),
+      Value(name: "on", shown: ["on", "jarco"], said: on),
+    ])
+  case bench
+  of Bench.Crack: "crack".switch(off = @["bare"], on = @["plant"])
+  of Bench.Leak: "leak".switch(on = @["plant"])
+  of Bench.Motion: "motion".switch
+  of Bench.Paint: Described(
+    shown: ["paint", "cinta"], helps: ["paint", "cinta"], kind: Kind.Thing, first: "red", values: @[
+      Value(name: "red", shown: ["red", "xunre"]),
+      Value(name: "none", shown: ["none", "no da"], said: @["bare"]),
+    ])
+  of Bench.Heat, Bench.Speed: Described(
+    shown: [$bench, $bench], helps: [$bench, $bench], kind: Kind.Amount, low: 0, high: 60,
+    steps: @[("harder", if bench == Bench.Heat: 2.0 else: 5.0)], first: "20"
+  )
+  of Bench.Clear:
+    Described(shown: ["Clear each fault", "vimcu"], said: @["mend"], has_value: false)
+
+
+func pressed*(settings: Settings[Bench], action: Bench): Settings[Bench] =
+  ## Give each fault of bench its first value, which is all that its one button does.
+  settings.withFirst({Bench.Crack, Bench.Leak})
+
+
+func described*(turn: Turn): Described = Bench.Motion.described
+  ## Give row that is on or off.
+
+
 static:
+  for bench in Bench: doAssert bench.described.faults.len == 0, "Row of `" & $bench & "` is whole."
+  doAssert Turn.Take.described.faults.len == 0, "Row of `take` is whole."
   for dial in Dial: doAssert dial.described.faults.len == 0, "Row of `" & $dial & "` is whole."
   for setting in Setting:
     doAssert setting.described.faults.len == 0,
@@ -90,9 +139,9 @@ static:
         "`."
 
 
-func sought*(lamp: Lamp, act: Option[Setting], words: seq[string]): Sought[Setting] =
+func sought*(lamp: Lamp, action: Option[Setting], words: seq[string]): Sought[Setting] =
   ## Lead word "bright" to light, as tag would, and word "soft" to two settings alike.
   for word in words:
-    if word == "bright": result.act = some(Setting.Light)
+    if word == "bright": result.action = some(Setting.Light)
     elif word == "soft": result.between = @[Setting.Light, Setting.Shade]
     else: result.missed.add word

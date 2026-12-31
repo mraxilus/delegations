@@ -14,7 +14,7 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
 from ../../src/browser/editor import Action, SHORTCUTS
-import ./[report, samples]
+import ./[page, report, samples]
 
 
 type  # pa stuzi be le korbi .e lo batke
@@ -30,6 +30,8 @@ const  # lo stodi pe le cipra
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   PARAGRAPHS_NEAR = 4  ## le klani be lo ju'agri pe le cmalu selci'a
   PARAGRAPHS_FAR = 16  ## le klani be lo ju'agri pe le barda selci'a
+  PARAGRAPH_DEEP = 6
+    ## le ju'agri poi le korbi cu zvati ke'a gi'e darno le krasi .e le fanmo be le papri
   WORDS_HELD = ["coi", "ui", "ue", "oi"]
     ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le selci'a poi barda
     ##   .i ro ju'agri cu cnino le gunka ki'u le valsi
@@ -64,29 +66,16 @@ const  # lo stodi pe le cipra
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
-let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
 proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
   ## vimcu ro da poi le papri pu ralte ke'a
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
 proc lengthUnits(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
-proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
-  ## le ni clani be le papri
-proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
-  "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
-  ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
-proc heightShown(): float {.importjs: "(window.innerHeight)".}
-  ## le ni clani be le se viska
+proc isCaretDrawn(): bool {.importjs: "(function() { var n = getSelection().focusNode; " &
+  "var u = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "return !u.classList.contains('off'); })()".}
+  ## jdice lo du'u le pagbu be le korbi cu se pixra
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
-proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
-  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc keyed(node: JsObject, key: cstring, is_control = false) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
@@ -95,10 +84,6 @@ proc chorded(node: JsObject, key, code: cstring) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, code: #, altKey: true, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke ca lo nu danre `Alt`
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc unitsOn(): int {.importjs:
   "(document.getElementById('editor').querySelectorAll('.unit:not(.off)').length)".}
   ## le klani be lo pagbu poi se pixra
@@ -224,10 +209,6 @@ proc recordsWatched() {.importjs: "(function() { var p = Storage.prototype; " &
 proc recordsCounted(): int {.importjs: "(function() { " &
   "Storage.prototype.getItem = window.recordsHeld; return window.recordsCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
-proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
-  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
-  "return window.indexesHeld(i, a, b); }; })()".}
-  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
 proc indexesCounted(): int {.importjs:
   "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
@@ -649,13 +630,18 @@ proc runSuite() {.async.} =
   #   .i ku'i le prenu cu ka'e ciska ne'i ri
   #   .i le papri cu basti le dacti be ri ca lo nu le se tcidu be ri cu klama
   #   .i le korbi cu nitcu lo nu stali le lerfu be vo'a to `#1561` toi
+  #   .i ji'a pa korbi poi darno le krasi be le papri cu se cipra
+  #   .i ki'u bo le papri na ka'e muvdu fi le gapru be le krasi be vo'a gi'e mipri pa srera
   block:
-    await textWritten(paragraphsPlain(PARAGRAPHS_FAR))
-    for at in [0, 3]:
+    let
+      text_far = paragraphsPlain(PARAGRAPHS_FAR)
+      text_above = text_far.split("\n\n")[0..PARAGRAPH_DEEP].join("\n\n")
+    await textWritten(text_far)
+    for at in [0, 3, cstring(text_above).len]:
       selected(at, at)
       scrolledTo(heightPage())
       await settled()
-      expectThat not isUnitDrawn("#editor .unit"), "paragraph of caret is plain while view is far"
+      expectThat not isCaretDrawn(), "paragraph of caret is plain while view is far"
       editor.inputted("insertText", " ")
       let top = caretTop()
       expectThat top >= 0 and top < heightShown(), "key brings line of caret to view; got top `" &
@@ -665,7 +651,7 @@ proc runSuite() {.async.} =
           "got `" & $caretOffset() & "` for `" & $(at + 1) & "`"
       expectThat abs(caretTop() - top) < TOLERANCE_LINE, "read of plain paragraph moves line of " &
           "caret nowhere; got top `" & $caretTop() & "` after `" & $top & "`"
-      expectThat isUnitDrawn("#editor .unit"), "paragraph of caret is drawn once its read comes"
+      expectThat isCaretDrawn(), "paragraph of caret is drawn once its read comes"
   ended "Key in plain paragraph far from view keeps caret on its letter and its line in view"
 
   # pa nu punji cu basti ro valsi pu lo nu le cnino selci'a cu se tcidu

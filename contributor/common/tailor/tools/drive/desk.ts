@@ -1,9 +1,10 @@
-// Drive page of desk by real events, one medium at time and then two together; not Nim because
+// Drive page of desk by real events, one modality at time and then two together; not Nim because
 //   Playwright's API gives trusted press, touch and key, which no import reaches.
-//   Suites hold rules of acts over all their parts, so this holds only that events reach them.
+//   Suites hold rules of actions over all their parameters, so this holds only that events reach
+//       them.
 
 import { type Browser, type Page } from '@playwright/test';
-import { findWordsLoose, report, Seat } from './pages.js';
+import { findWordsLoose, report, Seat, WIDTHS } from './pages.js';
 
 const PAGE = 'build/page/desk.html';
 const PAGE_FALSE = 'build/page/desk_false.html';
@@ -12,12 +13,16 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. \'';
 /** Choices of board past its letters: end of words. */
 const FINISH = LETTERS.length + 1;
 
-/** Acts of desk, in order of their names on page. */
-const ACTS = ['move', 'push', 'size', 'join', 'draw', 'write', 'remove'];
+/** Actions of desk, in order of their names on page. */
+const ACTIONS = ['move', 'push', 'size', 'join', 'draw', 'write', 'remove'];
+
+/** Screens on which note is read; browser of phone of 390 by 844 leaves about 700 for page. */
+const SCREENS = [[1280, 800], [390, 844], [390, 700], [360, 700], [320, 844],
+  [320, 560]] as const;
 
 const card = (name: string): string => `[data-thing="${name}"]`;
 const choice = (index: number): string => `[data-choice="${index}"]`;
-const act = (name: string): string => choice(ACTS.indexOf(name));
+const action = (name: string): string => choice(ACTIONS.indexOf(name));
 
 async function driveDeskTouch(browser: Browser): Promise<void> {
   const seat = await Seat.open(browser, PAGE);
@@ -30,14 +35,14 @@ async function driveDeskTouch(browser: Browser): Promise<void> {
   await seat.drag(await seat.spot('55'), await seat.spot('65'), 40);
   report('flick pushes to edge', /push clock down/.test(await seat.told()), await seat.told());
   await seat.tap(await seat.spot('67'));
-  report('tap takes thing in hand', await page.locator('.held').count() === 1, 'no card is held');
+  report('tap takes hold of thing', await page.locator('.held').count() === 1, 'no card is held');
   const [corner_x, corner_y] = await seat.middle(`${card('cup')} .corner`);
   const cell = goal_x - (await seat.spot('54'))[0];
   await seat.drag([corner_x, corner_y], [corner_x + cell / 2, corner_y]);
   report('corner sizes', await seat.holds('size cup 3)'), await seat.file());
   await seat.tap(await seat.spot('98'));
-  report('tap on bare desk empties hand', await page.locator('.held').count() === 0, 'card held');
-  await page.click(act('join'));
+  report('tap on bare desk lets go', await page.locator('.held').count() === 0, 'card held');
+  await page.click(action('join'));
   await seat.tap(await seat.spot('34'));
   await seat.tap(await seat.spot('73'));
   report('two taps join, and thread shows', await seat.holds('join note picture)') &&
@@ -54,15 +59,15 @@ async function driveDeskTouch(browser: Browser): Promise<void> {
   report('double tap and letters write note', /\(write tea \d+ "tea"\)/.test(await seat.file()),
     await seat.file());
   await seat.tap(await seat.spot('34'));
-  await page.click(act('remove'));
-  await seat.checkAlone('Touch', ACTS.length);
+  await page.click(action('remove'));
+  await seat.checkAlone('Touch', ACTIONS.length);
 
   // Line is thing, and draw goes over things once its name is pressed.
   const line = /\(draw line (.*)\)/.exec(await seat.file())?.[1];
   await seat.drag(await seat.spot('51'), await seat.spot('54'));
   report('line moves by its stroke', line !== /\(draw line (.*)\)/.exec(await seat.file())?.[1],
     await seat.file());
-  await page.click(act('draw'));
+  await page.click(action('draw'));
   await seat.drag(await seat.spot('71'), await seat.spot('75'));
   report('draw goes over things', await seat.holds('draw line2 '), await seat.file());
   const last = await seat.file();
@@ -83,7 +88,7 @@ async function driveDeskKeys(browser: Browser): Promise<void> {
   for (let i = 0; i < 20 && !(await isAtDesk()); i += 1) await seat.keys('Tab');
   report('tab reaches desk', await isAtDesk(), 'focus stands elsewhere');
   await seat.keys('ArrowRight', 'm');
-  report('numbers show while act wants place', await page.locator('#desk.places').count() === 1,
+  report('numbers show while action wants place', await page.locator('#desk.places').count() === 1,
     'desk shows none');
   await seat.keys('4', '5', 'Enter');
   report('digits give place', await seat.holds('move clock 45)'), await seat.file());
@@ -104,11 +109,11 @@ async function driveDeskKeys(browser: Browser): Promise<void> {
   await seat.keys('Enter');
   report('keys write note', await seat.holds('write call 82 "call Mia: 4 pm")'), await seat.file());
   await seat.keys('Delete');
-  report('delete removes thing under hand', !(await seat.file()).includes('Mia'),
+  report('delete removes thing under focus', !(await seat.file()).includes('Mia'),
     await seat.file());
   await seat.keys('m', 'Escape');
-  report('escape leaves act', await page.isVisible(act('join')), 'act still waits');
-  await seat.checkAlone('Keys', ACTS.length);
+  report('escape leaves action', await page.isVisible(action('join')), 'action still waits');
+  await seat.checkAlone('Keys', ACTIONS.length);
 }
 
 async function driveDeskText(browser: Browser): Promise<void> {
@@ -118,7 +123,7 @@ async function driveDeskText(browser: Browser): Promise<void> {
     'join clock and note', 'draw a line from the clock to the note', 'write milk at 82',
     'remove the picture'];
   for (const line of lines) await seat.line(line);
-  await seat.checkAlone('Text', ACTS.length);
+  await seat.checkAlone('Text', ACTIONS.length);
   await seat.line('move the lamp to 45');
   report('word that nobody knows is named', /lamp/.test(await seat.told()), await seat.told());
 
@@ -131,7 +136,7 @@ async function driveDeskText(browser: Browser): Promise<void> {
   await page.keyboard.type('here');
   await seat.keys('Enter');
   report('typed line takes thing and place from finger',
-    /move milk 98.*thing: Touch.*place: Touch.*go: Text/.test(await seat.told()),
+    /move milk 98.*thing: Touch.*place: Touch.*activation: Text/.test(await seat.told()),
     await seat.told());
 
   // File and desk follow each other.
@@ -161,21 +166,22 @@ async function driveDeskVoice(browser: Browser): Promise<void> {
     'Join the clock and the note.', 'Draw from twenty two to twenty eight to eighty eight.',
     'Write call Anna at thirty three.', 'Remove the picture.'];
   for (const line of lines) await seat.say(line);
-  await seat.checkAlone('Voice', ACTS.length);
+  await seat.checkAlone('Voice', ACTIONS.length);
   for (const line of ['move', 'the cup', 'to the bottom right']) await seat.say(line);
-  report('voice gives parts one by one', /move cup 88/.test(await seat.told()), await seat.told());
+  report('voice gives parameters one by one', /move cup 88/.test(await seat.told()),
+    await seat.told());
   await seat.say('fly to the moon');
   report('page repeats what it heard', /fly to the moon/.test(await seat.told()),
     await seat.told());
 
-  // Finger points while voice names, and hand is read as each word comes.
+  // Finger points while voice names, and focus is read as each word comes.
   await seat.tap(await seat.spot('73'));
   await seat.mumble('put this');
   await seat.tap(await seat.spot('95'));
   await seat.mumble('put this here');
   await seat.say('put this here');
-  report('voice and finger make one act',
-    /move note 95.*place: Touch.*go: Voice/.test(await seat.told()), await seat.told());
+  report('voice and finger make one action',
+    /move note 95.*place: Touch.*activation: Voice/.test(await seat.told()), await seat.told());
 }
 
 async function driveDeskEyes(browser: Browser): Promise<void> {
@@ -190,7 +196,7 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.rest(await seat.spot('55'));
   await seat.restOn(card('clock'));
   report('look alone changes nothing', await seat.file() === first, await seat.file());
-  await seat.restOn(act('move'));
+  await seat.restOn(action('move'));
   await seat.restOn(card('clock'));
   await seat.rest(await seat.spot('45'));
   report('rest on bare place only marks it', await seat.file() === first &&
@@ -198,18 +204,20 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.restOn('#here');
   report('button beside mark takes it', /\(move clock 45(\d\d)*\)/.test(await seat.file()),
     await seat.file());
-  for (const target of [act('push'), card('clock'), choice(0), act('size'), card('cup'), choice(2),
-    act('join'), card('cup'), card('note'), act('draw')]) await seat.restOn(target);
+  for (const target of [action('push'), card('clock'), choice(0), action('size'), card('cup'),
+    choice(2), action('join'), card('cup'), card('note'), action('draw')]) {
+    await seat.restOn(target);
+  }
   await place('11');
   await place('19');
   await seat.restOn('#strip .choice');
-  await seat.restOn(act('write'));
+  await seat.restOn(action('write'));
   await place('88');
   for (const letter of 'tea') await seat.restOn(`#letters ${choice(LETTERS.indexOf(letter))}`);
   await seat.restOn(`#letters ${choice(FINISH)}`);
-  await seat.restOn(act('remove'));
+  await seat.restOn(action('remove'));
   await seat.restOn(card('picture'));
-  await seat.checkAlone('Eyes', ACTS.length);
+  await seat.checkAlone('Eyes', ACTIONS.length);
 
   // Eyes aim, and key takes: two keys move thing.
   await seat.look(await seat.spot('88'));
@@ -217,7 +225,8 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.look(await seat.spot('22'));
   await seat.keys('Enter');
   report('eyes aim and key takes',
-    /move tea 2\d.*thing: Eyes.*place: Eyes.*go: Keys/.test(await seat.told()), await seat.told());
+    /move tea 2\d.*thing: Eyes.*place: Eyes.*activation: Keys/.test(await seat.told()),
+    await seat.told());
 
   // Eyes go on while voice speaks, and each word keeps place of its moment.
   await seat.keys('Escape');
@@ -230,7 +239,7 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.look(await seat.spot('19'));
   await seat.say('put this there');
   report('eyes give place at time of word',
-    /move tea 8[34].*place: Eyes.*go: Voice/.test(await seat.told()), await seat.told());
+    /move tea 8[34].*place: Eyes.*activation: Voice/.test(await seat.told()), await seat.told());
 }
 
 async function driveDeskSwipes(browser: Browser): Promise<void> {
@@ -249,7 +258,7 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   };
   const begin = async (name: string): Promise<void> => {
     await tap();
-    await reach(ACTS.indexOf(name));
+    await reach(ACTIONS.indexOf(name));
     await tap();
   };
   await seat.swipe(1, 0);
@@ -279,15 +288,15 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   await reach(FINISH);
   await tap();
   await begin('remove');
-  await seat.checkAlone('Swipes', ACTS.length);
+  await seat.checkAlone('Swipes', ACTIONS.length);
 
-  // Long press leaves act.
+  // Long press leaves action.
   await tap();
   await tap();
   await page.mouse.down();
   await seat.pass(700);
   await page.mouse.up();
-  report('long press leaves act', await page.isVisible(act('join')), 'act still waits');
+  report('long press leaves action', await page.isVisible(action('join')), 'action still waits');
 }
 
 async function driveDeskButton(browser: Browser): Promise<void> {
@@ -305,17 +314,17 @@ async function driveDeskButton(browser: Browser): Promise<void> {
     }
     throw new Error(`Frame should reach \`${selector}\`.`);
   };
-  for (const target of [act('move'), card('clock'), '#cell-45', act('push'), card('clock'),
-    choice(0), act('size'), card('cup'), choice(2), act('join'), card('cup'), card('note'),
-    act('draw'), '#cell-11', '#cell-19', '#strip .choice', act('write'), '#cell-82',
-    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(FINISH), act('remove'),
+  for (const target of [action('move'), card('clock'), '#cell-45', action('push'), card('clock'),
+    choice(0), action('size'), card('cup'), choice(2), action('join'), card('cup'), card('note'),
+    action('draw'), '#cell-11', '#cell-19', '#strip .choice', action('write'), '#cell-82',
+    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(FINISH), action('remove'),
     card('picture')]) await take(target);
-  await seat.checkAlone('Button', ACTS.length);
+  await seat.checkAlone('Button', ACTIONS.length);
   await take('#undo');
   report('one button undoes', (await seat.file()).includes('picture'), await seat.file());
-  await take(act('move'));
+  await take(action('move'));
   await take('.leave');
-  report('one button leaves act', await page.isVisible(act('join')), 'act still waits');
+  report('one button leaves action', await page.isVisible(action('join')), 'action still waits');
 }
 
 async function driveDeskHidden(browser: Browser): Promise<void> {
@@ -325,10 +334,10 @@ async function driveDeskHidden(browser: Browser): Promise<void> {
   // Line and covered thing have nothing to rest on, so each has its own way to eyes.
   for (const line of ['draw 91 95', 'move cup 34', 'move picture 34']) await seat.line(line);
   await page.click('#eyes');
-  await seat.restOn(act('remove'));
+  await seat.restOn(action('remove'));
   await seat.rest(await seat.spot('93'));
   report('eyes take line', !(await seat.file()).includes('(draw line'), await seat.file());
-  await seat.restOn(act('remove'));
+  await seat.restOn(action('remove'));
   await seat.restOn('#strip .choice');
   report('eyes take thing that another one covers', !(await seat.file()).includes('cup'),
     await seat.file());
@@ -340,6 +349,20 @@ async function driveDeskHidden(browser: Browser): Promise<void> {
   report('empty desk asks which thing, and offers way out',
     /which thing/.test(await seat.text('#strip')) && await page.isVisible('.leave'),
     await seat.text('#strip'));
+
+  // Steps there go over names of actions, and page shows each stop, undo among them.
+  const stood = (): Promise<string> => page.$$eval('.stepped', (all) =>
+    all.map((node) => node.id || (node.textContent ?? '')).join());
+  const stops: string[] = [];
+  await seat.keys('Escape');
+  for (const key of ['ArrowRight', 'ArrowLeft']) {
+    await seat.keys(key);
+    stops.push(await stood());
+  }
+  await seat.line('next');
+  stops.push(await stood());
+  report('empty desk shows where steps of keys and of line stand', stops.join() ===
+    'Move,undo,Move', stops.join());
   await page.reload();
   report('empty desk stays after reload', await page.locator('.thing').count() === 0,
     await seat.file());
@@ -356,7 +379,7 @@ async function driveDeskMeeting(browser: Browser): Promise<void> {
   report('near miss offers yes and no', await seat.text('#strip .choice') === 'Yes' &&
     await seat.text('#strip .leave') === 'No', await seat.text('#strip'));
   await page.click('#strip .leave');
-  report('no drops it', await count(card('picture')) === 1 && await page.isVisible(act('join')),
+  report('no drops it', await count(card('picture')) === 1 && await page.isVisible(action('join')),
     await seat.told());
   await page.click('#single');
   const wait = async (selector: string): Promise<void> => {
@@ -368,29 +391,29 @@ async function driveDeskMeeting(browser: Browser): Promise<void> {
   await wait('#strip .choice');
   report('one button says yes', await count(card('picture')) === 0, await seat.told());
 
-  // Voice ends act inside group of one button, and frame goes on from start.
-  await wait(act('move'));
+  // Voice ends action inside group of one button, and frame goes on from start.
+  await wait(action('move'));
   await wait(card('clock'));
   await wait('#cell-91');
   report('group of one button is open', await count('.scanned') === 1, await count('.scanned'));
   await seat.say('forty five');
   await seat.pass(1100);
-  report('frame goes on after voice ended act', await seat.holds('move clock 45)') &&
+  report('frame goes on after voice ended action', await seat.holds('move clock 45)') &&
     await count('.scanned') === 1, await count('.scanned'));
-  await wait(act('push'));
+  await wait(action('push'));
   await wait(card('clock'));
   await wait(choice(0));
   report('one button acts again', /push clock left/.test(await seat.told()), await seat.told());
   await page.click('#single', { force: true });
   await seat.keys('Escape');
 
-  // Word that points takes hand of its own line, and none that never ended.
+  // Word that points takes focus of its own line, and none that never ended.
   await seat.tap(await seat.middle(card('clock')));
   await page.focus('#line');
   await page.keyboard.type('remove this');
   await seat.tap(await seat.middle(card('cup')));
   await seat.say('remove this');
-  report('voice takes hand as it stands, past line that waits',
+  report('voice takes focus as it stands, past line that waits',
     await count(card('cup')) === 0 && await count(card('clock')) === 1, await seat.told());
   await page.fill('#line', '');
   await seat.tap(await seat.middle(card('clock')));
@@ -398,7 +421,7 @@ async function driveDeskMeeting(browser: Browser): Promise<void> {
   for (let i = 0; i < 2; i += 1) await page.click('#voice');
   await seat.tap(await seat.middle(card('note')));
   await seat.say('remove this');
-  report('words that never ended leave no hand behind',
+  report('words that never ended leave no focus behind',
     await count(card('note')) === 0 && await count(card('clock')) === 1, await seat.told());
 }
 
@@ -412,7 +435,7 @@ async function driveDeskFields(browser: Browser): Promise<void> {
   report('undo in line leaves desk alone', await seat.holds('move clock 55)'), await seat.file());
   await page.fill('#line', '');
 
-  // Drag that browser takes away leaves nothing in hand.
+  // Drag that browser takes away leaves nothing held.
   await page.mouse.move(...await seat.middle(card('cup')));
   await page.mouse.down();
   await page.mouse.move(...await seat.spot('88'), { steps: 4 });
@@ -421,7 +444,7 @@ async function driveDeskFields(browser: Browser): Promise<void> {
   report('cancelled drag lets go', await page.locator('.held').count() === 0 &&
     await seat.holds('move cup 67)'), await seat.file());
 
-  // Bad line of file loses itself alone, also once other medium acts.
+  // Bad line of file loses itself alone, also once other modality acts.
   await page.click('#tab-text');
   await page.fill('#file', (await seat.file()).replace('(move clock 55)', '(move clock 22)')
     .replace('(move cup 67)', '(move cup 60)'));
@@ -461,8 +484,8 @@ async function driveDeskPhone(browser: Browser): Promise<void> {
   const height = async (): Promise<number> =>
     (await page.locator('#desk').boundingBox())?.height ?? 0;
   const before = await height();
-  await page.click(act('move'));
-  report('desk keeps its height as act begins', before === await height(), await height());
+  await page.click(action('move'));
+  report('desk keeps its height as action begins', before === await height(), await height());
 }
 
 async function driveDeskWords(browser: Browser): Promise<void> {
@@ -482,12 +505,16 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   await seat.line('in english');
   report('line turns language back', (await seat.text('#strip')).startsWith('Move'),
     await seat.text('#strip'));
+  await seat.line(await seat.text('[data-language="jbo"]'));
+  report('name on control of language turns page too',
+    (await seat.text('#strip')).startsWith('muvdu'), await seat.text('#strip'));
+  await seat.checkExample();
 
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
     const is_dressed = path === PAGE_FALSE;
     const other = is_dressed ? await Seat.open(browser, path) : seat;
-    for (const width of [1280, 780, 390]) {
+    for (const width of WIDTHS) {
       await other.page.setViewportSize({ width, height: 844 });
       for (const language of ['jbo', 'en']) {
         for (const view of ['desk', 'text', 'ways']) {
@@ -503,6 +530,51 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   }
 }
 
+/** Read short and long note at each size, on desk that phone leaves between bars of its browser. */
+async function driveDeskNote(browser: Browser): Promise<void> {
+  const seat = await Seat.open(browser, PAGE, { reducedMotion: 'reduce' });
+  const { page } = seat;
+  for (const line of ['write', '55', 'bring the blue book back to the library before friday'])
+    await seat.line(line);
+  for (const [width, height] of SCREENS) {
+    await page.setViewportSize({ width, height });
+    const loose: string[] = [];
+    for (const size of [1, 3, 5, 9, 2]) {
+      for (const note of ['note', 'note2']) {
+        await seat.line(`size ${note} ${size}`);
+        const { shown, whole, bound, gap } = await readNote(page, note);
+        const what = `${note} of size ${size} shows ${shown} of ${whole} lines`;
+        if (shown < 1) loose.push(what);
+        if (shown < whole && bound !== shown) loose.push(`${what} with no ellipsis`);
+        if (gap < -0.6) loose.push(`${what}, ${-gap} pixels over its name`);
+        if (note === 'note' && size === 2 && height >= 700 && shown < whole) loose.push(what);
+      }
+    }
+    report(`notes stand clear of their names, and say where they go on, ${width} by ${height}`,
+      loose.length === 0, loose.join('; '));
+  }
+}
+
+/** Read lines of note that show, lines that it has, bound of lines, and pixels above its name. */
+async function readNote(page: Page, note: string):
+    Promise<{ shown: number, whole: number, bound: number, gap: number }> {
+  return page.locator(card(note)).evaluate(async (node) => {
+    const [words, name] = [node.querySelector('p'), node.querySelector('.name')];
+    if (words === null || name === null) throw new Error('Note should hold words and name.');
+
+    // Page counts lines as browser tells it of new size, so wait until browser told.
+    await new Promise<void>((told) => { new ResizeObserver(() => { told(); }).observe(node); });
+    const style = getComputedStyle(words);
+    const line = parseFloat(style.lineHeight);
+    const is_named = getComputedStyle(name).display !== 'none';
+    return {
+      shown: Math.round(words.clientHeight / line), whole: Math.round(words.scrollHeight / line),
+      bound: Number(style.webkitLineClamp),
+      gap: is_named ? name.getBoundingClientRect().top - words.getBoundingClientRect().bottom : 0,
+    };
+  });
+}
+
 /** Open page with each letter that it draws in view, for judge of font faces. */
 export async function openDesk(browser: Browser): Promise<Page> {
   const seat = await Seat.open(browser, PAGE);
@@ -515,4 +587,4 @@ export async function openDesk(browser: Browser): Promise<Page> {
 /** Drives of this page, each on page of its own. */
 export const DRIVES_DESK = [driveDeskTouch, driveDeskKeys, driveDeskText, driveDeskVoice,
   driveDeskEyes, driveDeskSwipes, driveDeskButton, driveDeskHidden, driveDeskMeeting,
-  driveDeskFields, driveDeskPhone, driveDeskWords];
+  driveDeskFields, driveDeskPhone, driveDeskWords, driveDeskNote];

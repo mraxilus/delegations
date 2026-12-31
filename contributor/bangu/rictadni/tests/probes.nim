@@ -2,7 +2,7 @@
 ##   Probe of `tagger` takes each step of its run, from text of index file read to text written.
 ##   Probe of `suggester` takes steps of its run that its doc names, since network parts them.
 ##     Files, network and start of program are left out (`PROVENANCE.md`, Tests).
-##   Tag page runs same verbs, so probe of verb counts that part of its act too.
+##   Tag page runs same subcommands, so probe of subcommand counts that part of its act too.
 ##     Cost: compiler to JavaScript makes other code of them, and nothing here counts that.
 ##   Each text here is fixed, or made from lists of project, so probe does same work in each run.
 
@@ -23,11 +23,11 @@ const  #  Fix sizes and words that probes read.
     ## Bound tags of thing made here, as trial of tag page does (`app/trial.nim`), so both read
     ##   things of one shape; things take 1 to 8 in turn.
   STRIDE_TAGS = 7  ## Hold step through list of gismu, which that trial gives reason of.
-  THING = "thing/100"  ## Hold thing in middle of index, which verbs of one thing name.
+  THING = "thing/100"  ## Hold thing in middle of index, which subcommands of one thing name.
   GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
   WORD_LONG = "cizy".repeat(64) & "ci'a"
-    ## Hold half of longest word of record (`PROVENANCE.md`, Figures).
+    ## Hold half of longest word of project record (`PROVENANCE.md`, Figures).
     ##   Its time grows faster than its length, so whole word would take tens of millions of
     ##       instructions.
   ENGLISH_BROAD = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
@@ -106,16 +106,19 @@ var ANSWERED = 0
 
 
 
-#[ Verbs of Tagger ]#
+#[ Subcommands of Tagger ]#
 
 proc answer(arguments: openArray[string], input = none(string), is_writing = false) =
-  ## Run verb as `tagger` does: read index file, answer, write file where verb changed index.
-  ##   Verb that exits with failure adds nothing, so its probe fails.
-  ##     So does verb that writes where its probe says that it writes not, or other way round.
-  let outcome = run(arguments, TEXT_INDEX.readIndex.index, input)
-  if outcome.code != 0 or outcome.is_changed != is_writing: return
+  ## Run subcommand as `tagger` does: read index file where it asks for one, answer, and write file
+  ##     where it changed index.
+  ##   Subcommand that exits with failure adds nothing, so its probe fails.
+  ##     So does subcommand that writes where its probe says that it writes not, or other way round.
+  let
+    index = if arguments.isReadingIndex: TEXT_INDEX.readIndex.index else: Index()
+    outcome = run(arguments, index, input)
+  if outcome.code != 0 or outcome.index.isSome != is_writing: return
   ANSWERED += outcome.output.len
-  if outcome.is_changed: ANSWERED += outcome.index.toNif.len
+  if outcome.index.isSome: ANSWERED += outcome.index.get.toNif.len
 
 proc showThing() {.apart.} = answer(["show", THING])
   ## Print one thing, whose cost is nearly all read of index file.

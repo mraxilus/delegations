@@ -28,6 +28,11 @@
     {"id": "covered", "is_covered": true},
     {"id": "astray", "is_astray": true}
   ],
+  "rows": [
+    {"id": "found"},
+    {"id": "kept", "is_kept": true},
+    {"id": "lost", "is_lost": true}
+  ],
   "messages": [
     {"id": "spilling", "is_spilling": true},
     {"id": "cut", "is_cut": true},

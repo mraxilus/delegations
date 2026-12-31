@@ -27,7 +27,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tables, times]
 
 import ../src/pga_benchmark/[
-  changes, gaps, guard, head, inspector, model, notes, proposals, trace
+  changes, files, gaps, guard, head, inspector, model, notes, proposals, trace
 ]
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
@@ -40,7 +40,7 @@ import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from tallier/inspections import nil
 from ../src/pga_benchmark/evaluations import
   BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
-  digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
+  chosen, digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
 
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
@@ -84,6 +84,14 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate script of docket's search box, compiled to JavaScript for page.
   ENTRY_WALKER = "src/pga_benchmark/pages/walker.nim"
     ## Locate script of selection on library map, compiled to JavaScript for Progress page.
+  ENTRY_GUARD_PAGES = "tests" / "browser" / "guard_pages.nim"
+    ## Locate suite that holds acts of one page to their counts, run once for each page.
+  ENTRY_RECOUNT = "dependencies/tallier/curator/tallier/tools/guard.nim"
+    ## Locate command of tallier that writes counts of one page.
+    ##   This program imports no counts, so it writes new ones also where old ones compile no more.
+  PAGES_COUNTED = ["docket", "progress", "proposals"]
+    ## Name pages whose acts are counted; each has `tests/probes_<name>.nim` and its counts.
+    ##   Page of proposal acts by card of layers alone, as Proposals does with more cards.
   FLAGS = "-d:release"  ## List build flags every measured build carries; documents name them.
   CONFIGS = [("rga4d", 4, false), ("cga5d", 5, true), ("rga3d", 3, false), ("cga4d", 4, true)]
     ## List algebras driven, typed ones first: name, dimensions, conformal.
@@ -124,6 +132,8 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_SPILLED = BUILD / "spilled.json"
     ## Locate messages harness found outside their box in false language, page by page, as data
     ##   (`render.nim`).
+  VARIABLE_CHROMIUM = "PGA_CHROMIUM"
+    ## Name environment variable that names Chromium; twin of one in `tools/build.nim`.
   PATH_VERBS = "tools" / "verbs.nim"  ## Locate this program, which `drive` builds again there.
   FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
     ## List flags of each build of this program.
@@ -142,6 +152,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_WALKED = BUILD / "walked.json"
     ## Locate taps on library map and its walker harness found faulty, page by page, as data.
     ##   Tap leaves its box out of view, or rings other box (`render.nim`).
+  PATH_SEARCHED = BUILD / "searched.json"
+    ## Locate texts typed in search box whose rows are not those that hold their words, page by
+    ##   page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
@@ -288,7 +301,7 @@ proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: s
   var measurands = newJObject()
   for (id, work) in tally.works: measurands[id] = nodeWork(work)
   let measured = documentMachine(name, dimensions, is_conformal, nim, pga, measurands)
-  writeFile(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
+  writeKept(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
   echo "Counted ", measurands.len, " wrappers into ", BUILD / "machine_" & name & ".json"
 
 
@@ -388,7 +401,7 @@ proc bench() =
       "plain": digestCache(BUILD / "cache_" & name, pga),
       "alloc": digestCache(BUILD / "cache_alloc_" & name, pga),
     }
-    writeFile(recorded, pretty(measurements) & "\n")
+    writeKept(recorded, pretty(measurements) & "\n")
     echo "Recorded ", recorded
 
 
@@ -398,8 +411,9 @@ proc baseline() =
   createDir BASELINE
   for (name, _, _) in CONFIGS:
     for kind in ["static", "machine"]:
-      copyFile(BUILD / kind & "_" & name & ".json", BASELINE / kind & "_" & name & ".json")
-      echo "Recorded ", BASELINE / kind & "_" & name & ".json"
+      let recorded = BASELINE / kind & "_" & name & ".json"
+      writeKept(recorded, readFile(BUILD / kind & "_" & name & ".json"))
+      echo "Recorded ", recorded
 
 
 proc guarded(): seq[Finding] =
@@ -462,8 +476,8 @@ proc gaps() =
   ## Regenerate gaps: their list, and docket that numbers each of them.
   let (text, ids) = generated()
   createDir BASELINE
-  writeFile(PATH_GAPS, text)
-  writeFile(PATH_DOCKET, ids)
+  writeKept(PATH_GAPS, text)
+  writeKept(PATH_DOCKET, ids)
   echo "Wrote ", PATH_GAPS, " and ", PATH_DOCKET
 
 
@@ -523,6 +537,7 @@ proc candidates(
   ##   Candidate's programs are program texts, its bases' first, so digest moves when one does.
   ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
+  ##   One for Nimony shapes one that evaluation leaves out, so its edits still hold to pin.
   for (name, change) in changes:
     result.add Candidate(
       name: name,
@@ -555,6 +570,7 @@ proc candidates(
       changes: dependencies.mapIt(it.change) & @[proposal.change],
       programs: programs,
       claims: proposal.claims,
+      is_apart: proposal.isTestedApart,
     )
 
 
@@ -612,8 +628,8 @@ proc checkoutChecked(): seq[Finding] =
 
 #[ Pages ]#
 
-proc fontFacesFromStore(): Table[string, string] =
-  ## Ask `koch fetch-assets` for each font face shell draws with, and read bytes of each.
+proc fontFacesFromStore(): Table[string, DataUrl] =
+  ## Ask `koch fetch-assets` for each font face shell draws with, and encode each for every page.
   ##   Store checks digest. Count of paths is asserted, since verb prints nothing for font face
   ##   it could not serve. Short list would pair wrong bytes with right name.
   let (written, code) = execCmdEx(
@@ -633,7 +649,8 @@ proc fontFacesFromStore(): Table[string, string] =
       OSError,
       "`koch fetch-assets` named " & $paths.len & " paths for " & $FONT_FACES.len & " font faces.",
     )
-  for index, font_face in FONT_FACES: result[font_face] = readFile(paths[index])
+  for index, font_face in FONT_FACES:
+    result[font_face] = readFile(paths[index]).toDataUrl(font_face)
 
 
 proc publications(): JsonNode =
@@ -659,7 +676,7 @@ proc compileScript(entry: string): string =
     raise newException(ValueError, "Script closes its element; got `" & output & "`.")
 
 
-proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string] =
+proc pagesBuilt(font_faces: Table[string, DataUrl]): OrderedTable[string, string] =
   ## Build every page from committed files.
   ##   Pages are home, Progress, Performance, Proposals, then one per proposal.
   ##   Each page opens with bar of its path and every view (`htmlBar`).
@@ -890,29 +907,30 @@ proc wordedChecked(process: Process): seq[Finding] =
 
 
 proc renderedChecked(
-  built: OrderedTable[string, string], font_faces: Table[string, string]
+  built: OrderedTable[string, string], font_faces: Table[string, DataUrl]
 ): seq[Finding] =
   ## Render every built page and control pages as they go up.
   ##   Write what each page draws for `koch drive` to judge.
   ##   Judge where blocks of card touch, and where box of layers clips (`render.nim`).
   ##   Judge where click on card of layers scrolls page, or draws what is not its own.
   ##   Judge where tap on library map or its walker leaves its box out of view, or rings other.
+  ##   Judge where search box shows rows that lack words typed, or hides rows that hold them.
   ##   Judge where message of page in false language leaves its box.
-  ##   Hold each control to cards, boxes and messages it expects.
+  ##   Hold each control to cards, boxes, rows and messages it expects.
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page as it goes up, and control page of layout in same skeleton.
   let
     control = readDocument(PATH_CONTROL)
     (cards, boxes, picks, walks) = (cards(control), boxes(control), picks(control), walks(control))
-    messages = messages(control)
+    (rows, messages) = (rows(control), messages(control))
     text_shell = readFile(PATH_SHELL)
     widths = widthsNarrowest(text_shell)
   createDir BUILD_HOSTED
   var paths: seq[string]
   for name, page in built.pairs:
     let path = BUILD_HOSTED / name & ".html"
-    writeFile(path, hosted(page))
+    writeKept(path, hosted(page))
     paths.add path
   var paths_worded: seq[string]
   for name in built.keys: paths_worded.add BUILD_WORDED / name & ".worded.html"
@@ -927,7 +945,10 @@ proc renderedChecked(
     hosted(assemble(
       text_shell,
       "Render Control",
-      bodyControl(cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER))),
+      bodyControl(
+        cards, boxes, picks, walks, htmlWalker(compileScript(ENTRY_WALKER)), rows,
+        compileScript(ENTRY_FIND),
+      ),
       font_faces,
     )),
   )
@@ -940,12 +961,13 @@ proc renderedChecked(
       PATH_WRITTEN, " holds pages alone."
 
   # Render, then judge each file but written one, which `koch drive` judges after.
-  for path in [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED]:
-    removeFile path
+  const paths_read = [PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED,
+    PATH_SEARCHED, PATH_SPILLED]
+  for path in paths_read: removeFile path
   let
     arguments = argumentsHarness(
-      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SPILLED,
-      path_control, widths, paths, paths_worded, control_font_faces,
+      PATH_WRITTEN, PATH_CROWDED, PATH_CLIPPED, PATH_PICKED, PATH_WALKED, PATH_SEARCHED,
+      PATH_SPILLED, path_control, widths, paths, paths_worded, control_font_faces,
     )
     code = runStatus("node", @[ENTRY_HARNESS] & arguments)
   if code != 0:
@@ -963,10 +985,73 @@ proc renderedChecked(
     checkWalked(
       readDocument(PATH_WALKED), walkedExpected(walks), widthsPicked(widths), CONTROL, BUILD_HOSTED
     ) &
+    checkSearched(readDocument(PATH_SEARCHED), searchedExpected(rows), CONTROL, BUILD_HOSTED) &
     checkSpilled(
       readDocument(PATH_SPILLED), spilledExpected(messages), widths, CONTROL_WORDED, BUILD_WORDED
     ) &
     checkWritten(readDocument(PATH_WRITTEN), toSeq(built.keys), BUILD_HOSTED, PATH_WRITTEN)
+
+
+proc chromium(): string =
+  ## Give path of Chromium that pages are counted in: one that variable names, or Playwright's own.
+  result = getEnv(VARIABLE_CHROMIUM)
+  if result.len == 0:
+    result = execProcess(
+      "node",
+      args = ["--print", "require('@playwright/test').chromium.executablePath()"],
+      options = {poUsePath},
+    ).strip
+
+
+proc startActs(built: OrderedTable[string, string], options: openArray[string]): seq[Process] =
+  ## Write pages that are counted, and start program once for each, beside everything else.
+  ##   Program is built once: suite that holds counts, or command that writes them.
+  ##     `options` open its command line, and `$1` in each stands for name of page.
+  createDir BUILD_HOSTED
+  for name in PAGES_COUNTED: writeKept(BUILD_HOSTED / name & ".html", hosted(built[name]))
+  for name in PAGES_COUNTED:
+    result.add startProcess(
+      options[0], args = options[1..^1].mapIt(it.replace("$1", name)), options = {poParentStreams}
+    )
+
+
+proc startGuarded(built: OrderedTable[string, string]): seq[Process] =
+  ## Start suite that holds acts of each counted page to counts that `tests/` keeps.
+  let program = BUILD / "guard_pages"
+  run("nim", ["c", "--hints:off", "--nimcache:" & program & "_cache", "--out:" & program,
+    ENTRY_GUARD_PAGES])
+  startActs(built, [program, chromium(), BUILD_HOSTED / "$1.html"])
+
+
+proc actsChecked(processes: openArray[Process]): seq[Finding] =
+  ## Wait for suite of each counted page, and name each page whose acts cost other than before.
+  for index, process in processes:
+    let code = process.waitForExit
+    if code != 0:
+      result.add Finding(
+        path: "tests" / "costs_" & PAGES_COUNTED[index] & ".nim",
+        message: "Act of page costs other than its counts, as suite printed above; got exit `" &
+            $code & "`.",
+      )
+
+
+proc acts() =
+  ## Hold each act of counted pages to its counts, and print each that moved.
+  report(actsChecked(startGuarded(pagesBuilt(fontFacesFromStore()))))
+
+
+proc recount() =
+  ## Write counts of each counted page again, by command of tallier.
+  let program = BUILD / "recount"
+  createDir BUILD
+  run("nim", ["c", "--hints:off", "--nimcache:" & program & "_cache", "--out:" & program,
+    ENTRY_RECOUNT])
+  for process in startActs(pagesBuilt(fontFacesFromStore()), [
+    program, "--chromium:" & chromium(), "--page:" & BUILD_HOSTED / "$1.html",
+    "tests/probes_$1.nim", "tests/costs_$1.nim",
+  ]):
+    if process.waitForExit != 0:
+      raise newException(OSError, "Counts of each page should be written; one failed, as above.")
 
 
 proc publishedAt(name, url: string) =
@@ -976,7 +1061,7 @@ proc publishedAt(name, url: string) =
     raise newException(ValueError, "No page named `" & name & "`.")
   var entries = publications()
   entries[name] = %*{"url": url, "digest": digestPage(built[name])}
-  writeFile(PATH_PUBLICATIONS, pretty(entries) & "\n")
+  writeKept(PATH_PUBLICATIONS, pretty(entries) & "\n")
   echo "Recorded ", name, " at ", url
   for other, page in built.pairs:
     if other != name and entries{other, "digest"}.getStr != digestPage(page):
@@ -1036,13 +1121,13 @@ proc tried(
     if document.isNil:
       findings.add why
       continue
-    writeFile(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
+    writeKept(DIRECTORY_EVALUATIONS / candidate.name & ".json", pretty(document) & "\n")
     echo "Recorded ", DIRECTORY_EVALUATIONS / candidate.name & ".json"
 
 
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
-  ##   `all` tries every one, and `stale` tries those `drive` would name.
+  ##   `all` tries every one that Nim 2 builds, and `stale` tries those `drive` would name.
   ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
   var findings: seq[Finding]
   let
@@ -1053,19 +1138,17 @@ proc evaluate(which: string, is_thorough: bool) =
   let
     pin = commitPga()
     tried_before = readEvaluations()
-    selected = case which
-      of "all": candidates
-      of "stale": candidates.filterIt(
-        it.name notin tried_before or checkEvaluation(
-          tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
-      )
-      else: candidates.filterIt(it.name == which)
+    stale = candidates.filterIt(
+      it.name notin tried_before or checkEvaluation(
+        tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
+    )
+    selected = candidates.chosen(stale, which)
   if selected.len == 0 and which == "stale":
     echo "Every evaluation is current."
     return
   if selected.len == 0: raise newException(
     ValueError,
-    "No change or proposal named `" & which & "`.",
+    "No change or proposal that Nim 2 builds has name `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
     "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
@@ -1101,7 +1184,7 @@ proc restamp() =
     if why.len > 0: return
     let moved = restamped(document, digests, pin)
     if moved != document:
-      writeFile(path, pretty(moved) & "\n")
+      writeKept(path, pretty(moved) & "\n")
       echo "Restamped ", path
 
   proc digestOfBuild(
@@ -1151,7 +1234,7 @@ proc restamp() =
     for name in document{"algebras"}.keys:
       if name notin names_algebra: names_algebra.add name
   tried(
-    candidates.filterIt(it.name in before and not before[it.name].isRestamped(
+    candidates.filterIt(not it.is_apart and it.name in before and not before[it.name].isRestamped(
       pin,
       digestEdits(it.changes, it.claims, it.programs),
     )),
@@ -1182,6 +1265,12 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
     var copy = files
     for change in candidate.changes: result.add applyChange(copy, change, candidate.path)
     let path = DIRECTORY_EVALUATIONS / candidate.name & ".json"
+    if candidate.is_apart:
+      if candidate.name in evaluations: result.add Finding(
+        path: path,
+        message: "Evaluation leaves this proposal out, so its file is of older change; delete it.",
+      )
+      continue
     if candidate.name notin evaluations:
       result.add Finding(
         path: path,
@@ -1232,11 +1321,14 @@ proc drive() =
   ##     layout to cards it expects crowded, so blind read is finding.
   ##   Build every page in false language too, find words no table holds, and hold each longer
   ##     message to its box (XIII.9). That build runs beside rest, once font faces stand in store.
+  ##   Hold each act of reader on counted pages to its counts, beside render (VII.14).
   let
     pin = commitPga()
     font_faces = fontFacesFromStore()
     process_worded = startWorded()
-  var findings: seq[Finding]
+  var
+    findings: seq[Finding]
+    processes_acts: seq[Process]
   try:
     findings.add checkoutChecked()
     inspect()
@@ -1253,11 +1345,14 @@ proc drive() =
       )
     let built = pagesBuilt(font_faces)
     findings.add pinnedChecked(pin, built)
+    processes_acts = startGuarded(built)
     findings.add wordedChecked(process_worded)
     findings.add renderedChecked(built, font_faces)
-  finally:  # Failure above leaves no build running.
-    if process_worded.running: process_worded.terminate
-    process_worded.close
+    findings.add actsChecked(processes_acts)
+  finally:  # Failure above leaves no process running.
+    for process in process_worded & processes_acts:
+      if process.running: process.terminate
+      process.close
   report(findings)
 
 
@@ -1297,7 +1392,7 @@ proc sweep() =
     swept[$dimensions&"d"] = medians
   let recorded = %*{"schema": 1, "kind": "sweep", "taken": documents[0]{"taken"},
       "runs": RUNS_BENCH, "dimensions": swept, "digest_c": digests}
-  writeFile(PATH_SWEEP, pretty(recorded) & "\n")
+  writeKept(PATH_SWEEP, pretty(recorded) & "\n")
   echo "Recorded ", PATH_SWEEP
   var header = "measurand".alignLeft(26)
   for dimensions in SWEEP: header.add ($dimensions & "d").align(10)
@@ -1394,7 +1489,7 @@ proc showFunction(symbol, algebra: string) =
       inc seen
       let
         counts = function.body.count
-        movement_modelled = movement(function, counts, size)
+        moved = modelBytesMoved(function, counts, size)
       echo ""
       echo "── ", function.symbol, "(", function.parameters.join(","), ") → ", function.stem_result,
         "   ", algebra, ", ", size, "-byte multivector"
@@ -1412,12 +1507,12 @@ proc showFunction(symbol, algebra: string) =
       echo ""
       echo "   bytes moved = operands read + result written"
       echo "               + (zero fills + intermediates + copies) × width"
-      echo "     operands read     ", movement_modelled.bytes_read
-      echo "     result written    ", movement_modelled.bytes_written
-      echo "     zero fills        ", movement_modelled.bytes_zeroed
-      echo "     intermediates     ", movement_modelled.bytes_intermediates
-      echo "     copies            ", movement_modelled.bytes_copied
-      echo "     ───────────────── ", movement_modelled.bytes_moved
+      echo "     operands read     ", moved.bytes_read
+      echo "     result written    ", moved.bytes_written
+      echo "     zero fills        ", moved.bytes_zeroed
+      echo "     intermediates     ", moved.bytes_intermediates
+      echo "     copies            ", moved.bytes_copied
+      echo "     ───────────────── ", moved.bytes_moved
       echo ""
       echo "   emitted C"
       var printed = 0
@@ -1464,7 +1559,7 @@ proc unitized() =
   var sizes = newJArray()
   for take in takes: sizes.add take{"sizes"}
   let recorded = %*{"schema": 1, "kind": "unitized", "taken": takes[0]{"taken"}, "takes": sizes}
-  writeFile(PATH_UNITIZED, pretty(recorded) & "\n")
+  writeKept(PATH_UNITIZED, pretty(recorded) & "\n")
   echo "Recorded ", PATH_UNITIZED
 
 
@@ -1578,6 +1673,8 @@ proc main(): int =
     of "bench": bench()
     of "baseline": baseline()
     of "guard": guard()
+    of "acts": acts()
+    of "recount": recount()
     of "evaluate": evaluate(paramStr(2), paramCount() == 3)
     of "restamp": restamp()
     of "pages": pages()

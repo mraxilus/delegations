@@ -1,7 +1,7 @@
 ## Hold index of `index.nim`, and its file as `nif.nim` spells it, to their laws.
 ##   Text written reads back as index it came from, and canonical text read writes back as it was.
 ##   Text of form before NIF reads as same index, and writes back as NIF.
-##   Changes keep names sorted and distinct, and touch named entity alone.
+##   Changes keep names sorted and distinct, and touch named resource alone.
 ##   Reader of old form refuses bad line by its number and its text.
 ##   Reader of NIF refuses bad thing by its number, or by text at fault.
 ##   CLL covers no index, so suite is `Internal:`, tests named by behaviour (Article IX.10).
@@ -15,16 +15,16 @@
 ##   Three tags in four have confidence, which old form has no place for.
 ##   One text is also read into values written out by hand.
 ##   So reader is held apart from writer, and no fault both share cancels.
-##   Steps of random walk change entity index holds three times in four.
-##   Removal takes tags entity holds three times in four, all of them one time in three.
-##   So removals that change index and that drop entity are common.
+##   Steps of random walk change resource index holds three times in four.
+##   Removal takes tags resource holds three times in four, all of them one time in three.
+##   So removals that change index and that drop resource are common.
 ##   Floors hold both counts.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
 ##       `served`.
 ##   Steps of walk are drawn before walk reads index they change.
 ##   Regression test of adding no tag draws inside its loop, after one seeding.
 ##   Corpus holds no name of more than four pieces, and no tag of more than three gismu.
-##   Entity holds at most 8 tags in random indexes and 22 in walks, measured at `SEED`.
+##   Resource holds at most 8 tags in random indexes and 22 in walks, measured at `SEED`.
 ##   It holds that many since names collide and changes merge.
 
 {.experimental: "strictFuncs".}
@@ -53,20 +53,20 @@ type  #  Define one random case of index, and walks that change it.
     pick: int  ## Hold natural number choosing line bad one goes before.
 
   Source {.pure.} = enum  ## Define where tags removed by step of walk come from.
-    Held  ## Mark tags entity holds, chosen by mask.
-    Mixed  ## Mark tags entity holds, chosen by mask, and random tags.
+    Held  ## Mark tags resource holds, chosen by mask.
+    Mixed  ## Mark tags resource holds, chosen by mask, and random tags.
     Drawn  ## Mark random tags alone, rarely held.
 
   Step = object  ## Define one change of walk, drawn before walk reads index it changes.
     is_adding: bool  ## Tell whether test adds tags, else remove them.
     is_held: bool
-      ## Tell whether test changes entity index holds, chosen by `pick`, where index holds any.
+      ## Tell whether test changes resource index holds, chosen by `pick`, where index holds any.
     name: string  ## Name changed where `is_held` is false or index is empty.
     tags: seq[Tag]  ## Hold random tags added, or removed where `source` is not `Held`.
     source: Source  ## Tell where tags removed come from.
     is_every: bool  ## Tell whether test removes every tag held, else tags `mask` chooses.
     mask: int  ## Hold bits choosing which tags held are removed.
-    pick: int  ## Hold natural number choosing entity held.
+    pick: int  ## Hold natural number choosing resource held.
 
   Walk = object  ## Define one random walk: index it starts from, and its changes.
     start: Index  ## Hold index walk starts from.
@@ -82,9 +82,9 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
     ## Bound from below removals in walks that change index; 426 of 847 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Bound from below removals in walks that drop entity; 213 read at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals dropping resource in walks; 213 read at `SEED`.
   FLOOR_SHARED = 90
-    ## Bound from below removals of tag another entity holds too; 124 read at `SEED`.
+    ## Bound from below removals of tag another resource holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
   LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
   HEADER = "(.nif27)\n(.lang \"rictadni-1\")\n"  ## Hold header of NIF, written apart from library.
@@ -186,7 +186,7 @@ func spelledTab(rows: openArray[Row]): string =
 
 func toRows(index: Index): seq[Row] =
   ## List things of index as rows suite spells.
-  index.entities.mapIt((
+  index.resources.mapIt((
     it.name, it.kept.mapIt((it.tag.words.mapIt($it).join("+"), it.confidence)),
   ))
 
@@ -212,7 +212,7 @@ proc poolRows(): seq[seq[Row]] =
 
 proc poolWalks(): seq[Walk] =
   ## Draw `WALKS` random walks of `CHANGES` steps into pool allocated once; caller seeds first.
-  ##   Step changes entity held three times in four.
+  ##   Step changes resource held three times in four.
   ##   Removal takes tags held three times in four, every one of them one time in three.
   result = newSeqOfCap[Walk](WALKS)
   for _ in 1..WALKS:
@@ -237,14 +237,14 @@ iterator served[T](pool: seq[T]): lent T =
 
 
 func names(index: Index): seq[string] =
-  ## List names of entities, in order of index.
-  index.entities.mapIt(it.name)
+  ## List names of resources, in order of index.
+  index.resources.mapIt(it.name)
 
 
 func isOrdered(index: Index): bool =
   ## Test names strictly increase, i.e. sorted and distinct.
-  for i in 1..<index.entities.len:
-    if index.entities[i-1].name >= index.entities[i].name: return false
+  for i in 1..<index.resources.len:
+    if index.resources[i-1].name >= index.resources[i].name: return false
   true
 
 
@@ -261,20 +261,22 @@ func isRefusedNif(loaded: Loaded, offending: string): bool =
 
 
 func tagsHeld(index: Index, name: string): seq[Tag] =
-  ## Read tags of entity named `name`; empty where index holds none.
-  let found = index.entity(name)
+  ## Read tags of resource named `name`; empty where index holds none.
+  let found = index.resource(name)
   if found.isSome: found.get.tags else: @[]
 
 
-func others(index: Index, name: string): seq[Entity] =
-  ## List every entity not named `name`, in order of index.
-  index.entities.filterIt(it.name != name)
+func others(index: Index, name: string): seq[Resource] =
+  ## List every resource not named `name`, in order of index.
+  index.resources.filterIt(it.name != name)
 
 
 func nameStep(index: Index, step: Step): string =
-  ## Choose name step changes: entity held that `pick` chooses, else random name of step.
-  if step.is_held and index.entities.len > 0: index.entities[step.pick mod index.entities.len].name
-  else: step.name
+  ## Choose name step changes: resource held that `pick` chooses, else random name of step.
+  if step.is_held and index.resources.len > 0:
+    index.resources[step.pick mod index.resources.len].name
+  else:
+    step.name
 
 
 func tagsRemoved(held: openArray[Tag], step: Step): seq[Tag] =
@@ -307,10 +309,10 @@ suite "Internal: Index":
       check loaded.index.toRows == ROWS_CANONICAL[k]  # reader alone, writer never asked
     let read = TEXTS_CANONICAL[2].readIndex.index
     check read.names == @[" a", "notes/plan.md", "é"]  # reader alone: names as written
-    check read.entity("notes/plan.md").get.tags == @[
+    check read.resource("notes/plan.md").get.tags == @[
       readTanru("vreji").get, readTanru("datni").get, readTanru("datni+datni").get,
     ]  # reader alone: tags in order written, writer never asked
-    check read.entity(" a").get.tags ==
+    check read.resource(" a").get.tags ==
         @[readTanru("datni+vreji").get, readTanru("cukta").get]  # reader alone, first thing
     for text in [  # layout person may leave: tag repeated, spaces, line breaks, last one missing
       HEADER & "(dacti \"notes\" (tcita \"datni\" 5) (tcita \"datni\" 95))",
@@ -371,9 +373,11 @@ suite "Internal: Index":
       doubled.addTags(sample.name, sample.tags & sample.tags)
       check twice == once  # idempotence
       check doubled == once  # tag given twice in one call is added once
-      check once.entity(sample.name).isSome  # entity is made where index holds none
+      check once.resource(sample.name).isSome  # resource is made where index holds none
       for tag in sample.tags:
-        check tag in once.entity(sample.name).get.tags  # every tag given is held
+        check tag in once.resource(sample.name).get.tags  # every tag given is held
+      for index in [sample.index, once]:
+        check index.countTags(sample.name) == index.tagsHeld(sample.name).len  # 0 where none held
 
 
   test "tag held keeps its confidence, or its lack of one, where it is added again":
@@ -385,32 +389,32 @@ suite "Internal: Index":
         index.addTagsKept("notes", [TagKept(tag: datni, confidence: first)])
         index.addTagsKept("notes", [TagKept(tag: datni, confidence: second),
             TagKept(tag: vreji, confidence: second)])
-        check index.entity("notes").get.kept == @[TagKept(tag: datni, confidence: first),
+        check index.resource("notes").get.kept == @[TagKept(tag: datni, confidence: first),
             TagKept(tag: vreji, confidence: second)]  # tag held stays, and tag it lacks comes
         index.removeTags("notes", [datni])
         index.addTagsKept("notes", [TagKept(tag: datni, confidence: second)])
-        check index.entity("notes").get.kept[^1].confidence == second  # removed, so taken again
+        check index.resource("notes").get.kept[^1].confidence == second  # removed, so taken again
     var passed = 0
     for _ in 1..SAMPLES:
       let before = indexRandom()
-      if before.entities.len == 0: continue
+      if before.resources.len == 0: continue
       let
-        entity = before.entities.sample
-        kept = TagKept(tag: entity.tags.sample, confidence: confidenceRandom()) & keptRandom()
-      if entity.kept.allIt(it != kept[0]): inc passed
+        resource = before.resources.sample
+        kept = TagKept(tag: resource.tags.sample, confidence: confidenceRandom()) & keptRandom()
+      if resource.kept.allIt(it != kept[0]): inc passed
       var after = before
-      after.addTagsKept(entity.name, kept)
-      let held = after.entity(entity.name).get.kept
-      check held[0..<entity.kept.len] == entity.kept  # domain: each tag held stays whole
-      for one in held[entity.kept.len..^1]: check one in kept[1..^1]  # rest as given
+      after.addTagsKept(resource.name, kept)
+      let held = after.resource(resource.name).get.kept
+      check held[0..<resource.kept.len] == resource.kept  # domain: each tag held stays whole
+      for one in held[resource.kept.len..^1]: check one in kept[1..^1]  # rest as given
     check passed >= FLOOR_AGAIN  # held tag came with another confidence often enough
 
 
   test "adding no tag changes nothing, so text written still reads back":
-    # Regression: `addTags(name, [])` made entity with no tag, whose written line reader refuses.
+    # Regression: `addTags(name, [])` made resource with no tag, whose written line reader refuses.
     var index: Index
     index.addTags("notes", [])
-    check index.entity("notes").isNone  # case as found: no entity made
+    check index.resource("notes").isNone  # case as found: no resource made
     check index.toNif.readIndex.is_loaded  # case as found: text reads back
     randomize(SEED)
     for _ in 1..SAMPLES:  # domain: no tag added to random name of random index
@@ -421,21 +425,21 @@ suite "Internal: Index":
       check after.toNif.readIndex.is_loaded  # domain: text reads back
 
 
-  test "removing tags added to fresh entity restores index":
+  test "removing tags added to fresh resource restores index":
     randomize(SEED)
     let pool = poolSamples()
     var passed = 0
     for sample in served(pool):
-      if sample.index.entity(sample.name).isSome: continue
+      if sample.index.resource(sample.name).isSome: continue
       inc passed
       var after = sample.index
       after.addTags(sample.name, sample.tags)
       after.removeTags(sample.name, sample.tags)
-      check after == sample.index  # inverse on fresh entity
+      check after == sample.index  # inverse on fresh resource
     check passed >= FLOOR_FRESH  # guard leaves enough fresh names
 
 
-  test "names stay sorted and distinct, and change touches named entity alone, in any walk":
+  test "names stay sorted and distinct, and change touches named resource alone, in any walk":
     randomize(SEED)
     let pool = poolWalks()
     var (count_changing, count_dropping) = (0, 0)
@@ -451,11 +455,11 @@ suite "Internal: Index":
         else: index.removeTags(name, removed)
         let after = index.tagsHeld(name)
         check index.isOrdered  # names sorted and distinct
-        for entity in index.entities:
-          check entity.tags.len > 0  # entity holds at least one tag
-          check entity.tags.deduplicate == entity.tags  # tags distinct
+        for resource in index.resources:
+          check resource.tags.len > 0  # resource holds at least one tag
+          check resource.tags.deduplicate == resource.tags  # tags distinct
         check index.toNif.readIndex.is_loaded  # text written after any change reads back
-        check index.others(name) == before.others(name)  # change touches named entity alone
+        check index.others(name) == before.others(name)  # change touches named resource alone
         if step.is_adding:
           check after.len >= held.len and after[0..<held.len] == held  # tags held keep place
           check step.tags.allIt(it in after)  # every tag given is held
@@ -463,36 +467,36 @@ suite "Internal: Index":
         else:
           check after == held.filterIt(it notin removed)  # every other tag stays, in order
           if index != before: inc count_changing
-          if index.entities.len < before.entities.len: inc count_dropping
+          if index.resources.len < before.resources.len: inc count_dropping
     check count_changing >= FLOOR_CHANGING  # removals change index often
-    check count_dropping >= FLOOR_DROPPING  # removals drop entity often
+    check count_dropping >= FLOOR_DROPPING  # removals drop resource often
 
 
-  test "entity left with no tag leaves index":
+  test "resource left with no tag leaves index":
     randomize(SEED)
     let pool = poolSamples()
     for sample in served(pool):
       var index = sample.index
       index.addTags(sample.name, sample.tags)
       index.removeTags(sample.name, index.tagsHeld(sample.name))
-      check index.entity(sample.name).isNone  # last tag removed takes entity with it
-      check sample.name notin index.names  # no entity holds name
+      check index.resource(sample.name).isNone  # last tag removed takes resource with it
+      check sample.name notin index.names  # no resource holds name
     var index: Index
     let (datni, vreji) = (readTanru("datni").get, readTanru("vreji").get)
     index.addTags("notes", [datni, vreji])
     index.removeTags("notes", [datni])
-    check index.entity("notes").get.tags == @[vreji]  # entity keeping tag stays
+    check index.resource("notes").get.tags == @[vreji]  # resource keeping tag stays
     index.removeTags("missing", [vreji])
-    check index.names == @["notes"]  # removing from missing entity changes nothing
+    check index.names == @["notes"]  # removing from missing resource changes nothing
     index.removeTags("notes", [datni])
-    check index.entity("notes").get.tags == @[vreji]  # removing tag not held changes nothing
+    check index.resource("notes").get.tags == @[vreji]  # removing tag not held changes nothing
 
 
   test "reader refuses text of neither form at line 1, ending in first line":
     check readIndex("").isRefused(1, "")  # empty file holds no header
     check readIndex("lojban_tagger index 2\n").isRefused(1, "lojban_tagger index 2")  # version
     check readIndex("rictadni index 2\n").isRefused(1, "rictadni index 2")  # version, new name
-    check readIndex("notes\tdatni\n").isRefused(1, "notes\tdatni")  # entity before header
+    check readIndex("notes\tdatni\n").isRefused(1, "notes\tdatni")  # resource before header
     check readIndex(" " & HEADER_TAB).isRefused(1, " rictadni index 1")  # exact header
     check readIndex("(.nif26)\n").isRefused(1, "(.nif26)")  # other version of NIF
 
@@ -550,14 +554,14 @@ suite "Internal: Index":
     check readIndex(opening & "beta\tbi\n").isRefused(3, "bi")  # cmavo is no gismu of tag
     check readIndex(opening & "beta\tdatnyvei\n").isRefused(3, "datnyvei")  # lujvo is no tanru
     check readIndex(opening & "beta\tdatni+\n").isRefused(3, "datni+")  # empty part
-    check readIndex(opening & "beta\t\n").isRefused(3, "beta")  # entity with no tag
+    check readIndex(opening & "beta\t\n").isRefused(3, "beta")  # resource with no tag
     check readIndex(opening & "beta\t   \n").isRefused(3, "beta")  # spaces hold no tag
     randomize(SEED)
     let pool = poolSamples()
     for sample in served(pool):
       let
         lines = sample.index.toRows.spelledTab.splitLines
-        at = 1 + sample.pick mod lines.high  # before any entity line, or before final line feed
+        at = 1 + sample.pick mod lines.high  # before any resource line, or before final line feed
         text = (lines[0..<at] & sample.bad & lines[at .. ^1]).join("\n")
       check readIndex(text).isRefused(at + 1, sample.bad)  # first bad line named, counted from 1
 
@@ -572,7 +576,7 @@ suite "Internal: Index":
       check isNameValid(name)  # path, URL, title: any other text
 
 
-  test "removing tag another entity holds leaves that entity whole":
+  test "removing tag another resource holds leaves that resource whole":
     randomize(SEED)
     let shared = [readTanru("datni").get, readTanru("vreji").get, readTanru("datni+vreji").get]
     var pool = newSeqOfCap[tuple[index: Index, name: string, tag: Tag]](SAMPLES)
@@ -584,11 +588,11 @@ suite "Internal: Index":
     for sample in served(pool):
       var index = sample.index
       index.removeTags(sample.name, [sample.tag])
-      check index.others(sample.name) == sample.index.others(sample.name)  # named entity alone
+      check index.others(sample.name) == sample.index.others(sample.name)  # named resource alone
       let
-        is_held_here = sample.index.entity(sample.name).isSome and
-            sample.tag in sample.index.entity(sample.name).get.tags
+        is_held_here = sample.index.resource(sample.name).isSome and
+            sample.tag in sample.index.resource(sample.name).get.tags
         is_held_elsewhere =
-            sample.index.entities.anyIt(it.name != sample.name and sample.tag in it.tags)
+            sample.index.resources.anyIt(it.name != sample.name and sample.tag in it.tags)
       if is_held_here and is_held_elsewhere: inc count_shared
-    check count_shared >= FLOOR_SHARED  # removals of tag other entity shares are common
+    check count_shared >= FLOOR_SHARED  # removals of tag other resource shares are common

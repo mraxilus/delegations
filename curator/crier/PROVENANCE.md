@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect and the rulings on #1016. It holds the
@@ -98,7 +98,7 @@ caller reads the terminal, the flag, `NO_COLOR` and `TERM`, and passes what they
   draws them, and each case above.
 - Cost: the marker counts each rune as one column. So a wide glyph, as of East Asian text or an
   emoji, shifts the marker to the right of its span.
-- Each verb of koch that reports prints each finding and note through the renderer, as knoller
+- Each subcommand of koch that reports prints each finding and note through the renderer, as knoller
   does. Each hook prints each finding in the line form. A finding of a report of knoller keeps the
   id of its rule there. Each check of koch takes an id `koch.<name>` (D4 a of #1002).
 

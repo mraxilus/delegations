@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "730fcb63954d71b6435cb937d351dacb17205087",
+      "commit": "70ed18e937ce62cb7be997d6c6aec1ec6c94ac40",
       "version": ""
     },
     "nim-faststreams": {
@@ -55,11 +55,11 @@
     "#   `protobuf_serialization` reads and writes exchange files; rest are packages it needs.",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
-    "#   `tallier` is folder `curator/tallier` of same clone, which second path names.",
+    "#   `tallier` is folder `contributor/common/tallier` of same clone, which second path names.",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
-    "--path:\"dependencies/ricysoho/curator/tallier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "############# begin Atlas config section ##########",
     "--noNimblePath",
@@ -90,7 +90,7 @@
       "#   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).",
       "#   It is external concern, so package; `atlas.lock` pins it with each package it needs.",
       "",
-      "version = \"0.5.5\"",
+      "version = \"0.7.1\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Tag anything with gismu and lujvo, and find it again by gismu or English.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -98,7 +98,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#730fcb63954d71b6435cb937d351dacb17205087\"",
+      "requires \"ricysoho#70ed18e937ce62cb7be997d6c6aec1ec6c94ac40\"",
       ""
     ]
   },

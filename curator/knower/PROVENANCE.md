@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-19 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
@@ -237,8 +237,8 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - `protoc --encode` reads each line against the schema, and refuses a misspelt field. Then the suite
   compares each field that `protoc --decode` prints. Verified by `suites/test_claims_log.nim`, and
   by hand on 2026-11-20: a field name misspelt in `lineClaim` fails that test.
-- `tools/build.nim` declares `protobuf-compiler` through its verb `system`, so the runner installs
-  `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
+- `tools/build.nim` declares `protobuf-compiler` through its subcommand `system`, so the runner
+  installs `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
 - Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
@@ -251,6 +251,41 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
 Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
+
+## Write of the log
+
+**Each file of a log is written whole, or stays as it was (#2138).** `writeWhole` (`writes.nim`)
+gives the text to a second file beside the log. That file takes the name of the log only once
+`fwrite`, `fflush` and `fclose` each answered that the system took it. `writeFile` drops the last of
+these answers (STYLE.md §7). So a full disk cut up to 4,095 bytes off the end, and no error said so.
+
+- By hand on 2026-12-31, at `5f677697c`: ten rows went to a log of eight, on a disk of 64 KB with
+  two free blocks. `appendClaims` counted ten. The log kept 14 of 18, with the last one cut, so the
+  reader refused it. With `writeWhole`, the same run raises an `IOError` and the log keeps its
+  eight.
+- Each process gives its second file a name of its own (`pathSecond`), so no two processes write
+  one. The last to rename wins, and the rows that it did not read before are gone. By hand on
+  2026-12-31, two processes wrote one file 5,000 times each. No read of 244,416 met a part of a
+  text, against 7,464 of 173,376 where both took one name. Cost: a process killed in the middle
+  leaves its second file.
+- Four places write so. New rows take `writeLines`, and a roll takes `rollLog`. The rest of a file
+  whose rows move takes `gatherRows`, and the rest of the waiting file takes `removeRows`.
+- A log that the system refuses still refuses no turn, and neither does an error that standard error
+  refuses too (`warn`). `koch roll` exits 1 and names the file. So does `koch claims` where rows
+  wait outside the tree. Else its line says that none waits, and only `warn` names the file.
+- Rejected: a write over the file in place, once the system gave room for it, as #2134 does for a
+  source. It keeps the links and the rights of a source. A log has neither to keep, since
+  `git ls-files -s` gives mode 100644 for each file of a log on `main`. A process that stops in the
+  middle leaves a part of both texts there.
+- Rejected: `saves.nim` of glazier, which keeps both in over 700 lines, for the file of a person.
+- Cost: the disk needs room for both files at once. Nothing asks it to keep the text (`fsync`), so
+  power that fails can still lose the last write.
+- Cost: the rows of a turn whose log is refused reach no log, since a later stop reads its own turn
+  alone. The error names the log, and the transcript still holds the reflection.
+- Verified by `suites/test_writes.nim`, whose linker wraps `fflush` and `fclose` to refuse each one
+  alone, as the library of Wine 9.0 needs. `suites/test_claims_log.nim` and
+  `suites/test_claims_prior.nim` hold the four places, under a limit on the size of a file
+  (`fixtures_limits.nim`). A folder at the name of the second file refuses the last step of a roll.
 
 ## Roll of the log
 
@@ -290,7 +325,8 @@ those by `delegate` stays to the last bit. A rolled claim weighs as a new one, a
   pull requests can still put such a log on `main`. Then revert one roll, merge, and roll.
 - A rolled row stays in each commit before its roll. `git log -S` of its entry names that roll: of
   its TypeID, or of the bare UUID that an earlier row holds in `address`.
-  The verb refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on 2026-11-27.
+  The subcommand refuses a log that differs from `HEAD`. Verified by hand with git 2.43.0 on
+  2026-11-27.
 - An exact sum is one integer in units of `2^-1074`, and rounds once, as `math.fsum` rounds. Past
   the largest float it gives an infinity, and NaN or an infinity of each sign gives NaN. The header
   of `sums_exact.nim` gives its cost in time.
@@ -342,7 +378,7 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   so 100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
   apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
-  on purpose into the steps, the reader and the verb. The other three pass. The first and last
+  on purpose into the steps, the reader and the subcommand. The other three pass. The first and last
   points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
   of exactly 1 in the search, or a place of exactly 1.
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
@@ -351,12 +387,13 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
 ## Past figures at start
 
 **`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
-each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
-names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
-each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
-map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
-its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
-`curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
+each kind.** The subcommand keeps the marks of delegate and resolver apart, grouped by the fields
+that it names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a
+row, with each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119).
+Rejected: a map that corrects each level stated, as it hides the bias. Cost: a delegate can raise
+each claim to its row, which only the baseline score charges. Verified by
+`suites/test_claims_scores.nim`, and by `curator/overseer/tests/suites/test_hooks.nim` for the lines
+of `start`.
 
 - One read of the logs serves the tables of `start` (`tablesTree`), and one serves all that
   `figures` prints (#2030). A read takes most of the time of a table. With one read for each table,
@@ -439,8 +476,8 @@ the window of the map of forms, so one constant names one span of recent claims.
 - So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
   can change at a roll, since the rows that a roll keeps or drops move its cut. A kind whose rows
   hold fewer than 150 and whose prior passes the window reads its rows alone.
-- Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The verb `figures`
-  still reads each claim and each prior.
+- Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The subcommand
+  `figures` still reads each claim and each prior.
 - Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
   before the 150th judgement count in no cell, in each order. A kind of exactly 150 keeps a number
   before its first judgement. A prior counts where it fits the window, and not where it passes it.
@@ -469,7 +506,7 @@ with no result gives none. A cell under 3 calls takes `-`.
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs three times, once for each table. Over the logs of
+- Cost: `start` and the subcommand read the logs three times, once for each table. Over the logs of
   `aacb392b1`, the slowest of 81 such reads of all three took 331 ms, and the median 289 ms. It ran
   in the build of koch, `release` at `-O1`, on a four-core Xeon at 2.10 GHz on 2026-12-28.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
@@ -490,8 +527,8 @@ held 89% at a stated 70%, and those of `none` held 69% at 80%.
   themselves. A guess of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of
   `other` on 98 of 133.
   - The rule comes from the measurer of #1515. That one agreed on 1,130 of the 1,336, and its
-    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the verb, at `asks
-    for`, at `names X as a fault` and at a claim about one finding.
+    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the subcommand, at
+    `asks for`, at `names X as a fault` and at a claim about one finding.
   - Cost: the new rule was written with sight of part of those claims, so its shares read too high.
     Forty-four older claims that the old rule read as `other` were marked by hand first. The new
     rule agrees with 39 of these marks, and the old one with 23.
@@ -654,11 +691,25 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
     another one short, and the good one had the lower band.
 - A thin measure gives no clear answer (section Measures of forecasts).
+- **The page holds its shape as the logs grow.** The plots of weeks mark the last 12 weeks, one
+  quarter of a year, and the text says so. Each other figure still counts what the logs hold of
+  earlier ones.
+  - The narrowest plot is 218 px wide, on a window of 901 px. With a day under every other week, the
+    days there met at 11 weeks, so four days stand at most.
+  - The first week marked moves with each new week, so its value can meet any line. Its ground hides
+    the line under it, and marks lie over it.
+  - A young week can have a band from 0 to 100. The step of the axis widens then, to two or five
+    times its size, so that its values stay apart.
+  - A mark stops growing at 2,200 claims on a small curve, and at 3,300 on the large one. The
+    largest mark at `5f677697c` held about 520 claims. Cost: two marks past that size look alike. At
+    about 21 times the claims of that commit, every large mark does, and `drive` then fails.
+  - Cost: weeks stand evenly, so a week of under 30 claims leaves no gap where it has no mark.
+  - Rejected: months in place of older weeks, which join claims before and after a change of a rule.
 - Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
   picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
 - Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
   a role as text. The weeks give the first and the last one, and their label gives each one to a
-  listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
+  listener, with its verdict. The label leaves out each band, since twelve of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so its path stands above the heading, and links
   the page of the repository. The path ends with the name of the project, which the line of
@@ -675,9 +726,18 @@ words stand together.
 - New rows of a log change what the page draws. So no check of `drive` needs a verdict or a part
   that the rows of one day give. `drive` also passes on the two trials of a roll, of one log and of
   every log.
+- **`drive` also reads a page of figures at their ends**, which no log of today holds
+  (`tests/browser/figures_extreme.nim`). It has the widest value of each column, 60 weeks, a long
+  name and marks of many claims. So a fault that new claims would bring fails before they come. A
+  role with 100% of its results in range turned `drive` red on 2026-12-28, with no change of code.
+- `drive` runs Chromium with `--font-render-hinting=none`. That of the store otherwise rounds each
+  glyph to whole pixels, so `100%` took 32 px there and 33.6 px in Chrome 158. `drive` fails where
+  the flag is gone. #2139 asks the other projects for it.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
   `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
-  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
+  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time. By
+  hand on 2026-12-31, they failed on each of 32 faults in how the page grows with its logs. Four of
+  the first 23 had passed at first, and so had five of the 18 that the review of #2133 planted.
 - Not covered: the theme that a system names where the viewer names none.
 
 **The store of the repository holds each font face, with its address and its digest**

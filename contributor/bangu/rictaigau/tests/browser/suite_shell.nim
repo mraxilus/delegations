@@ -14,7 +14,7 @@ from ricysoho/samples import TEXT_TALE
 import ../../src/browser/text_layers
 from ../../src/browser/kept import Kept, keptAll
 from ../../src/browser/opening import LENGTH_OPENED, plain
-import ./[report, samples]
+import ./[page, report, samples]
 
 
 const  # lo stodi pe le cipra
@@ -58,6 +58,10 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
+  NAME_REPOSITORY = cstring("Delegations")  ## le cmene be le papri pe le sorcu ne'i le pluta
+  PATH_SHOWN = cstring("Delegations › Bangu")  ## le pluta poi zvati le gapru be le cmene
+  HEIGHT_PATH = 30.0  ## le traji ni clani be le pluta to `px` toi
+  HEIGHT_SCROLLED = cstring("300vh")  ## le ni clani be pa papri poi ka'e muvdu
   PAGE_REPOSITORY = cstring("https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c")
     ## le judri be le papri poi jarco ro papri pe le sorcu to `#2008` toi
   FRAMES_FACES_IDLE = 120
@@ -66,15 +70,6 @@ const  # lo stodi pe le cipra
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
 
 
-let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc nextTask(): Future[void] {.importjs:
-  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
-  ## dunda pa nupre be le bavla'i gunka
 proc sized(node: JsObject, handler: proc()): JsObject {.importjs: "(function(n, h) { " &
   "var o = new ResizeObserver(function() { h(); }); o.observe(n); return o; })(#, #)".}
   ## gunka `handler` ca lo nu le ni clani be `node` cu cenba gi'e dunda le jitro
@@ -92,8 +87,6 @@ proc facesLeft(): cstring {.importjs: "Array.from(document.fonts).filter(functio
   "return f.status !== 'loaded'; }).map(function(f) { return f.family + ' ' + f.weight; })" &
   ".join(', ')".}
   ## ro tadji be lo lerfu poi le samtci na cpacu ke'a
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
 proc stored(key: cstring, time, caret: int, text: cstring) {.importjs:
   "(function(k, m, c, t) { localStorage.setItem(k, m + ' ' + c + ' ' + t); })(#, #, #, #)".}
   ## punji pa se ciska ne'i pa vreji pe le samtci
@@ -125,10 +118,6 @@ proc storageGone(is_gone: bool) {.importjs: "(function(g) { if (!g) { " &
   ## rinka lo nu le samtci na curmi lo nu tcidu pa vreji
 proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
   ## rinka pa nu cliva le papri
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc keyed(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
   "var e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); " &
   "n.dispatchEvent(e); })(#, #)".}
@@ -163,9 +152,6 @@ proc unitsApart(): int {.importjs: "(function() { " &
 proc textAfter(): cstring {.importjs: "(function() { var s = getSelection(); " &
   "return s.focusNode.textContent.slice(s.focusOffset); })()".}
   ## ro lerfu poi bavla'i le korbi ne'i le stuzi be ri
-proc composed(editor: JsObject, kind: cstring) {.importjs:
-  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
-  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc composedLetters(text: cstring) {.importjs: "(function(t) { " &
   "var n = getSelection().focusNode; " &
   "if (n.nodeType === 1) n = n.appendChild(document.createTextNode('')); n.appendData(t); " &
@@ -211,21 +197,20 @@ proc windowRaised() {.importjs: "(function() { " &
   "Object.defineProperty(window, 'innerHeight', window.heightFree); " &
   "window.dispatchEvent(new Event('resize')); })()".}
   ## le papri cu tcidu za'u re'u le ni clani be le se viska gi'e se cusku lo du'u ri cenba
-proc heightShown(): float {.importjs: "(window.innerHeight)".}
-  ## le ni clani be le se viska
 proc countWorks(): int
     {.importjs: "(JSON.parse(document.getElementById('works').textContent).length)".}
   ## le klani be ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
-proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
-  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc colorAt(selector: cstring): cstring {.importjs:
   "getComputedStyle(document.querySelector(#)).color".}
   ## le skari be le pamoi dacti poi mapti `selector`
 proc opacity(selector: cstring): float {.importjs:
   "parseFloat(getComputedStyle(document.querySelector(#)).opacity)".}
   ## le ni pa dacti cu se viska
+proc pointing(selector: cstring): cstring {.importjs:
+  "getComputedStyle(document.querySelector(#)).pointerEvents".}
+  ## le du'u xu kau pa dacti cu cpacu lo nu pencu
 proc controlsShown(): seq[cstring] {.importjs: "(function() { return Array.from(" &
   "document.querySelectorAll('button, input, a, summary, select, textarea')).filter(" &
   "function(n) { var r = n.getBoundingClientRect(); " &
@@ -235,11 +220,11 @@ proc controlsShown(): seq[cstring] {.importjs: "(function() { return Array.from(
 proc wordsShown(): seq[cstring] {.importjs: "(function() { var out = []; " &
   "var w = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); " &
   "while (w.nextNode()) { var n = w.currentNode, p = n.parentElement; " &
-  "if (!n.data.trim() || p.closest('.editor, .bar')) continue; " &
+  "if (!n.data.trim() || p.closest('.editor, .bar, .path-page')) continue; " &
   "var r = document.createRange(); r.selectNodeContents(n); var b = r.getBoundingClientRect(); " &
   "if (b.width > 1 && b.height > 1 && getComputedStyle(p).visibility !== 'hidden' && " &
   "!p.closest('.hidden-text')) out.push(n.data.trim().replace(/\\s+/g, ' ')); } return out; })()".}
-  ## ro selci'a poi se viska zi'e poi zvati lo bartu be le se ciska .e le gapru linji
+  ## ro selci'a poi se viska zi'e poi zvati lo bartu be le se ciska .e le gapru linji .e le pluta
 proc isShown(selector: cstring): bool {.importjs: "(function(s) { " &
   "var n = document.querySelector(s); if (!n) return false; n = n.closest('label') || n; " &
   "var r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1; })(#)".}
@@ -255,6 +240,16 @@ proc height(selector: cstring): float {.importjs:
 proc width(selector: cstring): float {.importjs:
   "document.querySelector(#).getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
+proc top(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().top".}
+  ## le gapru korbi be pa dacti ne'i le se viska
+proc bottom(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().bottom".}
+  ## le dizlo korbi be pa dacti ne'i le se viska
+proc countParted(selector: cstring): int {.importjs:
+  "Array.from(document.querySelectorAll(#)).filter(function(n) { " &
+  "var w = n.getBoundingClientRect().width; return Math.abs(w - Math.round(w)) > 0.05; }).length".}
+  ## le klani be ro dacti poi le ni ganra be ke'a na mulno namcu be `px`
 proc hasDefault(key: cstring, node: JsObject): bool {.importjs: "(function(k, n) { " &
   "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, " &
   "cancelable: true })); })(#, #)".}
@@ -303,10 +298,6 @@ proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
   return false
 
 
-proc node(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
-  ## le pamoi dacti poi mapti `selector`
-
-
 proc openedAgain() {.importjs: "(function() { var s = document.createElement('script'); " &
   "s.text = document.querySelector('.text script').text; document.head.append(s); s.remove(); " &
   "})()".}
@@ -353,7 +344,9 @@ proc runSuite() {.async.} =
       "page shows first sample before its script runs"
   expectThat editor.contentEditable.to(cstring) == "false" and
       editor.getAttribute("aria-readonly").to(cstring) == "true" and
-      controlsShown().len == 0, "box takes no letter that script loses, and no button shows"
+      controlsShown() == @[NAME_REPOSITORY],
+      "box takes no letter that script loses, and no control shows but link of path; got `" &
+      $controlsShown() & "`"
   expectThat editor.leads(stylesNamed("@font-face")), "page holds its text before its font faces"
   forgotten()
   stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
@@ -629,8 +622,10 @@ proc runSuite() {.async.} =
   commanded("new text")
   for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
   await settled()
-  expectThat controlsShown() == @[cstring("palette-open")],
-      "one control shows beside text; got `" & $controlsShown() & "`"
+  expectThat controlsShown() == @[NAME_REPOSITORY, "palette-open"],
+      "one control shows beside text, and link of path; got `" & $controlsShown() & "`"
+  # pa samtci poi mulgau le ni ganra be ro lerfu cu mipri pa selci'a poi cliva le tanxe be vo'a
+  expectThat countParted("#editor .w") > 0, "browser gives letters their true widths"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
       $".bar".height & "`"
   expectThat wordsShown().len <= 1, "one hint alone stands at foot of view; got `" &
@@ -639,6 +634,19 @@ proc runSuite() {.async.} =
   node("#editor").keyed("Escape")
   expectThat wordsShown().len == 0, "hint goes once writer chose word; got `" & $wordsShown() & "`"
   ended "Page shows text, one line with one control above it, and nothing below"
+
+  expectThat ".path-page".node.textContent.to(cstring) == PATH_SHOWN and
+      ".path-page a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
+      "path leads to page of repository; got `" & $".path-page".node.textContent.to(cstring) & "`"
+  expectThat ".path-page".bottom <= ".bar".top, "path stands above line of name"
+  let height_path = ".path-page".height
+  expectThat height_path in 1.0..HEIGHT_PATH, "path is one line; got `" & $height_path & "`"
+  node(".page").style.minHeight = HEIGHT_SCROLLED
+  scrolledTo(HEIGHT_PATH)
+  expectThat ".path-page".bottom <= 0 and ".bar".top == 0, "path leaves with text, and name stays"
+  node(".page").style.minHeight = cstring""
+  scrolledTo(0)
+  ended "Path to page of repository stands above name, and takes no room once text scrolls"
 
   expectThat hasDefault("/", editor), "/ opens menu from text"
   for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
@@ -707,6 +715,23 @@ proc runSuite() {.async.} =
   expectThat ".bar".opacity == 1, "menu brings line back"
   node("#palette-input").keyed("Escape")
   ended "Line above text fades while writer types, and comes back with pointer or menu"
+
+  # le karda cu ponse pa drata pluta poi ro batke pe ke'a cu cuxna pa linji
+  discard node("#editor .w").click()
+  expectThat "#lesson .path button".isShown, "card shows button of each bar that holds its word"
+  editor.focused
+  editor.inputted("insertText", "d")
+  await awaited(".path-page", 0)
+  expectThat ".path-page".opacity == 0 and ".path-page a".pointing == "none",
+      "path fades with line of name, and takes no tap that writer cannot see"
+  expectThat "#lesson .path button".isShown and "#lesson .path".opacity == 1,
+      "card keeps its buttons while writer types; got `" & $"#lesson .path".opacity & "`"
+  node(".path-page a").focused
+  await awaited(".path-page", 1)
+  expectThat ".path-page".opacity == 1, "key that reaches path brings it back"
+  editor.focused
+  node("#editor").keyed("Escape")
+  ended "Path fades while writer types, and leaves path of card alone"
 
   # le tricu cu se viska ca lo nu ri kalri to `#1561` toi
   #   .i ki'u bo pa se ciska poi clani cu punji le stuzi be ri le bartu be le se viska

@@ -166,6 +166,20 @@ export async function driveKeysChorded(page: Page): Promise<void> {
   await page.keyboard.press('Control+z');
   await settleCount(page, count);
 
+  // Mark nothing outside field, and leave each chord of browser itself that holds same letter.
+  const kept = await page.evaluate(() => [{}, { shiftKey: true }, { altKey: true }].map((held) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'shiftKey' in held ? 'A' : 'a', code: 'KeyA', ctrlKey: true, ...held, bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  }));
+  report(
+    'control with a marks nothing outside a field, and with shift or alt it stays the browser\'s',
+    kept.join() === 'true,false,false', `kept from the browser ${kept.join(', ')}`,
+  );
+
   // Read request and take it back, so that no file is handed over here; `host.ts` drives one.
   const asked = await page.evaluate(() => {
     const press = (

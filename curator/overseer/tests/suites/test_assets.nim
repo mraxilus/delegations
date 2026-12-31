@@ -14,6 +14,7 @@
 import std/[os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/[assets, findings, font_files]
 from ../../../knoller/src/knoller import DIRECTORY_CACHE
+import ./fixtures
 
 
 const  #  Hold digests and messages of curl that suite compares with.
@@ -55,24 +56,6 @@ func toText(ranges: seq[Slice[int]]): string =
       else: bounds.a.toHexLower & "-" & bounds.b.toHexLower
     )
   tokens.join(" ")
-
-
-template withCurl(bin, script: string, body: untyped) =
-  ## Run body with fake `curl` first on `PATH`: script under `sh`, which fetches nothing.
-  ##   So fetch that fails is held as curl fails, with no network.
-  ##   Fake answers `--probe` by its full path first, so test skips where it cannot run.
-  createDir(bin)
-  writeFile(bin / "curl", "#!/bin/sh\n[ \"$1\" = --probe ] && exit 0\n" & script & "\n")
-  setFilePermissions(bin / "curl", {fpUserRead, fpUserWrite, fpUserExec})
-  if execCmdEx(quoteShellCommand([bin / "curl", "--probe"])).exitCode != 0:
-    # Gap: directory mounted `noexec` runs no fake, and shell would reach real curl and network.
-    #   So fake fetch is held where directory runs it (Article IX.9).
-    skip()
-  else:
-    let found = getEnv("PATH")
-    putEnv("PATH", bin & PathSep & found)
-    try: body
-    finally: putEnv("PATH", found)
 
 
 
@@ -209,8 +192,17 @@ suite "Assets":
       let numbers = part[part.rfind({'@', '-', 'v'})+1..^1].split('.')
       numbers.len > 1 and numbers.allIt(it.len > 0 and it.allCharsInSet(Digits))
 
+    func isPackageAndroid(whole: string): bool =
+      ## Judge whether address names package of Google, as `platform-35_r02.zip` does.
+      ##   Host keeps each package in one folder, so its name alone gives version and revision.
+      const host = "https://dl.google.com/android/repository/"
+      if not whole.startsWith(host) or not whole.endsWith(".zip"): return
+      let parts = whole[host.len ..< ^".zip".len].split('-')[^1].split("_r")
+      parts.len == 2 and parts.allIt(it.len > 0 and it.allCharsInSet(Digits))
+
     func isPinned(whole: string): bool =
       ## Judge whether any folder of address is whole commit, or ends with version.
+      if whole.isPackageAndroid: return true
       let folders = whole.split('/')[3..^2]  # past scheme and host, short of file name
       folders.anyIt(it.isVersion or (it.len == 40 and it.allCharsInSet(HexDigits)))
 
@@ -224,6 +216,9 @@ suite "Assets":
       "https://cdn.jsdelivr.net/gh/o/r@main/font.ttf",
       "https://cdn.jsdelivr.net/npm/pkg@latest/font.ttf",
       "https://cdn.jsdelivr.net/npm/pkg@5/font.ttf",
+      "https://dl.google.com/android/repository/platform-35.zip",
+      "https://dl.google.com/android/repository/platform-latest_r02.zip",
+      "https://example.org/android/repository/platform-35_r02.zip",
       "https://github.com/o/r/archive/master.tar.gz",
       "https://github.com/o/r/archive/refs/heads/main.zip",
       "https://github.com/o/r/releases/download/nightly/tool-1.2.0.tgz",
@@ -278,7 +273,7 @@ suite "Assets":
 
 
   test "no declared row can be read as a path, which both project builds rely on":
-    # Verb prints paths when files are named and rows when none are.
+    # Subcommand prints paths when files are named and rows when none are.
     #   Both contributor builds tell them apart by shape.
     #     One keeps lines that `fileExists`, other keeps lines starting `/`.
     #   So one would copy row that looked like absolute path as font face.

@@ -54,7 +54,7 @@ subagent against its likely gain, and do small or minor work yourself. Each suba
 fresh, and you predict each one and reflect on its result. `GUIDE.md`, Work for subagents, gives
 the test, the prompt, and the kinds that a critic checks.
 
-## Carry the unchecked list in the open
+## Carry the checklist in the open
 
 Six rules here hold mostly by reading, and the item of each names the check that holds a part of
 it, where one does. Each one is invisible until after somebody breaks it. So you carry them as a
@@ -85,7 +85,7 @@ The list is a view of those sections. Where the list and a section disagree, the
 Post it **at the start**, with what applies and what does not. After that it lives in each
 sign-off, and in the sign-off of the handover (`GUIDE.md`, Output contract, The table). Each
 item is a row beside the work that it concerns, in the state it is in. Its tag stands in the
-second cell, as `carried 5`.
+second cell, as `checklist 5`.
 
 - An item that concerns no work of the sign-off is **named in its ➖ row**, in words, with its
   tag and its reason. Never drop it, and never tick it.
@@ -166,23 +166,23 @@ nothing checks that a row is true.
   pull request already says merge me. A tool that sets labels replaces the whole set, so pass
   your role label with it.
 - **The language is Nim.** Use TypeScript only where JavaScript is unavoidable, in a browser
-  or a Node host. Use C++ or C only where no Nim import expresses the library. Never plain
-  JavaScript, never Python, never make, and never Shell, which is the glue of the curator's hooks
-  alone. Each such file argues for itself in its opening
-  comment, on the phrase `not Nim because <reason>`. The audit checks that the phrase is
-  there, and a curator weighs the reason when it reads your pull request.
+  or a Node host. Use C++ or C only where no Nim import expresses the library. Use Kotlin in an
+  Android app and Swift in an iPhone app, each only for the classes that the system itself calls.
+  Never plain JavaScript, Python or make, and never Shell, which is the glue of the curator's hooks
+  alone. The audit asks for `not Nim because <reason>` in the opening comment of each file in
+  another language, and a curator weighs the reason in your pull request.
 - **File kinds.** Only the kinds registered in `curator/overseer/src/kinds.nim` may exist, and
-  the audit rejects any other. Where you need a new kind, record it as an open question, and
-  leave the file out until the curator registers it.
+  the audit rejects any other. For a new kind, record an open question, and leave the file out
+  until the curator registers it.
 - **Dependencies.** Derive what the project exists to understand (Article II.8), and an
   external concern may be a dependency. Justify each one where you import it, declare it in
   your nimble file, and pin it with Atlas. Another project of this repository is a package
-  too, never a path, except inside the checker, and the driver imports no package. The audit
+  too, never a path, except inside the checker, and the build script imports no package. The audit
   demands `atlas.lock` whenever the nimble file requires a package, and `GUIDE.md` gives the
   steps. Vendored source stays out of the repository (Article XI.3): `dependencies/` is
   ignored, and `PROVENANCE.md` records the origin and licence of each dependency.
 - **Code comments are telegraphic** in every file kind, with no `a`, `an` or `the` in any.
-  The audit reads the comments of every kind that `curator/overseer/src/kinds.nim` registers,
+  The audit reads the comments of every kind that `kinds.nim` registers,
   which is every kind but Markdown and JSON. Markdown is prose and keeps its
   articles. A record or a README written without them is wrong in the other direction.
 - **Prose is Simplified Technical English** (Article VI.8). Every Markdown file, every issue,
@@ -251,19 +251,19 @@ Before any code:
    `nim r koch test contributor/<domain>/<project>` runs your tests alone.
 
 The directories inside your project are yours. Nest `src/`, `app/`, `design/` or anything
-else that the work wants. Koch runs your tests and calls the verbs of your driver that it knows,
-and holds nothing else.
+else that the work wants. Koch runs your tests and calls the subcommands of your build script that
+it knows, and holds nothing else.
 
-A project that needs more carries one compiled driver, `tools/build.nim`, which takes one
+A project that needs more carries one compiled build script, `tools/build.nim`, which takes one
 command argument. That need is a page to build, an instrument to run, or a package to
-declare. The driver is never a build file, because make is retired and a nimble task puts
+declare. It is never a makefile, because make is retired and a nimble task puts
 logic in the virtual machine of the compiler. Run it from the project directory, as
 `nim r tools/build.nim <command>`.
 
-The verbs that koch reaches are `types`, `drive`, `head` and `system`, and each one is
-described below. Koch runs them as `koch check-types`, `koch drive`, `koch head` and
-`koch list-packages`. Koch finds `drive`, `head` and `system` in the dispatch of your driver
-alone. Spell each verb exactly so, because the runner passes any other spelling by in silence.
+The subcommands that koch reaches are `types`, `drive`, `head` and `system`, and each one is
+described below. They run as `koch check-types`, `koch drive`, `koch head` and `koch list-packages`.
+It finds `drive`, `head` and `system` in the dispatch of your build script alone. Spell each exactly
+so, because the runner passes any other by in silence.
 
 ## Toolchain
 
@@ -293,10 +293,9 @@ Four things need a declaration:
 
 Atlas pins Nim packages and a lockfile pins node ones, and these four have neither.
 
-**Declare them as data in `tools/build.nim`, reached by a `system` verb.** Each entry carries
+**Declare them as data in `tools/build.nim`, reached by a `system` subcommand.** Each entry carries
 what it is and why it is needed, because Article II.8 admits an external concern only where
-it is justified. The verb prints the names alone, one to a line, because the runner installs
-what it prints.
+it is justified. `system` prints the names alone, one to a line, since the runner installs each one.
 
 ```nim
 const SYSTEM = [
@@ -333,7 +332,7 @@ API of a test driver.
   `PROVENANCE.md` records the origin, version and licence of each dependency (Article XI.3).
   A generated lockfile passes the width rule unchanged, because its long lines are single
   unbreakable tokens. Never reformat one.
-- **`web` builds it, `types` type-checks it, and `drive` drives it**, as three verbs of
+- **`web` builds it, `types` type-checks it, and `drive` drives it**, as three subcommands of
   `tools/build.nim`. To carry `package.json` beside its lock enrols your project in
   `koch check-types`, which runs on the compiler that builds koch. A type check compiles no
   project code. To dispatch `drive` enrols it in `koch drive`, which runs on your own pin,
@@ -360,8 +359,8 @@ the suite then checks each field. The cost is a schema or a law beside each form
 programs. It is also `protoc`, in each build that turns a text format file into binary.
 
 - **Data that a person writes, or a fixed list that code reads, is a Nim module of typed
-  constants.** A field whose absence is a mistake takes `{.requiresInit.}`. A verb renders a
-  list that comes from outside, and the header of the module names that verb. `STYLE.md` §4
+  constants.** A field whose absence is a mistake takes `{.requiresInit.}`. A subcommand renders a
+  list that comes from outside, and the header of the module names it. `STYLE.md` §4
   gives the idiom.
 - **Data that one program writes and another reads is Protocol Buffers, or the NIF data
   format.** A schema of Protocol Buffers is a committed `.proto` file, in the folder of the code
@@ -382,13 +381,13 @@ programs. It is also `protoc`, in each build that turns a text format file into 
   The reader of Nim reads a value that its enum lacks as zero, and a page reads it as a bare
   number. So the code refuses zero, and a page also refuses a number that its enum lacks.
 - **A message that the repository does not hold is binary.** It is a file that a person saves,
-  or a file that one verb writes for another under `build/`. Binaries are never committed.
-- **A message that the repository commits is a text format file, a `.txtpb`.** The verb that
-  writes it writes binary through the Nim library, and `protoc --decode` turns that into text.
-  A build or a suite has `protoc --encode` write the binary into a file under `build/` at
-  compile time, then reads the file with `staticRead`. `STYLE.md` §4 gives the idiom, which
-  checks the exit code of `protoc`. Declare `protobuf-compiler` in your `system` verb, and never
-  use `buf convert`, which drops a misspelt field and gives no error.
+  or a file that one subcommand writes for another under `build/`.
+- **A message that the repository commits is a text format file, a `.txtpb`.** The subcommand that
+  writes it writes binary through the Nim library, and `protoc --decode` turns that into text. A
+  build or a suite has `protoc --encode` write the binary into a file under `build/` at compile
+  time, then reads the file with `staticRead`. `STYLE.md` §4 gives the idiom, which checks the exit
+  code of `protoc`. Declare `protobuf-compiler` in `system`, and never use `buf convert`, which
+  drops a misspelt field and gives no error.
 - **The readers check no length and no checksum.** A file cut between two fields still reads,
   as fewer objects. So a file that a person keeps starts with a format line, one line of text
   that names the format and its version. The length and the checksum of its message follow it.
@@ -418,19 +417,19 @@ every rule that any other file obeys: 100 columns, no tabs, and telegraphic comm
 long URL or another single token, and nothing else. Everything that a build emits is an
 artifact under `build/`, and is never committed.
 
-Binaries are never committed, and neither are font faces, images, or any file that the audit
-cannot read. Every such file fetched at build time is declared once, for the store of the repository
-(`curator/overseer/src/assets.nim`: name, address, digest). `koch fetch-assets <file>` fetches it
-into `~/.cache/koch/assets`, checks it, and prints its path; `koch fetch-assets` alone prints
-every row that it declares. Your `tools/build.nim` names the files it wants and copies them
-into `build/`, and `PROVENANCE.md` records the origin, version and licence of each one. A file
-that `assets.nim` does not declare is a process-change issue for the curator, who adds the row.
+Never commit a font face, an image or any other binary. `GUIDE.md`, How to keep a print file, gives
+the one exception. Every such file that a build fetches is declared once, for the store of the
+repository (`curator/overseer/src/assets.nim`: name, address, digest). `koch fetch-assets <file>`
+fetches it into `~/.cache/koch/assets`, checks it, and prints its path; `koch fetch-assets` alone
+prints every row that it declares. Your `tools/build.nim` names the files it wants and copies them
+into `build/`, and `PROVENANCE.md` records the origin, version and licence of each one. A file that
+`assets.nim` does not declare is a process-change issue for the curator, who adds the row.
 
 A presentation target ships the font faces that Article X.8 names, inlined, and the store
 serves them. Each Noto font face ships whole, as the TrueType file of its own release, and never
 as a subset.
 
-**A page proves its font faces in `drive`.** A project that builds pages has a `drive` verb.
+**A page proves its font faces in `drive`.** A project that builds pages has a `drive` subcommand.
 It reads each page that the project builds with one collector, and also the page `control`
 that `koch drive` writes to `build/font-faces/control.html`. It writes
 `build/font-faces/written.json`, in the shape that `font_stacks.nim` in `curator/overseer/src/`
@@ -442,8 +441,8 @@ A page fails where a font face of the system draws a character beyond ASCII, or 
 face does not load. It also fails where text asks for 600 or more from a family with lighter
 font faces alone, since the browser then synthesises a bold. Each finding names the page, and
 the element or the font face. The project keeps no reader of `cmap` and no judge of font faces.
-Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `koch drive` reads
-`woff2` through it.
+Its `system` subcommand declares `libbrotli1` where its pages ship `woff2`, because `koch drive`
+reads `woff2` through it.
 
 **Where claude.ai serves a page, a canvas that takes a drag takes no pointer event.** The host reads
 back each canvas under a press, which can hold a frame. So where `window.claude` exists, and there
@@ -477,7 +476,7 @@ without. With it, `document.elementsFromPoint` names no such canvas.
   variance with a retry, a longer timeout, a quarantine or a skip. Find what the check really
   waits on, and wait on that: **settle on what moved, and never on what has stopped
   changing**.
-- **A check against an outside reference that moves is the verb `head`, and no merge waits on
+- **A check against an outside reference that moves is the subcommand `head`, and no merge waits on
   it.** Such a reference is the head of a library repository, or any source that changes with
   no commit here. `test` and `drive` hold your code to the pin alone. `head` compares the pin
   with the reference, and exits 0 where they agree. Where they do not, it prints its finding and
@@ -500,7 +499,7 @@ without. With it, `document.elementsFromPoint` names no such canvas.
 - `koch` runs testament over `tests/test_<name>.nim` in your project directory, and there is
   no build file for each project. `nim r koch check-files` is the static audit alone.
   `nim r koch test contributor/<domain>/<project>` fetches the dependencies of one project
-  and runs its suites. `./koch` alone lists every verb with its effect.
+  and runs its suites. `./koch` alone lists every subcommand with its effect.
   `nim r koch check` is the one to run before a push.
 
 ## Before you open a pull request

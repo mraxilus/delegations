@@ -8,7 +8,9 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
+import ../../src/[
+  findings, findings_log, homes, hooks, lags, markdown, merges, projects, transcripts, tree
+]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -32,14 +34,14 @@ The gap list reads the baseline of each algebra.
 | Item | Evidence, or who acts |
 | --- | --- |
 | ✅ 1. Gap list reads each baseline | `koch check` green |
-| ✅ 2. Ready, and no commit intended | carried 3, run 412 green |
-| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |
+| ✅ 2. Ready, and no commit intended | checklist 3, run 412 green |
+| ✅ 3. A worked example shows the gap rows | checklist 5, in the pull request body |
 
 **Outside a pull request.**
 
 | Item | Evidence, or who acts |
 | --- | --- |
-| ➖ 4. Not needed: issues, requests, page link, terms | carried 1, 2, 4 and 6: none arose |
+| ➖ 4. Not needed: issues, requests, page link, terms | checklist 1, 2, 4 and 6: none arose |
 
 **Summary:** The gap list is done.
 
@@ -58,7 +60,7 @@ The gap list reads the baseline of each algebra.
 
 | # | State | Item | Where | Evidence, or who acts |
 | --- | --- | --- | --- | --- |
-| 1 | ☑️ | Names stay by the ruling (carried 3) | #320 | the Architect ruled |
+| 1 | ☑️ | Names stay by the ruling (checklist 3) | #320 | the Architect ruled |
 | 2 | ✅ | Gap list reads each baseline | `src/gaps.nim` | `koch check` green |
 
 **Summary:** The gap list is done.
@@ -168,6 +170,26 @@ func linesRefused(kind: string, description = "Do the work"): string =
       "type": "tool_result", "tool_use_id": id, "content": error, "is_error": true,
     }]}, "toolUseResult": "Error: " & error}
   lineAgent(kind, description, id) & $answer & "\n"
+
+
+var DIRECTORY_KOCH = ""
+  ## Hold folder of koch that `kochBuilt` built, and nothing until its first call.
+  ##   Last line of this module removes it.
+  ##     Procedure of `addExitProc` cannot, since Nim frees each global before it runs.
+
+
+proc kochBuilt(): string =
+  ## Build koch from source of this checkout at first call, and locate it at each one.
+  ##   Compiler that built this suite builds it.
+  ##   One build serves each test that drives koch, since it takes about 25 s.
+  if DIRECTORY_KOCH.len == 0:
+    DIRECTORY_KOCH = createTempDir("delegations_", "_koch")
+    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
+      "--nimcache:" & (DIRECTORY_KOCH / "cache").quoteShell & " -o:" &
+      (DIRECTORY_KOCH / "koch").quoteShell & " " &
+      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
+    doAssert code == 0, output
+  DIRECTORY_KOCH / "koch"
 
 
 proc withIds(transcript: string): string =
@@ -1793,7 +1815,7 @@ suite "Hooks":
       SIGNOFF.replace(row, row & " |"): "holds two cells",
       SIGNOFF.replace(row, "| ✅ 2. Gap list reads each baseline | |"): "got empty cell",
       SIGNOFF.replace(row, row.replace("✅", "⬜")): "states sort",
-      SIGNOFF.replace("carried 6, #310D1", "carried 6"): "names decision it waits on",
+      SIGNOFF.replace("checklist 6, #310D1", "checklist 6"): "names decision it waits on",
       SIGNOFF.replace("**Delay costs:**", "**Later:**"): "cost",
       SIGNOFF.replace(" (75%)", ""): "chance",
       SIGNOFF.replace("**I predict you choose a**", "**I guess a**"): "predict",
@@ -1809,7 +1831,7 @@ suite "Hooks":
     let state = SIGNOFF.splitLines.filterIt(it.startsWith("**State:**"))[0]
     for changed in [
       SIGNOFF.replace(state, "**State:** ready"),  # no words of it are relayed
-      SIGNOFF.replace("✅ 7. The request", "✅ 7. the request").replace("carried 1, ", ""),
+      SIGNOFF.replace("✅ 7. The request", "✅ 7. the request").replace("checklist 1, ", ""),
       SIGNOFF.replace("| ☑️ 6. ", "| ☑️ 9. "),  # number counts over whole sign-off
     ]:
       check changed != SIGNOFF
@@ -2564,8 +2586,9 @@ suite "Hooks":
     check act("decide the name").anyIt("names its decision" in it)
 
 
-  test "last question with no card and no name of decision is reported (row 48 of #1525)":
+  test "last question is reported where message lacks its card (rows 48 and 74 of #1525)":
     # Cases as found on 2026-12-20 to 2026-12-24, in last messages of three delegates.
+    #   Row 74, of 2026-12-31: question named decision, whose card stood in earlier message.
     const
       leave = "The mod is repaired.\n\nMay I load the repaired copy of the mod?\n"
       name = "Which do you want for #918D9: a, b, c or d?\n"
@@ -2594,17 +2617,25 @@ suite "Hooks":
       "May I load it?\n## Sign-off\n\n**State:** waiting\n",  # no blank line above block
       "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
       sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
+      name,
+      name.replace("#918D9", "D9"),
+      name.replace("#918D9:", "**#918D9**:"),
+      name & "\n" & sign_off,  # card below is one of other decision
+      name.replace("#918D9", "#918D1") & "\n" & sign_off,  # same number at other home
+      "What do you take for #918D9?\n",  # name asks for ruling, whatever word opens question
+      "Do you choose **a** or **b** for #1531D1?\n",
+      "It waits: does the table leave them out ([#1531D2](https://x/issues/1531))?\n",
+      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
+      "Do you choose #310D1/#1531D2?\n\n" & sign_off,  # one of two has card
+      "May #1531D1's option b go?\n",
     ]:
       checkpoint asked
       let found = checkQuestionBare(asked)
       check found.len == 1
       if found.len == 1: check found[0].rule == "koch.bare-question"
     for kept in [
-      name,
-      name.replace("#918D9", "D9"),
-      name.replace("#918D9:", "**#918D9**:"),
-      "Do you choose **a** or **b** for #1531D1?\n",
-      "It waits: does the table leave them out ([#1531D2](https://x/issues/1531))?\n",
+      name.replace("#918D9", "#310D1") & "\n" & sign_off,  # card of that name stands below
+      name.replace("#918D9", "D1") & "\n" & sign_off,  # bare name gives no home
       leave & "\n" & sign_off,  # card stands below
       "What does GitHub say when you select it?\n",  # fact that Architect alone sees
       "Did the box take the file?\n",
@@ -2614,8 +2645,6 @@ suite "Hooks":
       "- What do you see?\n",
       "It loads. What do you see? The box stands on the left.\n",
       "**Next step:** Architect: will you merge #7?\n",  # step of hand takes no card
-      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
-      "May #1531D1's option b go?\n",
     ]:
       checkpoint kept
       check checkQuestionBare(kept).len == 0
@@ -2947,17 +2976,17 @@ suite "Hooks":
 
 
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
-    # Case as found: carried rule 4 held by reading alone.
-    #   So done row could claim picture that no message carried (carried list of `CONTRIBUTOR.md`).
+    # Case as found: checklist rule 4 held by reading alone.
+    #   So done row could claim picture that no message carried (checklist of `CONTRIBUTOR.md`).
     let picture = PLAIN
       .replace(
-        "| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |",
-        "| ✅ 3. The change is shown | carried 4 and 5, one picture in this message |",
+        "| ✅ 3. A worked example shows the gap rows | checklist 5, in the pull request body |",
+        "| ✅ 3. The change is shown | checklist 4 and 5, one picture in this message |",
       )
-      .replace("carried 1, 2, 4 and 6", "carried 1, 2 and 6")
+      .replace("checklist 1, 2, 4 and 6", "checklist 1, 2 and 6")
     check checkSignoff(picture, BRANCH).len == 0  # fixture keeps shape
     check checkSignoffPicture(picture, [])
-      .messages.anyIt("`SendUserFile`" in it and "carried rule 4 or 5" in it)
+      .messages.anyIt("`SendUserFile`" in it and "checklist rule 4 or 5" in it)
     check checkSignoffPicture(picture, [])[0].rule == "koch.picture-sent"
     check checkSignoffPicture(picture, [Call(name: "SendUserFile")]).len == 0
     check checkSignoffPicture(picture, [Call(name: "Bash", command: "ls *.png")]).len == 1
@@ -2980,7 +3009,7 @@ suite "Hooks":
       check checkSignoffPicture(picture.replace("one picture in this message", evidence), [])
         .len == 1
 
-    # Second cell alone reads, since it names what discharged row (carried list).
+    # Second cell alone reads, since it names what discharged row (checklist).
     let claimed = picture
       .replace("The change is shown", "The page draws the image of each motor")
       .replace("one picture in this message", "page published again")
@@ -3004,12 +3033,12 @@ suite "Hooks":
         .len == 0
     let
       alone = picture  # rule 5 sends its picture in same message (`D1 b` on #1199)
-        .replace("carried 4 and 5", "carried 5")
-        .replace("carried 1, 2 and 6", "carried 1, 2, 4 and 6")
+        .replace("checklist 4 and 5", "checklist 5")
+        .replace("checklist 1, 2 and 6", "checklist 1, 2, 4 and 6")
       other = picture
-        .replace("carried 4 and 5", "carried 3")
-        .replace("carried 1, 2 and 6", "carried 1, 2, 4, 5 and 6")
-    check checkSignoffPicture(alone, []).messages.anyIt("carried rule 4 or 5" in it)
+        .replace("checklist 4 and 5", "checklist 3")
+        .replace("checklist 1, 2 and 6", "checklist 1, 2, 4, 5 and 6")
+    check checkSignoffPicture(alone, []).messages.anyIt("checklist rule 4 or 5" in it)
     check checkSignoffPicture(other, []).len == 0
     for state in ["☑️", "⬜"]:
       check checkSignoffPicture(picture.replace("✅ 3.", state & " 3."), []).len == 0
@@ -3043,8 +3072,8 @@ suite "Hooks":
     # Fix is file sent, which no diff of message gives; row naming no real picture takes diff.
     let
       picture = PLAIN
-        .replace("carried 5, in the pull request body", "carried 4 and 5, one picture")
-        .replace("carried 1, 2, 4 and 6", "carried 1, 2 and 6")
+        .replace("checklist 5, in the pull request body", "checklist 4 and 5, one picture")
+        .replace("checklist 1, 2, 4 and 6", "checklist 1, 2 and 6")
       unsent = checkSignoffPicture(picture, [])
       reason = reasonStop([], [], unsent = unsent)
       every = reasonStop(
@@ -3994,18 +4023,18 @@ suite "Hooks":
 
 
   test "sign-off rows name who acts":
-    const waits = "carried 6, #310D1 |"
-    check checkSignoff(SIGNOFF.replace(waits, "carried 6, the Architect |"), BRANCH)
+    const waits = "checklist 6, #310D1 |"
+    check checkSignoff(SIGNOFF.replace(waits, "checklist 6, the Architect |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)
-    check checkSignoff(SIGNOFF.replace(waits, "carried 6, #310D3 |"), BRANCH)
+    check checkSignoff(SIGNOFF.replace(waits, "checklist 6, #310D3 |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)  # no such decision
     for short in ["D1", "10D1"]:
       checkpoint short
-      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & short & " |"), BRANCH)
+      check checkSignoff(SIGNOFF.replace(waits, "checklist 6, " & short & " |"), BRANCH)
         .messages.anyIt("by its whole name" in it)  # Architect may type short form, delegate never
     for written in ["`#310D1`", "[#310D1](https://github.com/mraxilus/delegations/issues/310)"]:
       checkpoint written
-      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & written & " |"), BRANCH)
+      check checkSignoff(SIGNOFF.replace(waits, "checklist 6, " & written & " |"), BRANCH)
         .messages == newSeq[string]()  # whole name in code span, or as link
     check checkSignoff(SIGNOFF.replace("contributor/ronri/pga_visualiser, fix", "they fix"), BRANCH)
       .messages.anyIt("opens second cell with role string" in it)
@@ -4013,14 +4042,15 @@ suite "Hooks":
       SIGNOFF.replace("contributor/ronri/pga_visualiser, fix", "outside, GitHub fixes runner"),
       BRANCH,
     ).messages == newSeq[string]()
-    # Carried tag may open second cell, and role string then follows it.
-    const answered = "| ✅ 7. The request of the curator is answered | carried 2, #330 |"
+    # Checklist tag may open second cell, and role string then follows it.
+    const answered = "| ✅ 7. The request of the curator is answered | checklist 2, #330 |"
     check checkSignoff(
-      SIGNOFF.replace(answered, "| ⛔ 7. The request of the curator waits | carried 2, curator |"),
+      SIGNOFF.replace(answered, "| ⛔ 7. The request of the curator waits | checklist 2, curator |"),
       BRANCH,
     ).messages == newSeq[string]()
     check checkSignoff(
-      SIGNOFF.replace(answered, "| ⛔ 7. The request of the curator waits | carried 2, they act |"),
+      SIGNOFF.replace(
+        answered, "| ⛔ 7. The request of the curator waits | checklist 2, they act |"),
       BRANCH,
     ).messages.anyIt("got `they` in row `7`" in it)
 
@@ -4033,7 +4063,7 @@ suite "Hooks":
     #   Domain also gives row second cell of other state, and marker of no state.
     #     ⚠️ row names role, and ⛔ and ⏸️ rows name decision, so each takes finding.
     const
-      answered = "| ✅ 7. The request of the curator is answered | carried 2, #330 |"
+      answered = "| ✅ 7. The request of the curator is answered | checklist 2, #330 |"
       red = "| ⛔ 8. `koch drive` red in pga_visualiser | " &
         "contributor/ronri/pga_visualiser, fix on #332 |"
       next = "| ⬜ 8. `koch drive` red in pga_visualiser | this delegate, fix on #332 |"
@@ -4048,7 +4078,7 @@ suite "Hooks":
     for (state, evidence) in rows:
       checkpoint state & " " & evidence
       check checkSignoff(base.replace(answered, "| " & state & " 7. The request of the " &
-        "curator | carried 2, " & evidence & " |"), BRANCH).messages == newSeq[string]()
+        "curator | checklist 2, " & evidence & " |"), BRANCH).messages == newSeq[string]()
     for (state, evidence, found) in [
         ("⚠️", "curator", "⚠️ row names decision it waits on by its whole name"),
         ("⛔", "#310D1", "⛔ row opens second cell with role string, `Architect`"),
@@ -4059,14 +4089,14 @@ suite "Hooks":
         ("🟢", "#330", "opens first cell with state, one of " & STATES_ROW)]:
       checkpoint state & " " & evidence
       check checkSignoff(base.replace(answered, "| " & state & " 7. The request of the " &
-        "curator | carried 2, " & evidence & " |"), BRANCH).messages.anyIt(found in it)
+        "curator | checklist 2, " & evidence & " |"), BRANCH).messages.anyIt(found in it)
 
 
   test "sign-off rows sort by state in each pair of states but ➖ (#1425)":
     # Domain: each pair of states, earlier as row 7 and later as row 8, then swapped.
     #   Both rows stand after ☑️ row 6 and before ➖ row 9, whose place earlier test holds.
     const
-      answered = "| ✅ 7. The request of the curator is answered | carried 2, #330 |"
+      answered = "| ✅ 7. The request of the curator is answered | checklist 2, #330 |"
       red = "| ⛔ 8. `koch drive` red in pga_visualiser | " &
         "contributor/ronri/pga_visualiser, fix on #332 |"
       rows = [("☑️", "#330"), ("✅", "#330"), ("❎", "the curator asked for another fix"),
@@ -4082,11 +4112,11 @@ suite "Hooks":
           (b, b_evidence) = rows[j]
         checkpoint a & " " & b
         check checkSignoff(SIGNOFF
-          .replace(answered, "| " & a & " 7. The request | carried 2, " & a_evidence & " |")
+          .replace(answered, "| " & a & " 7. The request | checklist 2, " & a_evidence & " |")
           .replace(red, "| " & b & " 8. The fix | " & b_evidence & " |"), BRANCH)
           .messages == newSeq[string]()
         check checkSignoff(SIGNOFF
-          .replace(answered, "| " & b & " 7. The request | carried 2, " & b_evidence & " |")
+          .replace(answered, "| " & b & " 7. The request | checklist 2, " & b_evidence & " |")
           .replace(red, "| " & a & " 8. The fix | " & a_evidence & " |"), BRANCH)
           .messages.anyIt(sorting in it)
         inc pairs
@@ -4254,57 +4284,61 @@ suite "Hooks":
       .messages.anyIt("sort " & STATES_ROW & " inside each table" in it)  # ➖ closes its table
 
 
-  test "sign-off names each carried rule beside its item, or in ➖ row (#844)":
+  test "sign-off names each checklist rule beside its item, or in ➖ row (#844)":
     # Case as found: rule that did not apply went to body of pull request.
     #   So sign-off showed only some rules, each tagged in its item cell.
     check checkSignoff(FIVE, BRANCH)
-      .messages.allIt("carried rule" notin it)  # table unread, so no tag of it counts
-    const draft = "| ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |"
-    let tagged = SIGNOFF.replace(draft, "| ☑️ 1. Draft since it opened (carried 3) | #331 |")
+      .messages.allIt("checklist rule" notin it)  # table unread, so no tag of it counts
+    const draft =
+      "| ☑️ 1. Draft since it opened, another commit intended | checklist 3, #331 draft |"
+    let tagged = SIGNOFF.replace(draft, "| ☑️ 1. Draft since it opened (checklist 3) | #331 |")
     check checkSignoff(tagged, BRANCH)
-      .messages.anyIt("names each carried rule" in it and "got none for `3`" in it)
-    check checkSignoff(SIGNOFF.replace("carried 3,", "carried 9,"), BRANCH)
+      .messages.anyIt("names each checklist rule" in it and "got none for `3`" in it)
+    check checkSignoff(SIGNOFF.replace("checklist 3,", "checklist 9,"), BRANCH)
       .messages.anyIt("names rule 1 to 6; got `9`" in it)
-    check checkSignoff(SIGNOFF.replace("carried 3,", "carried 9,"), BRANCH)
-      .anyIt(it.rule == "koch.carried-rules")
+    check checkSignoff(SIGNOFF.replace("checklist 3,", "checklist 9,"), BRANCH)
+      .anyIt(it.rule == "koch.checklist-rules")
 
     # Rule may stand beside two items, and never beside one and in ➖ row too.
-    check checkSignoff(SIGNOFF.replace("| `koch check` green |", "| carried 5, green |"), BRANCH)
+    check checkSignoff(SIGNOFF.replace("| `koch check` green |", "| checklist 5, green |"), BRANCH)
       .messages == newSeq[string]()
-    check checkSignoff(SIGNOFF.replace("carried 4: no page", "carried 4 and 5: no page"), BRANCH)
+    check checkSignoff(
+      SIGNOFF.replace("checklist 4: no page", "checklist 4 and 5: no page"), BRANCH)
       .messages.anyIt("never in both; got `5`" in it)
 
     # ➖ row names its rules by tag, once, in table of work outside pull request.
-    const unneeded = "| ➖ 9. Not needed: page link | carried 4: no page changed |"
+    const unneeded = "| ➖ 9. Not needed: page link | checklist 4: no page changed |"
     let untagged = SIGNOFF.replace(unneeded, "| ➖ 9. Not needed: page link | no page |")
     check checkSignoff(untagged, BRANCH)
-      .messages.anyIt("➖ row names each carried rule" in it and "got `no page` in row `9`" in it)
+      .messages.anyIt("➖ row names each checklist rule" in it and "got `no page` in row `9`" in it)
     check checkSignoff(SIGNOFF.replace(unneeded & "\n", ""), BRANCH)
       .messages.anyIt("got none for `4`" in it)
     let
-      second = "| ➖ 10. Not needed: terms | carried 6: no term arose |"
+      second = "| ➖ 10. Not needed: terms | checklist 6: no term arose |"
       twice = SIGNOFF
         .replace(unneeded, unneeded & "\n" & second)
-        .replace("carried 6, #310D1", "#310D1")
+        .replace("checklist 6, #310D1", "#310D1")
     check checkSignoff(twice, BRANCH).messages.anyIt("holds one ➖ row; got `2`" in it)
     let inside = SIGNOFF
       .replace(unneeded & "\n", "")
-      .replace("| this delegate |", "| this delegate |\n| ➖ 6. Not needed: page link | carried 4 |")
+      .replace(
+        "| this delegate |", "| this delegate |\n| ➖ 6. Not needed: page link | checklist 4 |")
       .replace("| ☑️ 6.", "| ☑️ 7.").replace("| ✅ 7.", "| ✅ 8.").replace("| ⛔ 8.", "| ⛔ 9.")
     check checkSignoff(inside, BRANCH)
       .messages.anyIt("stands in table `**Outside a pull request.**`; got it in row `6`" in it)
-    # Tag joins its numbers by comma and `and`; word `carried` before no number is prose.
-    check checkSignoff(PLAIN, BRANCH).messages == newSeq[string]()  # `carried 1, 2, 4 and 6`
-    check checkSignoff(SIGNOFF.replace("| `koch check` green |", "| carried over, green |"), BRANCH)
+    # Tag joins its numbers by comma and `and`; word `checklist` before no number is prose.
+    check checkSignoff(PLAIN, BRANCH).messages == newSeq[string]()  # `checklist 1, 2, 4 and 6`
+    check checkSignoff(
+      SIGNOFF.replace("| `koch check` green |", "| checklist over, green |"), BRANCH)
       .messages == newSeq[string]()
 
 
   test "sign-off folds done rows of pull request into one row past twelve (#844)":
     # Fold names first and last item it holds, so count of items stays readable.
     const
-      first = "| ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |\n"
+      first = "| ☑️ 1. Draft since it opened, another commit intended | checklist 3, #331 draft |\n"
       second = "| ✅ 2. Gap list reads each baseline | `koch check` green |\n"
-      folded = "| ☑️ 1–2. Draft, and gap list reads baselines | carried 3, `koch check` green |\n"
+      folded = "| ☑️ 1–2. Draft, and gap list reads baselines | checklist 3, `koch check` green |\n"
     check checkSignoff(SIGNOFF.replace(first & second, folded), BRANCH)
       .messages == newSeq[string]()
     check checkSignoff(SIGNOFF.replace(first & second, folded.replace("1–2", "1-2")), BRANCH)
@@ -4672,7 +4706,7 @@ suite "Hooks":
     check "Record `contributor/ronri/pga_benchmark/PROVENANCE.md`" in text
     check "\n5: ## Build\n13: ## Open questions\n" in text  # each heading, line it opens on
     check "## Quoted" notin text  # heading quoted in fence opens no section
-    check text.endsWith(LINE_CARRIED)  # carried list stays last
+    check text.endsWith(LINE_CHECKLIST)  # checklist stays last
     check "Record" notin contextStart(BRANCH, "", "## List\n", "## List", "", @[])  # none written
 
 
@@ -4860,7 +4894,7 @@ suite "Hooks":
     check text.startsWith("Role: coordinator, on branch `coordinator`")
     check "\n\nRead first, from `COORDINATOR.md`:\n1. Constitution.\n\n" in text
     check "Read queue of label `architect` first: `" in text
-    check "Record" notin text and "## List" notin text  # no record, and no carried rule
+    check "Record" notin text and "## List" notin text  # no record, and no checklist rule
     check "outside grammar" notin text
 
     # Read detached checkout and branch of grammar as role of each, with no step of coordinator.
@@ -5082,12 +5116,12 @@ suite "Hooks":
     # Item keeps its place when its words change.
     #   So count of items, and no match of words, holds group (Question 2 of #844).
     const three =
-      "| ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |\n" &
+      "| ☑️ 1. Draft since it opened, another commit intended | checklist 3, #331 draft |\n" &
       "| ✅ 2. Gap list reads each baseline | `koch check` green |\n" &
-      "| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |\n"
+      "| ✅ 3. A worked example shows the gap rows | checklist 5, in the pull request body |\n"
     let
-      folded = SIGNOFF.replace(three, "| ☑️ 1–3. Draft, list and example | carried 3 and 5 |\n")
-      short = SIGNOFF.replace(three, "| ☑️ 1–2. Draft and list | carried 3 and 5 |\n")
+      folded = SIGNOFF.replace(three, "| ☑️ 1–3. Draft, list and example | checklist 3 and 5 |\n")
+      short = SIGNOFF.replace(three, "| ☑️ 1–2. Draft and list | checklist 3 and 5 |\n")
       worded = SIGNOFF.replace("Gap list reads each baseline", "The list holds each baseline")
     check checkSignoffWindow(folded, BRANCH, [SIGNOFF], []).len == 0
     check checkSignoffWindow(short, BRANCH, [SIGNOFF], [])
@@ -5097,16 +5131,16 @@ suite "Hooks":
 
     # Work outside pull request may not shrink either, and ➖ row names no item.
     let fewer = SIGNOFF
-      .replace("| ✅ 7. The request of the curator is answered | carried 2, #330 |\n", "")
+      .replace("| ✅ 7. The request of the curator is answered | checklist 2, #330 |\n", "")
       .replace("| ⛔ 8.", "| ⛔ 7.").replace("| ➖ 9.", "| ➖ 8.")
-      .replace("carried 4:", "carried 2 and 4:")
+      .replace("checklist 4:", "checklist 2 and 4:")
     check checkSignoff(fewer, BRANCH).messages == newSeq[string]()  # shape holds alone
     check checkSignoffWindow(fewer, BRANCH, [SIGNOFF], [])
       .messages.anyIt("got `2` items in `Outside a pull request.`, which held `3`" in it)
     check checkSignoffWindow(fewer, BRANCH, [SIGNOFF], []).anyIt(it.rule == "koch.kept-groups")
     let applied = SIGNOFF
-      .replace("| ➖ 9. Not needed: page link | carried 4: no page changed |\n", "")
-      .replace("carried 5, in the pull", "carried 4 and 5, in the pull")
+      .replace("| ➖ 9. Not needed: page link | checklist 4: no page changed |\n", "")
+      .replace("checklist 5, in the pull", "checklist 4 and 5, in the pull")
     check checkSignoff(applied, BRANCH).messages == newSeq[string]()
     check checkSignoffWindow(applied, BRANCH, [SIGNOFF], []).len == 0
 
@@ -5148,13 +5182,13 @@ suite "Hooks":
       at_pull = SIGNOFF.find("**[The gap list")
       gone = SIGNOFF.replace(SIGNOFF[at_pull ..< SIGNOFF.find("**Outside a pull request.**")], "")
       fewer = SIGNOFF
-        .replace("| ✅ 7. The request of the curator is answered | carried 2, #330 |\n", "")
+        .replace("| ✅ 7. The request of the curator is answered | checklist 2, #330 |\n", "")
         .replace("| ⛔ 8.", "| ⛔ 7.").replace("| ➖ 9.", "| ➖ 8.")
-        .replace("carried 4:", "carried 2 and 4:")
+        .replace("checklist 4:", "checklist 2 and 4:")
       fewest = fewer
-        .replace("| ☑️ 6. The answered issue is closed | carried 1, #320 |\n", "")
+        .replace("| ☑️ 6. The answered issue is closed | checklist 1, #320 |\n", "")
         .replace("| ⛔ 7.", "| ⛔ 6.").replace("| ➖ 8.", "| ➖ 7.")
-        .replace("carried 2 and 4:", "carried 1, 2 and 4:")
+        .replace("checklist 2 and 4:", "checklist 1, 2 and 4:")
       asked = lineUser("Add the gap list.", "human") & lineAssistant(SIGNOFF) &
         lineUser("D1 b", "human")
     check checkSignoff(fewest, BRANCH).messages == newSeq[string]()  # shape holds alone
@@ -5322,7 +5356,7 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): nimble file of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 8  # knower nimble moved key
-    root.writeInto("curator/tallier/src/tallier.nim", "discard\n")
+    root.writeInto("contributor/common/tallier/src/tallier.nim", "discard\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): source of tallier'")
     check runHook(root, toolchain, "path") == "built from b"
@@ -5416,10 +5450,110 @@ suite "Hooks":
     check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
 
 
+  test "weekly run lists projects where its `BASE` is empty, with costs and without (#2125)":
+    # Case as found: weekly run gives empty `BASE`, since no push stands before it, and koch failed.
+    #   Koch built from this checkout runs here, as `list-projects` of `check.yml` runs it.
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto("curator/overseer/overseer.nimble", "requires \"nim == 0.0.1\"\n")
+    root.writeInto("curator/overseer/tests/probes.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(curator): add probes'")
+    discard root.git("update-ref refs/remotes/origin/main HEAD")
+    for flags in ["", " --costs"]:
+      let (output, code) = execCmdEx(
+        "BASE= " & kochBuilt().quoteShell & " list-projects --recent" & flags, workingDir = root
+      )
+      checkpoint output
+      check code == 0 and "curator/overseer" in output
+
+
+  test "each flag of `list-projects` keeps project alone that carries what flag names":
+    # Domain: each flag that filters, over one project that carries all that flags name, and one
+    #     that carries none.
+    let root = repoTemp()
+    defer: removeDir(root)
+    for name in ["overseer", "teacher"]:
+      root.writeInto("curator" / name / name & ".nimble", "requires \"nim == 0.0.1\"\n")
+    var script = "case paramStr(1)\n"
+    for subcommand in [SUBCOMMAND_DRIVEN, SUBCOMMAND_HEAD, SUBCOMMAND_SYSTEM_WINDOWS]:
+      script.add "of \"" & subcommand & "\": discard\n"
+    root.writeInto("curator/teacher/tools/build.nim", script & "else: discard\n")
+    root.writeInto("curator/teacher/tests/probes.nim", "discard\n")
+    for path in ["package.json", "package-lock.json"]:
+      root.writeInto("curator/teacher" / path, "{}\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(curator): add two projects'")
+    discard root.git("update-ref refs/remotes/origin/main HEAD")
+    for flag in ["", "--costs", "--drive", "--head", "--node", "--windows"]:
+      let (output, code) = execCmdEx(
+        kochBuilt().quoteShell & " list-projects --all " & flag, workingDir = root
+      )
+      checkpoint flag & ": " & output
+      check code == 0 and "curator/teacher" in output
+      check ("curator/overseer" in output) == (flag.len == 0)
+
+
+  test "koch writes each file of run whole, or none where file system refuses one (#2138)":
+    # Case held (2026-12-31): fix of file of 3,813 bytes took 4,097, under limit of 4,096.
+    #   Run kept first 4,096, said that it fixed file, and exited 0.
+    # Limit on size of file stands in for full disk, since system refuses bytes past either.
+    # Domain: both subcommands that write over kept file, each over one file that fits and one that
+    #     does not.
+    when defined(windows): skip()  # Gap: shell of Windows holds no limit on size of file.
+    else:
+      const
+        head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n"
+        breach = "\n\nfunc add(a:int,b:int):int =\n  ## Add.\n  a+b\n"
+        record = "# Record\n\n| Field | Value |\n| --- | --- |\n| Rules | none |\n"
+        size_limit = 4096
+      let
+        root = repoTemp()
+        texts = {
+          "curator/overseer/src/a.nim": head & breach,
+          "curator/overseer/src/b.nim": head & breach.repeat(84),
+          "curator/overseer/PROVENANCE.md": record,
+          "curator/knoller/PROVENANCE.md":
+            (record & "\n" & "Line of record.\n".repeat(256))[0..<size_limit-2] & "\n",
+        }
+      defer: removeDir(root)
+      for project in ["overseer", "knoller"]:
+        let path = "curator/" & project & "/" & project & ".nimble"
+        root.writeInto(path, "requires \"nim == 2.4.4\"\n")
+      for (path, text) in texts:
+        check text.len < size_limit
+        root.writeInto(path, text)
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'feat(curator): add projects'")
+      discard root.git("update-ref refs/remotes/origin/main HEAD")
+      discard root.git("checkout -q -b curator/x")
+
+      # Shell counts limit in blocks of 512 bytes, and signal of that limit would end run.
+      for (call, grown, said) in [
+        ("fix curator/overseer", "curator/overseer/src/b.nim", " fixed."),
+        ("stamp --write", "curator/knoller/PROVENANCE.md", "curator/overseer/PROVENANCE.md"),
+      ]:
+        let
+          run = "BASE= " & kochBuilt().quoteShell & " " & call
+          limited = "trap '' XFSZ; ulimit -f " & $(size_limit div 512) & "; " & run
+          (refusal, code) = execCmdEx("sh -c " & limited.quoteShell, workingDir = root)
+        checkpoint refusal
+        check refusal.startsWith("koch " & call.split(' ')[0] & ": System refuses file, so run ")
+        check refusal.endsWith("; got `./" & grown & "`.\n") and refusal.count('\n') == 1
+        check code == 2
+        check texts.allIt(readFile(root / it[0]) == it[1])
+
+        # Same run writes both files whole where nothing limits it.
+        let (output, code_whole) = execCmdEx(run, workingDir = root)
+        check code_whole == 0 and output.strip.endsWith(said)
+        check readFile(root / grown).len > size_limit
+        discard root.git("checkout -q -- .")
+
+
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
     # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
     #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
-    #     So one test rebuilds, then drives what it built (Article IX.5 and IX.6).
+    #     So one suite rebuilds, then drives what it built (Article IX.5 and IX.6).
     #   Stub compiler of hook file copies that koch, so hook file runs it as one it built.
     #   Domain: `path`, `bash`, `agent`, `send`, `body`, `msg` and `push`.
     #     Each runs on branch of root curator, and on branch `coordinator`, which names coordinator
@@ -5452,24 +5586,19 @@ suite "Hooks":
       let (output, code) = execCmdEx(command, input = input)
       (output.strip, code)
 
-    # Build koch from source of this checkout, with compiler that built this suite.
-    let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell & " c --hints:off " &
-      "--nimcache:" & (built / "cache").quoteShell & " -o:" & (built / "koch").quoteShell & " " &
-      (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell)
-    checkpoint output
-    require code == 0
+    # Give hook file koch of this checkout, through stub compiler that copies it.
     toolchain.writeInto("0.0.1/bin/nim", "#!/bin/sh\n" &
       "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
-      "cp " & (built / "koch").quoteShell & " \"$out\"\n")
+      "cp " & kochBuilt().quoteShell & " \"$out\"\n")
     inclFilePermissions(toolchain / "0.0.1" / "bin" / "nim", {fpUserExec})
     root.writeInto(".claude/hooks.sh", hooks_script)
     root.writeInto("curator/overseer/overseer.nimble", "requires \"nim == 0.0.1\"\n")
     discard root.git("add -A")
     discard root.git("commit -q -m 'chore(curator): hooks'")
-    discard root.git("checkout -q -b curator/x")
 
     # Pass each call on branch of root curator, then refuse it on branch `coordinator`.
     #   Git hook refuses with exit 1, and hook of Claude Code with exit 2.
+    discard root.git("checkout -q -b curator/x")
     let
       calls = [
         ("path", 2, "koch.coordinator-act", $(%*{"tool_name": "Write", "cwd": root,
@@ -5541,9 +5670,7 @@ suite "Hooks":
     for entry in settings{"hooks", "PreToolUse"}:
       if entry{"hooks"}.getElems.anyIt(it{"command"}.getStr.endsWith(" page")):
         tools.add entry{"matcher"}.getStr.split({'|', '(', ')'})
-    for tool in [
-      "Artifact", "create_from_type", "edit_version", "publish_files", "publish_version"
-    ]:
+    for tool in @["Artifact"] & @TOOLS_PUBLISH:
       checkpoint tool
       check tool in tools
     discard root.git("reset -q --hard")
@@ -5934,3 +6061,7 @@ suite "Hooks":
     check termsBranch(root, "curator/words") == @["architect"]
     check termsBranch(root, "contributor/ronri/pga_benchmark/gap-list") == @["architect"]
     check termsBranch(root, "") == @["architect"]  # detached checkout of root curator
+
+
+
+if DIRECTORY_KOCH.len > 0: removeDir(DIRECTORY_KOCH)

@@ -1,45 +1,47 @@
 ## Drive every check of repository from one compiled program, as Nim's own `koch` does.
-##   Build once with `nim c koch`, then `./koch <verb>`.
-##   Or `nim r koch <verb>`, which rebuilds when sources changed, then runs (Article IX.6).
+##   Build once with `nim c koch`, then `./koch <subcommand>`.
+##   Or `nim r koch <subcommand>`, which rebuilds when sources changed, then runs (Article IX.6).
 ##     Warm run costs ~0.1 s.
-##   `USAGE` names every verb and option with its effect, and `./koch` alone prints it.
+##   `USAGE` names every subcommand and option with its effect, and `./koch` alone prints it.
 ##     Command line that koch refuses prints usage, then reason (`command.nim`), which stays on
 ##         screen so.
-##     `checker.nim` holds usage, dispatch and CURATOR.md table to one verb set, so no fourth
+##     `checker.nim` holds usage, dispatch and CURATOR.md table to one subcommand set, so no fourth
 ##     copy lives here.
 ##
-##   Verb names action and its object.
+##   Subcommand names action and its object.
 ##     `check` runs every check pull request runs but `check-role`.
 ##     Each `check-<object>` runs one of them.
-##     Other verbs act (`test`, `drive`, `fix`, `fetch-*`, `stamp`) or print (`list-*`).
-##     CI job running verb carries verb's name, so red job names command to run locally.
-##   Verb of one project is that project's own, in its `tools/build.nim`.
-##     Koch names verb and selects projects carrying it, and holds none of what it does.
+##     Other subcommands act (`test`, `drive`, `fix`, `fetch-*`, `stamp`) or print (`list-*`).
+##     CI job running subcommand carries subcommand's name, so red job names command to run locally.
+##   Subcommand of one project is that project's own, in its `tools/build.nim`.
+##     Koch names subcommand and selects projects carrying it, and holds none of what it does.
 ##     `check-types` runs project's `types`, `drive` its `drive`, `head` its `head`, and
-##         `list-packages` its `system`.
-##     Koch learns which projects carry `drive`, `head` and `system` by reading that driver's own
-##         dispatch.
+##         `list-packages` its `system`, and with `--windows` its `system-windows` too.
+##     Koch learns which projects carry `drive`, `head` and those two by reading that build script's
+##         own dispatch.
 ##     Koch learns which carry `types` by node manifest beside its lock.
 ##     Koch never learns them from list.
-##   `head` is no `check-` verb, and `check` never runs it.
+##   `head` is no `check-` subcommand, and `check` never runs it.
 ##     Its verdict varies with outside reference rather than with code.
 ##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
 ##     `merges` is none either: it asks origin for heads, and delegate runs it (`merges.nim`).
-##   `check-types` runs on driver's compiler and `drive` on project's own.
+##   `check-types` runs on checker's compiler and `drive` on project's own.
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
-##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
-##   Verb taking projects reads first of these that applies:
+##     Program for Windows reaches CI so too, through `--windows`, and `check` never runs it.
+##   `check-package` runs on checker's compiler, whatever project pins (`package.nim`).
+##   Subcommand taking projects reads first of these that applies:
 ##     Named one.
 ##     `--recent` window.
 ##     `--all`.
 ##     Those whose code changed against base.
-##   Verb refuses option or argument it does not read, with usage and exit 2.
+##   Subcommand refuses option or argument it does not read, with usage and exit 2.
 ##     So typo never passes as input nothing reads.
 ##     Exit: 0 clean, 1 findings, 2 usage error.
-##   Each verb that reports prints each finding and note through renderer of crier (STYLE.md §3).
+##   Each subcommand that reports prints each finding and note through renderer of crier (STYLE.md
+##       §3).
 ##     Terminal form, with text of its line from disk, where stdout is terminal, else one line each.
 ##     `--form` forces either, and koch of merge takes it too.
 ##     Color shows at terminal alone (`output`).
@@ -67,11 +69,11 @@
 ##     Drift, branch name and mark read checkout itself.
 ##     Detached HEAD, as second tree holds, records no mark.
 ##
-##   Each verb first points git at `.githooks` (`setPathHooks` of `tree.nim`).
+##   Each subcommand first points git at `.githooks` (`setPathHooks` of `tree.nim`).
 ##     So each harness running koch gets git hooks.
-##     `setPathHooks` reads first, prints nothing, and fails no verb.
-##   Rejected: verb of its own for it.
-##     It reaches only harness following instruction, and adds verb to table, usage text and
+##     `setPathHooks` reads first, prints nothing, and fails no subcommand.
+##   Rejected: subcommand of its own for it.
+##     It reaches only harness following instruction, and adds subcommand to table, usage text and
 ##         dispatch.
 ##
 ##   Rejected: make (second toolchain, recipe tabs, untested glue).
@@ -80,10 +82,10 @@
 ##     Script loaded on every compile.
 ##     Task names shadow compiler commands.
 ##     Untestable.
-##   Chosen: compiled driver, as Nim's repository builds with `koch`.
-##   Rejected: verb and object as two words (`koch check files`).
+##   Chosen: compiled program, as Nim's repository builds with `koch`.
+##   Rejected: subcommand and object as two words (`koch check files`).
 ##     It puts second dispatch inside first and makes project argument third.
-##     Hyphen keeps one word per verb.
+##     Hyphen keeps one word per subcommand.
 ##   Cost: root file outside any project.
 ##     Every check it drives is library module under `curator/overseer/src`, tested there.
 ##     This file holds dispatch only.
@@ -128,14 +130,14 @@ import ./curator/knower/src/knower
 
 
 const USAGE = """
-Usage: koch <verb> [project | file...] [options]
+Usage: koch <subcommand> [project | file...] [options]
 
-Verbs:
+Subcommands:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
   check-package  each project alone beside rest of tree, as importer of repository compiles it
   check-costs    what probes of each project changed cost machine, against base
-  check-types    npm ci, then project's own `types` verb, where node manifest sits
+  check-types    npm ci, then project's own `types` subcommand, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges
   check-drift    each charter section and checker path base changed since branch forked
@@ -146,8 +148,8 @@ Verbs:
   roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, suites of project on its own pin, then needless conversions
-  drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
-  head           fetch deps, then project's own `head` verb, on project's own pin
+  drive          fetch deps, project's own `drive` on own pin, then judge font faces of pages
+  head           fetch deps, then project's own `head` subcommand, on project's own pin
   merges         merge pull requests named, each into result of those before; exit 1 on conflict
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
@@ -155,7 +157,7 @@ Verbs:
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
-  build-home     home page of project from table of its README, or page of repository; print path
+  build-home     home page of project from table of its README, or page of domain or repository
   name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
@@ -168,16 +170,19 @@ Options:
   --base:<ref>     ref to compare with (default env BASE, else origin/main)
   --all            every project, not only those whose code changed
   --recent         projects whose code merged within last week
-  --drive          list-projects keeps projects carrying `drive` verb
-  --head           list-projects keeps projects carrying `head` verb
+  --drive          list-projects keeps projects carrying `drive` subcommand
+  --head           list-projects keeps projects carrying `head` subcommand
   --costs          list-projects and list-packages keep projects carrying tests/probes.nim
+  --windows        list-projects keeps projects carrying `system-windows` subcommand, and
+                   list-packages of project adds what that subcommand prints
   --node           list-projects keeps projects carrying node manifest beside its lock
-  --newer          releases finds each newer series Nim serves, rather than lag of driver
+  --newer          releases finds each newer series Nim serves, rather than lag of checker
   --write          stamp writes every Rules row rather than printing
   --dry-run        fix prints each change it would make, writes none, exits 1 where any
   --form:<form>    finding form, `terminal` or `line` (default terminal at terminal, else line)
 """
-  ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
+  ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads subcommands and options
+  ##     here.
 
 
 proc refused(command, reason: string): int =
@@ -190,11 +195,11 @@ proc refused(command, reason: string): int =
 
 
 template takeOnly(options: Options, flags: set[Flag], has_project = false) =
-  ## Return exit code 2 from verb whose command line gives it what it does not read.
+  ## Return exit code 2 from subcommand whose command line gives it what it does not read.
   ##   Template, since it returns from its caller.
   let unread = options.unread(flags, has_project)
   if unread.len > 0:
-    return options.command.refused("verb reads no " & unread.mapIt("`" & it & "`").join(", "))
+    return options.command.refused("subcommand reads no " & unread.mapIt("`" & it & "`").join(", "))
 
 
 proc branchOrDefault(options: Options): string =
@@ -205,9 +210,8 @@ proc branchOrDefault(options: Options): string =
 
 
 proc baseOrDefault(options: Options): string =
-  ## Read base from option, else env `BASE`, else `origin/main`.
-  if options.base.len > 0: return options.base
-  getEnv("BASE", "origin/" & MAIN)
+  ## Read base from option, else as `baseNamed` gives it.
+  options.base.baseNamed
 
 
 proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
@@ -221,7 +225,8 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
 
 proc directoriesScoped(options: Options, tree: Tree, tip = "HEAD"): seq[string] =
   ## Read project directories one-job check drives: named one, else those one change asks for.
-  ##   Directories rather than jobs, since type check runs on driver's compiler and so needs no pin.
+  ##   Directories rather than jobs, since type check runs on checker's compiler and so needs no
+  ##       pin.
   ##   Project pinning none is still type-checked.
   ##   `--recent` scopes to window rather than to base commit, exactly as `list-projects` does on
   ##       schedule.
@@ -292,7 +297,7 @@ proc runHook(root, event, input: string): int =
       if is_coordinator: return refuse(checkPathCoordinator(written.get.path), 2)
       let
         (checkout, path) = written.get
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       refuse(checkPathEditMoved(checkout, checkout.branch, path, base, tool, data{"tool_input"}), 2)
     of "bash":
       let
@@ -470,7 +475,7 @@ proc runHook(root, event, input: string): int =
     # Commits of lock that lag `main` read what fetch brought, or what checkout held before.
     try: notices = noticesLag(readLags(root, "origin/" & MAIN), "origin/" & MAIN)
     except CatchableError: discard
-    # Nim pins that lag pin of driver read checkout as it stands; read that fails names none.
+    # Nim pins that lag pin of checker read checkout as it stands; read that fails names none.
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
@@ -494,7 +499,7 @@ proc runHook(root, event, input: string): int =
       branch_root,
       readPrompt(root, branch_root, is_detached_main),
       readFile(root / "CONTRIBUTOR.md"),
-      "## Carry the unchecked list in the open",
+      "## Carry the checklist in the open",
       if record.len > 0 and fileExists(root / record): readFile(root / record) else: "",
       drift,
       notices,
@@ -523,7 +528,7 @@ proc runHook(root, event, input: string): int =
       if found.len > 0 or fields.len < 3 or not fields[2].startsWith(branches): continue
       let
         (sent, landing) = (fields[1], fields[2][branches.len .. ^1])
-        base = getEnv("BASE", "origin/" & MAIN)
+        base = baseNamed()
       found.add checkScope(
         landing, pathsChanged(root, base, sent), pathsMoved(root, base, sent)
       )
@@ -535,7 +540,7 @@ proc runHook(root, event, input: string): int =
     refuse(found, 1)
   of "msg":
     let
-      earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
+      earlier = subjects(root, baseNamed())
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
@@ -634,7 +639,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##   Cost: suite failure shows only after static pass is clean.
   ##   Cost: this order, and call of `recordMark` after green run, hold by hand
   ##       (`curator/overseer/PROVENANCE.md`, Merge with base).
-  ##     They hold so since no suite runs verb `check` of koch.
+  ##     They hold so since no suite runs subcommand `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
   let
@@ -661,7 +666,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   held.reportHeld(options)
   # Commit of lock that lags `main` is named, and fails nothing (D2 of #927); start prints same.
   for line in noticesLag(readLags(options.root, "origin/" & MAIN), "origin/" & MAIN): echo line
-  # Nim pin that lags pin of driver is named, and fails nothing (GUIDE.md, Toolchain); start too.
+  # Nim pin that lags pin of checker is named, and fails nothing (GUIDE.md, Toolchain); start too.
   for line in noticesPin(readPins(options.root)): echo line
   if own.len > 0:
     own.report(options)
@@ -840,12 +845,13 @@ proc run(options: Options): int =
     let tree = options.root.readTree
     found = runJobsHead(options.root, tree, options.jobsPlanned(tree))
   of "merges":
-    # Heads come from origin, so answer moves with no commit here, and `check` never runs verb.
+    # Heads come from origin, so answer moves with no commit here, and `check` never runs
+    #     subcommand.
     #   Merges and lines are `merges.nim`'s, over real git in suite.
     #   Failure exits 2, so exit 1 is conflict alone.
     options.takeOnly({Root, Base}, has_project = true)
     if options.project.len == 0:
-      return options.command.refused("verb takes number of each pull request to merge; got none")
+      return options.command.refused("subcommand takes number of each pull request; got none")
     let base = options.baseOrDefault
     try:
       if base == "origin/" & MAIN: options.root.fetchMain
@@ -860,7 +866,7 @@ proc run(options: Options): int =
       return 2
   of "releases":
     # Asks reach nim-lang.org, whose answer moves with no commit here.
-    #   So `nim.yml` runs verb weekly and `check` never does.
+    #   So `nim.yml` runs subcommand weekly and `check` never does.
     #   Search and lines are `releases.nim`'s, offline in suite.
     #   Failure of search exits 2, as usage error does, so `nim.yml` reads exit 1 as finding alone.
     #   `--newer` finds each newer series rather than lag, for second issue of `nim.yml`.
@@ -874,7 +880,7 @@ proc run(options: Options): int =
     found = named
   of "advisories":
     # Asks reach npm registry, whose answer moves with no commit here.
-    #   So `npm.yml` runs verb weekly and `check` never does.
+    #   So `npm.yml` runs subcommand weekly and `check` never does.
     #   Search and lines are `packages_node.nim`'s, offline in suite.
     #   Failure of search exits 2, so `npm.yml` reads exit 1 as advisory alone.
     options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
@@ -896,7 +902,7 @@ proc run(options: Options): int =
     # Fixers, file selection and scope refusal live in `fixes.nim`; koch writes and prints.
     #   Named files or directories come first, else projects `--recent`, `--all` or change
     #       selects.
-    #     Fix reads them as every verb taking projects reads them.
+    #     Fix reads them as every subcommand taking projects reads them.
     #   Run prints in form of knoller (`linesFix`, ruling D2 of #1139):
     #     At terminal, rows of rewrites, block of each other finding, then table and sentence.
     #     In pipe, `path:line: <rule-id> (<article>) fixed` for each rewrite, each other finding,
@@ -916,8 +922,11 @@ proc run(options: Options): int =
     #     Sentence counts it.
     #     Knoller prints and counts it same way.
     #   Exit code ignores notes, and is 1 for unsettled file, as knoller's is (`codeFix`).
+    #   Files are written before any line prints, whole or not at all (`writeFiles` of knoller).
+    #     So line that says `fixed` is true, and run that system refuses prints reason alone.
     #   Suite holds each line and code (`test_fixes.nim`).
-    #     This verb only echoes lines, writes, and returns code, which no suite runs.
+    #     This subcommand only writes, echoes lines, and returns code, which `test_hooks.nim`
+    #         drives.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once (`fixes.renames`).
     #     One read serves semantic pass and fixers alike.
@@ -951,12 +960,15 @@ proc run(options: Options): int =
       (written, fixed, refused, left, warned, _) = fix
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
+    if not options.is_dry_run:
+      let refusal = writeFiles(written.mapIt((options.root / it.path, it.content)))
+      if refusal.len > 0:
+        stderr.writeLine "koch fix: " & refusal
+        return 2
     for line in linesFix(
       fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if not options.is_dry_run:
-      for e in written: writeFile(options.root / e.path, e.content)
     return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
@@ -987,7 +999,7 @@ proc run(options: Options): int =
     options.takeOnly({Root, FormFinding}, has_project = true)
     if options.rest.len > 1:
       return options.command.refused(
-        "verb takes project and one file; got `" & options.rest[1] & "`"
+        "subcommand takes project and one file; got `" & options.rest[1] & "`"
       )
     let extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
     if options.rest.len == 1 and extra[0].len == 0:
@@ -1024,10 +1036,10 @@ proc run(options: Options): int =
       )
     if options.rest.len > 1 or pages.len == 0:
       return options.command.refused(
-        "verb takes project whose README.md names its pages, and one file of rows; got `" &
+        "subcommand takes project whose README.md names its pages, and one file of rows; got `" &
           options.project & "`"
       )
-    stdout.write directory.names(pages, tree.addressRepository)
+    stdout.write directory.names(pages, tree.above(directory))
     return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
@@ -1036,7 +1048,9 @@ proc run(options: Options): int =
       tree = options.root.readTree
       directory = options.project.strip(chars = {'/'})
     if directory notin tree.directoriesProject:
-      return options.command.refused("verb takes one project of tree; got `" & directory & "`")
+      return options.command.refused(
+        "subcommand takes one project of tree; got `" & directory & "`"
+      )
     for importer in tree.importers(directory): echo importer
     return 0
   of "list-packages":
@@ -1044,7 +1058,7 @@ proc run(options: Options): int =
     #   Named none answers for machine: koch's own packages and every project's, unscoped.
     #     It does so since question is what must be installed rather than what one change touched.
     #   `--costs` answers for `check-costs`: koch's own, and those of each project that it counts.
-    #   Driver that fails is named on stderr, and exit is 1 (#934).
+    #   Build script that fails is named on stderr, and exit is 1 (#934).
     #     It is named on stderr since action that installs reads stdout as list of packages.
     #     Exit is 1 so step that installs goes red rather than suite that needs package.
     options.takeOnly(options.flagsPackages, has_project = true)
@@ -1052,7 +1066,8 @@ proc run(options: Options): int =
       tree = options.root.readTree
       (named, failed) =
         if options.project.len > 0:
-          packagesSystem(options.root, tree, [options.project.strip(chars = {'/'})])
+          let directory = options.project.strip(chars = {'/'})
+          packagesProject(options.root, tree, directory, options.is_windows)
         elif options.is_costs:
           let counted = options.jobsCounted(options.jobsPlanned(tree))
           systemRepository(options.root, tree, counted.mapIt(it.directory))
@@ -1062,12 +1077,15 @@ proc run(options: Options): int =
     for line in failed.rendered(form, is_colored): stderr.write line & "\n"
     return if failed.len > 0: 1 else: 0
   of "list-projects":
-    options.takeOnly({Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true)
+    options.takeOnly(
+      {Root, Base, All, Recent, Drive, Head, Costs, Node, Windows}, has_project = true
+    )
     let tree = options.root.readTree
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
-    if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
+    if options.is_head: jobs = tree.carryingOnly(jobs, SUBCOMMAND_HEAD)
     if options.is_costs: jobs = options.jobsCounted(jobs)
+    if options.is_windows: jobs = tree.carryingOnly(jobs, SUBCOMMAND_SYSTEM_WINDOWS)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0
@@ -1077,7 +1095,11 @@ proc run(options: Options): int =
     options.takeOnly({Root, Write})
     let tree = options.root.readTree
     if options.is_write:
-      for path in writeRowsRules(options.root, tree): echo path
+      let (paths, refusal) = writeRowsRules(options.root, tree)
+      if refusal.len > 0:
+        stderr.writeLine "koch stamp: " & refusal
+        return 2
+      for path in paths: echo path
     else: echo tree.stampRules
     return 0
   else:

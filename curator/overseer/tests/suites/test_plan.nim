@@ -13,11 +13,11 @@ import ./fixtures
 const  #  List projects of fixture tree, and records that plan reads.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     ## Locate root of this repository, whose tree plan reads.
-  DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_DRIVER]
+  DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_OVERSEER]
     ## List unlisted project directories fixture tree holds, in sorted order selection returns them.
     ##   Order holds since `contributor` sorts before `curator`.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
-    ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
+    ## Name curator project of fixture that imports knoller, besides checker, by path or as package.
   DIRECTORY_TEACHER = CURATOR & "/teacher"  ## Name curator project importing no knoller.
   RECORD_PROSE_OWN = "| Field  | Value |\n|--------|-------|\n| Rules  | 0000000000000000 |\n" &
     "\nmi cipra ti\n"
@@ -147,84 +147,85 @@ suite "Plan":
     check both.directoriesNode(projectsTest(DIRECTORIES, [DIRECTORY_ALPHA & "/src/alpha.nim"])) ==
       @[DIRECTORY_ALPHA]
     # Change to other project selects that project alone, and it carries no manifest.
-    let given = projectsTest(DIRECTORIES, [DIRECTORY_DRIVER & "/tests/taudit.nim"])
+    let given = projectsTest(DIRECTORIES, [DIRECTORY_OVERSEER & "/tests/taudit.nim"])
     check both.directoriesNode(given).len == 0  # given only
 
 
-  test "project gains driven checks by carrying that verb, read from its own driver":
+  test "project gains driven checks by carrying that subcommand, read from its own build script":
     # Nothing lists which project is driven either.
-    #   Koch reads driver's own dispatch, so verb arriving is what selects project.
+    #   Koch reads checker's own dispatch, so subcommand arriving is what selects project.
     #     Manifest is exactly that for type check.
-    const driver = DIRECTORY_ALPHA & "/tools/build.nim"
-    check treeGood().directoriesVerb(DIRECTORIES, "drive").len == 0  # fixture carries no driver
+    const script = DIRECTORY_ALPHA & "/tools/build.nim"
+    check treeGood().directoriesSubcommand(DIRECTORIES, "drive").len == 0  # fixture holds no script
     let quiet = treeGood().with(
-      entry(driver, "case paramStr(1)\n" & "of \"web\": web()\n" & "else:\n"),
+      entry(script, "case paramStr(1)\n" & "of \"web\": web()\n" & "else:\n"),
     )
-    check quiet.directoriesVerb(DIRECTORIES, "drive").len == 0  # driver without verb drives nothing
-    check quiet.directoriesVerb(DIRECTORIES, "web") == @[DIRECTORY_ALPHA]
+    check quiet.directoriesSubcommand(DIRECTORIES, "drive").len == 0  # script lacks it
+    check quiet.directoriesSubcommand(DIRECTORIES, "web") == @[DIRECTORY_ALPHA]
     let driven = treeGood().with(
       entry(
-        driver,
+        script,
         "case paramStr(1)\n" & "of \"web\": web()\n" & "of \"drive\": drive()\n" & "else:\n",
       ),
     )
-    check driven.directoriesVerb(DIRECTORIES, "drive") == @[DIRECTORY_ALPHA]
-    # Verb named past dispatch's `else` is another case's, never this project's.
+    check driven.directoriesSubcommand(DIRECTORIES, "drive") == @[DIRECTORY_ALPHA]
+    # Subcommand named past dispatch's `else` is another case's, never this project's.
     let after = treeGood().with(
       entry(
-        driver,
+        script,
         "case paramStr(1)\n" & "of \"web\": web()\n" & "else:\n" & "of \"drive\": drive()\n",
       ),
     )
-    check after.directoriesVerb(DIRECTORIES, "drive").len == 0
+    check after.directoriesSubcommand(DIRECTORIES, "drive").len == 0
 
 
   test "driven set filters what plan already selected, so it inherits every scoping":
-    const driver = DIRECTORY_ALPHA & "/tools/build.nim"
+    const script = DIRECTORY_ALPHA & "/tools/build.nim"
     let
       tree = treeGood().with(
-        entry(driver, "case paramStr(1)\n" & "of \"drive\": drive()\n" & "else:\n"),
+        entry(script, "case paramStr(1)\n" & "of \"drive\": drive()\n" & "else:\n"),
       )
       selected = tree.drivenOnly(tree.jobs([DIRECTORY_ALPHA & "/src/alpha.nim"]))
     check selected.len == 1
     check selected[0].directory == DIRECTORY_ALPHA
     check selected[0].pin == PIN  # drive job installs project's own pin, as `test` does
-    # Change to project carrying no driven verb selects that project and drives nothing.
-    check tree.drivenOnly(tree.jobs([DIRECTORY_DRIVER & "/tests/taudit.nim"])).len == 0  # filters
+    # Change to project carrying no driven subcommand selects that project and drives nothing.
+    check tree.drivenOnly(tree.jobs([DIRECTORY_OVERSEER & "/tests/taudit.nim"])).len == 0  # filters
     # Whole-repository run narrows to driven ones too, rather than driving all.
     check tree.drivenOnly(tree.jobsAll) == selected
 
 
-  test "head set is projects whose driver carries `head`, filtered as driven set is":
+  test "head set is projects whose build script carries `head`, filtered as driven set is":
     # Daily run asks `--all`, so filter over every project is what selects one.
-    #   Driver carrying `drive` alone carries no reference to read.
-    const driver = DIRECTORY_ALPHA & "/tools/build.nim"
+    #   Build script carrying `drive` alone carries no reference to read.
+    const script = DIRECTORY_ALPHA & "/tools/build.nim"
     let
       held = treeGood().with(
         entry(
-          driver,
+          script,
           "case paramStr(1)\n" & "of \"drive\": drive()\n" & "of \"head\": head()\n" & "else:\n",
         ),
       )
-      selected = held.carryingOnly(held.jobsAll, VERB_HEAD)
+      selected = held.carryingOnly(held.jobsAll, SUBCOMMAND_HEAD)
     check selected.mapIt(it.directory) == @[DIRECTORY_ALPHA]
-    check selected[0].pin == PIN  # verb compiles project code, so it runs on project's pin
-    check held.carryingOnly(held.jobs([DIRECTORY_DRIVER & "/tests/taudit.nim"]),
-      VERB_HEAD).len == 0  # filters what plan selected
+    check selected[0].pin == PIN  # subcommand compiles project code, so it runs on project's pin
+    check held.carryingOnly(held.jobs([DIRECTORY_OVERSEER & "/tests/taudit.nim"]),
+      SUBCOMMAND_HEAD).len == 0  # filters what plan selected
     let driven = treeGood().with(
-      entry(driver, "case paramStr(1)\n" & "of \"drive\": drive()\n" & "else:\n"),
+      entry(script, "case paramStr(1)\n" & "of \"drive\": drive()\n" & "else:\n"),
     )
-    check driven.carryingOnly(driven.jobsAll, VERB_HEAD).len == 0  # `drive` alone
-    check driven.carryingOnly(driven.jobsAll, VERB_DRIVEN) == driven.drivenOnly(driven.jobsAll)
+    check driven.carryingOnly(driven.jobsAll, SUBCOMMAND_HEAD).len == 0  # `drive` alone
+    check driven.carryingOnly(driven.jobsAll, SUBCOMMAND_DRIVEN) ==
+      driven.drivenOnly(driven.jobsAll)
 
 
-  test "drive writes control page before verb, then judges what verb leaves (font_stacks.nim)":
-    # Driver reads control page, so it fails where page stands nowhere yet. Plan file picks what
-    #   verb leaves, so one driver, compiled once, serves every case.
+  test "drive writes control page before subcommand, then judges what it leaves (font_stacks.nim)":
+    # Build script reads control page, so it fails where page stands nowhere yet.
+    #   Plan file picks what subcommand leaves, so one script, compiled once, serves every case.
     let root = createTempDir("delegations_", "_drive")
     defer: removeDir(root)
     let directory = "contributor/ronri/pages"
-    root.writeInto(directory & "/" & FILE_DRIVER, """
+    root.writeInto(directory & "/" & FILE_SCRIPT, """
 import std/[os, strutils]
 if paramStr(1) != "drive": quit(2)
 let plan = readFile("plan.txt").strip
@@ -252,7 +253,7 @@ if plan != "none":
 
     root.writeInto(directory & "/plan.txt", "none")
     let missing = runDriven(root, tree, [pages])
-    check missing.len == 1  # verb wrote no file
+    check missing.len == 1  # subcommand wrote no file
     check missing[0].path == directory / DIRECTORY_FONT_FACES / FILE_WRITTEN
     check fileExists(root / directory / DIRECTORY_FONT_FACES / FILE_CONTROL)
     root.writeInto(directory & "/plan.txt", "all")
@@ -268,12 +269,12 @@ if plan != "none":
     check "`U+0033` in `::before` unwritten" in dropped[0].brief
     root.writeInto(directory & "/plan.txt", "fail")
     let failed = runDriven(root, tree, [pages])
-    check failed.len == 1  # verb's own exit, and no verdict over file it left before
-    check failed[0].path == directory & "/" & FILE_DRIVER
+    check failed.len == 1  # subcommand's own exit, and no verdict over file it left before
+    check failed[0].path == directory & "/" & FILE_SCRIPT
 
 
-  test "drive of project with no page runs verb alone, and judges no font face":
-    # Verb of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
+  test "drive of project with no page runs subcommand alone, and judges no font face":
+    # Subcommand of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
     let root = createTempDir("delegations_", "_drive_bare")
     defer: removeDir(root)
     let
@@ -282,7 +283,7 @@ if plan != "none":
       other = entry("contributor/ronri/pages/pages/index.html", "<p>text</p>\n")
       tree = @[entry(directory & "/src/bare.nim", "discard\n"), other]  # pages of other project
       paged = tree.with(entry(directory & "/pages/index.html", "<p>text</p>\n"))
-    root.writeInto(directory & "/" & FILE_DRIVER, """
+    root.writeInto(directory & "/" & FILE_SCRIPT, """
 import std/[os, strutils]
 if paramStr(1) != "drive": quit(2)
 writeFile("ran.txt", "")
@@ -290,86 +291,86 @@ quit(readFile("exit.txt").strip.parseInt)
 """)
     root.writeInto(directory & "/exit.txt", "0")
     check runDriven(root, tree, [bare]).len == 0  # no page, so no file is asked for
-    check fileExists(root / directory / "ran.txt")  # verb itself ran
+    check fileExists(root / directory / "ran.txt")  # subcommand itself ran
     check not dirExists(root / directory / DIRECTORY_FONT_FACES)  # nothing reads control page
     check runDriven(root, paged, [bare]).mapIt(it.rule) == @["koch.written-font-faces"]
     root.writeInto(directory & "/exit.txt", "3")
     let failed = runDriven(root, tree, [bare])
-    check failed.len == 1  # verb's own exit still counts
-    check failed[0].path == directory & "/" & FILE_DRIVER
+    check failed.len == 1  # subcommand's own exit still counts
+    check failed[0].path == directory & "/" & FILE_SCRIPT
 
 
-  test "checker change selects the driver's project alone, never every project":
-    check projectsTest(DIRECTORIES, ["koch.nim"]) == @[DIRECTORY_DRIVER]  # driver's suites read it
-    check projectsTest(DIRECTORIES, ["koch.nim.cfg"]) == @[DIRECTORY_DRIVER]  # driver flags
-    check projectsTest(DIRECTORIES, ["koch.nims"]) == @[DIRECTORY_DRIVER]  # and its cache
-    check projectsTest(DIRECTORIES, ["delegations.nimble"]) == @[DIRECTORY_DRIVER]  # its suite
+  test "checker change selects the checker's project alone, never every project":
+    check projectsTest(DIRECTORIES, ["koch.nim"]) == @[DIRECTORY_OVERSEER]  # its suites read it
+    check projectsTest(DIRECTORIES, ["koch.nim.cfg"]) == @[DIRECTORY_OVERSEER]  # build script flags
+    check projectsTest(DIRECTORIES, ["koch.nims"]) == @[DIRECTORY_OVERSEER]  # and its cache
+    check projectsTest(DIRECTORIES, ["delegations.nimble"]) == @[DIRECTORY_OVERSEER]  # its suite
     check projectsTest(DIRECTORIES, [DIRECTORY_CHECKER & "/layout.nim"]) ==
-      @[DIRECTORY_DRIVER]  # code of that project
+      @[DIRECTORY_OVERSEER]  # code of that project
     check projectsTest(DIRECTORIES, ["koch.nim", DIRECTORY_CHECKER & "/plan.nim"]) ==
-      @[DIRECTORY_DRIVER]  # once
+      @[DIRECTORY_OVERSEER]  # once
 
 
-  test "change of mod alone selects driver's project, whose suite asks engine for its verdict":
+  test "change of mod alone selects checker's project, whose suite asks engine for its verdict":
     # Case: plan selected nothing for branch that changes mod alone, so `test_mods.nim` never ran.
     #   Domain: each file of mod, then path that opens alike and is no mod.
     for file in ["hooks/register.ts", "tests/register.test.ts", ".claude-plugin/plugin.json"]:
-      check projectsTest(DIRECTORIES, [DIRECTORY_MODS & "m/" & file]) == @[DIRECTORY_DRIVER]
+      check projectsTest(DIRECTORIES, [DIRECTORY_MODS & "m/" & file]) == @[DIRECTORY_OVERSEER]
     for path in [".claude/mods.md", ".claude/skills/m/SKILL.md", "x/" & DIRECTORY_MODS & "a.ts"]:
       check projectsTest(DIRECTORIES, [path]).len == 0
 
 
-  test "knoller source selects driver's project, which imports it, and knoller itself":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]
+  test "knoller source selects checker's project, which imports it, and knoller itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/tokens.nim"]) ==
-      @[DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # source both read
+      @[DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # source both read
     check projectsTest(directories, [FILES_KNOLLER[1]]) ==
-      @[DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # nimble file names pin
+      @[DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_KNOLLER & "/tests/suites/test_tokens.nim"]) ==
-      @[DIRECTORY_KNOLLER]  # knoller's suite alone, which driver never reads
+      @[DIRECTORY_KNOLLER]  # knoller's suite alone, which build script never reads
     check projectsTest(directories, [DIRECTORY_KNOLLER & "/PROVENANCE.md"]).len == 0  # record
     check projectsTest(directories, [DIRECTORY_KNOLLER & "/srcs/x.nim"]) ==
       @[DIRECTORY_KNOLLER]  # folder sharing prefix is no source
 
 
-  test "bouncer source selects knower, which imports it, driver's project and bouncer itself":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+  test "bouncer source selects knower, which imports it, checker's project and bouncer itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
     check projectsTest(directories, [FILES_BOUNCER[0] & "/bouncer/typeids.nim"]) ==
-      @[DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # source each reads
+      @[DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # source each reads
     check projectsTest(directories, [FILES_BOUNCER[1]]) ==
-      @[DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # nimble file names pin
+      @[DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_BOUNCER & "/PROVENANCE.md"]).len == 0  # record
 
 
-  test "knower source selects driver's project, and driver's source knower: each imports other":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+  test "knower source selects checker's project, and checker's source knower: each imports other":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
     check projectsTest(directories, [FILES_KNOWER[0] & "/knower/claims_log.nim"]) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # source both read
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # source both read
     check projectsTest(directories, [FILES_KNOWER[1]]) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # nimble file names pin
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_KNOWER & "/PROVENANCE.md"]).len == 0  # record
-    check projectsTest(directories, [DIRECTORY_DRIVER & "/src/hooks.nim"]) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # folder knower imports, for transcript and checks
+    check projectsTest(directories, [DIRECTORY_OVERSEER & "/src/hooks.nim"]) ==
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # folder knower imports, for transcript and checks
 
 
-  test "crier source selects driver's project and knoller, which import it, and crier itself":
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]
+  test "crier source selects checker's project and knoller, which import it, and crier itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]
     check projectsTest(directories, [FILES_CRIER[0] & "/crier/report.nim"]) ==
-      @[DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # source each reads
+      @[DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # source each reads
     check projectsTest(directories, [FILES_CRIER[1]]) ==
-      @[DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # nimble file names pin
+      @[DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # nimble file names pin
     check projectsTest(directories, [DIRECTORY_CRIER & "/tests/suites/test_report.nim"]) ==
       @[DIRECTORY_CRIER]  # crier's suite alone, which no importer reads
     check projectsTest(directories, [DIRECTORY_CRIER & "/PROVENANCE.md"]).len == 0  # record
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/tokens.nim"]) ==
-      @[DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # importer of crier reaches no crier
+      @[DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # importer of crier reaches no crier
 
 
   test "knoller source selects each project importing it by path, as its source reads":
     let
-      directories = [DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_DRIVER, DIRECTORY_TEACHER]
+      directories = [DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER, DIRECTORY_TEACHER]
       tree = @[
-        entry(DIRECTORY_DRIVER & "/src/plan.nim", "import ../../knoller/src/knoller\n"),
+        entry(DIRECTORY_OVERSEER & "/src/plan.nim", "import ../../knoller/src/knoller\n"),
         entry(DIRECTORY_IMPORTING & "/src/assayer/command.nim",
             "import ../../../knoller/src/knoller/[compilers, pins]\n"),
         entry(DIRECTORY_KNOLLER & "/src/knoller.nim", "import ./knoller/[pins]\n"),
@@ -379,14 +380,14 @@ quit(readFile("exit.txt").strip.parseInt)
       from_import = @[entry(DIRECTORY_TEACHER & "/src/teacher.nim",
           "from ../../knoller/src/knoller import NIM\n")]
     check importers ==
-      {FILES_KNOLLER[0]: @[DIRECTORY_IMPORTING, DIRECTORY_DRIVER]}.toTable  # comment, own path none
+      {FILES_KNOLLER[0]: @[DIRECTORY_IMPORTING, DIRECTORY_OVERSEER]}.toTable  # comment, own path
     check from_import.importersByPath([DIRECTORY_TEACHER]) ==
       {FILES_KNOLLER[0]: @[DIRECTORY_TEACHER]}.toTable  # `from` too
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/pins.nim"], importers) ==
-        @[DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # each importer, and knoller
+        @[DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # each importer, and knoller
     check projectsTest(directories, [FILES_KNOLLER[1]], importers) ==
-        @[DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_DRIVER]  # nimble file names pin
-    check projectsTest(directories, ["koch.nim"], importers) == @[DIRECTORY_DRIVER]  # driver alone
+        @[DIRECTORY_IMPORTING, DIRECTORY_KNOLLER, DIRECTORY_OVERSEER]  # nimble file names pin
+    check projectsTest(directories, ["koch.nim"], importers) == @[DIRECTORY_OVERSEER]
 
 
   test "importers of project are those that name its folder by path or in search path":
@@ -397,8 +398,8 @@ quit(readFile("exit.txt").strip.parseInt)
       tree = @[
         entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
         entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"src\"\n" & clone),  # clone of other package
-        entry(DIRECTORY_DRIVER & "/overseer.nimble", nimble),
-        entry(DIRECTORY_DRIVER & "/tools/build.nim.cfg", clone),  # beside main module
+        entry(DIRECTORY_OVERSEER & "/overseer.nimble", nimble),
+        entry(DIRECTORY_OVERSEER & "/tools/build.nim.cfg", clone),  # beside main module
         entry(DIRECTORY_IMPORTING & "/tests/probes.nim",
             "import ../../../" & DIRECTORY_KNOLLER & "/src/knoller\n"),
         entry(DIRECTORY_IMPORTING & "/importing.nimble", nimble),
@@ -411,37 +412,56 @@ quit(readFile("exit.txt").strip.parseInt)
             clone.replace("knoller/", "knoller2/") & clone.replace("curator/", "xcurator/")),
       ]
     check tree.importers(DIRECTORY_KNOLLER) ==
-      @[DIRECTORY_ALPHA, DIRECTORY_DRIVER, DIRECTORY_KNOWER, DIRECTORY_IMPORTING].sorted
+      @[DIRECTORY_ALPHA, DIRECTORY_OVERSEER, DIRECTORY_KNOWER, DIRECTORY_IMPORTING].sorted
     check tree.importers(DIRECTORY_TEACHER).len == 0  # comment names it, and nothing else
+
+
+  test "importer whose clone holds project in its folder of before stays importer after move":
+    # Case held (#2000): 12 projects pin commit that holds tallier under `curator/`.
+    #   Move of tallier would have left 5 names of its 16 importers.
+    # Domain: folder of before in either root, name that only looks alike, and folder of no project.
+    let nimble = "version = \"0.1.0\"\n"
+    for (folder, is_importer) in [
+      ("curator/tallier", true), ("contributor/ronri/tallier", true), (DIRECTORY_TALLIER, true),
+      ("curator/tallier2", false), ("xcurator/tallier", false), ("curator/src/tallier", false),
+      ("contributor/tallier", false),
+    ]:
+      checkpoint folder
+      let tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
+        entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"dependencies/other/" & folder & "/src\"\n"),
+        entry(DIRECTORY_TALLIER & "/tallier.nimble", nimble),
+      ]
+      check tree.importers(DIRECTORY_TALLIER) == (if is_importer: @[DIRECTORY_ALPHA] else: @[])
 
 
   test "suite of overseer or knower selects both, since suites of each import fixtures of other":
     let
-      directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+      directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
       tree = @[
-        entry(DIRECTORY_DRIVER & "/tests/suites/test_hooks.nim",
+        entry(DIRECTORY_OVERSEER & "/tests/suites/test_hooks.nim",
             "import ../../../knower/tests/suites/fixtures_claims\n"),
         entry(DIRECTORY_KNOWER & "/tests/suites/test_claims_log.nim",
             "import ../../../overseer/tests/suites/fixtures\n"),
       ]
       importers = tree.importersByPath(directories)
-    check projectsTest(directories, [DIRECTORY_DRIVER & "/tests/suites/test_plan.nim"],
+    check projectsTest(directories, [DIRECTORY_OVERSEER & "/tests/suites/test_plan.nim"],
         importers) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # suites of knower import folder of overseer suites
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # suites of knower import folder of overseer suites
     check projectsTest(directories, [DIRECTORY_KNOWER & "/tests/suites/test_sums_exact.nim"],
         importers) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # and overseer that of knower
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # and overseer that of knower
 
 
   test "file that suite reads as it compiles selects project of that suite":
     # Case as found: change to figures of sample in `GUIDE.md` broke suite of knower.
     #   No run compiled that suite, so push run on `main` stayed green over red suite.
     let
-      directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+      directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
       tree = @[
         entry(DIRECTORY_ALPHA & "/tests/suites/test_all.nim",
             "const README = staticRead(\"../../README.md\")\n"),
-        entry(DIRECTORY_DRIVER & "/tests/suites/test_role.nim",
+        entry(DIRECTORY_OVERSEER & "/tests/suites/test_role.nim",
             "const PULL = staticRead(\"../../../../.github/pull_request_template.md\")\n"),
         entry(DIRECTORY_KNOWER & "/tests/suites/test_blocks.nim",
             "const GUIDE = staticRead(\"../../../../GUIDE.md\")\n" &
@@ -450,20 +470,20 @@ quit(readFile("exit.txt").strip.parseInt)
       importers = tree.importersByPath(directories)
     check importers == {
       DIRECTORY_ALPHA & "/README.md": @[DIRECTORY_ALPHA],
-      ".github/pull_request_template.md": @[DIRECTORY_DRIVER],
+      ".github/pull_request_template.md": @[DIRECTORY_OVERSEER],
       "GUIDE.md": @[DIRECTORY_KNOWER],
     }.toTable  # path that climbs past root names nothing
     check projectsTest(directories, ["GUIDE.md"], importers) == @[DIRECTORY_KNOWER]
     check projectsTest(directories, [".github/pull_request_template.md"], importers) ==
-      @[DIRECTORY_DRIVER]
+      @[DIRECTORY_OVERSEER]
     check projectsTest(directories, [DIRECTORY_ALPHA & "/README.md"], importers) ==
       @[DIRECTORY_ALPHA]  # record that suite of its own project reads
     for path in ["STYLE.md", "GUIDE.md.txt", DIRECTORY_ALPHA & "/PROVENANCE.md"]:
       check projectsTest(directories, [path], importers).len == 0  # file no source reads
-    let imported = tree & @[entry(DIRECTORY_DRIVER & "/src/form.nim",
+    let imported = tree & @[entry(DIRECTORY_OVERSEER & "/src/form.nim",
       "from ../../knower/src/knower import isLog\n")]
     check projectsTest(directories, ["GUIDE.md"], imported.importersByPath(directories)) ==
-      @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]  # importer of reader is selected too
+      @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]  # importer of reader is selected too
 
 
   test "each suite of tree that reads sample of `GUIDE.md` keeps its read in sight of plan":
@@ -471,15 +491,15 @@ quit(readFile("exit.txt").strip.parseInt)
     let
       tree = ROOT.readTree
       importers = tree.importersByPath(tree.directoriesProject)
-    check importers.getOrDefault("GUIDE.md") == @[DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+    check importers.getOrDefault("GUIDE.md") == @[DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
 
 
   test "folder that suite reads as it runs selects project of that suite":
     # Case as found: no change of workflow or of template of subagent compiled suite reading it.
-    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_DRIVER]
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_KNOWER, DIRECTORY_OVERSEER]
     for (path, reader) in [
-      (".github/workflows/watch.yml", DIRECTORY_DRIVER),
-      (".claude/mods/m/hooks/register.ts", DIRECTORY_DRIVER),
+      (".github/workflows/watch.yml", DIRECTORY_OVERSEER),
+      (".claude/mods/m/hooks/register.ts", DIRECTORY_OVERSEER),
       (".claude/agents/builder.md", DIRECTORY_KNOWER),
     ]:
       check projectsTest(directories, [path]) == @[reader]
@@ -495,8 +515,8 @@ quit(readFile("exit.txt").strip.parseInt)
     let
       required = TEXT_NIMBLE & "requires \"knoller#11403468a97c0d3ae922182d894606e2688504e9\"\n"
       tree = @[
-        entry(DIRECTORY_DRIVER & "/overseer.nimble", TEXT_NIMBLE),
-        entry(DIRECTORY_DRIVER & "/src/overseer.nim", "import ../../knoller/src/knoller\n"),
+        entry(DIRECTORY_OVERSEER & "/overseer.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_OVERSEER & "/src/overseer.nim", "import ../../knoller/src/knoller\n"),
         entry(DIRECTORY_KNOLLER & "/knoller.nimble", TEXT_NIMBLE),
         entry(DIRECTORY_IMPORTING & "/assayer.nimble", required),
         entry(DIRECTORY_IMPORTING & "/atlas.lock", "{}\n"),
@@ -505,7 +525,7 @@ quit(readFile("exit.txt").strip.parseInt)
       ]
     for changed in [FILES_KNOLLER[0] & "/knoller/pins.nim", FILES_KNOLLER[1]]:
       let planned = tree.jobs([changed]).mapIt(it.directory)
-      check DIRECTORY_DRIVER in planned  # driver imports knoller by path
+      check DIRECTORY_OVERSEER in planned  # build script imports knoller by path
       check DIRECTORY_IMPORTING notin planned  # assayer compiles knoller its lock pins
     check tree.jobs([DIRECTORY_IMPORTING & "/atlas.lock"]).mapIt(it.directory) ==
       @[DIRECTORY_IMPORTING]  # lock moving to newer knoller compiles assayer
@@ -589,6 +609,22 @@ quit(readFile("exit.txt").strip.parseInt)
     check unpinned.jobs([DIRECTORY_ALPHA & "/src/alpha.nim"]).len == 0  # nothing to install
 
 
+  test "base is one given, else env `BASE`, else `origin/main`, and empty one counts as none":
+    # Case as found: weekly run gives `BASE` empty, since no push stands before it (#2125).
+    let (had, held) = (existsEnv("BASE"), getEnv("BASE"))
+    defer:
+      if had: putEnv("BASE", held) else: delEnv("BASE")
+    for (given, stated, base) in [
+      ("a1b2", "origin/x", "a1b2"), ("", "origin/x", "origin/x"), ("", "", "origin/main"),
+      ("a1b2", "", "a1b2"),
+    ]:
+      putEnv("BASE", stated)
+      checkpoint given & " " & stated
+      check given.baseNamed == base
+    delEnv("BASE")
+    check baseNamed() == "origin/main"
+
+
   test "recent window runs what merged in it, or nothing at all":
     let root = repoTemp()
     defer: removeDir(root)
@@ -626,7 +662,7 @@ quit(readFile("exit.txt").strip.parseInt)
 
   test "koch declares what it needs, as the rule it enforces asks of every project":
     # No project here declares anything, so what comes back is koch's own alone.
-    #   That makes this readable without running any project's verb.
+    #   That makes this readable without running any project's subcommand.
     check systemRepository(".", treeGood(), newSeq[string]()) ==
       (
         packages: @["binutils", "coreutils", "curl", "git", "libbrotli1", "tar", "valgrind"],
@@ -636,32 +672,72 @@ quit(readFile("exit.txt").strip.parseInt)
     for (package, why) in SYSTEM_KOCH:
       check package.len > 0
       check why.len > 0  # reason in field outlives one in comment (CONTRIBUTOR.md)
-      check ' ' notin package  # verb prints bare names; reason would arrive as package name
+      check ' ' notin package  # subcommand prints bare names; reason would arrive as package name
 
 
-  test "driver that fails is finding through tree, so `list-packages` cannot exit 0 (#934)":
-    # Case: `koch list-packages` reads drivers through tree form of `packagesSystem`.
+  test "build script that fails is finding through tree, so `list-packages` cannot exit 0 (#934)":
+    # Case: `koch list-packages` reads build scripts through tree form of `packagesSystem`.
     #   It reads them through `systemRepository` too, where it names no project.
-    #   No suite read either form, so finding of driver that fails could drop there.
-    #     Verb could then print nothing and exit 0 again.
-    #   Domain: driver that prints and driver compiler refuses, each read through both forms.
+    #   No suite read either form, so finding of build script that fails could drop there.
+    #     Subcommand could then print nothing and exit 0 again.
+    #   Domain: build script that prints and build script compiler refuses, each read through both
+    #       forms.
     let root = createTempDir("delegations_", "_system")
     defer: removeDir(root)
     const
       prints = CONTRIBUTOR & "/ronri/prints"
       refuses = CONTRIBUTOR & "/ronri/refuses"
-      dispatch = "case paramStr(1)\nof \"" & VERB_SYSTEM & "\": echo \"curl\"\nelse: quit(2)\n"
+      dispatch =
+        "case paramStr(1)\nof \"" & SUBCOMMAND_SYSTEM & "\": echo \"curl\"\nelse: quit(2)\n"
     let tree = @[
-      entry(prints & "/" & FILE_DRIVER, "import std/os\n" & dispatch),
-      entry(refuses & "/" & FILE_DRIVER, "import std/os\nimport lists_absent\n" & dispatch),
+      entry(prints & "/" & FILE_SCRIPT, "import std/os\n" & dispatch),
+      entry(refuses & "/" & FILE_SCRIPT, "import std/os\nimport lists_absent\n" & dispatch),
     ]
     for e in tree: root.writeInto(e.path, e.content)
     let (packages, failed) = packagesSystem(root, tree, [prints, refuses])
-    check packages == @["curl"]  # driver that runs still declares
-    check failed.mapIt(it.path) == @[refuses & "/" & FILE_DRIVER]  # driver that fails is named
+    check packages == @["curl"]  # build script that runs still declares
+    check failed.mapIt(it.path) == @[refuses & "/" & FILE_SCRIPT]  # script that fails is named
     let whole = systemRepository(root, tree, [prints, refuses])
     check "git" in whole.packages and "curl" in whole.packages  # koch's own beside project's
-    check whole.failed.mapIt(it.path) == @[refuses & "/" & FILE_DRIVER]  # so verb exits 1
+    check whole.failed.mapIt(it.path) == @[refuses & "/" & FILE_SCRIPT]  # so subcommand exits 1
+
+
+  test "build for Windows adds packages of its own subcommand, and selects project that carries it":
+    # Domain: build script with both subcommands, with each one alone, and one whose subcommand for
+    #     Windows fails.
+    let root = createTempDir("delegations_", "_windows")
+    defer: removeDir(root)
+    const
+      both = CONTRIBUTOR & "/ronri/both"
+      one = CONTRIBUTOR & "/ronri/one"
+      other = CONTRIBUTOR & "/ronri/other"
+      fails = CONTRIBUTOR & "/ronri/fails"
+      system = "import std/os\ncase paramStr(1)\nof \"" & SUBCOMMAND_SYSTEM & "\": echo \"curl\"\n"
+      windows = "of \"" & SUBCOMMAND_SYSTEM_WINDOWS & "\": echo \"curl\\nbinutils\"\n"
+    let tree = @[
+      entry(both & "/" & FILE_SCRIPT, system & windows & "else: quit(2)\n"),
+      entry(one & "/" & FILE_SCRIPT, system & "else: quit(2)\n"),
+      entry(
+        other & "/" & FILE_SCRIPT,
+        "import std/os\ncase paramStr(1)\n" & windows & "else: quit(2)\n",
+      ),
+      entry(
+        fails & "/" & FILE_SCRIPT,
+        system & "of \"" & SUBCOMMAND_SYSTEM_WINDOWS & "\": quit(1)\nelse: quit(2)\n",
+      ),
+    ]
+    for e in tree: root.writeInto(e.path, e.content)
+    for (directory, is_windows, packages) in {
+      both: (false, @["curl"]), both: (true, @["binutils", "curl"]), one: (true, @["curl"]),
+      other: (true, @["binutils", "curl"]),
+    }.mapIt((it[0], it[1][0], it[1][1])):
+      let read = packagesProject(root, tree, directory, is_windows)
+      check read.packages == packages  # package named twice is asked for once
+      check read.failed.len == 0
+    let failing = packagesProject(root, tree, fails, is_windows = true)
+    check failing.failed.mapIt(it.path) == @[fails & "/" & FILE_SCRIPT]  # so koch exits 1 (#934)
+    let jobs = @[Job(directory: both, pin: PIN), Job(directory: one, pin: PIN)]
+    check tree.carryingOnly(jobs, SUBCOMMAND_SYSTEM_WINDOWS).mapIt(it.directory) == @[both]
 
 
   test "plan renders as matrix entries CI reads":

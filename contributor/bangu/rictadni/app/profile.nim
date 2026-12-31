@@ -1,12 +1,12 @@
 ## Show how long each act of tag page took, and how that grows with index and text.
 ##   Two questions, each in its own part of panel:
 ##
-##   |-------|--------------------------------------------------------------------------------|
-##   | Part  | What it shows                                                                  |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
+##   | Part  | What it shows                                                                   |
+##   |-------|---------------------------------------------------------------------------------|
 ##   | acts  | last act of each kind, from its event to painted frame, split by what took it   |
 ##   | sizes | time of each kind of work over index and text of growing size, once person asks |
-##   |-------|--------------------------------------------------------------------------------|
+##   |-------|---------------------------------------------------------------------------------|
 ##
 ##   Figures come from `tallier`, profiler that projects of repository share (#1698).
 ##     It is package, since project exists to tag and not to time (II.8).
@@ -47,13 +47,13 @@ type  #  Define work timed, parts of one act, and sizes of trial.
     Claude  ## Mark wait for model, in which page does no work.
     Answer  ## Mark answer read, and gismu of it drawn.
     # Mark stages inside act.
-    Verb  ## Mark code that `tagger` and `suggester` run too.
+    Subcommand  ## Mark code that `tagger` and `suggester` run too.
     Keep  ## Mark index written to storage, and text there read.
     # Mark work that trial alone times by itself.
     Load  ## Mark index of storage read, as page does once.
 
   PartAct* {.pure.} = enum  ## Define what took time of act, in order bar shows it.
-    Code  ## Take stage `Verb`.
+    Code  ## Take stage `Subcommand`.
     Storage  ## Take stage `Keep`.
     Elements  ## Take rest of script of page, which draws.
     Browser  ## Take wait for frame, style, layout and paint.
@@ -70,8 +70,8 @@ const  #  Fix which works are acts, and what panel calls each.
   LUT_MESSAGE_BY_WORK: array[Work, Message] = [
     Work.Tag: Message.WorkTag, Work.Read: Message.WorkRead, Work.Menu: Message.WorkMenu,
     Work.Find: Message.WorkFind, Work.Ask: Message.WorkAsk, Work.Claude: Message.WorkClaude,
-    Work.Answer: Message.WorkAnswer, Work.Verb: Message.PartCode, Work.Keep: Message.PartStorage,
-    Work.Load: Message.WorkLoad,
+    Work.Answer: Message.WorkAnswer, Work.Subcommand: Message.PartCode,
+    Work.Keep: Message.PartStorage, Work.Load: Message.WorkLoad,
   ]
     ## Hold message that names each work.
 
@@ -98,7 +98,7 @@ func toFigure(reading: Reading[Work], work: Work): Figure =
   ##   Wait for frame stands with browser, since act ends once frame that shows it is painted.
   let
     whole = reading.whole[Measure.Time].get(0)
-    code = reading.rows[Work.Verb].own[Measure.Time].get(0)
+    code = reading.rows[Work.Subcommand].own[Measure.Time].get(0)
     storage = reading.rows[Work.Keep].own[Measure.Time].get(0)
     elements = reading.rows[work].own[Measure.Time].get(0)
   Figure(is_taken: true, parts: [code, storage, elements, whole - code - storage - elements])

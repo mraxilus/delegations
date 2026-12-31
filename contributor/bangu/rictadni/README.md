@@ -60,13 +60,13 @@ nim r tools/build.nim drive                       # build tag page, run its suit
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
-`suggester` and the suites compile with TLS. The suites also run the command `openssl`, which
-makes a test root for each run, and they need `protoc` to compile. `suggester` needs
-`ca-certificates` when it runs. The verbs `lists` and `head` also need the Debian package
-`lojban-common`, and `translations` needs `curl`. The verb `system` declares all of them.
+`suggester` and the suites compile with TLS. The suites also run `curl`, and the command
+`openssl`, which makes a test root for each run. They need `protoc` to compile. `suggester` needs
+`ca-certificates` when it runs. The subcommands `lists` and `head` also need the Debian package
+`lojban-common`, and `translations` needs `curl` too. The subcommand `system` declares all of them.
 
 Every build also needs the Nim package `ricysoho`, at the commit that `atlas.lock` pins.
-`suggester`, the verb `examples` and the suites also need the Nim package
+`suggester`, the subcommand `examples` and the suites also need the Nim package
 `protobuf_serialization`, which the lock pins too. `nim r koch fetch-deps
 contributor/bangu/rictadni` restores both under `dependencies/`, and `nim r koch test` does
 so before it runs the suites.
@@ -105,10 +105,14 @@ characters of a name, so `Alice's` reads `Alice\27s` in the file. The tagger sti
 file of the form before NIF, and the first change writes it as NIF. A tagger before version 0.2.0
 cannot read the file after that.
 
-The flag `--nif` before the verb prints the things in that same form, as `tagger --nif find vreji`.
-What `find` prints is no index file, since it puts the best match first, and the file holds names in
-order. Without the flag, `tagger` prints a line for each thing, with a tab after the name and no
-confidence.
+If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
+then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
+the others.
+
+The flag `--nif` before the subcommand prints the things in that same form, as
+`tagger --nif find vreji`. What `find` prints is no index file, since it puts the best match first,
+and the file holds names in order. Without the flag, `tagger` prints a line for each thing, with a
+tab after the name and no confidence.
 
 ## Suggest
 
@@ -242,8 +246,8 @@ menu, which finds things and holds each other act. The tags stay in the storage 
 the menu copies the command that tags the same thing for `tagger`.
 
 The menu also holds samples: Lojban texts that every page here shares. Open one, and it comes in
-front as a thing of its name, with its text. The fifth, Alice, comes only after you run the verb
-`translations`, because this repository holds no copy of that translation.
+front as a thing of its name, with its text. The fifth, Alice, comes only after you run the
+subcommand `translations`, because this repository holds no copy of that translation.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
 `Try sizes` shows how that time grows with the index and with the text, the slowest of three runs
@@ -268,7 +272,7 @@ It has two front ends, which share one source, `pages/tagger.html`:
   links. It asks Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
-page. They also run each act with the verbs of `tagger`, compiled the same way.
+page. They also run each act with the subcommands of `tagger`, compiled the same way.
 
 ## Status
 

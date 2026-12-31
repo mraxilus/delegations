@@ -21,11 +21,25 @@ const  #  Name repository, project and addresses that tests read.
   TABLE = "# viewer\n\n| Page | State | What it shows | Built from |\n| --- | --- | --- | --- |\n" &
     "| [Viewer](" & HOME & ") | home | points, and `lines` | x.html |\n" &
     "| [Old *form*][old] | tool | a & b < c |\n\n[old]: " & OLD & "\n"
+  ABOVE_OLD = Above(repository: OLD)  ## Name page of repository alone, before domain has page.
 
 
 func treeWith(readme: string; more: seq[Entry] = @[]): Tree =
   ## Construct tree of one project with README.
   @[entry(README, readme), entry(DIRECTORY & "/viewer.nimble", TEXT_NIMBLE)] & more
+
+
+func drawingOn(folder: string): string =
+  ## Construct drawing on ground of domain at folder, with script that no page may run.
+  "<svg><rect fill=\"" & folder.ground & "\"/><script></script></svg>"
+
+
+proc drawDomains(root: string) =
+  ## Write picture of each domain that trees here use.
+  for folder in ["ronri", CURATOR]:
+    let path = root / "curator/overseer/pages/pictures" / folder & ".svg"
+    createDir(path.parentDir)
+    writeFile(path, folder.drawingOn)
 
 
 
@@ -81,13 +95,17 @@ suite "Checking":
     check treeWith("See " & OLD & " and " & OLD_SHORT & ".").checkHomes.len == 1
 
 
-  test "page of other project, page of repository and address in example pass":
+  test "page of other project, pages above projects and address in example pass":
     let
       other = entry("contributor/ronri/view/README.md", "| [View](" & OLD & ") | home | lines |")
       root = entry("README.md", "See [all](" & HOME & ").")
       links = "See " & OLD & " and " & HOME & ".\n```\n" & HOME & "2\n```\n"
       nimble = entry("contributor/ronri/view/view.nimble", TEXT_NIMBLE)
     check treeWith(links, @[other, root, nimble]).checkHomes.len == 0
+    # Page of domain stands in README.md of domain alone.
+    let above = entry("contributor/ronri/README.md", "[Ronri](" & HOME & "4)")
+    check treeWith("See " & HOME & "4.").checkHomes.len == 1
+    check treeWith("See " & HOME & "4.", @[above]).checkHomes.len == 0
     # Case: table of nested folder is no table of project, so it lets no page pass.
     let nested = entry(DIRECTORY & "/proposals/README.md", other.content)
     check treeWith("# viewer\n", @[nested]).checkHomes.mapIt(it.path) == @[nested.path]
@@ -134,24 +152,38 @@ suite "Naming":
 
   test "page of knower and of teacher holds its path as title in its table of words":
     # Drive of each page holds that its path reads as that title.
+    #   Row holds cell for each language, on one line or on several (#2166).
+    #   Case as found: teacher gained cell of Lojban, so its row took four lines and test read none.
     for directory in ["curator/knower", "curator/teacher"]:
       let title = directory.titlePath(
         readFile(ROOT / directory / "README.md").pages(directory & "/README.md"), 0)
-      checkpoint title
-      check "Message.Title: [Language.English: \"" & title & "\"]," in
-        readFile(ROOT / directory / "app" / "shown.nim")
+      let cells = readFile(ROOT / directory / "app" / "shown.nim").split("Message.Title: [")[1]
+        .split(']')[0].split("Language.")[1..^1]
+      checkpoint title & ": " & $cells
+      check cells.len > 0 and cells.allIt("\"" & title & "\"" in it)
 
 
   test "path above heading links page of repository and home page, and leaves page itself out":
     let pages = TABLE.pages(README)
     let
       separator = "<span aria-hidden=\"true\"> › </span>"
-      named = DIRECTORY.names(pages, OLD)
-    check DIRECTORY.bar(pages, 1, OLD) ==
+      named = DIRECTORY.names(pages, ABOVE_OLD)
+    check DIRECTORY.bar(pages, 1, ABOVE_OLD) ==
       "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a>" & separator & "Ronri" & separator &
         "<a href=\"" & HOME & "\">Viewer</a></nav>"
     check named.count("\n") == 6
     check "\nDelegations › Ronri › Viewer › Old *form*\n  " & OLD in named
+    # Domain is link once README.md of domain links its page, and text alone until then.
+    let other = "https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN"
+    check DIRECTORY.bar(pages, 0, Above(repository: OLD, domain: other)) ==
+      "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a>" & separator &
+        "<a href=\"" & other & "\">Ronri</a></nav>"
+    let tree = treeWith(TABLE, @[
+      entry("README.md", OLD),
+      entry("contributor/ronri/README.md", "[Ronri](" & other & "), " & HOME),
+    ])
+    check tree.above(DIRECTORY) == Above(repository: OLD, domain: other)
+    check treeWith(TABLE).above(DIRECTORY) == Above()
 
 
   test "call that publishes page gives its path as title, in either form of its address":
@@ -160,6 +192,7 @@ suite "Naming":
       tree = treeWith(TABLE, @[entry("README.md", "See [all](" & other & ").")])
       slug = "a523f27b-d74e-4987-9b6e-7b1680e469a6"  # slug of `OLD`
       (publish, edit) = ("mcp__claude-artifacts__publish_files", "mcp__a__edit_version")
+      (create, guide) = ("mcp__a__create_from_type", "mcp__claude-artifacts__guide")
       path = "Delegations › Ronri › Viewer › Old *form*"
       linked = "<nav><a href=\"" & other & "\">x</a><a href='" & HOME & "'>y</a></nav>"
 
@@ -178,7 +211,9 @@ suite "Naming":
       (publish, %*{"title": "Delegations › Síncopa › Dance Ontology › Steps"}, 0),
       (publish, %*{"title": "Delegations › Curator › Overseer"}, 0),
       (publish, %*{"title": "Delegations › Sincopa › Dance"}, 1),  # folder is no name of domain
-      (publish, %*{"title": "Delegations › Ronri"}, 1),
+      (publish, %*{"title": "Delegations › Ronri"}, 0),  # first publish of page of domain
+      (publish, %*{"title": "Delegations › Logic"}, 1),
+      (publish, %*{"title": "Delegations"}, 1),
       (publish, %*{"title": "Delegations › Ronri › "}, 1),
       (publish, %*{"title": "Steps"}, 1),
       (edit, %*{"slug": slug}, 0),  # edit keeps title of page
@@ -187,6 +222,11 @@ suite "Naming":
       # Pasted link can carry tail, and still names its page.
       (publish, %*{"slug": OLD & "/", "title": path}, 0),
       (publish, %*{"slug": OLD & "?a=1", "title": "Delegations › Ronri › Viewer › New"}, 1),
+      (create, %*{"title": "Steps"}, 1),
+      # Harness sends other tools of connector too, and they publish nothing (#2119).
+      (guide, %*{}, 0),
+      (guide, %*{"topic": "pages"}, 0),
+      ("mcp__a__db_write", %*{"slug": slug, "title": "Old form"}, 0),
     ]:
       checkpoint tool & " " & $input
       check tool.rules(input) == newSeqWith(count, "koch.page-path")
@@ -204,6 +244,17 @@ suite "Naming":
     check publish.rules(home, linked.replace(HOME, OLD)).len == 0  # home page names no home
     # Page of repository opens every path, so it links none.
     check publish.rules(%*{"slug": other, "title": "Delegations"}, "<h1>x</h1>").len == 0
+
+    # Page of domain takes its own path, and links page of repository; projects then link both.
+    let
+      address = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+      placed = tree & @[entry("contributor/ronri/README.md", "[Ronri](" & address & ")")]
+      call_domain = %*{"slug": address, "title": "Delegations › Ronri"}
+    check placed.checkPublished(publish, call_domain, linked).len == 0
+    check placed.checkPublished(publish, call_domain, "<h1>Ronri</h1>").len == 1
+    check placed.checkPublished(publish, %*{"slug": address, "title": path}, linked).len == 1
+    check placed.checkPublished(publish, call, linked).mapIt(address in it.message) == @[true]
+    check placed.checkPublished(publish, call, linked & "<a href=\"" & address & "\">").len == 0
 
     # Tool of harness takes title from page, and call of it that names no file publishes none.
     let file = %*{"file_path": "/x/index.html", "url": OLD}
@@ -235,7 +286,7 @@ suite "Naming":
 
 suite "Pages":
   test "home page opens with first row, links page of repository, and gives card to each other":
-    let page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
+    let page = DIRECTORY.pageProject(TABLE.pages(README), ABOVE_OLD, "0123abcd", "2026-12-28")
     check "<html lang=\"en\">" in page and "<title>Delegations › Ronri › Viewer</title>" in page
     check "<body>\n<div lang=\"en\">\n<nav>" in page  # host writes root of its own
     check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a><span aria-hidden=\"true\"> › " &
@@ -243,16 +294,17 @@ suite "Pages":
     check "<h1>Viewer</h1><p class=\"shows\">points, and lines</p>" in page  # mark of code goes
     check page.count("<li>") == 1  # no card of page itself
     let titled = TABLE.replace("Old *form*", "Viewer: old").pages(README)
-    check "<h2>old</h2>" in DIRECTORY.pageProject(titled, OLD, "0123abcd", "2026-12-28")
+    check "<h2>old</h2>" in DIRECTORY.pageProject(titled, ABOVE_OLD, "0123abcd", "2026-12-28")
     check "<p class=\"shows\">a &amp; b &lt; c</p>" in page  # text of table opens no markup
     check "0123abcd · <time>2026-12-28</time>" in page
     check "@TITLE@" notin page and "@BODY@" notin page and "@SEARCH@" notin page
-    check "<nav>" notin DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
+    let alone = DIRECTORY.pageProject(TABLE.pages(README), Above(), "0123abcd", "2026-12-28")
+    check "<nav>" notin alone
 
 
   test "page takes its colours of each look from their rule, and dark ones for each way to ask":
     let
-      page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(TABLE.pages(README), ABOVE_OLD, "0123abcd", "2026-12-28")
       whole = treeWith(TABLE).groups.pageRepository("0123abcd", "2026-12-28")
     for built in [page, whole]:
       check built.count(STYLES[Theme.Light]) == 1 and built.count(STYLES[Theme.Dark]) == 2
@@ -277,8 +329,8 @@ suite "Pages":
       # Face stands once where it is declared, and once in stack that rules read.
       check style.count(face) == 2
     check ":root[data-theme=\"dark\"]" in style and ":focus-visible { outline: 3px solid" in style
-    for width in 3..4:
-      check ".wide-" & $width & " { grid-column: span " & $width & "; }" in style
+    # Row of domain stacks on phone, and takes two columns past it.
+    check style.find("section { display: grid;") < style.find("section { grid-template-columns: ")
 
 
   test "text of row opens no markup, closes no attribute and names no token, wherever it stands":
@@ -288,11 +340,12 @@ suite "Pages":
       pages[i].state = TEXT_MARKUP
       pages[i].shows = TEXT_MARKUP & "@EMBED:NotoSans-Regular.ttf@"
     let
-      page = DIRECTORY.pageProject(pages, OLD, "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(pages, ABOVE_OLD, "0123abcd", "2026-12-28")
       home = Home(directory: DIRECTORY, page: pages[0], count: 2)
-      whole = @[Group(name: "ronri", theme: "Logic.", homes: @[home])]
-        .pageRepository("0123abcd", "2026-12-28")
-    for text in [page, whole]:
+      group = Group(directory: "contributor/ronri", theme: TEXT_MARKUP, homes: @[home])
+      whole = @[group].pageRepository("0123abcd", "2026-12-28")
+      domain = group.pageDomain(OLD, "0123abcd", "2026-12-28")
+    for text in [page, whole, domain]:
       check TEXT_MARKUP notin text and "<b>" notin text
       check text.count("@EMBED:NotoSans-Regular.ttf@") == 1  # that of template alone
     check "<title>Delegations › Ronri › " & TEXT_ESCAPED & "0</title>" in page
@@ -300,11 +353,14 @@ suite "Pages":
     check "content=\"" & TEXT_ESCAPED & "0: " & TEXT_ESCAPED in page
     check "<h2>" & TEXT_ESCAPED & "1</h2>" in page
     check "<p class=\"state\">" & TEXT_ESCAPED & "</p>" in page
-    check "<h3 translate=\"no\">viewer</h3>" in whole  # name of project, and no title of page
-    check "<p class=\"shows\">" & TEXT_ESCAPED in whole and TEXT_ESCAPED & "0" notin whole
+    # Pages above project take its name, and no title of its page.
+    check "translate=\"no\">viewer</a><span class=\"shows\">" & TEXT_ESCAPED in whole
+    check "<h2 translate=\"no\">viewer</h2><p class=\"shows\">" & TEXT_ESCAPED in domain
+    for text in [whole, domain]:
+      check TEXT_ESCAPED & "0" notin text and "<p>" & TEXT_ESCAPED & "</p>" in text
 
 
-  test "page of repository gives each project one card, curator first, then common, then others":
+  test "page of repository gives each domain one row: curator first, then common, then others":
     let
       row = "| [Name](" & HOME & ") | home | what |\n"
       tree = @[
@@ -322,42 +378,78 @@ suite "Pages":
       ]
       groups = tree.groups
       page = groups.pageRepository("0123abcd", "2026-12-28")
-    check groups.mapIt(it.name) == @["curator", "common", "bangu", "ronri", "síncopa"]
+    check groups.mapIt(it.directory.lastPathPart) ==
+      @["curator", "common", "bangu", "ronri", "sincopa"]
     check groups.mapIt(it.homes.mapIt(it.count)) == @[@[1], @[1], @[1], @[], @[2]]
-    check page.count("<li>") == 4
-    check page.count("class=\"figure\"") == 1 and "<p class=\"figure\">2 pages</p>" in page
-    check "</h1><p>Each project has one delegate." in page
+    check page.count("<section>") == 5 and page.count("<li>") == 4
+    for (before, after) in {
+      "Curator": "Common", "Common": "Bangu", "Bangu": "Ronri", "Ronri": "Síncopa",
+    }:
+      check page.find("<h2>" & before & "</h2>") in 0 ..< page.find("<h2>" & after & "</h2>")
+    # Row counts no pages and shows no picture of project, since page of domain does both.
+    check "class=\"figure\"" notin page and page.count("class=\"plate\"") == 5
+    check "</h1><p>Each project has one delegate, and" in page
     check "</h2><p>Dance and movement.</p>" in page and "</h2><p>Tools and rules" in page
     check "<meta name=\"claude:search\"" in page
     for name in ["teacher", "tailor", "dance", "ricysoho"]: check page.count(name) >= 2
     check page.count("lang=\"jbo\"") == 1  # text of project in Lojban alone
     check CURATOR in groups[0].homes[0].directory
-    # Project with no page has no card, and its name leads to its folder.
+    # Name of project opens its home page, and name of one with no page leads to its folder.
+    check page.count("<li><a href=\"" & HOME & "\" translate=\"no\">") == 4
     check groups.mapIt(it.quiet) ==
       @[@[], @[], @[], @["contributor/ronri/quiet", "contributor/ronri/quiet2"], @[]]
     check page.count("No page yet: ") == 1
     check "/tree/main/contributor/ronri/quiet\" translate=\"no\">quiet</a>, <a href=" in page
     check @[entry("README.md", "")].groups.len == 0  # domain with no project gives no part
+    # Name and picture of domain lead to its page, once README.md of domain links one.
+    #   Keyboard meets one link to it, and not two.
+    let linked = (tree & @[entry("contributor/ronri/README.md", "[Ronri](" & OLD & ")")])
+      .groups.pageRepository("0123abcd", "2026-12-28")
+    check "<h2><a href=\"" & OLD & "\">Ronri</a></h2>" in linked and linked.count("<h2><a") == 1
+    check "<section><a href=\"" & OLD & "\" aria-hidden=\"true\" tabindex=\"-1\"><div" in linked
+    check linked.count(OLD) == 2 and OLD notin page
 
 
-  test "domain is as wide as its cards, from one column to widest page":
-    for (count, wide) in {0: 1, 1: 1, 3: 3, 4: 4, 9: 4}:
-      checkpoint $count
-      let homes = newSeqWith(count, Home(directory: DIRECTORY, page: TABLE.pages(README)[0]))
-      check "<section class=\"wide-" & $wide & "\">" in
-        @[Group(name: "ronri", homes: homes)].pageRepository("0123abcd", "2026-12-28")
+  test "page of domain gives each of its projects one card, by drawing or by screenshot":
+    let
+      drawn = TABLE.replace("](" & HOME & ")", "](" & HOME & ") ![](x.svg)")
+      more = @[
+        entry("contributor/ronri/quiet/README.md", "# quiet\n"),
+        entry("contributor/ronri/quiet/quiet.nimble", ""),
+        entry("contributor/bangu/parser/README.md", TABLE),
+        entry("contributor/bangu/parser/parser.nimble", ""),
+      ]
+
+    proc group(readme: string): Group =
+      ## Read domain of project whose README is given.
+      treeWith(readme, more).groups.filterIt(it.directory == "contributor/ronri")[0]
+
+    let page = group(drawn & "[shot]: shot.png\n").pageDomain(OLD, "0123abcd", "2026-12-28")
+    check "<title>Delegations › Ronri</title>" in page and "<h1>Ronri</h1><p>Computing.</p>" in page
+    check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a></nav>" in page
+    check page.count("<li>") == 1 and "<img" notin page and "data:image" notin page
+    check "style=\"background-image: url(shots/viewer.png)\"" in page  # missing file shows ground
+    check "<h2 translate=\"no\">viewer</h2>" in page and "2 pages" in page and "parser" notin page
+    check "No page yet: <a href=" in page and ">quiet</a>" in page
+    check "<nav>" notin group(drawn).pageDomain("", "0123abcd", "2026-12-28")
+    # Project that defines no `shot` keeps drawing of its row, and so does one that shows how.
+    for readme in [drawn, drawn & "\n```md\n[shot]: shot.png\n```\n", drawn & "[shots]: x\n"]:
+      checkpoint readme
+      check not group(readme).homes[0].has_shot
+      check "shots/" notin group(readme).pageDomain(OLD, "0123abcd", "2026-12-28")
 
 
-  test "picture goes from file that row names into its card, and into head of its own page":
+  test "picture goes from file that row names into its card, and into head of page above":
     let
       root = createTempDir("overseer_", "_homes")
       outside = createTempDir("overseer_", "_films")
       drawn = TABLE.replace(HOME & ")", HOME & ") ![](pages/viewer.svg)")
       film = "| [Steps](" & HOME & "2) ![](steps.png) | film | steps |"
-      drawing = "<svg><rect fill=\"" & "ronri".ground & "\"/><script></script></svg>"
+      drawing = "ronri".drawingOn.replace("</svg>", "<path/></svg>")
     defer:
       removeDir(root)
       removeDir(outside)
+    drawDomains(root)
     check drawn.pages(README).mapIt(it.picture) == @["pages/viewer.svg", ""]
     let named =
       drawn.replace("![](pages/viewer.svg)", "![][Home.svg]") & "[home.svg]: pages/v.svg\n"
@@ -381,10 +473,17 @@ suite "Pages":
       viewer = "src=\"data:image/svg+xml;base64," & drawing.encode & "\">"
       page = built(DIRECTORY, drawn, film.pages(outside / "films.md"))[0].readFile
       whole = built("", drawn, @[])[0].readFile
+      domain = built("contributor/ronri", drawn, @[])[0].readFile
+      domain_shot = built("contributor/ronri", drawn & "[shot]: shot.png\n", @[])[0].readFile
+      viewer_domain = "src=\"data:image/svg+xml;base64," & "ronri".drawingOn.encode & "\">"
     check "</div><img class=\"plate\" alt=\"\"" in page and page.count(viewer) == 1
     check "src=\"data:image/png;base64," & "png".encode & "\">" in page
     check page.count("<div class=\"plate\"></div>") == 1 and "<script>" notin page
-    check whole.count(viewer) == 1
+    # Page of domain opens with its own picture, as its row on page of repository does.
+    check whole.count(viewer) == 0 and whole.count(viewer_domain) == 1
+    check domain.count(viewer) == 1 and "</div><img class=\"plate\" alt=\"\"" in domain
+    check domain.count(viewer_domain) == 1 and "shots/" notin domain
+    check domain_shot.count(viewer) == 0 and domain_shot.count("url(shots/viewer.png)") == 1
 
     # Refuse picture that is missing, or of kind that no page shows.
     for name in ["pages/gone.svg", "viewer.nimble"]:
@@ -392,11 +491,11 @@ suite "Pages":
       let (path, found) = built(DIRECTORY, drawn.replace("pages/viewer.svg", name), @[])
       check path == "" and found.mapIt(it.rule) == @["koch.page-row"] and name in found[0].message
 
-    # Refuse picture on ground of other domain, or on none, on page of project and of repository.
+    # Refuse picture on ground of other domain, or on none, on page of project and of domain.
     for fill in ["bangu".ground, ""]:
       checkpoint fill
       writeFile(root / DIRECTORY / "pages/viewer.svg", drawing.replace("ronri".ground, fill))
-      for directory in [DIRECTORY, ""]:
+      for directory in [DIRECTORY, "contributor/ronri"]:
         let (path, found) = built(directory, drawn, @[])
         check path == "" and found.mapIt(it.rule) == @["koch.page-row"]
         check "ronri".ground in found[0].message and "`ronri`" in found[0].help
@@ -418,6 +517,19 @@ suite "Pages":
       writeFile(outside / "steps.svg", drawing.replace("ronri".ground, fill))
       let rows = film.replace(".png", ".svg").pages(outside / "films.md")
       check built(DIRECTORY, drawn, rows)[1].len == count
+
+    # Refuse picture of domain on other ground, or none, on each page that shows it.
+    let path_domain = root / "curator/overseer/pages/pictures/ronri.svg"
+    writeFile(path_domain, "bangu".drawingOn)
+    for is_missing in [false, true]:
+      checkpoint $is_missing
+      if is_missing: removeFile(path_domain)
+      for directory in ["", "contributor/ronri"]:
+        let (path, found) = built(directory, drawn, @[])
+        check path == "" and found.mapIt(it.rule) == @["koch.page-row"]
+        check found[0].path == "curator/overseer/pages/pictures/ronri.svg"
+        check ("Each domain has picture" in found[0].message) == is_missing
+      check built(DIRECTORY, drawn, @[])[1].len == 0  # page of project shows none of it
 
 
   test "check names picture that row gives and project lacks":
@@ -457,7 +569,7 @@ suite "Pages":
   test "each font face goes into page as data, and missing one gives no page":
     let
       directory = createTempDir("overseer_", "_homes")
-      page = DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(TABLE.pages(README), Above(), "0123abcd", "2026-12-28")
     defer: removeDir(directory)
     let whole = page.embedded(
       proc(file: string): string =
@@ -475,6 +587,7 @@ suite "Pages":
       other = entry("curator/overseer/README.md", "| [Koch](" & HOME & "3) | home | rules |")
       tree = treeWith(TABLE, @[other, entry("curator/overseer/overseer.nimble", TEXT_NIMBLE)])
     defer: removeDir(root)
+    drawDomains(root)
     # Serve small font faces, one of which lacks letter `F` that others hold.
     proc serve(file: string): string =
       result = root / file
@@ -490,6 +603,11 @@ suite "Pages":
     let (whole, _) = built("", @[])
     check whole == root / "curator/overseer/build/repository.html"
     check whole.readFile.count("<li>") == 2
+    for (folder, name) in {"contributor/ronri": "Ronri", "curator": "Curator"}:
+      let (page, refused) = built(folder, @[])
+      check refused.len == 0
+      check page == root / "curator/overseer/build" / folder.lastPathPart & ".html"
+      check "<h1>" & name & "</h1>" in page.readFile and page.readFile.count("<li>") == 1
 
     # Refuse letter that one font face of three lacks, and keep page that stands.
     let refused = built(DIRECTORY, extra)

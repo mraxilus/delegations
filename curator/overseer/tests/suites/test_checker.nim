@@ -2,13 +2,13 @@
 ##   Each fixture is one fault written down:
 ##     Dead routine.
 ##     Module without suite.
-##     Verb set drifting.
+##     Subcommand set drifting.
 ##     Usage text leaving out option parser takes.
 
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/[checker, findings, markdown]
+import ../../src/[checker, findings, markdown, toolchain]
 
 
 const KOCH = """
@@ -28,7 +28,7 @@ proc run(options: Options): int =
   else:
     stderr.write USAGE
 """
-  ## Hold driver shape: option parser cases over labels before dispatch cases over verbs.
+  ## Hold checker shape: option parser cases over labels before dispatch cases over subcommands.
 
 
 
@@ -118,16 +118,17 @@ suite "Checker":
     check moduleCheck("curator/teacher/src/teacher.nim").len == 0  # others group otherwise
 
 
-  test "verbs are read from dispatch, never from option parser above it":
-    check KOCH.verbsDispatch == @["ci", "tree"]  # `root` and `all` are options, not verbs
-    check verbsDispatch("proc run() = discard\n").len == 0
+  test "subcommands are read from dispatch, never from option parser above it":
+    check KOCH.subcommandsDispatch == @["ci", "tree"]  # `root` and `all` are options
+    check subcommandsDispatch("proc run() = discard\n").len == 0
 
 
-  test "one parser reads project driver too, since both drivers hold one shape":
-    # Koch learns which verbs project carries by reading its driver (`plan.nim`, `directoriesVerb`).
+  test "one parser reads build script too, since both build scripts hold one shape":
+    # Koch learns which subcommands project carries by reading its build script (`plan.nim`,
+    #     `directoriesSubcommand`).
     #   So line opening dispatch is given rather than fixed.
     #   Project cases over its first argument where koch cases over parsed options.
-    const driver = """
+    const script = """
 when isMainModule:
   case paramStr(1)
   of "web": web()
@@ -135,48 +136,50 @@ when isMainModule:
   else:
     stderr.write USAGE
 """
-    check driver.verbsDispatch(CASE_DRIVER) == @["drive", "web"]
-    check driver.verbsDispatch.len == 0  # koch's own opening matches nothing here
-    check KOCH.verbsDispatch(CASE_DRIVER).len == 0  # and neither way round
-    check verbsDispatch("", CASE_DRIVER).len == 0  # project carrying no driver at all
+    check script.subcommandsDispatch(CASE_SCRIPT) == @["drive", "web"]
+    check script.subcommandsDispatch.len == 0  # koch's own opening matches nothing here
+    check KOCH.subcommandsDispatch(CASE_SCRIPT).len == 0  # and neither way round
+    check subcommandsDispatch("", CASE_SCRIPT).len == 0  # project carrying no build script at all
 
 
   test "usage text and checks table must name what dispatch names":
     let
-      usage = "Usage: koch <verb>\n\nVerbs:\n  ci    every check\n  tree  files\n\nOptions:\n"
+      usage = "Usage: koch <subcommand>\n\nSubcommands:\n" &
+        "  ci    every check\n  tree  files\n\nOptions:\n"
       table = "## Checks reference\n\n| Command | Reads |\n|---|---|\n| `ci` | x |\n" &
         "| `tree` | y |\n"
-    check (KOCH & usage).verbsUsage == @["ci", "tree"]  # first word of each indented line
-    check checkVerbs(KOCH & usage, table).len == 0  # three statements, one set
-    let short = "Usage: koch <verb>\n\nVerbs:\n  ci    every check\n\nOptions:\n"
-    check checkVerbs(KOCH & short, table).len == 1  # usage short
-    check checkVerbs(KOCH & short, table)[0].rule == "koch.usage-verbs"
+    check (KOCH & usage).subcommandsUsage == @["ci", "tree"]  # first word of each indented line
+    check checkSubcommands(KOCH & usage, table).len == 0  # three statements, one set
+    let short = "Usage: koch <subcommand>\n\nSubcommands:\n  ci    every check\n\nOptions:\n"
+    check checkSubcommands(KOCH & short, table).len == 1  # usage short
+    check checkSubcommands(KOCH & short, table)[0].rule == "koch.usage-subcommands"
     let stale = table & "| `audit` | retired |\n"
-    check checkVerbs(KOCH & usage, stale).len == 1  # table keeps row for retired verb
-    check checkVerbs(KOCH & usage, stale)[0].path == PATH_CURATOR
-    check checkVerbs(KOCH & usage, stale)[0].rule == "koch.verbs-table"
+    check checkSubcommands(KOCH & usage, stale).len == 1  # table keeps row for retired subcommand
+    check checkSubcommands(KOCH & usage, stale)[0].path == PATH_CURATOR
+    check checkSubcommands(KOCH & usage, stale)[0].rule == "koch.subcommands-table"
 
 
   test "usage text must print every option parser takes, and no other":
-    let usage = "Usage: koch <verb>\n\nOptions:\n  --root:<dir>  root\n  --all  every\n\"\"\"\n"
+    let usage =
+      "Usage: koch <subcommand>\n\nOptions:\n  --root:<dir>  root\n  --all  every\n\"\"\"\n"
     check KOCH.labelsOption == @["all", "root"]  # parser's branches, never dispatch's
     check (KOCH & usage).optionsUsage == @["all", "root"]
     check checkOptions(KOCH & usage).len == 0  # two statements, one set
-    let short = "Usage: koch <verb>\n\nOptions:\n  --root:<dir>  root\n\"\"\"\n"
+    let short = "Usage: koch <subcommand>\n\nOptions:\n  --root:<dir>  root\n\"\"\"\n"
     check checkOptions(KOCH & short).len == 1  # option parsed and never printed
     check checkOptions(KOCH & short)[0].path == PATH_KOCH
     check checkOptions(KOCH & short)[0].rule == "koch.usage-options"
-    let retired = "Usage: koch <verb>\n  --root:<dir> --all --gone\n\"\"\"\n"
+    let retired = "Usage: koch <subcommand>\n  --root:<dir> --all --gone\n\"\"\"\n"
     check checkOptions(KOCH & retired).len == 1  # option printed and never parsed
     # Text after usage block is not usage: header prose names options too.
     check (KOCH & usage & "## `--later` is prose\n").optionsUsage == @["all", "root"]
-    let hyphened = "Usage: koch <verb>\n  --dry-run  print\n\"\"\"\n"
+    let hyphened = "Usage: koch <subcommand>\n  --dry-run  print\n\"\"\"\n"
     check hyphened.optionsUsage == @["dry-run"]  # hyphen inside name is name
 
 
   test "knoller, crier and knower, which checker imports by path, are held to dead-export rule":
     check isExporting("curator/overseer/src/layout.nim")  # check module
-    check isExporting(PATH_KOCH)  # driver
+    check isExporting(PATH_KOCH)  # checker
     check isExporting("curator/knoller/src/knoller.nim")  # umbrella of knoller
     check isExporting("curator/knoller/src/knoller/tokens.nim")  # module of knoller
     check isExporting("curator/crier/src/crier.nim")  # umbrella of crier
@@ -185,13 +188,13 @@ when isMainModule:
     check not isExporting("curator/knoller/tests/suites/test_tokens.nim")  # suite exports none
     check not isExporting("curator/crier/tests/suites/test_report.nim")  # nor crier's
     check not isExporting("curator/teacher/src/teacher.nim")  # other project
-    check not isExporting("curator/tallier/src/tallier/guards.nim")  # package of other projects
+    check not isExporting(DIRECTORY_TALLIER & "/src/tallier/guards.nim")  # package of projects
     check not isExporting("curator/crierx/src/x.nim")  # folder sharing prefix is no project
     check isCalling("curator/overseer/tests/suites/test_layout.nim")  # overseer's suite calls
     check isCalling("curator/knoller/tests/suites/test_tokens.nim")  # knoller's suite calls
     check isCalling("curator/crier/tests/suites/test_report.nim")  # crier's suite calls
     check isCalling("curator/knower/tests/suites/test_claims_log.nim")  # knower's suite calls
-    check not isCalling("curator/tallier/tests/suites/test_guards.nim")  # calls tallier alone
+    check not isCalling(DIRECTORY_TALLIER & "/tests/suites/test_guards.nim")  # calls tallier alone
     check not isCalling("curator/knoller/src/knoller/tokens.nim")  # module is no suite
     check not isCalling("curator/crier/src/crier/report.nim")  # nor is crier's
 
@@ -200,9 +203,9 @@ when isMainModule:
     # Repository map rows open with backticked paths and would otherwise read as verbs.
     let document = "## Repository map\n\n| Path | Who |\n|---|---|\n| `koch.nim` | curator |\n" &
       "\n## Checks reference\n\n| Command | Reads |\n|---|---|\n| `tree` | files |\n"
-    check document.verbsTable == @["tree"]
+    check document.subcommandsTable == @["tree"]
     # Header row survives, since only `|---|` rule is dropped.
-    #   Backtick filter is what separates verb rows from it.
+    #   Backtick filter is what separates subcommand rows from it.
     check document.section("## Checks reference").rowsTable.len == 2
     check document.section("## Absent").len == 0
 
@@ -227,20 +230,20 @@ when isMainModule:
     check "## A\n\n### Deeper\n\nPin.\n## B\n".section("## A").strip == "### Deeper\n\nPin."
 
 
-  test "mention of koch run as command names verb koch dispatches":
+  test "mention of koch run as command names subcommand koch dispatches":
     # Fixture builds each mention from `MARK_KOCH`, so this file writes none it would report.
     let run = "`nim r " & MARK_KOCH & "tree`"
-    check run.verbsMentioned == @[(1, "tree")]  # compile-and-run form
-    check ("x\n./" & MARK_KOCH & "ci --all").verbsMentioned == @[(2, "ci")]  # built form, line 2
-    check ("`" & MARK_KOCH & "tree <project>`").verbsMentioned == @[(1, "tree")]  # code span
-    check ("nim r --hints:off " & MARK_KOCH & "ci").verbsMentioned == @[(1, "ci")]  # options
+    check run.subcommandsMentioned == @[(1, "tree")]  # compile-and-run form
+    check ("x\n./" & MARK_KOCH & "ci --all").subcommandsMentioned == @[(2, "ci")]  # built form
+    check ("`" & MARK_KOCH & "tree <project>`").subcommandsMentioned == @[(1, "tree")]  # code span
+    check ("nim r --hints:off " & MARK_KOCH & "ci").subcommandsMentioned == @[(1, "ci")]  # options
     # Prose naming koch itself is no command, nor is placeholder.
-    check "Nim's own `koch` holds dispatch; koch reads it.".verbsMentioned.len == 0
-    check ("`" & MARK_KOCH & "<verb>`").verbsMentioned.len == 0  # placeholder
-    check ("nim r x " & MARK_KOCH & "ci").verbsMentioned.len == 0  # word between is no option
+    check "Nim's own `koch` holds dispatch; koch reads it.".subcommandsMentioned.len == 0
+    check ("`" & MARK_KOCH & "<subcommand>`").subcommandsMentioned.len == 0  # placeholder
+    check ("nim r x " & MARK_KOCH & "ci").subcommandsMentioned.len == 0  # word between is no option
     let stale = checkMentions("GUIDE.md", "a\n" & run.replace("tree", "gone"), ["ci", "tree"])
-    check stale.len == 1  # verb koch does not dispatch
+    check stale.len == 1  # subcommand koch does not dispatch
     check stale[0].path == "GUIDE.md" and stale[0].line == 2
     check stale[0].brief.endsWith("got `gone`; help: write one `./koch` lists")
-    check stale.anyIt(it.rule == "koch.verb-mention")
-    check checkMentions("GUIDE.md", run, ["ci", "tree"]).len == 0  # dispatched verb passes
+    check stale.anyIt(it.rule == "koch.subcommand-mention")
+    check checkMentions("GUIDE.md", run, ["ci", "tree"]).len == 0  # dispatched subcommand passes

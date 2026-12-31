@@ -53,7 +53,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P18 Alias results][p18] ![][p18.svg] | proposed | named operators that copy nothing on a page |
 | [P19 Typed selection][p19] ![][p19.svg] | proposed | one grade, taken from a value of any type |
 | [P20 Typed queries][p20] ![][p20.svg] | proposed | values of any type, printed as in the book |
-| [P99 Nimony port][p99] ![][p99.svg] | deferred | the library on Nimony, the new compiler of Nim |
+| [P21 Nimony port][p21] ![][p21.svg] | proposed | the library on Nimony, the new compiler of Nim |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
 library, argued in its `proposal.md` and checked by its evaluation. Each proposal has the same
@@ -62,8 +62,10 @@ proposal depends on, and what its rejection blocks. The Proposals page names eve
 the undecided ones as a graph, and shows each selected proposal in place. Its second tab holds the
 marginalia: small changes tried at pin, and notes on the library.
 
-A **deferred** proposal waits on a release outside this project, as P99 waits on Nimony. It is
-tested and reported once, its number counts down from P99, and the Architect asks for each update.
+P21 needs Nimony, and an evaluation here builds with Nim 2 alone. So it is tested apart, and its own
+notes hold its evidence. A **deferred** proposal waits on a release outside this project. It is
+tested apart too, its number counts down from P98, and the Architect asks for each update. No
+proposal is deferred now.
 
 The library map on the Progress page reads the state of each box from the library at pin and from
 the catalogue. A box has a table of its own, or the library builds it from other operators, or the
@@ -128,11 +130,13 @@ nim r tools/build.nim bench         # five alternating runs into baseline/runtim
 nim r tools/build.nim baseline      # re-record static and machine measurements after a change
 nim r tools/build.nim guard         # compare the last inspection against the baselines
 nim r tools/build.nim gaps          # regenerate the gaps from baseline/: their list and docket
-nim r tools/build.nim evaluate all  # try every change and proposal at pin, into evaluations/
+nim r tools/build.nim evaluate all  # try each change and proposal that Nim 2 builds, at pin
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
 nim r tools/build.nim worded        # the same in a false language; name words that no table holds
+nim r tools/build.nim acts          # hold each act of a reader on three pages to its counts
+nim r tools/build.nim recount       # write those counts again, into tests/costs_<page>.nim
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
 nim r tools/build.nim batches       # the figures of tallier, held to those of this project
@@ -162,7 +166,7 @@ src/pga_benchmark/measurements.nim timed loops emitted from the catalogue
 src/pga_benchmark/bench.nim        entry: runtime measurements of every measurand
 src/pga_benchmark/batches.nim      entry: every measurand again, timed and counted by tallier
 src/pga_benchmark/inspector.nim    static measurements read out of emitted C
-src/pga_benchmark/model.nim        movement from counts and sizes
+src/pga_benchmark/model.nim        bytes moved, from counts and sizes
 src/pga_benchmark/bound.nim        multivector lower bound, derived from the algebra
 src/pga_benchmark/dense.nim        dense form of each general measurand, from library's tables
 src/pga_benchmark/inspect.nim      entry: static measurements of one nimcache
@@ -176,12 +180,14 @@ src/pga_benchmark/notes.nim        notes on library source, anchored by quote
 src/pga_benchmark/proposals.nim    proposal directories: record, change, claims
 src/pga_benchmark/evaluations.nim  try change or proposal on copy of library at pin
 src/pga_benchmark/head.nim         hold pin to head, and every file and page to pin
+src/pga_benchmark/files.nim        write each file that somebody keeps
 src/pga_benchmark/pages/           shell assembly, one renderer per page kind, docket's search
 src/pga_benchmark/pages/words.nim  every word that the pages show, in one table
 tools/build.nim                    driver: every verb, standard library alone
 tools/verbs.nim                    each verb that compiles project code, run through the driver
 tools/drive/                       render harness: what pages draw and ship, and crowded cards
 tests/                             suites, the testament stubs that run them, and the layout control
+tests/probes_<page>.nim             each act of a reader on one page, whose counts drive holds
 ```
 
 ## Status
@@ -221,7 +227,7 @@ checked against.
 [p18]: https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF
 [p19]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
 [p20]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
-[p99]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+[p21]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
 
 [home.svg]: pages/pictures/home.svg
 [progress.svg]: pages/pictures/progress.svg
@@ -250,4 +256,4 @@ checked against.
 [p18.svg]: pages/pictures/alias-results.svg
 [p19.svg]: pages/pictures/typed-selection.svg
 [p20.svg]: pages/pictures/typed-queries.svg
-[p99.svg]: pages/pictures/nimony-port.svg
+[p21.svg]: pages/pictures/nimony-port.svg

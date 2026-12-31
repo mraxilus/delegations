@@ -4,25 +4,28 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-28 |
+| Date    | 2026-12-31 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 638cfd2002db417d |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the rulings of the Architect on repository issue 1986. Its
 parts come from `contributor/ronri/pga_visualiser`, which built a page and a window from one core
-first. There is no vendored source.
+first. There is no vendored source. The modules that draw are ports of source of Skia
+(Dependencies).
 
 The name is that of a person who cuts glass and fits it into windows, as each project of `common`
 takes a trade.
 
-Each figure below comes from one container, with 4 cores, on 2026-12-28. The builds are
-`-d:release` with Nim 2.4.4, gcc 13.3.0, zlib 1.3 and Chromium 159.0.8154.112.
+Each figure below comes from one container, with 4 cores, on 2026-12-28. Those of Ink and Text come
+from the same one on 2026-12-31. The builds are `-d:release` with Nim 2.4.4, gcc 13.3.0, zlib 1.3
+and Chromium 159.0.8154.112.
 
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and only the parts that write files are here.
+Nobody can then tell the two apart. Intended, and three groups of parts are here. They write files,
+draw letters and shapes, and test shown words.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -46,8 +49,19 @@ imports `glazier/pictures`, and links zlib and nothing else.
 - Cost: a user has to know which module it needs. The table in the header of `src/glazier.nim` says
   it.
 
-**`chunks.nim` is for `pictures.nim` and `films.nim` alone.** It binds zlib, writes one chunk of a
-file and packs rows. The umbrella leaves it out, so its names can change with any version.
+**Some modules serve others alone, and the umbrella leaves them out.** So their names can change
+with any version.
+
+- `chunks.nim` is for `pictures.nim` and `films.nim`. It binds zlib, writes one chunk of a file and
+  packs rows.
+- `areas.nim` is for `letters.nim` and `shapes.nim`, and stands on `outlines.nim`, `strokes.nim`
+  and `walks.nim`. They hold an outline, draw a line around it, and fill it.
+- `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
+- `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
+
+**The umbrella also leaves out `words.nim` and `literals.nim`.** A test or a build takes them, and
+no window that runs does. Cost: their names stand in no umbrella, so the header of
+`src/glazier.nim` says where they are.
 
 ## Saves
 
@@ -416,12 +430,324 @@ and Chromium 159.0.8154.112 the half-size one, with no light apart from the sour
 of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal. The run
 under Wine is that of Pictures. **Unverified:** a true Windows machine, and macOS.
 
+## Ink
+
+**`letters.nim` and `shapes.nim` draw in the pixels that Chromium gives a page on Linux.** A letter,
+its halo and its shadow, a box, a border and a line come back as one byte of coverage for each
+pixel. The program blends its own colours with them, so glazier holds none.
+
+**They are a port of the software rasteriser of Skia, which Chromium draws letters with there.**
+Tables in the headers of the modules map each name to its source. The port takes the rounding along:
+heights go to a quarter of a pixel, and slopes to a table of inverses.
+
+- Rejected: the exact area of each pixel, which `src/desktop/ink.nim` of `pga_visualiser` computes.
+  It is half as long. In letters of 24 px and more, 0.6% to 0.8% of its pixels stand more than 16 of
+  255 from those of the page. Some stand 130 away.
+- Rejected: Skia itself. Each user would then build a large library in C++ for a few of its
+  routines (Article II.8).
+- Rejected: Dear ImGui, `stb_truetype` and FreeType as they draw. None of them rounds as the
+  browser does.
+- Cost: these are the rules of one version. A later Chromium can round otherwise, and no check
+  sees that, since the runner draws no page here.
+
+### Where the page and the window still part
+
+In each other place that was tried, every pixel is equal.
+
+- **A round box, or a line, that stands elsewhere on the page.** Chromium rounds numbers by their
+  size, so it draws one box in two ways at two places. Glazier gives the pixels of one place, so a
+  program can keep them. A shadow has its own picture on the page, so its place changes nothing.
+  - Of 300 random round boxes and borders at whole pixels, 17 part. Each does so in 41 pixels at
+    most, by up to 8 of 255. Larger ones part by up to 13. A copy that drew each box at its place on
+    the page had all 300 equal.
+  - Of 300 random lines and outlines, 4 part, by up to 6.
+  - Rejected: to draw each shape at its place in the window. It would then change as it moves, and
+    the page would be met only where both stand at the same place.
+- **A shape that two tiles of the page share.** The page draws in tiles that start each 254 px, and
+  cuts the shape there. Most cards and panels are larger than that, so most of them meet it.
+  - Of 744 cards, buttons, menus and the like, at densities 1 to 2, the worst was a ring of 3 px
+    around a field. It parts in 520 pixels, by up to 78. A circle parts in 66, by up to 83.
+  - The same shapes in tiles of 4,096 px lose that difference. Blurred shadows never have it.
+- **A letter of quadratic curves whose font face states a point midway between its neighbours.**
+  `stbtt_vertex` cannot tell that point from one that the font face leaves out. Up to 0.4% of the
+  pixels of a size part, by up to 48 of 255. Those are the figures of DejaVu Sans and DejaVu Sans
+  Mono.
+  - Noto Sans has such a point in 21 of its printed letters of ASCII, and Noto Serif in 26. Letters
+    of cubic curves, as those of Commit Mono, have none.
+  - A reader of the table `glyf` that marks these points would end this (Open questions).
+- **A letter over 256 px.** Skia draws it as a shape, and gives it no contrast. In one letter of 257
+  to 400 px, 719 to 1,390 pixels part, by up to 66. A letter of 256 px has each pixel.
+- **A letter that the desktop has its browser fit to the pixels, or give coloured edges.** The pages
+  here come from a browser that opens no window, which does neither. Recalled, and not measured.
+- **Unverified:** letters on Windows and macOS, where the system draws those of a browser. So are
+  boxes where the browser draws with the graphics card, since this container has none.
+
+### Rules that a reader can stumble over
+
+- **A shape is moved to one corner before it is drawn.** Its pixels then never depend on its place,
+  so a program can keep them. The corner stands at 16 px, where the page drew each shape that the
+  suites hold.
+- **Chromium cuts an arc by other sums than Skia alone does.** It sets
+  `SK_SUPPORT_LEGACY_CONIC_CHOP` in `skia/config/SkUserConfig.h`. Without that, 17 of 195 shadows of
+  round boxes parted.
+- **A letter ends at the edge of its own picture, and a shape can pass its outline.** Rounding can
+  move a side past the outline. For a letter, Skia cuts the side there. For a shape, it drops what
+  stands past the outline, but not in a whole row of a convex one.
+- **The count of points matters.** Skia looks for crossings only where an outline has few points for
+  its height. So the port keeps each point that Skia has, and adds none:
+  - The straight way back to the start of a part is no step. `stb_truetype` writes one, and the
+    browser has none. That step alone changed 33 of 1,600 random letters.
+  - Nor is a step that goes nowhere, which the browser leaves out. It changed 9 of them.
+  - The outline of an open line does go back to its start by a step.
+- **Edges that are alike keep the order of the sort of Skia.** The walk takes them in that order. A
+  plain sort changed 6 of 1,600 random letters.
+- **A curve is gone round by curves, never by many short steps.** The height of each step is rounded
+  to a quarter of a pixel, so short steps draw a stair.
+- **An outline is a rectangle where a side holds more points too.** Skia draws each rectangle by a
+  rule of its own, and so does the port.
+- **A cubic can stand still in its middle.** A line along it then takes a circle there, and the way
+  of the curve comes from the part before. Its halo has a gap without the circle.
+- **Black ink on a page and ink on the picture of a letter add up by two formulas.** They part by 1.
+- **Contrast is that of Skia on Linux: gamma 1.2, which it cuts to 76/64, and contrast 0.2.** The
+  level of an ink comes from three bits of each of its lights. Each of 80 random colours took the
+  table that the page took.
+- **A halo is as wide as `stroke-linejoin: round` with twice the reach.** It covers both sides of
+  the outline, under the letter.
+- **A border starts at the upper left corner, and that of a circle at its right side.** The end of a
+  line is rounded from its start, so the order shows.
+- **The page has three ways to a shadow of a box**, and so has the port:
+  - A long sharp box takes a formula, which blurs by less than a third of a pixel too.
+  - A large round box takes the shadow of a small one, whose middle is stretched. So a panel costs
+    no more than its patch, whatever its size and its radius.
+  - Any other box is drawn on a picture of its own, and blurred there.
+- **A shadow is blurred in room that reaches past the patch.** So a patch shows the part of the
+  shadow that stands there, whatever stands beside it.
+
+**Each machine gives the same pixels.** `FLAGS_INK` in `outlines.nim` tells the C compiler to round
+each step of math alike. The suites then give the same digests on x86-64, in 32 bits, under Wine and
+on ARM. Without the flags, 100 of 6,000 random shapes parted on ARM, and three of the suite in 32
+bits.
+
+**`Area` is the room that a program keeps for all of it.** Its lists stand on the heap, and grow to
+those of the largest patch and outline once. A letter after that takes no memory. The probe
+`inkWord` counts it.
+
+- The walk ends where the patch ends, and passes the rows above it without ink. A strip at the foot
+  of a border 30,000 px high takes 1.4 ms, and one at its top 0.01 ms. The probe `inkStrip` holds
+  that end.
+- Rejected: lists of a fixed length. A font face, a curve or a panel of a user would then meet a
+  bound that nobody can explain to it. `POINTS_MAX` of `pga_visualiser` was one.
+- Edges that are alike cost no more than others, because the sort takes a heap where it parts badly.
+  Edges that all cross each other do. A zigzag of 20,000 points takes 0.8 s, and one of 100,000
+  takes 30 s.
+
+| Drawn | Time in the median | `ink.nim` of `pga_visualiser` |
+| --- | ---: | ---: |
+| Letter of 16 px, at density 1 | 5 to 6 µs | 5 to 6 µs |
+| Letter of 32 px, at density 1 | 8 to 10 µs | 9 to 11 µs |
+| Halo of a letter of 16 px | 20 to 24 µs | 71 to 105 µs |
+| Shadow of a letter of 16 px, blurred by 4 px | 15 to 18 µs | 22 to 25 µs |
+| Round box of 140 px a side, with a radius of 12 px | 9 µs | not taken |
+| Its shadow, blurred by 16 px | 0.4 ms | not taken |
+| Line of 1.5 px through 201 points | 0.3 ms | not taken |
+
+The speed of the container swings by a factor of two, and the table holds its fast half. A frame
+draws a letter once for each size, quarter of a pixel and level, and keeps its pixels.
+
+**Places are bounded at 32,767 px, as Skia bounds them.** A place past that stops the program, and
+so does one that is no number. `float32` tells 1/256 of a pixel up to twice that place, which a line
+around the shape can reach.
+
+- Rejected: to cut such a shape at the edge of the patch, as Skia does at the edge of its page. The
+  program knows better where a line ends that passes behind the eye.
+- Cost: a program that throws points far off its window has to cut its lines first.
+
+*Checked.* These authorities hold it, each in `test_letters.nim` or `test_shapes.nim`. The last
+three are digests of all pixels, whose shapes come from a generator that the suite and a script
+share.
+
+- **The area of each shape**, by samples of each pixel. The mean pixel stands at most 0.02 from it,
+  where a full one is 1.
+- **Pictures of Chromium**, in `pictures_page.nim`: letters of a font face that is ours, their halos
+  and shadows, turned letters, boxes, borders and lines.
+- **1,600 random letters and halos of Chromium, and 1,068 shadows.** The generator doubles points,
+  lays curves on one line, and draws ovals and cusps.
+- **1,500 random boxes, borders and shadows of a style sheet**, circles among them.
+- **4,520 random shapes on a canvas of Chromium, at any fraction of a pixel.** Some are thinner than
+  a pixel, or nearly a rectangle. 400 are larger than their patch, and 120 have up to 3,200 points
+  on a few places. The canvas starts a border at another corner, so skia-python 144.1 drew those.
+  It drew 800 shadows of sharp boxes too.
+
+**Verified by hand on 2026-12-31, on each side of the same code:**
+
+- 15 other starts of each generator gave 24,000 letters, 16,020 of their shadows, and 102,300
+  shapes. Each pixel was that of Chromium or of Skia.
+- The 94 printed letters of ASCII in Inter, at six sizes and four quarters, have each pixel of
+  Chromium. From `ink.nim`, 40% to 87% of their pixels parted.
+- 300 faults were planted one at a time in the nine modules. 31 did not build, and the suites
+  noticed 239. One of the 30 others showed a gap, and it has its check now. The last 29 give the
+  same result, or move a bound that only a tie or a letter of thousands of pixels meets.
+- 24,000 calls took places, sizes and outlines that no window has, and some took 6,000 points. Half
+  ran under the checkers of gcc for addresses and undefined behaviour. 3,000 broken font faces did
+  too, and 6,000 more in 32 bits. Each call ended, or stopped with its words.
+
+The scripts that drew the pictures and the digests stand on repository issue 2025. A new version of
+Chromium takes one run of them.
+
+**The suites hold laws as well.** Used room gives the pixels of new room, a patch those of the
+whole, and a moved shape its own. A halo holds what stands within its reach, and a shadow keeps the
+ink.
+
+## Text
+
+**`kerning.nim` and `alternates.nim` read what a browser reads of a font face to set a line.** Dear
+ImGui reads neither table. The authority is the OpenType Specification 1.9.1, and the header of
+each module gives the parts that it reads.
+
+- **`read` of kerning takes the moves of all pairs of printed ASCII at once.** A line then costs one
+  lookup for each letter. It takes 0.1 to 0.3 ms for a whole font face of 600 to 780 KB.
+- **`move` gives 0 for a pair with a letter past ASCII.** The teacher and `dance_ontology` answered
+  on repository issue 1986 that this serves them. A word such as `café` then stands a fraction of a
+  pixel wider than on a page.
+- **`read` of alternates takes `calt` always, as a browser does unasked.** The program names other
+  features, as `ss01` and `ss02` of Commit Mono, which join `->` into one mark. `is_joining = false`
+  leaves those out, as a browser does in a field.
+- **A rule of another kind in a feature that is read stops the program as the font face is read.**
+  Inter does, since its `calt` joins letters outright. Rejected: to leave such a rule out, because
+  the window would part from the page with no word of it.
+- **A browser takes `liga` and `ccmp` unasked too, and glazier reads neither.** Most faces for text
+  join `fi` by `liga`. In Noto Sans, Noto Serif and DejaVu Sans, "office file" has other pixels for
+  it. A page stands alike with `font-variant-ligatures: no-common-ligatures`.
+  - A mark of `liga` is as wide as it likes, and not as wide as the letters that it takes. `shape`
+    puts a blank in place of each letter that a mark took, so a line would come out too wide.
+  - Rejected: to stop at such a font face. Its kerning and its other features serve as they are.
+- **Three rare moves of kerning are passed over**, as the header of `kerning.nim` says. 240 font
+  faces of the container were read, and none stopped the program.
+- Rejected: HarfBuzz. It is far more than these two tables, and each user would have to build it.
+- Cost: no script whose letters join, as Arabic, and no mark that is placed over a letter.
+
+*Checked.* `test_kerning.nim` and `test_alternates.nim` build font faces by the text of the
+specification, and hold each form that the modules read. Verified by hand against HarfBuzz on
+2026-12-31. Each of 9,025 pairs moves alike in Commit Mono, Noto Sans, Noto Serif, DejaVu Sans and
+Inter. Each of 40,000 random lines of Commit Mono takes the same forms, with `ss01` and `ss02`.
+
+## Shown words
+
+**Two modules hold a program to its table of shown words** (Article XIII). `literals.nim` finds each
+word that a source writes itself, and `words.nim` makes each word of the table longer for a test.
+Neither one finds all, so a project takes both.
+
+- **`literals.nim` reads the source**, so it finds a word beside the table whatever a test opens. It
+  misses a label that goes through a variable, and it sees no box.
+- **`words.nim` serves a test of the page or the window**, which sees each word that is drawn and
+  each box that cuts one. It misses each state that the test never opens.
+
+They come from `contributor/ronri/pga_visualiser`, whose names of its own helpers stood in the check
+itself. Here each project gives its names as `Conventions`.
+
+**The source is read as text, and no compiler runs.** So a build asks before it compiles, whichever
+compiler it has. One read of 157 KB takes 2 to 5 ms, and one text of 1.6 MB, as a font face in
+base64, takes 30 ms. Measured with `-d:release` on 2026-12-31. The first is `src/browser/bridge.nim`
+of that project.
+
+- Rejected: the parser of Nim and that of TypeScript. They read code exactly, and each build would
+  then need both. They serve as judges below instead.
+- Cost: code that builds text in a way that no rule knows passes in silence.
+
+### Which words count
+
+- **An attribute counts where the standard calls it translatable** (HTML 3.2.6.2 and ARIA 6.4).
+  It counts on each element, because an element that a script defines can show it too.
+  `value` of a submit button counts as well, though HTML names two other buttons alone, since the
+  browser draws it. `style` does not, as `content` of an element itself draws nothing.
+- **`translate="no"` marks data**, with the attributes of its element, as HTML has it. No mark of
+  this project's own was made, since a browser that translates a page reads this one.
+- **A call counts at the arguments that a person reads.** Most projects have a helper such as
+  `make("span", "row", words)`, whose first two arguments are names. So each entry of
+  `calls_showing` gives its arguments, and a list of bare names was rejected.
+  - A conversion as `cstring("alt")` shows its text only where the call around it does not name a
+    thing by it.
+- **A whole sentence counts in the place of a name too, and so does text between two tags.** Such a
+  text is found before it reaches a call. A label in a variable is not, because a class name reads
+  alike. A sentence passes where code compares it, where the project keeps it, and where a person
+  who works on the code reads it.
+- **What an event of a page runs is read as a script**, as `onclick` holds.
+- **Texts that code joins are read as one.** So a sentence that goes over two lines counts. An
+  attribute that opens in one text and ends in the next is read as an attribute.
+- **A word is two letters in a row, in any script.** Letters of formulas are none, such as `𝐦𝐧`.
+  Cost: a unit of two letters counts, as `ms`, and stands in the table beside its figure. A word of
+  one letter passes, as `a` or one Chinese character.
+
+### How a longer word is made
+
+**A text is repeated, at the lengths that `GUIDE.md`, How to show words, gives.** So it breaks into
+lines where the text itself does. A label of one word stays one word, as a compound of German does.
+Rejected: a filler such as `more more`, which breaks a label of one word into lines, so a box that
+cuts a long word passes.
+
+- **The marks `«` and `»` stand round each text.** A word with no mark came past the table. Each
+  font face for text draws both. Brackets were rejected, because data opens with one more often.
+- Cost: a project whose own words hold these marks cannot tell its words from others.
+- Eight projects of this repository hold a copy of such a routine today, read on 2026-12-31.
+
+### What holds the rules
+
+*Checked.* Verified by `suites/test_literals.nim` and `suites/test_words.nim`, in C and as a script.
+They hold each name of each list, and the examples of the suite of `pga_visualiser`.
+
+By hand on 2026-12-31, 400 small faults were planted at random, one at a time. 8 did not build, and
+a test noticed 341. The other 51 were read one by one. Four showed a gap, and the suites now hold
+each of those. The other 47 change no finding in a source that somebody would write.
+
+**Four other programs read the same sources, and each difference is explained.** By hand on
+2026-12-31, with scripts that `nim r koch check` does not run:
+
+| Judge | Read | Where they part |
+| --- | --- | --- |
+| Lexer of Nim 2.4.4 | 415,949 texts of 6,883 files | nowhere |
+| Parser of TypeScript 5.9 | 352,282 texts of 3,959 files | nowhere |
+| Chromium 159.0.8154.112 | 10,000 made pages and three real ones | two texts, both real |
+| Syntax tree of TypeScript | the same texts as its parser | 96 texts, none of them shown |
+| Syntax tree of Nim | 415,644 texts of 6,854 files | 1,297 texts, named below |
+
+- **The first two tell where each text stands, and whether it holds a word.** Chromium tells which
+  words of a page a person reads, and which are data. The two trees tell what a call or a write does
+  with each text.
+- **One file is left out of the first row.** It belongs to the tests of Nim, and is broken on
+  purpose.
+- **The tree of TypeScript finds 859 texts that code hands over**, and the rules here find the same
+  859.
+- **1,265 of the 1,297 stand in a comparison, beside `in`, or in a branch `of`.** The two draw the
+  line at another place there, as in `check name == "a" & rest`. In 1,087 of them the rules here let
+  the text pass and the tree does not, and in 178 it is the other way round. Of all these, 30 drawn
+  at random were read by hand, and none was a shown word.
+- **The other 32 have no reader either:**
+  - 21 are the default of a parameter or of a field;
+  - 7 go on into a method, as `"key".cstring`, which the script that asks the tree does not follow;
+  - 4 stand in code that a macro quotes, which the tree takes as an argument.
+- **Both texts of the real pages are words.** One is Arabic and one comes from a style sheet, and
+  the script that asks Chromium looks for neither.
+- 40,000 pieces of real sources, cut and broken at random, stopped no routine.
+
+**On real pages, the check finds what stands beside a table.** On `pga_visualiser` it finds no word,
+as the check of that project does. On its mock-up of a panel it finds three words more and two
+false ones fewer. On the page of `contributor/sincopa/dance_ontology`, whose table is not whole, it
+finds 40 words with one convention.
+
 ## Probes
 
 **`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
+They draw a word, its halo, a panel, the top of a tall border and a curve. They read a font face,
+and shape one line of figures. They read three sources for shown words, and make labels longer.
 
+- **A build waits for the check of shown words, so each of its kinds of source has a probe.** Each
+  one reads one short part 60 times over, as long as a real file. The parts hold comments, quotes
+  in patterns, joined texts and data, which the rules read most.
+  - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
+    anew at each place takes time by the square of either one. Two such forms were planted. One made
+    ten times the instructions, and one read 95 MB more.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
   by a copy.
@@ -453,6 +779,14 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 
 ## Dependencies
 
+**The modules that draw are ports of source of Skia**, and `src/glazier/NOTICE.md` holds its
+notice. A program that holds them has to pass that notice on.
+
+- Origin: `https://skia.googlesource.com/skia`, branch `chrome/m159`, read on 2026-12-31. The
+  licence is BSD-3-Clause.
+- The port is Nim, and nothing of Skia is built or linked. The table in the header of each module
+  names its files.
+
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).
 `tools/build.nim` names its package, `zlib1g-dev`. Its version is whatever the machine has.
@@ -475,6 +809,19 @@ that requires glazier clones nothing more, and names no second package.
 
 ## Open questions
 
+- **Should glazier read the outlines of a font face itself?** The points that `stbtt_vertex` cannot
+  tell apart then go, and with them the last pixels of a letter that part from the page on Linux.
+  It costs a reader of the table `glyf`, where each window of today brings `stb_truetype` with Dear
+  ImGui. The part that opens a window decides it.
+- **Should `shape` join letters by `liga`, as `fi`?** Text in Noto Sans then stands alike with no
+  word in the style sheet. It costs a line that grows shorter as letters join, where each user of
+  today counts one glyph for each letter.
+  - A second way is to swap `f` and `i` for the character U+FB01 before the glyphs are looked up.
+    The window of `pga_visualiser` does so for its help. It reaches the five characters U+FB00 to
+    U+FB04 alone, and a face of fixed width must keep its letters apart.
+  - A second window that sets running text decides whether one of the two ways comes here.
+- **Should a letter over 256 px be drawn as a browser draws it?** It takes a second way to ink an
+  outline, without contrast. The first program that shows so large a letter decides it.
 - **Should somebody remove what a killed program leaves?** A second file then stays as
   `glazier_1.part`, whole or cut, and nothing here deletes it. It can be the only whole copy, so to
   delete it unasked is wrong. A window could offer it at its next start. The first person who finds

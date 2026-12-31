@@ -1,9 +1,9 @@
 ## Tag thing in front, read word chosen, and find tagged things, in browser: tagging part of page.
 ##   Part holds index, name of thing in front, and gismu suggested for its text.
-##   Each act runs verb of `tagger` through `run` of `commands.nim`.
-##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
+##   Each act answers subcommand of `tagger` through `answer` of `commands.nim`.
+##     So page and command line answer each act alike, and page holds no copy of subcommand (II.9).
 ##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
-##     It never reads text of verb back, and shows report of verb as given.
+##     It never reads text of subcommand back, and shows report of subcommand as given.
 ##   Each other text is message of `words.nim`, in `LANGUAGE_PAGE`.
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
@@ -104,17 +104,17 @@ proc suggest*(suggestions: openArray[Suggestion])
 
 proc tagsInFront(): seq[Tag] =
   ## Read tags of thing in front; none where index holds no such thing.
-  let entity = TAGGING_PAGE.index.entity(TAGGING_PAGE.name)
-  if entity.isSome: entity.get.tags else: @[]
+  let resource = TAGGING_PAGE.index.resource(TAGGING_PAGE.name)
+  if resource.isSome: resource.get.tags else: @[]
 
 
 proc kept(word: string): Option[TagKept] =
   ## Find tag thing in front keeps that word reads as, in any spelling; `none` where it keeps none.
   let
     reading = word.readTag
-    entity = TAGGING_PAGE.index.entity(TAGGING_PAGE.name)
-  if not reading.is_tag or entity.isNone: return
-  for one in entity.get.kept:
+    resource = TAGGING_PAGE.index.resource(TAGGING_PAGE.name)
+  if not reading.is_tag or resource.isNone: return
+  for one in resource.get.kept:
     if one.tag == reading.tag: return some(one)
 
 
@@ -249,7 +249,7 @@ proc renderFront() =
 
 
 proc marked(tag, class_name, text, words: string): JsObject =
-  ## Make element of report of verb, each span between backticks as code, and backticks dropped.
+  ## Make element of report of subcommand, each span between backticks as code, without backticks.
   ##   Report names each word between backticks, so code shows where name stands.
   ##   Where words person gave hold backtick, spans mean nothing, so text shows as it is.
   ##   Report is text of command line and no message of page, so it carries mark and language
@@ -263,7 +263,7 @@ proc marked(tag, class_name, text, words: string): JsObject =
 
 
 proc refuseWords(report, words: string) =
-  ## Say under field of tags why each word was refused, one to line, as report of verb says it.
+  ## Say under field of tags why each word was refused, one to line, as subcommand reports it.
   var lines: seq[JsObject]
   for line in report.splitLines:
     if line.len > 0: lines.add marked("span", "", line & "\n", words)
@@ -292,8 +292,8 @@ proc commandFront*(): string =
 
 proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
-  if outcome.is_changed:
-    TAGGING_PAGE.index = outcome.index
+  if outcome.index.isSome:
+    TAGGING_PAGE.index = outcome.index.get
     if not TAGGING_PAGE.on_change.isNil:
       TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
   renderFront()
@@ -307,7 +307,7 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
   else: TAGGING_PAGE.hosts.name.refuse(Message.ProblemName.words(LANGUAGE_PAGE))
   showNotice(
     if outcome.code != 0: none(Message)
-    elif outcome.is_changed: some(Message.NoticeKept)
+    elif outcome.index.isSome: some(Message.NoticeKept)
     else: some(Message.NoticeHeld)
   )
   outcome.changed
@@ -316,24 +316,24 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
 proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
-  let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+  let outcome = TALLY_PAGE.stage(Work.Subcommand):
+    answer(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
   outcome.tagged(words)
 
 
 proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
-  let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
+  let outcome = TALLY_PAGE.stage(Work.Subcommand):
+    answer(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
 
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
-  let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.is_changed: showNotice(some(Message.NoticeRemoved))
+  let outcome = TALLY_PAGE.stage(Work.Subcommand):
+    answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
+  if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
 
@@ -394,7 +394,7 @@ proc closeStale*() =
 proc read*(word: string) =
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
   let
-    explanation = TALLY_PAGE.stage(Work.Verb): word.toExplanation
+    explanation = TALLY_PAGE.stage(Work.Subcommand): word.toExplanation
     card = TAGGING_PAGE.hosts.card
     title = if explanation.is_tag: explanation.preferred else: explanation.text
     count = explanation.glosses.len
@@ -461,14 +461,14 @@ proc openThing*(name: string) =
   if not TAGGING_PAGE.on_open.isNil: TAGGING_PAGE.on_open(is_other)
 
 
-proc itemFound(entity: Entity): JsObject =
+proc itemFound(resource: Resource): JsObject =
   ## Make row of thing found: its name and tags, which put it in front.
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
-  discard result.setAttribute(cstring("data-name"), cstring(entity.name))
-  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).asLojban
-  discard result.append(make("span", "name-found", entity.name).asData, tags)
-  let name = entity.name
+  discard result.setAttribute(cstring("data-name"), cstring(resource.name))
+  let tags = make("span", "tags-found", resource.tags.mapIt($it).join(" ")).asLojban
+  discard result.append(make("span", "name-found", resource.name).asData, tags)
+  let name = resource.name
   result.listen("click", proc(event: JsObject) =
     timed(Work.Find, event, proc() = openThing(name)))
 
@@ -483,9 +483,9 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
-    outcome = TALLY_PAGE.stage(Work.Verb):
-      if terms.len == 0: run(["show"], TAGGING_PAGE.index)
-      else: run(@["find"] & terms, TAGGING_PAGE.index)
+    outcome = TALLY_PAGE.stage(Work.Subcommand):
+      if terms.len == 0: answer(["show"], TAGGING_PAGE.index)
+      else: answer(@["find"] & terms, TAGGING_PAGE.index)
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
@@ -495,9 +495,9 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
     let rule = make("li", "rule")
     discard rule.setAttribute(cstring("role"), cstring("presentation"))
     discard hosts.found.append(rule)
-  for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
+  for resource in outcome.printed: discard hosts.found.append(itemFound(resource))
   let empty =
-    if TAGGING_PAGE.index.entities.len == 0: some(Message.MenuEmpty)
+    if TAGGING_PAGE.index.resources.len == 0: some(Message.MenuEmpty)
     elif outcome.printed.len == 0 and offered.len == 0: some(Message.MenuNone)
     else: none(Message)
   if empty.isSome:

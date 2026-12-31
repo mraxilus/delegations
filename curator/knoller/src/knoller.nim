@@ -31,7 +31,7 @@ import ./knoller/[
   conversions, cuts, declarations, declared, edits, entry, fences, form, generations, idioms,
   landmarks, markers, messages, names, outlines, packages, parentheses, pins, precedence, prefixes,
   proofs, purity, reports, rewrites, rules, sentences, skips, spacing, stages, staging, symbols,
-  targets, tokens, verbs, views, waits, wrapping,
+  targets, tokens, verbs, views, waits, wrapping, writes,
 ]
 
 export
@@ -39,7 +39,7 @@ export
   cuts, declarations, declared, edits, entry, fences, form, generations, idioms, landmarks, markers,
   messages, names, outlines, packages, parentheses, pins, precedence, prefixes, proofs, purity,
   reports, rewrites, rules, sentences, skips, spacing, stages, staging, symbols, targets, tokens,
-  verbs, views, waits, wrapping
+  verbs, views, waits, wrapping, writes
 
 
 when isMainModule:

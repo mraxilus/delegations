@@ -23,7 +23,7 @@ import std/[json, os, strutils, tables]
 
 import pga
 
-import ./[bound, catalogue, inspector, kinds, report]
+import ./[bound, catalogue, files, inspector, kinds, report]
 
 
 const  # Name algebra this build inspects, its metric, and keys each pair of functions shares.
@@ -170,7 +170,7 @@ proc main(): int =
   doc["functions"] = kept
   doc["measurands"] = nodeMeasurands()
   doc["missing"] = nodeMissing()
-  writeFile(paramStr(2), pretty(doc) & "\n")
+  writeKept(paramStr(2), pretty(doc) & "\n")
   echo "inspected ", functions.len, " functions, kept ", count, " into ", paramStr(2)
   0
 

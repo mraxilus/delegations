@@ -1,7 +1,7 @@
 ## Roll rows of log of claims that can change no more into prior at its head (#1049).
 ##   Hold each log to its cap (#1049).
 ##   Role that writes log rolls it, as `D2 a` of #1049 rules (comment 7200192998).
-##     Verb rolls log of project that branch of checkout writes in (`folderLog`).
+##     Subcommand rolls log of project that branch of checkout writes in (`folderLog`).
 ##     So no branch rolls log of other project.
 ##     Roll joins file of each branch into `claims.txtpb`, and removes it, so few files stand.
 ##       Cost: branch that adds to its file after `main` holds it conflicts with roll once.
@@ -26,7 +26,7 @@
 ##         `stop` writes each row whose key log lacks.
 ##     Row of no day, whose age reads no way, as day in form of date that calendar lacks, as
 ##         `2026-13-45` (`isDay`).
-##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows.
+##     Row whose key opens with prefix asked for, as delegate of study that still reads its rows.
 ##     Each row of call whose other row stays, by delegate and id of call (`keyCall`).
 ##       Table of spread joins time and findings of call from all its rows (`linesSpread`).
 ##   Two branches that roll same rows write same line of prior, so git merges two rolls as one
@@ -41,7 +41,8 @@
 ##     Merge by `union` brings rolled row back after prior or before it, or joins two rolls.
 ##     `stop` writes rolled row again on replay, since log holds no key that prior names.
 ##     Roll drops each such copy, and writes one prior at head again.
-##   Verb refuses log that differs from `HEAD`, so commit before roll holds each row roll takes.
+##   Subcommand refuses log that differs from `HEAD`, so commit before roll holds each row roll
+##       takes.
 ##   Cap: log of project past `ROWS_LOG` rows, over its files, is finding at `claims.txtpb`
 ##       (`D3 a`), which its role clears by roll.
 ##   Form: log that reader of figures refuses is finding at its path too.
@@ -74,7 +75,7 @@
 
 import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables, times]
 import ../../../overseer/src/[checks, findings, tree]
-import ./[claims_log, claims_scores]
+import ./[claims_log, claims_scores, writes]
 from ../../../overseer/src/provenance import isDateIso
 
 
@@ -249,7 +250,8 @@ proc rollLog*(
   ##   Roll takes rows before cutoff of its rows (`dateCutoff`), and drops each copy.
   ##   File of each branch joins `claims.txtpb` and goes, whether its rows roll or stay.
   ##   Count rows rolled, with path of `claims.txtpb` of project from root.
-  ##   `IOError` for branch outside grammar, and for log that differs from `HEAD`.
+  ##   `IOError` for branch outside grammar, for log that differs from `HEAD`, and for file that
+  ##       system refuses, which then stays as it was (`writeWhole`).
   let own = branch.pathLog
   if own.len == 0:
     raise newException(IOError, &"Branch outside grammar owns no log of claims; got `{branch}`.")
@@ -270,10 +272,11 @@ proc rollLog*(
   let
     text = textProject(root, folder)
     (written, rolled) = textRolled(text, text.claimsLog.dateCutoff, prefixes)
-  if paths != @[result.path] or written != text: writeFile(root / result.path, written)
+    is_first = result.path notin paths
+  if paths != @[result.path] or written != text: writeWhole(root / result.path, written)
+  if is_first: writeWhole(root / own, HEADER_LOG)
   for path in paths:
-    if path != result.path: removeFile(root / path)
-  if result.path notin paths: writeFile(root / own, HEADER_LOG)
+    if path != result.path and not (is_first and path == own): removeFile(root / path)
   result.rolled = rolled
 
 

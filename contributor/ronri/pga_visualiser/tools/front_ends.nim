@@ -36,6 +36,7 @@ const ALONE = [
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
+      SayDiagnosticsRatio
     """,
   ),
   Reason(
@@ -46,15 +47,6 @@ const ALONE = [
       NoteSaveDeclined NoteSaveWaiting NoteZipDirectory NoteZipPacked NoteZipScene
       fileHandedMessage fileSavedMessage fileSharedMessage imageReadyMessage linkSaving
       sceneReadyMessage
-    """,
-  ),
-  Reason(
-    front_end: FrontEnd.Page,
-    text: "names for a screen reader, which Dear ImGui does not speak to",
-    names: """
-      SayChipAdd SayChipHelp SayChipMenu SayDiagnosticsLog SayDiagnosticsOverlay
-      SayDiagnosticsRatio SayHelp SayHelpTabs SayListSearch SayMenuDemo SayPickBack SayPickClose
-      SayScene handlesSaid
     """,
   ),
   Reason(
@@ -74,6 +66,11 @@ const ALONE = [
     names: """
       NoteExportPathEmpty NoteSeedsPlaced captionWindow imageTooLargeMessage imageWrittenMessage
     """,
+  ),
+  Reason(
+    front_end: FrontEnd.Window,
+    text: "a browser that the window asks its system for, and that the page is in already",
+    names: "NoteAddressUnopened",
   ),
   Reason(
     front_end: FrontEnd.Window,

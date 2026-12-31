@@ -28,7 +28,7 @@ from ../../src/browser/sentences import toSentences
 from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
     SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
     sentenceRead, sentencesPruned, startsParagraph, stepped
-import ./[report, samples, structure]
+import ./[page, report, samples, structure]
 
 
 const  # lo stodi pe le cipra pe lo linji
@@ -50,6 +50,8 @@ const  # lo stodi pe le cipra pe lo linji
   SENTENCES_PARTED_MOST = 4  ## le traji klani be lo jufra be pa cunso ju'agri
   DIRECTORY_CASES = "/drive/layers/"  ## lo vasru be lo se cipra poi le sabji samtci cu sabji ke'a
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
+  COUNT_BESIDE_LEAST = 1000
+    ## lo traji cmalu klani be lo nu pa valsi poi lamji pa linji cu se cipra to `IX.3` toi
   COUNT_SIGNS_LEAST = 3
     ## lo du'u le se cipra cu vasru su'o xo kau sinxa poi zvati no valsi to `D3 a` pe `#1101` toi
   COUNT_GLOSSES_LEAST = 400
@@ -57,6 +59,9 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
   COUNT_GLOSSES_PARTS_LEAST = 3
     ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
+  COUNT_POINTS_LEAST = 6000
+    ## lo traji cmalu klani be lo stuzi be lo linji poi le cipra cu sisku ke'a to `IX.3` toi
+    ##   .i le se cipra cu ponse 7532 stuzi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -111,9 +116,6 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
 
 
-let DOCUMENT {.nodecl, importc: "document".}: JsObject
-
-
 proc copiesWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
   "window.copiesCount = 0; nimCopy = function(d, s, t) { window.copiesCount += 1; " &
   "return window.copyHeld(d, s, t); }; })()".}
@@ -121,16 +123,6 @@ proc copiesWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copyHeld; return window.copiesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
-proc queryAll(selector: cstring): seq[JsObject]
-    {.importjs: "Array.from(document.querySelectorAll(#))".}
-  ## dunda ro dacti poi mapti `selector`
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc pasted(editor: JsObject, text: cstring) {.importjs:
   "(function(e, t) { var d = new DataTransfer(); d.setData('text/plain', t); " &
   "e.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', " &
@@ -142,16 +134,24 @@ proc fired(editor: JsObject, kind: cstring) {.importjs:
 proc pressed(editor: JsObject, key: cstring) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
-proc unfocused(node: JsObject) {.importjs: "#.blur()".}
-  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(), " &
     "x = r.left + r.width / 2, y = r.top + r.height / 2; n.dispatchEvent(new PointerEvent(" &
     "'pointerover', { pointerType: 'mouse', bubbles: true, clientX: x, clientY: y })); " &
     "n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y })); " &
     "})(#)".}
   ## rinka pa nu le korbi cu pencu le midju be le dacti
+proc pointsAmiss(b: int): seq[int] {.importjs: "(function(b) { var n = 0, out = 0; " &
+    "document.querySelectorAll('.cell i[data-b=\"' + b + '\"]').forEach(function(i) { " &
+    "var r = i.getBoundingClientRect(); if (!r.width) return; " &
+    "[0.1, 0.5, 0.7, 0.9].forEach(function(part) { " &
+    "var hit = document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
+    "if (!hit || !hit.closest('[id=editor]')) return; n++; " &
+    "var bar = hit.closest('i[data-b]'); if (!bar || +bar.dataset.b !== b) out++; }); }); " &
+    "return [n, out]; })(#)".}
+  ## le klani be ro stuzi be le linji `b` poi se viska .e le klani be ro ri poi le korbi cu facki
+  ##     pa drata dacti ca lo nu ri zvati ke'a
+  ##   .i `hovered` cu benji pa fasnu le dacti
+  ##   .i se ki'u bo ri na viska lo dacti poi gapru le linji
 proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
     "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
     "})(#)".}
@@ -216,6 +216,42 @@ proc shownAt(offset: int) {.async.} =
     let starts = unit.queryIn("[data-s]")
     if starts.len > 0 and starts[0].opening <= offset: held = u
   await drawnUnit(held)
+
+
+proc wordNth(i: int): JsObject = nodeWhole(cstring(".w:not(.sign)[data-w=\"" & $i & "\"]"))
+  ## le dacti be le valsi poi `i` cu stuna'u ke'a ne'i le mulno selci'a .a `null`
+  ##     va'o lo nu ri na se pixra
+  ##   .i pa sinxa poi zvati no valsi cu ponse le stuna'u be pa valsi ji'a gi'e na cnita da
+
+
+proc spanAmissOwn(word: JsObject, bar: int): cstring {.importjs: "(function(w, b) { " &
+    "var c = w.closest('.col'), r = c.getBoundingClientRect(), foot = r.top + " &
+    "1.3 * parseFloat(getComputedStyle(c).fontSize) + parseFloat(getComputedStyle(c)" &
+    ".paddingBottom), pieces = Array.from(w.closest('.unit')" &
+    ".querySelectorAll('.cell i[data-b=\"' + b + '\"]')).map(function(i) { " &
+    "return i.getBoundingClientRect(); }); " &
+    "if (pieces.some(function(p) { return p.top > r.top && p.bottom < foot + 1 && " &
+    "p.left <= r.left + 1.5 && p.right >= r.right - 1.5; })) return ''; " &
+    "return [r].concat(pieces).map(function(p) { return [p.left, p.right, p.top, p.bottom]" &
+    ".map(Math.round).join(' '); }).join(', '); })(#, #)".}
+  ## kunti va'o lo nu pa dacti be le linji `bar` cu clani le mulno valsi bu'u le linji be ri
+  ##   .i va'o lo drata cusku le stuzi be le valsi .e ro dacti be le linji
+  ##   .i `bar` cu kancu ro linji ne'i le ju'agri po'o
+  ##   .i pa valsi poi ponse no lerfu cu tordu lo drata gi'e ponse le mintu ni gapru
+  ##   .i se ki'u bo `foot` cu se kanji
+
+
+proc spanAmiss(word: JsObject, bar: int): string =
+  ## le srera be lo nu le linji poi `bar` cu stuna'u ke'a ne'i le mulno selci'a cu cnita le
+  ##     mulno valsi
+  if word.isNull: return "no word"
+  $word.spanAmissOwn(bar - word.numbersBefore("bars"))
+
+
+proc isWide(word: JsObject): bool {.importjs:
+    "(#.closest('.col').getBoundingClientRect().width > 0)".}
+  ## jdice lo du'u le valsi cu ganra
+  ##   .i pa valsi poi pa sinxa po'o cu sinxa ke'a cu ka'e ganra li 0
 
 
 proc namesDrawn(): Future[Table[int, string]] {.async.} =
@@ -360,6 +396,7 @@ proc runSuite() {.async.} =
     nifs.add readServed(DIRECTORY_CASES & $k & ".nif")
     trees.add readServed(DIRECTORY_CASES & $k & ".tree")
   expectThat count >= COUNT_CASES_LEAST, "backend serves " & $COUNT_CASES_LEAST & " cases"
+  var count_beside = 0  # ro valsi poi lamji pa linji gi'e se cipra
   for k, text in texts:
     let model = cstring(text).toModel
     expectThat model.described == expectations[k], "page folds as native build: " & text
@@ -377,11 +414,18 @@ proc runSuite() {.async.} =
     for b, bar in model.bars:
       for i in bar.first .. bar.last:
         await shownAt(model.words[i].s)
-        let piece = nodeWhole(cstring(".tk:has([data-w=\"" & $i &
-            "\"]) [data-b=\"" & $b & "\"]"))
-        expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
+        let amiss = wordNth(i).spanAmiss(b)
+        expectThat amiss.len == 0, "bar " & $b & " reaches word " & $i & "; got `" & amiss &
+            "`: " & text
+      for i in [bar.first - 1, bar.last + 1]:
+        if i notin 0 .. model.words.high: continue
+        let node = wordNth(i)
+        if node.isNull or not node.isWide: continue
+        inc count_beside
+        expectThat node.spanAmiss(b).len > 0, "bar " & $b & " ends before word " & $i & ": " & text
   scrolledTop()
-  ended "Page folds each case as native build does, and draws each bar under each word of it"
+  expectThat count_beside >= COUNT_BESIDE_LEAST, "words beside bars meet floor: " & $count_beside
+  ended "Page folds each case as native build does, and draws each bar under each word of it alone"
 
   for k, text in texts:
     let nif = text.nifRead
@@ -612,7 +656,7 @@ proc runSuite() {.async.} =
       if word.sign_s < 0:
         let column = nodeWhole(cstring("[data-w=\"" & $i & "\"]")).closest(
             cstring(".col"))
-        expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
+        expectThat $column.querySelector(".ann").getAttribute("data-english").to(cstring) ==
             expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
             "glosses of its parts: " & $word.text
         inc glosses_read
@@ -664,7 +708,7 @@ proc runSuite() {.async.} =
   scrolledTop()
   ended "Sign that lies in no word takes pointer, and teaches each word it stands for"
 
-  var parts_glossed = 0
+  var (parts_glossed, points_met) = (0, 0)
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -678,6 +722,10 @@ proc runSuite() {.async.} =
     lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
+      let points = b.pointsAmiss
+      expectThat points[1] == 0, "pointer meets bar at each place of its line; got `" &
+          $points[1] & "` places amiss of `" & $points[0] & "`: " & text
+      points_met += points[0]
       nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).hovered
       let
         lesson_kind = LESSON_KIND[Category(bar.category)]
@@ -738,6 +786,8 @@ proc runSuite() {.async.} =
   expectThat parts_glossed >= COUNT_GLOSSES_PARTS_LEAST,
       "cases hold " & $COUNT_GLOSSES_PARTS_LEAST & " word parts glossed by their parts; got `" &
       $parts_glossed & "`"
+  expectThat points_met >= COUNT_POINTS_LEAST, "pointer reads at least `" & $COUNT_POINTS_LEAST &
+      "` places of bars; got `" & $points_met & "`"
   scrolledTop()
   ended "Lesson teaches bar under pointer, its text, each bar that holds it, and each part of it"
 
@@ -1014,10 +1064,9 @@ proc runSuite() {.async.} =
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))
     if toggle.checked.to(bool): discard toggle.click()
-    expectThat editor.classList.contains(cstring(class_name)).to(bool), "switch off hides: " & id
+    expectThat cstring(class_name).isLayerHidden, "switch off hides: " & id
     discard toggle.click()
-    expectThat not editor.classList.contains(cstring(class_name)).to(bool),
-        "switch on shows: " & id
+    expectThat not cstring(class_name).isLayerHidden, "switch on shows: " & id
   ended "Each switch hides its layer when off, and shows it when on"
   reportEnd(if countFailures() > 0: 1 else: 0)
 

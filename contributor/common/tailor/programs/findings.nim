@@ -55,7 +55,7 @@ func initCatalogue*[A: enum](curation: Curation[A]): Catalogue[A] =
 
 func places*[A](catalogue: Catalogue[A], setting: A): seq[Topic] =
   ## List places of setting; first one is its home.
-  catalogue.placed.filterIt(it.act == setting and it.topic.len > 0).mapIt(it.topic)
+  catalogue.placed.filterIt(it.action == setting and it.topic.len > 0).mapIt(it.topic)
 
 
 func english*[A](catalogue: Catalogue[A], gismu: string, is_first = false): string =
@@ -124,7 +124,7 @@ func isLoose[A](catalogue: Catalogue[A], word: string): bool =
 
 
 func soughtTagged*[A: enum](
-  catalogue: Catalogue[A], act: Option[A], words: seq[string]
+  catalogue: Catalogue[A], action: Option[A], words: seq[string]
 ): Sought[A] =
   ## Say where words lead by their tags: to one setting, or to several that fit alike.
   func isKnown(word: string): bool =
@@ -136,9 +136,9 @@ func soughtTagged*[A: enum](
     if word.isKnown: result.strange.add word else: result.missed.add word
   if tagged.len == 0: return
   let found = catalogue.findAll(tagged)
-  if act.isSome and act.get in found: return  # Words tell more of setting that line names.
+  if action.isSome and action.get in found: return  # Words tell more of setting that line names.
   if found.len == 0: result.missed.add tagged
-  elif found.len == 1: result.act = some(found[0])
+  elif found.len == 1: result.action = some(found[0])
   else: result.between = found
   result.is_unsure = tagged.anyIt(catalogue.isLoose(it))
 

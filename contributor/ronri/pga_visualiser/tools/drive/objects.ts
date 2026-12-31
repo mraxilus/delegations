@@ -745,6 +745,30 @@ export async function driveListTabbed(page: Page): Promise<void> {
     'and Space picks the object of a row, and leaves the keyboard on its box',
     isAt(picked, count - 1, 0) && count_picked === 1, `${said(picked)}, ${count_picked} picked`,
   );
+
+  // Pointer leaves keys to view, so no control holds them; Tab still goes on from what it pressed.
+  await scrollTo(0.5);
+  const pressed = await page.evaluate(() => {
+    const view = document.querySelector('.drawer-scroll')?.getBoundingClientRect();
+    const rows = Array.from(list_objects.querySelectorAll<HTMLElement>('.object-row'));
+    const row = rows.find((one) => one.getBoundingClientRect().top > (view?.top ?? 0) + 120);
+    const box = row?.querySelector('input')?.getBoundingClientRect();
+    return {
+      row: keys_list.indexOf(row?.dataset['key'] ?? ''),
+      x: box === undefined ? 0 : box.left + 0.5 * box.width,
+      y: box === undefined ? 0 : box.top + 0.5 * box.height,
+    };
+  });
+  await page.mouse.click(pressed.x, pressed.y);
+  await scrollTo(0.0);
+  const left = await readFocus();
+  await page.keyboard.press('Tab');
+  const resumed = await readFocus();
+  report(
+    'and Tab goes on from a box that the pointer pressed, once its row is out of view',
+    pressed.row > 0 && left.row === -1 && isAt(resumed, pressed.row, 1),
+    `pressed in row ${pressed.row}, then ${said(left)}; Tab reached ${said(resumed)}`,
+  );
   await page.evaluate(() => {
     clearSelection();
     (document.activeElement as HTMLElement | null)?.blur();
@@ -839,20 +863,25 @@ export async function driveTickWrites(page: Page): Promise<void> {
     const rows_before = new Map(
       Array.from(document.querySelectorAll('[id^="diagnostic-"]'), (row) => [row.id, row]),
     );
-    const descriptor = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+    // Count both ways that text is written: whole content, and letters of node that stands.
+    const ways = ([[Node.prototype, 'textContent'], [CharacterData.prototype, 'data']] as const)
+      .map(([owner, name]) => (
+        { owner, name, descriptor: Object.getOwnPropertyDescriptor(owner, name) }));
     let writes = 0;
     let repeated = 0;
     let is_ticking = false;
-    Object.defineProperty(Node.prototype, 'textContent', {
-      ...descriptor,
-      set(value: string) {
-        if (is_ticking) {
-          writes += 1;
-          if (descriptor?.get?.call(this) === value) repeated += 1;
-        }
-        descriptor?.set?.call(this, value);
-      },
-    });
+    for (const { owner, name, descriptor } of ways) {
+      Object.defineProperty(owner, name, {
+        ...descriptor,
+        set(value: string) {
+          if (is_ticking) {
+            writes += 1;
+            if (descriptor?.get?.call(this) === value) repeated += 1;
+          }
+          descriptor?.set?.call(this, value);
+        },
+      });
+    }
     const scope = globalThis as unknown as { refreshDiagnostics: typeof refreshDiagnostics };
     const original = scope.refreshDiagnostics;
     const per_tick: number[] = [];
@@ -868,8 +897,8 @@ export async function driveTickWrites(page: Page): Promise<void> {
     if (removed !== undefined) nimRemoveObject(removed);
     await wait(800);
     scope.refreshDiagnostics = original;
-    if (descriptor !== undefined) {
-      Object.defineProperty(Node.prototype, 'textContent', descriptor);
+    for (const { owner, name, descriptor } of ways) {
+      if (descriptor !== undefined) Object.defineProperty(owner, name, descriptor);
     }
     if (removed !== undefined) nimUndo();
     let kept = 0;

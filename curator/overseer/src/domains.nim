@@ -75,9 +75,10 @@ const  #  List roots and projects that name of branch can hold.
     Domain(folder: "sincopa", name: "síncopa", theme: "Dance and movement."),
   ]
   PROJECTS_CURATOR* = [
-    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "tallier", "teacher", "wayfarer"
+    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "teacher", "wayfarer"
   ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
+  COMMON* = "common"  ## Name folder of domain whose projects every other project may import.
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
   CONTRIBUTOR* = "contributor"  ## Name root of domain folders; head of contributor branches.
   ROOTS* = [CURATOR, CONTRIBUTOR]  ## List project roots; each holds README.md and folders only.

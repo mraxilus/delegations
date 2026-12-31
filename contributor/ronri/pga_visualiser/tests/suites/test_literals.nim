@@ -167,6 +167,19 @@ suite "Literals":
     else: check wordsMarkup(readProject("pages/shell.html")) == newSeq[Finding]()
 
 
+  test "the path above the name reads alike on the page and in the window":
+    # Markup spells it out, since `koch name-pages` prints it so, and window takes its parts.
+    when defined(js): skip()  # JS backend reads no file.
+    else:
+      let
+        page = readProject("pages/shell.html")
+        path = page[page.find("<nav class=\"path\"") ..< page.find("</nav>")]
+      check path.count("href=\"" & ADDRESS_REPOSITORY & "\"") == 1
+      check path.contains(">" & NAME_REPOSITORY & "</a>")
+      check path.contains(" aria-hidden=\"true\"> " & MARK_PATH)  # Screen reader hears names alone.
+      check path.endsWith("> " & MARK_PATH & " </span>" & NAME_DOMAIN)
+
+
   test "no script of the page writes a word itself":
     when defined(js): skip()  # JS backend reads no file.
     else:

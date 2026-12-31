@@ -1,23 +1,23 @@
-## Hold tagged entities and their tags, and change them; `nif.nim` spells them as file.
+## Hold tagged resources and their tags, and change them; `nif.nim` spells them as file.
 ##
-##   Entity keeps each tag with confidence of suggestion it came from.
+##   Resource keeps each tag with confidence of suggestion it came from.
 ##     Tag person typed has none, and so has suggestion whose model gave none.
 ##     Tag held already stays as it is where it is added again, its confidence too.
 ##       So suggestion never makes tag person typed look doubtful.
 ##       Cost: newer confidence of tag held is dropped; `untag`, then `tag`, takes it.
-##   Entities sort by name, and tags keep order they were added.
+##   Resources sort by name, and tags keep order they were added.
 ##   Tag is stored as tanru, never as lujvo spelling.
 ##   Tanru is what tag is (`tags.nim`).
 ##   It stays readable if scoring of 4.12 ever prefers other spelling.
 ##   Name holds no tab, carriage return or line feed, and is otherwise any text: path, URL,
 ##       title.
-##     So line `tagger` prints for entity still splits at tab.
+##     So line `tagger` prints for resource still splits at tab.
 ##   Lookup by name is binary search.
 ##   Cost: shell tool reads and writes whole file per command.
 ##   `seq` and `string` serve it, which STYLE.md §4 admits for tool shell runs once.
 ##
 ##   `readIndexTab` reads file written before index took NIF (#1673), and nothing writes one.
-##     Such file holds one header line, then one line per entity.
+##     Such file holds one header line, then one line per resource.
 ##     Each such line is name, tab, then each tag as tanru (`datni+vreji`), space apart.
 ##
 ##       `rictadni index 1`,
@@ -34,19 +34,19 @@ import std/[algorithm, options, sequtils, strutils]
 import ./tags
 
 
-type  #  Define tag kept, entity, index, and outcome of reading index.
-  TagKept* = object  ## Define tag entity keeps, and how sure suggestion it came from was.
+type  #  Define tag kept, resource, index, and outcome of reading index.
+  TagKept* = object  ## Define tag resource keeps, and how sure suggestion it came from was.
     tag*: Tag  ## Hold tag.
     confidence*: Option[int]
       ## Hold confidence of suggestion, as whole percent (`suggestions.nim`); `none` where person
       ##   typed tag, or model gave none.
 
-  Entity* = object  ## Define one tagged thing: name, and tags it keeps.
-    name*: string  ## Hold name of thing, i.e. path, URL or title.
+  Resource* = object  ## Define one tagged thing: name, and tags it keeps.
+    name*: string  ## Hold name of resource, i.e. path, URL or title.
     kept*: seq[TagKept]  ## Hold tags in order added, none twice.
 
-  Index* = object  ## Define every tagged entity, sorted by name.
-    entities*: seq[Entity]  ## Hold entities, names distinct and sorted.
+  Index* = object  ## Define every tagged resource, sorted by name.
+    resources*: seq[Resource]  ## Hold resources, names distinct and sorted.
 
   Loaded* = object  ## Define outcome of reading index file.
     case is_loaded*: bool
@@ -69,49 +69,56 @@ func isNameValid*(name: string): bool =
   name.len > 0 and not name.anyIt(it in CHARACTERS_FORBIDDEN)
 
 
-func tags*(entity: Entity): seq[Tag] = entity.kept.mapIt(it.tag)
-  ## List tags entity keeps, in order.
+func tags*(resource: Resource): seq[Tag] = resource.kept.mapIt(it.tag)
+  ## List tags resource keeps, in order.
 
 
 func position(index: Index, name: string): int =
-  ## Find where entity named `name` is, or would be inserted.
-  index.entities.lowerBound(name, proc (entity: Entity, key: string): int = cmp(entity.name, key))
+  ## Find where resource named `name` is, or would be inserted.
+  index.resources.lowerBound(name, proc (one: Resource, key: string): int = cmp(one.name, key))
 
 
-func entity*(index: Index, name: string): Option[Entity] =
-  ## Find entity named `name`; `none` where index holds none.
+func resource*(index: Index, name: string): Option[Resource] =
+  ## Find resource named `name`; `none` where index holds none.
   let at = index.position(name)
-  if at < index.entities.len and index.entities[at].name == name: some(index.entities[at])
-  else: none(Entity)
+  if at < index.resources.len and index.resources[at].name == name: some(index.resources[at])
+  else: none(Resource)
+
+
+func countTags*(index: Index, name: string): int =
+  ## Count tags resource named `name` keeps; 0 where index holds none, and with no copy of it.
+  let at = index.position(name)
+  if at < index.resources.len and index.resources[at].name == name: index.resources[at].kept.len
+  else: 0
 
 
 
 #[ Changing ]#
 
 func addTagsKept*(index: var Index, name: string, kept: openArray[TagKept]) =
-  ## Tag entity named `name` with each tag it lacks; entity is made where index holds none.
+  ## Tag resource named `name` with each tag it lacks; resource is made where index holds none.
   ##   Tag it holds stays as it is, its confidence too.
-  ##   No tag changes nothing, so no entity without tag is ever made, which reader would refuse.
+  ##   No tag changes nothing, so no resource without tag is ever made, which reader would refuse.
   assert name.isNameValid, "Name should hold no tab or line break; got `" & name & "`."
   if kept.len == 0: return
   let at = index.position(name)
-  if at == index.entities.len or index.entities[at].name != name:
-    index.entities.insert(Entity(name: name), at)
+  if at == index.resources.len or index.resources[at].name != name:
+    index.resources.insert(Resource(name: name), at)
   for one in kept:
-    if index.entities[at].kept.allIt(it.tag != one.tag): index.entities[at].kept.add one
+    if index.resources[at].kept.allIt(it.tag != one.tag): index.resources[at].kept.add one
 
 
 func addTags*(index: var Index, name: string, tags: openArray[Tag]) =
-  ## Tag entity named `name` with each tag it lacks, as person who types it: with no confidence.
+  ## Tag resource named `name` with each tag it lacks, as person who types it: with no confidence.
   index.addTagsKept(name, tags.mapIt(TagKept(tag: it)))
 
 
 func removeTags*(index: var Index, name: string, tags: openArray[Tag]) =
-  ## Remove each tag from entity named `name`; entity left with no tag is removed.
+  ## Remove each tag from resource named `name`; resource left with no tag is removed.
   let at = index.position(name)
-  if at == index.entities.len or index.entities[at].name != name: return
-  index.entities[at].kept.keepItIf(it.tag notin tags)
-  if index.entities[at].kept.len == 0: index.entities.delete(at)
+  if at == index.resources.len or index.resources[at].name != name: return
+  index.resources[at].kept.keepItIf(it.tag notin tags)
+  if index.resources[at].kept.len == 0: index.resources.delete(at)
 
 
 
@@ -135,7 +142,7 @@ func readIndexTab*(text: string): Loaded =
     let fields = line.split('\t')
     if fields.len != 2 or not fields[0].isNameValid:
       return refuse(n + 1, "Line should hold name, tab, then tags; got `" & line & "`.")
-    if index.entities.len > 0 and index.entities[^1].name >= fields[0]:
+    if index.resources.len > 0 and index.resources[^1].name >= fields[0]:
       return refuse(n + 1, "Names should be distinct and sorted; got `" & fields[0] & "`.")
     var tags: seq[Tag]
     for text_tag in fields[1].splitWhitespace:
@@ -144,6 +151,6 @@ func readIndexTab*(text: string): Loaded =
         return refuse(n + 1, "Tag should be gismu of list joined by `+`; got `" & text_tag & "`.")
       tags.add tag.get
     if tags.len == 0:
-      return refuse(n + 1, "Entity should hold at least one tag; got `" & fields[0] & "`.")
+      return refuse(n + 1, "Resource should hold at least one tag; got `" & fields[0] & "`.")
     index.addTags(fields[0], tags)
   Loaded(is_loaded: true, index: index)

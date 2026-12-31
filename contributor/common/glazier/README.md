@@ -1,9 +1,11 @@
 # glazier
 
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
-and a desktop window. Nobody can then tell the two apart. **Three parts are here today, which write
-a picture and a film, and save any file.** The others stand in
-`contributor/ronri/pga_visualiser`.
+and a desktop window. Nobody can then tell the two apart.
+
+**Three groups of parts are here today.** The first draws letters, boxes and lines in the pixels of
+a browser. The second writes a picture and a film, and saves any file. The third tests the words
+that a person reads. The others stand in `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -16,15 +18,53 @@ which the other parts arrive.
 
 | Import | Gives | Links |
 | --- | --- | --- |
+| `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
+| `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
+| `glazier/kerning` | how far a letter moves towards the one before it | nothing |
+| `glazier/alternates` | a letter in the form that suits its neighbours | nothing |
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
-| `glazier` | each part of a window that is here, so all of these today | the same |
+| `glazier/literals` | each word that a source writes itself, with its line | nothing |
+| `glazier/words` | a shown word made longer, for a test of its box | nothing |
+| `glazier` | each part that a running window takes, so all but the two before this row | the same |
 
 ## How to use it
 
 `GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
 this one.
+
+```nim
+import glazier/[letters, shapes]
+
+var ROOM: Area  # Room to draw in, which program keeps, since its lists grow once.
+
+# Patch names pixels that are drawn: first one, and count each way.
+let patch = Patch(left: -1, top: -12, width: 11, height: 16)
+var pixels = newSeq[uint8](patch.width * patch.height)
+
+# Outline is that of `stbtt_GetGlyphShape`; each pixel comes back as one byte of coverage.
+let placing = Placing(scale: 14 / units_per_em, quarter: 2)  # Letter stands at half a pixel.
+ROOM.inkLetter(patch, outline, placing, levelInk(0.9, 0.9, 0.9), pixels)
+
+# Border of panel, one pixel thick; patch shows part of panel, or all of it.
+let panel = Box(left: 12, top: 12, right: 412, foot: 300, radius: 8)
+ROOM.inkBorder(Patch(left: 12, top: 12, width: 11, height: 16), panel, 1, pixels)
+```
+
+```nim
+import std/unicode
+import glazier/[alternates, kerning]
+
+var
+  KERNING: Kerning
+  ALTERNATES: Alternates
+KERNING.read(file, glyphs)  # Bytes of font face, and glyph of each printed letter of ASCII.
+ALTERNATES.read(file, ["ss01", "ss02"])  # `calt` is always taken, as browser does.
+
+ALTERNATES.shape(line)  # Glyphs of one line; `is_joining = false` for text in field.
+x += size * KERNING.move(before, letter)  # Share of em square, below zero towards letter before.
+```
 
 ```nim
 import std/[options, oserrors]
@@ -65,6 +105,41 @@ proc saveScene(path: string, scene: Scene) =
   if failure.isSome: echo "Scene is not saved: ", osErrorMsg(failure.get)
 ```
 
+### Letters and shapes
+
+- **A pixel is coverage from 0 to 255, and the program blends its own colour with it.** `levelInk`
+  gives the contrast that the browser gives that colour.
+- **Keep the pixels of a letter.** They are the same at the same size, quarter of a pixel and level.
+- **A patch has any size and any place.** It shows the part of the shape that stands there, so a
+  large panel can be drawn at once or in strips. That holds for a shadow too.
+- **A letter over 256 px parts from that of the browser.** A browser draws such a letter without
+  contrast, and glazier with it. Up to 1,390 of its pixels part, by up to 66 of 255.
+- **A place past 32,767 px stops the program**, and so does one that is no number. Where a line
+  passes behind the eye, cut it first.
+- **A box takes a radius as a style sheet does**, and at most half of its shorter side. A box with
+  no width or no height draws nothing.
+- **Keep one `Area` for all calls**, and one for each thread that draws. The examples name the
+  global `ROOM`, because `AREA` hides the type in `new Area` and in `Area()`.
+- **`Kerning` takes 36 KB and `Alternates` 86 KB.** Keep each as a global or on the heap, because
+  the stack of some threads is too small for them.
+- **These are the pixels of Chromium on Linux, where it opens no window.** `PROVENANCE.md`, Where
+  the page and the window still part, lists each difference. A desktop can have its browser fit
+  letters to the pixels, or give them coloured edges. A browser on Windows or macOS lets its system
+  draw letters.
+- **A pair with a letter past ASCII is not moved.** The header of `src/glazier/kerning.nim` names
+  three rare moves that are passed over too.
+- **A browser joins letters as `fi` unasked, and glazier does not.** Most faces for text state that
+  in the feature `liga`. Give the page `font-variant-ligatures: no-common-ligatures`, and both stand
+  alike.
+- **A font face can state a rule that `read` of the alternates does not know**, as Inter does. It
+  then stops the program as it is read.
+- **A line of more than 512 glyphs keeps each letter as it stands.**
+- **On a page, each of them fails the build**, and names the style that does it there.
+- **Pass on the notice of Skia** (`src/glazier/NOTICE.md`) with a program that draws letters or
+  shapes. Its code is a port of Skia.
+
+### Files
+
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
 - **The old file stands until the new one is whole.** So it outlives a full disk, and a film that
   nobody finishes. The new bytes stand beside it until then, as `glazier_1.part`.
@@ -97,14 +172,77 @@ proc saveScene(path: string, scene: Scene) =
   however small the file is.
 - **Read back with a pack alignment of 1** (`GL_PACK_ALIGNMENT`), so that no gap stands between
   rows.
-- **On a page, all three fail the build**, because the browser writes the file there:
+- **On a page, all three writers fail the build**, because the browser writes the file there:
   `canvas.toBlob(take, "image/png")` for a picture, and `MediaRecorder` for a film. Any other file
   goes to a person as a `Blob`.
 
+### Shown words
+
+A program keeps each word that a person reads in one table (Article XIII). `glazier/literals` finds
+a word that stands outside it, and `glazier/words` shows which box would cut a longer one.
+
+```nim
+import glazier/literals
+
+const CONVENTIONS = Conventions(
+  calls_showing: @[("toast", 0..0), ("make", 2..2), ("gui.", ARGUMENTS_ALL)],
+  calls_naming: @["byId"]
+)
+
+for (line, text) in readFile("src/menu.ts").wordsScript(CONVENTIONS):
+  echo "src/menu.ts:", line, ": ", text  # Build then stops, or suite fails.
+```
+
+| Routine | Reads |
+| --- | --- |
+| `wordsMarkup` | HTML: its texts, its attributes, its style sheets and its scripts |
+| `wordsScript` | a script or TypeScript, where it hands text to the page |
+| `wordsNim` | Nim, where it hands text to a page or a window |
+| `wordsNimWhole` | a module of Nim whose every text reaches a person |
+
+- **Name your own helpers in `Conventions`**, since only the calls of a browser are known. Each
+  entry of `calls_showing` says which arguments a person reads, counted from 0. A name such as
+  `gui.` takes each routine of that module.
+- **A whole sentence counts wherever it stands, and so does text between two tags.** It opens with a
+  capital or with a value, and ends with its mark. Three kinds of sentence pass:
+  - one for a person who works on the code, as an assertion, an error or a line of the console. Name
+    other such routines in `calls_author`;
+  - one that code compares, or finds a member by;
+  - one that `literals_kept` names.
+- **Name a text that is a format or a name in `literals_kept`**, as `PGAS`. It then passes wherever
+  it stands alone, in code and in markup.
+- **Mark data with `translate="no"`.** Its element then passes, and a browser that translates the
+  page leaves it alone too.
+- **A token such as `@WORD:Save@` passes**, for a build that fills it from the table.
+- **A label that goes through a variable passes unseen.** So read the page once with longer words
+  as well. Each text that the table gave then stands between `«` and `»`.
+
+```nim
+import glazier/words
+
+const IS_LONG {.booldefine: "works.is_long".} = false  # Page that ships never sets it.
+
+func shown(message: Message): string =
+  ## Give words of message, or longer ones to page under test.
+  when IS_LONG: message.words.lengthen(is_markup = true) else: message.words
+```
+
+- **A word is two letters in a row**, in any script. So `ms` is one, and `×`, `12 / 40` and `𝐦 ∧ 𝐧`
+  hold none and never grow.
+- **Set `is_markup` where a text holds tags**, so no tag repeats and none counts.
+
 ## Authority replicated
 
-The [Portable Network Graphics Specification, Third
-Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
+- **Letters and shapes:** [Skia](https://skia.org) at its milestone 159, as Chromium draws with it
+  on Linux.
+- **Kerning and alternates:** the [OpenType Specification
+  1.9.1](https://learn.microsoft.com/en-us/typography/opentype/spec/), for the forms that the
+  headers of both modules name.
+- **Pictures and films:** the [Portable Network Graphics Specification, Third
+  Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
+- **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and
+  [WAI-ARIA 1.3](https://w3c.github.io/aria/), for the attributes that a person reads, and for how
+  tags are read.
 
 ## Build and test
 
@@ -119,6 +257,8 @@ This project publishes no page.
 
 ## Status
 
-Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0.
-The page refuses them. **Unverified:** a true Windows machine, and macOS. No project imports it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
+but those that write files passes on ARM too, in an emulator. On a page, those that test words work,
+and the others fail the build. **Unverified:** a true Windows machine, and macOS. No project imports
+it yet.
 Unreviewed by a human.

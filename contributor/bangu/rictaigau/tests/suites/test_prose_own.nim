@@ -60,11 +60,12 @@ func readingMarked(text: Text): ReadingMarked =
 
 
 func isAddress(line: string): bool =
-  ## jdice lo du'u `line` cu dunda pa judri pa cmene po'o mu'a `[papri]: https://…`
+  ## jdice lo du'u `line` cu dunda pa judri .a pa pixra pa cmene po'o mu'a `[papri]: https://…`
   ##   .i ri vasru no prosa
   ##   .i pa liste be lo papri cu pilno ri ki'u lo nu pa judri na banzu pa linji to `#2008` toi
-  let (at, parts) = (line.find("]: https://"), line.splitWhitespace)
-  line.startsWith('[') and at > 1 and parts.len == 2 and parts[0].len == at + 2
+  let (at, parts) = (line.find("]: "), line.splitWhitespace)
+  line.startsWith('[') and at > 1 and parts.len == 2 and parts[0].len == at + 2 and
+      (parts[1].startsWith("https://") or parts[1].endsWith(".svg"))
 
 
 proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table[string,
@@ -94,8 +95,10 @@ proc show(found: seq[Error]) =
 suite "Internal: Prose of project, in lojban":
   test "Line that gives address to name is no prose, and each other line is":
     check "[papri]: https://claude.ai/artifact/abc".isAddress
+    check "[pixra]: pages/pictures/abc.svg".isAddress
     for line in ["[papri]: https://claude.ai/artifact/abc .i mi klama", "[papri]: mi klama",
-        "[mi klama]: https://claude.ai/artifact/abc", "ni'o [papri]: https://claude.ai/a", "", "["]:
+        "[papri]: klama", "[mi klama]: https://claude.ai/artifact/abc",
+        "ni'o [papri]: https://claude.ai/a", "", "["]:
       check not line.isAddress
 
   test "Each prose block of each record, and each comment of code and page, reads as lojban":
