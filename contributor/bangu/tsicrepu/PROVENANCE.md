@@ -649,10 +649,10 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `ec4937b656f7e63b862c7a9c00ca0571d954f180`, version
+  `contributor/bangu/ricysoho`. The commit is `852e04b0560a9d8056ba0b9e2012a92519859603`, version
   0.9.5, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `curator/tallier`, version 0.5.0, and `contributor/common/glazier`, version
-  0.4.0, under the same licence. So one pin moves all three.
+- The same clone gives `contributor/common/tallier`, version 0.5.0, and
+  `contributor/common/glazier`, version 0.4.0, under the same licence. So one pin moves all three.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
 - The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-31, a trial outside
@@ -671,7 +671,7 @@ tree stands there, since other projects own them.
 
 - Its style is `ricysoho/style`, which each Lojban page shares (#1605D4). The page adds the place of
   its own parts. The words are in one table, `app/page/words.nim`, in English alone.
-- `curator/tallier` measures the times that the panel shows, and only while the panel is open.
+- `tallier` measures the times that the panel shows, and only while the panel is open.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
 
