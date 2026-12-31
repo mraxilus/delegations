@@ -692,7 +692,8 @@ words stand together.
   glyph to whole pixels, so `100%` took 32 px there and 33.6 px in Chrome 158.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
   `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
-  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
+  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time. By
+  hand on 2026-12-31, they failed on each of 23 faults in how the page grows with its logs.
 - Not covered: the theme that a system names where the viewer names none.
 
 **The store of the repository holds each font face, with its address and its digest**
