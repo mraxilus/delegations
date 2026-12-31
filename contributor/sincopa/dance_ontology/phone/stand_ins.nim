@@ -39,7 +39,6 @@ const
   MS_GOING = 2500
     ## Let phone take so long to end link that it cut, though it says at once that it did.
     ##   Real one took 0.4 to 2.5 seconds, seven times of eight.
-  MS_DEAD = 1500  ## Let link that is made meanwhile stand so long, with nobody on it.
   OFFERS_ALL* = {Thing.Packets, Thing.Limb, Thing.Rest, Thing.Health, Thing.Missing, Thing.Update,
                  Thing.Updated}
     ## List what newest program of band offers.
@@ -75,6 +74,7 @@ type
     store: Store[PACKETS_KEPT]
     ms_woke, ms_free: int
     ms_cut: int  ## Hold when phone last cut link itself.
+    ms_dying*: int  ## Let link that is made too soon after that stand so long, with nobody on it.
     ms_dead: int  ## Hold when link ends that nobody is on, or nought.
     dead*: int  ## Count such links.
     number: int  ## Count readings since band woke.
@@ -92,7 +92,7 @@ proc initWorld*(seed: int): World =
   ## Lay band beside phone, with nothing said yet.
   World(
     rng: initRand(seed), program: PROGRAM_BAND, offers: OFFERS_ALL, is_near: true, ms_answer: 40,
-    loud: -60, micros_first: 1_000_000)
+    ms_dying: 1500, loud: -60, micros_first: 1_000_000)
 
 
 proc wake*(world: var World, ms: int): Told =
@@ -143,7 +143,7 @@ proc answered(world: var World; ms: int; errand: Errand): seq[Told] =
   of Order.None, Order.Cut, Order.Close: discard
   of Order.Open, Order.Await:
     if world.is_near and world.ms_cut > 0 and ms - world.ms_cut < MS_GOING:
-      world.ms_dead = ms + MS_DEAD
+      world.ms_dead = ms + world.ms_dying
       inc world.dead
       result.add Told(event: Event.Stood)
     elif world.is_near and not world.is_linked:
@@ -219,7 +219,9 @@ proc step*(world: var World, ms: int): seq[Told] =
         result.add Told(event: Event.Came, bytes: @(packed.data.toOpenArray(0, len - 1)))
 
   # Let phone answer, unless band has gone silent.
-  if world.waits.len > 0 and ms >= world.waits[0].ms and world.ms_dead == 0 and
+  #   Android itself answers what it can over dead link: size of messages, and what band offers.
+  if world.waits.len > 0 and ms >= world.waits[0].ms and
+      (world.ms_dead == 0 or world.waits[0].errand.order in {Order.Hurry, Order.Find}) and
       (not world.is_mute or world.waits[0].errand.order in {Order.Open, Order.Await}):
     let errand = world.waits[0].errand
     world.waits.delete 0
@@ -234,8 +236,10 @@ proc take*(world: var World; ms: int; errand: Errand): seq[Told] =
     world.waits.setLen 0
     let was_linked = world.is_linked
     (world.is_linked, world.is_listened) = (false, false)
-    if was_linked: world.ms_cut = ms
-    if errand.order == Order.Cut and was_linked and not world.is_mute:
+    let was_dead = world.ms_dead > 0
+    if was_linked or was_dead: world.ms_cut = ms
+    world.ms_dead = 0
+    if errand.order == Order.Cut and (was_dead or was_linked and not world.is_mute):
       result.add Told(event: Event.Broke)
   else:
     if world.waits.len > 0: inc world.clashes
