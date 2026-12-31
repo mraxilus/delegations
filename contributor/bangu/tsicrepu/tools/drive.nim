@@ -49,8 +49,12 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--font-render-hinting=none",
   ]
     ## Hold flags of every run: headless, and no part of browser that page does not need.
+    ##   Last one keeps true width of each glyph.
+    ##     Chromium of store else rounds it to whole pixels, so text that person sees leave its box
+    ##         could pass here.
   LUT_TYPE_BY_EXTENSION = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".wasm": "application/wasm", ".woff2": "font/woff2",
