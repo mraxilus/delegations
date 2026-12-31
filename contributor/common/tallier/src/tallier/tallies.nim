@@ -728,7 +728,8 @@ proc calibrate[S](tally: var Tally[S]): Option[float] =
 
 proc readCost[S](tally: var Tally[S]) =
   ## Read what one stage costs this start, none where clock stands still.
-  ##   Compiled, each start takes it again, in 0.6 ms: it grows with each thread that counted.
+  ##   Compiled, each start takes it again, since it grows with each thread that counted.
+  ##     That takes 0.3 ms with times alone, 0.7 ms with counts, 2.5 ms with time of processor.
   ##   On page that takes 4 ms or more, and press of person can start tally. So first start that
   ##       takes same things gives figure for each later one, since page has one thread alone.
   if tally.instrument.ms_step.isNone:
@@ -789,6 +790,7 @@ proc start*[S](
   ##   With `should_time_processor`, `Measure.TimeProcessor` is taken, with counts or without.
   ##     Stage then costs 0.35 us more, so ask for it where program waits or runs threads.
   ##   Other tally that measures already counts none of this work, and holds its time.
+  ##     Under `--mm:refc`, collector gives old lists back later, so it can hold less memory.
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.is_traced = is_counting and should_trace
