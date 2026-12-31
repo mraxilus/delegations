@@ -1397,7 +1397,11 @@ extern "C" float glideStep(float seconds);
 extern "C" float pixelsTurn(float height);
 
 static ImGuiID id_glided = 0;  // Part that glides, by id, since list that scrolls can close.
-static struct { float notches, part; } turned = {};  // Wheel since last frame, down where below 0.
+// Wheel since last frame, down where below 0: whole notches, parts of one, and events less those
+//   of other way.
+static struct { float notches, part; int events; } turned = {};
+// Number field that is typed into, as last frame laid it out, and events of wheel that wait for it.
+static struct { ImGuiID window; ImRect box; int frame, events; } number_open = {};
 
 // Keep turn of wheel from Dear ImGui, which jumps by less.
 //   Notch glides. Touchpad sends parts of one, and those move part at once, as in browser.
@@ -1405,8 +1409,9 @@ static struct { float notches, part; } turned = {};  // Wheel since last frame, 
 static bool keepTurn(const SDL_Event* event) {
   if (event->type != SDL_EVENT_MOUSE_WHEEL) return false;
   const ImGuiIO& io = ImGui::GetIO();
-  if (io.KeyCtrl || io.KeyShift) return false;
   const float turn = event->wheel.y;
+  turned.events += turn > 0.0f ? 1 : turn < 0.0f ? -1 : 0;
+  if (io.KeyCtrl || io.KeyShift) return false;
   (turn == ImFloor(turn) ? turned.notches : turned.part) += turn;
   return true;
 }
@@ -1433,8 +1438,17 @@ static void takeTurn(double now) {
   static double now_last = 0.0;
   const float seconds = (float)(now - now_last);
   now_last = now;
+  number_open.events = 0;  // Those of field that lost keyboard before it answered them.
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   ImGuiWindow* window = g.HoveredWindow;
+
+  // Give wheel over number field that is typed into to its number, one step for each event.
+  //   Browser does so however far wheel turned, and then scrolls nothing.
+  if (window != nullptr && window->ID == number_open.window &&
+      number_open.frame == g.FrameCount - 1 && number_open.box.Contains(g.IO.MousePos)) {
+    number_open.events += turned.events;
+    turned = {};
+  }
   while (window != nullptr && window->ScrollMax.y <= 0.0f)
     window = (window->Flags & ImGuiWindowFlags_ChildWindow) != 0 ? window->ParentWindow : nullptr;
   if (window != nullptr && turned.part != 0.0f) {
@@ -2329,7 +2343,8 @@ static bool writeStepped(char* text, size_t capacity, double from, double step, 
   return true;
 }
 
-// Refuse letter that field of page refuses, and move number by one step on key up and down.
+// Refuse letter that field of page refuses, and move number by one step on key up and down, and on
+//   each event of wheel.
 //   Cost: letters pasted at once are each held to text before them all, so `1.2.3` can land whole.
 static bool is_number_stepped = false;
 static int answerNumber(ImGuiInputTextCallbackData* data) {
@@ -2347,8 +2362,17 @@ static int answerNumber(ImGuiInputTextCallbackData* data) {
   char text[64];
   double from = 0.0;
   if (!readNumber(data->Buf, &from)) from = 0.0;  // Browser steps from there where text says none.
-  if (!writeStepped(text, sizeof(text), from, *(const double*)data->UserData,
-                    data->EventKey == ImGuiKey_UpArrow)) return 0;
+  const bool is_key = data->EventFlag == ImGuiInputTextFlags_CallbackHistory;
+  const bool is_up = is_key ? data->EventKey == ImGuiKey_UpArrow : number_open.events > 0;
+  int count = is_key ? 1 : ImAbs(number_open.events);
+  if (!is_key) number_open.events = 0;
+  bool is_moved = false;
+  for (; count > 0 && writeStepped(text, sizeof(text), from, *(const double*)data->UserData, is_up);
+       count--) {
+    from = std::strtod(text, nullptr);
+    is_moved = true;
+  }
+  if (!is_moved) return 0;
   data->DeleteChars(0, data->BufTextLen);
   data->InsertChars(0, text);  // Leaves caret at end with nothing marked, as browser does.
   data->ClearSelection();
@@ -2470,10 +2494,14 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     char before[BYTES_TYPED];
     std::snprintf(before, sizeof(before), "%s", number_text);
     is_number_stepped = false;
+    number_open.window = ImGui::GetCurrentWindow()->ID;
+    number_open.box = ImRect(ImVec2(x, y), ImVec2(x + width, y + height));
+    number_open.frame = ImGui::GetFrameCount();
     bool is_edited = is_returned | ImGui::InputTextEx(
       label, nullptr, number_text, sizeof(number_text), ImVec2(width, height),
       ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_AutoSelectAll |
-        ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_NoUndoRedo,
+        ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_NoUndoRedo |
+        (number_open.events != 0 ? ImGuiInputTextFlags_CallbackAlways : 0),
       answerNumber, &step);
     keepCaret(id, was_entered);
     markReturned(id);

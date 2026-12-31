@@ -37,6 +37,11 @@ function followNumber(
   // Asked once field comes into view again: field of window keeps its text only while laid out.
   field.addEventListener('afresh', () => { field.value = nimFormatNumber(held()); });
   field.addEventListener('focus', enter);
+  // Heard only while field has keyboard, since else wheel scrolls and has to wait for nobody.
+  field.addEventListener('focus', () => {
+    field.addEventListener('wheel', turnNumber, { passive: false });
+  });
+  field.addEventListener('blur', () => field.removeEventListener('wheel', turnNumber));
   field.addEventListener('mousedown', () => {
     if (document.activeElement !== field) enter(); // Drag never gives focus to its field.
   });
@@ -47,6 +52,20 @@ function followNumber(
     if (!isDragged()) enter();
   });
   field.addEventListener('blur', () => writeNumber(field, held()));
+}
+
+/** Move number by one step for event of wheel over field, and take it as done, as window does.
+ *
+ *  Browser steps it too, but tells of change only once field is left, where arrow tells at once.
+ */
+function turnNumber(this: HTMLInputElement, event: WheelEvent): void {
+  event.preventDefault();
+  const number = parseFloat(this.value) || 0;
+  const is_up = event.deltaY < 0;
+  if (event.deltaY === 0 || nimStepped(number, Number(this.step), is_up) === number) return;
+  if (is_up) this.stepUp(); else this.stepDown();
+  this.dispatchEvent(new Event('input', { bubbles: true }));
+  this.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** Hold field that mouse is down on, its text, number it carries, and how far mouse has moved. */
