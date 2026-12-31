@@ -799,8 +799,11 @@ that requires glazier clones nothing more, and names no second package.
   ImGui. The part that opens a window decides it.
 - **Should `shape` join letters by `liga`, as `fi`?** Text in Noto Sans then stands alike with no
   word in the style sheet. It costs a line that grows shorter as letters join, where each user of
-  today counts one glyph for each letter. The first window that sets running text beside a page
-  decides it.
+  today counts one glyph for each letter.
+  - A second way is to swap `f` and `i` for the character U+FB01 before the glyphs are looked up.
+    The window of `pga_visualiser` does so for its help. It reaches the five characters U+FB00 to
+    U+FB04 alone, and a face of fixed width must keep its letters apart.
+  - A second window that sets running text decides whether one of the two ways comes here.
 - **Should a letter over 256 px be drawn as a browser draws it?** It takes a second way to ink an
   outline, without contrast. The first program that shows so large a letter decides it.
 - **Should somebody remove what a killed program leaves?** A second file then stays as
