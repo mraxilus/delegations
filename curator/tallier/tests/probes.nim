@@ -85,7 +85,7 @@ proc drawStopped() {.apart.} = TALLY_STOPPED.drawFrame
 
 proc startAgain() {.apart.} = TALLY_AGAIN.start(is_counting = false)
   ## Start tally that somebody read before, as press that opens panel again does.
-  ##   It makes no list and takes no cost of stage, which most of its first start goes to.
+  ##   It makes no list. Read of what stage costs stays unseen, since clock stands still here.
 
 
 proc readPanel() {.apart.} =

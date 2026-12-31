@@ -113,6 +113,7 @@ func remake*[T](list: var seq[T], count: Natural): int =
   ##   List that holds that count already keeps its cells, so caller writes each one it reads.
   ##   Rejected: `list = newSeq[T](count)`, which copies whole list once more on page (read in JS).
   if list.len == count: return 0
+  when not defined(js): list.reset  # Else Nim keeps old block: none counts, and none goes back.
   newSeq(list, count)
   1
 
@@ -124,8 +125,9 @@ func prepare*[S: enum](
   ##   Lists stand from here on, so no reading allocates later.
   ##   Press of person can start tally and so run this, so it copies no list.
   result = ring.cells.remake(capacity * stride(S)) + ring.times.remake(capacity_times) +
-    ring.names.remake(capacity) +
-    ring.scratch.remake(capacity)  # Median takes readings with rows alone.
+    ring.names.remake(capacity)
+  if ring.capacity != capacity:  # Median takes readings with rows alone, and leaves any length.
+    result += ring.scratch.remake(capacity)
   ring.capacity = capacity
   ring.count = 0
   ring.coverage = coverage

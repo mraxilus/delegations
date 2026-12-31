@@ -65,7 +65,9 @@ type  #  Define measures, their coverage, and figures.
     gaps*: array[Measure, set[Gap]]
     unseen*: set[Unseen]  ## List what stays hidden, so silence is never read as health.
     ms_step*: Option[float]  ## Give smallest step of clock, none where it stands still.
-    ms_stage*: Option[float]  ## Give time that one stage costs tallier itself, none if unread.
+    ms_stage*: Option[float]
+      ## Give time that one stage costs tallier itself, none if unread.
+      ##   On page, first start of tally that takes same things gives it, and later ones keep it.
 
   Figures* = object  ## Define figures of one stretch of work, read by measure alone.
     values: Amounts

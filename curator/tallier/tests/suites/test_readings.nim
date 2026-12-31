@@ -175,6 +175,7 @@ suite "Internal: Readings":
         ring.putName(0, "task")
       check ring.len == rows and ring.lenTimes == times
       check ring.mean(asked(-1)) == some(float(times + 1) - float(rows - 1) / 2.0)
+      check ring.median(asked(-1, count = 1)) == some(float(times + 1))  # Leaves other length.
 
 
   test "newest of slowest readings wins, where several took as long":
