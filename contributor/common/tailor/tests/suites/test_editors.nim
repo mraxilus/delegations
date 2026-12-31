@@ -24,7 +24,7 @@ let
 proc said(line: string, editor = FIRST): Dialogue[Editor, Setting] =
   ## Say line to editor.
   result = initDialogue[Editor, Setting](editor)
-  result.say(line, Medium.Voice)
+  result.say(line, Modality.Voice)
 
 
 func value(dialogue: Dialogue[Editor, Setting], setting: Setting): string =
@@ -173,7 +173,7 @@ suite "Internal: File of project":
     var dialogue = initDialogue[Editor, Setting](initEditor(places))
     check dialogue.state.curation.problems.len == 1
     for (line, is_known) in [("dark", true), ("chunky", false)]:
-      dialogue.say(line, Medium.Text)
+      dialogue.say(line, Modality.Text)
       check dialogue.told.isNone == is_known
     check dialogue.state.settings.values[Setting.Theme] == "dark"
 
@@ -215,7 +215,7 @@ suite "Internal: Search by tags":
 
 
 suite "Internal: Lines of editor":
-  test "words in any order, brackets and speech give same act":
+  test "words in any order, brackets and speech give same action":
     for (line, setting, value) in [
       ("size 20", Setting.Size, "20"), ("20 size", Setting.Size, "20"),
       ("(size 20)", Setting.Size, "20"), ("Make the letter size twenty.", Setting.Size, "20"),
@@ -230,7 +230,7 @@ suite "Internal: Lines of editor":
     ]:
       checkpoint line
       let dialogue = line.said
-      check dialogue.last.isSome and dialogue.last.get.act == setting
+      check dialogue.last.isSome and dialogue.last.get.action == setting
       check dialogue.value(setting) == value
 
 
@@ -243,7 +243,7 @@ suite "Internal: Lines of editor":
     ]:
       checkpoint line
       let dialogue = line.said
-      check dialogue.last.isSome and dialogue.last.get.act == setting
+      check dialogue.last.isSome and dialogue.last.get.action == setting
       check dialogue.value(setting) == value
 
 
@@ -263,7 +263,7 @@ suite "Internal: Lines of editor":
     ]:
       checkpoint line
       let dialogue = line.said
-      check dialogue.act == some(setting) and dialogue.told.isNone
+      check dialogue.action == some(setting) and dialogue.told.isNone
       check dialogue.last.isSome == (value.len > 0)
       if value.len > 0: check dialogue.value(setting) == value
 
@@ -272,20 +272,20 @@ suite "Internal: Lines of editor":
     check "skari".said.between == @[Setting.Theme, Setting.Colours]
     check "lerfu".said.between == @[Setting.Typeface, Setting.Size]
     check "style".said.between.len == 5 and "text".said.between.len == 8
-    check "color".said.act == some(Setting.Colours)  # Name of setting wins over tag.
+    check "color".said.action == some(Setting.Colours)  # Name of setting wins over tag.
 
 
   test "near miss waits for yes, and other word is named":
     let near = "hide glasses".said
-    check near.isReady and near.act == some(Setting.Glosses) and near.last.isNone
+    check near.isReady and near.action == some(Setting.Glosses) and near.last.isNone
     for (line, word) in [("hide sausage", "sausage"), ("cat", "cat"), ("mlatu", "mlatu")]:
       check line.said.told == some(word.wordUnknown)
 
 
   test "setting that project placed nowhere answers to nothing, and answers once placed":
     for (line, word) in [("weight 5", "weight"), ("bolder", "bolder")]:
-      check line.said.told == some(word.wordUnknown) and line.said.act.isNone
-    check "(weight 5)".said.told == some("weight".actUnknown)
+      check line.said.told == some(word.wordUnknown) and line.said.action.isNone
+    check "(weight 5)".said.told == some("weight".actionUnknown)
     let after = Setting.Weight.added(EXAMPLES[Setting.Weight])
     for line in ["weight 5", "weight of the letters 5", "rotsu 5", "(weight 5)"]:
       checkpoint line
@@ -302,11 +302,11 @@ suite "Internal: State of editor":
       check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
-  test "each key of new person runs its act":
+  test "each key of new person runs its action":
     for key in FIRST.toFile.readSettings(ROOT, FIRST.settings).keys:
       checkpoint key.toText
-      let dialogue = toText($key.act, key.parts).said
-      check dialogue.last.get.act == key.act
+      let dialogue = toText($key.action, key.parameters).said
+      check dialogue.last.get.action == key.action
       check dialogue.state.settings.values != FIRST.settings.values
 
 
@@ -318,6 +318,32 @@ suite "Internal: State of editor":
     check dialogue.state.curation == FIRST.curation and dialogue.value(Setting.Theme) == "dark"
     dialogue.turnBack
     check dialogue.state == FIRST
+
+
+suite "Internal: Commands of page":
+  test "each name of command, as page shows it, calls that command":
+    for command in Command:
+      for name in command.words:
+        checkpoint name
+        check name.toCommand == some(command)
+
+
+  test "each name of language turns page to it, with dots, capitals and marks or without":
+    for language in Language:
+      check LUT_NAME_BY_LANGUAGE[language].toLanguage == some(language)
+    for line in ["la .lojban.", "la.lojban.", "la  lojban", "Lojban!", "lojbo", " In Lojban. "]:
+      checkpoint line
+      check line.toLanguage == some(Language.Lojban)
+      check line.toCommand == some(Command.Lojban)
+    for line in ["English", "english.", "in  English?"]:
+      checkpoint line
+      check line.toLanguage == some(Language.English)
+    check "in  English?".toCommand == some(Command.English)
+    check "English".toCommand.isNone  # Search finds setting of glosses by it.
+    for line in ["", ".", "lo.jban", "lojban size", "la"]:
+      checkpoint line
+      check line.toLanguage.isNone
+
 
 
 suite "Internal: Words of counts":

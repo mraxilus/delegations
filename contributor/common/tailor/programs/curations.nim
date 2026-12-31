@@ -84,7 +84,7 @@ func tagsListed*[A](curation: Curation[A]): seq[seq[string]] =
 
 func placed*[A](curation: Curation[A]): seq[Placed[A]] =
   ## List each setting at each of its places.
-  var tags: seq[tuple[act: A, tags: seq[string]]]
+  var tags: seq[tuple[action: A, tags: seq[string]]]
   for setting in curation.listed: tags.add (setting, curation.tags[setting].toGismu)
   tags.placed(curation.tree)
 
@@ -181,7 +181,7 @@ func readCuration*[A: enum](text: string): Curation[A] =
       settings = A.toSeq.filterIt($it == name)
     if name in [TOPICS, WORD]: continue
     if settings.len == 0:
-      report(child, name.actUnknown)
+      report(child, name.actionUnknown)
       continue
     let setting = settings[0]
     for description in spans[child].children[1..^1]:

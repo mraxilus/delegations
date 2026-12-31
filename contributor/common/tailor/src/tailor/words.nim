@@ -26,7 +26,7 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, SayAgain, OneAct, PartUnfit,
+    LineGoesOn, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction, ParameterUnfit,
     NumberUnfit, PlaceNumber,
     # What file lacks.
     CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
@@ -48,13 +48,13 @@ const  #  Hold words of each message, in order of `Message`.
     Message.LineNeedsPlaces: ["A line needs two places.", "lo linji cu nitcu re stuzi"],
     Message.LineGoesOn: ["Now choose where the line goes.", "ko cuxna lo stuzi be lo linji"],
     Message.GiveDirection: ["Give a direction: left, right, up or down.", "ko cuxna lo farna"],
-    Message.SayPart: ["Say what the act still wants.", "ko cusku lo se nitcu"],
+    Message.SayParameter: ["Say what the action still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
     Message.SayYes: ["Is this what you mean? Say yes or no.", "xu go'i .i ko spuda"],
     Message.SayAgain: ["Say that again.", "ko za'u re'u cusku"],
-    Message.OneAct: ["Say one act at a time.", "ko cusku pa minde"],
-    Message.PartUnfit: ["This act takes no such part.", "lo pagbu na mapti"],
-    Message.NumberUnfit: ["This act takes no number.", "lo namcu na mapti"],
+    Message.OneAction: ["Say one action at a time.", "ko cusku pa minde"],
+    Message.ParameterUnfit: ["This action takes no such parameter.", "lo pagbu na mapti"],
+    Message.NumberUnfit: ["This action takes no number.", "lo namcu na mapti"],
     Message.PlaceNumber:
       ["A place takes digits from 1 to 9, as 45.", "ko cusku lo judri mu'u li 45"],
     Message.CommentOpen: ["This comment has no closing `#`.", "lo pinka cu claxu lo fanmo"],
@@ -62,12 +62,12 @@ const  #  Hold words of each message, in order of `Message`.
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
     Message.LiteralOpen: ["This text has no closing `\"`.", "lo lerpoi cu claxu lo fanmo"],
     Message.NodeEmpty: ["This node is empty.", "lo selci'a cu kunti"],
-    Message.NodeNested: ["An act takes no list.", "lo liste na mapti"],
+    Message.NodeNested: ["An action takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
     Message.AmountUnfit: ["An amount is a number, as 2.5.", "ko cusku lo namcu mu'u li 2 pi 5"],
     Message.StepInFile: ["A file holds values, and no steps.", "ko ciska lo vamji"],
     Message.KeyUnfit:
-      ["A key takes its name in marks, and one act.", "lo batke cu nitcu lo cmene .e lo minde"],
+      ["A key takes its name in marks, and one action.", "lo batke cu nitcu lo cmene .e lo minde"],
     Message.EditionNewer: [
       "A newer edition wrote this file, so some of it may mean nothing here.",
       "lo vreji cu cnino .i su'o da na se jimpe mi"
@@ -95,7 +95,7 @@ const  #  Hold words of each message, in order of `Message`.
     Direction.Up: ["up", "gapru"],
     Direction.Down: ["down", "cnita"],
   ]
-  LUT_NAME_BY_LANGUAGE*: array[Language, string] = ["English", "lojbo"]
+  LUT_NAME_BY_LANGUAGE*: array[Language, string] = ["English", "la .lojban."]
     ## Hold name of each language in itself.
 
 static:
@@ -116,7 +116,7 @@ func inLojban*(amount: string): string =
 
 
 func amountUnfit*(low, high: string, step = ""): Words =
-  ## Say between which amounts act takes one, and how far apart they are, where that is not 1.
+  ## Say between which amounts action takes one, and how far apart they are, where that is not 1.
   let (first, last) = (low.inLojban, high.inLojban)
   if step.len == 0: [&"This goes from {low} to {high}.", &"ko cuxna li {first} bi'o li {last}"]
   else:
@@ -125,13 +125,13 @@ func amountUnfit*(low, high: string, step = ""): Words =
 
 
 func lettersUnfit*(most: int): Words =
-  ## Say how many letters act takes.
+  ## Say how many letters action takes.
   let letters = if most == 1: "1 letter" else: &"{most} letters"
   [&"This takes at most {letters}.", &"lo lerpoi cu vasru su'e {most} lerfu"]
 
 
 func valueUnfit*(values: openArray[Words]): Words =
-  ## List values that act takes.
+  ## List values that action takes.
   let
     english = values.mapIt(it[Language.English]).join(", ")
     lojban = values.mapIt("lo " & it[Language.Lojban]).join(" .a ")
@@ -139,8 +139,8 @@ func valueUnfit*(values: openArray[Words]): Words =
 
 
 func keyTwice*(chord: string): Words =
-  ## Name key that two acts stand on.
-  [&"`{chord}` calls two acts, and the first one counts.",
+  ## Name key that two actions stand on.
+  [&"`{chord}` calls two actions, and the first one counts.",
       &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
@@ -149,9 +149,9 @@ func wordUnknown*(word: string): Words =
   [&"I know no “{word}” here.", &"mi na jimpe zoi gy. {word} .gy."]
 
 
-func actUnknown*(name: string): Words =
-  ## Name act that program lacks.
-  [&"No act is called `{name}`.", &"no da se cmene zoi gy. {name} .gy."]
+func actionUnknown*(name: string): Words =
+  ## Name action that program lacks.
+  [&"No action is called `{name}`.", &"no da se cmene zoi gy. {name} .gy."]
 
 
 func thingUnknown*(name: string): Words =
@@ -164,10 +164,10 @@ func roomMissing*(name: string): Words =
   [&"There is no room on that side of the {name}.", "lo canlu cu dukse lo ka cmalu"]
 
 
-func partsUnfit*(needed, given: int): Words =
-  ## Count parts that act takes, and those that it got.
-  let parts = if needed == 1: "1 part" else: &"{needed} parts"
-  [&"This act takes {parts}; got {given}.",
+func parametersUnfit*(needed, given: int): Words =
+  ## Count parameters that action takes, and those that it got.
+  let parameters = if needed == 1: "1 parameter" else: &"{needed} parameters"
+  [&"This action takes {parameters}; got {given}.",
       &"lo minde cu nitcu {needed} pagbu .i do dunda {given} pagbu"]
 
 
