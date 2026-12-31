@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | bfaabd2b3d9d9392 |
+| Rules   | f3b1a9e0a4577cc9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2913,6 +2913,11 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
+- **Each run starts in the same folder, so both sides have one environment.** A shell writes its
+  folder into `PWD`, and the environment stands above the stack of a program. So its length moves
+  the stack, and with it the bytes that the C library reads. A probe of glazier moved by 128 bytes,
+  up or down with each 16 bytes of environment (#2159). Verified by `suites/test_costs.nim`, where
+  each side leaves its environment and the two are the same.
 - **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
   `startProcess` serves no run beside another one, for three causes:
   - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
@@ -2961,8 +2966,7 @@ where nothing holds it (#1949).
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
   probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
   and 42 s side by side, in one run of each on the same day.
-- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
-  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
   read. A probe whose input another change empties would else get cheaper, which is no finding. So
@@ -3113,11 +3117,14 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
-  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
-  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
-  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
-  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project have a say
+  in each change that they can see. `GUIDE.md`, How to change a project that others import, gives
+  that rule. By the locks alone, `tallier` had 4 importers on 2026-12-28, and by this verb it had
+  13. Some reach it through the clone of another package, and the curator projects import it by
+  path. Verified by `suites/test_plan.nim`.
+- A search path counts by the name of the project, and not by its folder. The clone of an importer
+  holds the commit that it pins, and so the folder before a move. Tallier moved, and 11 of its 16
+  importers pinned an older commit then. Cost: two projects of one name would read as one.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
 - Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
@@ -3159,7 +3166,7 @@ project.
   nothing.
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
-  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - The suites of `curator/knoller` and `contributor/common/tallier` read their own `README.md`.
   - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
@@ -3696,7 +3703,7 @@ it needs no lock. The record of knoller holds the design of those fixers and che
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
-  and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
+  and `knoller --dry-run` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
 - Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
