@@ -36,7 +36,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 
 import ricysoho except rule
 
@@ -70,10 +70,11 @@ const
   WORD_UTTERANCE = "di'u"
   WORD_FACT = "la'e"  ## Name word that turns words into what they say.
   WORD_SIGN = "lu'e"  ## Name word that turns thing into its sign, so that it undoes `la'e`.
-  RULE_TEXT = "text"
-  RULES_JOINING = [RULE_TEXT, "text-1", "statement-1", "statement-2"]
+  RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
+  RULES_JOINING = ["text", "text-1", "statement-1", "statement-2"].mapIt(LUT_NUMBER_BY_RULE[it])
     ## List rules whose nodes hold words beside sentences, as joiners after `.i` (0 to 13).
   RULES_HOLDING = ["text-1", "paragraphs", "statement-2", "statement-3"]
+    .mapIt(LUT_NUMBER_BY_RULE[it])
     ## List rules of those children of such nodes that hold sentences.
   SELMAHO_LEVEL = [(Selmaho.Lu, Selmaho.Lihu), (Selmaho.To, Selmaho.Toi)]
     ## List what opens and closes each level.

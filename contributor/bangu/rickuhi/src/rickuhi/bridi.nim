@@ -94,10 +94,12 @@ type  #  Define what walk over tree holds.
 
 
 const  #  Name rules and words that search reads.
-  RULE_SENTENCE = "sentence"
-  RULE_SUBSENTENCE = "subsentence"
-  RULE_JOINED = "gek-sentence"  ## Name rule whose sentences share terms, as `ge ... gi` does (54).
-  RULE_BRIDI_TAIL = "bridi-tail-3"  ## Name rule of one selbri and sumti after it (53).
+  RULE_SENTENCE = LUT_NUMBER_BY_RULE["sentence"]
+  RULE_SUBSENTENCE = LUT_NUMBER_BY_RULE["subsentence"]
+  RULE_JOINED = LUT_NUMBER_BY_RULE["gek-sentence"]
+    ## Name rule whose sentences share terms, as `ge ... gi` does (54).
+  RULE_BRIDI_TAIL = LUT_NUMBER_BY_RULE["bridi-tail-3"]
+    ## Name rule of one selbri and sumti after it (53).
   WORDS_REFLEXIVE = ["vo'a", "vo'e", "vo'i", "vo'o", "vo'u"]  ## List `vo'a`-series, by place.
   WORD_RELATIVIZED = "ke'a"
   BASES_CLAUSE = {Basis.Clause, Basis.Presumed}

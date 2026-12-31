@@ -15,7 +15,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, strutils, tables]
 
 import ricysoho
 
@@ -45,17 +45,21 @@ type  #  Define what search gives.
       ## Tell that `la'e` holds `di'u`, so that both name what sentence says (7.4).
 
 
-const  #  Name rules and words that search reads.
+const  #  Name rules, each by its number, and words that search reads.
   RULES_SUMTI* = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
-  RULE_SIMPLE* = "sumti-6"  ## Name rule of sumti that no quantifier or relative clause extends.
-  RULE_TAIL* = "sumti-tail"  ## Name rule that opens with possessor and its relative clause (111).
-  RULE_TAIL_INNER* = "sumti-tail-1"  ## Name rule of description past its gadri and possessor (112).
-  RULE_CLAUSES* = "relative-clauses"
-  RULE_CLAUSE* = "relative-clause"
-  RULE_FREE* = "free"
+    .mapIt(LUT_NUMBER_BY_RULE[it])
+  RULE_SIMPLE* = LUT_NUMBER_BY_RULE["sumti-6"]
+    ## Name rule of sumti that no quantifier or relative clause extends.
+  RULE_TAIL* = LUT_NUMBER_BY_RULE["sumti-tail"]
+    ## Name rule that opens with possessor and its relative clause (111).
+  RULE_TAIL_INNER* = LUT_NUMBER_BY_RULE["sumti-tail-1"]
+    ## Name rule of description past its gadri and possessor (112).
+  RULE_CLAUSES* = LUT_NUMBER_BY_RULE["relative-clauses"]
+  RULE_CLAUSE* = LUT_NUMBER_BY_RULE["relative-clause"]
+  RULE_FREE* = LUT_NUMBER_BY_RULE["free"]
   TERMINAL_ERASED* = TAG_UNREAD & " " & $Selmaho.Su
     ## Name leaf of `su`, which erases text before it (19.13).
-  RULE_NUMBER = "number"
+  RULE_NUMBER = LUT_NUMBER_BY_RULE["number"]
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).
   SUBSCRIPT_MAX = 100_000_000
@@ -92,11 +96,12 @@ func digit(terminal: TerminalNif): Option[int] =
 
 #[ Nodes of Sumti ]#
 
-func isRule*(node: Node, rules: varargs[string]): bool =
+func isRule*(node: Node, rules: varargs[int]): bool {.inline.} =
   ## Test whether node is of one of rules of grammar.
   ##   Node of error is of none, since `rule` of it names place where grammar stopped.
   ##     So each walk asks here, and imports parser without `rule`.
-  not node.is_terminal and node.stop.isNone and node.rule in rules
+  ##   Compare numbers, inline, since names cost each walk more (`PROVENANCE.md`).
+  not node.is_terminal and node.stop.isNone and node.number in rules
 
 
 func leaves*(node: Node): seq[int] =

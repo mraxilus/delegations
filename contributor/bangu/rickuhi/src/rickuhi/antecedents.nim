@@ -66,7 +66,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 
 import ricysoho except rule
 
@@ -106,12 +106,17 @@ type  #  Define what search holds as it walks tree.
 
 
 const  #  Name rules and words that search reads.
-  RULE_LETTERS = "lerfu-string"  ## Name rule of letter words, which `ri` skips (7.6).
-  RULE_SELBRI = "selbri"
-  RULE_INVERTED = "selbri-2"  ## Name rule whose `co` puts main word first (5.8).
-  RULE_UNIT = "tanru-unit"  ## Name rule whose `cei` assigns pro-bridi to its first child.
-  RULE_UNIT_INNER = "tanru-unit-2"  ## Name rule of one word, or of `nu`, `me` or `moi` with theirs.
-  RULES_BARE = ["linkargs", "tag", RULE_FREE]  ## Name rules in selbri that hold none of its words.
+  RULE_LETTERS = LUT_NUMBER_BY_RULE["lerfu-string"]
+    ## Name rule of letter words, which `ri` skips (7.6).
+  RULE_SELBRI = LUT_NUMBER_BY_RULE["selbri"]
+  RULE_INVERTED = LUT_NUMBER_BY_RULE["selbri-2"]
+    ## Name rule whose `co` puts main word first (5.8).
+  RULE_UNIT = LUT_NUMBER_BY_RULE["tanru-unit"]
+    ## Name rule whose `cei` assigns pro-bridi to its first child.
+  RULE_UNIT_INNER = LUT_NUMBER_BY_RULE["tanru-unit-2"]
+    ## Name rule of one word, or of `nu`, `me` or `moi` with theirs.
+  RULES_BARE = [LUT_NUMBER_BY_RULE["linkargs"], LUT_NUMBER_BY_RULE["tag"], RULE_FREE]
+    ## Name rules in selbri that hold none of its words.
   SELMAHOS_BARE = [Selmaho.Nu, Selmaho.Me, Selmaho.Moi, Selmaho.Nuha]
     ## Name selma'o whose selbri says more than any word in it, as `nu` of event does.
   TERMINALS_NAMING = [
