@@ -15,8 +15,8 @@ workaround and a fix for the faults where the review found one.
 - **The other 20 still fail,** some with other words.
 
 The port works around four of them: Y1, Y3, Y4 and Y11. Three more, Y8, Y10 and Y49, meet no code
-that has the pragmas which Nimony gives for it. Six are new, from Y49 on, and the port works around
-three of those.
+that has the pragmas which Nimony gives for it. Seven are new, from Y49 on, and the port works
+around three of those.
 
 | Fault | What fails on 6.0.0 | In the port |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ three of those.
 | Y52 | A broken contract in a template names the line of the template alone | none |
 | Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
 | Y54 | `sqrt` runs in software in a build for a browser | none |
+| Y55 | A global of about 1 MB with a default breaks memory in WebAssembly, in silence | none |
 
 **Patches.** Those of Y1, Y3, Y4 and Y8 apply to 6.0.0 as they stand. A build with all four passes
 the test of each one. It also passes the folders `const`, `consteval`, `templates` and `borrows` of
@@ -503,6 +504,18 @@ WebAssembly has `f64.sqrt`.
 
 **Workaround.** As JavaScript, `func root(x: float): float {.importjs: "Math.sqrt(#)".}` takes
 0.09 s for the same calls.
+
+## Y55: A large global with a default breaks memory in WebAssembly
+
+**Test.** `var xs = default(array[200_000, float64])` at the top of a module, then `echo xs[7]`. As
+JavaScript, the program ends with "stack overflow". As WebAssembly, it ends with "null function or
+function signature mismatch", which names no cause. With 100 000 numbers it works.
+
+**Cause.** Likely, and not traced: the module builds the default on its stack of 1 MB, and copies it
+into the global. The JavaScript compares each frame with `SP_MIN`, the end of that stack. The
+WebAssembly holds no such check, so the stack runs into the data below it.
+
+**Workaround.** Mark the global `{.noinit.}`, since the memory of a new module is zero.
 
 ## Thirteen more faults
 

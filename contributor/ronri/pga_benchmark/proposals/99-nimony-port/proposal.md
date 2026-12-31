@@ -6,8 +6,8 @@ lines takes the place of the macros, and the compiler needs no patch.
 
 **What it is for.** It shows what the library gains and loses under Nimony. For 9 algebras the
 suites pass as under Nim 2, and 422 670 regression lines have the same bytes. The port also builds
-for a browser. As WebAssembly, each kernel there takes 0.05 to 0.19 times the time of the JavaScript
-of Nim 2.
+for a browser. There, a page that moves 512 objects takes 2.7 times less for each frame than with
+the JavaScript of Nim 2. Two builds without Nimony gain about as much.
 
 **What it costs.** A clean build takes 1.8 to 3.5 times as long as under Nim 2. A second build of
 the same source takes no time. The kernels run at the speed of Nim 2. The tests hold a small
@@ -61,6 +61,11 @@ the port needs no such thing:
 - **Function accessors for `[]`.** Their messages name the line of the caller, which a template
   loses (Y52 of `upstream.md`). But `m[b] += x` then fails, and the library allows it. One accessor
   that returns `var` would mend that, and Nimony refuses it for a plain value (L7).
+- **Nim 2 to WebAssembly, through C.** `clang` compiles the library as it is, and a page takes less
+  time with it than with the port (`trial.md`). It costs a C compiler and a C library for
+  WebAssembly, which Nimony does without.
+- **P04 alone, in JavaScript.** It gives a page 2.1 times, against 2.7 for the port, and needs no
+  new tool.
 - **More forms of Nimony.** `report.md` lists each one that the port leaves, with its reason.
 - **Macros of Nimony.** Nimony compiles a macro apart from its module. So a parameter of a type of
   that module fails, as a table would be.
@@ -84,13 +89,12 @@ the port needs no such thing:
 
 ## Open decisions
 
-- **Whether a page moves to it.** The gain in a browser is the largest one here. But a page also
-  holds code for its document, which nobody ported. So a trial page comes first
-  ([the trial page (#2171)](https://github.com/mraxilus/delegations/issues/2171)). It measures
-  whether a reader notices the gain.
-- **Where the port lives.** It stays here as a report until the trial gives its figures. Then it can
-  become a branch of the library, or replace the Nim 2 source later. Nim 2 and Nimony cannot share
-  the source yet, since each refuses pragmas of the other.
+- **Which route a page takes** (#2171D1). The trial of `trial.md` measured each one. The port gains
+  2.7 times on the whole frame, P04 gains 2.1 times, and Nim 2 through C gains 3.1 times. So speed
+  in a browser is no reason for the port alone.
+- **Where the port lives.** It stays here as a report until that ruling. Then it can become a branch
+  of the library, or replace the Nim 2 source later. Nim 2 and Nimony cannot share the source yet,
+  since each refuses pragmas of the other.
 - **What to report upstream.** Nobody posted a fault yet. `upstream.md` holds each one, with its
   test in its issue.
 
@@ -119,6 +123,8 @@ SHA-256 of their text in the order of their paths.
   So do a danger build at rga3d, and 32-bit builds at rga3d, cga3d and cga5d.
 - **Same program in a browser.** Built as JavaScript and as WebAssembly, it runs in Node 22.24.0 and
   gives the bytes of Nim 2. It ran so at rga3d, rga4d and cga5d, and as JavaScript at cga3d too.
+- **Trial on a page.** Five builds of one scene ran in Chromium 159.0.8154.112. They write the same
+  vertices, bit for bit. `trial.md` holds the figures, the commands and the scene.
 - **Newest Nimony.** The suites at rga4d and cga5d also pass on master `a86153b3` of 2026-12-31.
 - **Hidden names.** 72 names stay undeclared for an importer, as under Nim 2.
 - **Faults set by hand.** With no negation in the plugin, 6 tests of the suite fail at rga4d, and so

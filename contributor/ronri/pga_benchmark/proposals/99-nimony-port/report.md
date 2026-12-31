@@ -97,6 +97,7 @@ change, and the program of `regress.md` prints the bytes of Nim 2:
 
 Each row below is one kernel at rga4d, in danger builds, in ns for each call in Node 22.24.0. The
 figure is the least of 3 runs of 2 million calls, less the start of Node. The sums are equal.
+`trial.md` holds what a whole page gains from them.
 
 | Kernel | JavaScript of Nim 2 | JavaScript of Nimony | Ratio | WebAssembly | Ratio |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -109,8 +110,9 @@ figure is the least of 3 runs of 2 million calls, less the start of Node. The su
 | `-` | 284 | 67 | ×0.24 | 21 | ×0.07 |
 | `grade` | 283 | 277 | ×0.98 | 52 | ×0.18 |
 
-- **Why Nim 2 is slow there.** Its JavaScript copies each result and each `let` of a multivector.
-  This is likely the cause, and nobody traced it for these kernels.
+- **Why Nim 2 is slow there.** Each result is an array of 128 bytes, which costs a browser about 0.5
+  µs to allocate (`trial.md`). Its JavaScript also copies each result and each `let` of a
+  multivector. Nobody split the two for these kernels.
 - **Why `unitize` is slow as JavaScript.** Nimony computes `sqrt` in software there (Y54 of
   `upstream.md`).
 - **Size.** The program of one kernel takes 55 KB as JavaScript of Nim 2, 514 KB as JavaScript of
