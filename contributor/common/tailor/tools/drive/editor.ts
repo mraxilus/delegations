@@ -327,6 +327,15 @@ async function driveEditorSteps(browser: Browser): Promise<void> {
   const file = await seat.file();
   await seat.keys('F3');
   report('take runs undo there', await seat.file() !== file && await stood() === '', await stood());
+
+  // Other ways of input meet walk: answer to line goes first, and escape ends walk.
+  await seat.keys('F2');
+  await seat.line('xyzzy');
+  report('page answers line while walk stands', (await seat.told()).includes('xyzzy') &&
+    await stood() === 'told-typeface', `${await seat.told()} ${await stood()}`);
+  await page.focus('#tab-editor');
+  await seat.keys('Escape');
+  report('escape ends walk', await stood() === '', await stood());
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {
