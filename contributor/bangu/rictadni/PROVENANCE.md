@@ -1169,6 +1169,20 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
 Measured by hand in Chromium 158 on the same machine, 2026-12-28.
 
+**An arrow key in the menu changes two rows, however many things the menu lists.** It marks the row
+chosen before as not, and the next one as chosen. The list gives each row its id once, so no key
+walks the rows. The guard for the counts names both this and a card that is hidden, which no act
+writes. These are the times of an arrow key in ms, from its event to the new layout:
+
+| Things | A walk over each row | Two rows |
+| ---: | ---: | ---: |
+| 200 | 1.6, 0.4 | 0.7, 0.2 |
+| 2,000 | 4.3, 2.4 | 0.9, 0.3 |
+| 10,000 | 28.6, 11.1 | 6.0, 0.9 |
+
+Each cell holds the slowest of 120 keys, then the middle one, and the worse of two such runs. The
+page of `5ae3c95c2` took turns with this one, in Chromium 153, by hand, 2026-12-31.
+
 **The first tag of a load takes more script than the later ones.** At 1,000 things of two tags each,
 it takes 19 ms and 22 ms, against 8 ms. It runs no more of the script than a later one. At 200
 things, `tools/guard.nim` counts 2,257,280 words for it, against 2,501,196 for the middle one. A
