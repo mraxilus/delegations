@@ -943,8 +943,9 @@ machine never moves a count (Article VII.10).
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
 The check reads compiled programs alone, and no page. So a drive of the project compares what a page
-costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
-one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
+costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
+wait that such a file leaves out, so the delegate looks for each one.
+`curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
