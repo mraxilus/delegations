@@ -9,6 +9,7 @@
 //   Writes `written.json` (`written.ts`); `koch drive` resolves font stack of each element against
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
+//   Holds that heading of each page is last step of its title (`headings.ts`).
 //   Holds three laws of its own on Explorer: part on costs measures only while open (`costs.ts`),
 //     keyboard focus stands on frame after each move (`focus.ts`), and choice made in middle of
 //     move is danced, and nothing else (`choices.ts`). One more stands on simulation: host finds no
@@ -27,6 +28,7 @@ import { holdChoices } from './choices';
 import { holdCosts } from './costs';
 import { holdDrags } from './drags';
 import { holdFocus } from './focus';
+import { holdHeading } from './headings';
 import { holdPhone } from './phone';
 import { holdRecorder } from './recorder';
 import { readWritten, type Written } from './text';
@@ -50,6 +52,9 @@ const PAGE_RECORDER = 'recorder-recorder';
 /** Name of page of app as `drive` writes it, which runs beside core of app. */
 const PAGE_PHONE = 'phone-phone';
 
+/** Name of page that `koch drive` writes for its own control, which is no page of project. */
+const PAGE_CONTROL = 'control';
+
 /** Exit code where harness failed before writing what it read, as driver's own. */
 const EXIT_FAILED = 1;
 
@@ -62,12 +67,14 @@ async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(path).href);
   const written = await readWritten(page);
+  const name = basename(path, '.html');
+  if (name !== PAGE_CONTROL) await holdHeading(page, name);
   await page.close();
 
   // Say what page holds, so run shows each page was read.
   const counted = new Set(written.runs.flatMap((run) => run.codepoints));
   console.log(
-    `Read ${basename(path, '.html')}: ${written.count_elements} elements, ` +
+    `Read ${name}: ${written.count_elements} elements, ` +
       `${written.runs.length} strings, ${counted.size} distinct characters, ` +
       `${written.declared.length} font faces.`,
   );

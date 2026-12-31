@@ -560,7 +560,8 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 **`koch stamp --write` sets the `Rules` row of every provenance file itself.** `rewriteRowRules`
 rewrites the row in place, and finds it as `fieldsHeader` finds it, so what is written is what the
 check then reads. A provenance file already current is not touched, and each path that moved is
-printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1).
+printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, duty 1). The records
+are written together, whole or not at all, as `koch fix` writes its files (Fixes).
 
 - Rejected: a write of the whole header back, which would reformat a table that its writer padded.
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
@@ -3818,12 +3819,15 @@ a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses o
 unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
 code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
-  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
-  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
-  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
-  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
+- No suite runs a dry run of the verb. Verified by hand, 2026-11-30, with koch at `d17c0d8b` on the
+  PGA library at `7ef9f4db`. A dry run wrote nothing, named 39 findings and exited 1. A real run in
+  a copy, then a dry run, exited 0.
+
+**A run writes its files before it prints any line, each one whole, or none.** `writeFiles` of
+knoller writes them, and its record says how (Written files). So `fixed` is true of each file that a
+run names. Where the system refuses a file, as on a full disk, the run prints the reason alone on
+stderr, and exits 2. `koch stamp --write` does the same. Verified by `suites/test_hooks.nim`, for
+both verbs of a koch that it builds, under a limit on the size of a file.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
