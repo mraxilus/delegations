@@ -35,8 +35,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 2, ElementsStyled: 45,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_906_274, Words: 650_084_009, WordsFirst: 650_084_009,
-      WordsMiddle: 650_084_009, WordsMost: 650_084_009, Copies: 390_204, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_906_274, Words: 650_084_029, WordsFirst: 650_084_029,
+      WordsMiddle: 650_084_029, WordsMost: 650_084_029, Copies: 390_204, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [

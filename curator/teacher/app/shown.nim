@@ -795,6 +795,14 @@ func idleShown*(language: Language, name: string): string =
   of Language.Lojban: dressed(&"na cumki: {name}", IS_FALSE)
 
 
+func pressShown*(language: Language, name: string): string =
+  ## Ask person to press button themselves, by words that it shows.
+  case language
+  of Language.English:
+    dressed(&"Press “{name}” yourself. A browser lists your files only then.", IS_FALSE)
+  of Language.Lojban: dressed(&"ko danre: {name}", IS_FALSE)
+
+
 func viewShown*(
   language: Language; place: int; work: Work.Attractor..Work.Lace; turn: float; faults: int
 ): string =

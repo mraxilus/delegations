@@ -85,8 +85,13 @@ proc numberStrange(line: string): Option[string] =
         return some(strange[0])
 
 
+proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
+  ## Tell whether person pressed key or mouse just now; browser that cannot tell says so.
+
 proc press(button: JsObject, name: Saying) =
   ## Press button for person, and answer by words that it shows.
+  ##   Voice is no press to browser, which then lists no file and says so to nobody.
+  ##     So page takes person to button, and next press of Enter there opens it.
   if button.getAttribute("aria-disabled").to(cstring) == "true":
     answer(proc (language: Language): string = language.idleShown(name(language)))
     return
@@ -94,6 +99,10 @@ proc press(button: JsObject, name: Saying) =
   let part = button.closest("details")
   if button.tagName.to(cstring) != "SUMMARY" and not part.isNull:
     part.open = true  # So person sees what button says there.
+  if not button.dataset.press.isUndefined and not isPressed():
+    answer(proc (language: Language): string = language.pressShown(name(language)))
+    discard button.focus()
+    return
   discard button.click()
 
 
