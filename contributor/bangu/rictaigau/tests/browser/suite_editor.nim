@@ -2333,7 +2333,7 @@ proc rowsAmiss(node: JsObject): cstring {.importjs:
     "(function(node) { var open = {}, named = {}; " &
     "node.querySelectorAll('.ann [data-r]').forEach(function(c) { var r = " &
     "c.getAttribute('data-r'); open[r] = (open[r] || false) || " &
-    "parseFloat(getComputedStyle(c).getPropertyValue('--h')) >= 13; }); " &
+    "(parseFloat(c.style.top) - (14 - c.offsetHeight) / 2) % 7 === 0; }); " &
     "node.querySelectorAll('.cell i b').forEach(function(b) { if (Array.from(" &
     "b.querySelectorAll('span[data-c]')).some(function(s) { " &
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
@@ -2343,9 +2343,11 @@ proc rowsAmiss(node: JsObject): cstring {.importjs:
     "return out.join(', '); })(#)".}
   ## facki ro pagbu be lo ni gapru ne'i `node` poi kalri gi'e vasru no cmene
   ##   .i ji'a facki ro pagbu be lo ni gapru poi ganlo gi'e vasru pa cmene
+  ##   .i pa ni gapru cu clani `7 px` .a `14 px` gi'e vasru pa linji bu'u le midju be vo'a
+  ##   .i se ki'u bo le gapru be le linji cu cusku lo du'u xu kau le ni gapru cu kalri
 proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.querySelectorAll(#))" &
     ".map(function(n) { return n.matches('[data-r]') ? " &
-    "getComputedStyle(n).getPropertyValue('--h') : n.matches('.fill') ? n.style.left : " &
+    "n.style.top : n.matches('.fill') ? n.style.left : " &
     "getComputedStyle(n).opacity; }).join(' ')".}
   ## dunda lo ni gapru be ro pagbu be lo linji .e lo stuzi be ro tanxe .e lo ni klina be ro lerfu
 proc barsNamed(selector: cstring): cstring {.importjs:
@@ -8329,6 +8331,13 @@ proc runSuite() {.async.} =
   expectThat elements == ELEMENTS_WORD, "word and gap after it take `" & $ELEMENTS_WORD &
       "` elements beside its bars; got `" & $elements & "`"
   ended "Each word and gap after it take 6 elements beside its bars"
+
+  # pa namcu poi le dacti be pa pagbu cu ponse ke'a cu se cpacu ro dacti be ri to `rowsPlaced` toi
+  #   .i se ki'u bo pa nu cenba pa ni gapru da'i cu galfi le ka se viska be ro ri
+  let shared = queryAll("#editor .unit[style*=\"--\"]").len
+  expectThat shared == 0, "no part holds value that each of its elements inherits; got `" &
+      $shared & "` parts"
+  ended "Height of each row stands on its bars and words, and no part shares it with other elements"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
