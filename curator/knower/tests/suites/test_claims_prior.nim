@@ -9,7 +9,7 @@
 ##   Rule of row that stays runs on each case of its small domain (`CASES_HELD`).
 ##   Figures of each sample come from same groups and lines that `linesTree` and `tablesTree`
 ##       print, read from text.
-##     One tree in git holds verb and both readers end to end.
+##     One tree in git holds subcommand and both readers end to end.
 
 {.experimental: "strictFuncs".}
 
@@ -115,7 +115,7 @@ func linesPrinted(texts: openArray[string]): seq[string] =
   ## Format key and figures to last bit of each group of logs of texts.
   ##   Format them for each subset of `FIELDS_GROUP` with marker, then base rates, as `start`
   ##       prints them.
-  ##     Line that verb `figures` prints reads key and figures alone (`linesFigures`).
+  ##     Line that subcommand `figures` prints reads key and figures alone (`linesFigures`).
   var
     claims: seq[Claim]
     tallies: seq[Tally]
@@ -443,7 +443,7 @@ suite "Prior":
 
 
 suite "Roll of branch":
-  test "verb rolls log of branch alone, before first day of month 30 days before its latest day":
+  test "roll takes log of branch alone, before first day of month 30 days before its latest day":
     # Latest day 2026-03-01.
     #   30 days before it is 2026-01-30, across month of 28 days.
     #   So cutoff is first day of that month, 2026-01-01, across year.
@@ -518,7 +518,7 @@ suite "Roll of branch":
     removeDir(root)
 
 
-  test "verb holds rows of prefix named, and refuses log that differs from `HEAD`":
+  test "subcommand holds rows of prefix named, and refuses log that differs from `HEAD`":
     let
       rows = @[rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
         rowDated("2026-01-01", key = "s2/c1/1/STATE_HIT"), rowDated("2026-06-01")]
@@ -531,7 +531,7 @@ suite "Roll of branch":
     removeDir(root)
 
 
-  test "verb rolls log whose latest day by text names no day of calendar, and keeps its row":
+  test "subcommand rolls log whose latest day by text names no day of calendar, and keeps its row":
     # Case as found on #1049: `2026-13-45` sorts after each real day.
     #   So `dateCutoff` parsed it, raised, and `koch roll` exited 1.
     let
@@ -544,7 +544,7 @@ suite "Roll of branch":
     removeDir(root)
 
 
-  test "verb rolls log of first two years of calendar, and keeps rows of their last 30 days":
+  test "subcommand rolls log of first two years of calendar, and keeps rows of their last 30 days":
     # Case as found by critic of #1049: year `0000` raised, and `0001` formatted cutoff as year
     #     `0001`.
     #   So it rolled rows of last 30 days.
@@ -562,7 +562,7 @@ suite "Roll of branch":
       removeDir(root)
 
 
-  test "verb refuses branch outside grammar, and rolls none where log is absent":
+  test "subcommand refuses branch outside grammar, and rolls none where log is absent":
     let root = repoLog([rowDated("2026-01-01")])
     expect IOError: discard rollLog(root, "HEAD", [])
     expect IOError: discard rollLog(root, "claude/roll", [])

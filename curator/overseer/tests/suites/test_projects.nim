@@ -67,7 +67,7 @@ suite "Article IX":
 
 
   test "declared packages are read as lines, and only bare names count":
-    # `system` verb's contract is one bare name per line.
+    # `system` subcommand's contract is one bare name per line.
     #   Only other thing reaching that stream is compiler complaining.
     #     Complaint always spells position before its message.
     #   So line carrying whitespace is dropped rather than installed.
@@ -76,41 +76,43 @@ suite "Article IX":
     check linesIn(root, "printf", ["curl\ncoreutils\n"]).lines == @["curl", "coreutils"]
     check linesIn(root, "printf", ["curl\n\n\ncoreutils\n"]).lines == @["curl", "coreutils"]
     check linesIn(root, "printf", ["b.nim(3, 5) Warning: x\ncurl\n"]).lines == @["curl"]
-    check linesIn(root, "printf", [""]).lines.len == 0  # verb printing nothing declares nothing
+    check linesIn(root, "printf", [""]).lines.len == 0  # printing nothing declares none
     check linesIn(root, "false", []) ==
-      (lines: newSeq[string](), code: 1, failure: "")  # verb that failed contributes nothing
+      (lines: newSeq[string](), code: 1, failure: "")  # subcommand that failed contributes nothing
     check linesIn(root, "sh", ["-c", "echo curl; echo a >&2; echo b >&2; exit 2"]) ==
       (lines: newSeq[string](), code: 2, failure: "b")  # exit and last line of stderr, kept
 
 
-  test "driver that fails is finding naming it, and each other driver still declares (#934)":
-    # Case as found (#934): driver of lojban_tagger imported package through `tools/lists.nim`.
+  test "build script that fails is finding naming it, and each other one still declares (#934)":
+    # Case as found (#934): build script of lojban_tagger imported package through
+    #     `tools/lists.nim`.
     #   So it failed to compile before Atlas restored any.
     #   `koch list-packages` printed nothing and exited 0.
     #   Stub stopped later at `protoc: not found`.
-    #   Domain: driver that prints, and driver compiler refuses.
-    #     Domain also holds verb that exits other than 0, and verb that prints nothing.
+    #   Domain: build script that prints, and build script compiler refuses.
+    #     Domain also holds subcommand that exits other than 0, and subcommand that prints nothing.
     let root = createTempDir("delegations_", "_system")
     defer: removeDir(root)
-    const verb = "import std/os\nif paramStr(1) == \"" & VERB_SYSTEM & "\": "
-    root.writeInto("contributor/ronri/prints/" & FILE_DRIVER, verb & "echo \"curl\"\n")
+    const subcommand = "import std/os\nif paramStr(1) == \"" & SUBCOMMAND_SYSTEM & "\": "
+    root.writeInto("contributor/ronri/prints/" & FILE_SCRIPT, subcommand & "echo \"curl\"\n")
     root.writeInto(
-      "contributor/ronri/imports/" & FILE_DRIVER, "import lists_absent\n" & verb & "echo \"git\"\n"
+      "contributor/ronri/imports/" & FILE_SCRIPT,
+      "import lists_absent\n" & subcommand & "echo \"git\"\n",
     )
-    root.writeInto("contributor/ronri/refuses/" & FILE_DRIVER, verb & "quit(3)\n")
-    root.writeInto("contributor/ronri/quiet/" & FILE_DRIVER, verb & "discard\n")
+    root.writeInto("contributor/ronri/refuses/" & FILE_SCRIPT, subcommand & "quit(3)\n")
+    root.writeInto("contributor/ronri/quiet/" & FILE_SCRIPT, subcommand & "discard\n")
     let (packages, failed) = packagesSystem(
       root,
       ["prints", "imports", "refuses", "quiet"].mapIt(Target(directory: "contributor/ronri/" & it)),
     )
-    check packages == @["curl"]  # each driver that runs declares its own
+    check packages == @["curl"]  # each build script that runs declares its own
     check failed.mapIt(it.path) == @[
-      "contributor/ronri/imports/" & FILE_DRIVER, "contributor/ronri/refuses/" & FILE_DRIVER,
-    ]  # driver that runs and prints nothing fails nothing
-    check "got exit `1`" in failed[0].brief  # compiler refused driver
+      "contributor/ronri/imports/" & FILE_SCRIPT, "contributor/ronri/refuses/" & FILE_SCRIPT,
+    ]  # build script that runs and prints nothing fails nothing
+    check "got exit `1`" in failed[0].brief  # compiler refused build script
     check failed.anyIt(it.rule == "koch.system-packages")
     check "lists_absent" in failed[0].brief  # last line of its stderr, which says why
-    check "got exit `1`" in failed[1].brief  # `nim r` gives 1 for each code of verb but 0
+    check "got exit `1`" in failed[1].brief  # `nim r` gives 1 for each code of subcommand but 0
     check dirExists(root / "contributor/ronri/prints/nimcache/tools")  # its own folder, as found
 
 
@@ -213,26 +215,26 @@ doAssert readFile(getTempDir() / "fixed.txt") == "NAME"
     check folders.allIt(not dirExists(it))  # folder of file that passed goes
 
 
-  test "IX.6 project's own verb runs through its driver, and its exit becomes finding":
-    # `head` stands for every verb koch reaches.
-    #   Driver is compiled in project directory, with verb as its one argument.
-    #   Exit other than 0 is named against driver.
+  test "IX.6 project's own subcommand runs through its build script, and its exit becomes finding":
+    # `head` stands for every subcommand koch reaches.
+    #   Build script is compiled in project directory, with verb as its one argument.
+    #   Exit other than 0 is named against build script.
     let root = createTempDir("delegations_", "_verb")
     defer: removeDir(root)
     root.writeInto(
-      "contributor/ronri/lags/" & FILE_DRIVER,
+      "contributor/ronri/lags/" & FILE_SCRIPT,
       "import std/os\n" &
       "case paramStr(1)\n" &
-      "of \"" & VERB_HEAD & "\": quit(\"pin `a` lags reference `b`\", 1)\n" &
+      "of \"" & SUBCOMMAND_HEAD & "\": quit(\"pin `a` lags reference `b`\", 1)\n" &
       "else: quit(2)\n",
     )
     let found = runHead(root, [Target(directory: "contributor/ronri/lags")])
     check found.len == 1  # reference moved
-    check found[0].path == "contributor/ronri/lags/" & FILE_DRIVER
-    check found[0].brief.endsWith("got exit `1`")  # verb's own code, unchanged
-    check found.anyIt(it.rule == "koch.project-verb")
+    check found[0].path == "contributor/ronri/lags/" & FILE_SCRIPT
+    check found[0].brief.endsWith("got exit `1`")  # subcommand's own code, unchanged
+    check found.anyIt(it.rule == "koch.project-subcommand")
     check dirExists(root / "contributor/ronri/lags/nimcache/tools")  # shared with no checkout
-    check runHead(root, newSeq[Target]()).len == 0  # no project carries verb
+    check runHead(root, newSeq[Target]()).len == 0  # no project carries subcommand
 
 
   test "IX.6 named toolchain is what runs, never whatever PATH holds":

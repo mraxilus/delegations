@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 64efc07a116a6ad3 |
+| Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: the brief of the Architect on repository issue 1702. The project stands in the domain

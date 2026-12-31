@@ -210,8 +210,8 @@ suite "Role":
     check title("curator/fix-it", "docs(curator): say what keeps #12 open").len == 0
 
 
-  test "template of pull request holds each section of form, in order, and no carried rule (#844)":
-    # Carried rule that concerns no item stands in ➖ row of sign-off, so body names none of them.
+  test "template of pull request holds each section of form, in order, and no checklist (#844)":
+    # Checklist rule that concerns no item stands in ➖ row of sign-off, so body names none of them.
     check TEMPLATE_PULL.sections[1 .. ^1].mapIt(it.heading) == @HEADINGS_PULL
     check "carried" notin TEMPLATE_PULL.toLowerAscii
 

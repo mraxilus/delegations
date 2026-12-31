@@ -129,9 +129,10 @@ The word inside brackets in a commit subject. It names the project that the comm
 to, or the role `curator` for a change outside every project.
 _Avoid_: tag
 
-**Record**:
+**Project record**:
 The three files that every project carries and a curator may write: `README.md`,
-`PROVENANCE.md` and `GLOSSARY.md`.
+`PROVENANCE.md` and `GLOSSARY.md`. A text that names the project already can call them its
+record.
 _Avoid_: docs, metadata
 
 **Role**:
@@ -145,13 +146,18 @@ The open issues that carry the string of one role. They hold work that an earlie
 decided and left.
 _Avoid_: todo, backlog, wish list
 
-**Driver**:
-The `tools/build.nim` of a project. It holds every verb that the project answers to.
-_Avoid_: script, makefile, build file
+**Build script**:
+The `tools/build.nim` of a project. It holds every subcommand that the project answers to.
+_Avoid_: makefile, build file, task runner
 
-**Verb**:
-One command that a driver or `koch` dispatches, such as `test` or `fetch-assets`.
-_Avoid_: task, target, subcommand
+**Driver**:
+What works an interface as a person would, by its keys, its pointer and what it shows. The
+subagent `driver` is one, and so is the code of a project that presses the keys of its own page.
+_Avoid_: robot
+
+**Subcommand**:
+One command that a build script or `koch` dispatches, such as `test` or `fetch-assets`.
+_Avoid_: verb, task, target
 
 **Pin**:
 The exact compiler that a project needs, as a version or a commit. Its package file names
@@ -172,13 +178,13 @@ The daily read of what GitHub records about the rules that no check reaches. `le
 writes it into one issue.
 _Avoid_: sweep
 
-**Carried list**:
-The unchecked rules that a delegate posts in the conversation. It posts them at the start,
-as each one resolves, and at handover, so the Architect sees where the work stands.
-_Avoid_: checklist, todo list
+**Checklist**:
+The rules that hold by reading, which a delegate posts in the conversation. It posts them at the
+start, as each one resolves, and at handover, so the Architect sees where the work stands.
+_Avoid_: carried list, todo list
 
 **Handover**:
-The moment when a delegate ends. It posts the carried list in full, and what is left.
+The moment when a delegate ends. It posts the checklist in full, and what is left.
 _Avoid_: end of session, wrap-up, sign-off
 
 **Brief**:

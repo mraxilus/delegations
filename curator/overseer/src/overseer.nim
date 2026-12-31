@@ -75,7 +75,7 @@ func stampRules*(tree: Tree): string =
 proc writeRowsRules*(root: string, tree: Tree): tuple[paths: seq[string], refusal: string] =
   ## Rewrite every project record's `Rules` row to tree's stamp, and list paths that changed.
   ##   Record is read from tree, as checks read it, and written back only when row moves.
-  ##     So diff is that row alone, and duty 1's hand step is one verb.
+  ##     So diff is that row alone, and duty 1's hand step is one subcommand.
   ##   Records are written together, whole or not at all (`writeFiles` of knoller).
   ##     Refusal says why system refuses one, and is empty where it takes each.
   let stamp_now = tree.stampRules
@@ -258,7 +258,7 @@ proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
   #   So it would report itself.
   #   It holds no presentation target of its own to check.
   #   Paths of one machine it names as fixtures, for same reason.
-  if not e.path.startsWith(DIRECTORY_DRIVER & "/"):
+  if not e.path.startsWith(DIRECTORY_OVERSEER & "/"):
     result.text.add checkFontFamilies(e.path, e.content)
     if e.kind.get != Kind.Markdown: result.text.add checkPathsMachine(e.path, e.content)
   if rule.has_guide:
@@ -311,17 +311,17 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
     only.len == 0 or path == only
   result = tree.checkLayout
 
-  # Driver version is derived from driver project's pin, so it is never stated twice. Every
-  #   workflow installing compiler, not driver's alone: second one drifts unwatched otherwise.
-  let driver = tree.pin(DIRECTORY_DRIVER)
-  if driver.isSome:
+  # Checker version is derived from checker project's pin, so it is never stated twice. Every
+  #   workflow installing compiler, not checker's alone: second one drifts unwatched otherwise.
+  let pin_checker = tree.pin(DIRECTORY_OVERSEER)
+  if pin_checker.isSome:
     for e in tree:
       if e.path.startsWith(DIRECTORY_WORKFLOW):
-        result.add checkDriver(e.path, e.content, driver.get)
+        result.add checkVersionChecker(e.path, e.content, pin_checker.get)
   for directory in PROJECTS_IMPORTED:
-    result.add checkPinImported(directory.pathNimble, tree.pin(directory), driver)
+    result.add checkPinImported(directory.pathNimble, tree.pin(directory), pin_checker)
 
-  # Every workflow, not just driver's: grant its steps outrun is `403` on runner and nothing
+  # Every workflow, not just checker's: grant its steps outrun is `403` on runner and nothing
   #   readable here.
   for e in tree:
     if e.path.startsWith(DIRECTORY_WORKFLOW):
@@ -346,15 +346,15 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
     if e.path == PATH_CURATOR: source_curator = e.content
   result.add checkExportsDead(paths_check, sources_check, sources_suite)
   result.add checkSuites(tree.mapIt(it.path))
-  result.add checkVerbs(source_koch, source_curator)
+  result.add checkSubcommands(source_koch, source_curator)
   result.add checkOptions(source_koch)
   let
-    verbs = source_koch.verbsDispatch
+    subcommands = source_koch.subcommandsDispatch
     directories = tree.directoriesProject
-  if verbs.len > 0:
+  if subcommands.len > 0:
     for e in tree:
       if e.kind.isSome and e.path.isAsked and not e.path.isCodeContributor(directories):
-        result.add checkMentions(e.path, e.content, verbs)
+        result.add checkMentions(e.path, e.content, subcommands)
 
   # Each section of process stamp leaves out stands in its document, absent document included.
   #   So list cannot rot.
@@ -370,9 +370,9 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   # Each print file is small, has its program, and has suite that repeats it (#2123).
   result.add tree.checkPrints
   # Import by path stays inside its project, but among projects of checker (D1 of #927).
-  #   Driver reaches no package, since it runs before any restore (D1 of #927).
+  #   Build script reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
-  result.add tree.checkImportsDriver
+  result.add tree.checkImportsScript
   # Curator project takes parser of language for its suites, and nothing else of contributor.
   result.add tree.checkImportsCurator
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
@@ -413,7 +413,7 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   #   Checker's own project names every font face as data.
   #   So exemption of font families check holds here too.
   for directory in directories:
-    if directory != DIRECTORY_DRIVER: result.add tree.checkCoverage(directory)
+    if directory != DIRECTORY_OVERSEER: result.add tree.checkCoverage(directory)
 
   # TypeScript: project holding `.ts` carries `tsconfig.json` at its root, with its flags set.
   for directory in directories:
