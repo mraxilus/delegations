@@ -47,6 +47,19 @@ suite "Internal: Extents":
       for size in SIZES: check size.sizeScaled(scale).sizeLaid(scale) == size
 
 
+  test "a window that meets one scale after other never drifts from its size of layout":
+    var passed = 0
+    for width in 200..700:
+      let size: Extent = (width, 900 - width)
+      for scale_first in SCALES:
+        var (drawn, scale_prev) = (size.sizeScaled(scale_first), scale_first)
+        for scale in SCALES:
+          drawn = drawn.sizeRescaled(scale_prev, scale)
+          scale_prev = scale
+          if drawn == size.sizeScaled(scale): inc passed
+    check passed == 501 * SCALES.len * SCALES.len
+
+
   test "half a pixel goes up, as a browser takes it":
     check (3, 5).sizeScaled(1.5) == (5, 8)  # That is 4.5 and 7.5.
     check (1, 2).sizeScaled(1.25) == (1, 3)  # That is 1.25 and 2.5.

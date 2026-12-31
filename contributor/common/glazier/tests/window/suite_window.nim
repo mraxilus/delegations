@@ -161,6 +161,14 @@ proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_Get
   ## Read how SDL3 does one thing, by its name.
 
 
+proc frame(window: Window): Frame =
+  ## Read place and size of window, in units of SDL3.
+  var x, y, width, height: cint
+  window.handle.getWindowPosition(addr x, addr y)
+  window.handle.getWindowSize(addr width, addr height)
+  (int(x), int(y), int(width), int(height))
+
+
 proc back(window: Window, event: Event, is_waiting = true): Event =
   ## Post event and take it again, past those that system sends meanwhile.
   window.postEvent(event)
@@ -391,24 +399,20 @@ proc hold() =
 
     when not defined(windows):
       test "a window on a screen of another scale keeps its size of layout and its middle":
-        proc middle(window: Window): (int, int) =
-          ## Find middle of window on screen.
-          var x, y, width, height: cint
-          window.handle.getWindowPosition(addr x, addr y)
-          window.handle.getWindowSize(addr width, addr height)
-          (int(x + width div 2), int(y + height div 2))
         var window = openShown()
-        let middle_before = window.middle
-        for told in [2.0, 1.25, 1.0, 1.5]:
-          SCALE_TOLD = told
-          let is_new = told != window.scale
-          check window.followScale == is_new
-          check window.scale == told
-          check window.sizeLaid == SIZE
-          check window.sizeDrawn == (int(round(640 * told)), int(round(400 * told)))
-          check abs(window.middle[0] - middle_before[0]) <= 1
-          check abs(window.middle[1] - middle_before[1]) <= 1
-          check not window.followScale  # Second read finds nothing new.
+        for size in [SIZE, (641, 403), (333, 217)]:  # Odd ones drift where scale grows alone.
+          window.resize size
+          let middle_before = window.frame.middle
+          for told in [2.0, 1.25, 1.0, 1.5]:
+            SCALE_TOLD = told
+            let is_new = told != window.scale
+            check window.followScale == is_new
+            check window.scale == told
+            check window.sizeLaid == size
+            check window.sizeDrawn == size.sizeScaled(told)
+            check abs(window.frame.middle.x - middle_before.x) <= 1
+            check abs(window.frame.middle.y - middle_before.y) <= 1
+            check not window.followScale  # Second read finds nothing new.
         SCALE_TOLD = 0
 
 
