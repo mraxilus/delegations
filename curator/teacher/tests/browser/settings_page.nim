@@ -114,6 +114,8 @@ proc checkControls() {.async.} =
   ## Hold that each control writes its setting into text, and nothing else.
   expectThat readStorage(KEY).isNull, "page keeps no text that nobody changed"
   expectThat text() == TEXT_FIRST, "text is first one; got `" & text() & "`"
+  discard button("Start over").click()
+  expectThat not button("Bring my text back").isShown, "page offers no text that never went"
   pick("work", "Julia")
   var expected = TEXT_FIRST.replace("\n  (picture attractor)", "\n  (picture julia)")
   expectThat text() == expected, "pick writes picture; got `" & text() & "`"
@@ -173,7 +175,7 @@ proc checkText() {.async.} =
   discard button("Undo").click()
   expectThat row.isConnected.to(bool), "page writes same words once, since each write is heard"
   pick("language", "jbo")
-  expectThat problems()[1] == "linji 4: no da se cmene zoi gy. cop .gy.",
+  expectThat problems()[1] == "4moi linji: no da se cmene zoi gy. cop .gy.",
     "page names them in its language; got `" & problems()[1] & "`"
   pick("language", "en")
   turnTo("0.25")

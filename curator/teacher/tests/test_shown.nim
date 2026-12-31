@@ -134,7 +134,7 @@ suite "Shown":
     check Language.Lojban.splitShown(PARTS, 2_000).plain == "2000.0 ms · a: 0.5 · b: 1234.0"
     check Language.Lojban.figuresShown(9.0, 2.5, 7.2).plain ==
         "snorai nu pixra: 9.0 ms · samselpla: 2.5 ms · pa nu pixra: 7.2 ms"
-    check Language.Lojban.budgetShown(8.3).plain == "samselpla: su'e 8.3 ms"
+    check Language.Lojban.budgetShown(8.3).plain == "samselpla · jimte: 8.3 ms"
     check Language.Lojban.axisShown(48).plain == "% · nu mleca ro temci · jimte: 48 ms"
 
 
