@@ -1539,7 +1539,7 @@ proc poses(): seq[Posed] =
 
 
 suite "Internal: Every still stands at ease":
-  #  Answer Architect: every state is easily doable in reality, with no strain, effort or force.
+  #  Answer Architect: every state is easily doable in reality, without strain, effort or forcing.
   #    No clipping, no dislocations, no cheating.
   #    Read where couple stand for each still.
   #      Nothing at any end past `AT_EASE`, nothing through anything, nothing pulled apart.
