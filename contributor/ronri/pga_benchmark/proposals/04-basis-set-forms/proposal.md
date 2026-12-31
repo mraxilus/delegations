@@ -232,8 +232,9 @@ are D6 a, D7 a, D8 a, D9 b, D10 b, D11 b, D12 b, D13 b and D51 b.
 - **P14, `typed-sums`.** This proposal builds on it. Its forms name their result types through
   `zeroNamed`, and its tests follow the suite `Arithmetic` of P14. Every edit quotes text of pin
   as P14 leaves it.
-- **P05, `multivector-align`.** It adds nothing once this proposal lands, since this proposal
-  aligns the whole set by the same rule (D14 b, D15 b).
+- **P05, `multivector-align`.** It goes in first, and aligns the whole set to 16 bytes (#2205D2 a).
+  This proposal then quotes its line in place of the line of pin. It keeps that alignment, and
+  aligns each other type by its count (D15 b).
 - **P09, P10 and P13.** P09, `object-names`, names objects by the aliases at pin. P10,
   `homogeneous-scalar`, multiplies its pairs through the `⟑` and `⟇` of this proposal. It also
   moves both forms of `|⊘` to `pga/scalars.nim`, as the root of the pair. P13,

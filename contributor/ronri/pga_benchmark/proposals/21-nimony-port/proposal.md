@@ -91,17 +91,15 @@ the port needs no such thing:
 
 ## Open decisions
 
-- **Whether P05 goes in first too** (#2205D2). An earlier ruling holds P05 behind P04, and that one
-  aligns each multivector to 16 bytes.
 - **What to report upstream.** Nobody posted a fault yet. `upstream.md` holds each one, with its
   test in its issue.
 
 ## Landing
 
-- **Order** (#2205D1). P12, P14, P17 and P18 go into the library first, and the port takes them in.
-  Then it goes in whole, and each later proposal is written again on it, one layer at a time. Nim 2
-  and Nimony cannot share one source, since each refuses pragmas of the other. So `pga_visualiser`
-  and the bench stay on the library of before, until they move to Nimony too.
+- **Order** (#2205D1, #2205D2). P05, P12, P14, P17 and P18 go into the library first, and the port
+  takes them in. Then it goes in whole, and each later proposal is written again on it, one layer at
+  a time. Nim 2 and Nimony cannot share one source, since each refuses pragmas of the other. So
+  `pga_visualiser` and the bench stay on the library of before, until they move to Nimony too.
 - **Pages** (#2171D1). A page then takes the library as WebAssembly, by Nimony. The trial of
   `trial.md` measured that route beside the others. The port gains 3.1 times on the whole frame, P04
   gains 2.3 times, and Nim 2 through C gains 4.0 times. With typed values, the port gains 3.6 times,

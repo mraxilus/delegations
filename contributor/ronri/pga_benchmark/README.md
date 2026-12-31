@@ -37,7 +37,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P02 Typed multivectors][p02] ![][p02.svg] | withdrawn | one type for each grade, now in P04 |
 | [P03 Partner sign][p03] ![][p03.svg] | proposed | the partner of an object, with no scaling |
 | [P04 Basis-set forms][p04] ![][p04.svg] | proposed | results that hold only what they can reach |
-| [P05 Multivector align][p05] ![][p05.svg] | proposed | multivectors that start on a cache line |
+| [P05 Multivector align][p05] ![][p05.svg] | proposed | large `seq`s that start on a cache line |
 | [P06 Float width][p06] ![][p06.svg] | implemented | floats of 64 or 32 bits, chosen at the build |
 | [P07 Part scale][p07] ![][p07.svg] | proposed | a comparison that still holds for far objects |
 | [P08 Compound tables][p08] ![][p08.svg] | proposed | five chains of products, each in one step |

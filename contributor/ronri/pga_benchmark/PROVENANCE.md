@@ -3237,8 +3237,6 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- Whether P05 goes into the library before P04 (#2205D2). P05 aligns a multivector to 64 bytes, and
-  P04 aligns each type to 16 at most. An earlier ruling holds P05 behind P04.
 - No fault of Nimony is reported upstream yet. Each one stands on
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show

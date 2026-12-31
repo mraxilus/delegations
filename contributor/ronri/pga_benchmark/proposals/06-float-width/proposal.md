@@ -93,11 +93,8 @@ None.
 
 - **P07, `part-scale`.** It lands after this proposal, and quotes each signature in
   `Coefficient`.
-- **P05, `multivector-align`.** Both edit the `elements` field of `Multivector`, and each applies
-  at pin. The second to land quotes the first, and writes the merged line
-  `elements {.align(min(64, sizeof(array[Basis, Coefficient]))).}: array[Basis, Coefficient]`.
-  Its size reads `Coefficient`, so at 32 bits rga3d aligns to 32 bytes and holds 32. With `float`
-  left in that rule, it pads to 64 bytes.
+- **P05, `multivector-align`.** Both edit the `elements` field of `Multivector`. P05 lands second,
+  so it quotes the line of this one, and aligns it to 16 bytes at both widths.
 - **P03, `partner-sign`.** It removes the sign line of `⊛`, so the edit of that line here is void
   once P03 lands. If this proposal lands first, P03 quotes `Coefficient(...)` in place of
   `float(...)`.
