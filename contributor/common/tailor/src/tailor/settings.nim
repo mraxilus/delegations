@@ -17,6 +17,10 @@
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
 ##     Amount can hold fraction and stand below zero, and its table says so by its bounds alone.
+##   Table is constant, so compiler makes list of its words once, and no line pays for it.
+##     Declare `described` as template that names row of constant, as `LUT[setting]`.
+##       Routine works too, and copies whole row at each call in browser.
+##     Cost: table that program builds as it runs does not compile.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 
@@ -213,9 +217,8 @@ func beside*[A: enum](
 
 #[ Lines ]#
 
-func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
+func phrasesDescribed[A: enum](): seq[Phrase[A]] =
   ## List words that name each setting and value, in both languages, and words that step it.
-  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
   mixin described
   func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
     ## List each word that gives setting or value, once; language that program lacks gives none.
@@ -232,6 +235,14 @@ func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
       let parameters = @[initAmount(by, is_step = true)]
       result.add Phrase[A](words: word.toWords, action: some(action), parameters: parameters)
   for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parameters: @[initThing(FLIP)])
+
+
+func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
+  ## List words that name each setting and value.
+  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+  mixin described
+  const known = phrasesDescribed[A]()
+  known
 
 
 func sought*[A: enum](settings: Settings[A], action: Option[A], words: seq[string]): Sought[A] =

@@ -12,6 +12,27 @@ import tallier/probes
 import ../programs/[curations, desks, editors, findings], ../src/tailor
 
 
+type Row = enum  ## Define settings of table as long as that of teacher, which share their words.
+  Row01, Row02, Row03, Row04, Row05, Row06, Row07, Row08, Row09, Row10, Row11, Row12, Row13, Row14,
+  Row15, Row16, Row17, Row18, Row19, Row20, Row21, Row22, Row23
+
+
+func rows(): array[Row, Described] =
+  ## Build table whose every row is on or off.
+  for row in Row:
+    result[row] = Described(
+      shown: [$row, "cfila " & $row], helps: ["Help of " & $row, "sidju"],
+      said: @["plant " & $row, "break " & $row], kind: Kind.Thing, first: "off",
+      values: VALUES_SWITCH
+    )
+
+
+const LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+
+template described(row: Row): Described = LUT_DESCRIBED_BY_ROW[row]
+  ## Name row of table.
+
+
 var
   FOUND = 0  ## Count what probes found, so compiler drops none; mutable since they write it.
   TEXT_FILE = initEditor().toFile  ## Hold file of person; mutable so no answer is known at build.
@@ -41,6 +62,13 @@ proc sayEditor() {.apart.} =
   FOUND += int(dialogue.last.isSome)
 
 
+proc sayTable() {.apart.} =
+  ## Turn one of 23 switches on; reader that made its list of words anew took nine times as much.
+  var dialogue = initDialogue[Settings[Row], Row](initSettings[Row]())
+  dialogue.say("row07 on", Modality.Text)
+  FOUND += int(dialogue.last.isSome)
+
+
 proc searchEditor() {.apart.} =
   ## Find settings by first letters of query, as page does at each letter.
   let catalogue = initEditor().curation.initCatalogue
@@ -63,7 +91,9 @@ proc placeSettings() {.apart.} =
 
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
-  for probe in [sayDesk, stepDesk, sayEditor, searchEditor, rewriteFile, placeSettings]:
+  for probe in [
+    sayDesk, stepDesk, sayEditor, sayTable, searchEditor, rewriteFile, placeSettings
+  ]:
     let before = FOUND
     probe()
     if FOUND == before: quit "Each probe must find what its input holds."
