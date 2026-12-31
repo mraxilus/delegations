@@ -533,7 +533,7 @@ export async function driveFrameWork(page: Page): Promise<void> {
     work === null ? -1 : work.median, 0, MILLISECONDS_STILL_MEDIAN, 'ms',
   );
   reportWithin(
-    'and its slowest tenth stays inside it', work === null ? -1 : work.p90, 0,
+    'and nine frames in ten are assembled inside theirs', work === null ? -1 : work.p90, 0,
     MILLISECONDS_STILL_P90, 'ms',
   );
 }

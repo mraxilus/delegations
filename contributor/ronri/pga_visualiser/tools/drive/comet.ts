@@ -26,14 +26,14 @@ async function insideCanvas(page: Page, points: number[][]): Promise<boolean> {
 
 /** Where comet's head stands as page drew it, or nothing where it has none yet.
  *
- *  Read off overlay's pulse polygon, which is filled and unstroked, and not through
+ *  Read off overlay's pulse path, which is filled and unstroked, and not through
  *  `nimSelectionPulse`: that call advances clock it reports, so each read moved comet one more
  *  step. First point is head's corner of ribbon, as that call's first point was.
  */
 async function headOf(page: Page): Promise<number[] | null> {
   return page.evaluate(() => {
-    const pulse = document.querySelector('svg#overlay polygon[stroke="none"]');
-    const first = (pulse?.getAttribute('points') ?? '').split(' ')[0] ?? '';
+    const pulse = document.querySelector('svg#overlay path[stroke="none"]');
+    const first = (pulse?.getAttribute('d') ?? '').slice(1).split(' ')[0] ?? '';
     if (first === '') return null;
     const [x, y] = first.split(',').map(Number);
     return [x ?? 0, y ?? 0];

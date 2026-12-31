@@ -157,6 +157,42 @@ template withFolder*(folder, body: untyped) =
 
 
 
+#[ Digests ]#
+
+type  #  Define numbers and digests that suites share with scripts.
+  Lots* = object  ## Define generator of numbers that script beside suite shares.
+    state: int64
+
+  Digest* = distinct uint64  ## Define digest of many pictures, by FNV-1a over eight bytes at once.
+
+func initLots*(): Lots = Lots(state: 1)
+  ## Begin generator, which is that of Lehmer with factor 48271.
+
+
+func next*(lots: var Lots, most: int): int =
+  ## Draw next number of 0 .. `most`.
+  lots.state = lots.state * 48271 mod 2147483647
+  int(lots.state mod (most + 1))
+
+func initDigest*(): Digest = Digest(0xcbf29ce484222325'u64)
+  ## Begin digest.
+
+
+func add*(digest: var Digest, pixels: openArray[uint8]) =
+  ## Add picture, whose bytes come in eights.
+  for at in countup(0, pixels.high, 8):
+    var eight = 0'u64
+    for i in countdown(7, 0): eight = eight shl 8 or pixels[at+i]
+    digest = Digest((uint64(digest) xor eight) * 0x100000001b3'u64)
+
+
+func `==`*(a, b: Digest): bool {.borrow.}
+
+func `$`*(digest: Digest): string = "0x" & uint64(digest).toHex
+  ## Write digest as code spells it.
+
+
+
 #[ System ]#
 
 when defined(windows):

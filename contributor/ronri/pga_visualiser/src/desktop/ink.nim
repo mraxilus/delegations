@@ -32,7 +32,7 @@ import std/[bitops, math, strformat]
 #[ Configuration ]#
 
 const
-  SIDE_AREA_MAX* {.define: "visualiser.side_area_max".} = 160
+  SIDE_AREA_MAX* = 160
     ## Bound width and height that are inked at once: largest title on screen of density 4.
   SHIFT_STEPS_MAX = 6  ## Bound halvings of one curve, as Skia does.
   FINE = 256.0  ## Count parts of pixel that bend of curve is measured in.
