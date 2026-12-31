@@ -88,3 +88,15 @@ suite "Internal: Builds":
     const driver = staticRead("../../tools/build.nim")
     for (package, reason) in PACKAGES[Host.Linux]:
       check "(\"" & package & "\", \"" & reason & "\")" in driver
+
+
+  test "the driver of glazier spells its verbs as koch reads them":
+    # Koch reads this one line, and passes any other form by in silence, so no runner would drive.
+    const driver = staticRead("../../tools/build.nim").splitLines
+    let opening = driver.find("  case paramStr(1)")
+    check opening >= 0
+    for verb in ["drive", "system"]:
+      var is_found = false
+      for line in driver[max(opening, 0) .. ^1]:
+        if line.startsWith("  of \"" & verb & "\":"): is_found = true
+      check is_found
