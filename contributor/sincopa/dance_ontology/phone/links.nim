@@ -106,6 +106,14 @@ func isLinked*(link: Link): bool = link.step == Step.Linked
   ## Say whether band sends.
 
 
+func isProven*(link: Link): bool = link.is_proven
+  ## Say whether band has sent since person chose it.
+
+
+func isAsked*(link: Link): bool = Thing.Missing in link.offers
+  ## Say whether program of band closes gaps.
+
+
 func isSilent(link: Link; now, ms: float): bool = now - link.heard > ms
   ## Say whether nothing came from band for so long.
 
@@ -115,7 +123,7 @@ func isCaughtUp*(link: Link, now: float): bool =
   link.isLinked and not link.tally.isBlank and link.wait.isLive(now)
 
 
-func isGapped*(link: Link): bool = Thing.Missing in link.offers and link.tally.gaps(0).mask != 0
+func isGapped*(link: Link): bool = link.isAsked and link.tally.gaps(0).mask != 0
   ## Say whether some packets never came that band may still give.
 
 

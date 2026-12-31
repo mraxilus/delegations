@@ -1,121 +1,35 @@
 ## Hold phone to its bands through all that link does to them, on clock that suite moves.
-##   Band here is code of band itself, where it needs no board: what it keeps, sends and takes.
-##   Phone is stand-in that answers as Android does: one question at time, each after while.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, unittest]
+import std/[random, unittest]
 
-import ../../boards/gathering
-import ../../capture/[bands, packets, pieces, tallies, updates]
-import ../../phone/links
+import ../worlds
+import ../../capture/[bands, packets, pieces, tallies]
+import ../../phone/[cores, links]
+from ../../capture/updates import BYTES_PIECE, Head
 
 
 const
   SEED = 2141
-  STRIDE = 5  ## Move clock by so many milliseconds.
-  PACKETS_KEPT = 400  ## Let band keep so many packets: 28 seconds.
-  MS_PACKET = 71  ## Fill packet each so many milliseconds.
-  ALL = {Thing.Packets, Thing.Limb, Thing.Rest, Thing.Health, Thing.Missing, Thing.Update,
-         Thing.Updated}
-  ROOM = 480 * 1024'u32  ## Give band room for so many bytes of program.
   WISH_USUAL = Wish(limb: Limb.LeadWristLeft, minutes: 120, is_on: true)
 
 
-type
-  World = object  ## Define band, air and phone between them.
-    rng: Rand
-    store: Store[PACKETS_KEPT]
-    next: uint32  ## Hold number of next packet.
-    ms_woke, ms_free: int
-    gaps: Gaps
-    program: int  ## Hold number of program that band runs.
-    progress: Progress
-    answer: Standing  ## Hold what band tells of head that came last.
-    kept: seq[byte]  ## Hold what came of new program.
-    limb: Limb
-    minutes: int
-    offers: set[Thing]
-    is_near, is_mute, is_linked, is_listened: bool
-    loss: float  ## Hold which share of packets radio loses.
-    ms_answer: int  ## Answer after so long.
-    waits: seq[tuple[ms: int, errand: Errand]]  ## Hold what phone was asked and has not answered.
-    asked: seq[Errand]  ## Hold each thing that phone was asked.
-    clashes: int  ## Count questions that came while other was open.
-    came: seq[uint32]  ## Hold number of each new packet that phone took.
-    ms_linked: int  ## Count how long band was heard.
-
-
-proc initWorld(seed: int): World =
-  ## Lay band beside phone, with nothing said yet.
-  World(rng: initRand(seed), program: 6, offers: ALL, is_near: true, ms_answer: 40)
-
-
-proc wake(world: var World, ms: int) =
-  ## Start band anew, as its button does.
-  world.store = Store[PACKETS_KEPT]()
-  (world.next, world.ms_woke) = (0'u32, ms)
-  (world.is_linked, world.is_listened) = (false, false)
-  (world.limb, world.minutes) = (Limb.None, 0)
-  world.progress = Progress()
-  world.gaps = Gaps()
-
-
-proc answer(world: var World; link: var Link; errand: Errand; ms: int) =
-  ## Let phone answer what it was asked, with what band says to it.
+proc tell(link: var Link; ms: int; told: Told) =
+  ## Tell link what phone says happened, as core does.
   let now = float(ms)
-  case errand.order
-  of Order.None, Order.Cut, Order.Close: discard
-  of Order.Open, Order.Await:
-    if world.is_near and not world.is_linked:
-      world.is_linked = true
-      link.stood now
-    elif errand.order == Order.Open: link.broke now
-    else: world.waits.add (ms + 100, errand)
-  of Order.Hurry: link.sized
-  of Order.Find: link.found world.offers, now
-  of Order.Weigh: link.weighed -60
-  of Order.Listen:
-    world.store.rewind REWIND
-    world.is_listened = true
-    link.answered errand.thing, true, [], now
-  of Order.Write:
-    case errand.thing
-    of Thing.Limb: world.limb = Limb(errand.bytes[0])
-    of Thing.Rest: world.minutes = int(errand.bytes[0]) + 256 * int(errand.bytes[1])
-    of Thing.Missing:
-      var bytes: array[BYTES_GAPS, uint8]
-      for i, value in errand.bytes: bytes[i] = value
-      world.gaps = bytes.toGaps
-    of Thing.Update:
-      world.answer = Standing.None
-      case updates.Act(errand.bytes[0])
-      of updates.Act.Begin:
-        world.answer = world.progress.begin(
-          errand.bytes[1..^1].toHead.get, Model.NanoFirst, uint32(world.program), ROOM,
-          is_open = ms - world.ms_woke < 120_000)
-        if world.progress.next == 0: world.kept.setLen 0
-      of updates.Act.Piece:
-        let count = uint32(errand.bytes.len - 5)
-        if world.progress.take(errand.bytes.toNumber(1), count): world.kept.add errand.bytes[5..^1]
-      of updates.Act.End:
-        if world.progress.isWhole:
-          let is_same = world.kept.checksum == world.progress.head.checksum
-          world.progress.standing = if is_same: Standing.Whole else: Standing.Broken
-      of updates.Act.None: discard
-    of Thing.None, Thing.Packets, Thing.Health, Thing.Updated, Thing.Loudness: discard
-    link.answered errand.thing, true, [], now
-  of Order.Read:
-    let standing =
-      if world.answer == Standing.Refused: Standing.Refused else: world.progress.standing
-    var bytes = @[uint8(ord(standing))]
-    for shift in countup(0, 24, 8): bytes.add uint8((world.progress.next shr shift) and 0xFF)
-    link.answered errand.thing, true, bytes, now
-    if world.progress.standing == Standing.Whole:
-      # Band puts program in place, and starts anew with it.
-      world.program = int(world.progress.head.program)
-      world.wake ms
-      link.broke now
+  case told.event
+  of Event.Stood: link.stood now
+  of Event.Sized: link.sized
+  of Event.Found:
+    var offers: set[Thing]
+    for value in told.bytes: offers.incl Thing(value)
+    link.found offers, now
+  of Event.Broke: link.broke now
+  of Event.Answered: link.answered told.thing, true, told.bytes, now
+  of Event.Weighed: link.weighed told.number
+  of Event.Came: discard link.heard(now, told.bytes)
+  else: check false
 
 
 proc drive(
@@ -127,55 +41,9 @@ proc drive(
 ) =
   ## Let time go from one millisecond to other.
   for ms in countup(span.a, span.b, STRIDE):
-    let now = float(ms)
-    if (ms - world.ms_woke) mod MS_PACKET < STRIDE:
-      world.store.keep Packet(
-        sequence: world.next, tick: 1_000_000 + 1000 * uint64(ms - world.ms_woke), count: 1,
-        model: Model.NanoFirst, program: uint32(world.program)).pack
-      inc world.next
+    for told in world.step(ms): link.tell ms, told
+    for told in world.take(ms, link.next(wish, program, float(ms))): link.tell ms, told
 
-    # Break link that went out of reach, and forget what was asked over it.
-    if world.is_linked and not world.is_near:
-      (world.is_linked, world.is_listened) = (false, false)
-      world.waits.setLen 0
-      link.broke now
-
-    # Let band send one packet at time.
-    if world.is_listened and not world.is_mute:
-      world.ms_linked += STRIDE
-      if ms >= world.ms_free:
-        var packed = world.store.close(world.gaps)
-        if packed.len == 0: packed = world.store.take
-        if packed.len > 0:
-          world.ms_free = ms + 20
-          if world.rng.rand(1.0) >= world.loss:
-            let packet = link.heard(now, packed.data.toOpenArray(0, packed.len - 1))
-            if packet.coming notin {Coming.Copy, Coming.Early}:
-              world.came.add packet.packet.get.sequence
-
-    # Let phone answer, and ask it for next thing.
-    if world.waits.len > 0 and ms >= world.waits[0].ms and
-        (not world.is_mute or world.waits[0].errand.order in {Order.Open, Order.Await}):
-      let errand = world.waits[0].errand
-      world.waits.delete 0
-      world.answer link, errand, ms
-    let errand = link.next(wish, program, now)
-    if errand.order == Order.None: continue
-    world.asked.add errand
-    if errand.order in {Order.Cut, Order.Close}:
-      world.waits.setLen 0
-      let was_linked = world.is_linked
-      (world.is_linked, world.is_listened) = (false, false)
-      if errand.order == Order.Cut and was_linked and not world.is_mute: link.broke now
-    else:
-      if world.waits.len > 0: inc world.clashes
-      world.waits.add (ms + world.ms_answer, errand)
-
-
-proc count(world: World; order: Order; thing = Thing.None): int =
-  ## Count how often phone was asked this.
-  for errand in world.asked:
-    if errand.order == order and (thing == Thing.None or errand.thing == thing): inc result
 
 
 suite "Internal: Links":
@@ -199,7 +67,8 @@ suite "Internal: Links":
       (world.is_near, world.loss) = (true, 0.0)
       world.drive link, ms..ms + 30_000
       check link.isLinked and link.isCaughtUp(float(ms + 30_000)) and link.breaks == 8
-      check link.tally.lost == 0 and not link.isGapped and world.came.len >= int(world.next) - 2
+      check link.tally.lost == 0 and not link.isGapped
+      check int(link.tally.latest) >= int(world.next) - 2
       check world.clashes == 0
 
 
@@ -221,7 +90,7 @@ suite "Internal: Links":
     # Band that woke anew knows neither.
     world.is_near = false
     world.drive link, 62_005..63_000, wish = other
-    world.wake 63_000
+    discard world.wake(63_000)
     world.is_near = true
     world.drive link, 63_005..70_000, wish = other
     check world.limb == other.limb and world.minutes == other.minutes and link.isLinked
@@ -283,7 +152,7 @@ suite "Internal: Links":
 
   test "older program of band is linked with what it offers":
     for offers in [{Thing.Packets}, {Thing.Packets, Thing.Limb},
-                   ALL - {Thing.Missing, Thing.Update, Thing.Updated}]:
+                   OFFERS_ALL - {Thing.Missing, Thing.Update, Thing.Updated}]:
       var
         world = initWorld(SEED)
         link = initLink(0)
@@ -307,8 +176,7 @@ suite "Internal: Links":
     link.renewal.want head
     world.drive link, 150_005..160_000, program
     check link.renewal.stage == Stage.Refused and link.isLinked and world.program == 6
-    world.wake 160_000
-    link.broke 160_000
+    link.tell 160_000, world.wake(160_000)
     world.drive link, 160_005..163_000, program
     check link.renewal.stage == Stage.Sending and link.renewal.place > 0
     let before = link.renewal.place
