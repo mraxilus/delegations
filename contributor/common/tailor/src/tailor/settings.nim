@@ -8,9 +8,12 @@
 ##   | enum of settings      | actions, each by name that line and file hold          |
 ##   | `described(setting)`  | each routine that dialogue and reader of lines ask for |
 ##   | `sought`, if it wants | what words lead to that table lacks, as by tags        |
-##   | `pressed`, for button | nothing, since program alone knows what button does     |
+##   | `pressed`, for button | nothing, since program alone knows what button does    |
+##   | `ran`, if it wants    | refusal that no table can say, in file as in line      |
 ##   |-----------------------|--------------------------------------------------------|
 ##
+##   Own `ran` leads to one of module where it names type, as `ran[Row](settings, action, given)`.
+##     Cost: without that type it calls itself, until program runs out of stack.
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
 ##     Setting that file lacks has its first value, so file gives same state at each read.
@@ -305,7 +308,8 @@ func readSettings*[A: enum](
   ## Read each value and key of file, and give setting that file lacks its first value.
   ##   Setting whose node is broken keeps value from before, as each one does where list is lost.
   ##     So value that person types letter by letter never falls back between two letters.
-  mixin described
+  ##   Program that has `ran` of its own decides here too, so file and line refuse same values.
+  mixin described, ran
   result.settings = before
   let read = readActions[A](text, root)
   result.keys = read.keys
