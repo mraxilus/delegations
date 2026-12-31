@@ -157,8 +157,9 @@ GitHub records of the rules that no check reaches:
 `koch.nim` drives everything, as a compiled Nim program, in the shape that the repository of
 Nim itself uses. `./koch` alone lists every verb with its effect. `nim r koch list-packages`
 prints what a machine needs installed before any of it runs. That is the packages of koch
-itself and of every project, one to a line, so it pipes straight into a package manager. Any
-Nim that builds koch is the only thing it cannot name for you.
+itself and of every project, one to a line, so it pipes straight into a package manager. With the
+path of one project and `--windows`, it adds what a build for Windows needs. Any Nim that builds
+koch is the only thing it cannot name for you.
 
 The pinned compiler of each project is resolved from `PATH`, from a cache, or from a
 download. So one machine runs the suites of every project, whatever they pin. Dependencies

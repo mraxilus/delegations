@@ -267,6 +267,10 @@ proc turnScale*() =
   if COSTS_SHOWN.frames > 0: showCurve()
 
 
+proc isLogarithmic*(): bool = IS_LOGARITHMIC  # For settings.
+  ## Tell whether curve stands on scale of logarithms.
+
+
 proc sayPanel*() =
   ## Write each sentence and number of panel anew, in language that page shows now.
   for i, rate in RATES: MARKS[i].lastElementChild.write(language().markShown(1000 / rate))

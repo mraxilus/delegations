@@ -562,7 +562,9 @@ its pages. Take such code as a copy that names its original (Article II.9).
 
 - Each project may import a project of `contributor/common/`, and a curator project may too, since
   that domain holds what the others import (#2000D1 a).
-- A curator project imports no contributor project outside that domain.
+- A curator project imports no contributor project outside that domain, save in a suite. Article
+  XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
+  `koch check` refuses the import in each other file of the project (#2153D1 a).
 
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
@@ -697,9 +699,10 @@ Some rules of the constitution read wider or narrower than they mean. Each line 
 
 ### How to build home pages
 
-**Each project that publishes pages has one home page, which links its other pages.** One page of
-the repository then links each home page, so the Architect searches for none (row 69 of #1525). The
-table of pages in the `README.md` of the project is the one source, and koch builds both from it.
+**Each project that publishes pages has one home page, which links its other pages.** The page of
+its domain links each home page, and so does the page of the repository. So the Architect searches
+for none (row 69 of #1525, #2008D7 a). The table of pages in the `README.md` of the project is the
+one source, and koch builds all three from it.
 
 1. **Write the table: one row for each active page, and the home page first.**
 
@@ -756,6 +759,10 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
+   - Publish one screenshot of your project beside it, as `shot.png`. It is the picture of your
+     card on the page of your domain. It is 1280 wide and 800 high, and comes from the built page
+     that shows best what the project does. Take it again where that page changes its look.
+   - A project of one page puts it beside that page. No screenshot goes into the repository.
 4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
    Explorer`. The list of pages and the tab of a browser show that title. So each page there says
    where it belongs.
@@ -778,12 +785,35 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    it. Nothing brings a deleted page back. So ask first about a page that the Architect pinned, and
    about one that waits on an answer. Never delete a page that another project may own. In the same
    change, take out its row and each link to it.
-9. **Read the list of all published pages each time you publish.** The tool that lists artifacts
-   gives it. Each page of your project stands in the table or in the file of step 5, or goes.
+9. **A root curator publishes the page of each domain, and the page of the repository.**
+   `nim r koch build-home contributor/<domain>` writes `<domain>.html` in `curator/overseer/build/`,
+   and `curator` gives the page of the curator projects. With no folder, koch writes
+   `repository.html` there.
+   - The first address in the `README.md` of a domain is that of its page. The path of each page
+     below it then links it, and the hook asks for that link.
+   - The tool `copy_file` copies `shot.png` of each home page to `shots/<project>.png` beside the
+     page of the domain. A card with no screenshot shows bare ground.
+10. **Read the list of all published pages each time you publish.** The tool that lists artifacts
+    gives it. Each page of your project stands in the table or in the file of step 5, or goes.
 
 `koch check-files` reports a page that a record of the project links and no table names. It takes
 both forms of an address as one page. It also reports a row without one of its three cells, and a
 picture that the project lacks. Nothing finds a page that no record links.
+
+### How to keep a print file
+
+**A file for a 3D printer joins the repository, since a person prints it with no program of the
+repository at hand** (#2123). They print it on trust, so the file may never lag the program that
+writes it. Its format is `.3mf`, which ISO/IEC 25422 standardizes.
+
+1. **Write the file from a Nim program of your project that has its name.** So `housing.nim` writes
+   `housing.3mf`. koch refuses a file with no such program.
+2. **Write the same bytes at each run.** A `.3mf` is a ZIP archive, which stores a time for each of
+   its parts. So give each part one fixed time.
+3. **Hold those bytes in a suite.** It runs the program, and compares what it wrote with the file.
+   koch refuses a file that no suite names, and a curator reads the comparison.
+4. **Keep the file at 1 MB or less.** The history keeps each version for good, so koch refuses a
+   larger one.
 
 ### How to profile code
 
@@ -945,6 +975,34 @@ The check reads compiled programs alone, and no page. So a drive of the project 
 costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
 wait that such a file leaves out, so the delegate looks for each one.
 `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
+
+### How to run programs on Windows
+
+A project that gives a person a program for Windows runs it there at each change. The job
+`build-windows` of `check` builds it on Linux, and `drive-windows` then runs it on a Windows machine
+of GitHub. A project gains both jobs by three things in its `tools/build.nim`:
+
+1. **The verb `windows` builds the program** into `build/windows/<project>/`, the folder that a
+   person gets. That folder holds one `.exe`.
+2. **The same verb writes `build/windows/runs.txt`,** with one scripted run on each line. A line
+   gives settings as `NAME=value` first, and then the flags of the program. A blank always parts two
+   words, and a quote has no meaning. The name of a setting is in capitals. The program ends with
+   exit 0 where its run passed, and with exit 1 where it failed.
+3. **The verb `system-windows` prints the packages** that this build needs beside those of `system`,
+   one on each line. Koch finds the project by a line `of "system-windows":` of its own in the
+   dispatch of the driver, so write it last. `nim r koch list-projects --all --windows` then names
+   the project.
+
+- **The machine has no graphics card.** The software driver of Mesa stands beside the program there,
+  and gives OpenGL 4.6. So no run sees the driver of a real card.
+- **Its screen has 1024 by 768 pixels, at scale 1.** As many runs go at once as it has cores. Each
+  has a temporary folder of its own, and all start in the folder of the program. So no two runs
+  write one file there.
+- **Link each library of the compiler static, or lay it in the folder.** The job refuses a program
+  that asks for a library which neither its folder nor Windows holds.
+- **A run that waits for a person stops after 5 min, and fails.** So a scripted run shows no box.
+- **`koch check` runs neither job,** so read their result on the pull request.
+- **A project that pins a commit of Nim** has no such job yet. Ask `curator` for it.
 
 ## How to drive a page on a simulated clock
 
