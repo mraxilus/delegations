@@ -3160,7 +3160,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 ## Open questions
 
 - Where the port of P99, `nimony-port`, lives. Nimony has a release now, and the port builds on it
-  with no patch. It can stay a report here, become a branch of the library, or follow Nim 2 later.
+  with no patch. It stays a report here until
+  [a trial page (#2171)](https://github.com/mraxilus/delegations/issues/2171) shows whether a reader
+  notices its speed (#2169D1 a). Then it can become a branch of the library, or follow Nim 2 later.
   No fault of Nimony is reported upstream yet. Each one stands on
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
