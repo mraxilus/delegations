@@ -1033,7 +1033,8 @@ proc runPainted() {.async.} =
   for frame, width, height in frames(COUNT_WORDS):
     frame.classed("page")
     for (is_shown, count, is_low) in [
-      (false, 0, false), (true, 0, false), (true, 2, false), (true, 5, false), (false, 0, false),
+      (false, 0, false), (true, 0, false), (true, 2, false), (true, 5, false), (true, 5, true),
+      (false, 0, false),
     ]:
       if is_shown: frame.pageAt.toggleSide(is_shown = true)
       else: frame.classed("page")
@@ -1068,14 +1069,15 @@ proc runPainted() {.async.} =
 
   suite "Internal: Bar above what the browser scrolls to":
     test "Word that the browser scrolls to stands below the bar, however many rows the bar has":
-      var count_tall = 0
+      var count_tall, count_low = 0
       for (name, height, top, most, inner) in bars:
         checkpoint $(name, height, top, most)
         let room = height + 28  # `GAP_BAR`
-        check abs(top - room) <= 1
+        check abs(top - min(room, most)) <= 1  # `45vh`
         check inner == cstring("72px")  # `inherits`
         count_tall += ord(height > 100 and room < most)
-      check count_tall > 0  # `Article IX.3`
+        count_low += ord(room > most)
+      check count_tall > 0 and count_low > 0  # `Article IX.3`
 
   suite "Internal: Word that a person presses again and again":
     test "Word stays at its place, however often the sidebar opens and closes":
