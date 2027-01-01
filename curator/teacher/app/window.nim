@@ -48,8 +48,6 @@ const  #  Fix window, its pace and its usage.
     ## Hold text printed on usage error.
   SIDE_OPENING = 720  ## Count pixels of layout to side as window opens, as picture of page has.
   SIDE_LEAST = 240  ## Count them to side of smallest window, as page does for its picture.
-  TURN_NOTCH = 0.05  ## Turn colours by this at each notch of wheel, as key of new person does.
-  SECONDS_MOST = 0.1  ## Bound time that one frame moves picture by, as page does.
   SECONDS_TITLE = 0.5  ## Give time from one title to next, so that person can read it.
   MS_IDLE = 1000
     ## Bound wait of paused window for its next event.
@@ -140,7 +138,7 @@ proc pick(chosen: Picks) =
 
 proc turnWheel(notches: float) =
   ## Turn colours by notches of wheel, from end of slider to other end at most.
-  PICKED.turnTo(clamp(PICKED.turn + TURN_NOTCH * notches, 0, 1))
+  PICKED.turnTo(clamp(PICKED.turn + TURN_STEP * notches, 0, 1))
   turnColours(PICKED.turn)
 
 
@@ -222,7 +220,7 @@ proc step(window: var Window, texture: var Texture, seconds: float) =
   ## Take acts of person, then draw frame that moves picture by seconds, where anything is new.
   window.hear
   if not (SEEN.is_open and SEEN.isDue): return
-  window.drawFrame(texture, if SEEN.is_paused: 0.0 else: min(seconds, SECONDS_MOST))
+  window.drawFrame(texture, if SEEN.is_paused: 0.0 else: min(seconds, SECONDS_FRAME_MOST))
   window.present
   if SEEN.is_paused or TALLY_WINDOW.len(Unit.Run) < FRAMES_TIMED: window.showTitle
   else: window.showTimes(seconds)
@@ -259,7 +257,6 @@ proc tryPictures(window: var Window): int =
 proc prepare(path_settings = ""): bool =
   ## Prepare works and picks, as file of settings says; tell whether that file could be read.
   STUDIO_WINDOW.prepare
-  result = true
   hearSignals(proc (signal: Signal) =  # Key of settings file.
     case signal
     of Signal.Undo: goUndo(Way.Undo)

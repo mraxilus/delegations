@@ -10,7 +10,11 @@
 import ../src/works
 
 
-const TURN_LEAST* = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
+const  #  Fix how far one act and one frame go, so that page and window go alike.
+  TURN_LEAST* = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
+  TURN_STEP* = 0.05  ## Turn colours by this at each step of key, and at each notch of wheel.
+  SECONDS_FRAME_MOST* = 0.1
+    ## Bound time that one frame moves picture by, so that late one shows no leap.
 
 type  #  Define what person picked, and state that holds it behind one door.
   Picks* = object  ## Define what person picked.
