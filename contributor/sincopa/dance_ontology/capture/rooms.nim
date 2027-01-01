@@ -24,7 +24,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options]
+import std/[algorithm, math, options, sequtils]
 
 import ./[axes, carries, equations, lenses, trails]
 from ./motions import WEIGHT
@@ -136,7 +136,7 @@ const  #  Set how solver goes.
   LOOKS_MARK* = 16
     ## Take mark in up to twice so many pictures, spread over those that show it; `returns` does
     ##     too.
-    ##   Cost of each round grows with square of looks at one mark. At 64, no path was nearer.
+    ##   At 64, no path was nearer.
   LOOKS_PICTURE* = 60
     ## Take so many marks or more in each picture that shows as many, whatever each mark has;
     ##     `returns` does too.
@@ -580,18 +580,18 @@ func tieLoose(equations: var Equations; i: int; before, after: Moment; loose = 1
   for k in 0..2: equations.claim 0.0, [(equations.at(i + 1, AT_TURN + k), loose)]
 
 
-func body(moment: Moment): Body =
-  ## Say how phone goes at moment as all of film moves along and round each axis, and gets larger.
+func standing(moment: Moment): Standing =
+  ## Say how phone goes at moment as all of film moves along and round each axis of room.
+  result.at = moment.at
   template put(way: int; place, speed, turn: Vector) =
     ## Lay one way down.
-    for k, part in place.parts: result[way][AT_PLACE+k] = part
-    for k, part in speed.parts: result[way][AT_SPEED+k] = part
-    for k, part in turn.parts: result[way][AT_TURN+k] = part
+    for k, part in place.parts: result.body[way][AT_PLACE+k] = part
+    for k, part in speed.parts: result.body[way][AT_SPEED+k] = part
+    for k, part in turn.parts: result.body[way][AT_TURN+k] = part
   let still: Vector = (0.0, 0.0, 0.0)
   for k, axis in AXES_ROOM:
     put k, axis, still, still
     put 3 + k, cross(axis, moment.place), cross(axis, moment.speed), moment.axes.inward(axis)
-  put 6, moment.place, moment.speed, still
 
 
 func claims(
@@ -599,7 +599,7 @@ func claims(
   stray: float
 ): Equations =
   ## Add up all claims about room.
-  result = initEquations(room.moments.len, room.marks.len)
+  result = initEquations(room.moments.mapIt(it.standing), room.marks.len)
   let
     spread = SPREAD_LOOK * room.width
     leans = room.leans
@@ -619,8 +619,6 @@ func claims(
         off = (room.marks[mark].z - room.floor.get) / FLOOR
         share = sqrt(1.0 / (1.0 + off * off / (STRAY_FLOOR * STRAY_FLOOR)))
       result.claim mark, off * share, (0.0, 0.0, share / FLOOR), AT_FLOOR, -share / FLOOR
-
-  for i, moment in room.moments: result.swing i, moment.at, moment.body
 
   # Hold first place where it is, and first heading, since nothing tells either.
   for k in 0..2: result.claim 0.0, [(result.at(0, AT_PLACE + k), HELD)]
@@ -703,8 +701,9 @@ func settled*(
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
   ##     Next round starts longer only where this one led to better at once. Else each second try of
   ##         phone that lies still would fail.
-  ##   Rounds end where claims promise next to nothing, and never for one step that gained little.
-  ##       Phone that lay in dark came out 2 cm off by that.
+  ##   Rounds end where claims promise next to nothing of step that nothing cut short. One that went
+  ##       too far gains little, and so does one that was damped more. Phone that lay in dark came
+  ##       out 2 cm off where such step ended them.
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
@@ -746,7 +745,7 @@ func settled*(
       rests = rests_next
       carries = result.carries(felt, rests)
       cost = result.cost(looks, carries, stray)
-    elif most < GAIN_LEAST * cost: return
+    elif is_first and most < GAIN_LEAST * cost: return
 
 
 func begun*(
@@ -789,7 +788,9 @@ func begun*(
 
   # Claim that each mark lies on line of each look, and that phone went as chip felt.
   var
-    equations = initEquations(result.moments.len, result.marks.len)
+    # Places are nought yet, so film goes along alone. Film of 2 min asked for 17 ways so, and for
+    #     307 without it.
+    equations = initEquations(result.moments.mapIt(it.standing), result.marks.len)
     is_away = newSeq[bool](result.marks.len)
   for look in looks:
     let ray = result.moments[look.moment].axes.outward(
@@ -834,10 +835,7 @@ func begun*(
       equations.claim -speed[k] * share_speed, [
         (equations.at(i + 1, AT_SPEED + k), share_speed),
         (equations.at(i, AT_SPEED + k), -share_speed), (equations.atShared(k), -share_speed * step)]
-  for i, moment in result.moments:
-    # Places are nought yet, so film goes along alone. Film of 2 min asked for 18 ways so, and for
-    #     319 without it.
-    equations.swing i, moment.at, moment.body
+  for i in 0..result.moments.high:
     for k in 0..2: equations.claim 0.0, [(equations.at(i, AT_TURN + k), 1.0)]
   for k in 0..2: equations.claim 0.0, [(equations.at(0, AT_PLACE + k), 100.0)]
   for k in 3..<SHARED: equations.claim 0.0, [(equations.atShared(k), 1.0)]

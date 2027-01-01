@@ -86,8 +86,9 @@ const  #  Set what is drawn.
 
 const  #  Set how slope of cost is read.
   WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
-  WAYS_ROOM = 20
-    ## Let step of room ask for so many ways: 15 when set, and 44 where claims did not say so.
+  WAYS_ROOM = 40
+    ## Let step of room ask for so many ways: 33 when set. It asked for 69 where solver was not told
+    ##     how film moves along axes, and for 57 where it was not told how film turns.
   OFF = 1e-3  ## Move room off its best place by so much first, so that each claim pulls.
   NUDGE = 1e-6  ## Read cost so far to each side.
   SLOPES_MOST = 0.01  ## Let slope be off by such share of most.

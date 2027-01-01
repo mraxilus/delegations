@@ -17,17 +17,18 @@
 ##     So it is never written down: each mark says by itself what it does to step (`moved`).
 ##     Time and memory then grow with looks, and so with length of film, and never with its cube.
 ##   Step is found by going down one way after other, where none undoes those before it (`descend`).
-##     Cost: step is near best one, and not that one. Round after it takes off what is left.
+##     Cost: step is near best one, and not that one. Round after it takes off what is left, and
+##         step says whether it was cut short (`is_near`).
 ##   Two guesses tell each way together (`Guide`).
 ##     - Each piece of film is solved by itself, as if all else stood still.
 ##     - Whole film is solved as if it bent at joints alone, smoothly between them, as beam does.
-##         Each joint moves as one body, since film that slides, turns or grows so costs nothing.
-##     Cost: caller has to say how film goes as one body (`swing`). Else long film asks for hundreds
-##         of ways.
+##         Each joint moves as one body, since film that slides or turns so costs nothing.
+##     Cost: caller has to say how each moment goes as film moves as one body (`Standing`). Where it
+##         says nought, long film asks for hundreds of ways, and can stop far from best step.
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[algorithm, math, options]
 
 import ../simulation/vector
 
@@ -36,7 +37,7 @@ const
   EACH* = 9  ## Count unknowns of each moment: place, speed and turn.
   SHARED* = 48  ## Count unknowns that all moments share.
   EACH_SIGHT* = 11  ## Count those of them that one sight moves: one lens, and clock.
-  EACH_BODY* = 7  ## Count ways in which film moves as one body: along, round, and larger.
+  EACH_BODY* = 6  ## Count ways in which film moves as one body: along and round each axis.
   EACH_JOINT = EACH_BODY + 3  ## Count unknowns of each joint: those, and how fast it goes along.
   LANES = 4  ## Add up so many sums side by side, which processor then takes at once.
   LEAST = 1e-6  ## Add so much to each unknown that is damped, so that none stands free there.
@@ -51,17 +52,17 @@ const
     ## Let piece hold so many moments more to each side, which its neighbours hold too. Else bend
     ##     crosses no edge, and film asks for more ways.
   JOINTS_MOST = 200
-    ## Let film have so many joints at most, and further apart where it is long. Time to split whole
-    ##     grows with their cube, and so many take one second.
+    ## Let film have about so many joints at most, and further apart where it is long. Time to split
+    ##     whole grows with their cube, and so many take one second.
   WAYS_TIRED = 30
     ## Make guide anew where that of earlier round asks for so many ways more than it first did.
     ##     They take as long as making one does.
-  LEFT_ROUND = 1e-2
+  LEFT_ROUND = 1e-3
     ## Take step as solved once last way made so small share of it, since next round goes on from
-    ##     there. What share of gain is left is square of that.
+    ##     there. What is left was 9 times that at most, on 18 drawn films.
+    ##   At 0.01, one of 13 long films that show few marks came out twice as far off.
     ##   Share of step alone says so, and never share of cost. Soft ways gain next to nothing, and
     ##       move path most: phone that lay in dark came out 2 cm off by share of cost.
-  LEFT_SPREAD = 1e-3  ## Ask for less where nothing comes after it.
   WAYS_MOST = 400  ## Go down by so many ways at most. Step that stops there still leads down.
 
 
@@ -71,9 +72,12 @@ type  #  Define claims, and their sums.
   Touches* = array[EACH_SIGHT, int]
     ## Define which shared unknowns one sight moves, each once, and lesser place first.
   Touched* = array[EACH_SIGHT, float]  ## Define how each of those moves claim.
-  Body* = array[EACH_BODY, Own]
-    ## Define how unknowns of one moment go as film moves as one body: along and round each axis of
-    ##     room, and larger.
+  Standing* = object  ## Define when moment is, and how it goes as film moves as one body.
+    at*: float
+    body*: array[EACH_BODY, Own]
+      ## Hold how its unknowns go as film moves along and round each axis of room.
+      ##   Claims hardly pull against that, so solver has to know it (`Guide`).
+      ##   They hardly pull against film that gets larger either, yet to name that saved no way.
 
   Tie = object  ## Define how claim ties one moment to one mark.
     moment: int
@@ -90,8 +94,7 @@ type  #  Define claims, and their sums.
     own: array[EACH, Own]  ## Hold how its unknowns give under each other.
     before: array[EACH, Own]  ## Hold how they give under those of moment before.
     shared: array[SHARED, Own]  ## Hold how what is shared gives under them.
-    at: float
-    body: Body
+    standing: Standing
 
   Equations* = object  ## Define sums of all claims. Unknowns stand moment by moment, shared last.
     moments: seq[Moment]
@@ -118,21 +121,22 @@ type  #  Define claims, and their sums.
     pieces: seq[Piece]
     bends: seq[array[2, Bend]]  ## Hold how each moment goes with joints before and after it.
     whole: Square  ## Hold sums of film that bends at joints alone, and of what all share.
-    ways*: int  ## Hold how many ways last step asked for.
-    ways_first: int  ## Hold how many it asked for when it was made.
+    ways*: int  ## Hold how many ways last step went by it.
+    ways_first: int  ## Hold how many its first step did.
 
   Step* = object  ## Define step of each unknown.
     moments*: seq[Own]
     shared*: Common
     marks*: seq[Vector]
     gain*: float  ## Hold by how much it eases all claims, each squared, if slopes stay as they are.
+    is_near*: bool  ## Say whether it came as near best one as caller asked, and was not cut short.
 
 
-func initEquations*(moments, marks: int): Equations =
-  ## Open sums for so many moments and marks.
-  Equations(
-    moments: newSeq[Moment](moments), push: newSeq[float](EACH * moments + SHARED),
-    marks: newSeq[Mark](marks))
+func initEquations*(standings: openArray[Standing], marks: int): Equations =
+  ## Open sums for moments that stand so, and for so many marks.
+  for standing in standings: result.moments.add Moment(standing: standing)
+  result.push = newSeq[float](EACH * standings.len + SHARED)
+  result.marks = newSeq[Mark](marks)
 
 
 func base(equations: Equations): int = EACH * equations.moments.len
@@ -160,12 +164,6 @@ func claim*(
         $moment & "` and `" & $other_moment & "`."
       if moment == other_moment: equations.moments[moment].own[i mod EACH][j mod EACH] += give
       elif moment > other_moment: equations.moments[moment].before[i mod EACH][j mod EACH] += give
-
-
-func swing*(equations: var Equations; moment: int; at: float; body: Body) =
-  ## Say when moment is, and how its unknowns go as film moves as one body.
-  ##   Claims hardly pull against that, so solver has to know it (`Guide`).
-  (equations.moments[moment].at, equations.moments[moment].body) = (at, body)
 
 
 func at*(equations: Equations; moment, unknown: int): int = EACH * moment + unknown
@@ -292,39 +290,37 @@ func toBends(equations: Equations): tuple[bends: seq[array[2, Bend]], joints: in
   ## Hang each moment between two joints, one piece of film apart, so that film bends smoothly.
   ##   Joint moves as one body with what stands near it, and tells besides how fast it goes along.
   ##     Place goes by both as beam bends (Hermite), and speed goes as place does.
-  ##   Stretches that no claim ties share no joint, since each moves by itself.
+  ##   Moments hang by their time. So where film pauses long, those before and after it hang on
+  ##       either joint, and move apart.
   template moments: untyped = equations.moments
     ## Alias moments.
-  let apart = max(MOMENTS_PIECE, moments.len div JOINTS_MOST)
-  var first = 0
-  while first < moments.len:
-    var last = first
-    while last < moments.high and moments[last+1].before != default(array[EACH, Own]): inc last
-    let parts = max((last - first) div apart, 1)
-    for i in first..last:
-      let
-        part = min((i - first) * parts div max(last - first, 1), parts - 1)
-        begun = moments[first + part * (last - first) div parts].at
-        long = moments[first + (part + 1) * (last - first) div parts].at - begun
-        s = if long > 0.0: (moments[i].at - begun) / long else: 0.0
-        each_second = if long > 0.0: 1.0 / long else: 0.0
-        # Hold share of joint, and how fast that grows, and same of its speed.
-        sides = [
-          ((1.0 + 2.0 * s) * (1.0 - s)^2, 6.0 * s * (s - 1.0),
-            s * (1.0 - s)^2, (1.0 - s) * (1.0 - 3.0 * s)),
-          (s^2 * (3.0 - 2.0 * s), 6.0 * s * (1.0 - s), s^2 * (s - 1.0), s * (3.0 * s - 2.0))]
-      var bends: array[2, Bend]
-      for side, (share, grows, drift, drift_grows) in sides:
-        bends[side].joint = result.joints + part + side
-        for k in 0..<EACH_JOINT:
-          let (body, by, by_grows) =
-            if k < EACH_BODY: (moments[i].body[k], share, grows)
-            else: (moments[i].body[k-EACH_BODY], drift, drift_grows)
-          for a in 0..<EACH: bends[side].goes[k][a] = by * body[a]
-          for a in 0..2: bends[side].goes[k][a+3] += by_grows * each_second * body[a]
-      result.bends.add bends
-    result.joints += parts + 1
-    first = last + 1
+  let
+    apart = max(MOMENTS_PIECE, (moments.len + JOINTS_MOST - 1) div JOINTS_MOST)
+    last = moments.high
+    parts = max(last div apart, 1)
+  result.joints = parts + 1
+  for i, moment in moments:
+    let
+      part = min(i * parts div max(last, 1), parts - 1)
+      begun = moments[part * last div parts].standing.at
+      long = moments[(part + 1) * last div parts].standing.at - begun
+      s = if long > 0.0: (moment.standing.at - begun) / long else: 0.0
+      each_second = if long > 0.0: 1.0 / long else: 0.0
+      # Hold share of joint, and how fast that grows, and same of its speed.
+      sides = [
+        ((1.0 + 2.0 * s) * (1.0 - s)^2, 6.0 * s * (s - 1.0),
+          s * (1.0 - s)^2, (1.0 - s) * (1.0 - 3.0 * s)),
+        (s^2 * (3.0 - 2.0 * s), 6.0 * s * (1.0 - s), s^2 * (s - 1.0), s * (3.0 * s - 2.0))]
+    var bends: array[2, Bend]
+    for side, (share, grows, drift, drift_grows) in sides:
+      bends[side].joint = part + side
+      for k in 0..<EACH_JOINT:
+        let (body, by, by_grows) =
+          if k < EACH_BODY: (moment.standing.body[k], share, grows)
+          else: (moment.standing.body[k-EACH_BODY], drift, drift_grows)
+        for a in 0..<EACH: bends[side].goes[k][a] = by * body[a]
+        for a in 0..2: bends[side].goes[k][a+3] += by_grows * each_second * body[a]
+    result.bends.add bends
 
 
 func toWhole(
@@ -383,9 +379,14 @@ func toPieces(equations: Equations, firms: openArray[float]): seq[Piece] =
     result.add Piece(moments: moments, square: square)
 
 
-func ease(pieces: var seq[Piece]; mark: Mark; inverse: array[3, Vector]) =
+func byMoment(a, b: Tie): int = cmp(a.moment, b.moment)
+  ## Order ties by their moments.
+
+
+func ease(pieces: var seq[Piece]; ties: openArray[Tie]; inverse: array[3, Vector]) =
   ## Take off each piece what mark does to it, by going where moments leave it.
-  for tie in mark.ties:
+  ##   Ties stand in order of their moments, so each walks back to first one of its piece alone.
+  for i, tie in ties:
     var own: array[EACH, Vector]
     for a in 0..<EACH: own[a] = inverse * (tie.gives[0][a], tie.gives[1][a], tie.gives[2][a])
     for k in max((tie.moment - MOMENTS_LAP) div MOMENTS_PIECE, 0)..pieces.high:
@@ -394,8 +395,12 @@ func ease(pieces: var seq[Piece]; mark: Mark; inverse: array[3, Vector]) =
       if tie.moment < piece.moments.a: break
       if tie.moment > piece.moments.b: continue
       let row = EACH * (tie.moment - piece.moments.a)
-      for other in mark.ties:
-        if other.moment > tie.moment or other.moment < piece.moments.a: continue
+      var last = i  # Picture can show mark twice, once films share its name.
+      while last < ties.high and ties[last+1].moment == tie.moment: inc last
+      for j in countdown(last, 0):
+        template other: untyped = ties[j]
+          ## Alias other tie.
+        if other.moment < piece.moments.a: break
         let column = EACH * (other.moment - piece.moments.a)
         for a in 0..<EACH:
           let at = (row + a) * piece.square.count + column
@@ -440,24 +445,28 @@ func ease(
       if b <= a: whole.gives[(base+a)*whole.count+base+b] -= dot(own, mark.shared[b])
 
 
-func toGuide(
-  equations: Equations; inverses: openArray[array[3, Vector]]; firms: openArray[float]
-): Option[Guide] =
-  ## Solve marks away from sums of each piece and of whole, and split all; none where one holds not.
+func remake(
+  guide: var Guide; equations: Equations; inverses: openArray[array[3, Vector]];
+  firms: openArray[float]
+): bool =
+  ## Solve marks away from sums of each piece and of whole, and split all; false where one breaks.
   ##   Hot path: linear in marks, and for each of them in pairs of its looks within one piece, and
   ##       in pairs of joints that see it. Split of whole grows with cube of joints.
   let (bends, joints) = equations.toBends
+  guide = Guide(
+    pieces: equations.toPieces(firms), bends: bends, whole: equations.toWhole(bends, joints, firms))
   var
-    guide = Guide(
-      pieces: equations.toPieces(firms), bends: bends,
-      whole: equations.toWhole(bends, joints, firms))
     seen: seq[Tug]
+    ties: seq[Tie]  # Keep storage from mark to mark, so that none is allocated for each.
   for m, mark in equations.marks:
-    guide.pieces.ease mark, inverses[m]
+    ties.setLen mark.ties.len
+    for i, tie in mark.ties: ties[i] = tie
+    if not ties.isSorted(byMoment): ties.sort byMoment
+    guide.pieces.ease ties, inverses[m]
     guide.whole.ease mark, inverses[m], bends, seen
   for piece in guide.pieces.mitems:
-    if not piece.square.split: return
-  if guide.whole.split: return some(guide)
+    if not piece.square.split: return false
+  guide.whole.split
 
 
 func guided(guide: Guide, left: seq[float]): seq[float] =
@@ -551,32 +560,31 @@ func alone(equations: Equations; firms, pulls: seq[float]): float =
 func descend(
   step, pulls: var seq[float]; equations: Equations; guide: Guide;
   inverses: openArray[array[3, Vector]]; firms: seq[float]; left: float; ways_most: int
-): tuple[ways: int, gained: float] =
+): tuple[ways: int, is_near: bool] =
   ## Go down from step by one way after other, each told by guide, and none undoing any before it,
-  ##     until such share of step is left (conjugate gradients). Count ways, and what they gain.
-  ##   Step is empty where sums hold none.
+  ##     until last one made such share of it at most (conjugate gradients).
+  ##   Count ways, and say whether they came so near. Step is empty where sums hold none.
   ##   Guide that left some unknown nearly free says that nothing is left where step is not begun.
   ##       So it is asked besides what each unknown could gain `alone`.
   var
     way = guide.guided(pulls)
     pull = product(pulls, way)
-    before = Inf
+    gained = 0.0
   for count in 1..ways_most:
-    result.ways = count
-    if pull == 0.0: return  # Exact: nothing pulls any more.
+    result = (count, pull == 0.0)  # Exact: nothing pulls any more.
+    if result.is_near: return
     let
       moved = equations.moved(inverses, firms, way)
       share = pull / product(way, moved)
       gain = share * pull
     if not (gain > 0.0):
-      if not (result.gained > 0.0): step.setLen 0
+      if not (gained > 0.0): step.setLen 0
       return
     for i, value in step.mpairs: value += share * way[i]
     for i, value in pulls.mpairs: value -= share * moved[i]
-    result.gained += gain
-    let little = left * left * result.gained
-    if max(gain, before) <= little and equations.alone(firms, pulls) <= little: return
-    before = gain
+    gained += gain
+    let little = left * left * gained
+    if gain <= little and equations.alone(firms, pulls) <= little: return (count, true)
     let
       next = guide.guided(pulls)
       pull_next = product(pulls, next)
@@ -588,7 +596,7 @@ func solved*(
   equations: Equations; damping: float; guide: var Guide; left = LEFT_ROUND
 ): Option[Step] =
   ## Find step that brings all claims nearest to nought, each shorter by so much of its own give.
-  ##   It is that step within such share of it.
+  ##   Last way made such share of it at most, and what is left can be some times that.
   ##   None where claims say nothing sound, as where phone told no number.
   ##     Unknown that no claim names stays where it is (`LEAST_ALWAYS`).
   ##   Guide of earlier round serves, and is made anew only where it asks for many ways.
@@ -597,7 +605,6 @@ func solved*(
     firms = newSeq[float](equations.push.len)  # Hold how much less each unknown gives.
     inverses = newSeq[array[3, Vector]](equations.marks.len)
     pulls = equations.push  # Hold how claims pull at each unknown that is left.
-    gained = 0.0
   for i, moment in equations.moments:
     for a in 0..<EACH: firms[EACH*i+a] = moment.own[a][a].firmed(damping)
   for a in 0..<SHARED: firms[base+a] = equations.shared[a][a].firmed(damping)
@@ -608,7 +615,6 @@ func solved*(
     rows[2].z += rows[2].z.firmed(damping)
     inverses[m] = rows.inverse
     let gone = inverses[m] * mark.push
-    gained += dot(mark.push, gone)
     for a in 0..<SHARED: pulls[base+a] -= dot(mark.shared[a], gone)
     for tie in mark.ties:
       for a in 0..<EACH:
@@ -616,19 +622,16 @@ func solved*(
           tie.gives[2][a] * gone.z
 
   # Go down by guide of earlier round, and go on by new one where that one is tired.
-  var step = newSeq[float](pulls.len)
+  var
+    step = newSeq[float](pulls.len)
+    is_near = false
   template descend(most: int) =
     ## Go down by guide from where step stands.
-    let went = step.descend(pulls, equations, guide, inverses, firms, left, most)
-    guide.ways = went.ways
-    gained += went.gained
-  let tired = guide.ways_first + WAYS_TIRED
-  guide.ways = tired
-  if guide.bends.len == equations.moments.len: descend(tired)
-  if step.len == 0 or guide.ways == tired:
-    let made = equations.toGuide(inverses, firms)
-    if made.isNone: return
-    guide = made.get
+    (guide.ways, is_near) = step.descend(pulls, equations, guide, inverses, firms, left, most)
+  if guide.pieces.len > 0 and guide.bends.len == equations.moments.len:
+    descend(guide.ways_first + WAYS_TIRED)
+  if not is_near:
+    if not guide.remake(equations, inverses, firms): return
     step.setLen pulls.len
     descend(WAYS_MOST)
     guide.ways_first = guide.ways
@@ -637,7 +640,7 @@ func solved*(
   # Solve each mark off them.
   var answer = Step(
     moments: newSeq[Own](equations.moments.len), marks: newSeq[Vector](equations.marks.len),
-    gain: gained)
+    is_near: is_near)
   for i in 0..<base: answer.moments[i div EACH][i mod EACH] = step[i]
   for a in 0..<SHARED: answer.shared[a] = step[base+a]
   for m, mark in equations.marks:
@@ -649,6 +652,12 @@ func solved*(
       for a in 0..<EACH:
         rest = rest - (tie.gives[0][a], tie.gives[1][a], tie.gives[2][a]) * own[a]
     answer.marks[m] = inverses[m] * rest
+
+    # Say what it gains: what pulls make of it, and what damping held back, which eases claims too.
+    let move = answer.marks[m]
+    answer.gain += dot(mark.push, move) + mark.gives[0].x.firmed(damping) * move.x^2 +
+      mark.gives[1].y.firmed(damping) * move.y^2 + mark.gives[2].z.firmed(damping) * move.z^2
+  for i, move in step: answer.gain += equations.push[i] * move + firms[i] * move^2
   some(answer)
 
 
@@ -662,11 +671,11 @@ func spread*(equations: sink Equations, slopes: Step): Option[float] =
   ## Say how far number may be off that unknowns make, each by such slope: one spread of it.
   ##   Claims are taken as off by one each, and apart from each other. Solver that weighs them so
   ##       says by that how sure it is (Gauss and Markov).
-  ##   None where claims say nothing sound.
+  ##   None where claims say nothing sound, and where solver was cut short.
   for i, pull in equations.push.mpairs:
     pull = if i < equations.base: slopes.moments[i div EACH][i mod EACH]
            else: slopes.shared[i-equations.base]
   for i, mark in equations.marks.mpairs: mark.push = slopes.marks[i]
   # Claims that pull so gain by step just what pulls and step make, which is square of spread.
-  let moved = equations.solved(DAMPING_SPREAD, LEFT_SPREAD)
-  if moved.isSome: return some(sqrt(moved.get.gain))
+  let moved = equations.solved(DAMPING_SPREAD)
+  if moved.isSome and moved.get.is_near: return some(sqrt(moved.get.gain))

@@ -91,7 +91,7 @@ const  #  Set how picture is placed among marks of other film.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
   PICTURES_MOST = 8
     ## Place up to twice so many pictures of each film, spread over it. Time grows with square of
-    ##     films: with 32, night of 12 films took half as long again, and was joined no better.
+    ##     films: with 32, drawn night of 12 films took 288 s, and takes 221 s here.
 
 const  #  Set how picture is placed that chip did not carry from other film.
   RISE_LEAST = 0.05  ## Ask one of two rays to rise or fall by so much: height alone ties them.
@@ -291,7 +291,7 @@ func settled(
   ## Move place and heading to where rays pass marks most nearly.
   result = stance
   for _ in 1..STEPS_STANCE:
-    var equations = initEquations(1, 0)
+    var equations = initEquations([Standing()], 0)
     for i in held:
       let
         ray = result.turn.outward(pairs[i].ray)
