@@ -129,6 +129,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##     So page's own scripts cannot call export reader's page lacks.
     ##     Only `PATH_TSCONFIG_MOCKUP` reads it.
   PATH_TSCONFIG = "tsconfig.json"  ## Name page's own type-checker configuration, targeting browser.
+  PATH_DRIVE_TS = "tools" / "drive" / "main.ts"  ## Name harness that drives page.
   PATH_TSCONFIG_DRIVE = "tsconfig.drive.json"
     ## Name harness's own type-checker configuration, targeting node not browser.
     ##   Reads declarations of panel's measure, which `PATH_TSCONFIG_MOCKUP` emits.
@@ -1337,9 +1338,18 @@ proc compareWalks(walks: openArray[WalkAlike]) =
       "Pictures of each state stand under `" & DIRECTORY_ALIKE & "`.")
 
 
-proc composePage(): Work =
+func partsDrive(source: string): seq[string] =
+  ## Read parts of page's drive from `PARTS_DRIVE` of its source, in order that they run in.
+  const opening = "const PARTS_DRIVE = ["
+  for line in source.splitLines:
+    if line.startsWith(opening):
+      return line[opening.len ..< line.find(']')].split(", ").mapIt(it.strip(chars = {'\''}))
+  raise newException(ValueError, "Source of drive declares no `PARTS_DRIVE`.")
+
+
+proc composePage(parts: openArray[string]): Work =
   ## Compose parts of page's drive that any other program can run beside.
-  for part in ["simulated", "beside"]:
+  for part in parts:
     result.names.add "page, `" & part & "`"
     result.commands.add quoteShellCommand(["node", BUILD / "drive" / "main.js", part])
 
@@ -1414,9 +1424,10 @@ proc drive() =
   stretched()
   browser()
   desktop()
-  driveWindow(Host.Linux, composePage())
+  let parts = partsDrive(readFile(PATH_DRIVE_TS))
+  driveWindow(Host.Linux, composePage(parts[0..^2]))
   # Checks that read real clock come last and alone: load of other programs would move them.
-  run("node", [BUILD / "drive" / "main.js", "timed"])
+  run("node", [BUILD / "drive" / "main.js", parts[^1]])
 
 
 proc clean() =

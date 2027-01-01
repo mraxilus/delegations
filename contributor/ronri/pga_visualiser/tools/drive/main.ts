@@ -567,8 +567,9 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 /** Parts of page's drive, which run one after other, or each alone where it is named.
  *
- *  Correctness checks run on simulated clock or wait in frames, so first two can share machine
+ *  Correctness checks run on simulated clock or wait in frames, so all but last can share machine
  *    with any other program. Last one reads real clock, so nothing may run beside it.
+ *  `tools/build.nim` reads their names here, so new part runs without word there.
  */
 const PARTS_DRIVE = ['simulated', 'beside', 'timed'] as const;
 
@@ -632,21 +633,17 @@ async function main(): Promise<void> {
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
   };
-  const browser = await chromium.launch({
-    ...options, args: [...options.args, ARGUMENT_UNPACED],
-  });
-  // Person who works on look of either front end asks for this walk alone.
-  if (is_alike) {
-    await driveAlike(browser, `file://${PATH_PAGE}`, directory);
-    process.exit(countFailed() === 0 ? 0 : 1);
-  }
-  // Window has to walk its script before pictures of both can be compared.
-  if (verb === 'pictures') {
-    await comparePictures(browser, directory, scale);
+  // Person who works on look of either front end asks for walk alone.
+  //   Window has to walk its script before pictures of both can be compared.
+  if (is_alike || verb === 'pictures') {
+    const browser = await chromium.launch({
+      ...options, args: [...options.args, ARGUMENT_UNPACED],
+    });
+    if (is_alike) await driveAlike(browser, `file://${PATH_PAGE}`, directory);
+    else await comparePictures(browser, directory, scale);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 
-  await browser.close();
   const parts = PARTS_DRIVE.filter((part) => verb === undefined || verb === part);
   if (parts.length === 0) throw new Error(`Drive has no part \`${verb}\`.`);
   for (const part of parts) await drivePart(part, options);
