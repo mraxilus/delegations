@@ -715,6 +715,8 @@ type  # lo klesi pe le se tcidu pe le papri
       ## ro linji poi no linji cu vasru ke'a zi'e poi le tricu be ke'a cu se ciska
     units: seq[Unit]
     insets: seq[Inset]  ## le stuzi be ro pagbu ne'i le ju'agri to `unitsInset` toi
+    is_quoting: bool  ## pa clani se sitna cu zvati le ju'agri to `quotes` toi
+    is_quote_apart: bool  ## le pixra be le ju'agri pu mapti `IS_QUOTE_APART` po'u ti
     elements: seq[JsObject]  ## le dacti pe ro pagbu ca lo nu ri se pixra .a ri na se pixra
     heights: seq[float]  ## le ni clani be ro pagbu ca lo nu ri na se pixra
     is_loaded: seq[bool]
@@ -1317,6 +1319,8 @@ var  # lo selra'e pe le papri pe lo nu ciska
   HIDDEN = (1 shl ord(Layer.Glosses)) or (1 shl ord(Layer.Classes))
     ## ro `Layer` poi le prenu cu mipri ke'a to `bit` toi
     ##   .i ro pagbu cu morji le namcu poi le pixra be ri cu mapti ke'a to `looked` toi
+  IS_QUOTE_APART = true
+    ## ro clani se sitna cu ponse lo linji ne'a le zunle be vo'a to `quoted` .e `#2311D1` toi
   NAMES = 0
     ## le namcu poi zenba ca ro nu le bangu .a le klesi be ro cmene cu cenba to `renamed` toi
     ##   .i ro ju'agri .e ro pagbu cu morji le namcu poi le cmene be ri cu mapti ke'a
@@ -6181,8 +6185,11 @@ proc initView(model: Model, s: int): View =
   ##   .i `model` na se fukpi to `VII.1` toi
   ##   .i se ki'u bo ri na ka'e cmene pa se rapli ki'u lo nu le samtci pe `JS` cu ciska ro se rapli
   ##       pa dacti
+  ##   .i va'o lo nu le prenu cu mipri le linji poi jibni le zunle be lo se sitna kei no se sitna cu
+  ##       darno ri to `quoted` toi
   let
-    quotes = model.quotes
+    found = model.quotes
+    quotes = if IS_QUOTE_APART: found else: @[]
     lookups = model.indexed
     units = model.units(quotes)
     insets = model.unitsInset(lookups.chains, units, quotes)
@@ -6190,6 +6197,7 @@ proc initView(model: Model, s: int): View =
   inc MOVES
   result = View(at: -1, s: s, moves: MOVES, nif: "", lookups: lookups,
       insets: insets, lut_unit_by_rail: model.unitsRailed(units, insets),
+      is_quoting: found.len > 0, is_quote_apart: IS_QUOTE_APART,
       tally: model.tally, texts: initTexts(bars), names: NAMES,
       is_rooted: newSeq[bool](bars), is_always: newSeq[bool](bars), is_named: newSeq[bool](bars),
       lut_label_by_bar: initPlaces(), units: units, elements: newSeq[JsObject](count),
@@ -9203,6 +9211,55 @@ proc meant(is_meaning: bool) =
   renamed()
 
 
+var TIMER_QUOTES = 0
+  ## le temci poi ro darno ju'agri be lo clani se sitna cu denpa ke'a to `quotesTurned` toi .a li 0
+
+
+proc quotesTurned(limit: float, should_hold: bool) =
+  ## ro ju'agri be lo clani se sitna cu cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
+  ##   .i ro ju'agri poi se viska cu cpacu ri ca ti
+  ##   .i ro drata cu cpacu ri ta'i le ni darno be le se viska ze'a su'e `limit` ca ro nu gunka
+  ##   .i da'i va'o lo nu ro ju'agri be `Alice` cu cpacu ri ca pa nu gunka kei ri cu temci `200 ms`
+  ##   .i le linji poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `#1948` toi
+  ##   .i ro drata ju'agri cu stali
+  ##   .i pa ju'agri poi le selci'a be ke'a pu cenba cu cpacu le tarmi ca lo nu se tcidu
+  TIMER_QUOTES = 0
+  let (flow, start, seen) = (DRAWING, now(), viewShown())
+  if flow.isNil or IS_COMPOSING: return
+  func far(view: View): int =
+    ## le ni le ju'agri cu darno le se viska ta'i lo lerfu .a li 0 va'o lo nu ri se viska
+    max(0, max(seen.a - view.s - view.model.text.lengthUnits, view.s - seen.b))
+  var waiting = flow.views.filterIt(
+      it.is_quoting and it.is_quote_apart != IS_QUOTE_APART and not it.is_touched)
+  if waiting.len == 0: return
+  waiting.sort(proc(a, b: View): int = cmp(a.far, b.far))
+  let
+    line = flow.lineWatched
+    count_seen = waiting.countIt(it.far == 0)
+  var k = 0
+  while k < waiting.len:
+    if k >= max(1, count_seen) and (now() - start) * float(k + 1) > limit * float(k): break
+    let
+      view = waiting[k]
+      splice = Splice(a: view.at, b: view.at + 1, views: @[initView(view.model, view.s)])
+    flow.spliced(@[splice], TEXT_CURRENT.lengthUnits, is_now = true)
+    inc k
+  if should_hold and line.isSome: lineHeld(line.get)
+  if k < waiting.len:
+    TIMER_QUOTES = later(Work.Drawing, proc() = quotesTurned(limit, should_hold), 0)
+
+
+proc quoted(is_apart: bool) =
+  ## jarco ja mipri lo linji ne'a le zunle be ro clani se sitna to `#2311D1` toi
+  ##   .i va'o lo nu mipri kei ro linji be pa se sitna cu cnita ro valsi be ri
+  IS_QUOTE_APART = is_apart
+  if DRAWING.isNil or IS_COMPOSING: return
+  wordClosed()
+  placedNow()
+  unlater(TIMER_QUOTES)
+  quotesTurned(MS_LOOKED, should_hold = true)
+
+
 proc lined(is_behind: bool) =
   ## cuxna lo nu le se ciska cu cnita le mlana gi'a se katna bu'u ri to `#1920` toi
   ##   .i le samtci cu ralte le se cuxna
@@ -10351,6 +10408,7 @@ proc acted(action: Action) =
   case action
   of Action.Meaning: meant(not IS_MEANING)
   of Action.Bars: byId("show-bars").flipped
+  of Action.Quotes: byId("show-quotes").flipped
   of Action.Glosses: byId("show-english").flipped
   of Action.Classes: byId("show-gloss").flipped
   of Action.Structure: byId("show-structure").flipped
@@ -10718,6 +10776,7 @@ proc commandsAll(is_given: bool): seq[Command] =
   proc replacing(held: Kept): proc() = (proc() = replaced(held.text, held.key, held.caret))
 
   let switches = [(Caption.ShowBars, "show-bars", Action.Bars),
+      (Caption.ShowQuotes, "show-quotes", Action.Quotes),
       (Caption.ShowGlosses, "show-english", Action.Glosses),
       (Caption.ShowClasses, "show-gloss", Action.Classes),
       (Caption.ShowSentence, "show-structure", Action.Structure)]
@@ -11364,6 +11423,10 @@ proc wiredControls() =
         let is_shown = event.target.checked.to(bool)
         if layer == Layer.Glosses: IS_GLOSS_LENT = false
         DRAWING.switched(layer, is_shown))
+  let toggle_quotes = byId("show-quotes")
+  if not toggle_quotes.isNull:
+    toggle_quotes.listened("change", Work.Controls, proc(event: JsObject) =
+      quoted(event.target.checked.to(bool)))
 
 
 proc letterMeasured(): float {.importjs:
@@ -11519,7 +11582,7 @@ proc isWaiting*(): bool =
   ##   .i pa pagbu cu jgari le pu pixra be vo'a gi'e ponse no stuna'u ze'a lo nu denpa
   ##   .i se ki'u bo pa cipra poi ke'a tcidu lo stuna'u cu denpa ji'a pa nu pixra to `#1546` toi
   isAsking() or RAF_AHEAD != 0 or TIMER_AHEAD != 0 or RAF_PIECES != 0 or IS_PIECE_PENDING or
-      COPY_AWAITED != Copy.None or IS_PLACE_PENDING or
+      COPY_AWAITED != Copy.None or IS_PLACE_PENDING or TIMER_QUOTES != 0 or
       (not DRAWING.isNil and DRAWING.raf_load != 0)
 
 

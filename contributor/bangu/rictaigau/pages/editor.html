@@ -511,6 +511,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
           <div class="chips" role="group" aria-labelledby="show">
             <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
               <span data-caption="Bars">Bars</span><kbd data-shortcut="Bars"></kbd></label>
+            <label class="chip"><input type="checkbox" id="show-quotes" data-keys="Quotes" checked>
+              <span data-caption="Quotes">Quotations</span><kbd
+              data-shortcut="Quotes"></kbd></label>
             <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
               <span data-caption="Glosses">Glosses</span><kbd data-shortcut="Glosses"></kbd></label>
             <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
@@ -566,6 +569,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
             <dt><kbd data-shortcut="Keep"></kbd></dt><dd data-caption="Keeps">keep this text</dd>
             <dt><kbd data-shortcut="Bars"></kbd></dt>
             <dd data-caption="ShowBars">Bars under each phrase</dd>
+            <dt><kbd data-shortcut="Quotes"></kbd></dt>
+            <dd data-caption="ShowQuotes">Lines beside each long quotation</dd>
             <dt><kbd data-shortcut="Glosses"></kbd></dt>
             <dd data-caption="ShowGlosses">Glosses under each word</dd>
             <dt><kbd data-shortcut="Classes"></kbd></dt>

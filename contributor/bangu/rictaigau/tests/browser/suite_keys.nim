@@ -531,7 +531,8 @@ proc runSuite() {.async.} =
 
   # ro se zukte cu jarco le batke be vo'a
   press("/")
-  for (selector, key) in [("label:has(#show-bars)", "Alt+R"), ("label:has(#show-english)", "Alt+G"),
+  for (selector, key) in [("label:has(#show-bars)", "Alt+R"), ("label:has(#show-quotes)", "Alt+Q"),
+      ("label:has(#show-english)", "Alt+G"),
       ("label:has(#show-gloss)", "Alt+C"), ("label:has(#show-structure)", "Alt+U"),
       ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Lines]", "Alt+W"),
       ("[data-keyed=Labels]", "Alt+L")]:

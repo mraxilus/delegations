@@ -92,6 +92,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Wraps  ## cmene le batke poi rinka lo nu le se ciska cu se katna bu'u le mlana
     Behind  ## cmene le batke poi rinka lo nu le se ciska cu cnita le mlana
     Bars  ## le batke poi jarco lo linji
+    Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
     Labels  ## le batke poi cuxna le bangu pe lo cmene
@@ -127,6 +128,7 @@ type  # lo klesi pe lo cmene .e lo batke
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
     ShowMeaning  ## cmene le se zukte poi cuxna lo smuni .a lo klesi be ro linji
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
+    ShowQuotes  ## le se zukte poi jarco ja mipri lo linji ne'a le zunle be lo clani se sitna
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
     ShowSentence  ## le se zukte poi jarco ja mipri le tricu
@@ -186,6 +188,7 @@ type  # lo klesi pe lo cmene .e lo batke
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Meaning  ## cuxna lo smuni .a lo klesi be ro linji
     Bars  ## jarco ja mipri lo linji
+    Quotes  ## jarco ja mipri lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## jarco ja mipri lo glico valsi
     Classes  ## jarco ja mipri lo selma'o
     Structure  ## jarco ja mipri le tricu
@@ -238,6 +241,7 @@ const  # ro cmene .e ro batke
     ["Wraps", "jarco le mulno"],
     ["Runs on behind", "cnita le karda"],
     ["Bars", "linji"],
+    ["Quotations", "se sitna"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
     ["Language", "bangu"],
@@ -278,6 +282,7 @@ const  # ro cmene .e ro batke
     ["Word", "valsi"],
     ["Meaning or role on each bar", "lo smuni .a lo klesi be ro linji"],
     ["Bars under each phrase", "lo linji ni'a ro pagbu"],
+    ["Lines beside each long quotation", "lo linji ne'a ro clani se sitna"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
     ["Structure of this sentence", "le tricu be le vi jufra"],
@@ -338,6 +343,7 @@ const  # ro cmene .e ro batke
   SHORTCUTS*: array[Action, Shortcut] = [
     Shortcut(code: "KeyM", is_alt: true, shown: "Alt+M"),
     Shortcut(code: "KeyR", is_alt: true, shown: "Alt+R"),
+    Shortcut(code: "KeyQ", is_alt: true, shown: "Alt+Q"),
     Shortcut(code: "KeyG", is_alt: true, shown: "Alt+G"),
     Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),
     Shortcut(code: "KeyU", is_alt: true, shown: "Alt+U"),

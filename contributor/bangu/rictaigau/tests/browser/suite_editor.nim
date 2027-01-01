@@ -353,9 +353,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le linji poi bilga lo nu stali .e le ni ganra be le korbi .e le stuzi pe le papri .e le gapru
     ##     be le linji pe le korbi .e lo du'u le korbi cu zvati le se ciska
     ##   .i va'o lo nu le vomoi cu du `NaN` kei le linji pe le korbi cu se viska
-  OPTIONS_LINE = [(Action.Bars, ""), (Action.Glosses, ""), (Action.Classes, ""),
-      (Action.Meaning, ""), (Action.Labels, ""), (Action.Structure, ""), (Action.Lines, ""),
-      (Action.Bars, "#show-bars"), (Action.Glosses, "#show-english"),
+  OPTIONS_LINE = [(Action.Bars, ""), (Action.Quotes, ""), (Action.Glosses, ""),
+      (Action.Classes, ""), (Action.Meaning, ""), (Action.Labels, ""), (Action.Structure, ""),
+      (Action.Lines, ""), (Action.Bars, "#show-bars"), (Action.Glosses, "#show-english"),
       (Action.Structure, "#show-structure")]
     ## ro se zukte poi cenba le ni clani be ro linji ku'o .e le batke be ri ne'i le liste
   WIDTHS_WINDOW = ["2400px", "1920px", "1300px", "800px", "390px"]
@@ -3646,8 +3646,9 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
   for (action, selector) in [(Action.Meaning, "[data-reading=\"meaning\"]"),
       (Action.Meaning, "[data-reading=\"role\"]"), (Action.Bars, "#show-bars"),
-      (Action.Glosses, "#show-english"), (Action.Classes, "#show-gloss"),
-      (Action.Labels, "[data-language=\"en\"]"), (Action.Labels, "[data-language=\"jbo\"]")]:
+      (Action.Quotes, "#show-quotes"), (Action.Glosses, "#show-english"),
+      (Action.Classes, "#show-gloss"), (Action.Labels, "[data-language=\"en\"]"),
+      (Action.Labels, "[data-language=\"jbo\"]")]:
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
@@ -6092,11 +6093,11 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat not back.hidden.to(bool) and $current().text == TEXT_TAG,
       "Enter runs no command before writer chose one"
   input.searched("zarci")
-  expectThat shownAll("#palette-list [role=option]:not(.word) .k").filterIt(it != "go to")[0..2] ==
-      @[CAPTIONS[Caption.Meaning][Language.English], "on", "off"],
+  expectThat shownAll("#palette-list [role=option]:not(.word) .k").filterIt(it != "go to")[0..3] ==
+      @[CAPTIONS[Caption.Meaning][Language.English], "on", "on", "off"],
       "labels say meaning or role, and each switch says whether it is on"
   while shown("#palette-list [aria-selected=\"true\"] span") !=
-      CAPTIONS[Caption.ShowBars][Language.English] and
+      CAPTIONS[Caption.ShowQuotes][Language.English] and
       attributed("#palette-list [role=option]:last-child", "aria-selected") != "true":
     input.keyed("ArrowDown", "ArrowDown", false, false)
   input.keyed("ArrowDown", "ArrowDown", false, false)
@@ -6121,9 +6122,10 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   let commands_after = shownAll("#palette-list [role=option] > span:first-child")
   expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.WordGroup][Language.English],
       CAPTIONS[Caption.Show][Language.English], CAPTIONS[Caption.Text][Language.English]] and
-      [Caption.ShowMeaning, Caption.ShowBars, Caption.ShowGlosses, Caption.ShowClasses,
-      Caption.ShowSentence, Caption.OnlyNew, Caption.Explain, Caption.GoNext, Caption.CopyGloss,
-      Caption.CopyNif].allIt(CAPTIONS[it][Language.English] in commands_after),
+      [Caption.ShowMeaning, Caption.ShowBars, Caption.ShowQuotes, Caption.ShowGlosses,
+      Caption.ShowClasses, Caption.ShowSentence, Caption.OnlyNew, Caption.Explain,
+      Caption.GoNext, Caption.CopyGloss, Caption.CopyNif].allIt(
+      CAPTIONS[it][Language.English] in commands_after),
       "whole word lists every command after its rows, as screen 4 and D2 b of #1254: " &
       $commands_after
   input.keyed("Enter", "Enter", false, false)
@@ -8803,6 +8805,45 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       expectThat name in names, "claim names its open places where its line has room, and shows " &
           "dots elsewhere; got `" & $names & "` without `" & name & "` at " & $width
   ended "Name of bar takes free end of its line, and dots of bar that runs on follow its name"
+
+  # le prenu cu ka'e mipri le linji poi jibni le zunle be pa se sitna to `quoted` toi
+  #   .i ca la'e di'u ro linji cu cnita ro valsi be ri
+  #   .i le linji pe le korbi cu stali le stuzi be vo'a
+  #   .i va'o lo nu ro linji cu se mipri kei le linji poi jibni le zunle cu se mipri ji'a
+  frame.style.width = "760px"
+  frame.drawnFramed(cstring(TEXTS_BLOCK[2][0] & "\n\nmi sipna".repeat(12)))
+  await frame.stilled
+  await frame.settledFramed
+  page.getElementById("editor").focused
+  frame.wordFramed("cadzu").caretedFramed
+  let blocks_apart = frame.blocksFramed.mapIt($it)
+  for is_apart in [false, true, false, true]:
+    let was = frame.caretLineFramed
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Quotes].code), "", true, false)
+    await frame.stilled
+    await frame.settledFramed
+    let
+      count_rails = frame.railsFramed.len
+      moved = frame.caretLineFramed - was
+      amiss = frame.railsAmiss
+      toggle = page.getElementById("show-quotes")
+    expectThat (count_rails > 0) == is_apart and
+        (frame.blocksFramed.mapIt($it) == blocks_apart) == is_apart and amiss == "" and
+        toggle.checked.to(bool) == is_apart, "switch of quotations draws its side lines or none; " &
+        "got `" & $count_rails & "` and `" & amiss & "`"
+    expectThat abs(moved) <= 1.0 or frame.scrollFramed == 0.0, "line of caret stays as " &
+        "quotations change; got `" & $moved & "` px"
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  await frame.stilled
+  await frame.settledFramed
+  expectThat frame.railFramed(0).offsetParent.isNull, "switch of bars hides side lines too"
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  await frame.stilled
+  await frame.settledFramed
+  let amiss_shown = frame.railsAmiss
+  expectThat amiss_shown == "" and frame.railsFramed.len > 0, "side lines come back with bars; " &
+      "got `" & amiss_shown & "`"
+  ended "Switch of quotations hides their side lines and shows them, and line of caret stays"
 
   # pa nu cuxna pa linji cu cuxna ro pagbu be ri
   frame.drawnFramed(cstring(TEXTS_BLOCK[2][0]))
