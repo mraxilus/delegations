@@ -371,11 +371,7 @@ when not defined(js):
     ##         meet, they cover more than it does, which no share of it can say.
     ##   Joint reaches at most `miter` halves of thickness from its point, and is cut past that.
     ##   Ends of open line are cut straight, and line of one point or none inks nothing.
-    doAssert thickness > 0 and thickness <= PLACE_MOST,
-      "Line must have thickness, and `" & $PLACE_MOST & "` pixels at most; got `" & $thickness &
-      "`."
-    doAssert thickness * miter <= 2 * PLACE_MOST,
-      "Joint must reach `" & $PLACE_MOST & "` pixels at most; got `miter` of `" & $miter & "`."
+    checkLine(thickness, miter)
     area.beginShape(patch, points, pixels.len)
     if thickness <= 1:
       let full = thickness.toFull(alpha)
