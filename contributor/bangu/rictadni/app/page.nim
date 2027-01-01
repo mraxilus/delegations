@@ -46,13 +46,17 @@ import ricysoho/samples/citri_lo_glibau
 import tallier
 
 import ../src/rictadni/[index, suggestions]
-import ./[browser, keeping, profile, shown, tagging, trial, words]
+import ./[browser, changes, keeping, profile, shown, tagging, trial, words]
 
 
 type  #  Define what menu offers beside things.
-  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
+  Act {.pure.} = enum
+    ## Define each act menu lists over things it finds, in order.
+    ##   Act that changes tags stands after those that change nothing, since Enter does first one.
     Copy  ## Mark copy of command that tags thing in front.
     Report  ## Mark read of report of last suggestion.
+    Undo  ## Mark step that takes last change of tags of thing in front back.
+    Redo  ## Mark step that does it again.
     Profile  ## Mark panel of times shown or hidden.
 
   Sample = object  ## Define lojban text that person can try page on.
@@ -86,6 +90,11 @@ proc parsed(text: JsObject): JsObject {.importjs: "JSON.parse(#)".}
 proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
+
+proc isUndoing(element: JsObject): bool {.importjs:
+    "((e) => !!e && (!!e.closest('textarea') || !!e.closest('input') && e.value !== ''))(#)".}
+  ## Test element is field whose undo browser does by itself: text area, or field that holds text.
+  ##   Text area counts while empty too, since person who cleared it wants text back.
 
 
 
@@ -342,6 +351,8 @@ proc closeMenu() =
 proc isOffered(act: Act): bool =
   ## Test act has something to act on: tag of thing in front, or report.
   case act
+  of Act.Undo: Direction.Back.isTurnable
+  of Act.Redo: Direction.Again.isTurnable
   of Act.Copy: commandFront().len > 0
   of Act.Report: REPORT_PAGE.len > 0
   of Act.Profile: true
@@ -350,6 +361,8 @@ proc isOffered(act: Act): bool =
 proc message(act: Act): Message =
   ## Name act in menu; act of panel says what it does now.
   case act
+  of Act.Undo: Message.MenuUndo
+  of Act.Redo: Message.MenuRedo
   of Act.Copy: Message.MenuCopy
   of Act.Report: Message.MenuReport
   of Act.Profile:
@@ -366,6 +379,8 @@ proc itemAct(act: Act): JsObject =
   result.listen("click", proc(event: JsObject) =
     closeMenu()
     case act
+    of Act.Undo: turnChange(Direction.Back)
+    of Act.Redo: turnChange(Direction.Again)
     of Act.Copy: discard copyCommand()
     of Act.Report: readReport(is_asked = true)
     of Act.Profile: showProfile())
@@ -390,7 +405,8 @@ proc listFound() =
     sought = query.strip.toLowerAscii
   var offered: seq[JsObject]
   for act in Act:
-    if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
+    let is_named = sought.len == 0 or sought in act.message.words(LANGUAGE_PAGE).toLowerAscii
+    if is_named and act.isOffered:  # Name first, since it costs less than reading tags does.
       offered.add itemAct(act)
   for sample in SAMPLES_PAGE:
     if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
@@ -410,15 +426,25 @@ proc listFound() =
   if is_found: select(if rows.len > offered.len: offered.len else: 0)
 
 
-proc storageChanged(event: JsObject) =
-  ## Take index other page of browser kept, so next act here goes on from it and writes over none.
-  ##   Browser gives this event to each page of same storage but one that wrote.
-  ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
-  ##     Next act there writes over that change.
-  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
-  let (index, warning) = readKept()
+proc take(index: Index, warning: Warning) =
+  ## Take index that other page of browser kept, or say why page cannot read it.
   if warning.message.isNone: takeIndex(index)
   warn(warning)
+
+
+proc takeOther() =
+  ## Take index that other page kept with no event heard here, so act goes on from it.
+  let other = readOther()
+  if other.isSome: take(other.get.index, other.get.warning)
+
+
+proc storageChanged(event: JsObject) =
+  ## Take index other page of browser kept, so page shows it at once.
+  ##   Browser gives this event to each page of same storage but one that wrote.
+  ##     Page that browser brings back by its button Back heard none, and takes it at next act.
+  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
+  let (index, warning) = readKept()
+  take(index, warning)
   if not byId("palette-back").hidden.to(bool): listFound()
 
 
@@ -453,6 +479,12 @@ proc rowKeyPressed(event: JsObject) =
 proc keyPressed(event: JsObject) =
   ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
   ##   them, and Control with Enter asks for gismu for text.
+  ##   Control with `z` takes last change of tags back, and with Shift, or with `y`, does it again.
+  ##     Text area and field that holds text keep undo of browser (`isUndoing`).
+  ##     Key that stays down takes one step, so it never goes on from letters of field to tags.
+  ##     Elsewhere browser never gets key, also where page has no step to take.
+  ##       Chromium would take back letters of other field, as name, and so open other thing.
+  ##     Cost: person who emptied field of tags by hand brings back no word there.
   ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
@@ -460,14 +492,21 @@ proc keyPressed(event: JsObject) =
   let
     is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
+    is_shift = event.shiftKey.to(bool)
     key = $event.key.to(cstring)
+    letter = key.toLowerAscii  # Shift and lock of capitals give large one.
   if event.altKey.to(bool):
     if is_control or $event.code.to(cstring) != "KeyP": return
     showProfile()
-  elif is_control and key.toLowerAscii == "k":
+  elif is_control and letter == "k":
     timed(Work.Menu, event, proc() = openMenu(""))
   elif is_control and key == "Enter" and not is_open:
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
+  elif is_control and (letter == "z" or (letter == "y" and not is_shift)):
+    let direction = if letter == "z" and not is_shift: Direction.Back else: Direction.Again
+    if is_open or event.target.isUndoing: return
+    if not event.repeat.to(bool) and direction.isTurnable:
+      timed(Work.Tag, event, proc() = turnChange(direction))
   elif is_control: return
   elif key == "Escape":
     let panel = byId("profile")
@@ -518,7 +557,7 @@ proc load() =
       suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
       terms: byId("terms"), found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
-      on_change = proc(index: Index) = warn(index.keep),
+      on_act = takeOther, on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: resetAsk()
