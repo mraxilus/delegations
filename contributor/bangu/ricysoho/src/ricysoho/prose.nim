@@ -11,6 +11,7 @@
 ##   | `ReadingText`    | lo tricu poi gapru lo pagbu ku'o .a lo nu to'e curmi bu'u lo stuzi     |
 ##   | `ReadingMarked`  | lo tricu poi jarco ro srera gi'e gapru ro pagbu                        |
 ##   | `readText`       | tcidu lo selci'a sepi'o le porsi .e `CLL 19.16` .e `CLL 21.1`          |
+##   | `TextsKept`      | lo valsi .e lo pagbu poi stali ba pa nu tcidu                          |
 ##   | `readTextMarked` | tcidu lo selci'a ta'i `readText` gi'e ranji lo nu tcidu ba ro srera    |
 ##   |                  | .i lo pezli pe lo nu tavla cu ka'e basti le selci'a                    |
 ##   | `ReadingParts`   | lo se tcidu pe ro pagbu be lo selci'a                                  |
@@ -223,6 +224,14 @@ type  # lo klesi pe le prosa
       rule*: string
         ## lo nu to'e curmi pe le porsi be lo valsi ge'u .a lo javni pe le gerna mu'u `sumti-6 97`
         ##   .i kunti va'o lo drata
+
+  TextsKept* = object
+    ## lo se ralte pe so'i nu tcidu lo prosa
+    ##   .i lo selci'a poi se tcidu cu frica lo so'u valsi po'o
+    ##   .i se ki'u bo ro drata valsi .e ro drata pagbu cu se tcidu pa roi
+    ##   .i `WORDS_KEPT_MOST` .e `TERMINALS_KEPT_MOST` cu jimte
+    words: WordsKept
+    charts: ChartsKept
 
   ReadingMarked* = object  ## lo se tcidu pe lo prosa zi'e poi sinxa ro srera gi'e ralte lo tricu
     occurrences*: seq[Occurrence]
@@ -808,11 +817,14 @@ func toTerminal(piece: Piece, words: openArray[Occurrence]): Option[Terminal] =
   if piece.terminal.isSome: piece.terminal else: words[piece.head].reading.toTerminal
 
 
-func readText*(text: string): ReadingText =
+func readText*(texts: var TextsKept, text: string): ReadingText =
   ## tcidu lo selci'a sepi'o le porsi be lo valsi be'o .e lo javni pe `CLL 19.16` zi'e poi galfi lo
   ##     valsi pe le selci'a ku'o .e le gerna pe `CLL 21.1`
   ##   .i to'e curmi bu'u le stuzi poi lo nu tcidu cu sisti bu'u ke'a ku'o gi'e cmene le javni
-  var stream = text.readStream
+  ##
+  ## ni'o `texts` cu ralte lo valsi .e lo pagbu pe ro selci'a poi pu se tcidu
+  ##   .i se ki'u bo pa nu sisku poi troci so'i simsa selci'a cu gunka so'u da
+  var stream = texts.words.readStream(text)
   if not stream.is_read: return refuse(RefusalText.Stream, stream.start, $stream.refusal)
   template words: untyped = stream.occurrences
     ## lo datcme be lo valsi pe le porsi
@@ -836,7 +848,7 @@ func readText*(text: string): ReadingText =
     units.add Unit(words: move(piece.words), is_read: true, terminal: terminal.get)
     terminals.add terminal.get
   var trees: seq[Node]
-  let reading = terminals.readTree(trees)
+  let reading = texts.charts.readTree(terminals, trees)
   if not reading.is_read:
     let start =
       # zo fa'o fanmo le selci'a
@@ -849,6 +861,12 @@ func readText*(text: string): ReadingText =
   swap(result.occurrences, stream.occurrences)
   swap(result.units, units)
   result.tree.take(trees[0])
+
+
+func readText*(text: string): ReadingText =
+  ## tcidu pa selci'a gi'e ralte no da ba la'e di'u
+  var texts: TextsKept
+  texts.readText(text)
 
 
 
