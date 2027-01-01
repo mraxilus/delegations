@@ -4703,6 +4703,12 @@ proc runSuite() {.async.} =
       $current().stops[0].rule, current().stops[0].wanted.mapIt($it),
       current().stops[0].expected.mapIt($it)),
       "note says which word starts what, and what parser waits for"
+  for language in [Language.Lojban, Language.English]:
+    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    expectThat shown(".open-note .tag") == CAPTIONS[Caption.Unfinished][language] and
+        languageHeld(".open-note .tag") == $language, "tag of note says in language of page that " &
+        "sentence is unfinished; got `" & shown(".open-note .tag") & "` in `" &
+        languageHeld(".open-note .tag") & "`"
   editor.focused
   let ending = current().text.len
   selected(ending, ending)

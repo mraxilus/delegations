@@ -615,10 +615,10 @@ suite "Internal: Editor":
     check waitedLine(Language.English, ["bridi-tail", "bridi-tail-1"], ["SE"]) ==
         "a predicate: a word such as se"
     check unfinishedLine(Language.English, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "Unfinished: le starts an argument and waits for a brivla."
+        "le starts an argument and waits for a brivla."
     check unfinishedLine(Language.English, "lo", "sentence", ["bridi-tail"], ["BAI", "SE", "GOhA",
         "JAI", "ME", "NUhA"]) ==
-        "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
+        "lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
         "zo le cfagau lo sumti gi'e denpa lo brivla"
