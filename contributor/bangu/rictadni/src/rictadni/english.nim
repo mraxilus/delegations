@@ -74,6 +74,12 @@ func english*(w: Word): lent EntryGismuEnglish {.inline.} = LIST_GISMU[w.index]
   ## Read English of word: keyword, hint and definition gismu list gives it.
 
 
+func listGismu*(): seq[string] =
+  ## List each gismu of gismu list, in its order, and no cmavo.
+  for entry in LIST_GISMU:
+    if entry.word.isGismu: result.add entry.word
+
+
 func toTokens*(english: string): seq[string] =
   ## Split English into lowercase tokens of letters; one-letter tokens and function words dropped.
   for token in english.toLowerAscii.split(AllChars - {'a'..'z'}):
