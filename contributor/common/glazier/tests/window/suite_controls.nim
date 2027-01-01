@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, strutils, unittest]
+import std/[options, os, strformat, strutils, unittest]
 
 import ../../src/glazier/[acts, controls, scrolls, sdl3, windows]
 
@@ -99,33 +99,41 @@ proc post(shown: Shown; kind: EventKind; x, y: float; seconds: float) =
   shown.window.postEvent event
 
 
-proc compare(shown, twin: var Shown; events: openArray[Event]; name: string) =
-  ## Post events to one of them, and hold both alike until they stand.
+proc difference(shown, twin: var Shown; events: openArray[Event]): string =
+  ## Post events to one of them, and say where both first part; nothing where they never do.
   var event: Event
   for posted in events:
     event = posted
     if event.common.timestamp == 0: event.common.timestamp = uint64(shown.now * NANOSECONDS)
     shown.window.postEvent event
   twin.now = shown.now
-  for _ in 1..90:
+
+  # Draw both for so long that each way ends.
+  for i in 1..90:
     while shown.controls.takeEvent(shown.window, event):  # Press leaves rest for next frame.
       discard shown.controls.take(shown.window, event)
     shown.frame
     twin.frame
-    check abs(shown.one.rested - twin.one.rested) < 1e-6  # Event counts whole nanoseconds.
+    let apart = max(
+      abs(shown.one.rested - twin.one.rested), abs(shown.two.rested - twin.two.rested)
+    )
     (shown.one.rested, twin.one.rested) = (0.0, 0.0)
     (shown.two.rested, twin.two.rested) = (0.0, 0.0)
-    checkpoint name
-    check shown.one == twin.one
-    check shown.two == twin.two
-    check abs(shown.top - twin.top) < 0.001  # Finger tells its place in single precision.
+    if result.len == 0 and (
+      apart > 1e-6 or  # Event counts whole nanoseconds.
+      shown.one != twin.one or shown.two != twin.two or
+      abs(shown.top - twin.top) > 0.001  # Finger tells its place in single precision.
+    ):
+      result = &"frame {i}: {shown.one}, {shown.two}, {shown.top} for " &
+          &"{twin.one}, {twin.two}, {twin.top}; rested {apart} apart"
 
 
 template act(shown, twin: var Shown; name: string; events: openArray[Event]; body: untyped) =
   ## Do same to both: to twin by body, and to other one by events.
   ##   It stands outside its test, since template within test that names window keeps it open.
   body
-  shown.compare(twin, events, name)
+  checkpoint name
+  check shown.difference(twin, events) == ""
 
 
 
