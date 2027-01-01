@@ -1942,6 +1942,13 @@ proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(); " &
     "s.selectAllChildren(f.contentDocument.querySelector('.editor')); s.collapseToEnd(); })(#)".}
   ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
+proc caretSidesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.getSelection(), r = s.getRangeAt(0).getBoundingClientRect(); " &
+    "var n = s.focusNode, e = f.contentDocument.getElementById('editor'); " &
+    "if (!r.height) r = (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect(); " &
+    "var b = e.getBoundingClientRect(); " &
+    "return [r.left - b.left, b.right - r.right, e.scrollLeft].map(Math.round); })(#)".}
+  ## le ni le korbi cu darno le zunle .e le pritu be le se ciska .e le ni le se ciska cu muvdu
 proc unitsHoldFramed(frame: JsObject): seq[seq[bool]] {.importjs: "(function(f) { " &
     "var w = f.contentWindow; return Array.from(f.contentDocument.querySelectorAll(" &
     "'.editor .unit:not(.off)')).map(function(u) { var b = u.getBoundingClientRect(); " &
@@ -1950,6 +1957,12 @@ proc unitsHoldFramed(frame: JsObject): seq[seq[bool]] {.importjs: "(function(f) 
     "w.getComputedStyle(u).contain === 'content']; }); })(#)".}
   ## lo du'u ro valsi be pa pagbu cu zvati ri kei .e lo du'u le javni pe le pagbu cu katna le
   ##     se vasru be ri
+proc composedFramed(frame: JsObject, text: cstring) {.importjs: "(function(f, t) { " &
+    "var w = f.contentWindow, s = w.getSelection(), n = s.focusNode; " &
+    "n.appendData(t); s.collapse(n, n.length); n.parentElement.dispatchEvent(new w.InputEvent(" &
+    "'input', { inputType: 'insertCompositionText', isComposing: true, bubbles: true })); " &
+    "})(#, #)".}
+  ## jmina `text` le valsi poi le korbi cu zvati ke'a ta'i lo samtci poi jorne lo lerfu
 proc wakesWatched(frame: JsObject, words: int) {.importjs: "(function(f, most) { " &
     "var w = f.contentWindow, e = f.contentDocument.querySelector('.editor'); " &
     "var h = w.innerHeight, seen = w.wakesSeen = { counts: [0, 0] }; " &
@@ -8489,6 +8502,38 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
   ended "Part keeps its paint inside itself, except where it holds word wider than page"
 
+  # le korbi cu se viska ca lo nu pa valsi cu banro zmadu le linji
+  #   .i da'i le lerfu poi le prenu cu ciska ke'a cu cliva le se viska
+  frame.drawnFramed("mi klama le zarci")
+  await frame.settledFramed
+  let host_endless = page.getElementById("editor")
+  host_endless.focused
+  frame.caretLastFramed
+  host_endless.inputted("insertText", " ")
+  await frame.settledFramed
+  for letter in NAME_ENDLESS: host_endless.inputted("insertText", cstring($letter))
+  for step in ["letters", "pause", "space", "Home"]:
+    case step
+    of "space": host_endless.inputted("insertText", " ")
+    of "Home": host_endless.keyed("Home", "Home", false, false)
+    else: discard
+    if step != "letters":
+      await frame.stilled
+      await frame.settledFramed
+    let sides = frame.caretSidesFramed
+    expectThat sides[0] >= 0 and sides[1] >= 0 and (sides[2] == 0) == (step == "Home"),
+        "caret stays in sight sideways after " & step & "; got `" & $sides & "`"
+  # lo samtci poi jorne lo lerfu cu ciska fi le pagbu ta'i vo'a
+  frame.drawnFramed("mi klama le zarci")
+  await frame.settledFramed
+  frame.wordFramed("zarci").caretedFramed
+  host_endless.composed("compositionstart")
+  frame.composedFramed(cstring(NAME_ENDLESS))
+  expectThat frame.unitsHoldFramed.allIt(it == @[false, false]), "part lets word out while its " &
+      "letters still join; got `" & $frame.unitsHoldFramed & "`"
+  host_endless.composed("compositionend")
+  await frame.settledFramed
+  ended "Caret stays in sight while word grows wider than page"
   frame.style.width = cstring(WIDTH_BESIDE)
   await frame.stilled
 
