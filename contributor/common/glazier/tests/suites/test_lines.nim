@@ -293,6 +293,10 @@ suite "Lines: Heights":
       checkpoint &"{size} {line} {scale}"
       lay("aα", Style(size: size, line: line), scale)  # Second font face changes nothing here.
       check abs(LINE.height - height) <= 1 / 64 and LINE.baseline == baseline
+    # Size goes to 1/64 of pixel first, and its multiple is cut to that then, as page said.
+    for (size, line, sixtyfourths) in [(10.7, 1.5, 1027), (12.9, 1.4, 1156), (14.7, 1.35, 1270)]:
+      lay("a", Style(size: size, line: line))
+      check LINE.height * 64 == float(sixtyfourths)
 
 
 

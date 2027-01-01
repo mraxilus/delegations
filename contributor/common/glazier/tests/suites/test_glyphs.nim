@@ -362,6 +362,31 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
       check said(0) == "M3,4 L8,10 L13,16"
 
 
+  test "4.7: a part hands numbers back, and calls others ten deep at most":
+    func call(part: int): seq[uint8] = program(numbers(part - 107), op(29))
+      ## Write call of shared part.
+    FACE.read cubicFace(
+      cubicTable(
+        [program(numbers(0, 0), op(21), call(0), op(5), op(14))],
+        shared = [program(numbers(5, 6), op(11))]
+      ),
+      1
+    )
+    check said(0) == "M0,0 L5,6"  # Technical Note 5177, 4.7: numbers stay where part returns.
+    for depth in [10, 11]:
+      let
+        chain = (1..<depth).mapIt(program(call(it), op(11))) & program(
+          numbers(1, 1),
+          op(21),
+          op(11)
+        )
+        table = cubicTable([program(call(0), op(14))], shared = chain)
+      FACE.read cubicFace(table, 1)
+      if depth == 10: check said(0) == "M1,1"  # Appendix B: nesting of subroutine calls.
+      else:
+        expect AssertionDefect: discard said(0)
+
+
   test "a program that computes, or that never ends, is refused":
     for parts in [
       @[numbers(1, 2), op(12, 10), op(14)],  # `add`.
@@ -388,6 +413,13 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
           FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)
 
 
+  test "a font face says that its programs are of type 2, in each form of a number":
+    for more in [numbers(2) & op(12, 6), op(141, 12, 6)]:
+      FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)  # `CharstringType`.
+    for more in [numbers(1) & op(12, 6), op(140, 12, 6)]:
+      expect AssertionDefect: FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)
+
+
   test "a font face with several dictionaries, or in other units, is refused":
     for more in [
       numbers(1, 2, 3) & op(12, 30),  # `ROS`.
@@ -395,7 +427,6 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
         12,
         7
       ),
-      numbers(1) & op(12, 6),
     ]:
       expect AssertionDefect: FACE.read(cubicFace(cubicTable([program(op(14))], more = more), 1))
 
