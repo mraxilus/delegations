@@ -4,6 +4,7 @@
 ##   So is one line that is laid out, and one text that breaks anew as person resizes window.
 ##   So is one frame of pane, which window draws some sixty times in each second.
 ##   So is one frame of controls, which goes with it, and one motion of pointer over them.
+##   So is one letter that seeks entry of open list, with its frame.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
@@ -19,8 +20,8 @@ import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode
 
 import pkg/tallier/probes
 import ../src/glazier/[
-  alternates, controls, films, glyphs, kerning, letters, lines, literals, pictures, plans, saves,
-  shapes, stores, words
+  alternates, controls, films, glyphs, kerning, letters, lines, lists, literals, pictures, plans,
+  saves, shapes, stores, words
 ]
 import ./suites/[font_faces, letter_faces, pictures_page]
 
@@ -139,15 +140,19 @@ let  #  Hold what probes write in globals, so that compiler knows none of it ins
   WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
   WINDOW_READ = WINDOW.toLights
   WINDOW_TYPED = WINDOW_READ.changed
+  NAMES_LISTED = toSeq(1..ROWS_LISTED).mapIt((if it < ROWS_LISTED: "Entry " else: "Zone ") & $it)
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
 var  #  Hold what probes make, which `main` then reads.
-  CONTROLS: Controls
+  CONTROLS, CONTROLS_LIST: Controls
+  LISTS_OPEN: Lists
   FILM: Film
   FINDINGS: seq[Finding]
   LETTERS = 0
   LINES = 0
   OVER = 0
+  ROWS_SHOWN = 0
+  SHOWN = 0
   TOP = 0.0
 
 
@@ -382,6 +387,22 @@ proc moveOver() {.apart.} = CONTROLS.takeMotion(240, 70, 0)
   ## Move pointer onto button of first row, which each box above it is asked about first.
 
 
+proc layList() {.apart.} =
+  ## Declare list whose entries show, as each frame does while it stands open.
+  CONTROLS_LIST.begin(900, 0)
+  let list = LISTS_OPEN.choose(CONTROLS_LIST, "list", (20.0, 20.0, 200.0, 24.0), NAMES_LISTED, 0)
+  SHOWN = list.index_shown
+  let open = LISTS_OPEN.open(CONTROLS_LIST, (1400.0, 900.0), 24)
+  if open.isSome: (for row in LISTS_OPEN.rows(open.get): ROWS_SHOWN += int(row.is_lit) + 1)
+  CONTROLS_LIST.finish
+
+
+proc seekEntry() {.apart.} =
+  ## Seek entry by letter on open list, which asks each name before it fits last one.
+  discard CONTROLS_LIST.takeLetters("z")
+  layList()
+
+
 proc breakText() {.apart.} =
   ## Break text anew, as each frame does while person resizes window.
   for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
@@ -491,6 +512,11 @@ proc main() =
   moveOver()
   layControls()
   doAssert OVER == 1, "Pointer must stand over one button; got `" & $OVER & "`."
+  CONTROLS_LIST.unfold "list"
+  for _ in 1..2: layList()
+  doAssert ROWS_SHOWN == 2 * (ROWS_MOST + 1), "Entries must show; got `" & $ROWS_SHOWN & "`."
+  seekEntry()
+  doAssert SHOWN == ROWS_LISTED - 1, "Letter must find last name; got `" & $SHOWN & "`."
   breakText()
   doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
   LINES = 0
