@@ -689,6 +689,8 @@ type  # lo klesi pe le se tcidu pe le papri
     raf_width: int  ## le nu pixra poi `observed` cu denpa ke'a ba lo nu le ni ganra cu cenba
     hovered: Option[Key]
     clicked: Option[Key]
+    word_pressed: int
+      ## le valsi poi le linji pe `clicked` pu se pencu bu'u ke'a to `wordClicked` toi
     is_named_late: bool  ## no linji poi `clicked` cu vasru ke'a pu se cmene to `namedLate` toi
     edits_clicked: int  ## `EDITS` ca lo nu le prenu cu cuxna `clicked` to `keyKept` toi
     width: int
@@ -4564,13 +4566,14 @@ proc namedHeld(flow: Flow, line: Option[Line]) =
   if flow.namedLate and line.isSome: lineHeld(line.get)
 
 
-proc chosenTo(flow: Flow, key: Option[Key]) =
+proc chosenTo(flow: Flow, key: Option[Key], word_pressed = -1) =
   ## `flow` cu ponse le cnino se cuxna po'u `key`
+  ##   .i `word_pressed` cu du le valsi poi le prenu cu pencu ri to `wordClicked` toi
   ##   .i va'o lo nu le mlana ba katna le se ciska kei `cutNow` cu cmene lo linji ta'i le cnino ni
   ##       ganra
   ##   .i ki'u bo da'i lo cmene ta'i le pu ni ganra cu muvdu le valsi poi se cuxna
   ##   .i le papri cu tcidu le stuzi be le linji pu ro nu ciska to `lineWatched` toi
-  flow.clicked = key
+  (flow.clicked, flow.word_pressed) = (key, word_pressed)
   IS_LOOKED_UP = false
   let line = flow.lineWatched
   flow.sided
@@ -4621,6 +4624,32 @@ proc wordNode(view: View, word: int): JsObject =
 proc wordFirst(key: Key): int =
   ## le pamoi valsi be le se cuxna
   if key.is_word: key.index else: key.view.model.bars[key.index].first
+
+
+proc wordsIn(key: Key): Slice[int] =
+  ## ro valsi pe pa pagbu
+  if key.is_word: key.index .. key.index
+  else: key.view.model.bars[key.index].first .. key.view.model.bars[key.index].last
+
+
+proc wordClicked(flow: Flow): int =
+  ## le valsi be `clicked` be'o poi le prenu cu catlu ke'a
+  ##   .i ri du le valsi poi le prenu pu pencu le linji bu'u ke'a
+  ##   .i ki'u bo le pamoi valsi be pa clani linji cu ka'e darno le se viska
+  ##   .i da'i le papri cu muvdu lo nu jarco ri gi'e cliva le se pencu to `#1948` toi
+  ##   .i va'o lo nu pa batke cu cuxna kei .a lo nu le selci'a pu cenba kei ri du le pamoi valsi
+  let key = flow.clicked.get
+  if flow.word_pressed in key.wordsIn: flow.word_pressed else: key.wordFirst
+
+
+proc nodeClicked(flow: Flow): JsObject = flow.clicked.get.view.wordNode(flow.wordClicked)
+  ## le dacti be `wordClicked` .a `null` va'o lo nu ri na se pixra
+
+
+proc offsetClicked(flow: Flow): int =
+  ## le stuzi pe `wordClicked` ne'i le selci'a
+  let view = flow.clicked.get.view
+  view.s + view.model.words[flow.wordClicked].s
 
 
 proc isKeyed(): bool = DOCUMENT_PAGE.activeElement == byId("editor") and isThumbed()
@@ -4685,11 +4714,11 @@ proc viewFitted() =
   side.styled("--view-foot", cstring($place.foot & "px"))
 
 
-proc revealed(key: Key, is_still = false) =
-  ## muvdu le papri lo nu le valsi pe `key` cu zvati lo gapru be le jbobatke pe pa fonxa
+proc revealed(flow: Flow, is_still = false) =
+  ## muvdu le papri lo nu le valsi poi se cuxna cu zvati lo gapru be le jbobatke pe pa fonxa
   ##   .i pa valsi poi se viska cu muvdu no da
   ##   .i ku'i le linji pe le gapru be le papri cu mipri ro valsi poi cnita ri
-  let node = key.view.wordNode(key.wordFirst)
+  let node = flow.nodeClicked
   if node.isNull: return
   let
     (top, bottom) = (node.rect.top.to(float), node.rect.bottom.to(float))
@@ -4709,7 +4738,7 @@ proc chosenKept(flow: Flow) =
   ##   .i ki'u bo le papri na ka'e tcidu le pu stuzi ba lo nu le ni ganra cu cenba
   TOP_CHOSEN = NaN
   if flow.clicked.isNone: return
-  let node = flow.clicked.get.view.wordNode(flow.clicked.get.wordFirst)
+  let node = flow.nodeClicked
   if not node.isNull: TOP_CHOSEN = node.rect.top.to(float)
 
 
@@ -6265,13 +6294,16 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   flow.box.listened("click", Work.Pointing, proc(event: JsObject) =
     let node = event.chosenNode
     if node.isNull: return
-    let key = some(node.toKey)
+    let
+      key = some(node.toKey)
+      word = node.closest(".col").query("[data-w]")
+      word_pressed = if word.isNull: -1 else: word.attributeInt("data-w")
     STACK.setLen 0
     flow.edits_clicked = EDITS
-    flow.chosenTo(if key == flow.clicked: none(Key) else: key)
+    flow.chosenTo(if key == flow.clicked: none(Key) else: key, word_pressed)
     flow.highlighted(if flow.hovered.isSome: flow.hovered else: flow.clicked)
     # le papri cu na muvdu ne'i lo barda skami ki'u lo nu le prenu cu ka'e catlu le tricu
-    if flow.clicked.isSome and isNarrow(): flow.clicked.get.revealed)
+    if flow.clicked.isSome and isNarrow(): flow.revealed)
   flow.width = int(flow.box.rect.width.to(float))
   flow.left = flow.box.rect.left.to(float)
   # le cmene cu se pixra ca le bavla'i nu pixra
@@ -6390,7 +6422,7 @@ proc picked(key: Key) =
   flow.edits_clicked = EDITS
   flow.chosenTo(some(key))
   flow.highlighted(flow.clicked)
-  if isNarrow(): key.revealed
+  if isNarrow(): flow.revealed
 
 
 proc unitBeyond(unit: JsObject, step: int): JsObject =
@@ -7312,12 +7344,6 @@ proc caretOffset(): int =
   if chosen.isSome: chosen.get[1] else: -1
 
 
-proc wordsIn(key: Key): Slice[int] =
-  ## ro valsi pe pa pagbu
-  if key.is_word: key.index .. key.index
-  else: key.view.model.bars[key.index].first .. key.view.model.bars[key.index].last
-
-
 func offsetFirst(key: Key): int = key.view.s + key.view.model.words[key.wordFirst].s
   ## le stuzi be le krasi be le pamoi valsi be `key`
 
@@ -7377,7 +7403,7 @@ proc chosenHeld(flow: Flow, top: float) =
   ##   .i ki'u bo le prenu ka'e catlu pa drata pagbu be le se ciska
   ##   .i le dizlo be pa se viska poi tordu binxo cu jdice le traji stuzi
   if flow.clicked.isNone or top.isNaN or top < 0: return
-  let node = flow.clicked.get.view.wordNode(flow.clicked.get.wordFirst)
+  let node = flow.nodeClicked
   if node.isNull: return
   let
     place = node.rect
@@ -7386,7 +7412,7 @@ proc chosenHeld(flow: Flow, top: float) =
   if abs(shift) >= 1: scrolledBy(shift, true)
   flow.chosenKept
   # ro pagbu poi se pixra ba di'u cu ka'e muvdu le valsi to `lineHeld` toi
-  lineHeld((flow.clicked.get.offsetFirst, true, TOP_CHOSEN))
+  lineHeld((flow.offsetClicked, true, TOP_CHOSEN))
 
 
 proc wordSeen(flow: Flow): Option[Key] =
@@ -7449,7 +7475,7 @@ proc lineWatched(flow: Flow): Option[Line] =
     let (key, view) = (flow.clicked.get, flow.clicked.get.view)
     if caret in key.offsetFirst .. view.s + view.model.words[key.wordsIn.b].e:
       places.add (caret, false)
-    places.add (key.offsetFirst, true)
+    places.add (flow.offsetClicked, true)
   if caret >= 0: places.add (caret, false)
   for (offset, is_early) in places:
     let top = topNow(offset, is_early)
@@ -7486,7 +7512,7 @@ proc asided(flow: Flow) =
   ##   .i le papri cu muvdu so'u da ba'e gi'e jarco le krasi be pa valsi poi ganra
   var shift = 0.0
   if SIDE_SHOWN.is_behind and flow.clicked.isSome:
-    let node = flow.clicked.get.view.wordNode(flow.clicked.get.wordFirst)
+    let node = flow.nodeClicked
     if not node.isNull:
       let
         (left, right) = (node.rect.left.to(float), node.rect.right.to(float))
@@ -10629,10 +10655,10 @@ proc wiredEditor() =
     if not IS_REVEALING: return
     IS_REVEALING = false
     if DRAWING.isNil or DRAWING.clicked.isNone: return
-    DRAWING.clicked.get.revealed(is_still = true)
+    DRAWING.revealed(is_still = true)
     IS_REVEALING = false  # `revealed` cu cupra lo drata namcu
     DRAWING.chosenKept
-    lineHeld((DRAWING.clicked.get.offsetFirst, true, TOP_CHOSEN)))
+    lineHeld((DRAWING.offsetClicked, true, TOP_CHOSEN)))
   # le jbobatke pe pa fonxa cu kalri ja ganlo gi'e se ki'u bo galfi le pagbu poi le mlana cu cpana
   #     ke'a to `viewFitted` toi
   #   .i pa valsi poi pu se viska cu muvdu lo gapru be pa jbobatke poi kalri
@@ -10643,7 +10669,7 @@ proc wiredEditor() =
     viewFitted()
     if DRAWING.isNil or DRAWING.clicked.isNone or
         BOTTOM_FITTED - PLACE_FITTED.top >= bottom - top: return
-    if TOP_CHOSEN in top .. bottom: DRAWING.clicked.get.revealed
+    if TOP_CHOSEN in top .. bottom: DRAWING.revealed
   viewFitted()
   if not SELF.visualViewport.isNull and not SELF.visualViewport.isUndefined:
     for name in [cstring("resize"), "scroll"]:
