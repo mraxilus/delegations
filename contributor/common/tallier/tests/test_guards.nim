@@ -19,6 +19,7 @@ import ../src/tallier/[guards, inspections]
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_GROWN = FOLDER_PROJECT / "tests" / "programs" / "grown.nim"
   PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
   PATH_LINKED = FOLDER_PROJECT / "tests" / "programs" / "linked.nim"
   PATH_QUALIFIED = FOLDER_PROJECT / "tests" / "programs" / "qualified.nim"
@@ -335,18 +336,23 @@ suite "Internal: Guards":
 
 
   test "each flag of guard keeps neighbour of one program from moving its probe":
-    # Fault of each program shows with gcc 13.3.0 on 2026-12-28, so other gcc can ask for other one.
+    # Fault of each program shows with gcc 13.3.0 on 2027-01-01, so other gcc can ask for other one.
     const
       flag_keep = " --passC:-fkeep-inline-functions"
       flag_whole = " --passC:-fno-partial-inlining"
       flag_inline = " --passC:--param=large-unit-insns=1000000000"
       flag_copies = " --passC:-fno-ipa-cp-clone"
-    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies
+      flag_runtime = " --system.always:\"-fno-inline-functions -fno-inline-functions-called-once " &
+          "-fno-inline-small-functions\""
+    check FLAGS_GUARD ==
+      FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies & flag_runtime
     for (path, flag_gone, names_moved) in [
       (PATH_PROGRAM, "", newSeq[string]()),
       (PATH_PROGRAM, flag_keep, @["mixTwo of guarded"]),
       (PATH_SPLIT, "", @[]),
       (PATH_SPLIT, flag_whole, @["runProbe of split"]),
+      (PATH_GROWN, "", @[]),
+      (PATH_GROWN, flag_runtime, @["growList of grown"]),
       (PATH_LIMITED, "", @[]),
       (PATH_LIMITED, flag_inline, @["runInline of limited"]),
       (PATH_LIMITED, flag_copies, @["runFixed of limited"]),
