@@ -67,6 +67,8 @@ type  #  Define acts of person on field, and what they leave.
     grain: Grain
     held: tuple[first, last: int]  ## Hold piece that press marked, from which drag goes on.
     x_press: float  ## Hold where that press was, from start of room.
+    is_extending: bool
+      ## Tell whether drag marks on from caret that stands alone; key that erases leaves it so.
 
 
 
@@ -164,20 +166,24 @@ func press(caret: var Caret, act: ActField) =
       if caret.grain == Grain.Word: caret.typed.text.pieceAround(place)
       else: (0, caret.typed.len)
     (caret.typed.start, caret.typed.caret) = caret.held
+  caret.is_extending = caret.typed.start != caret.typed.caret
 
 
 func drag(caret: var Caret, x: float) =
   ## Mark on to pointer, by letters or by words, as press before it did.
-  let place = caret.stopNear(x + caret.slide)
+  let
+    place = caret.stopNear(x + caret.slide)
+    marks_before = caret.marked
   case caret.grain
   of Grain.Letter:
     # Carry caret along where key left no marks, unless it stands where press would put it now.
-    if caret.typed.start == caret.typed.caret and
+    if caret.typed.start == caret.typed.caret and not caret.is_extending and
         caret.typed.caret != caret.stopNear(caret.x_press + caret.slide):
       caret.typed.start = place
     caret.typed.caret = place
   of Grain.Word: caret.follow(place)
   of Grain.Text: discard
+  if caret.marked != marks_before: caret.is_extending = caret.typed.start != caret.typed.caret
 
 
 func pull*(caret: var Caret; x, along, seconds: float): bool =
@@ -205,6 +211,7 @@ func set*(caret: var Caret, typed: Typed) =
   if caret.typed == typed: return
   caret.is_stale = caret.is_stale or caret.typed.text != typed.text
   (caret.typed, caret.grain) = (typed, Grain.Letter)
+  caret.is_extending = typed.start != typed.caret
 
 
 func mark(caret: var Caret; start, place: int) =
@@ -263,9 +270,16 @@ func change(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edi
   caret.is_revealing = true
 
 
+func erase(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edit: Edit) =
+  ## Take text that key which erases left. Drag goes on as if it had not come.
+  let is_extending = caret.is_extending
+  caret.change(steps, field, typed, edit)
+  caret.is_extending = is_extending
+
+
 func cut(caret: var Caret, steps: var Steps, field: uint32) =
   ## Take marks out of text, as step of its own, and slide nothing to caret.
-  caret.change(steps, field, caret.typed.insert(""), Edit.Whole)
+  caret.erase(steps, field, caret.typed.insert(""), Edit.Whole)
   caret.is_revealing = false
 
 
@@ -302,7 +316,7 @@ func take*(
         steps.close
         caret.grain = Grain.Letter
     elif first == last or act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
-      caret.change(steps, field, typed, edit.get)
+      caret.erase(steps, field, typed, edit.get)
     else: caret.cut(steps, field)  # Key that takes word takes marks as cut does.
   of Act.Letters:
     caret.change(steps, field, caret.typed.insert(act.letters, bytes_most), Edit.Letters)
