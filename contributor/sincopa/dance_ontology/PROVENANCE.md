@@ -5943,6 +5943,13 @@ another zoom, because its patch is read at the size at which both draw alike. Ve
 "path of phone is one that was drawn, through both films, each lens and each zoom". Its films part
 by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 
+- **A picture whose zoom nobody knows is left out.** A phone zooms its wide lens by software before
+  it leaves that lens. App 12 and older note the zoom that the hand asked for, and not the real one.
+  On the first real recording, 7 of such 13 pictures were zoomed by two. App 13 notes the real zoom.
+  Verified by the law "picture that film lacks, or that camera told nothing of, costs itself alone".
+- Cost: no measure below found those 7 pictures. Each measure reads a whole film at once, and they
+  last a quarter of a second. A wall that was painted out of the film showed them.
+
 ### What holds the answer to the truth
 
 - **Drawn rooms, whose path is known** (`tests/chambers.nim`). Over three rooms that the phone told
@@ -5997,15 +6004,29 @@ It gave bends of 0.044 and -0.068, and the solver found the same shape some half
 
 - It takes 48 s for that recording on one core, 17 of them to follow marks. The films are read at
   half their size. The path came out the same within 0.5 cm at whole size, in four times the time.
-- Cost: time grows with the cube of the moments. So a film of 30 s takes seconds to solve, and one
-  of 4 minutes some minutes. Expected, and unmeasured.
+- **A long film is solved at fewer pictures.** Time grows with the cube of the moments. So up to 300
+  moments stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths,
+  the first real recording was refused. Verified by the law "long film is solved at pictures further
+  apart, and never past bound".
+- **A long film begins with what the chip adds of its own,** learned from the first 75 moments. The
+  chip turned a drawn phone by up to a quarter of a degree each second. Over minutes, that bent the
+  first guess so far that no later round put it right. Without this, the film of 4 minutes below
+  came out metres off, and was refused.
+- Drawn films, whose path is known, on one core, 2027-01-01. No law holds these, since each run
+  takes minutes:
+
+| Film | Moments | Time to solve | Off at the median | Size off | Verdict |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 min | 247 | 222 s | 0.4 cm | 0.2% | holds |
+| 2 min | 287 | 463 s | 0.6 cm | 0.1% | holds |
+| 4 min | 576 | 1,413 s | 0.5 cm | 0.2% | holds |
 - Cost: films more than 16 s apart are not laid beside each other. Unresolved: a night of many
   films.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
 - Unresolved: a film of a dance. Its room shows between two people who move.
 - Unresolved: a second real recording. Every figure of a real phone here comes from one.
 - Rejected: walls and furniture, which were found in a trial. They come after the camera is placed,
-  and place nothing.
+  and place nothing. They only show where the camera is wrong.
 - Rejected: OpenCV. A page has to run the same code, and could not load it.
 
 ## The one pose of all sources
