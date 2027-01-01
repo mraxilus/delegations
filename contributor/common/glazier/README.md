@@ -23,7 +23,7 @@ which the other parts arrive.
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
 | `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
 | `glazier/panes` | text, boxes, lines and pictures over the scene of a window | SDL3, OpenGL |
-| `glazier/controls` | what the pointer, a finger and the keys do to a button or a row | nothing |
+| `glazier/controls` | what pointer, finger and keys do to a button, a row or a slider | nothing |
 | `glazier/acts` | each event of a window, for its controls or for its scene | SDL3, OpenGL |
 | `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
@@ -439,6 +439,31 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   `Space`, and `Link` takes `Enter`. `Name` takes the pointer alone, and `Tab` goes past it.
   - Declare your scene as a `View`, before each other control, where `Tab` has to stop at it. The
     pointer over it stays with the scene.
+- **A `group` holds choices of which one is chosen**, as radio buttons of a page. `Tab` stops at it
+  once, and each arrow chooses the next one or the one before. Say which one is chosen, and choose
+  the one that was pressed.
+- **A slider gives back the value that you go on with.** Draw its handle with its middle at that
+  value, `thumb` pixels wide. The handle then stands under the pointer that drags it.
+
+  ```nim
+  controls.group("pictures"):
+    for picture in pictures:
+      let answer = controls.press(
+        "picture",
+        picture.frame,
+        KindControl.Choice,
+        index = picture.id,
+        is_chosen = picture.id == chosen,
+      )
+      if answer.is_pressed: chosen = picture.id
+
+  let turn = controls.slide("turn", (20.0, 300.0, 216.0, 20.0), colours, least = 0.0, most = 1.0)
+  if turn.is_changed: colours = turn.value  # In each frame of drag.
+  if turn.is_ended: keepStep()  # Once for one drag, and once for each key.
+  ```
+
+  - A drag that comes back to where it began ends with no step, since nothing changed.
+  - Give a `step` where not each value counts. It counts from `least`.
 - **Draw a control as pressed in where `is_held`**, as `:active` of a page does. It stays so while
   the pointer leaves with the button down, and `Space` and a finger hold one that no pointer stands
   over.

@@ -643,6 +643,16 @@ its own. The header of the module maps its names to those of a page.
     frame goes on from the place before, so it would never recover else.
 - **A key stays with who had it first**, and so does a button or a finger. A scene that turns while
   a key is down never misses its way up.
+- **The program owns the value of a slider too.** It hands the value over, and gets back the one to
+  go on with. So undo sets it as any other number.
+  - It hears of each change, and apart from that of the end of each act. So a drag is one step of
+    undo, and its colours follow the handle meanwhile.
+  - The mouse and each finger drag a slider of their own, as on a page.
+  - A value is a float, where a page counts in decimals. So a value that differs from a step by less
+    than a millionth of that step counts as that step. Else the key for `End` at 0.9 would tell a
+    change, since three times 0.3 is one bit less.
+- **The group recalls which one of it had the keyboard last**, in its box of the last frame. So a
+  group that no frame declares recalls nothing, as one that left a page.
 
 ### Where the page and the window part
 
@@ -670,6 +680,15 @@ The suite leaves these out of the comparison, each by name.
   `Space` that is still down goes on to press the next button.
 - **One part moves at once** (What scrolls). So a finger loses its part where the wheel turns over
   another one.
+- **A group whose last one in focus turned grey still takes `Tab`, at the others.** On a page `Tab`
+  then goes past the whole group, so the keyboard reaches none of it.
+- **A finger that the system takes back from a slider ends its drag.** A page says nothing then,
+  though the value stays changed. A program would keep no step for undo.
+- **A second finger on one slider does nothing.** On a page it stops the first one too.
+- **The handle takes the whole height of its slider.** A page gives it a height of its own, above
+  and below which a press moves the value at once.
+- **A tap right after a finger went across a slider presses.** Chromium drops about half of such
+  taps, also after a rest of 0.6 s. Why it does so is not known here.
 - **`blur` gives the scene the arrows too.** On a page they go on scrolling the part that was
   pressed last.
 - **`Space` that lifts while a button of the mouse holds another control presses nothing.** Chromium
@@ -693,6 +712,14 @@ The suite leaves these out of the comparison, each by name.
     a hidden one too.
   - 11,120 more acts and 6,800 more taps were played so once and are not kept. None of them
     differed.
+  - `choices_page.nim` holds 1,320 more acts, on two groups and two sliders. Each one compares the
+    chosen ones, both values, and how often an act ended.
+    - 8,042 acts in 272 runs were compared so once, and the suite keeps 44 of those runs. Nine of
+      the 272 parted from the page, each at one act.
+    - In five of them the page dropped a tap after a finger had gone across a slider. In two, the
+      first drag in a new browser did nothing there. In one, `Tab` went past a group (above).
+    - In the last one, a key moved a row under the pointer, and the page showed no hover. It did
+      show that in the other runs.
   - It holds rules that nobody would guess. Any button that goes down sets what a lift presses. A
     page key goes down by whole pixels. A control that a finger tapped looks held for 150 ms.
   - The scripts stand on repository issue 2025.
@@ -703,6 +730,9 @@ The suite leaves these out of the comparison, each by name.
   not build. 389 were made by a script, as each `<` turned to `<=` and each line left out. None of
   the 14 that pass can show, as -2 in place of -1 where a search finds nothing.
   - One of them fails on Windows alone, which is the only system that says how far a wheel goes.
+- **Verified by 197 more in the lines of groups and sliders, by the same script and on the same
+  day.** Tests catch 182 of them, and one does not build. Of the 14 that pass, one only makes `Tab`
+  slower, and one counts for a finger that went exactly 15.05 px. The others can change nothing.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 
 ## What scrolls
