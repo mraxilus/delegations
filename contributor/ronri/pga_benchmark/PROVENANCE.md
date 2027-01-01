@@ -1449,6 +1449,13 @@ On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. Wi
 its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
 noise explains only a part of that difference.
 
+**The clock of the processor makes part of the spread, and no take removes it.** On 2027-01-01, on a
+Xeon of family 6 model 167, the clock stepped between 3.88 and 3.58 GHz while the bench ran. Six
+unchanged functions in a row then read ×1.07 to ×1.08 of pin. With the clock divided out, they read
+×0.99 to ×1.00. The bench reads no clock yet, so a change under 8% at one algebra can be this step.
+[The clock of the processor (#2272)](https://github.com/mraxilus/delegations/issues/2272) holds the
+work.
+
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
 times their fastest or slower. A pair reads the copy slow when only the run of the copy is slow,
