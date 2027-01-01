@@ -1,5 +1,7 @@
 ## Hold board of letters, and steps over controls and rows, for person with few keys.
 
+{.experimental: "strictFuncs".}
+
 import std/[options, sequtils, strutils, unittest]
 
 import ../../app/boards

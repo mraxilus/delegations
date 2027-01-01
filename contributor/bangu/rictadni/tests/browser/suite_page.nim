@@ -2893,7 +2893,7 @@ proc spell(letters: string): int =
 
 
 proc checkWalk() =
-  ## Reach each control, spell words and take rows by three keys alone, as person with few keys does.
+  ## Reach each control, spell words and take rows by three keys alone, as person with few does.
   let kept = settingsKept()
   typeSettings(SETTINGS_WALK)
   typeInto("name", NAME_TAGGED)

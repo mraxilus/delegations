@@ -49,8 +49,8 @@ import tallier
 
 import ../src/rictadni/[english, index, suggestions]
 import ./[
-  asides, board_page, boards, browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page,
-  shown, tagging, trial, voice_page, words,
+  asides, board_page, boards, browser, changes, chords, hearing, keeping, lines, profile, settings,
+  settings_page, shown, tagging, trial, voice_page, words,
 ]
 
 
