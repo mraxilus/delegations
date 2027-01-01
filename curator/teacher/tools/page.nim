@@ -34,11 +34,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strformat, strutils, tables, xmlparser, xmltree]
+import std/[base64, json, os, osproc, sequtils, strformat, strutils, tables, xmlparser, xmltree]
 
 import ../app/shown
 import ./drive
 
+
+type RunSuite = tuple[mode: string, is_false: bool, width, height: int]
+  ## Define one run of suite: its mode, whether page speaks false language, and its window.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive|" &
@@ -85,7 +88,15 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold options of each script; header says why checks are off.
   OPTION_FALSE = "-d:works.is_false_language=true"  ## Hold option that dresses words of script.
   RUNS_SUITE = [
+    (mode: "names", is_false: false, width: 1280, height: 900),
     (mode: "laws", is_false: false, width: 1280, height: 900),
+    (mode: "words", is_false: false, width: 360, height: 780),
+    (mode: "words", is_false: false, width: 780, height: 360),
+    (mode: "words", is_false: false, width: 1180, height: 820),
+    (mode: "words", is_false: false, width: 1280, height: 900),
+    (mode: "words", is_false: false, width: 1280, height: 480),
+    (mode: "false", is_false: true, width: 360, height: 780),
+    (mode: "false", is_false: true, width: 1180, height: 820),
     (mode: "still", is_false: false, width: 1280, height: 900),
     (mode: "languages", is_false: false, width: 1280, height: 900),
     (mode: "settings", is_false: false, width: 1280, height: 900),
@@ -97,17 +108,11 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),
     (mode: "poster_refused", is_false: false, width: 1280, height: 900),
-    (mode: "words", is_false: false, width: 360, height: 780),
-    (mode: "words", is_false: false, width: 780, height: 360),
-    (mode: "words", is_false: false, width: 1180, height: 820),
-    (mode: "words", is_false: false, width: 1280, height: 900),
-    (mode: "words", is_false: false, width: 1280, height: 480),
-    (mode: "false", is_false: true, width: 360, height: 780),
-    (mode: "false", is_false: true, width: 1180, height: 820),
   ]
     ## Hold each run of suite: mode, page and size of window.
-    ##   Phone comes first, then phone on its side, then narrowest window where panel stands
-    ##       under picture as whole.
+    ##   Longest runs come first, since drive starts runs in this order (`runPages`).
+    ##   Of words, phone comes first, then phone on its side, then narrowest window where panel
+    ##       stands under picture as whole.
 
 
 
@@ -334,9 +339,8 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc runSuite(chromium, page, mode: string; width, height: int): bool =
-  ## Run suite on page in mode, before script of page, and print what it logged; tell whether it
-  ##     passed.
+proc withSuite(page, mode: string): string =
+  ## Put suite into page in mode, before script of page.
   ##   Suite runs inside function of its own.
   ##     It does so since each program Nim compiles to JavaScript declares same global names.
   ##     So second program on page would replace those of first.
@@ -344,15 +348,32 @@ proc runSuite(chromium, page, mode: string; width, height: int): bool =
     at = page.rfind("<script>")
     suite = "<script>(function () {\n" & readFile(DIRECTORY_DRIVE / "suite_page.js") &
         "\n})();</script>"
-    whole = page[0..<at].replace("<body>", "<body data-mode=\"" & mode & "\">") & suite &
-        page[at..^1]
-    run = chromium.runPage(whole, DIRECTORY_DRIVE, width, height)
-  echo "Mode `", mode, "`, window ", width, " by ", height, ":"
-  for line in run.lines: echo line
-  result = run.code == 0
-  if not result:
-    stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" & $run.code &
-        "`."
+  page[0..<at].replace("<body>", "<body data-mode=\"" & mode & "\">") & suite & page[at..^1]
+
+
+proc runSuite(chromium: string, runs: openArray[RunSuite]): bool =
+  ## Run suite in each mode, one page for each core at once, and print what each one logged.
+  ##   Tell whether all passed; each one runs, so that one run of drive shows each failure.
+  ##   No mode of drive waits span of real time, since suite holds clock.
+  ##     So slow core changes no verdict.
+  let
+    kept = @runs
+    sheets = kept.mapIt(Sheet(
+      page: readFile(it.is_false.path).withSuite(it.mode), width: it.width, height: it.height
+    ))
+  var is_passed = true
+  chromium.runPages(
+    DIRECTORY_DRIVE, sheets, max(1, countProcessors()),
+    proc (at: int, run: RunPage) =
+      let (mode, _, width, height) = kept[at]
+      echo "Mode `", mode, "`, window ", width, " by ", height, ":"
+      for line in run.lines: echo line
+      if run.code == 0: return
+      is_passed = false
+      stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" &
+          $run.code & "`."
+  )
+  is_passed
 
 
 proc prepareDrive(): string =
@@ -410,10 +431,8 @@ proc runDrive(): int =
   let chromium = prepareDrive()
   if chromium.len == 0: return 1
 
-  # Run every mode, so that one run of drive shows each failure.
-  for run in RUNS_SUITE:
-    let page = readFile(run.is_false.path)
-    if not chromium.runSuite(page, run.mode, run.width, run.height): result = 1
+  # Run every mode, then count costs while nothing else runs.
+  if not chromium.runSuite(RUNS_SUITE): result = 1
   if chromium.runGuard != 0: result = 1
   if result != 0: return result
 
@@ -444,7 +463,7 @@ proc runMeasure(): int =
   ## Build page, and print time of its frame for each work and fault, on real clock.
   let chromium = prepareDrive()
   if chromium.len == 0: return 1
-  if chromium.runSuite(readFile(PATH_PAGE), "measure", 1280, 900): 0 else: 1
+  if chromium.runSuite([("measure", false, 1280, 900)]): 0 else: 1
 
 
 proc main(): int =

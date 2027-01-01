@@ -5,8 +5,8 @@
 ##   | Mode        | What it holds                                                              |
 ##   |-------------|----------------------------------------------------------------------------|
 ##   | `laws`      | canvas shows what library draws, for each work, fault and turn of colours, |
-##   |             | and panel shows what frames took and what each fault did, on clock that    |
-##   |             | suite moves by hand                                                        |
+##   |             | and panel shows what frames took, on clock that suite moves by hand        |
+##   | `names`     | panel names each fault by what it did, over each picture                   |
 ##   | `still`     | page of person who asked for less motion opens paused, with contrast alike |
 ##   | `words`     | in each language, words of table stay inside their boxes, page never       |
 ##   |             | scrolls sideways, and cost of frame stays in view beside each fault        |
@@ -372,7 +372,7 @@ proc checkNames() =
       #   Stage that took none in some frame gives none, as round of lace that comes seldom.
       var steps, steps_least: array[Stage, int]
       for stage in Stage: steps_least[stage] = high(int)
-      for frame in 1..FRAMES_PANEL:
+      for frame in 1..FRAMES_COUNTED:
         var steps_frame: array[Stage, int]
 
         template counted(stage: Stage, steps_stage: untyped) = steps_frame[stage] += steps_stage
@@ -927,7 +927,6 @@ proc runSuite(mode: string) =
     checkReadings()
     checkTurns()
     checkCurve()
-    checkNames()
     checkSeldom()
     checkCensus()
     checkMove()
@@ -938,6 +937,7 @@ proc runSuite(mode: string) =
     checkCode()
     checkLanguage()
     checkUndo()
+  of "names": checkNames()
   of "still":
     checkStill()
     checkContrast()
