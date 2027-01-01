@@ -3229,33 +3229,47 @@ suiteInProc "Internal: Proposals":
 
     let
       held = numbered(1, change = adding("held.nim"))
-      port = numbered(2, bases = @[1], compiler = "nimony", change = adding("port.nim"))
+      held_above = numbered(2, bases = @[1], change = adding("held_above.nim"))
+      port = numbered(3, bases = @[2], compiler = "nimony", change = adding("port.nim"))
       base = numbered(
-        3, bases = @[1], change = adding("base.nim"), change_nimony = adding("base_ported.nim")
+        4, bases = @[1], change = adding("base.nim"), change_nimony = adding("base_ported.nim")
       )
+      base_above = numbered(5, bases = @[4], change_nimony = adding("base_above_ported.nim"))
       own = numbered(
-        4, bases = @[3], change = adding("own.nim"), change_nimony = adding("own_ported.nim")
+        6, bases = @[5], change = adding("own.nim"), change_nimony = adding("own_ported.nim")
       )
-      bare = numbered(5, bases = @[3], change = adding("bare.nim"))
-      over = numbered(6, bases = @[5], change_nimony = adding("over_ported.nim"))
-      all = [held, port, base, own, bare, over]
+      bare = numbered(7, bases = @[4], change = adding("bare.nim"))
+      empty = numbered(8)
+      over = numbered(9, bases = @[7, 8], change_nimony = adding("over_ported.nim"))
+      dropped = numbered(10, "withdrawn", compiler = "nimony", change = adding("dropped.nim"))
+      all = [held, held_above, port, base, base_above, own, bare, empty, over, dropped]
       (changes, why) = changesNimony(all, own)
     check why.len == 0 and changes.mapIt(it.edits[0].path) ==
-        @["held.nim", "port.nim", "base_ported.nim"]
+        @["held.nim", "held_above.nim", "port.nim", "base_ported.nim", "base_above_ported.nim"]
       # base that port holds goes in as written for Nim, and other one as written for port
+      # each base stands after those it builds on, and withdrawn port counts for none
     check own.change_nimony.edits[0].path == "own_ported.nim"
     check own.change.edits[0].path == "own.nim"  # both texts stand, each in its own field
     check changesNimony(all, over)[1].mapIt(it.message) ==
-        @["Edits to port need those of each base; got none for `P05`."]
+        @["Edits to port need those of each base; got none for `P07`."]  # empty one needs none
     check changesNimony([held, base], base)[1][0].message.endsWith("one proposed port; got `0`.")
-    check numbered(7, change_nimony = "## Bad\n").change_nimony.edits.len == 0
 
 
-  test "page shows edits to port under heading of their own, after edits at pin":
+  test "text for port that holds no edit is finding at its own file":
+    let (_, why) = parseProposal(
+      "# P01: P\n",
+      "",
+      %*{"status": "proposed", "builds_on": [], "claims": []},
+      "proposals/01-p",
+      "## Bad\n",
+    )
+    check why.anyIt(it.path == "proposals/01-p/change_nimony.md")
+
+
+  test "page shows edits to port under heading of their own, over port, after edits at pin":
     func adding(name: string): string =
-      ## Write change that adds one file of name, and says why in its own words.
-      "# Add " & name & "\n\nReason of " & name & ".\n\n## Add `" & name & "`\n\n```nim\n" &
-          "discard\n```\n"
+      ## Write change that adds one file of name.
+      "# Add " & name & "\n\nWhy.\n\n## Add `" & name & "`\n\n```nim\ndiscard\n```\n"
 
     func rendered(proposal: Proposal, others: seq[Proposal]): string =
       ## Render page of proposal beside others, over empty library.
@@ -3274,11 +3288,15 @@ suiteInProc "Internal: Proposals":
 
     let
       port = numbered(1, compiler = "nimony", change = adding("port.nim"))
-      twice =
-        numbered(2, change = adding("own.nim"), change_nimony = adding("own_ported.nim"))
+      edit = "# Edit\n\nReason of edit.\n\n## Edit `port.nim`\n\n```nim\ndiscard\n```\n\n" &
+          "```nim\nreplaced\n```\n"
+      twice = numbered(2, change = adding("own.nim"), change_nimony = edit)
       body = rendered(twice, @[port])
       (at_pin, at_port) = (body.find("own.nim"), body.find(words(Message.FilesNimonyTitle)))
-    check at_pin > 0 and at_port > at_pin and body.find("Reason of own_ported.nim", at_port) > 0
+    check at_pin > 0 and at_port > at_pin and body.find("Reason of edit.", at_port) > 0
+    check body.find("replaced", at_port) > 0  # code of edit follows its reason
+    check body.find(words(Message.FileEdited), at_port) > 0  # quote stands in file that port adds
+    check body.find(words(Message.FileAbsent)) < 0
     check words(Message.FilesNimonyTitle) notin rendered(
       numbered(2, change = adding("own.nim")), @[port]
     )
