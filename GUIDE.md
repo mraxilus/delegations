@@ -679,6 +679,18 @@ A repair that no importer can see asks nobody. A repair of a serious fault goes 
 lock protects each importer that pins one, since a change reaches it only once it moves its pin. An
 importer by path, as a curator project is, takes the change at once.
 
+**`koch check-costs` says which importers your change makes slower** (#2310D1 a). It builds the
+probes of each importer beside `main`, and again beside your branch, and it compares the two. So the
+version that an importer pins plays no part.
+
+- **Each probe that runs more than 5% more instructions is named, and your run still passes.** Find
+  the cause, or post the line on the shared issue. The importer then knows it before it moves its
+  pin.
+- **An importer whose probes read no file that you changed is left out.** One that does not build
+  beside `main`, or beside your branch, gives no count. The run says so, and goes on.
+- **By hand:** `nim r koch count-costs <importer> --beside:<tree>` counts one importer beside a
+  checkout that you name.
+
 ### How far some rules reach
 
 Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
@@ -983,6 +995,14 @@ machine never moves a count (Article VII.10).
    paragraph: `Cost: countUp, join: sign is read twice, so sum is exact`. It names each probe that
    it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
+
+**Each routine that you import from another project has a probe that reaches it, or a reason**
+(#2310D1 a). Without one, a change there can slow your project, and no count moves. `check-costs`
+names such a routine at its first use, outside `tests/` and `tools/`. It reads names, so one probe
+answers for each routine of that name. Write a probe where somebody waits for the routine. Else name
+it in a comment of `tests/probes.nim`, as
+`Unprobed: toPlace, word: one start reads each of them once.` An import of `tallier` needs neither,
+since an instrument runs only where somebody measures.
 
 The check reads compiled programs alone, and no page. So a drive of the project compares what a page
 costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
