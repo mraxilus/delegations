@@ -1031,6 +1031,64 @@ suiteInProc "Internal: Inspector":
         "}",
         "T3_ = (((NF) (*m_p1).data[i_1]) * ((NF) s_p0));",
         "(*Result).data[i_1] = (((NF) T3_) + ((NF) 1.0));",
+  test "fill counts bytes of type it names, and never width of result":
+    # Case: `+` at rga4d fills set of its bases, 2 bytes, and read as fill of 128 (#2238).
+    const
+      fixture = [
+        "typedef NU16 tySet_tyEnum_Basis__s;",
+        "typedef NF tyArray__a[16];",
+        "typedef NF tyArray__b[3];",
+        "typedef struct tyObject_Opaque__o tyObject_Opaque__o;",
+        "struct tyObject_MultivectorOf__h {",
+        "\tNIM_ALIGN(16) tyArray__a elements;",
+        "};",
+        "struct tyObject_Padded__p {",
+        "\tNIM_BOOL is_set;",
+        "\ttyArray__b elements;",
+        "\ttyObject_MultivectorOf__h* whole;",
+        "\tNU8 last;",
+        "};",
+        "struct tyObject_Unsized__u {",
+        "\tNF x;",
+        "\ttyObject_Opaque__o rest;",
+        "};",
+        "N_LIB_PRIVATE N_NIMCALL(void, plus___u0__m)(tyObject_MultivectorOf__h* m_p0, " &
+        "tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&bases_1)), sizeof(tySet_tyEnum_Basis__s));",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, bar___u0__m)(tyObject_MultivectorOf__h* m_p0, " &
+        "tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_MultivectorOf__h));",
+        "i_1 = ((NI) 0);",
+        "{",
+        "\twhile (1) {",
+        "if ((!((i_1 < ((NI) 4))))) {",
+        "\tgoto LA7;",
+        "}",
+        "nimZeroMem(((void*) (&T2_)), sizeof(tyObject_Padded__p));",
+        "i_1 += ((NI) 1);",
+        "}",
+        "LA7: ;",
+        "}",
+        "plus___u0__m(m_p0, Result);",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, star___u0__m)(tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_Unsized__u));",
+        "}",
+      ].join("\n") & "\n"
+      bytes_padded = 8 + 24 + 8 + 8  # Each field at its own alignment, and whole at widest.
+    let
+      functions = functionsIn(fixture, [(16, "Multivector")])
+      total = totals(functions)
+      (set, whole, unsized) = (functions[0], functions[1], functions[2])
+    check total[set.name].bytes_zeroed == 2 and total[set.name].fills_zero == 0  # one store
+    check modelBytesMoved(set, total[set.name], 128).bytes_zeroed == 2  # model takes them so
+    check total[whole.name].bytes_zeroed == 128 + 4 * bytes_padded + 2  # per trip, callee folded
+    check total[whole.name].fills_zero == 1 + 4  # set of callee is no object
+    check total[unsized.name].fills_unsized == 1 and total[set.name].fills_unsized == 0  # named
+    expect AssertionDefect: discard modelBytesMoved(unsized, total[unsized.name], 128)  # refused
+
+
         "halve__u0__OOZpgaZops(((&(*Result).data[i_1])));",
         "i_1 += ((NI) 1);",
         "}",
@@ -1142,11 +1200,13 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
       parameters: @["Multivector", "Multivector"],
       stem_result: "Multivector",
     )
-    let m = modelBytesMoved(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
+    let
+      counts = Counts(fills_zero: 1, bytes_zeroed: 130, intermediates: 2, copies: 1)
+      m = modelBytesMoved(f, counts, 128)
     check m.bytes_read == 256 and m.bytes_written == 128  # two in, one out
-    check m.bytes_zeroed == 128 and m.bytes_copied == 128  # one width each
+    check m.bytes_zeroed == 130 and m.bytes_copied == 128  # bytes of fills, and one width
     check m.bytes_intermediates == 256  # two locals, one width each
-    check m.bytes_moved == 896  # sum of every cause
+    check m.bytes_moved == 898  # sum of every cause
     check sizeOfStem("Point", 128) == 32 and sizeOfStem("float", 128) == 8  # typed sizes
     check sizeOfStem("Unknown", 128) == 0  # unknown stems add nothing
     check sizeOfStem("Point", 64, "referenceZrigid2") == 24  # 2D point, not 3D one
