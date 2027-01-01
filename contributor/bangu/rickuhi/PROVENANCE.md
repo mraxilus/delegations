@@ -277,11 +277,14 @@ give the same words, no question is left.
   before `zo'u` stand outside its bridi in the tree, so a `vo'a` there takes the bridi around that
   one.
 - **A parenthesis without its `toi` hides what stands around it, from its second sentence on.** The
-  parser reads on to the end of the text there. So a writer who forgot the `toi` wrote most of those
-  sentences outside the parenthesis. Verified by `suites/test_bridi.nim`.
-- One text here has such a parenthesis, and three later `vo'a` depend on it. Without the rule, each
-  one repeats a word from before the parenthesis. With it, each one repeats what the writer meant,
-  by one reader.
+  parser reads on there, to the end of the text or of the quotation around it. So a writer who
+  forgot the `toi` wrote most of those sentences outside the parenthesis. The first sentence can
+  open with `.i` too. Verified by `suites/test_bridi.nim`.
+- In one text here, three later `vo'a` stand in such a parenthesis. Without the rule, each one
+  repeats a word from before the parenthesis. With it, each one repeats what the writer meant, by
+  one reader. Alice has such a parenthesis too, and the rule changes no answer there.
+- Cost: a group of `tu'e` is one sentence there. So in `la .alis. klama to tu'e do cliva .i mi viska
+  do tu'u soi vo'a`, the `vo'a` still repeats `la .alis.`.
 - Cost: a writer can also leave out the `toi` where the parenthesis ends the text. A `vo'a` past its
   first sentence then loses the bridi around it. No text here has such a place.
 
@@ -742,6 +745,18 @@ right, and stops at the first word that no reading takes. A change past that wor
 place, so the sentence still fails there. `bu` and `zei` join the word before them, and so reach
 back one word. Where some word has no reading, the search tries each place. Verified by
 `suites/test_repairs.nim`, against a search that tries each place.
+
+- **The search finds that word by itself, in `reach`, since the parser can name an earlier one.** In
+  `le nu lu do klama cu melbi noi`, the parser names `cu`, where the words of the quotation break.
+  But the quotation can end before `cu`, and only `noi` breaks the text. So `reach` ends each open
+  quotation after each part of it that reads, and keeps the word that it reaches last.
+- Without `reach`, the list lost repairs in 150 of 245 short texts with open quotations. With it,
+  each list over 413 such texts is that of the pin before, where the parser named the right word.
+  Both counts are of 2027-01-01.
+- Cost: `reach` ends three quotations at most, one after other, and a fourth keeps the word of the
+  parser. Each one more can take three times as long. No text tried needed a fourth one.
+- [The parser knows of it (#2284)](https://github.com/mraxilus/delegations/pull/2284). `reach` goes
+  once the parser names that word.
 
 **The unit of repair is the sentence, as the parser cuts it.** The parser cuts a text at `.i` and at
 `ni'o`, and marks each broken part alone. So the time of a search follows the sentence, and not the
@@ -1517,7 +1532,7 @@ keep a project from getting slower).
 | Probe | What it does | Instructions, in millions |
 |---|---|---|
 | `repairMisspelled` | finds repairs of a sentence of one misspelled word | 28.8 |
-| `repairQuoted` | finds them inside a quotation, which is the slow search | 74.0 |
+| `repairQuoted` | finds them inside a quotation, which is the slow search | 74.2 |
 | `pickRepair` | writes the question on a pick, and reads the answer | 1.0 |
 | `findPronouns` | finds what a pronoun of each kind repeats | 1.3 |
 | `judgeReferent` | writes the question on one of them, and reads the answer | 0.04 |
@@ -1526,6 +1541,8 @@ keep a project from getting slower).
 | `guessWords` | guesses the word of `TAV,?a` | 29.2 |
 
 - A probe fails where its search finds nothing, so an empty one never passes as cheap.
+- The counts are those of one build. `koch check-costs` compares two commits by one build, so read a
+  change there and not from two versions of this table.
 - Cost: the texts are as short as they can be, since the count takes a second for each million. Work
   that grows faster than its text shows less in them.
 - Cost: no probe reads the parser alone, the model of the service, or a page. Figures gives those
@@ -1594,7 +1611,7 @@ walk copies its lists at each node, so its time grows with the depth. No profile
 
 `uses` reads the text again, and each quotation in it once more. In a quotation of 900 sentences, it
 takes 0.04 to 0.06 s, with a fault in the last one and without. The parser takes 0.01 s there before
-that. With the pin before, a fault in the last one took the parser 10 to 12 s, and `uses` 16 to
+that. With the pin before, a fault in the last one took the parser 8 to 12 s, and `uses` 16 to
 21 s. That is of two runs or more for each figure, on that machine and the day before.
 
 The walk over the tree reads each child in its place, through `walkChildren` of the parser. A loop
@@ -1602,25 +1619,29 @@ of `pairs` copies each child with all that it holds. With that loop, the search 
 took 1.0 to 2.9 s. Without it, the search took 0.10 to 0.15 s. Each is of 27 runs on 2026-12-27.
 
 The search for repairs takes a median of 0.05 s, over the 103 texts of the corpora with one fault.
-Nine of ten take at most 0.5 s, and the longest takes 1.7 to 2.1 s. That is the time of the
+Nine of ten take at most 0.5 s, and the longest takes 1.8 s. That is the time of the
 processor for `faults` alone, in a release build, over six runs. The machine was a cloud container
 with a Xeon at 2.1 GHz, on 2027-01-01. The pin before took as long on the day before.
 
 **With the parser of today, each answer over the corpora is that of the pin before it,
 `0318f022`.** The comparison took each of 277 pronouns and the repairs of each of 107 faults, over
-the 1,944 texts, on 2027-01-01. Longer texts with an error in a quotation differ:
+the 1,944 texts, on 2027-01-01. Longer texts and nested quotations can differ:
 
 | Text                                                | Compared        | Differ |
 |-----------------------------------------------------|-----------------|--------|
 | Oz, Alice, the records of two projects              | 3,939 pronouns  | 16     |
 | 72 texts of other writers                           | 3,151 pronouns  | 8      |
-| 580 sentences and quotations, damaged at random     | 44,242 repairs  | 2 lost |
+| 580 sentences and quotations, damaged at random     | 44,242 repairs  | none   |
+| Short sentences with open quotations                | 413 lists       | none   |
+| Quotations inside one another, damaged at random    | 1,500 lists     | 33     |
 
 - One reader, who is a model, read each of the 24 pronouns. The new answer is right in 20 of them.
   In 3 both are wrong, and in one the older answer was right by luck.
-- In the 580 texts, the word of the writer is in the list for 551 with each pin. All repairs of them
-  take 161 to 163 s together, and 132 to 138 s with the pin before. The parser needs longer to
-  refuse a text inside an open quotation, and
+- Of the 33 lists, 12 differ since the parser now cuts the text into other sentences. Two texts have
+  no repair left, and one has its first. Each was drawn by a program, and no person wrote one.
+- In the 580 texts, the list holds 19 more repairs, and the word of the writer for 551 with each
+  pin. All repairs of them take 159 to 161 s together, and 122 to 126 s with the pin before. The
+  parser needs longer to refuse a text inside an open quotation, and
   [#2217](https://github.com/mraxilus/delegations/issues/2217) asks for that time back.
 
 Marks that touch each other with no space take longer, since the parser reads all that touches a
@@ -1634,32 +1655,39 @@ The time for a fault in the last sentence of a quotation follows that sentence, 
 
 | Sentences in the quotation | Quotation as one unit  | Sentence as unit    |
 |----------------------------|------------------------|---------------------|
-| 3                          | 0.8 to 1.0 s           | 0.2 s               |
+| 3                          | 0.8 to 1.0 s           | 0.2 to 0.3 s        |
 | 11                         | 5.8 to 6.3 s           | 0.2 s               |
 | 21                         | 19 to 23 s             | 0.2 s               |
 | 41                         | 68 to 78 s             | 0.2 s               |
-| 1,700, i.e. a whole book   | not run                | 63 to 64 s          |
+| 1,700, i.e. a whole book   | not run                | 76 to 79 s          |
 
 Each figure is of two runs or more, on the same kind of machine. The last column is of 2027-01-01.
 The other one is of 2026-12-26, by a search that the code no longer holds and an older parser. The
-book stands after one open `lu`, and the search finds 55 faults in it, so each takes about 1.1 s.
+book stands after one open `lu`, and the search finds 54 faults in it, so each takes about 1.4 s.
 
-One kind of fault still takes nearly the square of the length. That is a `li'u` that closes nothing
+Two kinds of fault take time that grows faster than the length. One is a fault that only two
+sentences together show, and no figure here times it. The other is a `li'u` that closes nothing
 inside another quotation, since the lost `lu` can stand anywhere before it. Each figure is of four
 runs on 2027-01-01, on short sentences of four words:
 
 | Sentences in the quotation | A `li'u` that closes nothing |
 |----------------------------|------------------------------|
-| 10                         | 2.8 to 3.0 s                 |
-| 20                         | 6.2 to 6.9 s                 |
-| 40                         | 17 to 19 s                   |
+| 10                         | 2.7 to 2.9 s                 |
+| 20                         | 6.3 to 6.9 s                 |
+| 40                         | 17 to 21 s                   |
 
 The parser itself reads such a text before the search. In a quotation of 900 sentences with a fault
 in its last one, it takes 0.01 s, and `faults` 0.3 to 0.4 s. That is of five runs on that date, with
 a closing word and without. The pin before took 8 to 12 s for each of the two, on the day before.
 
-In the whole Oz text, the search finds 377 faults, and 353 of them have a repair. It takes 8
-minutes, or 1.2 s for each fault. That is one run on 2027-01-01.
+In the whole Oz text, the search finds 376 faults, and 352 of them have a repair. It takes 10
+minutes, or 1.6 s for each fault. That is one run on 2027-01-01. The faults stand in the same
+sentences as with the pin before, where one run took 7 minutes, with other programs beside it.
+
+In Alice, the search finds 54 faults, and 55 with the pin before. In `zo biryrka toi`, no word is
+`biryrka`, so `zo` quotes the `toi` and the parenthesis stays open. The grammar can then end it
+inside a later sentence with a fault, and that sentence reads. So its fault shows only once a person
+changes the earlier word to a known one, and both pins show it then.
 
 The search for the words of speech takes a median of 0.09 s for a passage, over the 112 passages.
 Nine of ten take at most 0.32 s, and the longest takes 1.5 to 1.6 s. That is the time of the
