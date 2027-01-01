@@ -21,7 +21,7 @@ import std/unittest
 when defined(linux) or defined(windows):
   import std/[options, os, oserrors, times]
 
-  import ../src/glazier
+  import ../src/glazier/[films, pictures]
   import ./suites/fixtures
 
 

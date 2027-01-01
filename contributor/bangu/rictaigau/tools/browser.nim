@@ -56,11 +56,12 @@ when compileOption("profiler"):
 
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
-import ricysoho/[layers, nif, prose, samples]
+import ricysoho/[layers, nif, prose]
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../src/browser/[draw, lessons]
-from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, toParagraphs
+from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, SAMPLES_SHOWN,
+    toParagraphs
 import ./[browser_compile, drive, meanings, page]
 
 
@@ -263,7 +264,7 @@ proc writeCasesLayers() =
   let found = toMeanings(readSource("gismu.txt").text, readSource("cmavo.txt").text,
       readSource("lujvo.txt").text)
   var k = 0
-  for text in @TEXTS_LAYERS & SAMPLES.mapIt(it[1]):
+  for text in @TEXTS_LAYERS & SAMPLES_SHOWN.mapIt(it[1]):
     writeFile(DIRECTORY_LAYERS / $k & ".text", text)
     writeFile(DIRECTORY_LAYERS / $k & ".layers", text.described)
     writeFile(DIRECTORY_LAYERS / $k & ".meanings", text.meant(found))
