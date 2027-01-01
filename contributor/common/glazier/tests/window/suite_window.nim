@@ -269,6 +269,9 @@ proc readAttribute(attribute: uint32, value: ptr cint): bool
   {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
   ## Read what context of OpenGL has, off context itself.
 
+proc readCursor(): HandleCursor {.header: "<SDL3/SDL.h>", importc: "SDL_GetCursor".}
+  ## Read which pointer SDL3 shows over windows of program, before server hears of it.
+
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
 
@@ -593,12 +596,13 @@ proc hold() =
       if arrow == hash(pointer(nil)) or other.isNone: skip()
       else:
         window.showPointer PointerShape.Hand
-        let hand = window.awaitPicture([arrow], is_new = true)
+        let (hand, cursor) = (window.awaitPicture([arrow], is_new = true), readCursor())
         check hand != arrow
-        for _ in 1..2:  # Each window says its own in each frame of program.
+        for _ in 1..2:  # Each window says its own in each frame, and either can be last one.
           other.get.showPointer PointerShape.Beam
-          window.showPointer PointerShape.Hand
-          check window.awaitPicture([hand], is_new = false) == hand
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
+          window.showPointer PointerShape.Hand  # Picture that it asked for before serves again.
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
 
 
     test "a key says its place on the keyboard, and what it prints":
