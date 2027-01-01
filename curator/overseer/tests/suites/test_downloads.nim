@@ -112,7 +112,8 @@ const  #  List commands with names that each one downloads, and commands that do
     "apt-get install -s foo", "npm i --dry-run foo", "npx --no-install foo",
     "git ls-remote https://github.com/a/foo", "git fetch -q origin main",
     # Files of this machine, by their form.
-    "pip install dist/foo.whl", "pip install *.whl", "npm i foo.tgz", "npm i file:../lib",
+    "pip install dist/foo.whl", "pip install *.whl", "pip install dist/*", "npm i {a,b}",
+    "npm i foo.tgz", "npm i file:../lib",
     "pip install -e libs/x", "go run main.go", "cargo install --path crates/x",
     # This repository, this machine, and names behind variables.
     "git clone https://x-access-token:$T@github.com/mraxilus/delegations.git r",
@@ -259,6 +260,7 @@ suite "Downloads":
       ("pip install bar", @["bar"]), ("npm i foo bar held baz", @["bar", "baz"]),
       ("npm i hel", @["hel"]), ("git clone https://github.com/a/held", @["a/held"]),
       ("pip install held", @["held"]), ("npm i pool", @["pool"]),  # Lock of other manager.
+      ("npm i held; pip install held", @["held"]),
     ]:
       checkpoint command
       let found = checkDownloads(root, toCall(command))
