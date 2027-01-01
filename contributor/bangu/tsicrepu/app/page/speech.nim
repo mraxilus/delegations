@@ -10,7 +10,7 @@
 ##     Cost: speech that follows long recording waits until that is heard.
 ##   Audio stays in memory until then too, so person can play each syllable again.
 ##     Cost: 11 MB for each minute of microphone at 48,000 samples each second.
-##   Times are taken only while their panel is open (VII.4).
+##   Times are taken only while sidebar shows them (VII.4).
 
 {.experimental: "strictFuncs".}
 
@@ -78,8 +78,10 @@ type  #  Define what page holds.
     leaves: seq[Leaf]
     at: int  ## Count bytes of text of leaves.
     chosen: int  ## Give leaf whose card is open.
+    held: JsObject  ## Hold syllable that kept its place as lines changed last, `nil` until then.
+    top_held: float  ## Give that place, from top of window.
     sound: JsObject  ## Hold last sound that card played, `nil` until first one.
-    tally: Tally[Work]  ## Hold times of drawing, while their panel is open.
+    tally: Tally[Work]  ## Hold times of drawing, while sidebar shows times.
     sums: Sums
     delays: seq[float]  ## Hold seconds from end of each live syllable to page.
     is_parted: bool  ## Tell whether next leaves open new line, since speech before them ended.
@@ -147,11 +149,46 @@ proc allowClear() = enable("clear", STATE.speeches.len > 0 or STATE.count_openin
 
 
 
+#[ Sidebar ]#
+
+proc isCardOpen(): bool = not byId("card").hidden.to(bool)
+  ## Tell whether sidebar holds card, which it does only while syllable is chosen.
+proc isTimesOpen(): bool = not byId("times").hidden.to(bool)
+  ## Tell whether sidebar holds times.
+
+
+proc buttonChosen(): JsObject = byId("heard").querySelector(cstring("[aria-pressed=true]"))
+  ## Give button of syllable that person chose, `null` where none.
+
+
+proc placeRead(): JsObject =
+  ## Give syllable that should keep its place in window as lines change: one that person reads.
+  ##   It is chosen one where person sees it.
+  ##   At end of page it is last one, so end stays as near, and page goes on to follow new ones.
+  ##   Elsewhere it is first one below bar, save where person scrolled nowhere since last change.
+  ##     It is then one that was held before, since other one starts that line once lines changed.
+  ##       Text would else move by one line each time that sidebar opens and closes.
+  let (button, bar) = (buttonChosen(), byId("bar"))
+  if not button.isAbsent and button.isBelow(bar): return button
+  if countBelow() < PIXELS_NEAR: return byId("heard").querySelector(cstring(".leaf:last-of-type"))
+  if not STATE.held.isAbsent and abs(STATE.held.topOf - STATE.top_held) <= 1: return STATE.held
+  firstBelow(".leaf", bar)
+
+
+proc layOut(place: JsObject) =
+  ## Open sidebar where it holds something, else close it, and keep place as lines change.
+  ##   Shared routine shows sidebar at once, and cuts lines one frame later.
+  STATE.held = place
+  if not place.isAbsent: STATE.top_held = place.topOf
+  byId("page").toggleSide(is_shown = isCardOpen() or isTimesOpen(), place = place)
+
+
+
 #[ Times ]#
 
 proc drawTimes() =
   ## Draw time of each work for each second of speech, then speed and delay.
-  if byId("times").hidden.to(bool): return
+  if not isTimesOpen(): return
   let
     sums = STATE.sums
     rows = {
@@ -179,14 +216,10 @@ proc post(ask: Ask) =
 
 
 proc toggleTimes() =
-  ## Open panel of times, or close it, and time work only while it is open.
-  ##   Beside panel, text takes more lines, so page that stood at its end goes there again.
-  ##     Else it would follow new syllables no more.
-  let
-    is_shown = byId("times").hidden.to(bool)
-    is_near = countBelow() < PIXELS_NEAR
+  ## Open times in sidebar, or close them, and time work only while they are open.
+  let (is_shown, place) = (not isTimesOpen(), placeRead())
   show("times", is_shown)
-  if is_near: scrollToEnd()
+  layOut(place)
   discard byId("times-open").setAttribute(cstring("aria-pressed"), cstring($is_shown))
   STATE.sums = Sums()
   if is_shown: STATE.tally.start(is_counting = false) else: STATE.tally.stop()
@@ -195,7 +228,7 @@ proc toggleTimes() =
 
 
 proc closeTimes() =
-  ## Close open panel of times, and take key to button that opens it.
+  ## Close times, and take key to button that opens them.
   toggleTimes()
   byId("times-open").takeKey
 
@@ -203,33 +236,21 @@ proc closeTimes() =
 
 #[ Syllables ]#
 
-proc isCardOpen(): bool = byId("page").matches(cstring(".sided")).to(bool)
-  ## Tell whether sidebar stands beside text, which it does only while syllable is chosen.
-
-
-proc buttonChosen(): JsObject = byId("heard").querySelector(cstring("[aria-pressed=true]"))
-  ## Give button of syllable that person chose, `null` where none.
-
-
 proc closeCard() =
   ## Close card, let its syllable go, and take key back there.
-  ##   Syllable keeps its place in window as lines grow, so person reads on there.
-  ##     Where person scrolled past it, first syllable below bar keeps its place instead.
   if not isCardOpen(): return
-  let button = buttonChosen()
+  let (button, place) = (buttonChosen(), placeRead())
   if not button.isAbsent:
     discard button.setAttribute(cstring("aria-pressed"), cstring("false"))
     button.takeKey
-  let is_read = not button.isAbsent and button.isInWindow
-  byId("page").toggleSide(
-    is_shown = false, place = if is_read: button else: firstBelow(".leaf", byId("bar"))
-  )
+  show("card", false)
+  layOut(place)
 
 
 proc toggleCard(button: JsObject, is_by_key: bool) =
   ## Open card of syllable that person chose, or close it where it is open already.
   ##   Card stands last in page, so key goes there at once; pointer leaves key at syllable.
-  ##   Page at its end follows new syllables no more while card is open, since syllable stays put.
+  ##   Bar takes second line on phone as sidebar opens, and could then hide syllable.
   let former = buttonChosen()
   if button.matches(cstring("[aria-pressed=true]")).to(bool):
     closeCard()
@@ -240,7 +261,9 @@ proc toggleCard(button: JsObject, is_by_key: bool) =
   let leaf = STATE.leaves[STATE.chosen]
   byId("card-titles").innerHTML = cstring(leaf.toTitles(LANGUAGE_PAGE))
   byId("card-parts").innerHTML = cstring(leaf.toParts(LANGUAGE_PAGE))
-  byId("page").toggleSide(is_shown = true, place = button)
+  show("card")
+  layOut(button)
+  button.showBelow(byId("bar"))
   takeKey(if is_by_key: byId("card-play") else: button)
 
 
@@ -303,11 +326,10 @@ proc draw(answer: Answer) =
 
 
 proc closeNext() =
-  ## Close card, else panel of times; panel goes first where it holds focus.
+  ## Close card, else times; times go first where they hold focus.
   ##   Original: `keyPressed` of `rictadni/app/page.nim`, whose Escape does same (II.10).
-  let times = byId("times")
-  if times.hidden.to(bool): closeCard()
-  elif not isCardOpen() or times.contains(DOCUMENT.activeElement).to(bool): closeTimes()
+  if not isTimesOpen(): closeCard()
+  elif not isCardOpen() or byId("times").contains(DOCUMENT.activeElement).to(bool): closeTimes()
   else: closeCard()
 
 
@@ -412,6 +434,7 @@ proc clear() =
   STATE.leaves.setLen 0
   STATE.delays.setLen 0
   STATE.opened = nil
+  STATE.held = nil
   (STATE.count_opening, STATE.failure) = (0, none(Message))
   (STATE.is_given, STATE.is_parted, STATE.at) = (false, false, 0)
   (STATE.seconds, STATE.seconds_heard, STATE.seconds_done) = (0.0, 0.0, 0.0)

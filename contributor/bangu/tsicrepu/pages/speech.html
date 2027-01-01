@@ -38,33 +38,24 @@
   text-underline-offset: 5px; }
 .break, .stop { color: var(--muted); }
 
-/* Syllable that person chose has its card in shared sidebar (#1920).
-     Only its reasons add to look of that, and blocks that script writes stand in card itself. */
+/* Shared sidebar (#1920) holds card of syllable that person chose, and times below it.
+     So lines end beside one thing alone, and nothing lies over them.
+   Each is card of shared style; page adds look of reasons, and of bars of three works. */
+.side .card:not([hidden]) + .card { margin-top: 24px; padding-top: 16px;
+  border-top: 1px solid var(--line); }
 #card-parts { display: contents; }
 .reasons { margin: 4px 0 0; padding: 0; list-style: none; font-size: 15px; }
-
-/* Panel of times takes look of shared one, with bars of three works.
-     Column ends beside it in wide window, so it hides no syllable.
-     On phone, and beside open sidebar, two would leave little text, so it stands in column.
-       It follows text there, and sticks to foot of window until text ends, so person sees it. */
-.frames { font: 13px/1.5 var(--sans); padding: 10px 14px 14px; }
-.frames .close { min-width: 44px; min-height: 44px; border: 0; background: none;
-  color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
-.frames .close:hover { color: var(--ink); }
-.frames-top b { font-size: 15px; }
-.frames p { margin: 8px 0 0; }
+#times { font-size: 13px; }
+#times p { margin: 8px 0 0; }
 .frames-split { margin-top: 6px; grid-template-columns: auto minmax(40px, 1fr) auto; }
-.frames-split > * { font: inherit; }
 #times-model-bar { --work: var(--work-loading); }
 #times-sounds-bar { --work: var(--work-reading); }
 #times-drawing-bar { --work: var(--work-drawing); }
-.page.cut .frames { position: sticky; bottom: 0; width: auto; max-width: none; }
-@media (max-width: 760px) {
-  .frames { position: sticky; bottom: 0; width: auto; max-width: none; }
-}
-@media (min-width: 761px) {
-  .page:not(.cut):has(#times:not([hidden])) .work { padding-right: 352px; }
-}
+
+/* Buttons take one line beside sidebar, and scroll there, so text below them stays where it is.
+     On phone they would take five, and move short text down by 200 pixels. */
+.page.cut .row { flex-wrap: nowrap; margin: -4px; padding: 4px; overflow-x: auto; }
+.page.cut .row .chip { flex: none; }
 </style>
 </head>
 <body>
@@ -94,25 +85,6 @@
     <p id="blank" data-word="HeardBlank"></p>
     <div class="heard" id="heard" lang="jbo" translate="no" role="region"
         data-word-aria-label="HeardRegion"></div>
-    <aside class="frames" id="times" hidden data-word-aria-label="TimesTitle">
-      <div class="frames-top"><b data-word="TimesTitle"></b>
-        <button class="close" type="button" id="times-close" data-word-aria-label="TimesClose"
-          >&times;</button></div>
-      <p id="times-blank" data-word="TimesBlank"></p>
-      <div id="times-rows" hidden>
-        <span data-word="TimesHeading"></span>
-        <div class="frames-split">
-          <span data-word="TimesModel"></span>
-          <span class="frames-bar"><i id="times-model-bar"></i></span><b id="times-model"></b>
-          <span data-word="TimesSounds"></span>
-          <span class="frames-bar"><i id="times-sounds-bar"></i></span><b id="times-sounds"></b>
-          <span data-word="TimesDrawing"></span>
-          <span class="frames-bar"><i id="times-drawing-bar"></i></span><b id="times-drawing"></b>
-        </div>
-        <p id="times-speed"></p>
-        <p id="times-delay"></p>
-      </div>
-    </aside>
     <details class="about">
       <summary data-word="SourcesTitle"></summary>
       <p class="credit"><span data-word="SourcesModel"></span>
@@ -122,9 +94,9 @@
         <a href="onnxruntime-licence.txt" data-word="SourcesLicence"></a></p>
     </details>
   </div>
-  <aside class="side" id="side" data-word-aria-label="CardRegion">
+  <aside class="side" id="side" data-word-aria-label="SideRegion">
     <div class="side-body">
-      <div class="card">
+      <div class="card" id="card" hidden>
         <div class="top">
           <div class="titles" id="card-titles"></div>
           <button class="close" type="button" id="card-close" data-word-aria-label="CardClose"
@@ -133,6 +105,27 @@
         <div id="card-parts"></div>
         <div class="actions">
           <button type="button" id="card-play" data-word="CardPlay"></button>
+        </div>
+      </div>
+      <div class="card" id="times" hidden>
+        <div class="top">
+          <div class="titles"><h2 class="title" data-word="TimesTitle"></h2></div>
+          <button class="close" type="button" id="times-close" data-word-aria-label="TimesClose"
+            >&times;</button>
+        </div>
+        <p id="times-blank" data-word="TimesBlank"></p>
+        <div id="times-rows" hidden>
+          <span data-word="TimesHeading"></span>
+          <div class="frames-split">
+            <span data-word="TimesModel"></span>
+            <span class="frames-bar"><i id="times-model-bar"></i></span><b id="times-model"></b>
+            <span data-word="TimesSounds"></span>
+            <span class="frames-bar"><i id="times-sounds-bar"></i></span><b id="times-sounds"></b>
+            <span data-word="TimesDrawing"></span>
+            <span class="frames-bar"><i id="times-drawing-bar"></i></span><b id="times-drawing"></b>
+          </div>
+          <p id="times-speed"></p>
+          <p id="times-delay"></p>
         </div>
       </div>
     </div>

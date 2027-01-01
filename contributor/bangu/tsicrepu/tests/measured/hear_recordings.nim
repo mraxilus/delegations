@@ -3,7 +3,7 @@
 ##   Each recording is heard three times from one wave: whole, then live at each pace.
 ##     Live, samples come in pieces, as from microphone, though as fast as listener takes them.
 ##       So delay counts audio after end of syllable, and no clock decides any count (IX.12).
-##     Cost: person waits longer, by time of model, which panel of page and `PROVENANCE.md` give.
+##     Cost: person waits longer, by time of model, which page and `PROVENANCE.md` give.
 ##     Cost: `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Each count of all recordings is held exactly, and so are each delay and each run of model.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
