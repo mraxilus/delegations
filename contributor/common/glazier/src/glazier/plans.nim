@@ -125,7 +125,7 @@ when not defined(js):
 
 
   func clean*(plan: var Plan) =
-    ## Make plan ready for what is drawn next, once card has drawn this.
+    ## Make plan ready for what is drawn next, and keep its ink.
     plan.quads.setLen(0)
     plan.steps.setLen(0)
     plan.cuts.setLen(0)
@@ -563,6 +563,8 @@ when not defined(js):
     ## Draw letters of line, or ring around each that reaches so far.
     ##   Runs for each letter of each frame: one look into table, and ink for new ones alone.
     if not (colour.alpha > 0) or line.letters.len == 0: return
+    # No test on x86 reaches this, since number that is none turns to lowest whole one there.
+    #   It turns to zero on ARM, so text would stand in corner of window.
     if not (max(abs(x), abs(y)) < PLACE_SHOWN_MOST): return
     doAssert line.scale == plan.scale, "Line must be laid out for scale of window, i.e. `" &
         $plan.scale & "`; got one for `" & $line.scale & "`."
@@ -688,12 +690,13 @@ when not defined(js):
     #   Ends of side stand at quarter of pixel, and its slope has 16 bits, in browser too. So side
     #       that ends near window turns by first rule, and one that ends far off by second.
     var (least, most) = plan.points.corners
-    let past = max(4_096.0, reach + 2)
+    let
+      room = (PLACE_MOST - float(max(plan.drawn.width, plan.drawn.height))) / 2 - 1
+      past = min(max(4_096.0, reach + 2), room)
     if min(least.x, least.y) < -past or most.x > float(plan.drawn.width) + past or
         most.y > float(plan.drawn.height) + past:
       if is_closed: plan.points.add plan.points[0]  # Way back is cut too.
       plan.bringNear(past)
-      if is_closed: plan.points.setLen(plan.points.high)
       (least, most) = plan.points.corners
     let shown = Bounds(
       left: int(floor(max(least.x - reach, -1.0))) - 1,
