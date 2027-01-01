@@ -527,9 +527,21 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i le romoi genvla .a re genvla poi na ka'e lamji cu jdice lo du'u no fanmo ka'e cikre
   TEXTS_UNCERTAIN = [
     ("lu mi nelci lo nu ko'a", 6, 1), ("to mi djica lo nu do", 6, 1),
-    ("lu le nanmu ku ku klama", 4, 1),
+    ("lu le nanmu ku ku klama", 4, 1), ("lu le nanmu ku ku klama .i do", 4, 1),
   ]
     ## lo selci'a poi simsa gi'e sisti bu'u lo genvla poi lo drata selci'a cu curmi ke'a
+    ##   .i ro pagbu cu pamoi ne'i le selci'a poi vasru le pagbu
+  TEXTS_LATE = [
+    ("lu mi klama .i lo nu ko'a .i mi klama", 7), ("to do klama ni'o mi djica lo nu do ni'o do", 9),
+    ("lu mi klama .i mi cusku lu lo nu ko'a li'u .i do klama", 10),
+    ("lu mi klama ni'o lo do cusku be to ko'a klama je citka be'o cu barda ni'o mi klama", 13),
+  ]
+    ## lo selci'a poi simsa gi'e vasru lo jufra poi lidne le srera ku'o .e lo jufra poi bavla'i le
+    ##     srera
+  TEXTS_LAST = [
+    "lu le nanmu cu klama le zarci .i lo nu ko'a", "to do tavla mi le zarci ni'o mi djica lo nu do",
+  ]
+    ## lo selci'a poi simsa gi'e vasru lo jufra poi lidne le srera gi'e sisti bu'u le fanmo be ke'a
   TEXTS_STOPPED = [
     "tu'e .i .i ni'o tu'e cu", "ni'o tu'e ni'o .i tu'e toi",
     "lu .i doi ko'a ni'o ko'a to cu toi klama li'u",
@@ -540,7 +552,10 @@ const  # lo stodi pe le cipra pe le gerna
     "to ko'a .i bo ni'o tu'u tu'u to ni'o bo be ko'a",
     "lu tu'e ja to cu bo ni'o nu be cu", "tu'e lu tu'e to nu toi .djan.",
     "lu ko'a lu cu ja li'u klama joi", "tu'e ni'o coi ni'o to cu", "tu'e ni'o doi ni'o to li'u",
-    "tu'e ni'o coi ko'a .i toi lu ni'o",
+    "tu'e ni'o coi ko'a .i toi lu ni'o", "tu'e ni'o .i to .i ni'o lu",
+    "tu'e ni'o .i to .i ni'o tu'e",
+    "klama ni'o to lu nu", "lu .i ni'o to tu'e .i le lu doi", "to ko'a ni'o .i coi cu to lu be",
+    "tu'e ni'o .i tu'e .djan. li'u ni'o to klama",
   ]
     ## lo selci'a poi lo nu sisti bu'u le pamoi srera cu ka'e cusku lo drata srera ne'i ke'a
     ##   .i ro le selci'a cu vasru pa kravla poi ca'o kalri .e lo pagbu poi vasru no jufra
@@ -552,6 +567,8 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_LACKING_LEAST = 900
     ## lo dzijimte be lo te kancu be lo selci'a poi le genturfa'i cu sisti secau lo nu sisku
   COUNT_NEXTS_LEAST = 2500  ## lo dzijimte be lo te kancu be lo remei be lo genvla poi se cipra
+  COUNT_NEXTS_REFUSED_LEAST = 6000
+    ## lo dzijimte be lo te kancu be lo remei be lo genvla poi no selci'a cu curmi lo nu ke'a lamji
 
 
 
@@ -2170,6 +2187,8 @@ suite "Internal: Grammar":
         bare = ChartsKept(is_bare: true)
         full: ChartsKept
       let refusal = bare.refusalStrict(terminals)
+      # so'u selci'a cu cusku lo drata javni bu'u le mintu stuzi
+      #   .i mupli fa lo'u nu to coi klama .i cu ni'o doi lu le'u
       check refusal == full.refusalStrict(terminals)  # `refusalFinal`
       let is_open = not terminals.isBalanced
       if is_open and refusal.len > 0 and bare.ending.sets.len == 0: inc count
@@ -2177,19 +2196,33 @@ suite "Internal: Grammar":
     check count >= COUNT_LACKING_LEAST  # `Article IX.3`
 
 
-  test "Error in an open text fills one chart, or a second one where two words may stand together":
+  test "Words of an open text are read in one pass only where that saves the rest of the search":
     privateAccess(Chart)
     privateAccess(ChartsKept)
     privateAccess(PartsKept)
+    privateAccess(Settled)
     for k, texts in [@TEXTS_LACKING, @TEXTS_UNCERTAIN]:
       for (text, at, count_parts) in texts:
         checkpoint text
-        var charts = ChartsKept(is_bare: true)
         let terminals = text.terminalsStream.get
+        var charts = ChartsKept(is_bare: true)
         check charts.refusalStrict(terminals).startsWith($at & " ")
-        check charts.parts.parts.len == count_parts  # `refusalFinal`
+        check charts.parts.parts.len == count_parts  # `is_single`
         check charts.ending.sets.len == (if k == 0: 0 else: min(at + 1, terminals.len) + 1)
-          # `isPassed`
+          # `isFitting`
+        let settled = charts.settle(terminals, Joint.Empty, 0 .. terminals.high, 0, is_brief = true)
+        check settled.refused.isSome and not settled.is_read  # `settle`
+    for (text, at) in TEXTS_LATE:
+      checkpoint text
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(text.terminalsStream.get).startsWith($at & " ")
+      check charts.ending.sets.len == at + 2  # `isPassed`
+    for text in TEXTS_LAST:
+      checkpoint text
+      let terminals = text.terminalsStream.get
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(terminals).startsWith($terminals.len & " ")
+      check charts.ending.sets.len in 1 .. terminals.len  # `settle`
 
 
   test "Text around an error is read with no tree, where an error says only where it stands":
@@ -2200,6 +2233,16 @@ suite "Internal: Grammar":
       let terminals = "mi cusku lu le nanmu cu klama le li'u do".terminalsStream.get
       check charts.refusalStrict(terminals).startsWith("8 ")  # `placeAt`
       check charts.parts.parts.len == (if is_bare: 1 else: 2)  # `joinedPart`
+    # le sruri pu se tcidu ca lo nu sisku le fanmo be le nenri selci'a
+    #   .i se ki'u bo le sruri na se tcidu za'u re'u ta'i lo nu jorne
+    for (text, count_parts) in [
+      ("mi cusku lu mi klama .i do cusku lu lo nu ko'a", 5),
+      ("mi cusku lu mi klama .i do cusku lu lo nu ko'a li'u li'u .i mi klama", 3),
+    ]:
+      checkpoint text
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(text.terminalsStream.get).len > 0
+      check charts.parts.parts.len == count_parts  # `placeKept`
 
 
   test "Each pair of words in a text that reads may stand together, and its last word may end one":
@@ -2219,6 +2262,12 @@ suite "Internal: Grammar":
         found.incl (int(terminals[i - 1]), int(terminals[i]))
     checkpoint $found.len
     check found.len >= COUNT_NEXTS_LEAST  # `Article IX.3`
+    # va'o lo nu no da cipra lo remei poi to'e curmi kei le liste cu ka'e curmi ro remei
+    var count = 0
+    for nexts in LUT_NEXTS_BY_TERMINAL:
+      for head in 0 ..< LUT_NEXTS_BY_TERMINAL.len: count += ord(not Terminal(head).isIn(nexts))
+    checkpoint $count
+    check count >= COUNT_NEXTS_REFUSED_LEAST  # `constructNexts`
     # zo le .e zo cu na ka'e fanmo pa selci'a gi'e na ka'e lidne zo cu
     for word in ["le", "cu"]:
       let terminal = word.terminalsStream.get[0]
