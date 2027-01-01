@@ -2267,6 +2267,18 @@ proc checkLines() =
     "storage keeps each setting; got `" & settingsKept() & "`"
   ended "Line of menu changes each setting, and storage keeps it"
 
+  # Type value that setting has: row says what setting does, and not what its act would do now.
+  for (line, help) in [
+    ("times off", Message.HelpTimes), ("lines wrap", Message.HelpLines),
+  ]:
+    DOCUMENT.body.press("/")
+    typeInto("query", line)
+    expectThat texts("#found .row[data-line] .kind") == @[help.words(LANGUAGE_PAGE)],
+      "row of `" & line & "` says what line does; got `" &
+          $texts("#found .row[data-line] .kind") & "`"
+    byId("query").press("Escape")
+  ended "Row of line that gives setting its value says what setting does"
+
 
 proc checkSettings() {.async.} =
   ## Change text of settings on its card, by hand, by file and from other page, and use its keys.
