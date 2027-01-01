@@ -26,7 +26,7 @@ export extents.Extent, pointers.PointerShape
 
 
 when not defined(js):
-  import std/sequtils
+  import std/[sequtils, strutils]
 
   import ./[opengl, sdl3]
 
@@ -40,12 +40,14 @@ when not defined(js):
   const  #  Fix what system tells too late, and which picture of it each shape is.
     HEIGHT_TITLE = 32.0
       ## Guess height of title bar in pixels of layout, where system tells none before window shows.
-    CURSORS: array[PointerShape, SystemCursor] = [
-      PointerShape.Arrow: SystemCursor.Default,
-      PointerShape.Hand: SystemCursor.Pointer,
-      PointerShape.Beam: SystemCursor.Text,
-      PointerShape.Across: SystemCursor.EwResize,
-    ]
+    LUT_CURSOR_BY_SHAPE = block:
+      # SDL3 names each picture as style sheet does, in capitals.
+      var cursors: array[PointerShape, SystemCursor]
+      for shape, cursor in cursors.mpairs:
+        cursor = parseEnum[SystemCursor](
+          "SDL_SYSTEM_CURSOR_" & ($shape).replace('-', '_').toUpperAscii
+        )
+      cursors
 
   type  #  Define window, and what of it others of glazier reach.
     Window* = object  ## Define window of system, which closes as its owner lets it go.
@@ -291,7 +293,7 @@ when not defined(js):
     if shape == window.shape: return
     window.shape = shape
     if window.cursors[shape].isNil:
-      window.cursors[shape] = createSystemCursor(cint(ord(CURSORS[shape])))
+      window.cursors[shape] = createSystemCursor(cint(ord(LUT_CURSOR_BY_SHAPE[shape])))
     let cursor = window.cursors[shape]
     setCursor(if cursor.isNil: getDefaultCursor() else: cursor)
 
