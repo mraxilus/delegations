@@ -6,7 +6,8 @@
 ##   Transcript of subagent is JSON lines, in file of its own beside that of its delegate
 ##       (`pathUsage`).
 ##     Harness writes each item of message as entry of its own, each with usage of whole request.
-##       So request counts once, by `requestId`, and its last entry stands.
+##       So request counts once, by `requestId`, and its last entry that gives tokens stands.
+##         Entry with no such id takes id of its message.
 ##     Request can hold iterations that other model ran, as advisor, which totals of its usage leave
 ##         out.
 ##       So each iteration counts at price of its own model.
@@ -82,7 +83,10 @@ const  #  Hold prices, and names that transcript spells.
     "claude-sonnet-5-5": Price(input: 2.0, read: 0.10, output: 10.0),
     "claude-sonnet-5": Price(input: 2.0, read: 0.20, output: 10.0),
   }.toTable
-    ## Hold price of each model that subagent can run on, by name transcript gives it.
+    ## Hold price of Opus 4.8 and each later model whose price is flat, by name API gives it.
+    ##   Choice: earlier model stays out, as each template names `opus`, and newest one runs then.
+    ##     Mythos stays out too, as access to it is limited.
+    ##   Model left out takes no check.
   MULTIPLIER_WRITE_SHORT = 1.25  ## Scale price of input to that of write to cache of 5 minutes.
   MULTIPLIER_WRITE_LONG = 2.0  ## Scale price of input to that of write to cache of 1 hour.
   TOKENS_PRICED = 1e6  ## Count tokens that price of page is for.
@@ -91,7 +95,8 @@ const  #  Hold prices, and names that transcript spells.
   DIRECTORY_SUBAGENTS = "subagents"  ## Name folder of transcripts of subagents of one delegate.
   OPENING_MESSAGE = "<agent-message from=\""
     ## Open message of agent in prompt, before its id.
-    ##   Harness indents each line of report, so this opens line only where harness wrote it.
+      ##   Harness says in each report that it indents each line of it (16 of 16 on 2027-01-01).
+    ##     So this opens line only where harness wrote it.
   CHARACTERS_AGENT = Letters + Digits + {'-', '_'}
     ## List characters of id of agent, so no id names file outside its folder.
   FORMAT_STAMP = "uuuu-MM-dd'T'HH:mm:ss'.'fff'Z'"  ## Read time of entry.
@@ -123,6 +128,17 @@ func toTokens(usage: JsonNode): Tokens =
     long = usage{"cache_creation", "ephemeral_1h_input_tokens"}.getInt
   [usage{"input_tokens"}.getInt, written - long, long, usage{"cache_read_input_tokens"}.getInt,
     usage{"output_tokens"}.getInt]
+
+
+func spent(message: JsonNode): seq[tuple[model: string, tokens: Tokens]] =
+  ## Read tokens of each iteration of request with its model, and of whole request that lists none.
+  ##   Entry that harness wrote itself used nothing, so it gives none.
+  let
+    usage = message{"usage"}
+    iterations = usage{"iterations"}.getElems
+  for iteration in (if iterations.len > 0: iterations else: @[usage]):
+    let tokens = iteration.toTokens
+    if tokens.count > 0: result.add (iteration{"model"}.getStr(message{"model"}.getStr), tokens)
 
 
 func lackingPrice(model: string; usage: JsonNode): string =
@@ -158,26 +174,20 @@ proc usageTranscript*(text: string): Usage =
     if opens.len > 0 and stamp > closes: closes = stamp
     if kind != "assistant": continue
     if result.kind.len == 0: result.kind = entry{"attributionAgent"}.getStr
-    let request = entry{"requestId"}.getStr
-    requests[if request.len > 0: request else: $i] = entry{"message"}
+    let
+      message = entry{"message"}
+      ids = [entry{"requestId"}.getStr, message{"id"}.getStr, $i].filterIt(it.len > 0)
+    if message.spent.len > 0: requests[ids[0]] = message
     for item in entry{"message", "content"}.getElems:
       if item{"type"}.getStr == "tool_use": ids_call.add item{"id"}.getStr
 
-  # Price each iteration of each request at its own model, and whole request where it lists none.
+  # Price each iteration of each request at its own model.
   var cost = 0.0
   for message in requests.values:
-    let
-      model = message{"model"}.getStr
-      usage = message{"usage"}
-      iterations = usage{"iterations"}.getElems
-    for iteration in (if iterations.len > 0: iterations else: @[usage]):
-      let
-        tokens = iteration.toTokens
-        named = iteration{"model"}.getStr(model)
-      if tokens.count == 0: continue  # Entry that harness wrote itself used nothing.
+    for (model, tokens) in message.spent:
       for kind in KindToken: result.tokens[kind] += tokens[kind]
-      let lacking = named.lackingPrice(usage)
-      if lacking.len == 0: cost += tokens.toDollars(LUT_PRICE_BY_MODEL[named])
+      let lacking = model.lackingPrice(message{"usage"})
+      if lacking.len == 0: cost += tokens.toDollars(LUT_PRICE_BY_MODEL[model])
       elif result.lacking.len == 0: result.lacking = lacking
   if result.lacking.len == 0: result.cost = some(cost)
   result.calls = ids_call.deduplicate.len
@@ -191,7 +201,7 @@ func toPhrase*(usage: Usage): string =
   result =
     if usage.cost.isSome: tokens & " and $" & usage.cost.get.formatFloat(ffDecimal, 2) &
       " at list price"
-    else: tokens & " at no known price, since table of `usages.nim` lacks `" & usage.lacking & "`"
+    else: tokens & " at no known price"
   result.add ", " & $usage.calls & " calls"
   if usage.minutes.isSome:
     result.add ", " & usage.minutes.get.formatFloat(ffDecimal, 1) & " min"
@@ -234,6 +244,12 @@ proc noticeUsage*(transcript, prompt: string; kinds: openArray[string]): string 
   var lines: seq[string]
   for agent in agents:
     if agent notin usages or usages[agent].kind notin kinds: continue
-    lines.add "`" & usages[agent].kind & "` `" & agent & "` used " & usages[agent].toPhrase &
-      ", by its transcript. Give these figures in its reflection."
+    let
+      usage = usages[agent]
+      step =
+        if usage.cost.isSome: "Give these figures in its reflection."
+        else: "Table of prices lacks `" & usage.lacking & "`, so take its price from " &
+          ADDRESS_PRICES & ", and ask `curator/knower` to add it."
+    lines.add "`" & usage.kind & "` `" & agent & "` used " & usage.toPhrase &
+      ", by its transcript. " & step
   lines.deduplicate.join("\n")

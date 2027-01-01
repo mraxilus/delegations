@@ -111,6 +111,13 @@ type  #  Define claim as block and reflection write it: its form, unit, value, e
     criterion: string  ## Hold cell under `Resolution criterion`.
     is_estimate: bool  ## Tell whether row stands in table of estimates.
 
+  FiguresStated = object  ## Define one place where reflection gives tokens or cost of subagent.
+    check: Check  ## Name check that reports place: that of line, or that of table.
+    shown: string  ## Hold place as finding quotes it.
+    tokens: Option[float]  ## Hold tokens that place gives; none where it gives none.
+    cost: Option[float]  ## Hold dollars that place gives; none where it gives none.
+    calls: seq[Subagent]  ## List each call that place can mean, in order.
+
   RowReflection* = object  ## Define row of table of claims of reflection, as check and log read it.
     number*: Option[int]  ## Hold number under `#`; none where cell holds none.
     cell_number*: string  ## Hold cell under `#`.
@@ -318,9 +325,8 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
   SHARE_USAGE = 0.05
     ## Bound how far tokens or cost of reflection lie from those of transcript, as share of latter
     ##   (`D1 a` of #2203).
-  FLOOR_USAGE: array[UnitNumber, float] = [0.0, 0.0, 0.005, 0.0, 0.0]
-    ## Bound same distance from below in each unit: half cent for cost.
-    ##   So cost in whole cents passes.
+  FLOOR_COST = 0.005
+    ## Bound distance of cost from below, in dollars: half cent, so cost in whole cents passes.
   RULE_USAGE = "Tokens and cost of reflection lie within " & $int(SHARE_USAGE * 100) &
     "% of those that transcript of its subagent gives (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of figure too far from that of transcript (`D1 a` of #2203).
@@ -1459,74 +1465,104 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
     result.add subagents.findingsReflection(forecasts, reflection, kinds)
 
 
-iterator quoting(
-  subagents: Subagents; kinds: openArray[string]
-): tuple[reflection: Block, call: Subagent, row: RowReflection, forecast: Forecast] =
-  ## Walk each row of each reflection of current model turn that quotes claim of block call took.
-  ##   Call is one that log gives row to (`forecastTaken`).
-  let forecasts = subagents.forecastsTaken(kinds)
+func isReported(call: Subagent): bool =
+  ## Decide whether subagent of call gave its report, as hand-back or as result in foreground.
+  ##   Transcript of one that still runs gives part of its usage alone.
+  call.is_foreground or call.handback.isSome
+
+
+func figuresStated(subagents: Subagents; kinds: openArray[string]): seq[FiguresStated] =
+  ## List each place where reflection of current model turn gives tokens or cost of subagent.
+  ##   Row that quotes claim gives its call (`forecastTaken`), whose line and cell each stand once.
+  ##     Parallel calls whose blocks hold same claims tie, and nothing else tells which one it is.
+  ##       So each of them is one that figure can mean.
+  ##   Line whose kind no row gives call of, as critic with no prediction, takes each call of that
+  ##       kind that reported in this turn.
+  ##     Cost: line of call that reported in earlier turn, with no claim quoted, stands in no place.
+  let
+    current = subagents.turns - 1
+    forecasts = subagents.forecastsTaken(kinds)
   for reflection in subagents.reflections:
-    if reflection.place.turn != subagents.turns - 1: continue
+    if reflection.place.turn != current: continue
     let
       named = reflection.text.kindNamed(kinds)
       rows = reflection.text.rowsReflection
       counts = forecasts.mapIt(rows.countQuoting(it))
+    var kinds_held: seq[string]  # Kinds whose line stands in result, as reflection gives one each.
+
+    # List line and cell of each call that row gives.
     for row in rows:
       let found = subagents.forecastTaken(forecasts, counts, reflection, row, named)
       if found.isNone: continue
-      yield (reflection, subagents.calls[found.get.call], row, found.get.forecast)
+      let taken = subagents.calls[found.get.call]
+      var calls: seq[Subagent]
+      for k, call in subagents.calls:
+        if call.kind == taken.kind and call.place.at < reflection.place.at and call.isReported and
+            counts[k] == counts[found.get.call] and forecasts[k].anyIt(row.isQuoting(it)):
+          calls.add call
+      if taken.kind notin kinds_held:
+        kinds_held.add taken.kind
+        let figures = reflection.text.figuresCall(taken.kind, named)
+        result.add FiguresStated(check: Check.LineReflection, shown: "`" & figures.line & "`",
+          tokens: figures.tokens.map(proc (n: int): float = float(n)), cost: figures.cost,
+          calls: calls)
+      let forecast = found.get.forecast
+      if forecast.estimate.isNone: continue
+      let
+        unit = forecast.estimate.get.unit
+        outcome = row.result.outcomeResult(unit)
+        shown = "`" & row.result & "` for claim `" & $forecast.position & "`"
+      if unit == UnitNumber.Tokens:
+        result.add FiguresStated(check: Check.TableReflection, shown: shown, tokens: outcome,
+          calls: calls)
+      elif unit == UnitNumber.Cost:
+        result.add FiguresStated(check: Check.TableReflection, shown: shown, cost: outcome,
+          calls: calls)
+
+    # List line of kind that no row gave call of.
+    for kind in [named, KIND_CRITIC].deduplicate:
+      let figures = reflection.text.figuresCall(kind, named)
+      if kind in kinds_held or figures.line.len == 0: continue
+      result.add FiguresStated(check: Check.LineReflection, shown: "`" & figures.line & "`",
+        tokens: figures.tokens.map(proc (n: int): float = float(n)), cost: figures.cost,
+        calls: subagents.calls.filterIt(it.kind == kind and it.isReported and
+          it.place.at < reflection.place.at and
+          it.handback.get(it.place).turn == current))
 
 
 func agentsReflected*(subagents: Subagents; kinds: openArray[string]): seq[string] =
-  ## Read id of agent of each call that reflection of current model turn is about, each once.
+  ## Read id of agent of each call that figure of reflection of current turn can mean, each once.
   ##   Hook reads transcript of these alone (`readUsages`), so stop with no reflection reads none.
-  for found in subagents.quoting(kinds):
-    if found.call.agent.len > 0 and found.call.agent notin result: result.add found.call.agent
+  for stated in subagents.figuresStated(kinds):
+    for call in stated.calls:
+      if call.agent.len > 0 and call.agent notin result: result.add call.agent
 
 
-func isNearUsage(given, counted: float; unit: UnitNumber): bool =
-  ## Decide whether figure of unit lies as near count of transcript as `RULE_USAGE` asks.
-  let bound = max(SHARE_USAGE * counted, FLOOR_USAGE[unit])
-  abs(given - counted) <= bound or abs(given - counted).isNearly(bound)
+func isNearUsage(given: Option[float]; counted, floor: float): bool =
+  ## Decide whether figure lies as near count of transcript as `RULE_USAGE` asks.
+  ##   Figure that place lacks is none, and other check holds that it stands.
+  if given.isNone: return true
+  let (apart, bound) = (abs(given.get - counted), max(SHARE_USAGE * counted, floor))
+  apart <= bound or apart.isNearly(bound)
 
 
 func checkUsages(
   subagents: Subagents; kinds: openArray[string]; usages: Table[string, Usage]
 ): seq[Finding] =
   ## Report tokens or cost of reflection that lie too far from usage of its subagent.
-  ##   Each figure is held where it stands: on line of call, and under `Result` of its estimate.
-  ##     Log keeps both, and mark of estimate follows from latter.
-  ##   Call whose usage is unknown takes no check, and neither does one that table prices not.
-  ##   Cost: reflection whose rows quote no claim of call, as `No prediction`, takes none either.
-  var lines: seq[tuple[reflection: int, call: string]]  # Lines held already, once to call.
-  for (reflection, call, row, forecast) in subagents.quoting(kinds):
-    if call.agent notin usages or usages[call.agent].cost.isNone: continue
-    let
-      usage = usages[call.agent]
-      counted = [UnitNumber.Tokens: float(usage.tokens.count), UnitNumber.Cost: usage.cost.get]
-      gives = ", where transcript of `" & call.kind & "` gives " & usage.toPhrase & "."
-
-    # Hold line that gives figures of call, once; figure that it lacks is finding of `findingsLine`.
-    let place = (reflection.place.at, call.id)
-    if place notin lines:
-      lines.add place
-      let
-        figures = reflection.text.figuresCall(call.kind, reflection.text.kindNamed(kinds))
-        tokens = float(figures.tokens.get(usage.tokens.count))
-        cost = figures.cost.get(usage.cost.get)
-      if not tokens.isNearUsage(counted[UnitNumber.Tokens], UnitNumber.Tokens) or
-          not cost.isNearUsage(counted[UnitNumber.Cost], UnitNumber.Cost):
-        result.add finding("", 0, Check.LineReflection, RULE_USAGE & "; got `" & figures.line &
-          "`" & gives)
-
-    # Hold result of estimate of tokens or of cost.
-    if forecast.estimate.isNone or forecast.estimate.get.unit notin UNITS_SOLE: continue
-    let
-      unit = forecast.estimate.get.unit
-      outcome = row.result.outcomeResult(unit)
-    if outcome.isNone or outcome.get.isNearUsage(counted[unit], unit): continue
-    result.add finding("", 0, Check.TableReflection, RULE_USAGE & "; got `" & row.result &
-      "` for claim `" & $forecast.position & "`" & gives)
+  ##   Figure is right where it is near usage of one call that it can mean.
+  ##   It takes no check where usage of one such call is unknown, or where table prices it not.
+  for stated in subagents.figuresStated(kinds):
+    if stated.calls.len == 0 or
+        stated.calls.anyIt(it.agent notin usages or usages[it.agent].cost.isNone): continue
+    if stated.calls.anyIt(
+      stated.tokens.isNearUsage(float(usages[it.agent].tokens.count), 0) and
+      stated.cost.isNearUsage(usages[it.agent].cost.get, FLOOR_COST)
+    ): continue
+    let call = stated.calls[^1]
+    result.add finding("", 0, stated.check, RULE_USAGE & "; got " & stated.shown &
+      ", where transcript of `" & call.kind & "` call `" & call.description & "` gives " &
+      usages[call.agent].toPhrase & ".")
 
 
 func checkBlocks*(

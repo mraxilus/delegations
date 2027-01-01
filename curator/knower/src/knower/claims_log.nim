@@ -113,8 +113,9 @@
 ##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
 ##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
-##   Row keeps tokens and cost that reflection states, and `stop` holds each within 5% of count of
-##       transcript (`usages.nim`, `D1 a` of #2203).
+##   Row keeps tokens and cost that reflection states.
+##     `stop` refuses one over 5% off count of transcript (`usages.nim`, `D1 a` of #2203).
+##     Cost: reply to refusal passes unread, so row can still hold such figure.
 ##     Rejected: count of transcript in row, which then differs from text of `result`.
 ##   Rejected: unit read from text of estimate, which design gives its cells (7194411522).
 ##     So `Number` holds unit, under new number.
