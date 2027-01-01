@@ -105,8 +105,8 @@ that are not built (Article XIII.1, XIII.7 and XIII.8):
 **The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
 and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
 word. The notation stands outside the catalogue, because every language spells it alike. So do the
-basis names, the names of the file formats, and the names of folders in the path above the name.
-Each unit stands inside, in the routine that writes its figure.
+basis names and the names of the file formats. Each unit stands inside, in the routine that writes
+its figure.
 
 **One act has one word, and one mark puts things away.** A row and the menu of picks both say
 `delete`. The mark `✕` stands on each control that closes, clears or discards, and each says to the
@@ -123,8 +123,7 @@ token that names a key the catalogue does not carry stops the build.
 **The page names its language in `lang`, on the root and on each outermost element of its own.** The
 Claude host writes the root element itself, so a script sets both (Article XIII.6). An element that
 holds no shown word carries `translate="no"`. That is a name that a reader gave, a label over the
-scene, and a module name in the diagnostics tree. The path above the name carries it too. The same
-mark tells the guard to pass it.
+scene, and a module name in the diagnostics tree. The same mark tells the guard to pass it.
 
 **A guard reads the source of both front-ends for words that they write** (`tools/literals.nim`).
 `checkWording` runs it in each build. A word is two letters in a row, so a sign, a figure and the
@@ -289,7 +288,6 @@ both sides:
 | Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
-| Press the path above the name | `drivePathFollowed` | `--drive-touch`, up to the request |
 | Scroll a panel by the wheel or by an arrow | None: the browser glides | `--drive-glide` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
@@ -1189,8 +1187,6 @@ that `title` away while the tooltip shows, so it writes the words as `aria-descr
   demo. So a coefficient alone says its basis element.
 - A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
   on a `<label>` moves the focus to its field, and the window has no such press.
-- The path above the name says that it is navigation, by the name `breadcrumb`. Then come its two
-  links, `Delegations` and `Ronri`. The mark between the two is said on neither side.
 
 *Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
 suite holds the comparison to a role, a name, a state and a description that part.
@@ -1224,7 +1220,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 408 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 402 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -2170,29 +2166,15 @@ Verified by driven check against a stand-in host: a scene saves as a zip and loa
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
 
-**A path above the name leads to the page of the repository, and to that of the domain.** It reads
-`Delegations › Ronri`, and each name is a link. Each published page has such a path above its
-heading (`GUIDE.md`, How to build home pages). The heading of this one is the chip that opens the
-drawer. The path fills the margin of 14 pixels over the row of chips, so no control moves for it.
+**Neither front-end shows the path of the page, since a person uses them as an app.** Each other
+page of the repository has one above its heading, as `Delegations › Ronri` (`GUIDE.md`, How to build
+home pages). Here it was a small line over the chip that opens the drawer. The Architect judged it
+ugly on 2027-01-01. The title of the page still holds the whole path, so a tab and a list of pages
+say where it belongs.
 
-- The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where the system
-  refuses the address, a message says so. On Linux, that is only where `xdg-open` is absent: SDL
-  starts it and never reads how it ended.
-- On the page, a copy opened from a file takes a tab of its own for each link, so it keeps its
-  scene. The host opens a link outside the page, and refuses a tab that a page opens itself. So each
-  is a plain link there.
-- Space presses a button and no link in a browser, so the window opens nothing on it either.
-- `koch name-pages` prints the line. `shell.html` spells it out, the window takes its parts from
-  `wording.nim`, and the suite holds both equal.
-- Rejected: a row of its own, which moves each control of both front-ends down.
-- Rejected: a path on the page alone, since the two front-ends are one product.
-- Cost: the link is 14 pixels tall. A press just under it opens the drawer instead.
-
-*Checked.* Verified by `--drive-touch`, which taps the link and presses the keys, and reads that the
-page is asked for. A run that nobody attends opens no browser. Verified by `drivePathFollowed` on
-the page, and by `drivePathHosted` on a page with a stand-in of the host. Verified on 2026-12-28 by
-a click of `xdotool` in a window on Linux, where a stand-in for `xdg-open` got the address.
-**Untested**: the browser of Windows, and the link inside the viewer of claude.ai.
+- Cost: no link leads from the page to the other pages. A person goes back by the browser.
+- **Unresolved**: the hook on a publishing call refuses a page that does not link its path. So the
+  published page stays at its last version until a curator exempts an app (repository issue 2008).
 
 **The page takes no style from a host, and states what it wants instead.** The host puts a page that
 it publishes into the body of a document of its own. That document opens with a style sheet, whose
