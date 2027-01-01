@@ -1,5 +1,5 @@
 ## Find settings by tags that describe them, by gismu or by English that leads there.
-##   Search is that of tagger, unchanged: each setting is entity, and it keeps each of its tags.
+##   Search is that of tagger, unchanged: each setting is resource, and it keeps each of its tags.
 ##     So `lerfu` finds each setting about letters, and `translate` finds `fanva`.
 ##   Word that some description says counts before word that is only broader.
 ##     So `lerfu barda` is size of letters, though typeface is about style too.
