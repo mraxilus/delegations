@@ -508,6 +508,32 @@ suite "Internal: Fields of Numbers":
     check page.text(0) == "1.5" and page.numbers[0] == 1.5
 
 
+  test "acts that come between two frames end as one, and as none where they led nowhere":
+    for (keys, is_ended, number) in [
+      (@[KeyControl.Up], true, 1.6), (@[KeyControl.Up, KeyControl.Down], false, 1.5),
+      (@[KeyControl.Up, KeyControl.Up, KeyControl.Down], true, 1.6),
+      (@[KeyControl.Up, KeyControl.Enter], true, 1.6),
+      (@[KeyControl.Up, KeyControl.Tab], true, 1.6),
+      (@[KeyControl.Up, KeyControl.Down, KeyControl.Tab], false, 1.5),
+    ]:
+      var page = initPage()
+      page.rest
+      page.act "press 60 34 1"
+      (page.ends, page.changes) = ("", "")
+      for key in keys: discard page.controls.takeKeyDown(key)
+      page.frame
+      check (keys, page.ends, page.numbers[0]) == (keys, if is_ended: "f" else: "", number)
+      check (keys, page.changes) == (keys, if number == 1.5: "" else: "f")
+    # Drag is over with its frame, so next act finds program knowing of it.
+    var page = initPage()
+    page.rest
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    discard page.controls.takeMotion(80, 34, page.now)
+    check not page.controls.isAnswering
+    discard page.controls.takeButtonUp(ButtonMouse.Left, 80, 34, page.now)
+    check page.controls.isAnswering
+
+
   test "a field that somebody entered, changed and left between two frames tells of that":
     var page = initPage()
     page.rest
