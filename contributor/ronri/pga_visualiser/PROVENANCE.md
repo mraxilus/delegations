@@ -7209,23 +7209,28 @@ The suite runs from thin entry points that `koch` runs through testament:
 | Entry point | Backend | Capacities | Why |
 |-------------|---------|-----------|-----|
 | `test_4d.nim` | C | Default | The desktop build, as shipped |
-| `test_4d_browser.nim` | JS | Default, 4 history steps | The browser build's own backend |
+| `test_4d_browser.nim`, `_aim`, `_view` | JS | Default, 4 history steps | The browser's backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
 The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
 host, by hand. The JS row is not a formality: a rule reached through two mechanisms is held together
 only where both run. It keeps 4 history steps, because the History laws say nothing of the backend.
-Measured on Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery
+Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and the orrery
 still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is
 under several labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders,
 the arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
-suite gathers the joiners once instead. The JS entry point declares `targets: "js"` and no command
+suite gathers the joiners once instead. Each JS entry point declares `targets: "js"` and no command
 of its own. So `koch test` compiles it with the JS backend and runs the result through node. Its
 file, `tests/suites.nim`, imports one module for each suite from `tests/suites/`. Top-level tests
 compile into the init function of their module, so one module makes the suite one C function. Cold
 on four cores, `gcc` took 122 s on that, and the split `test_4d` compiles in 12.6 s (2026-09-24).
+
+**The JS row runs in three parts beside each other**, which `visualiser.suites` names in the matrix
+of each file. `koch test` runs four files at once. The parts take 21, 30 and 33 s on a machine with
+4 cores, where one run of all took 108 s (2027-01-01). Two suites on the camera took half of that.
+Rejected: a release build for them, which ran no faster.
 
 **The suites test rules, and a second layer drives events** (Driven checks, Desktop driven checks).
 A rule bug earns a suite case, and a wiring bug earns a driven check, at the layer that the bug
