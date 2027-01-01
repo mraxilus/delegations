@@ -3464,7 +3464,7 @@ suiteInProc "Internal: Evaluations":
       %*{"measurands": {"a": {"library": {"ns_median": 10.0, "clock": clock, "share_nan": 0.0}}}}
 
     var before, after: seq[JsonNode]
-    for run in 0..<RUNS_EVALUATION:  # Each build is low in half of its runs, and half of pairs agree.
+    for run in 0..<RUNS_EVALUATION:  # Each build is low in half of its runs; half of pairs agree.
       before.add timed(run mod 2 == 0)
       after.add timed(run mod 4 < 2)
     check clocksApart(before, after).len == 0

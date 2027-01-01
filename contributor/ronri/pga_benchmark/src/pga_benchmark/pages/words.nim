@@ -1182,8 +1182,9 @@ func textClock*(
     case language
     of Language.English:
       "In most runs, " & function & " ran at " & after.decimal(2, language) &
-          " GHz with the change and at " & before.decimal(2, language) & " GHz at pin. So it took " &
-          ratio.textRatio(language) & " of the wall time of pin there."
+          " GHz with the change and at " & before.decimal(2, language) &
+          " GHz at pin. So it took " & ratio.textRatio(language) &
+          " of the wall time of pin there."
   )
 
 
