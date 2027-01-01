@@ -1,9 +1,11 @@
 discard """
 action: run
 targets: "js"
-matrix: "-d:nimUnittestAbortOnError:on -d:visualiser.history_capacity=4"
+matrix: "-d:nimUnittestAbortOnError:on -d:visualiser.history_capacity=4 -d:visualiser.suites=rest"
 """
 ## Run shared suite as browser build compiles it, on JS backend.
+##   Camera, its aim and markers run beside it, in `test_4d_browser_view` and
+##   `test_4d_browser_aim`: three parts at once take third of time that one takes.
 ##
 ## Desktop entry point cannot stand in for it.
 ##   Rule stated once and reached through two mechanisms is held together only where both run.

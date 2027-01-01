@@ -21,52 +21,65 @@
 ##     So each of its tests meets same draws here as alone.
 ##     Suite drawing as it runs, sorted ahead of it, shifts its draws.
 ##   Each module also runs alone, e.g. `nim r -d:testing tests/suites/test_motors.nim`.
+##
+## Run holds every suite, or one part of them, which `visualiser.suites` names.
+##   JS backend takes seven times as long as C, so its three parts run beside each other.
+##   Parts are near one length there: suite of camera's aim is one alone.
+##   Cost: suite that grows makes its part longest, and then moves by hand.
 
 {.experimental: "strictFuncs".}
 {.warning[UnusedImport]: off.}  # suite modules run for effect and export nothing
 
 when compileOption("profiler"): import std/nimprof
 
-import ./suites/[
-  test_alike,
-  test_anchoring,
-  test_arenas_frame,
-  test_camera,
-  test_camera_aim,
-  test_choosing,
-  test_declarations,
-  test_exceedance,
-  test_extent,
-  test_fingers,
-  test_font_faces,
-  test_front_ends,
-  test_glide,
-  test_head,
-  test_help,
-  test_history,
-  test_image,
-  test_ink,
-  test_interaction,
-  test_literals,
-  test_look,
-  test_marker,
-  test_mesh,
-  test_message,
-  test_motors,
-  test_objects,
-  test_orrery,
-  test_picking,
-  test_ramp,
-  test_saving,
-  test_scene,
-  test_sdl3,
-  test_selection,
-  test_shaders,
-  test_share,
-  test_stretch,
-  test_timings,
-  test_typing,
-  test_wander,
-  test_windows,
-  test_wording,
-]
+const SUITES_RUN {.define: "visualiser.suites".} = "every"
+  ## Name suites that this run holds.
+static:
+  doAssert SUITES_RUN in ["every", "aim", "view", "rest"],
+    "Run holds every suite, or those of aim, view or rest; got `" & SUITES_RUN & "`."
+
+when SUITES_RUN in ["every", "aim"]: import ./suites/test_camera_aim
+
+when SUITES_RUN in ["every", "view"]: import ./suites/[test_camera, test_marker]
+
+when SUITES_RUN in ["every", "rest"]:
+  import ./suites/[
+    test_alike,
+    test_anchoring,
+    test_arenas_frame,
+    test_choosing,
+    test_declarations,
+    test_exceedance,
+    test_extent,
+    test_fingers,
+    test_font_faces,
+    test_front_ends,
+    test_glide,
+    test_head,
+    test_help,
+    test_history,
+    test_image,
+    test_ink,
+    test_interaction,
+    test_literals,
+    test_look,
+    test_mesh,
+    test_message,
+    test_motors,
+    test_objects,
+    test_orrery,
+    test_picking,
+    test_ramp,
+    test_saving,
+    test_scene,
+    test_sdl3,
+    test_selection,
+    test_shaders,
+    test_share,
+    test_stretch,
+    test_timings,
+    test_typing,
+    test_wander,
+    test_windows,
+    test_wording,
+  ]
