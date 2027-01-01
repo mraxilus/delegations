@@ -2077,6 +2077,29 @@ ni'o **pa pagbu poi na ka'e jorne ta'i lo nu sepli cu se tcidu za'u re'u**
   .i se to'e cuxna fa lo nu ro pagbu cu se tcidu fi'o kansa le bavla'i pagbu
   .i ki'u bo ca la'e di'u lo nu rapli lo rinsa cu rinka lo nu ro pagbu cu clani zmadu le purci
 
+ni'o **lo srera poi no fanmo ka'e cikre ke'a cu sisti lo nu sisku** to `refusalFinal` toi
+    Verified by `suites/test_grammar.nim`.
+  .i la ricku'i cu troci so'i selci'a gi'e nitcu le stuzi be le srera po'o to `#2217` toi
+  .i re genvla poi no selci'a cu curmi lo nu lamji cu jdice lo du'u no fanmo ka'e cikre
+  .i ji'a lo genvla poi no selci'a ka'e fanmo bu'u ke'a cu go'i
+  .i le re liste cu selzba fi le gerna to `constructNexts` .e `constructLasts` toi
+  .i ca lo drata pa mulcmi cu tcidu ro genvla to `isPassed` toi
+  .i 121 selci'a cu selzba fi lo jufra pe la .tatoebas. gi'e krasi zo lu gi'e se to'e curmi de'i
+      `2027-01-01`
+  .i le nu tcidu 118 le selci'a cu sisti ta'i la'e di'u
+  .i le re liste po'o cu jdice fi 91 le selci'a
+  .i le sruri be le srera cu se tcidu secau lo nu zbasu lo tricu be ri
+  .i va'o lo nu pa sruri na mulno kei `solve` cu sisku
+  .i ki'u bo ca la'e di'u le nu sisku cu ka'e muvgau pa fanmo gi'e galfi le javni poi se cusku
+  .i ku'i le srera poi se cusku cu frica ne'i 4 lo 890000 cunso selci'a poi se to'e curmi
+  .i ci le selci'a cu cusku lo drata javni bu'u le mintu stuzi
+  .i pa le selci'a cu cusku lo bavla'i genvla noi ro cumtricu cu sisti bu'u ke'a
+  .i se to'e cuxna fa lo nu le papri ji'a cu pilno `refusalFinal`
+  .i ki'u bo le temci be pa lerfu cu na cenba ja'i pa nu merli de'i `2027-01-01`
+  .i se to'e cuxna ji'a fa lo nu le pa mulcmi cu cfari pu lo nu tcidu ro pagbu
+  .i ki'u bo ca la'e di'u ro selci'a poi se curmi cu masno zmadu
+  .i jdima fa lo nu le papri cu vasru 25000 me `byte` ji'a
+
 ni'o **`NESTS_MOST` cu jimte lo te kancu be lo nenri selci'a poi ca'o kalri**
     Verified by `suites/test_grammar.nim`.
   .i lo pagbu poi zmadu cu se to'e curmi gi'e cusku `Depth`
@@ -5494,7 +5517,7 @@ ni'o ro le cipra cu fanva le cripu sepi'o `-d:release` ta'i lo minde po'u `javas
   .i se ki'u bo le cripu cu stali lo ka mapti le genturfa'i
   .i no cipra cu cpacu `build/ricysoho.js`
 
-ni'o **`suites/test_driver.nim` tcidu le jitro samtci ta'i `koch`**
+ni'o **`suites/test_build_script.nim` tcidu le jitro samtci ta'i `koch`**
   .i `koch` cpacu `drive` .e `head` .e `system` pa pagbu poi cuxna lo minde gi'e selkra
       `case paramStr(1)` po'o
   .i ro pagbu poi cuxna lo minde gi'e selkra pa datli'i cu dunda no minde `koch`
