@@ -392,13 +392,6 @@ const  # ro cmene .e ro batke
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
-  SHARE_FREE* = 0.5
-    ## le pagbu be le se viska be'o poi pa jbobatke na gapru ke'a to `heightFree` toi
-    ##   .i na se merli
-    ##   .i ki'u bo le namcu cu krasi lo nu pa jbobatke cu gapru ji'i `0.4`
-  SHARE_KEYBOARD* = 0.85
-    ## pa ni clani poi mleca le vi pagbu be le traji cu cusku lo nu pa jbobatke cu kalri
-    ##   .i na se merli
   REVEAL_TOP* = 72.0
     ## lo ni le valsi cu dizlo le gapru be le papri ba lo nu le papri cu muvdu to `px` toi
     ##   .i ro le ci namcu pe `REVEAL` cu krasi `reveal()` pe `Main.dc.html` pe le pixra be le papri
@@ -508,16 +501,6 @@ func ofSelbri*(language: Language, letters: string, position: int, unit: string)
   ##   .i `unit` cu du le se dunda be `selbri` mu'u lu se klama li'u
   if language == Language.English: numbered(letters, position) & " of " & unit
   else: "le " & ordinal(position) & " stuzi be " & quotation(unit)
-
-
-func heightFree*(visual, most: float, is_typing: bool): float =
-  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
-  ##   .i `visual` cu du le ni clani poi le samtci cu cusku ke'a
-  ##   .i `most` cu du le ni clani be le papri pu lo nu le jbobatke cu kalri
-  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
-  ##   .i va'o lo nu `is_typing` cu jetnu kei le papri cu smadi `SHARE_FREE`
-  ##   .i ku'i pa ni clani poi pu mleca `SHARE_KEYBOARD` cu cusku ri
-  if not is_typing or visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most
 
 
 func scrollAbove*(top, bottom, foot: float): Option[float] =

@@ -36,6 +36,7 @@ import ricysoho/[grammar, layers, names, prose, stream, terms]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
 from ricysoho/samples import TEXT_TALE
+from ricysoho/sidebar import Fitting, Place, grow, placeFree, readCorner
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, kept, lessons]
@@ -944,7 +945,7 @@ proc heightView(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 proc topVisual(): float {.importjs: "(window.visualViewport ? visualViewport.offsetTop : 0)".}
   ## le gapru be le se viska poi le samtci cu cusku ke'a
-proc frameAt(event: JsObject): (float, float) {.importjs: "(function(e) { " &
+proc cornerAt(event: JsObject): (float, float) {.importjs: "(function(e) { " &
   "var t = e.changedTouches[0]; return { Field0: t.screenX - t.clientX, " &
   "Field1: t.screenY - t.clientY }; })(#)".}
   ## le stuzi be le zunle .e le gapru be le papri ne'i le skami ca lo nu pa degji cu pencu ri
@@ -953,9 +954,8 @@ proc fingers(event: JsObject): int {.importjs: "(#.touches.length)".}
 proc heightVisual(): float {.importjs: "(window.visualViewport ? " &
   "visualViewport.height : innerHeight)".}
   ## le ni clani be le se viska poi le samtci cu cusku ke'a
-proc isZoomed(): bool {.importjs: "(!!window.visualViewport && " &
-  "Math.abs(visualViewport.scale - 1) > 0.01)".}
-  ## jdice lo du'u le prenu pu barda pixra le papri ta'i lo degji
+proc scaleVisual(): float {.importjs: "(window.visualViewport ? visualViewport.scale : 1)".}
+  ## lo ni le prenu pu barda pixra le papri ta'i lo degji
 proc selection(): JsObject {.importjs: "getSelection()".}
   ## dunda le cuxna pe le papri
 proc caretRect(editor: JsObject): JsObject =
@@ -1179,11 +1179,6 @@ type Copy {.pure.} = enum  ## le selci'a poi pa nu fukpi cu denpa ke'a to `copie
 type Layer {.pure.} = enum  ## pa klesi poi le prenu cu ka'e mipri ke'a ne'i le se ciska
   Bars, Glosses, Classes
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
-type Pose = tuple[width, height: float, frame: Option[(float, float)]]
-  ## le se tcidu pe pa ni ganra be le se viska to `posed` toi
-  ##   .i `height` cu du le traji ni clani be le se viska to `viewHeight` toi
-  ##   .i `frame` cu du le zunle .e le traji dizlo stuzi be le papri ne'i le skami
-  ##       to `frameRead` toi
 type Line = tuple[offset: int, is_early: bool, top: float]
   ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
   ##   .i le fanmo be pa valsi .e le krasi be le bavla'i valsi cu ka'e ponse pa stuzi pe le selci'a
@@ -1206,16 +1201,14 @@ var  # lo selra'e pe le papri pe lo nu ciska
   CUT_SHOWN = 0  ## le ni le mlana ca katna le se ciska to `cutNow` toi
   IS_PLACE_PENDING = false
     ## `cutNow` .e `chosenKept` cu denpa lo nu le mlana cu se pixra to `placedLater` toi
-  VIEW_FITTED = (0.0, 0.0, 0.0)
-    ## le gapru .e le ni clani .e le kunti stuzi pe le dizlo poi `viewFitted` cu ciska ke'a
+  PLACE_FITTED: Place
+    ## le kunti stuzi pe le gapru .e le kunti stuzi pe le dizlo poi `viewFitted` cu ciska ke'a
+  BOTTOM_FITTED = 0.0  ## le dizlo be le se viska poi le jbobatke na gapru ke'a ca `viewFitted`
   TOP_CHOSEN = NaN
     ## le gapru be le valsi poi se cuxna ne'i le se viska to `chosenKept` toi
-  POSES: array[2, Pose]
-    ## le papri cu ralte le se tcidu pe le ca ni ganra .e le se tcidu pe le pu ni ganra
-    ##   .i ki'u bo pa fonxa cu ka'e carna gi'e xruti ca lo nu le jbobatke cu kalri
-    ##   .i ca la'e di'u no nu pencu cu cusku le traji to `posed` toi
-  FRAME_SHIFT = 0.0
-    ## le ni pa drata papri pu muvdu le papri fi le gapru ki'u pa jbobatke to `px` .e `viewTop` toi
+  FITTING: Fitting
+    ## le se tcidu pe re ni ganra be le papri .e le ni pa drata papri pu muvdu le papri
+    ##   .i `ricysoho/sidebar` cu jdice le stuzi be le jbobatke ta'i ri
   IS_DRAGGED = false  ## le degji poi pencu le papri pu muvdu
   IS_PINCHED = false
     ## le ca nu pencu cu pilno re degji gi'a pu pilno ri
@@ -4634,55 +4627,43 @@ proc isKeyed(): bool = DOCUMENT_PAGE.activeElement == byId("editor") and isThumb
   ## jdice lo du'u pa jbobatke cu ka'e gapru pa papri poi zvati pa drata papri
 
 
-proc posed() =
-  ## le pamoi be `POSES` cu srana le ca ni ganra be le se viska
-  let width = widthView()
-  if POSES[0].width == width: return
-  swap(POSES[0], POSES[1])
-  if POSES[0].width != width: POSES[0] = (width: width, height: 0.0, frame: none((float, float)))
-
-
-proc viewHeight(): float =
-  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
-  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
-  posed()
-  POSES[0].height = max(POSES[0].height, heightView())
-  heightFree(heightVisual(), POSES[0].height, isKeyed())
+proc placeOpen(): Option[Place] =
+  ## le kunti stuzi poi pa jbobatke pe pa fonxa cu gapru ke'a .a no da to `placeFree` toi
+  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke gi'e smadi
+  let view = sidebar.View(
+    width: widthView(),
+    height: heightView(),
+    seen: (topVisual(), heightVisual()),
+    scale: scaleVisual(),
+    is_guessing: isKeyed(),
+  )
+  FITTING.grow(view)
+  FITTING.placeFree(view)
 
 
 proc viewTop(): float =
   ## le gapru be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
-  ##   .i pa drata papri cu muvdu le papri lo ni na zmadu le ni pa jbobatke cu gapru ke'a
-  ##   .i se ki'u bo pa srera se tcidu cu catke no mlana fi le bartu be le papri
-  if isKeyed(): min(FRAME_SHIFT, heightView() - viewHeight()) else: topVisual()
+  ##   .i va'o lo nu no jbobatke cu kalri kei le prenu ka'e pu barda pixra pa pagbu be le papri
+  let place = placeOpen()
+  if place.isSome: place.get.top else: topVisual()
 
 
-proc viewBottom(): float = viewTop() + viewHeight()
+proc viewBottom(): float =
   ## le dizlo be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
+  let place = placeOpen()
+  if place.isSome: heightView() - place.get.foot else: topVisual() + heightVisual()
 
 
-proc frameRead(event: JsObject, is_start: bool) =
-  ## tcidu le ni pa drata papri pu muvdu le papri ki'u pa jbobatke to `#1920` toi
+proc cornerRead(event: JsObject, is_start: bool) =
+  ## tcidu le ni pa drata papri pu muvdu le papri ki'u pa jbobatke to `#1920` .e `readCorner` toi
   ##   .i ki'u bo le papri cu cpacu no notci be la'e di'u
   ##   .i ku'i ro nu pencu cu cusku re stuzi be le degji
   ##   .i pa stuzi cu srana le skami
   ##   .i le drata cu srana le papri
-  ##   .i va'o lo nu no jbobatke cu kalri kei le frica be le re stuzi cu cusku le stuzi be le papri
-  ##   .i va'o lo nu ri kalri kei le traji be ro frica cu go'i
-  ##   .i pa papri poi se barda pixra cu cusku lo jitfa stuzi
-  ##   .i ki'u bo le frica cu cenba ta'i le stuzi be le degji
-  ##   .i re degji cu rinka lo nu barda pixra to `IS_PINCHED` toi
-  ##   .i ji'a pa jbobatke cu muvdu no papri fi le zunle .a le pritu
-  ##   .i se ki'u bo pa cenba stuzi be le zunle cu cusku lo nu le papri cu se barda pixra
+  ##   .i re degji cu rinka lo nu barda pixra gi'e cusku lo jitfa stuzi to `IS_PINCHED` toi
   if event.fingers > 1: IS_PINCHED = true
   elif is_start: IS_PINCHED = false
-  if IS_PINCHED: return
-  posed()
-  let ((left, top), low) = (event.frameAt, POSES[0].frame)
-  if not isKeyed() or low.isNone: POSES[0].frame = some((left, top))
-  elif abs(left - low.get[0]) > 1: return
-  else: POSES[0].frame = some((left, max(low.get[1], top)))
-  FRAME_SHIFT = POSES[0].frame.get[1] - top
+  if not IS_PINCHED: FITTING.readCorner(event.cornerAt, isKeyed())
 
 
 proc viewFitted() =
@@ -4693,17 +4674,15 @@ proc viewFitted() =
   ##   .i ki'u bo le papri cu ka'e srera smadi lo stuzi be le jbobatke
   ##   .i pa nu barda pixra le papri ta'i lo degji cu galfi `visualViewport` ji'a
   ##   .i ca la'e di'u le mlana cu vasru no kunti stuzi gi'e muvdu kansa le papri
-  let
-    height = heightView()
-    (top, foot) = if isZoomed(): (0.0, height) else: (viewTop(), viewBottom())
-    place = (top, foot - top, max(0.0, height - foot))
-  if place == VIEW_FITTED: return
-  VIEW_FITTED = place
+  let place = placeOpen().get((0.0, 0.0))
+  BOTTOM_FITTED = heightView() - place.foot
+  if place == PLACE_FITTED: return
+  PLACE_FITTED = place
   # le mlana po'o cu ponse le re namcu
   #   .i ki'u bo da'i le skami cu jarco ro dacti be le papri za'u re'u
   let side = byId("side")
-  side.styled("--view-top", cstring($place[0] & "px"))
-  side.styled("--view-foot", cstring($place[2] & "px"))
+  side.styled("--view-top", cstring($place.top & "px"))
+  side.styled("--view-foot", cstring($place.foot & "px"))
 
 
 proc revealed(key: Key, is_still = false) =
@@ -4720,7 +4699,7 @@ proc revealed(key: Key, is_still = false) =
   let shift = scrollAbove(top - high, bottom - high, viewBottom() - high)
   if shift.isNone: return
   # le papri cu muvdu pu lo nu le jbobatke cu kalri
-  #   .i ki'u bo da'i le bartu papri cu muvdu ri gi'e benji no notci to `frameRead` toi
+  #   .i ki'u bo da'i le bartu papri cu muvdu ri gi'e benji no notci to `cornerRead` toi
   IS_REVEALING = true
   scrolledBy(shift.get, is_still or isStill() or isKeyed())
 
@@ -9854,7 +9833,7 @@ proc acted(action: Action) =
   of Action.Keep: keptSaid()
   of Action.Close:
     # le prenu cu catlu le se cuxna pe le karda poi ba ganlo to `#1948` toi
-    #   .i ku'i le korbi cu ka'e darno ri .a stali le krasi be le selci'a
+    #   .i ku'i le korbi cu ka'e darno ri gi'a stali le krasi be le selci'a
     let is_carded = not DRAWING.isNil and (DRAWING.clicked.isSome or IS_LOOKED_UP)
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
@@ -10660,10 +10639,11 @@ proc wiredEditor() =
   #   .i ku'i pa valsi poi pu na se viska cu muvdu no da
   proc fitted() =
     ## le mlana cu cpana le ca se viska
-    let (top, height, _) = VIEW_FITTED
+    let (top, bottom) = (PLACE_FITTED.top, BOTTOM_FITTED)
     viewFitted()
-    if DRAWING.isNil or DRAWING.clicked.isNone or VIEW_FITTED[1] >= height: return
-    if TOP_CHOSEN in top .. top + height: DRAWING.clicked.get.revealed
+    if DRAWING.isNil or DRAWING.clicked.isNone or
+        BOTTOM_FITTED - PLACE_FITTED.top >= bottom - top: return
+    if TOP_CHOSEN in top .. bottom: DRAWING.clicked.get.revealed
   viewFitted()
   if not SELF.visualViewport.isNull and not SELF.visualViewport.isUndefined:
     for name in [cstring("resize"), "scroll"]:
@@ -10674,13 +10654,13 @@ proc wiredEditor() =
   for name in [cstring("focusin"), "focusout"]:
     EDITOR.listened(name, Work.Scrolling, proc(event: JsObject) =
       discard later(Work.Scrolling, fitted, 0))
-  # ro nu pencu cu cusku le ni pa drata papri pu muvdu le papri to `frameRead` toi
+  # ro nu pencu cu cusku le ni pa drata papri pu muvdu le papri to `cornerRead` toi
   #   .i le mlana cu cenba ba lo nu le nu samcu'a .a le nu muvdu cu mulno po'o
   for name in [cstring("touchstart"), "touchmove", "touchend"]:
     capture name:
       DOCUMENT_PAGE.listened(name, Work.Scrolling, is_early = true, handler = proc(
           event: JsObject) =
-        event.frameRead(is_start = name == "touchstart")
+        event.cornerRead(is_start = name == "touchstart")
         let was_dragged = IS_DRAGGED
         IS_DRAGGED = name == "touchmove"
         if name == "touchend" and was_dragged: fitted())
@@ -10691,7 +10671,7 @@ proc wiredEditor() =
   #   .i ti lidne `unitsLoaded` ki'u lo nu ri vimcu le pixra be ro pagbu poi darno le se viska
   #   .i pa barda se viska cu jarco lo pagbu poi na pu se pixra
   SELF.listened("resize", Work.Scrolling, proc(event: JsObject) =
-    let (top, bottom) = (TOP_CHOSEN, VIEW_FITTED[0] + VIEW_FITTED[1])
+    let (top, bottom) = (TOP_CHOSEN, BOTTOM_FITTED)
     viewFitted()
     piecesLater()
     if DRAWING.isNil: return

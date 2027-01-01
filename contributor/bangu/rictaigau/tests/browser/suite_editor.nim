@@ -7495,7 +7495,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         "inherits, so browser styles no word anew; got `" & $frame.inheritedFramed & "` for `" &
         inherited & "`"
 
-  # pa papri ne'i pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
+  # pa papri ne'i pa drata papri cu cpacu no notci be le jbobatke to `placeOpen` toi
   frame.contentWindow.thumbed(true)
   frame.contentWindow.focus()
   discard frame.contentDocument.getElementById("editor").blur()
@@ -7527,7 +7527,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   await frame.stilled
   discard frame.contentDocument.getElementById("editor").blur()
   await frame.stilled
-  # le bartu papri cu muvdu le papri ki'u pa jbobatke gi'e benji no notci to `frameRead` toi
+  # le bartu papri cu muvdu le papri ki'u pa jbobatke gi'e benji no notci to `cornerRead` toi
   #   .i pa nu pencu po'o cu cusku le ni ri muvdu
   frame.touchedFramed("touchstart", OFFSET_KEYED, OFFSET_KEYED + HEIGHT_HEAD_APP)
   discard frame.contentDocument.getElementById("editor").focus()
@@ -7547,7 +7547,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         abs(frame.cardTop - shift) <= MARGINS_MOST, "card stands in part of frame that keyboard " &
         "leaves in sight; got `" & frame.sideAmiss(shift, HEIGHT_FRAME / 2.0) & "`, `" &
         $frame.cardTop & "` for `" & $shift & "`"
-  # re degji cu rinka lo nu barda pixra gi'e cusku lo jitfa stuzi to `frameRead` toi
+  # re degji cu rinka lo nu barda pixra gi'e cusku lo jitfa stuzi to `cornerRead` toi
   #   .i pa degji cu go'i ji'a ca lo nu le papri ca'o se barda pixra
   let top_dragged = frame.cardTop
   for (x, fingers) in [(0.0, 2), (OFFSET_KEYED, 1)]:
@@ -7566,7 +7566,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat frame.sideAmiss(HEIGHT_FRAME / 2.0, HEIGHT_FRAME / 2.0) == "", "card stays in frame " &
       "whatever a touch reads; got `" & frame.sideAmiss(HEIGHT_FRAME / 2.0, HEIGHT_FRAME / 2.0) &
       "`"
-  # pa fonxa poi carna gi'e xruti cu morji le stuzi pe le pamoi ni ganra to `posed` toi
+  # pa fonxa poi carna gi'e xruti cu morji le stuzi pe le pamoi ni ganra to `FITTING` toi
   for (width, height) in [(HEIGHT_PHONE, WIDTH_PHONE), (WIDTH_PHONE, HEIGHT_PHONE)]:
     frame.style.width = cstring(width)
     frame.style.height = cstring(height)
