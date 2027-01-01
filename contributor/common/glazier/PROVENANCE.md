@@ -315,20 +315,28 @@ store, which held such a shape to some 1,000 pixels.
   than what comes into sight. A block that is full or empty takes no room.
 - **A side of more than 16,384 pixels leaves its middle out of the ink**, and the card stretches one
   pixel there. So both ends stand where numbers of 32 bits still tell a part of a pixel.
-- **A line is inked in blocks of 256 pixels, counted from its own corner.** A block is inked whole,
-  past the edge of the window or of a `cut` too, so it serves wherever the line slides to. The
-  digest of its places tells a line that slid from a new one.
+- **A line that slides is inked in blocks of 256 pixels, counted from its own corner.** A block is
+  inked whole, past the edge of the window or of a `cut` too, so it serves wherever the line slides
+  to. The digest of its places tells a line that slid from a new one.
+  - **A line that the last frame did not draw is inked only as far as it shows.** It can be another
+    one in the next frame, as a graph that changes. Blocks from the first frame on were tried. One
+    curve then changed in a `cut` of 20 by 20 pixels, and the store was full every 39 frames. Ten
+    still graphs beside it were inked again each time, for 11 to 15 ms.
+    - Cost: a line is inked once more as it begins to slide. It is twice where both inks need more
+      pages than the store keeps.
+    - The plan recalls the lines of the last frame, and not the store. A store that forgot all would
+      else take a line that slides for a new one in each frame.
   - **All blocks that lack ink get it in one go, by the whole line.** Each pixel then is that of the
-    line inked whole, as 60 random curves on 1,400 by 900 pixels showed. Rejected: to leave out the
-    parts of a line that never come near a block. It is as fast, but 0.4% of the pixels stood off by
-    more than 2 of 255. The walk takes its steps from all sides in a row, so each of them counts.
+    line inked whole, as far as the line was not cut. 60 random curves on 1,400 by 900 pixels showed
+    it. Rejected: to leave out the parts of a line that never come near a block. It is as fast, but
+    0.4% of the pixels stood off by more than 2 of 255. The walk takes its steps from all sides in a
+    row, so each of them counts.
   - The digest counts 1,024 places in each pixel. The sum of a place and a way is rounded, so a
-    finer digest would take a line that slid for a new one.
-  - Cost: a large line in a small `cut` that changes in each frame inks past the cut. In a cut of
-    600 by 370 pixels, one took 2.0 ms in place of 0.8.
+    finer digest would take a line that slid for a new one. Each place goes up to the next count at
+    a share of 0.4142. At a half, each place on a grid of 1/2,048 pixel could go either way.
   - Cost: a line that slides by part of a pixel is inked anew in each frame.
-  - Rejected: to ink only what shows at first sight, and blocks once the line slid. It saves that
-    cost, but the first slide inks all again, and each line has two kinds of ink.
+  - Cost: a frame asks for more of each line. 300 lines that stood still took 0.29 ms in place of
+    0.25.
 - **A line is cut 1,024 pixels past the blocks that are inked.** Each place outside of that box goes
   to the nearest one of it. So each side inside stays as it is, and an outline runs around each
   place as often as before.
@@ -351,11 +359,12 @@ Each is a median, of 5 first frames and of 41 others:
 | Shadow that spreads by 9,999 px | 36 ms | under 0.1 ms | under 0.1 ms |
 | Circle of 2,200 px with a border | 46 ms | under 0.1 ms | under 0.1 ms |
 | Panel of 900 by 40,000 px with border and shadow | 3 ms | under 0.1 ms | under 0.1 ms |
-| Line of 5,000 points over 250,000 px | 11 ms | under 0.1 ms | under 0.1 ms |
-| Ten lines of 5,000 points over 5,000 px | 13 ms | 0.4 ms | 0.4 ms |
+| Line of 5,000 points over 250,000 px | 10 ms | under 0.1 ms | under 0.1 ms |
+| Ten lines of 5,000 points over 5,000 px | 12 ms | 0.4 ms | 0.4 ms |
 
-Each of the last two was taken over 300 frames that slid by 7 px. The slowest one took 1.1 ms, where
-a new block came into sight. Inked anew in each frame, as before, they took 12 to 24 ms.
+Each of the last two was taken over 300 frames that slid by 7 px. Its first slide took as long as
+its first frame, and the slowest one after that took 1.3 ms. Inked anew in each frame, as before,
+they took 12 to 24 ms.
 
 ### Where the page and the pane still part
 
@@ -2090,10 +2099,10 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
-They draw three more of a graph of 5,000 points. The first one inks it. One slid within the blocks
-that were inked, and one brings a new block into sight. They declare the 120 controls of a list, and
-move the pointer over them. They lay out a list of 60 names that stands open, and type a letter that
-only the last name begins with.
+They draw four more of a graph of 5,000 points. The first one inks it. In the next ones it begins to
+slide, slides within the blocks that were inked, and brings a new block into sight. They declare the
+120 controls of a list, and move the pointer over them. They lay out a list of 60 names that stands
+open, and type a letter that only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
@@ -2106,7 +2115,7 @@ make labels longer.
     anew at each place takes time by the square of either one. Two such forms were planted. One made
     ten times the instructions, and one read 95 MB more.
 - **`addGraphSlid` holds that a graph which slides inks nothing.** It executed 0.75 million
-  instructions, where the first frame of the graph took 98 million (2027-01-01).
+  instructions, where the first frame of the graph took 90 million (2027-01-01).
 - **`readOutlines` holds that no outline copies its font face.** A nested routine once captured the
   font face, and each call then copied 255 KB. The count of bytes showed it, and no test could.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
