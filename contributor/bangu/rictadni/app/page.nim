@@ -246,10 +246,11 @@ proc copyCommand() {.async.} =
 
 proc placeRead(): JsObject =
   ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
-  ##   Card opened from menu has button of bar as its opener, and that of older card can be gone.
+  ##   Card opened from menu has button of bar as its opener.
+  ##   Opener of older card can be gone, or above window once person read on.
   ##   Style says how far bar reaches beside sidebar, where that of small window has two rows.
   let (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
-  if opener.isTruthy and text.contains(opener).to(bool): return opener
+  if opener.isTruthy and text.contains(opener).to(bool) and opener.topDrawn >= 0: return opener
   let depth = WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
   for element in text.querySelectorAll(cstring(SELECTOR_READ)).toArray.to(seq[JsObject]):
     if element.topDrawn >= WINDOW.parseFloat(depth).to(float): return element
@@ -262,8 +263,10 @@ proc placeSide() =
   let
     page = DOCUMENT.querySelector(cstring(".page"))
     is_shown = not byId("card").hidden.to(bool)
-  page.toggleSide(is_shown, place = placeRead())
+    place = placeRead()
+  page.toggleSide(is_shown, place = place)
   if is_shown: discard page.classList.add(cstring("met"))
+  if not place.isNil: place.holdAt(place.topDrawn)
 
 
 proc showProfile() =

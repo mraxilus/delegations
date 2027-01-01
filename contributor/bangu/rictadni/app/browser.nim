@@ -172,10 +172,13 @@ proc topDrawn*(element: JsObject): float = element.getBoundingClientRect().top.t
 
 proc holdAt*(element: JsObject, top: float) =
   ## Scroll page until element stands so far under top of window again, as before act moved it.
+  ##   Bar of phone takes second row beside sidebar, so element goes under bar where that reaches.
   ##   Browser scrolls by whole pixels, so part of pixel can stay.
   ##   Sibling: `held` of `ricysoho/sidebar`, which holds element only while sidebar changes, and
   ##       which other projects cannot reach (II.9).
-  let shift = round(element.topDrawn - top)
+  let
+    bar = DOCUMENT.querySelector(cstring(".bar")).getBoundingClientRect()
+    shift = round(element.topDrawn - max(top, bar.bottom.to(float)))
   if shift == 0: return
   let options = newJsObject()
   options.top = shift
