@@ -6,8 +6,7 @@
 ##     Value that stands comes first, so Enter at once changes nothing.
 ##     Row of act alone puts its name in field, so person goes on to type its words.
 ##   Reader of line is `tailor`, so line that voice or key gives later reads alike.
-##     Cost: that reader drops mark that opens or closes words, as `(` of `(draft) notes`, so
-##         `wordsWhole` takes them from line again.
+##     It keeps each mark of words, as `(` of `(draft) notes`, but for pair of quotes around all.
 ##   Module touches no element of page, so suite holds it with no browser.
 ##
 ##   |-----------|------------------------------------------------------------------------|
@@ -57,18 +56,6 @@ func toLine*(offer: Offer): string =
   else: $offer.action & " " & offer.words
 
 
-func wordsWhole(line, words: string): string =
-  ## Give words of line with each mark that stands against them, as person typed them.
-  ##   Marks `"` around all words are none of them, as in file of settings.
-  let text = line.strip
-  var at = text.rfind(words)
-  if at < 0: return words
-  while at > 0 and text[at-1] notin Whitespace: dec at
-  result = text[at..^1]
-  if result.len > 1 and result.count('"') == 2 and result[0] == '"' and result[^1] == '"':
-    result = result[1..^2]
-
-
 func toOffer(chosen: Chosen, line: string): Option[Offer] =
   ## Read line as whole act; `none` where it lacks value, or where setting refuses it.
   var dialogue = initDialogue[Chosen, Action](chosen)
@@ -78,7 +65,7 @@ func toOffer(chosen: Chosen, line: string): Option[Offer] =
     ran = dialogue.last.get
     words =
       if ran.action.described.has_value: dialogue.state.values[ran.action]
-      elif ran.given.len > 0: line.wordsWhole(ran.given[0].parameter.text)
+      elif ran.given.len > 0: ran.given[0].parameter.text
       else: ""
   some(Offer(action: ran.action, words: words, is_whole: true))
 
