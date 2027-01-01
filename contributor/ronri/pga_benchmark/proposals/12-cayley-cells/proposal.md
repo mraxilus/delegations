@@ -131,6 +131,8 @@ library exports only the four operations that read a cell (D34 b).
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports from
   `cayleys`. The operators read each cell through `items`, so whichever of the two lands second
   adds `items` to the import of `cayleys`. Both apply at pin in either order with no misfit.
+- **P21, `nimony-port`.** The port takes this cell, with its names and its docs. Its type and its
+  builders stand in two modules there, and its fields are public, since Nimony asks for both.
 - **Changes `cayleys-hygiene` and `doc-comments-2`.** Each edits other lines of
   `pga/cayleys.nim`. So each applies at pin with this proposal, in either order, with no misfit.
 - **This project.** `dense.nim` builds each cell of one row of a scale table as `@[...]`, in one

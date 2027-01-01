@@ -128,6 +128,9 @@ None. The Architect ruled the exact union of two types (D53 b) and the export of
 - **Change `code-reordering-drop`.** It drops the pragma `codeReordering` from
   `pga/multivectors.nim`. This proposal places each routine after each routine that it reads, so
   either order holds.
+- **P21, `nimony-port`.** The port takes these sums, with the same types and the same numbers. A
+  plugin gives the type of a sum there, so the five routines that find the named type of a set go,
+  `zeroNamed` among them.
 - **This project.** `copies.nim` builds for Node through the field `backend` of a program claim.
   `copies.nim` of P17 and `laws.nim` of P18 mirror its counter, so a fix to one reaches each.
 
@@ -205,4 +208,4 @@ of garbage costs less, a whole sum at rga4d takes 862 ns at pin and 241 with thi
 under `-d:release`. Both forms were built on the port of P21 on 2026-12-31, at rga3d and rga4d, for
 three types. Under `-d:danger`, a whole sum at rga4d takes 4.6 ns inlined and 6.0 alone, as medians
 of 7 runs. On a page in Chromium 159, where Nimony writes the WebAssembly itself, it takes 28 ns,
-and the loop of the port 41.
+and the loop that the port had before it took this change 41.

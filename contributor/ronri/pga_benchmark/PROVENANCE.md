@@ -1723,6 +1723,11 @@ at a time. The reason: each proposal that lands before the port makes it larger,
 0 need no other one. Cost: `pga_visualiser` and the bench of this project get no later proposal,
 until they build with Nimony too.
 
+**P21 names those proposals as its bases, so its text holds them before the library does.** It
+starts from the library at pin with the six in it, and `deviations.md` of P21 says what it does with
+each one. So the port and the proposals above it need no wait for the library. Cost: P21 quotes
+whole files by their digests, so an edit of one of the six makes P21 stale, and `drive` then fails.
+
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
 

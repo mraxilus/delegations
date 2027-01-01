@@ -81,6 +81,8 @@ earlier ruling held it behind P04, as D14 b of
 
 - **P12, P14, P17 and P18.** They go in with this proposal, before P21. None of them edits the same
   line.
+- **P21, `nimony-port`.** The port leaves this alignment out. The allocator of Nimony starts each
+  block at 16 bytes already, and Nimony has no form that aligns one set of a type alone.
 - **P14, `typed-sums`.** The two gains add. A sum at cga5d needs both, as Evidence shows.
 - **P04, `basis-set-forms`.** It replaces the same type definition, and aligns every basis-set type
   to the largest power of two that divides its bytes, at most 16. So it gives the whole set the same
