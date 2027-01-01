@@ -396,6 +396,14 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
     ##     page, and how far ours may stand past them.
     ##   Page gave five rounds of glide and of key while finger scrolls, and two or three of others.
     ##   Where one act cuts what other does, end stands apart by way of one frame of it.
+  ENDS_BOTH = @[
+    ("across", askew(8, 0.0, -30.0), 0.0, 904.0),
+    ("across, and a bit up", askew(8, 10.0, -30.0), 0.0, 905.0),
+    ("up as far as across", askew(8, 25.0, -25.0), 663.0, 663.0),
+    ("up, and a bit across", askew(8, 30.0, -10.0), 905.0, 0.0),
+    ("up", askew(8, 30.0, 0.0), 904.0, 0.0),
+  ]
+    ## List fingers on part of page that scrolls both ways, and way of it down and right at end.
   PIXELS_END = 0.6  ## Let end of run stand this far apart, since page has whole pixels.
   PIXELS_LANDED = 22.0  ## Let ends differ by so much, as run goes in one frame of second finger.
   PHASES = [0.0, 0.25, 0.5, 0.75]  ## Let first frame come at these shares of one frame.
@@ -798,6 +806,22 @@ suite "Internal: Finger":
     check soon.wayTo(true) > soon.wayTo(false) + 1000.0
     for touches in [late, turning]:
       check abs(touches.wayTo(true) - touches.wayTo(false)) < PIXELS_SAME
+
+
+  test "two parts scroll both ways, where one of them is given each place the other way round":
+    for (name, touches, way_down, way_right) in ENDS_BOTH:
+      var ends: array[2, float]  # Way down, then way right.
+      for i, way in ends.mpairs:
+        var scroll: Scroll
+        scroll.rest(TOP)
+        for touch in touches:
+          let now = touch.moment / 1000.0
+          if touch.act == Act.Move: discard scroll.step(now, 0.0, MOST)
+          let turned = (touch.moment, touch.act, -touch.across, -touch.up)
+          scroll.feed(if i == 0: touch else: turned)
+        way = scroll.settle(touches[^1].moment / 1000.0) - TOP
+      checkpoint(&"{name}: {ends} for {way_down} and {way_right}")
+      check abs(ends[0] - way_down) <= PIXELS_END and abs(ends[1] - way_right) <= PIXELS_END
 
 
   test "two moves of one moment give no speed, and no end that is no number":
