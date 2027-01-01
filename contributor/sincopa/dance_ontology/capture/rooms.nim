@@ -68,7 +68,8 @@ type  #  Define room, and what tells of it.
     told*: array[Lens, Told]  ## Hold what was known of each lens before.
     late*: float  ## Hold how much later moments of film are than chip has them, in seconds.
     loose*: seq[bool]
-      ## Say of each moment whether chip alone ties it to rest: its marks are none of others.
+      ## Say of each moment whether its marks are none of others. Chip alone then ties it to rest,
+      ##     and nothing does once chip carried phone for longer than `CARRIED_MOST`.
     floor*: Option[float]  ## Hold height of floor; none until it was looked for and found.
     on_floor*: seq[int]  ## List marks that stand on it.
     weight*: float  ## Hold weight that first guess found, in metres per second squared.

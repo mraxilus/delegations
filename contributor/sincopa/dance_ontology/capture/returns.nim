@@ -6,7 +6,7 @@
 ##   | joined   | marks of one film that are marks of other film, by how they look, and  |
 ##   |          |   how films are turned to each other                                   |
 ##   | refound  | each mark in each picture that should show it                          |
-##   | tied     | which moments chip alone ties to rest                                  |
+##   | tied     | which moments share no marks with rest                                 |
 ##   |----------|------------------------------------------------------------------------|
 ##
 ##   Film counts as two where its lens changes, and marks are found through each lens.
@@ -90,6 +90,7 @@ const  #  Set how picture is placed among marks of other film.
   AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
   PICTURES_MOST = 32  ## Place up to twice so many pictures of each film, spread over it.
+
 const  #  Set how picture is placed that chip did not carry from other film.
   RISE_LEAST = 0.05  ## Ask one of two rays to rise or fall by so much: height alone ties them.
   STEPS_STANCE = 5  ## Move place and heading so many times towards best ones.
@@ -363,10 +364,12 @@ func elected(ballots: seq[Ballot]): tuple[turn: Axes, held: seq[int], count: int
     if count > result.count: result = (a.turn, held, count)
 
 
-func turned(counts: seq[int]; turns: seq[Axes]; films: int): seq[Axes] =
+func turned(counts: seq[int]; turns: seq[Axes]; stretches: seq[int]): seq[Axes] =
   ## Turn each film as one that it shares most with, from first one on.
   ##   Both lists hold each film in each other one, film by film.
-  ##   Film that shares nothing stands as one before it, as chip has it.
+  ##   Film that shares nothing stands as other film of its stretch, since chip carried phone there.
+  ##     Where that one shares nothing either, nothing says how it stands.
+  let films = stretches.len
   for _ in 1..films: result.add AXES_ROOM
   var is_turned = newSeq[bool](films)
   is_turned[0] = true
@@ -378,8 +381,12 @@ func turned(counts: seq[int]; turns: seq[Axes]; films: int): seq[Axes] =
         let count = max(counts[a*films+b], counts[b*films+a])
         if count > most: (most, last, next) = (count, a, b)
     if next < 0:
-      next = is_turned.find(false)
-      result[next] = result[next-1]
+      for a in 0..<films:
+        for b in 0..<films:
+          if is_turned[a] and not is_turned[b] and stretches[a] == stretches[b]:
+            (last, next) = (a, b)
+      if next < 0: next = is_turned.find(false)
+      else: result[next] = result[last]
     elif counts[next*films+last] == most: result[next] = result[last] * turns[next*films+last]
     else: result[next] = result[last] * turns[last*films+next].flipped
     is_turned[next] = true
@@ -469,7 +476,7 @@ func joined*(
     turns = newSeq[Axes](films * films)
     held = newSeq[seq[int]](films * films)
   for i, list in ballots: (turns[i], held[i], shared[i]) = list.elected
-  result.turns = turned(shared, turns, films)
+  result.turns = turned(shared, turns, stretches)
   for i, list in ballots:
     let turn = result.turns[i mod films].flipped * result.turns[i div films]
     if norm((turn.flipped * turns[i]).toTurn) > TURN_SAME: continue
@@ -609,6 +616,7 @@ func refound*(
 func tied*(room: Room; looks: openArray[Look]; takes: openArray[Take]): Room =
   ## Say which moments are loose: those of reels that share too few marks with largest part.
   ##   Chip alone then says where such reel stands, and drifts for as long as it carries phone.
+  ##     Once that is longer than `CARRIED_MOST`, nothing says it.
   result = room
   var reels = 0
   for moment in room.moments: reels = max(reels, takes[moment.take].reel + 1)
