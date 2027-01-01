@@ -189,8 +189,9 @@ A language with no style file waits for the Architect.
 7. Retreat from an abstraction where it damages understanding, or where it costs more than it
    gives. Record the cost that forced the retreat.
 8. Never depend on what the project exists to understand: derive it. Prefer the standard library
-   for each other need. An external concern, such as windowing or a codec, may be a dependency.
-   The module that imports it says why.
+   for each other need. Where it gives no answer, import the shared project of the same repository
+   that does. Ask that project for what it lacks, before you write your own. An external concern,
+   such as windowing or a codec, may be a dependency. The module that imports it says why.
 9. Duplicate only what a real constraint forces, such as a target that cannot share the
    dependencies of the original. Each copy names its original. Where both stand in one project,
    each names the other, and a fix to one is finished only when you check both. Where one
