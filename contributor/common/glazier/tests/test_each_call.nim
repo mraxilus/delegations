@@ -22,8 +22,7 @@ when defined(linux):
     F_DUPFD, F_DUPFD_CLOEXEC, fork, mkfifo, Mode, O_CLOEXEC, O_NONBLOCK, Timespec, waitpid,
     WEXITSTATUS, WIFEXITED
 
-  import ../src/glazier
-  import ../src/glazier/saves
+  import ../src/glazier/[films, pictures, saves]
   import ./suites/fixtures
 
   privateAccess(Save)  # Test asks save under way whether it was refused.

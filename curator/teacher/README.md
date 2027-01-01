@@ -223,12 +223,17 @@ it asks the browser itself to hear, which a frame can refuse.
 The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
 page too.
 
+The card of this project shows `shot.png`, which goes beside the page on claude.ai and into no
+commit. It is the built page in a window of 1280 by 800 pixels, 2 s after it opens. Take it again
+where the page changes its look.
+
 | Page | State | What it shows |
 | --- | --- | --- |
 | [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
 
 [home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
 [home.svg]: pages/pictures/teacher.svg
+[shot]: shot.png
 
 ## Status
 
