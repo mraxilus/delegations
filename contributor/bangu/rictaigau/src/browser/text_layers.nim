@@ -199,9 +199,11 @@ const  # lo stodi pe le papri
     ##   .i le terzu'e cu du lo nu le papri cu spuda pa nu danre ze'a su'e `4 ms` to `#1489` toi
     ##   .i le papri pu'o snada ri
     ##   .i `1 ms` cu se ralte ki'u ro drata gunka pe le nu danre
-  MS_LOOKED_FRAME = 5.0
+  MS_LOOKED_FRAME = 3.0
     ## le mintu temci ca pa pixra
-    ##   .i pa pixra cu temci `8.33 ms` gi'e nitcu lo nu le skami cu pixra ji'a
+    ##   .i le traji temci be pa pixra cu du `8.33 ms`
+    ##   .i le skami cu pixra ze'a `3–5 ms` ba le gunka be le papri
+    ##   .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
   SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
