@@ -316,6 +316,23 @@ proc placeSide() =
   if not place.isNil: place.holdAt(place.topDrawn)
 
 
+proc message(action: Action): Message =
+  ## Name act in menu; that of setting with two values says what it does now.
+  case action
+  of Action.Lines: (if CHOSEN.isBehind: Message.MenuWrap else: Message.MenuBehind)
+  of Action.Times: (if CHOSEN.isOn(action): Message.MenuProfileHide else: Message.MenuProfile)
+  else: LUT_MESSAGE_BY_ACTION[action]
+
+
+proc nameRows() =
+  ## Say in each row of setting in open menu what its click does now; choice of row stays.
+  if byId("palette-back").hidden.to(bool): return
+  for action in ACTIONS_LISTED:
+    if not action.described.has_value: continue
+    let name = byId("found").querySelector(cstring(".row[data-act=\"" & $action & "\"] span"))
+    if not name.isNull: name.write(action.message.words(LANGUAGE_PAGE))
+
+
 proc applySettings(before: Chosen) =
   ## Show panel of times, or hide it, and let text wrap or run on, where settings changed that;
   ##   name keys that text gives.
@@ -324,6 +341,7 @@ proc applySettings(before: Chosen) =
     toggleProfile()
     if byId("profile-sizes").firstChild.isNull: drawSizes()
   if CHOSEN.isBehind != before.isBehind: placeSide()
+  nameRows()
   nameKeys()
 
 
@@ -452,14 +470,6 @@ proc isNamed(message: Message, sought: string): bool =
   ## Test name of act in menu holds query, which is in small letters; empty one finds each act.
   ##   Ask this before whether act is possible, since reading tags for that costs more.
   sought.len == 0 or sought in message.words(LANGUAGE_PAGE).toLowerAscii
-
-
-proc message(action: Action): Message =
-  ## Name act in menu; that of setting with two values says what it does now.
-  case action
-  of Action.Lines: (if CHOSEN.isBehind: Message.MenuWrap else: Message.MenuBehind)
-  of Action.Times: (if CHOSEN.isOn(action): Message.MenuProfileHide else: Message.MenuProfile)
-  else: LUT_MESSAGE_BY_ACTION[action]
 
 
 proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
