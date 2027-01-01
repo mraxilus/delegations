@@ -168,7 +168,7 @@ const SECONDS_COUNTED = 1;
 /** Name JS backend gives its deep copy. */
 const NAME_COPY = 'nimCopy';
 
-/** Nimble file, whose requirement names compiler release build driver refuses any other than. */
+/** Nimble file, whose requirement names compiler release build script refuses any other than. */
 const PATH_NIMBLE = join(__dirname, '..', '..', 'pga_visualiser.nimble');
 
 /** Calls in page's own script over one counted span. */

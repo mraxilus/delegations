@@ -1,6 +1,6 @@
 ## Compose what program for Windows carries beside itself, and list runs that drive it there.
-##   Pure over text, so suite reads it on both backends; compiler, zip and Wine stay in driver.
-##   Module of its own for reason `declarations.nim` gives: driver compiles no project code.
+##   Pure over text, so suite reads it on both backends; build script holds compiler, zip and Wine.
+##   Module of its own for reason `declarations.nim` gives: build script compiles no project code.
 
 {.experimental: "strictFuncs".}
 
@@ -83,7 +83,7 @@ PGA Visualiser """ & version & """ for Windows (64-bit)
 3. Windows can say that it does not know the publisher, since the file is not
    signed. Choose "More info", then "Run anyway".
 
-It needs a graphics driver with OpenGL 3.3 or later.
+It needs a graphics build script with OpenGL 3.3 or later.
 It follows the display scale of Windows, as 150%.
 To remove the program, delete the folder.
 

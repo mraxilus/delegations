@@ -283,8 +283,8 @@ suite "Wording":
       check nameSpoken(Language.English, button) == toLowerAscii($button)
 
 
-  test "the driver's reading of the catalogue as text holds every key and every row":
-    # Driver reads `wording.nim` as text and imports none of it.
+  test "the build script's reading of the catalogue as text holds every key and every row":
+    # Build script reads `wording.nim` as text and imports none of it.
     #   So type check compiles no project code on koch's compiler (#385).
     #   Here, on pin, reading meets compiled enum and table.
     #     Key moved or row written in form reading cannot follow fails here.
@@ -302,8 +302,8 @@ suite "Wording":
       for key in Wording: check words.getOrDefault($key, "") == $wordingText(language, key)
 
 
-  test "the driver's reading of what escape sheds holds every member, in order":
-    # Page names `BackOut` through declarations driver derives from source, as it names keys.
+  test "the build script's reading of what escape sheds holds every member, in order":
+    # Page names `BackOut` through declarations build script derives from source, as it names keys.
     const source = staticRead("../../src/pga_visualiser/interaction.nim")
     var names: seq[string]
     for one in BackOut: names.add $one

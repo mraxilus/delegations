@@ -44,12 +44,12 @@
 ##
 ## Render paths: this file is native desktop entry point; `src/browser/bridge.nim` is
 ## browser's.
-##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` verb.
-##     That verb is where `cpp` backend Dear ImGui needs is asked for.
+##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` subcommand.
+##     That subcommand is where `cpp` backend Dear ImGui needs is asked for.
 ##   Project carries no `.nim.cfg` beside any entry point.
-##     Driver owns every compiler invocation.
+##     Build script owns every compiler invocation.
 ##     So flags are read where builds are run rather than found later beside file.
-##   Browser is built by that same driver's `web` verb, through JS backend.
+##   Browser is built by that same build script's `web` subcommand, through JS backend.
 ##     Presentation is by hand-written TypeScript under `src/browser/`.
 ##   Neither imports other, and nothing shared imports either front-end's presentation layer.
 ## Directory module sits in is which front-end may reach it.
@@ -891,7 +891,7 @@ proc parseOptions(): Options =
   ##     Run ends only on that bound.
   ##     So driven run without it drives its events and then sits in loop for ever.
   ##   Reader asking for scripted run is asking for answer, not for window.
-  ##     So verb supplies what run needs to reach one.
+  ##     So subcommand supplies what run needs to reach one.
   ##   `FRAMES_DRIVEN` is bound for every script, not for longest.
   ##     One number is what makes this defaulting readable.
   ##     Drives cost nothing once past their last step.

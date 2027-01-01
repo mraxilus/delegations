@@ -1,12 +1,12 @@
 ## Build browser page of this project: `nim r tools/build.nim <command>`.
-##   Repository drives tests through koch, which holds no verb for assembling page.
-##     So project carries its own compiled driver.
+##   Repository drives tests through koch, which holds no subcommand for assembling page.
+##     So project carries its own compiled build script.
 ##     See CONTRIBUTOR.md, "Directories inside your project are yours".
 ##   Translation of retired `build_browser.sh`, step for step.
 ##   Rejected:
 ##     Shell script, which no checker reads.
 ##     Nimble task, which puts logic in compiler's virtual machine.
-##     Extending koch, since verbs of one project belong to that project.
+##     Extending koch, since subcommands of one project belong to that project.
 ##
 ##   |-----------|------------------------------------------------------------------------|
 ##   | Command   | Effect                                                                 |
@@ -47,7 +47,7 @@
 ##     Compiler checks them as one program, and `SCRIPTS` below is order they concatenate in.
 ##     `const` is not hoisted, so that order is load-bearing.
 ##
-##   Cost: driver runs from project directory, since every path here is relative to it.
+##   Cost: build script runs from project directory, since every path here is relative to it.
 ##   Cost: `web` needs node and npm alongside Nim.
 ##   Cost: `assets` and `browser`, and `drive` through both, need network on cold tree.
 ##     Warm tree needs none.
@@ -66,7 +66,7 @@ when compileOption("profiler"):
 import std/[os, osproc, sequtils, strutils, tables]
 
 # Catalogue and bridge read as text, never imported.
-#   Type check runs this driver on koch's compiler, which must compile no project code (#385).
+#   Type check runs this build script on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
 import ./[
   alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, wander, windows, woff2
@@ -85,7 +85,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DIRECTORY_FONTS = BUILD / "fonts"
     ## Name directory vendored font faces land in; never committed (Article XI.3).
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
-    ## Name repository's own driver, which `assets` asks for font faces through.
+    ## Name command of repository, which `assets` asks for font faces through.
     ##   Relative to this project rather than absolute.
     ##     Derived from where project sits in repository, which is what CONTRIBUTOR.md allows.
     ##     CONTRIBUTOR.md does not allow naming one machine's layout.
@@ -154,11 +154,11 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
-    ## Name desktop binary that verb writes; never committed, since `.gitignore` covers `binaries/`.
+    ## Name desktop binary; never committed, since `.gitignore` covers `binaries/`.
   ENV_FONT = "PGA_FONT"
     ## Name environment variable overriding font face front-end sets its interface in.
     ##   Declared by `src/desktop/main.nim`, which says what all four are for.
-    ##   Named again here rather than imported, since driver compiles no project code.
+    ##   Named again here rather than imported, since build script compiles no project code.
   ENV_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"
     ## Name environment variable that SDL takes scale of screen from, before it asks display.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
@@ -283,7 +283,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   So they cannot be assigned at load without emptying every element and inventing id for it.
     ##   Filled here instead: reader meets real words with first paint.
     ##     Catalogue stays their only home, and page with scripts refused still reads.
-  MARKER_GATE = "// Not Nim because generated from Nim: declarations of bridge's exports,\n" &
+  HEADER_GATE = "// Not Nim because generated from Nim: declarations of bridge's exports,\n" &
       "//   derived so no second copy of signature can drift from it (Article II.9).\n"
     ## Spell header derived declarations carry, since `.ts` is gated kind.
   RECORDS = ["OperationResult", "DragResult", "FrameData", "FrameKept", "FrameSlowest",
@@ -505,13 +505,13 @@ proc declare() =
   createDir BUILD
   writeFile(
     PATH_DECLARATIONS,
-    MARKER_GATE &
+    HEADER_GATE &
     "//   Regenerate with `nim r tools/build.nim declare`; never edit by hand.\n\n" &
     enums & "\n" & records.join("\n") & "\n" & declarations.join("\n") & "\n",
   )
   writeFile(
     PATH_DECLARATIONS_MOCKUP,
-    MARKER_GATE &
+    HEADER_GATE &
     "//   Regenerate with `nim r tools/build.nim declare`; never edit by hand.\n\n" &
     declarations_mockup.join("\n") & "\n",
   )
@@ -664,14 +664,13 @@ proc systemWindows() =
 
 proc fontFacesFromStore(names: openArray[string]): seq[string] =
   ## Ask `koch fetch-assets` for each font face named, and read back path it holds in shared store.
-  ##   Repository's verb is `fetch-assets` and this project's own verb below is `assets`.
-  ##     They are different drivers, and one asks other.
+  ##   That subcommand is of koch, and `assets` below is of this build script, which asks it.
   ##   Store serves any file fetched at build time, of which font faces are only instances today.
   ##   Store is repository's (`curator/overseer/src/assets.nim`), keyed by digest.
-  ##     Verb fetches what is missing and refuses bytes no row declares.
+  ##     Subcommand fetches what is missing and refuses bytes no row declares.
   ##     So verifying here as well would be checking answer against question it was derived from.
   ##   Paths come back one per line in order asked, and count is asserted rather than trusted.
-  ##     Verb prints nothing for font face it could not serve.
+  ##     Subcommand prints nothing for font face it could not serve.
   ##     Silently short list would leave copy below pairing wrong bytes with right name.
   ##   Compiler chatter is turned off rather than filtered, since paths are what is parsed.
   let (written, code) = execCmdEx(
@@ -698,15 +697,15 @@ proc fontFacesFromStore(names: openArray[string]): seq[string] =
 proc assets() =
   ## Copy every font face both front-ends draw with out of shared store into `build/fonts`.
   ##   Font faces are binary, which audit cannot read, so they are never committed.
-  ##     This verb is how contributor gets them (CONTRIBUTOR.md, "Pages and assets").
+  ##     This subcommand is how contributor gets them (CONTRIBUTOR.md, "Pages and assets").
   ##   Fetching and checking is `koch fetch-assets`, not this.
   ##     Digest belongs to repository, since two projects draw same files.
-  ##     This verb names which font faces, not what bytes they are (repository issues 116 and 124).
+  ##     This one names which font faces, and not their bytes (repository issues 116 and 124).
   ##   Copied rather than read from store where they sit.
   ##     Desktop binary finds its font faces beside itself.
   ##     Page's build reads them from one directory whether store is warm or cold.
   ##   Font face already identical to its store entry is left alone.
-  ##     So verb stays idempotent and second run copies nothing.
+  ##     So subcommand stays idempotent and second run copies nothing.
   createDir DIRECTORY_FONTS
   let
     names = deduplicate(@FONT_FACES & @FONT_FACES_DESKTOP)
@@ -967,7 +966,7 @@ proc checkCommit(directory, commit, what: string) =
 
 proc imgui() =
   ## Clone Dear ImGui at pinned commit, unless checkout already stands somewhere.
-  ##   Verb fetches what it compiles rather than asking caller to.
+  ##   Subcommand fetches what it compiles rather than asking caller to.
   ##     `drive` fetches font faces for same reason.
   ##     Check that first wants command run by hand is check runner will not run.
   ##       See CONTRIBUTOR.md, TypeScript and Node.
@@ -1028,7 +1027,7 @@ proc versionSdl3(): string =
 proc sdl3() =
   ## Build SDL3 at pinned tag into `build/`, unless machine already reports that version.
   ##   No package carries it (see `VERSION_SDL3`), so this is how machine gets one.
-  ##     Verb fetching what it compiles is same rule `assets` follows for font faces.
+  ##     Subcommand fetching what it compiles is same rule `assets` follows for font faces.
   ##   Installs into tree rather than over `/usr/local`.
   ##     Build needing root is build CI cannot run unattended without granting it.
   ##     Prefix under `build/` is removed by `clean` like any other product.
@@ -1100,7 +1099,7 @@ proc desktop() =
   ## Compile desktop front-end into `binaries/`, through backend Dear ImGui needs.
   ##   `cpp` rather than `c`: shim over Dear ImGui is C++, for reason its own header gives.
   ##   Flags live here rather than in `.nim.cfg` beside entry point.
-  ##     This driver owns every compiler invocation.
+  ##     This build script owns every compiler invocation.
   ##     So reader finds them where builds are run rather than in file they must know to look for.
   ##   Algebra and library path stay in `nim.cfg`.
   ##     Every target, test and front-end wants same two.
@@ -1395,7 +1394,7 @@ proc drive() =
   ##   Builds page first: harness against stale page checks build nobody has.
   ##     `web` runs `types`, which type-checks this harness too.
   ##   Exit follows harness: non-zero where any check failed, so one command is whole answer.
-  ##   Fetches font faces first, so verb satisfies its own precondition.
+  ##   Fetches font faces first, so subcommand satisfies its own precondition.
   ##     It does not assume someone ran `assets` by hand.
   ##   Cold checkout is where that assumption showed.
   ##     Runner builds every step and stops at embedding (repository issue 47).
@@ -1664,9 +1663,9 @@ proc lineGit(arguments: openArray[string], ending = ""): string =
 
 proc head() =
   ## Hold library's pin to head of its repository, by tree of library's directory.
-  ##   Raises on finding, so verb exits 1 and `head.yml` posts what it says.
+  ##   Raises on finding, so subcommand exits 1 and `head.yml` posts what it says.
   ##   Reads network: `ls-remote` names head, and `fetch` brings head's tree only where head is
-  ##   not pin. Checkout is Atlas's own at pin, which `koch head` restores before verb runs.
+  ##   not pin. Checkout is Atlas's own at pin, which `koch head` restores before subcommand runs.
   let
     pin = commitPinned(readFile(PATH_LOCK))
     tree_pin = lineGit(["rev-parse", pin & ":" & PATH_LIBRARY])
@@ -1686,7 +1685,7 @@ proc head() =
 #[ Entry Point ]#
 
 proc main(): int =
-  ## Run verb named on command line; exit code, 2 on usage error and 1 on failure.
+  ## Run subcommand named on command line; exit code, 2 on usage error and 1 on failure.
   if paramCount() == 0 or paramCount() != (if paramStr(1) == "wander": 2 else: 1):
     stderr.write USAGE
     return 2

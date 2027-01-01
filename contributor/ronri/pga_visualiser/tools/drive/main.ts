@@ -613,8 +613,8 @@ async function drivePart(
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const [verb, name = '', scale = '1'] = process.argv.slice(2);
-  const is_alike = verb === 'alike';
+  const [subcommand, name = '', scale = '1'] = process.argv.slice(2);
+  const is_alike = subcommand === 'alike';
   const directory = join(DIRECTORY_ALIKE, name);
   const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
@@ -635,7 +635,7 @@ async function main(): Promise<void> {
   };
   // Person who works on look of either front end asks for walk alone.
   //   Window has to walk its script before pictures of both can be compared.
-  if (is_alike || verb === 'pictures') {
+  if (is_alike || subcommand === 'pictures') {
     const browser = await chromium.launch({
       ...options, args: [...options.args, ARGUMENT_UNPACED],
     });
@@ -644,8 +644,8 @@ async function main(): Promise<void> {
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 
-  const parts = PARTS_DRIVE.filter((part) => verb === undefined || verb === part);
-  if (parts.length === 0) throw new Error(`Drive has no part \`${verb}\`.`);
+  const parts = PARTS_DRIVE.filter((part) => subcommand === undefined || subcommand === part);
+  if (parts.length === 0) throw new Error(`Drive has no part \`${subcommand}\`.`);
   for (const part of parts) await drivePart(part, options);
   console.log(`\n${countRun() - countFailed()} of ${countRun()} checks passed.`);
   process.exit(countFailed() === 0 ? 0 : 1);

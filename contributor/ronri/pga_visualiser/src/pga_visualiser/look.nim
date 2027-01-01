@@ -6,8 +6,8 @@
 ##       coordinates.
 ## Drive holds both equal: it reads place, size and colour of each text and box off both front ends,
 ##     in one state after another (`tools/alike.nim`).
-##   Rejected: style sheet that takes its declarations from here. Driver that builds page compiles
-##       no code of this project, and drive must hold places anyway.
+##   Rejected: style sheet that takes its declarations from here. Build script of page compiles no
+##       code of this project, and drive must hold places anyway.
 ##   Cost: change of look is written in two files, and drive names what second one lacks.
 ##
 ##   |--------------|--------------------------------------|-----------------------------|

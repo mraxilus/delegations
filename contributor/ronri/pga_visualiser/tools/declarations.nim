@@ -1,5 +1,5 @@
 ## Derive TypeScript declarations of bridge's exports from bridge's own source, as text.
-##   Driver compiles no project code, for reason `catalogue.nim` gives.
+##   Build script compiles no project code, for reason `catalogue.nim` gives.
 ##     So it reads signatures rather than importing bridge.
 ##   Module of its own, so suite reaches each reading as it reaches catalogue's.
 ##   Rejected: hand-written `bridge.d.ts`, second home for each signature (Article I.4).
