@@ -4057,18 +4057,23 @@ suiteInProc "Internal: Edits":
     let
       baselines = {"rga4d": %*{"measurands": {
         "a": {"library": "f(M)"}, "b": {"library": "f(M)"}, "c": {"library": "f(M)"},
-        "d": {"library": "g(M)"}, "e": {"library": "h(M)"}}}}.toTable
+        "d": {"library": "g(M)"}, "e": {"library": "h(M)"}, "i": {"library": "k(M)"},
+        "j": {"library": "k(M)"}, "l": {"library": "p(M)"}}}}.toTable
       counts = %*{"multiplies": 10, "bytes_moved": 100}
       moved = %*{"before": counts, "after": {"multiplies": 5, "bytes_moved": 50}}
       times = %*{"a": [10.0, 4.6, 0.46], "b": [10.0, 5.0, 0.5], "c": [10.0, 7.0, 0.7],
-          "d": [10.0, 5.0, 0.5], "e": [10.0, 10.0, 1.0]}
+          "d": [10.0, 5.0, 0.5], "e": [10.0, 10.0, 1.0], "i": [10.0, 5.0, 0.5],
+          "j": [10.0, 5.0, 0.5], "l": [10.0, 5.0, 0.5]}
       evaluation = %*{"pin_suites": {}, "algebras": {"rga4d": {
-        "suites": {"ok": 3, "failed": 0}, "functions": {"f(M)": moved, "g(M)": moved},
+        "suites": {"ok": 3, "failed": 0},
+        "functions": {"f(M)": moved, "g(M)": moved, "k(M)": moved, "p(M)": moved},
         "times": times,
         "clocks_apart": {
           "a": [3.88, 3.58, 0.5], "b": [3.88, 3.58, 0.54], "c": [3.88, 3.58, 0.76],
           "d": [3.88, 3.58, 0.5],  # each build met both clocks, so wall time agrees with cycles
           "e": [3.88, 3.58, 1.08],  # change left `h(M)` alone
+          "i": [3.58, 3.88, 0.46],  # `j` met one clock, so half of `k(M)` alone did this
+          "l": [3.88, 3.87, 0.54],  # host moved clock of pairs, and both builds ran at one
         }}}}
       spread = Spread(low: 0.9, high: 1.1, count: 30)
       said = "In most runs, <code>f(M)</code> ran at 3.58 GHz with the change and at 3.88 GHz at " &
@@ -4076,7 +4081,7 @@ suiteInProc "Internal: Edits":
     for html in [htmlEvidence(evaluation, baselines, spread),
         tableTimes(evaluation, baselines, spread)]:
       check said in html
-      check html.count("GHz with the change") == 1  # `g` kept its clock, and `h` its code
+      check html.count("GHz with the change") == 1  # no other function ran at clock of its own
 
 
   test "evidence shows one row per function that moved, gains first, and counts rest":
