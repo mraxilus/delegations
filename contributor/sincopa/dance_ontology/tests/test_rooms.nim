@@ -24,7 +24,7 @@ import std/[algorithm, importutils, math, options, random, sequtils, strformat, 
 
 import ./solves
 import ../capture/[equations {.all.}, rooms {.all.}, walks]
-from ../capture/surveys {.all.} import grounded, MOMENTS_MOST
+from ../capture/surveys {.all.} import grounded, MOMENTS_MOST, MOVED_MOST, strayed
 import ../simulation/vector
 from ../src/dance_ontology/measure import `=~`
 
@@ -297,6 +297,13 @@ suite "Internal: Rooms":
     checkpoint &"`{begun}` bent, and `{straight}` after that"
     check begun.off > BENT_OFF.begun
     check straight.off < BENT_OFF.after
+
+
+  test "path counts as moved far where third of it moved, and rest stood":
+    # Film of 20 min was refused where middle value of all moments said that nothing moved.
+    var room = outcomes[0].room
+    for i in 2 * room.moments.len div 3 .. room.moments.high: room.moments[i].place.x += BENT
+    check room.strayed(outcomes[0].room) > MOVED_MOST
 
 
   test "long film is solved at pictures further apart, and never past bound":
