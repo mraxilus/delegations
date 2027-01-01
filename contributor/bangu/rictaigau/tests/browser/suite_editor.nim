@@ -261,9 +261,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa selci'a .e le stuzi be le pamoi linji be ro jufra be ri ta'i lo klani be lo kunti stuzi
   TEXT_UNSAID = "mi klama .i do bajra gi'e cadzu"
     ## re jufra poi le linji be lo bridi be ke'a cu mleca le mulno cmene be vo'a lo ka clani
-  NAMES_UNSAID = [(cstring("760px"), @["claim › come › ● ○ k2 destination ○ k3 origin ○ k4 route " &
-      "○ k5 means"]), (cstring("200px"), @["claim › come › ●○○○○"])]
-    ## le ni ganra be le korbi .e lo cmene be lo bridi pe `TEXT_UNSAID` to `#2311D3 a` toi
+  TEXT_UNSAID_TURNED = "ni'o lu mi klama .i do cadzu li'u se cusku mi"
+    ## re jufra poi le linji be le bridi be ke'a cu carna fi le dizlo gi'e na ponse lo sferi pe le
+    ##     fanmo
+  NAMES_UNSAID = [(TEXT_UNSAID, cstring("760px"),
+      "claim › come › ● ○ k2 destination ○ k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_UNSAID, cstring("200px"), "claim › come › ●○○○○"),
+      (TEXT_UNSAID_TURNED, cstring("384px"), "claim › express › ●● ○ cu3 audience ○ cu4 medium"),
+      (TEXT_UNSAID_TURNED, cstring("360px"), "claim › express › ●●○○")]
+    ## pa selci'a .e le ni ganra be le korbi .e le cmene be lo bridi be ri to `#2311D3 a` toi
+    ##   .i le cimoi cmene cu fanmo `8 px` pu le korbi
   TEXTS_BLOCK = [
       ("mi cusku lu mi klama .i do cadzu li'u .i mi gleki",
       @["mi cusku", "lu :↓", "mi klama ||", "i do cadzu ||", "li'u →→", "i mi gleki"]),
@@ -8795,15 +8802,14 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
             "takes free end of its line; got `" & $name & "`"
   # pa bridi poi fanmo ne'i le linji be lo selci'a cu jarco ji'a le cmene be ro kunti stuzi be vo'a
   #   .i la'e di'u cu fasnu va'o lo nu le linji cu vasru lo kunti stuzi poi mapti to `#2311D3 a` toi
-  for (width, wanted) in NAMES_UNSAID:
+  for (text, width, wanted) in NAMES_UNSAID:
     frame.style.width = width
-    frame.drawnFramed(cstring(TEXT_UNSAID))
+    frame.drawnFramed(cstring(text))
     await frame.stilled
     await frame.settledFramed
     let names = frame.namesRestFramed.mapIt($it)
-    for name in wanted:
-      expectThat name in names, "claim names its open places where its line has room, and shows " &
-          "dots elsewhere; got `" & $names & "` without `" & name & "` at " & $width
+    expectThat wanted in names, "claim names its open places where its line has room, and shows " &
+        "dots elsewhere; got `" & $names & "` without `" & wanted & "` at " & $width
   ended "Name of bar takes free end of its line, and dots of bar that runs on follow its name"
 
   # le prenu cu ka'e mipri le linji poi jibni le zunle be pa se sitna to `quoted` toi
