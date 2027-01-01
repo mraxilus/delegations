@@ -128,8 +128,11 @@ proc takeMicrophone() {.apart.} =
 proc showLeaves() {.apart.} = ANSWERED += LEAVES.toMarkup(0, 0).len
   ## Write markup of whole sentence.
 
-proc openCard() {.apart.} = ANSWERED += LEAVES[^2].toCard(Language.English).len
+
+proc openCard() {.apart.} =
   ## Write card of syllable that is not clear, whose card says most.
+  let leaf = LEAVES[^2]
+  ANSWERED += leaf.toTitles(Language.English).len + leaf.toParts(Language.English).len
 
 
 proc playCard() {.apart.} =
