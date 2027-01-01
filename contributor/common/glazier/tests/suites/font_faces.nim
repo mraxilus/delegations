@@ -5,8 +5,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/algorithm
+import std/[algorithm, sequtils]
 
+const ADVANCE* = 4  ## Mark record that holds how far next letter moves.
 
 type Cell* = object  ## Define two bytes of table: number, or place of table that it holds.
   value: int
@@ -64,27 +65,37 @@ func extended*(kind: int, part: seq[uint8]): seq[uint8] =
   words(1, kind, 0, 8) & part
 
 
+func layoutScripted*(
+  scripts: openArray[(string, seq[int])],
+  features: openArray[(string, seq[int])],
+  lookups: openArray[seq[uint8]],
+  has_language = true,
+): seq[uint8] =
+  ## Write table `GPOS` or `GSUB`: scripts, each with features that its language names by rank.
+  ##   Script without default language names none.
+  var
+    named = @[n(scripts.len)]
+    list = @[n(features.len)]
+    all = @[n(lookups.len)]
+  for (name, ranks) in scripts:
+    named.add tag(name)
+    let language = to(words(0, 0xffff, ranks.len) & words(ranks))
+    named.add to(build([if has_language: language else: n(0), n(0)]))
+  for (name, ranks) in features:
+    list.add tag(name)
+    list.add to(words(0, ranks.len) & words(ranks))
+  for one in lookups: all.add to(one)
+  build([n(1), n(0), to(named.build), to(list.build), to(all.build)])
+
+
 func layout*(
   features: openArray[(string, seq[int])],
   lookups: openArray[seq[uint8]],
   script = "latn",
   has_language = true,
 ): seq[uint8] =
-  ## Write table `GPOS` or `GSUB`: one script, whose language names each feature, and lookups.
-  ##   Script without default language names none.
-  var
-    language = @[n(0), n(0xffff), n(features.len)]
-    list = @[n(features.len)]
-    all = @[n(lookups.len)]
-  for i, (name, ranks) in features:
-    language.add n(i)
-    list.add tag(name)
-    list.add to(words(0, ranks.len) & words(ranks))
-  for one in lookups: all.add to(one)
-  let
-    named = if has_language: to(language.build) else: n(0)
-    scripts = build(@[n(1)] & @(tag(script)) & to(build([named, n(0)])))
-  build([n(1), n(0), to(scripts), to(list.build), to(all.build)])
+  ## Write table of one script, whose language names each feature.
+  layoutScripted([(script, toSeq(0..features.high))], features, lookups, has_language)
 
 
 func fontFace*(tables: openArray[(string, seq[uint8])], units = 1000, has_head = true): seq[uint8] =
@@ -99,3 +110,65 @@ func fontFace*(tables: openArray[(string, seq[uint8])], units = 1000, has_head =
     result.add words(0, 0, at shr 16, at and 0xffff, 0, bytes.len)
     at += bytes.len
   for (_, bytes) in all: result.add bytes
+
+
+
+#[ Moves and Forms ]#
+
+func pairs*(first: int, seconds: openArray[(int, int)]): seq[uint8] =
+  ## Write pairs of one first glyph, listed one by one.
+  var set = words(seconds.len)
+  for (second, move) in seconds: set.add words(second, move)
+  build([n(1), to(listed(first)), n(ADVANCE), n(0), n(1), to(set)])
+
+
+func chain*(before, letters, after: openArray[seq[uint8]]; form = -1; place = 0): seq[uint8] =
+  ## Write rule: letters, those before them with nearest first, those after, and lookup of form.
+  ##   Form is that of letter at place among them.
+  var cells = @[n(3), n(before.len)]
+  for list in before: cells.add to(list)
+  cells.add n(letters.len)
+  for list in letters: cells.add to(list)
+  cells.add n(after.len)
+  for list in after: cells.add to(list)
+  if form < 0: cells.add n(0) else: cells.add [n(1), n(place), n(form)]
+  cells.build
+
+
+func shifted*(by: int, glyphs: varargs[int]): seq[uint8] =
+  ## Write form that stands so many glyphs further on, i.e. SingleSubstFormat1.
+  build([n(1), to(listed(glyphs)), n(by)])
+
+
+func swapped*(list: seq[uint8], forms: varargs[int]): seq[uint8] =
+  ## Write form of each glyph in list by its name, i.e. SingleSubstFormat2.
+  var cells = @[n(2), to(list), n(forms.len)]
+  for form in forms: cells.add n(form)
+  cells.build
+
+func swapped*(glyph, form: int): seq[uint8] = swapped(listed(glyph), form)
+  ## Write form of one glyph so.
+
+
+func joined*(marks: varargs[tuple[letters: seq[int], mark: int]]): seq[uint8] =
+  ## Write mark that letters join into, i.e. LigatureSubstFormat1, in order of their firsts.
+  let firsts = marks.mapIt(it.letters[0]).deduplicate
+  var cells = @[n(1), to(listed(firsts)), n(firsts.len)]
+  for first in firsts:
+    let own = marks.filterIt(it.letters[0] == first)
+    var list = @[n(own.len)]
+    for (letters, mark) in own: list.add to(words(mark, letters.len) & words(letters[1..^1]))
+    cells.add to(list.build)
+  cells.build
+
+
+func joined*(pairs: varargs[tuple[first, second, mark: int]]): seq[uint8] =
+  ## Write mark that each two letters join into.
+  joined(pairs.mapIt((letters: @[it.first, it.second], mark: it.mark)))
+
+
+func roomed*(blank: int, marks: varargs[int]): seq[uint8] =
+  ## Write blank that stands after each mark, i.e. MultipleSubstFormat1.
+  var cells = @[n(1), to(listed(marks)), n(marks.len)]
+  for mark in marks: cells.add to(words(2, mark, blank))
+  cells.build

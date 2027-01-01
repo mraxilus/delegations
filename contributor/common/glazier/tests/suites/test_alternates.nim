@@ -16,53 +16,6 @@ const  #  Name kinds of lookup.
 var ALTERNATES: Alternates  ## Hold rules; each test reads own font face into it.
 
 
-func chain(before, letters, after: openArray[seq[uint8]]; form = -1; place = 0): seq[uint8] =
-  ## Write rule: letters, those before them with nearest first, those after, and lookup of form.
-  ##   Form is that of letter at place among them.
-  var cells = @[n(3), n(before.len)]
-  for list in before: cells.add to(list)
-  cells.add n(letters.len)
-  for list in letters: cells.add to(list)
-  cells.add n(after.len)
-  for list in after: cells.add to(list)
-  if form < 0: cells.add n(0) else: cells.add [n(1), n(place), n(form)]
-  cells.build
-
-
-func shifted(by: int, glyphs: varargs[int]): seq[uint8] =
-  ## Write form that stands so many glyphs further on, i.e. SingleSubstFormat1.
-  build([n(1), to(listed(glyphs)), n(by)])
-
-
-func swapped(list: seq[uint8], forms: varargs[int]): seq[uint8] =
-  ## Write form of each glyph in list by its name, i.e. SingleSubstFormat2.
-  var cells = @[n(2), to(list), n(forms.len)]
-  for form in forms: cells.add n(form)
-  cells.build
-
-func swapped(glyph, form: int): seq[uint8] = swapped(listed(glyph), form)
-  ## Write form of one glyph so.
-
-
-func joined(pairs: varargs[tuple[first, second, mark: int]]): seq[uint8] =
-  ## Write mark that each two glyphs join into, i.e. LigatureSubstFormat1.
-  let firsts = pairs.mapIt(it.first).deduplicate
-  var cells = @[n(1), to(listed(firsts)), n(firsts.len)]
-  for first in firsts:
-    let own = pairs.filterIt(it.first == first)
-    var marks = @[n(own.len)]
-    for (_, second, mark) in own: marks.add to(words(mark, 2, second))
-    cells.add to(marks.build)
-  cells.build
-
-
-func roomed(blank: int, marks: varargs[int]): seq[uint8] =
-  ## Write blank that stands after each mark, i.e. MultipleSubstFormat1.
-  var cells = @[n(1), to(listed(marks)), n(marks.len)]
-  for mark in marks: cells.add to(words(2, mark, blank))
-  cells.build
-
-
 proc shaped(line: openArray[int], is_joining = true): seq[int] =
   ## Change line of glyphs.
   var glyphs = line.mapIt(uint16(it))
