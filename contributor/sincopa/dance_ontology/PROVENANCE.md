@@ -6044,6 +6044,31 @@ say all of it (`isCarried` of `capture/rooms.nim`).
   time grows with the cube of its moments.
 - Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
 
+### Films of a dance
+
+**Two people who dance before the phone do no harm.** Marks on them move, so they stray from any one
+place in the room, and a mark that strays counts for less. Of 36 drawn films of 8 s, each held, and
+each path was within 0.9 cm. The couple hid some 15 to 20% of the view. They go round each other,
+spin, bounce and wander. Measured 2027-01-01, by a probe outside the tree with the hands of seeds 11
+to 22.
+
+- Ten people who hid a third of the view did no harm either, on two hands. With 20 people who hid
+  two thirds, 4 of 8 films were refused, though each path was within 0.8 cm.
+- **A phone that never moves finds its place, and not how large its room is.** It sees each mark
+  from one place alone. So the room then has no floor, and the command says what to do. The phone
+  has to move for some two seconds as the film begins, before somebody lays it down.
+- **The room says how high the phone stood over its floor, and how sure that is** (`height` of
+  `capture/rooms.nim`). The doubt comes out of the equations themselves (`spread`). Over 48 drawn
+  films, the true error was 1.0 times that doubt at the root of the mean square, and 1.6 times at
+  most. The doubt ran from 1.3 to 3.7% of the height.
+- Three laws verify this:
+  - "film of two who dance holds, and height of phone is off by no more than room says";
+  - "phone that never moves keeps its place, and its room says no height";
+  - "number is said to be off by as much as it strays once each claim is off by one".
+- Cost: the chip is taken to measure pull at its true scale. A chip that reads 1% too much makes the
+  room 1% too large, and only Weight shows it.
+- Cost: to find the doubt splits the equation once more, as one round of the solver does.
+
 ### What a lens does to the size
 
 **A lens that is taken as perfect makes the room 10% too small.** The main lens of the first real
@@ -6147,7 +6172,7 @@ which that was cut is below, with what it gives up (A phone in a room).
 - Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
   No long real film exists yet.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
-- Unresolved: a film of a dance. Its room shows between two people who move.
+- Unresolved: a real film of a dance. Drawn ones hold (Films of a dance).
 - Unresolved: a second real recording. Every figure of a real phone here comes from one.
 - Rejected: walls and furniture, which were found in a trial. They come after the camera is placed,
   and place nothing. They only show where the camera is wrong.
