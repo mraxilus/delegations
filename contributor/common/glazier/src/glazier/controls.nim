@@ -185,6 +185,7 @@ type  #  Define what frame declared.
     held_key: Option[Id]  ## Name control that Space went down on.
     keys: set[KeyControl]  ## Hold keys whose way down controls took, so they take way up.
     wanted: Option[Id]  ## Name control that program gives keyboard to.
+    unmet: Option[Id]  ## Name one that last frame had none for, or had grey.
     is_marking_wanted: bool  ## Tell whether that marks all text of field.
     recalled: seq[tuple[group, choice: Id]]
       ## Name choice that had keyboard last, for each group that ever had it.
@@ -738,6 +739,11 @@ func focus*(controls: var Controls, name: string, index = 0, is_marking = false)
   ##       of page does, so next letter takes its place.
   controls.wanted = some(name.toId(index))
   controls.is_marking_wanted = is_marking
+  # Mark at once where field has keyboard already, so next letter takes place of it all.
+  let at = controls.shown.find(controls.wanted)
+  if is_marking and controls.focus == controls.wanted and controls.isField(at):
+    controls.actOn(at, ActField(act: Act.MarkByProgram))
+    controls.is_marking_wanted = false
 
 
 func blur*(controls: var Controls) =
@@ -1134,6 +1140,13 @@ func isAnswering*(controls: Controls): bool =
       (controls.acts.len > 0 and controls.acts[^1].act.act in acts_last)
 
 
+func isHandingOn(controls: Controls): bool {.used.} =  # Used in `acts.nim`.
+  ## Tell whether program named other control for keyboard, and no frame gave it yet.
+  ##   Internal of glazier: `acts.nim` takes no event until then, since it would go to old one.
+  ##     Program that names control in each round gets its events still, also where none has name.
+  controls.wanted.isSome and controls.wanted notin [controls.focus, controls.unmet]
+
+
 func isTyping*(controls: Controls): bool =
   ## Tell whether field has keyboard now, so plain letter is for it, and no key of program.
   ##   It changes with each act, so program asks it between two frames too.
@@ -1525,5 +1538,6 @@ func finish*(controls: var Controls) =
     controls.give wanted
   if controls.isField(wanted) and controls.is_marking_wanted:
     controls.actOn(wanted, ActField(act: Act.MarkByProgram))
+  controls.unmet = if controls.focus == controls.wanted: none(Id) else: controls.wanted
   controls.wanted = none(Id)
   controls.look(controls.now)

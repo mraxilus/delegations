@@ -206,8 +206,9 @@ when not defined(js):
 
   proc takeEvent*(controls: Controls, window: Window, event: var Event): bool =
     ## Take next event as window does, and report whether there was one.
-    ##   It gives none too where control was pressed, so next frame answers that one first.
-    if controls.isAnswering: IS_CUT = true
+    ##   It gives none too where control was pressed, so next frame answers that one first. So it
+    ##       does where program moved keyboard, which next frame hands on.
+    if controls.isAnswering or controls.isHandingOn: IS_CUT = true
     elif window.takeEvent(event): result = true
     elif IS_CUT:
       # Go past mark at which SDL3 ended round that was cut, since newer events stand behind it.
