@@ -1227,6 +1227,40 @@ suite "Internal: Fields":
       check (x, page.told[0].x) == (x, 28.0)
 
 
+  test "text stands still under a press at the edge of its field until the pointer marks something":
+    # Each row gives count of presses at 32, places that pointer goes to then, marks that stay, and
+    #     whether text slides. Chromium 159 did so on 2027-01-01.
+    for (count, places, marks, is_sliding) in [
+      (1, newSeq[float](), "24,24", false), (2, newSeq[float](), "21,27", false),
+      (1, @[33.0, 32.0], "24,24", false), (1, @[40.0], "24,24", false), (1, @[46.0], "", true),
+      (1, @[60.0, 32.0], "", true), (2, @[33.0], "", true),
+    ]:
+      var page = initPage()
+      page.rest
+      page.act "focus g"
+      check page.told[1].x == -153
+      page.now += SECONDS_APART
+      for i in 1..count:
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 32, 94, page.now)
+        if i < count: page.give page.controls.takeButtonUp(ButtonMouse.Left, 32, 94, page.now)
+      page.rest
+      for x in places:
+        page.give page.controls.takeMotion(x, 94, page.now)
+        page.frame
+      for _ in 1..2 * FRAMES_MOST: page.frame
+      check not page.controls.isMoving
+      check (count, places, page.told[1].x == -153) == (count, places, not is_sliding)
+      if not is_sliding and not (defined(windows) and count == 2):  # Word ends elsewhere there.
+        check (count, places, page.state) == (count, places, "g " & marks & " 0 181 -")
+      # Press after that one starts anew.
+      let slide = 28 - page.told[1].x
+      page.give page.controls.takeButtonUp(ButtonMouse.Left, 32, 94, page.now)
+      page.now += SECONDS_APART
+      page.give page.controls.takeButtonDown(ButtonMouse.Left, 214, 94, page.now)
+      page.rest
+      check (count, places, 28 - page.told[1].x) == (count, places, slide)
+
+
   test "a pointer over the line of a text counts as at its start, and one under it as at its end":
     # Each row gives size of text, height of field, first and last pixel of its line from top of
     #     field, and where press at 100 and at 150 across put caret. Page did so, 2027-01-01.
@@ -1314,8 +1348,8 @@ suite "Internal: Fields":
       check slide > 0
       page.now += 1
       if way == "lifts":
-        page.give page.controls.takeButtonDown(ButtonMouse.Left, 195, 94, page.now)
-      else: page.give page.controls.takeMotion(195, 94, page.now)
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 160, 94, page.now)
+      page.give page.controls.takeMotion(195, 94, page.now)
       page.frame
       check (way, 28 - page.told[1].x) == (way, slide)
       page.frame
