@@ -273,7 +273,11 @@ let top = scroll.step(now, least = 0.0, most = height_whole - height)  # Once in
 
 - **You say which part is under the pointer or the finger**, since you laid it out. Call `rest` with
   the place of a part before you move another one.
-- **Draw the next frame while `isMoving` says so.**
+- **Draw the next frame while `isMoving` says so.** It does so too once a finger moved the part.
+- **Ask from `goal`**, and not from where the part stands, so that quick turns of the wheel add up.
+- **The wheel does nothing while a finger moves the part, or while it runs on.** A key ends a run,
+  and takes the part from a finger until it is where the key sent it.
+- **A part follows the first finger alone.** A second one moves nothing, and neither is a tap then.
 - **`Turns` keeps one run of the wheel with one part.** So a field of a number that comes under the
   pointer keeps its number.
 - **A part moves up and down alone.**
@@ -281,12 +285,17 @@ let top = scroll.step(now, least = 0.0, most = height_whole - height)  # Once in
 ```nim
 import glazier/typing
 
-let after = typed.struck(Stroke.WordLeft, is_marking = false)  # Control with left.
-steps.note(field, typed, after, Edit.Letters)  # Each change of text, so undo can take it back.
+let after = typed.struck(Stroke.EraseLeft, is_marking = false)  # Control with backspace.
+steps.note(field, typed, after, Edit.EraseWord)  # Each change of text, so undo can take it back.
 ```
 
 - **You edit the text.** This says where a word ends, and what an undo gives back.
-- **Set `-d:glazier.bytes_typed=128`** where a field holds more than 63 bytes. A longer text is cut.
+- **Call `note` for a change alone.** `toEdit` gives the `Edit` of a stroke, and none for a stroke
+  that only moves the caret.
+- **Call `close` when the caret moves, or when the field loses the keyboard.** Else one undo takes
+  back what was typed on both sides of that.
+- **Set `-d:glazier.bytes_typed=128`** where a field holds more than 63 bytes. A longer text is cut
+  between two letters.
 
 ### Files
 

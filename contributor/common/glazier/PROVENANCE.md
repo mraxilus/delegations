@@ -409,28 +409,48 @@ page this, and a window has none of it. The header of the module maps each rule 
   - A part loses speed evenly, and one curve of Bézier draws that. Linux and Windows take this curve
     by default. The older one, with a loss that grows with speed, stays on other systems.
   - The speed of a finger is the slope of the parabola that fits its places of the last 0.1 s best.
+  - The time of a run follows the faster side of the finger, across or down. So a finger that veers
+    across sends the part on for longer, though the part goes down alone.
   - A finger that lands on a part that runs and sends it on adds the two speeds.
   - A finger that begins sideways moves nothing until it lifts. Sideways is 1.25 times as far across
     as down.
 - **A part follows a finger 8 ms ahead of its last move**, or half the time between two moves where
   that is less. So does the page, to hide the time until the next picture. The part then stands
   that much further once the finger rests.
-- **The suite holds frames of eight runs of a finger, and the ends of 21 more.** Each rule has a run
+- **The suite holds frames of ten runs of a finger, and the ends of 25 more.** Each rule has a run
   on either side of it, as a rest of 70 ms and one of 90 ms.
-  - Six of the eight stand within 1.4 px of the page, and 14 of the ends within 0.6 px. While a
+  - Seven of the ten stand within 1.4 px of the page, and 15 of the ends within 0.6 px. While a
     finger is down, the page shows it up to two frames late, and the suite allows for that.
-  - Two of the eight stand up to 3.0 and 6.5 px apart, and seven of the ends up to 14 px. A second
-    finger lands there on a part that still runs. The page lets it run for up to one more frame, at
-    a moment that its script cannot see. Two rounds of one such run ended up to 21 px apart.
+  - In the other three, and in ten of the ends, the next finger lands on a part that still runs.
+    The frames stand up to 4.3 px apart.
+  - Such an end depends on the moment of the frame after the landing. In these runs the part goes up
+    to 27 px in that one frame, and each landing adds its own. So the suite ends each of the ten at
+    four such moments, and the end of the page stands among them.
+  - The page moves as much. Two rounds of one run ended up to 21 px apart. Where the page skipped a
+    frame just then, they ended 55 px apart.
+- **Wheel, key and finger take a part from each other as on the page.** The suite holds eleven runs
+  where two of them meet.
+  - The wheel does nothing while a finger moves the part, or while it runs on. It does move a part
+    under a finger that only rests.
+  - A key ends a run. It also takes the part from a finger, whose moves are lost until the part is
+    where the key sent it.
+  - A finger that starts to move the part takes it from a wheel or a key. A tap on a part that still
+    glides presses.
+  - Nine of the eleven end within 0.5 px of the page. In the other two, one act cuts a run or a
+    glide. They end up to 19 px apart, by the moment of the frame in which that happens.
+- **What one act cuts goes on until the next frame, and then stands.** So does the page.
+- **A part follows the first finger alone.** A page makes a pinch of two fingers, and no window has
+  one. So the page went 58 px where one finger rested and the other went 400 px, and this goes
+  395 px. The page also goes on with the second finger once the first lifts, and this does not.
 - **Two rules of Chromium are left out, since neither shows.** It lets no part run under 30 px in a
   second, and leaves out steps under 0.1 px. Such a run ends within 0.2 px.
-- **A part stands at once where a finger lands on it.** That is one frame sooner than on the page.
 - **A finger that rests on its place is a tap, however long it rests.** The page pressed its button
   after 1.5 s too. A touch moves nothing up to 15.05 px, and the page parted 14.9 from 15.1.
 - **Windows is read in source alone.** It tells Chromium how many pixels an inch of its screen has,
   and the loss of speed follows that. SDL3 does not tell it, so 96 stands here.
-- **Verified by 89 faults planted one at a time on 2026-12-31**, in this module and in
-  `typing.nim`. 86 of them fail a test. The other three move a bound by a fifth, where none shows.
+- **Verified by 142 faults planted one at a time on 2027-01-01**, in this module and in
+  `typing.nim`. 138 of them fail a test. Three others move a bound by a fifth, and one takes the
+  last step of a run. None of the four shows.
 - **Unverified:** a finger on a real screen, and a screen that draws 120 frames in a second.
 
 ## What is typed
