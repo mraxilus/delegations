@@ -4179,14 +4179,19 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
   #   .i ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
   #   .i ro linji poi ponse pa pagbu ne'i `fills` cu ponse pa stuna'u ne'i `placed` po'o
   #   .i ki'u bo le temci cu zenba ta'i le klani be `fills` po'o to `#1489` toi
+  #   .i re pagbu poi mintu le ni ganra ta'i pa mulno `px` cu se jdice le porsi pe le selci'a
+  #   .i ki'u bo le porsi be `fills` cu du le porsi be lo nu pixra le pagbu
   var placed: seq[(int, int, int, float)]  # `bar` .e `unit` .e `line` .e `width` pe pa `Fill`
   for fill in view.fills:
-    let slot = view.lut_slot_by_bar[fill.bar]
+    let (slot, width) = (view.lut_slot_by_bar[fill.bar], round(fill.width))
     if slot < 0:
       view.lut_slot_by_bar[fill.bar] = placed.len
-      placed.add (fill.bar, fill.unit, fill.line, fill.width)
-    elif fill.width > placed[slot][3] + 0.5:
-      placed[slot] = (fill.bar, fill.unit, fill.line, fill.width)
+      placed.add (fill.bar, fill.unit, fill.line, width)
+      continue
+    template kept: untyped = placed[slot]
+    if width > kept[3] or (width == kept[3] and (fill.unit < kept[1] or
+        (fill.unit == kept[1] and fill.line < kept[2]))):
+      placed[slot] = (fill.bar, fill.unit, fill.line, width)
 
   # pa pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
   #   .i pa cmene be pa linji poi ponse no pagbu cu cliva le pagbu poi ri pu zvati ke'a
