@@ -74,6 +74,14 @@ proc read*(survey: var Survey; film: int; path: string) =
     survey.leave film
 
 
+func told*(height: Option[tuple[far, unsure: float]]): string =
+  ## Say how high phone stood, or what person can do so that it is known.
+  if height.isSome:
+    return &"Phone stood {height.get.far:.2f} m over floor, give or take {height.get.unsure:.2f} m."
+  "No floor is known. Films show too little of it, or phone moved too little to tell how large " &
+    "room is. Move phone for some seconds as film begins, and lay it down then."
+
+
 proc found*(source, target: string): int =
   ## Read recording, find path, judge it, and write session; give nought where path holds.
   for program in ["ffmpeg", "ffprobe"]:
@@ -109,12 +117,7 @@ proc found*(source, target: string): int =
   let is_held = solution.verdict.isHeld
   echo &"Path {(if is_held: \"holds\" else: \"does not hold\")}: {solution.room.moments.len} " &
     &"moments, {solution.room.marks.len} marks."
-  if solution.height.isSome:
-    let (far, unsure) = solution.height.get
-    echo &"Phone stood {far:.2f} m over floor, give or take {unsure:.2f} m."
-  else:
-    echo "Nothing tells how large room is, since phone moved too little in its films. " &
-      "Move it for some seconds as film begins, and lay it down then."
+  if is_held: echo solution.height.told
   writeFile(target, recording.toSession(
     if is_held: some(survey.pathed(solution.room)) else: none(Stream[Stand, 3])))
   int(not is_held)
