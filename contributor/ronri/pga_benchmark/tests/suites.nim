@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, importutils, json, macros, math, options, os, random, sequtils,
-  strutils, tables, unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, osproc, random,
+  sequtils, strutils, tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -25,9 +25,9 @@ import ../src/pga_benchmark/pages/[
   search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
-  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, compareNan, compileCost, CostBuild,
-  digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
-  Reason, RUNS_EVALUATION, termsSorted, Toolchain
+  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, clocksApart, compareNan,
+  compileCost, CostBuild, digestEdits, ENTRY_LIBRARY, functionsChanged, PAIRS_STEADY, pairTimes,
+  prepareBase, prepareCopy, readLibrary, Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
   BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, SUM_ROUND,
   TALLY_ROUNDS
@@ -71,6 +71,7 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     else: 1
     ## Bound count of reference functions own nimcache holds at pin, which optimality law must read.
     ##   Fewer means guard skips one, or reference turned template; either moves floor by choice.
+  FLOOR_TYPES_SIZED = 50  ## Bound least types that reader of C sizes in two files of this build.
   FLOOR_ROWS_BOUND =
     when DIMENSIONS == 4 and IS_RIGID: 107
     elif DIMENSIONS == 5 and IS_CONFORMAL: 130
@@ -581,6 +582,15 @@ suiteInProc "Internal: Measurements":
     check nsSteady(250.0, CLOCK_TIMES) == 250.0  # nothing to restate
 
 
+  test "clock of round is higher of readings beside it, so interrupt of one shortens no round":
+    const
+      readings = [3.9, 3.8, 0.4, 3.8, 3.6]  # Third one met interrupt.
+      (ns, clocks) = roundsSteady([100.0, 200.0, 200.0, 100.0], readings)
+    check clocks == [3.9, 3.8, 3.8, 3.8]  # low one serves no round
+    for r, clock in clocks:
+      check ns[r] == [100.0, 200.0, 200.0, 100.0][r].nsSteady(clock)  # each at clock of its own
+
+
   test "optional result folds its value, and none folds nothing and carries no NaN":
     # Law: change whose operation returns `Option` marks absence by none, never by NaN.
     var pair: MultivectorScalars
@@ -615,7 +625,9 @@ suiteInProc "Internal: Measurements":
     func run(library, reference, clock_read: float): JsonNode =
       ## Build one run's document: one measurand, both implementations.
       %*{"taken": {"date": "2026-09-30", "clock_read": clock_read}, "measurands": {"wedge": {
-        "library": {"ns_median": library, "ns_min": library - 1.0, "share_nan": 0.0},
+        "library": {
+          "ns_median": library, "ns_min": library - 1.0, "clock": clock_read, "share_nan": 0.0
+        },
         "reference": {"ns_median": reference, "ns_min": reference - 1.0, "share_nan": 0.0}}}}
     let
       combined = combineRuns([run(12.0, 4.0, 3.6), run(10.0, 5.0, 3.9), run(11.0, 3.0, 3.8)])
@@ -624,6 +636,7 @@ suiteInProc "Internal: Measurements":
     check combined{"taken", "clock_read"}.getFloat == 3.8  # median clock, and not first run's
     check library{"ns_median"}.getFloat == 11.0 and library{"ns_min"}.getFloat == 9.0  # combined
     check library{"ns_runs"} == %*[12.0, 10.0, 11.0]  # run order kept, pairs with reference
+    check library{"clock_runs"} == %*[3.6, 3.9, 3.8] and not library.hasKey("clock")  # in order
     check combined{"measurands", "wedge", "reference", "ns_runs"} == %*[4.0, 5.0, 3.0]  # paired
     check median([4.0, 1.0, 3.0, 2.0]) == 2.5  # even count, mean of middle two
 
@@ -1048,6 +1061,16 @@ suiteInProc "Internal: Inspector":
         "\ttyObject_MultivectorOf__h* whole;",
         "\tNU8 last;",
         "};",
+        "struct tyObject_Nested__n {",
+        "\tNF x;",
+        "\ttyObject_MultivectorOf__h whole;",
+        "};",
+        "typedef NF32 tyArray__c[5];",
+        "typedef NU32 tySet_tyEnum_Basis__w;",
+        "typedef NU8 tySet_tyEnum_Wide__v[17];",
+        "struct tyObject_Word__d {",
+        "\tNF x;",
+        "};",
         "struct tyObject_Unsized__u {",
         "\tNF x;",
         "\ttyObject_Opaque__o rest;",
@@ -1073,20 +1096,69 @@ suiteInProc "Internal: Inspector":
         "plus___u0__m(m_p0, Result);",
         "}",
         "N_LIB_PRIVATE N_NIMCALL(void, star___u0__m)(tyObject_MultivectorOf__h* Result) {",
+        "i_1 = ((NI) 0);",
+        "{",
+        "\twhile (1) {",
+        "if ((!((i_1 < ((NI) 3))))) {",
+        "\tgoto LA7;",
+        "}",
         "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_Unsized__u));",
+        "i_1 += ((NI) 1);",
+        "}",
+        "LA7: ;",
+        "}",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, amp___u0__m)(tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_Nested__n));",
+        "nimZeroMem(((void*) (&T2_)), sizeof(tyArray__c));",
+        "nimZeroMem(((void*) (&T3_)), sizeof(tySet_tyEnum_Basis__w));",
+        "nimZeroMem(((void*) (&T4_)), sizeof(tySet_tyEnum_Wide__v));",
+        "nimZeroMem(((void*) (&T5_)), sizeof(tyObject_Word__d));",
         "}",
       ].join("\n") & "\n"
       bytes_padded = 8 + 24 + 8 + 8  # Each field at its own alignment, and whole at widest.
     let
       functions = functionsIn(fixture, [(16, "Multivector")])
       total = totals(functions)
-      (set, whole, unsized) = (functions[0], functions[1], functions[2])
+      (set, whole, unsized, each) = (functions[0], functions[1], functions[2], functions[3])
     check total[set.name].bytes_zeroed == 2 and total[set.name].fills_zero == 0  # one store
     check modelBytesMoved(set, total[set.name], 128).bytes_zeroed == 2  # model takes them so
     check total[whole.name].bytes_zeroed == 128 + 4 * bytes_padded + 2  # per trip, callee folded
     check total[whole.name].fills_zero == 1 + 4  # set of callee is no object
-    check total[unsized.name].fills_unsized == 1 and total[set.name].fills_unsized == 0  # named
+    check total[unsized.name].fills_unsized == 3 and total[set.name].fills_unsized == 0  # per trip
+    check total[each.name].bytes_zeroed == (16 + 128) + 5 * 4 + 4 + 17 + 8  # alignment kept inside
+    check total[each.name].fills_zero == 3  # set of 4 bytes and object of 8 are one store each
     expect AssertionDefect: discard modelBytesMoved(unsized, total[unsized.name], 128)  # refused
+
+
+  test "gcc gives each type that reader sizes same bytes and alignment":
+    # C of this build holds types of bench, of library and of standard library, so gcc judges each.
+    let
+      directory = getTempDir() / "pga_benchmark_sizes_" & $getCurrentProcessId()
+      library = querySetting(SingleValueSetting.libPath)
+    createDir directory
+    var
+      count_judged = 0
+      paths = @[CACHE / "@psystem.nim.c"]
+    for path in walkFiles(CACHE / "*measurements.nim.c"): paths.add path
+    for path in paths:
+      let
+        source = readFile(path)
+        copied = directory / "sizes.c"
+      var asserted = ""
+      for name, size in source.sizesTypes:
+        if not name.startsWith("ty"): continue  # scalar of `nimbase.h`, judged inside each other
+        asserted.add "_Static_assert(sizeof(" & name & ") == " & $size.bytes & " && _Alignof(" &
+            name & ") == " & $size.alignment & ", \"" & name & "\");\n"
+        inc count_judged
+      writeFile(copied, source & asserted)
+      let (output, code) = execCmdEx("gcc -w -fsyntax-only -I" & quoteShell(library) & " " &
+        quoteShell(copied))
+      if code != 0: checkpoint output
+      check code == 0  # each assertion holds
+    removeDir directory
+    checkpoint $count_judged & " types judged"
+    check count_judged >= FLOOR_TYPES_SIZED  # reader sized types at all
 
 
   test "terms inside loops of constant bound count once per trip":
@@ -1393,7 +1465,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
         checkpoint f.name & " reads time " & $times & " times, and clock " & $clocks
         check times == 2  # one timed loop: time read before and after each round
         check clocks == 2  # clock read once before first round, and after each one
-        check f.body.count("nsSteady") == 1  # each round restated, and at no other place
+        check f.body.count("roundsSteady") == 1  # each round restated, and once
     let pairs_measured = CATALOGUE.len + CATALOGUE.countIt(it.reference.len > 0) +
         (if HAS_FORMS_DENSE: CATALOGUE.countIt(it.reference.len == 0) else: 0)
     checkpoint $functions_timing & " timing functions for " & $pairs_measured & " measured pairs"
@@ -2007,7 +2079,8 @@ suiteInProc "Internal: Batches":
     times.sort
     let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
     check abs(nodeMeasurand(idle, is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
-    let halved = nodeMeasurand(idle, is_counting = false, clock = CLOCK_TIMES / 2.0)
+    let halved =
+      nodeMeasurand(idle, is_counting = false, [0.1, CLOCK_TIMES / 2.0, CLOCK_TIMES])  # median
     check abs(halved["ns_median"].getFloat - ns / 2.0) <= 1e-9 * ns  # half clock, half cycles
 
     # Hold busy ones to their own count where idle ones outnumber them, as in ring of three rounds.
@@ -3175,6 +3248,13 @@ suiteInProc "Internal: Evaluations":
     check algebrasEvaluated(false, earlier("rga4d", "cga4d")) == @["rga4d", "cga5d", "cga4d"]
     check algebrasEvaluated(false, earlier("rga4d", "cga5d")) == @["rga4d", "cga5d"]  # none more
     check algebrasEvaluated(true, earlier("rga4d")) == algebrasEvaluated(true)  # no second one
+    let each = algebrasEvaluated(
+      [Candidate(name: "old"), Candidate(name: "new")],
+      is_thorough = false,
+      {"old": earlier("rga4d", "rga3d"), "other": earlier("cga4d")}.toTable,
+    )
+    check each["old"] == @["rga4d", "cga5d", "rga3d"]  # from its own evaluation
+    check each["new"] == @["rga4d", "cga5d"] and each.len == 2  # from none, and of no other one
 
 
   test "evaluation tries all, stale or named candidates, and never one that Nim does not build":
@@ -3292,6 +3372,43 @@ suiteInProc "Internal: Evaluations":
       times = pairTimes(before, after)
     check times["a"][0].getFloat == 11.0 and times["a"][1].getFloat == 5.5  # medians
     check times["a"][2].getFloat == 0.5  # ratio of each run, then median
+
+
+  test "pair of runs that met two clocks is left out, where enough pairs of one clock are left":
+    func timed(ns, clock: float): JsonNode =
+      ## Build document of one run of measurand `a` at clock given.
+      %*{"measurands": {"a": {"library": {"ns_median": ns, "clock": clock, "share_nan": 0.0}}}}
+
+    func sides(steady, apart: int): (seq[JsonNode], seq[JsonNode]) =
+      ## Build runs of both sides: pairs of one clock, which read ×2, and of two, which read ×3.
+      for k in 1..steady: (result[0].add timed(10.0, 3.88); result[1].add timed(20.0, 3.89))
+      for k in 1..apart: (result[0].add timed(10.0, 3.88); result[1].add timed(30.0, 3.58))
+
+    for (steady, apart, ratio, is_apart) in [
+      (RUNS_EVALUATION, 0, 2.0, false),  # one clock throughout
+      (PAIRS_STEADY, RUNS_EVALUATION - PAIRS_STEADY, 2.0, false),  # fewest that stand alone
+      (PAIRS_STEADY - 1, RUNS_EVALUATION - PAIRS_STEADY + 1, 3.0, true),  # one fewer: each counts
+    ]:
+      let (before, after) = sides(steady, apart)
+      checkpoint $steady & " pairs at one clock, " & $apart & " at two"
+      check pairTimes(before, after)["a"][2].getFloat == ratio
+      check clocksApart(before, after) == (if is_apart: %*["a"] else: newJArray())
+    let old = @[run([("a", 10.0, 0.0)])]  # run that names no clock
+    check clocksApart(old, old).len == 0 and pairTimes(old, old)["a"][2].getFloat == 1.0
+
+
+  test "fewest pairs of one clock outvote odd pairs, at share measured 2027-01-01":
+    const
+      share_odd = 0.11
+        ## Hold share of pairs past 2% of code that did not change: 211 loops over 41 pairs at
+        ##   cga5d, on `linux amd64, 4 cores`, 2027-01-01.
+      bound = 2.5e-4  ## Bound chance per measurand, as for whole runs below.
+    var off = 0.0  # chance that more than half of pairs are odd
+    for k in PAIRS_STEADY div 2 + 1 .. PAIRS_STEADY:
+      off += float(binom(PAIRS_STEADY, k)) * pow(share_odd, float(k)) *
+          pow(1.0 - share_odd, float(PAIRS_STEADY - k))
+    checkpoint "pairs " & $PAIRS_STEADY & ", chance " & $off
+    check off < bound
 
 
   test "runs of evaluation outvote whole runs that machine slows, at share measured 2026-11-01":
