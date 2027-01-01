@@ -15,7 +15,7 @@ when not defined(windows):
   import std/[osproc, strformat, tempfiles]
   from std/posix import kill, Pid, SIGHUP
 
-import ../../src/glazier/[extents, opengl, sdl3, windows]
+import ../../src/glazier/[extents, opengl, sdl3, windows {.all.}]
 import ./hands
 
 
@@ -494,7 +494,7 @@ proc hold() =
             SCALE_TOLD = told
             let is_new = told != window.scale
             check window.followScale == is_new
-            check window.scale == told
+            check window.scale == told and WINDOW_STANDING.scale == told  # Pane asks latter.
             check window.sizeLaid == size
             check window.sizeDrawn == size.sizeScaled(told)
             check abs(window.frame.middle.x - middle_before.x) <= 1

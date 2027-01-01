@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, random, sequtils, strformat, unittest]
+import std/[algorithm, math, random, sequtils, strformat, strutils, unittest]
 
 import ../../src/glazier/[areas, extents, glyphs, letters, lines, plans, shapes, stores]
 import ./letter_faces
@@ -20,7 +20,9 @@ const  #  Fix window and what is drawn in it.
 
 type Shares = array[HEIGHT*WIDTH, int]  ## Define coverage of each pixel of window.
 
-var FACE: array[1, FontFace]  ## Hold font face, since it is large.
+var  #  Hold font faces, since each is large.
+  FACE: array[1, FontFace]
+  FACES: array[2, array[1, FontFace]]
 
 func begun(scale = 1.0): Plan = result.begin(scale, (WIDTH, HEIGHT))
   ## Give plan of frame on window of that size.
@@ -155,6 +157,114 @@ suite "Internal: Plans":
         check whole.mapIt(int(it)) == @(plan.shown(Stay.Kept)) and whole.anyIt(it > 0)
 
 
+  test "each number that changes the look of a shape has ink of its own":
+    var plan: Plan
+    proc count(add: proc (plan: var Plan)): int =
+      ## Count tiles that are kept once frame with one shape was added.
+      plan.begin(1, (WIDTH, HEIGHT))
+      plan.add
+      plan.clean
+      for store in plan.stores: result += store.rank
+
+    proc addLook(plan: var Plan, look: array[10, float]) =
+      ## Add box whose every number comes from test.
+      plan.addBox(
+        (20.0, 20.0, look[0], look[1]),
+        StyleBox(
+          radius: look[2],
+          ground: Colour(red: 1, alpha: look[3]),
+          border: Colour(alpha: look[4]),
+          thickness: look[5],
+          shadow: Shadow(colour: INK, x: look[6], y: look[7], blur: look[8], spread: look[9])
+        )
+      )
+
+    proc addSide(plan: var Plan, look: array[5, float]) =
+      ## Add line of steep joint whose every number comes from test.
+      plan.addLine(
+        [Place(x: 20, y: 20), Place(x: 90 + look[0], y: 30 + look[1]), Place(x: 20, y: 40)],
+        INK, look[2], look[3], is_closed = look[4] > 0
+      )
+
+    let
+      look = [60.0, 40, 8, 0.5, 0.5, 3, 2, 3, 6, 1]
+      others = [61.0, 41, 9, 1, 1, 4, 3, 4, 7, 2]
+      line = [0.0, 0, 3, 9, 0]
+      lines = [0.5, 0.5, 4, 2, 1]
+    var before = count(proc (plan: var Plan) = plan.addLook(look))
+    check before > 0 and count(proc (plan: var Plan) = plan.addLook(look)) == before
+    for rank, other in others:
+      var changed = look
+      changed[rank] = other
+      let after = count(proc (plan: var Plan) = plan.addLook(changed))
+      checkpoint &"number {rank} of box"
+      check after > before
+      before = after
+    # Ink of thin border holds alpha of its colour, and that of thick one does not.
+    for (thickness, count_wanted) in [(1.0, 2), (3.0, 1)]:
+      var counts: seq[int]
+      for alpha in [0.5, 0.25]:
+        counts.add count(proc (plan: var Plan) =
+          plan.addBox(
+            (20.0, 20.0, 50.0, 50.0),
+            StyleBox(radius: 9, border: Colour(red: 1, alpha: alpha), thickness: thickness)
+          )
+        )
+      check counts.deduplicate.len == count_wanted
+    before = count(proc (plan: var Plan) = plan.addSide(line))
+    for rank, other in lines:
+      var changed = line
+      changed[rank] = other
+      let after = count(proc (plan: var Plan) = plan.addSide(changed))
+      checkpoint &"number {rank} of line"
+      check after > before
+      before = after
+
+
+  test "a line that fills the window has ink of its own for each limit of its joints":
+    # Window cuts both to same pixels, so nothing but limit tells them apart.
+    var
+      plan: Plan
+      shares: array[2, Shares]
+    for i, miter in [9.0, 2.0]:
+      plan.begin(1, (WIDTH, HEIGHT))
+      plan.addLine(
+        [
+          Place(x: -90, y: -60), Place(x: 200, y: 100), Place(x: -90, y: 260),
+          Place(x: 390, y: 260),
+        ],
+        INK,
+        30,
+        miter
+      )
+      shares[i] = plan.shown(Stay.Moving)
+      plan.clean
+    check shares[0] != shares[1] and shares[1].anyIt(it > 0)
+
+
+  test "letters of two font faces never show each other":
+    for i, face in FACES.mpairs:
+      # Each holds one letter by same rank, and only shape of it differs.
+      face[0].read Built(
+        ascent: 800,
+        descent: 200,
+        advances: @[900],
+        glyphs: @[outlined([@[(0, 0, true), (600, 0, true), (300 * i, 600, true)]])],
+        letters: segmented([(ord('a'), ord('a'), 0)]),
+      ).build
+    var
+      plan = begun()
+      shares: array[2, Shares]
+    for i, face in FACES:
+      var line: Line
+      line.lay(face, Style(size: 40), "a")
+      plan.addText(face, line, 50, 50, INK)
+      shares[i] = plan.shown(Stay.Kept)
+      plan.clean
+      plan.begin(1, (WIDTH, HEIGHT))
+    check shares[0] != shares[1] and shares[0].anyIt(it > 0) and shares[1].anyIt(it > 0)
+
+
   test "a number that is none draws nothing, or counts as zero in a style":
     proc shown(frame: FrameLaid, style: StyleBox, share = 1.0): seq[int] =
       ## Read boxes that card draws for one box in one group.
@@ -166,7 +276,7 @@ suite "Internal: Plans":
         for one in quad.box: result.add int(one)
         for one in quad.ground: result.add int(one)
 
-    const PLACE = (20.0, 30.0, 60.0, 40.0)
+    let place: FrameLaid = (20.0, 30.0, 60.0, 40.0)
     func style(radius, thickness, x, y, blur, spread, light: float): StyleBox =
       ## Give style whose every number comes from test.
       StyleBox(
@@ -187,13 +297,13 @@ suite "Internal: Plans":
           a[5],
           a[6]
         )
-          ## Spread numbers out.
+          ## Give numbers to style one by one.
 
         # TODO: Describe stage's purpose.
-        check PLACE.shown(numbers.filled) == PLACE.shown(zeros.filled)
-        check PLACE.shown(zeros.filled).len > 0
-      check PLACE.shown(StyleBox(ground: INK), share = wrong).len == (if wrong == Inf: 8 else: 0)
-      check PLACE.shown(StyleBox(ground: Colour(red: 1, alpha: wrong))).len ==
+        check place.shown(numbers.filled) == place.shown(zeros.filled)
+        check place.shown(zeros.filled).len > 0
+      check place.shown(StyleBox(ground: INK), share = wrong).len == (if wrong == Inf: 8 else: 0)
+      check place.shown(StyleBox(ground: Colour(red: 1, alpha: wrong))).len ==
           (if wrong == Inf: 8 else: 0)
 
     # Text at no place shows nowhere, and neither does what stands too far away for any window.
@@ -229,6 +339,34 @@ suite "Internal: Plans":
       checkpoint &"{radius}, {thickness}: {most}"
       check most <= 64
 
+      # Border that lets its background through lies over all of it too.
+      thick.clean
+      thick.begin(1, (WIDTH, HEIGHT))
+      thick.addBox(
+        (20.0, 30.0, 60.0, 40.0),
+        StyleBox(radius: radius, ground: INK, border: INK, thickness: thickness)
+      )
+      if radius > 0:
+        let over = thick.shown(Stay.Moving, is_second = true)
+        check over[50*WIDTH+50] == 255 and over[31*WIDTH+50] == 255
+
+
+  test "a shadow with a blur or a place that no browser takes is refused by its words":
+    for (shadow, words) in [
+      (Shadow(colour: INK, blur: -1), "Shadow must have `sigma`"),
+      (Shadow(colour: INK, blur: 161), "Shadow must have `sigma`"),
+      (Shadow(colour: INK, blur: 1e30), "Shadow must have `sigma`"),
+      (Shadow(colour: INK, x: 1e30), "Shape must stand within"),
+      (Shadow(colour: INK, y: -40_000), "Shape must stand within"),
+    ]:
+      var
+        plan = begun()
+        said = ""
+      try: plan.addBox((20.0, 20.0, 50.0, 50.0), StyleBox(shadow: shadow))
+      except AssertionDefect as failed: said = failed.msg
+      checkpoint $shadow
+      check words in said
+
 
   test "a line that moves by whole pixels keeps its ink, and so does a colour that changes":
     var plan: Plan
@@ -258,11 +396,16 @@ suite "Internal: Plans":
     for kind in ["box", "border", "both", "shadow"]:
       for _ in 1..SAMPLES_LARGE:
         let
-          (wide, high) = (rand(2_100..9_000), rand(2_100..9_000))
-          radius = float(rand(1_000 .. min(wide, high) div 2))
-          # Let some corner of box, or some side, stand in window.
-          x = if rand(1) == 0: rand(-600..250) else: rand(-600..250) - wide + 300
-          y = if rand(1) == 0: rand(-600..150) else: rand(-600..150) - high + 200
+          is_circle = rand(3) == 0  # Small one still fills more than page with both coverages.
+          wide = if is_circle: rand(1_100..4_000) else: rand(2_100..9_000)
+          high = if is_circle: wide else: rand(2_100..9_000)
+          radius = if is_circle: wide / 2 else: float(rand(1_000 .. min(wide, high) div 2))
+          # Let end of box, of its corner or of some block stand in window, or at its first pixel.
+          block_last = 512 * rand(1..3) - 2
+          x = rand(-20..299) * rand(1) -
+              sample([0, block_last, int(radius), wide div 2, wide - int(radius), wide])
+          y = rand(-20..199) * rand(1) -
+              sample([0, block_last, int(radius), high div 2, high - int(radius), high])
           seen = Patch(left: -x, top: -y, width: WIDTH, height: HEIGHT)
           edge = Box(right: float(wide), foot: float(high), radius: radius)
           frame: FrameLaid = (float(x), float(y), float(wide), float(high))
@@ -332,6 +475,26 @@ suite "Internal: Plans":
     check count(-200) in first + 1 .. first + 4
 
 
+  test "a shadow that spreads past the window covers all around its box":
+    for scale in [1.0, 3.0]:
+      for spread in [9_999.0, 30_000.0, 1e9]:
+        for radius in [0.0, 6.0]:
+          var plan = begun(scale)
+          plan.addBox(
+            (20.0, 15.0, 40.0, 30.0),
+            StyleBox(radius: radius, shadow: Shadow(colour: INK, spread: spread))
+          )
+          let box = FrameLaid((20.0, 15.0, 40.0, 30.0)).frameDrawn(scale)
+          var count_wrong = 0
+          for i, share in plan.shown(Stay.Moving):
+            let
+              (across, down) = (i mod WIDTH - box.x, i div WIDTH - box.y)
+              is_inside = across in 0..<box.width and down in 0..<box.height
+              is_middle = across in 20 ..< box.width - 20 and down in 20 ..< box.height - 20
+            count_wrong += int((not is_inside and share != 255) or (is_middle and share != 0))
+          check count_wrong == 0
+
+
   test "a box longer than any number of Skia shows both its ends":
     for (is_tall, style) in [
       (true, StyleBox(radius: 12, ground: INK)),
@@ -381,6 +544,15 @@ suite "Internal: Plans":
         count += int(share > 0)
       checkpoint &"{x}, {y}, {turn}, {far}, {thickness}: {most} of 255 apart, {sum / count} in mean"
       check count > 0 and most <= APART_MOST_LINE and sum / count < APART_MEAN_LINE
+
+
+  test "a line whose middle stands far off shows its edge where that is in the window":
+    for (far, thickness) in [(100_000.0, 10_100.0), (3_000.0, 10_100.0)]:
+      var plan = begun()
+      plan.addLine([Place(x: -far, y: -5_000), Place(x: far, y: -5_000)], INK, thickness)
+      for i, share in plan.shown(Stay.Moving):
+        if i div WIDTH in [0, 49, 50, 199] and i mod WIDTH in [0, 150, 299]:
+          check share == (if i div WIDTH < 50: 255 else: 0)
 
 
   test "an outline that runs around the window fills what it runs around":
