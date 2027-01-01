@@ -91,6 +91,11 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   SETTINGS_TYPED = "(rictadni 1\n  (times on)\n  (effort huge)\n  (key \"F2\" (tag \"purdi\"))\n" &
       "  (key \"Foo\" (menu))\n  (key \"Alt+T\" (times flip))\n  (key \"U\" (undo))\n)\n"
     ## Hold text of settings that suite types: lines 3 and 5 hold what page cannot take.
+  SETTINGS_KEYS = "(rictadni 1\n  (key \"Slash\" (menu))\n  (key \"Escape\" (menu))\n" &
+      "  (key \"Enter\" (untag \"purdi\"))\n  (key \"Tab\" (menu))\n" &
+      "  (key \"Alt+Enter\" (tag \"purdi\"))\n  (key \"Alt+T\" (times flip))\n" &
+      "  (key \"F2\" (sample \"kits\"))\n  (key \"F4\" (find \"tag purdi\"))\n)\n"
+    ## Hold text whose keys work page already, or name words that read as line of other act.
   SETTINGS_OTHER = "(rictadni 1 (times off) (key \"F3\" (menu)))\n"
     ## Hold text of settings that other page keeps, and that file holds.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
@@ -2245,16 +2250,36 @@ proc checkLines() =
   expectThat texts("#card .title") == @[TAG_STORED], "line reads word"
   sayLine("open " & NAME_STORED)
   checkTags(NAME_STORED)
-  sayLine("find " & QUERY_RANKED)
-  expectThat isShown("palette-back") and $byId("query").value.to(cstring) == QUERY_RANKED,
-    "line puts its words in field of menu"
-  expectThat rows() == run(@["find"] & QUERY_RANKED.splitWhitespace, INDEX_EXPECTED).printed
-      .mapIt(it.name), "line finds as `find` does"
-  byId("query").press("Escape")
+  for words in [QUERY_RANKED, "tag " & TAG_STORED, "effort"]:  # last two read as line alone
+    DOCUMENT.body.press("/")
+    typeInto("query", "find " & words)
+    expectThat lines().len == 0 and acts().len == 0, "line finds, and offers no act; got `" &
+        $lines() & "`"
+    expectThat rows() == run(@["find"] & words.splitWhitespace, INDEX_EXPECTED).printed
+        .mapIt(it.name), "line finds `" & words & "` as `find` does"
+    byId("query").press("Escape")
   sayLine("sample kits")
   expectThat nameInFront() == "la .kits.", "line opens sample whose name holds its words"
   typeInto("name", NAME_TAGGED)
+  typeInto("name", "")
+  sayLine("untag " & TAG_STORED)
+  checkProblems([("name", Message.ProblemName.words(LANGUAGE_PAGE))])
+  typeInto("name", NAME_TAGGED)
   ended "Each act that takes words runs from line of menu"
+
+  # Name act that takes nothing, as file does, and tap row that waits for words.
+  for (typed, act) in [("ask", "ask"), ("suggest", "ask"), ("sizes", "sizes"), ("lin", "lines")]:
+    DOCUMENT.body.press("/")
+    typeInto("query", typed)
+    expectThat act in acts(), "`" & typed & "` gives row of `" & act & "`; got `" & $acts() & "`"
+    byId("query").press("Escape")
+  DOCUMENT.body.press("/")
+  typeInto("query", "tag ")
+  discard byId("query").blur()
+  discard all("#found .row[data-line]")[0].click()
+  expectThat byId("query").isFocused, "tap on row that waits for words keeps keyboard of phone"
+  byId("query").press("Escape")
+  ended "Act answers to its name of file, and row that waits for words keeps field"
 
   # Change settings by line: page shows its own, and keeps each other one for `suggester`.
   sayLine("times on")
@@ -2431,6 +2456,68 @@ proc checkSettings() {.async.} =
   ended "First settings hold again once other page of browser clears storage"
 
 
+proc typeSettings(text: string) =
+  ## Put text into card of settings, as typing does, and close card.
+  discard byId("menu-open").click()
+  discard byId("found").querySelector(cstring(".row[data-act=\"settings\"]")).click()
+  let field = all("#card .settings")[0]
+  field.value = cstring(text)
+  discard field.dispatchEvent(initInput())
+  closeCardSuite()
+
+
+proc checkKeys() =
+  ## Press keys that text of settings gives, where page or browser already has use for them.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_KEYS)
+  checkTags(NAME_TAGGED)
+
+  # Press key whose words read as line of other act: they find, and no Enter after it acts.
+  DOCUMENT.body.press("F4", code = "F4")
+  expectThat $byId("query").value.to(cstring) == "find tag purdi", "field shows what key finds"
+  for _ in 1..2: byId("query").press("Enter")
+  if isShown("palette-back"): byId("query").press("Escape")
+  checkTags(NAME_TAGGED)
+  ended "Key that finds runs no act that its words name"
+
+  # Press key with Alt over chosen row: neither row nor act of key runs.
+  DOCUMENT.body.press("/")
+  typeInto("query", "tag purdi")
+  byId("query").press("Enter", Held.Alt, "Enter")
+  expectThat isShown("palette-back"), "menu stays open"
+  checkTags(NAME_TAGGED)
+  ended "Key with Alt over open menu runs no row and no act"
+
+  # Press Escape, which text gives to menu: it still closes menu and card, and then opens menu.
+  byId("query").press("Escape")
+  expectThat not isShown("palette-back"), "Escape closes menu"
+  sayLine("read " & TAG_STORED)
+  DOCUMENT.body.press("Escape")
+  expectThat not isShown("card") and not isShown("palette-back"), "Escape closes card"
+  DOCUMENT.body.press("Escape")
+  expectThat isShown("palette-back"), "Escape does its act where nothing stands on top"
+  byId("query").press("Escape")
+  ended "Escape closes what stands on top before its act counts"
+
+  # Press Enter and Tab: each works control that has focus, and Enter does its act elsewhere.
+  expectThat byId("menu-open").press("Enter"), "button keeps Enter"
+  for element in [DOCUMENT.body, byId("menu-open")]:
+    expectThat element.press("Tab"), "Tab moves focus, whatever text says"
+  expectThat not isShown("palette-back"), "Tab does no act"
+  expectThat not DOCUMENT.body.press("Enter"), "Enter does its act where no control has focus"
+  checkNotice(some(Message.NoticeAbsent))
+  ended "Enter and Tab keep working each control"
+
+  # Keep key down, then press key that names sample by part of its name, as line does.
+  DOCUMENT.body.press("t", Held.Alt, "KeyT", is_repeat = true)
+  expectThat not isShown("profile"), "key that stays down flips nothing again"
+  DOCUMENT.body.press("F2", code = "F2")
+  expectThat nameInFront() == "la .kits.", "key opens sample as line does"
+  typeInto("name", NAME_TAGGED)
+  typeSettings(kept)
+  ended "Key acts once, and names sample as line does"
+
+
 proc checkPost() =
   ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
   var is_posted = false
@@ -2496,6 +2583,7 @@ proc runSuite(mode: string) {.async.} =
     await checkProfile()
     checkLines()
     await checkSettings()
+    checkKeys()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
