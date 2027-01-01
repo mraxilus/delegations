@@ -241,6 +241,7 @@ suite "Internal: Lines":
       checkpoint line
       check dialogue.state == DESK_FIRST and dialogue.isWanting({Kind.Text})
       check dialogue.told == some(Message.OneAction.words) and dialogue.is_refused
+      check DESK_FIRST.said("write " & line & " at 33").state.things[^1].text == line
     let strange = DESK_FIRST.said("remove the pictura", "yes fnord")
     check strange.state == DESK_FIRST and strange.told == some("fnord".wordUnknown)
 
