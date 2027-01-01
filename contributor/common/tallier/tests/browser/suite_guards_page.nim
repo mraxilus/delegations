@@ -21,11 +21,14 @@ const  #  Locate programs, and list what each fault raises.
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
+  PATH_HIDDEN = FOLDER_PROGRAMS / "hidden.nim"
   PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
   PATH_SCROLLED = FOLDER_PROGRAMS / "scrolled.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
   PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
+  ROUTINES = 8_000
+    ## Count routines of script whose counts browser reads for longer than one picture takes.
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts, CountPage.ElementsStyled}
   LUT_COUNTS_BY_FAULT = {
@@ -201,6 +204,29 @@ suite "Internal: Guards of Page":
       check "must leave marks" in told(PATH_STYLED, hostRuled("marking", ".on", "<script>" &
         "console.timeStamp('" & mark & "');</script><script>const turn = turnBox;" &
         "turnBox = () => { turn(); console.timeStamp('" & mark & "'); };</script>"))
+
+
+  test "picture that browser draws while page is stopped counts in no call":
+    # Menu covers text, so text comes under pointer as menu goes, and next picture styles it anew.
+    #   Script runs many routines, so read of their counts takes longer than that picture does.
+    var script = ""
+    for number in 1..ROUTINES: script.add "const f" & $number & " = (a) => a > " & $number &
+      " ? 1 : 2;\n"
+    script.add "const runAll = () => {\n"
+    for number in 1..ROUTINES: script.add "f" & $number & "(3);\n"
+    let
+      host = hostWith("hidden", """<style>
+        body, p { margin: 0; } p:hover::before { content: "x"; } [hidden] { display: none; }
+        div { position: fixed; inset: 0; } div:focus-within { outline: 1px solid; }
+        </style><p>Text</p><div hidden><input></div><script>""" & script & """};
+        const menu = document.querySelector("div");
+        globalThis.showMenu = () => { menu.hidden = false; menu.firstChild.focus(); };
+        globalThis.hideMenu = () => { menu.hidden = true; runAll(); };</script>""")
+      hidden = takeBaselinePage(PATH_HIDDEN, host)
+      hiding = hidden.find("hideCounted of hidden").counts
+      nothing = hidden.find("passNothing of hidden").counts
+    for count in DRAWING: check (hiding[count], nothing[count]) == (hiding[CountPage.Calls], 0)
+    check (hiding[CountPage.Nodes], nothing[CountPage.Nodes]) == (0, 0)
 
 
   test "clock moves by hand alone, and mark takes routine of each shape":
