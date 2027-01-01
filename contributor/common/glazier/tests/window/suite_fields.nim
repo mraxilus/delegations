@@ -1385,6 +1385,21 @@ suite "Internal: Keys of Fields":
       shown.page.rest
       check (scancode, flags, shown.page.state) == (scancode, flags, marks & " 0 0 -")
       check is_taken == (keycode != uint32('q'))  # Program keeps Control with any other letter.
+    # Right Alt writes signs, as `@` in Germany, so its keys are for field; left one is for program.
+    for (flags, is_sign) in [(0x0200'u16, true), (0x0201'u16, true), (0x0100'u16, false)]:
+      for letter in ['q', 'v']:
+        var shown = openShown()
+        shown.page.act "focus f"
+        var event: Event
+        event.key = KeyboardEvent(
+          scancode: uint32(ord(Scancode.KeyQ)), keycode: uint32(letter), is_down: true,
+          modifiers: flags
+        )
+        event.kind = uint32(ord(EventKind.KeyDown))
+        check (flags, letter, shown.page.controls.take(shown.window, event)) ==
+          (flags, letter, is_sign)
+        shown.page.rest
+        check shown.page.texts == TEXTS
 
 
   test "letters under way stand in a window of the system beside the caret":
