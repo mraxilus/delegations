@@ -176,6 +176,12 @@ proc readSentence() {.apart.} =
   WRITTEN += initTyping(FIRST).drawn.words.len
 
 
+proc readAlone() {.apart.} =
+  ## tcidu pa jufra gi'e ralte no pagbu be ri
+  ##   .i lo nu ralte cu nitcu lo temci gi'e sidju po'o lo bavla'i nu tcidu
+  WRITTEN += ord(FIRST.readText.is_read)
+
+
 proc judgeQuotation() {.apart.} =
   ## jdice lo du'u pa selci'a poi zo lu ca'o kalri ne'i ke'a cu se to'e curmi
   ##   .i lo samtci poi cikre pa selci'a cu troci so'i selci'a pu lo nu vo'a dafsku
@@ -202,7 +208,7 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence, judgeQuotation, judgeNested, tryWords,
+    readSentence, readAlone, judgeQuotation, judgeNested, tryWords,
   ]:
     let before = WRITTEN
     probe()
