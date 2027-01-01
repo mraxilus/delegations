@@ -16,8 +16,8 @@
 ##     Loop that also chose operands took 7 ns more per call at rga4d. Compiler had judged it
 ##       cold, and divided twice there (2026-12-25).
 ##
-##   Clock of processor is read after each batch of measurand, and its time is given at
-##     `CLOCK_TIMES`, as `bench` gives each (`clock.nim`). So ratio of two reads few steps of clock.
+##   Core rests before batches of each measurand, and clock is read after each one. Time is given
+##     at `CLOCK_TIMES`, as `bench` gives each (`clock.nim`).
 ##
 ##   Each batch bears name of its measurand, so its figure takes no batch of another.
 ##     Tallier keeps newest 64 batches of any name, so each figure is read before next measurand.
@@ -122,6 +122,14 @@ var  # Hold tally and text of control, mutable since both change as program runs
 
 #[ Figures ]#
 
+proc runBatches(round: Round): array[BATCHES, float] =
+  ## Take batches of round once core has rested, and read clock after each one.
+  restClock()
+  for clock in result.mitems:
+    TALLY_ROUNDS.batch(round, ROUNDS): LUT_ROUTINE_BY_ROUND[round]()
+    clock = readClock()
+
+
 proc nodeFigure(round: Round, measure: Measure): JsonNode =
   ## Read median of measure over batches of round, `null` where tallier took none.
   let figure = TALLY_ROUNDS.median(Unit.Call, round, measure)
@@ -163,12 +171,7 @@ proc main(): int =
     stderr.write "Counter of tallier inert under -d:useMalloc; refusing to report.\n"
     return 1
   var measurands = newJObject()
-  for round, routine in LUT_ROUTINE_BY_ROUND:
-    var clocks: array[BATCHES, float]
-    for clock in clocks.mitems:
-      TALLY_ROUNDS.batch(round, ROUNDS): routine()
-      clock = readClock()
-    measurands[$round] = nodeMeasurand(round, IS_COUNTING, clocks)
+  for round in Round: measurands[$round] = nodeMeasurand(round, IS_COUNTING, runBatches(round))
   TALLY_ROUNDS.stop()
   var written = document(
     "batches",

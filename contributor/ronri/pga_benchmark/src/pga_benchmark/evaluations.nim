@@ -40,6 +40,7 @@
 import std/[algorithm, json, math, options, os, osproc, sequtils, strutils, tables]
 
 import ./[changes, guard, head, report]
+from ./clock import CLOCK_APART
 from ./proposals import commandBackend, extensionBackend, flagsDefine, isAgainstBase
 
 
@@ -88,11 +89,7 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
     ## Count timed runs of each binary per evaluation, alternating; ratio is median of paired
     ##   ratios.
     ##   Enough that run machine slows as whole seldom moves median (`Internal: Evaluations`).
-  CLOCK_APART = 0.02
-    ## Bound share by which clocks of two runs differ and still read as one clock.
-    ##   Host steps clock by 0.1 GHz or more, i.e. by 2.5% or more, and reading of one clock
-    ##     moves by 0.3% (2027-01-01).
-  PAIRS_STEADY = 15
+  PAIRS_STEADY = 19
     ## Count least pairs of one clock that median of ratios reads alone; under it, each pair counts.
     ##   Loop whose two builds met two clocks most often kept 19 of 41 pairs (2027-01-01).
     ##     15 pairs still outvote odd pair (`Internal: Evaluations`).

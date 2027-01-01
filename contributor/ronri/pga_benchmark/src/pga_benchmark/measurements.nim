@@ -23,8 +23,8 @@
 ##     straight-line forms still vectorise. Suite `Internal: Inspector` holds it.
 ##   Results start half page past start of page, and pools at start of one (`Results`). Place of
 ##     results on stack moved each run, and moved time of identical code by up to one fifth.
-##   Each round counts cycles, by clock read beside it, and gives them as time at one clock. So
-##     step of clock moves time of few loops alone (`clock.nim`).
+##   Core rests before each measurand until clock is back, and each round counts cycles, by clock
+##     read beside it (`clock.nim`).
 ##   Loop over one pool has twin in `batches.nim`, which tallier times. Fix to one is finished only
 ##     when both are checked (Article II.9).
 ##
@@ -206,6 +206,7 @@ macro defineMeasurand(
             `n` {.used.} = `pool_n`[0]  # Read by `body` of binary measurand; unary leaves it.
           `body`)]
         rounds, clocks: array[ROUNDS, float]
+      restClock()  # Before counters are read, since rest can allocate.
       let statistics_before = getAllocStats()
       # Hot path, per pool element: index and pool reads constant.
       #   Work is linear in `OBJECTS` times `ROUNDS`.
