@@ -1987,6 +1987,29 @@ ni'o **ro linji pe pa valsi cu lidne le valsi ki'u lo nu le samtci cu pixra le k
   .i le cipra cu tcidu le linji pe le korbi gi'e na tcidu le pixra
   .i se ki'u bo ri na facki pa korbi poi dukse lo ka clani
 
+ni'o **pa nu cenba le ni ganra cu merli no pagbu poi ro linji be ke'a cu stali to `isSteady` .e
+    `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i `measured` cu ralte re ni ganra ro pagbu to `widthsSteady` toi
+  .i pa linji cu stali va'o lo nu ri se vasru kei .e lo nu le bavla'i valsi na ka'e se vasru
+  .i le tanxe .e le cmene be pa pagbu poi stali cu stali
+  .i ca lo nu le mlana cu kalri kei `14` lo `24` pagbu poi jibni cu stali ne'i `citri lo glibau`
+  .i ji'a `26` lo `33` pagbu cu go'i ne'i `cicyractu .e cakyrespa`
+  .i pa pagbu poi na se viska cu surla pu lo nu cenba le ni ganra to `rested` toi
+  .i so'o pagbu poi stali cu sisti lo nu surla ca pa pixra to `WORDS_WOKEN` toi
+  .i ki'u bo ca lo nu ro ri cu sisti ca pa pixra kei pa nu gunka cu temci `12.8 ms`
+  .i zo ro pe le tcidu cu sinxa le temci be ro nu gunka
+  .i zo traji cu sinxa le temci be le nu gunka poi traji lo ka clani
+  .i ro namcu cu du le midju ta'i `ms`
+  .i la'e di'u cu se merli ne'i `cicyractu .e cakyrespa` ne'i `headless Chromium` de'i `2027-01-01`
+
+  | Se zukte | Ro, `0e475c82b` | Ro, ca | Traji, `0e475c82b` | Traji, ca |
+  | --- | --- | --- | --- | --- |
+  | Samcu'a pa valsi | 146–147 | 67–75 | 10.7–11.5 | 10.0–10.4 |
+  | `Esc` | 148–155 | 51–56 | 9.0–9.7 | 8.6–9.4 |
+
+ni'o ne'i `citri lo glibau` ro nu gunka be `Esc` cu cenba `121–129 ms` fi `104–112 ms`
+  .i ki'u bo so'i jufra be ri cu clani gi'e cenba le linji be vo'a
+
 ni'o **ro ni gapru cu se ciska ta'i `px` le dacti be ro linji .e ro valsi to `rowsPlaced` .e
     `#1489` toi** Verified by `browser/suite_editor.nim`.
   .i ki'u bo pa namcu poi le dacti be pa pagbu cu ponse ke'a da'i cu se cpacu ro dacti be ri
