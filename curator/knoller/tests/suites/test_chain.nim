@@ -18,7 +18,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/[chain {.all.}, fences, idioms, reports]
+import ../../src/knoller/[chain {.all.}, fences, idioms, reports, rules]
 import ./[readings, stubs]
 
 
@@ -294,10 +294,23 @@ suite "Internal: Chain":
     check checkFenceHeld("a.nims", crossing, Dialect.Script).len == 0  # fault, and no warning
 
 
-  test "comment table stays as written: width reader sees depends on font, so reading holds it":
+  test "comment table with symbol stays as written, and table of ASCII alone is aligned":
+    # Width reader sees depends on font, so reading holds row with symbol (I.4).
     let table = "## Map operators.\n##   |-----|------|\n##   |Oper.| Name |\n" &
       "##   |-----|------|\n##   | ⊖  | anti |\n##   |-----|------|\n\n" & STRICT_FUNCS & "\n"
     check table.isSettled  # glyph row, padded as hand's font shows it (I.4)
+    let
+      even = table.replace("⊖ ", "neg")
+      uneven = even.replace("| anti |", "| anti  |")
+    check even.isSettled
+    check checkFormatting("a.nim", uneven, Dialect.Module).mapIt((it.line, it.rule)) ==
+      @[(5, Rule.AlignmentTable)]
+    check formatted("a.nim", uneven, Dialect.Module).source == even
+
+
+  test "table inside fence stays as written, and check of file passes by it":
+    let fenced = "## Draw.\n\n#!fix off\n## |---|\n## | a|\n#!fix on\n\n" & STRICT_FUNCS & "\n"
+    check fenced.isSettled
 
 
   test "missing strictFuncs goes above doc of first line of code, so chain writes no second doc":

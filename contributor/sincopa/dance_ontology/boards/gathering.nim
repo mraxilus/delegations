@@ -1,16 +1,16 @@
 ## Gather readings of band into packets, and keep these until radio takes them.
 ##
-##   |-----------|---------------------------------------------------------------------|
-##   | Code      | Meaning                                                             |
-##   |-----------|---------------------------------------------------------------------|
-##   | Gathering | readings and levels that wait for their packet to be full            |
-##   | add       | take one reading, or one level, with tick at which it came           |
-##   | Store     | packets that wait for radio, oldest first                           |
-##   | keep      | put packet on end, over oldest one where store is full               |
-##   | take      | oldest packet, which then counts as sent                            |
-##   | rewind    | count last few that were sent as waiting again                      |
-##   | close     | next packet of gaps that recorder named                             |
-##   |-----------|---------------------------------------------------------------------|
+##   |-----------|------------------------------------------------------------|
+##   | Code      | Meaning                                                    |
+##   |-----------|------------------------------------------------------------|
+##   | Gathering | readings and levels that wait for their packet to be full  |
+##   | add       | take one reading, or one level, with tick at which it came |
+##   | Store     | packets that wait for radio, oldest first                  |
+##   | keep      | put packet on end, over oldest one where store is full     |
+##   | take      | oldest packet, which then counts as sent                   |
+##   | rewind    | count last few that were sent as waiting again             |
+##   | close     | next packet of gaps that recorder named                    |
+##   |-----------|------------------------------------------------------------|
 ##
 ##   Module holds all of band that needs no board, so suite drives it on any machine.
 ##   Radio takes nothing while body stands between, for seconds at times.

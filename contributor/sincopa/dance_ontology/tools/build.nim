@@ -4,48 +4,52 @@
 ##   Rejected: make (its recipe tabs), and nimble tasks (compiler VM, second runner).
 ##   Rejected: extending koch, since verbs of one project do not belong to every project.
 ##
-##   |----------|-----------------------------------------------------------------------|
-##   | Command  | Effect                                                                |
-##   |----------|-----------------------------------------------------------------------|
-##   | pages    | fetch font faces, copy Explorer's shell, compile its script and fold  |
-##   |          | it into one self-contained file, build Reference, then rig viewer,    |
-##   |          | then recorder, which person opens from disk                           |
-##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
-##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
-##   | drive    | build every page, then read each as publish host serves it, and       |
-##   |          | control page koch drive writes, into build/font-faces/written.json;   |
-##   |          | hold costs and keyboard focus of Explorer to clicks and keys, and     |
-##   |          | recorder to what bands that stand in for real ones sent               |
-##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
-##   |          | Architect rules on cards, never to quiet check that says one moved    |
-##   | confirmed| rewrite design/confirmed-fixtures.json from page just built: run when |
-##   |          | Architect confirms stills, never to quiet check that says one moved   |
-##   | watched  | rewrite design/watched-fixtures.json from design/rig.json: run in     |
-##   |          | pull request that moves still C card shows, never to quiet watch      |
-##   | modelled | rewrite design/modelled.json: which Reference cards simulation        |
-##   |          | reaches, stamped, and only where stamp changed                        |
-##   | rig      | rewrite design/rig.json: sweeps rig viewer plays, and every still,    |
-##   |          | stamped, and only where stamp changed                                 |
-##   | record   | rig, modelled, verdicts and answers in one queue, slowest job first,  |
-##   |          | each question asked once, each result kept as it comes, so run        |
-##   |          | stopped part way goes on where it stopped                             |
-##   | verdicts | instrument run, not build: answers land in simulation/verdicts.md     |
-##   | answers  | rewrite simulation/answers.json: where couple stand for rig's laws,   |
-##   |          | stamped                                                               |
-##   | floors   | instrument run, not build: how far plan carries each rig sweep at its |
-##   |          | band, printed as rows of floors law of planned sweep reads            |
-##   | states   | instrument run, not build: verdict of couple model on each state      |
-##   | rises    | instrument run, not build: how couple changes height, going on from   |
-##   |          | where last run stopped, some 30 min                                   |
-##   | passages | instrument run, not build: half turns and changes of height, joined   |
-##   |          | at one pose of each state for page to play                            |
-##   | boards   | program of band as sketch that Arduino IDE opens and loads on board,   |
-##   |          | one for each board, into build/boards                                 |
-##   | engine   | clone engine at its pinned commit, archive it into one library        |
-##   | shot     | screenshot helper, for node and Playwright                            |
-##   | system   | print every system package runner installs, one to line               |
-##   | clean    | remove binaries, build, nimcache, testresults and testament binaries  |
-##   |----------|-----------------------------------------------------------------------|
+##   |-----------|-----------------------------------------------------------------------|
+##   | Command   | Effect                                                                |
+##   |-----------|-----------------------------------------------------------------------|
+##   | pages     | fetch font faces, copy Explorer's shell, compile its script and fold  |
+##   |           | it into one self-contained file, build Reference, then rig viewer,    |
+##   |           | then recorder, which person opens from disk, and page of app          |
+##   | assets    | fetch font faces pages embed from repository store into build/fonts   |
+##   | types     | type-check harness `tools/drive/`, and emit it into build/drive       |
+##   | kotlin    | compile Kotlin of app of phone against library of Android             |
+##   | app       | make whole app of phone, signed: `tools/android.nim` says what        |
+##   |           | person has to bring                                                   |
+##   | drive     | build every page, then read each as publish host serves it, and       |
+##   |           | control page koch drive writes, into build/font-faces/written.json;   |
+##   |           | hold costs and keyboard focus of Explorer to clicks and keys, and     |
+##   |           | recorder and page of app to bands that stand in for real ones         |
+##   | snapshots | rewrite design/snapshots_review.json from page just built: run when   |
+##   |           | Architect rules on cards, never to quiet check that says one moved    |
+##   | confirmed | rewrite design/snapshots_confirmed.json from page just built: run when |
+##   |           | Architect confirms stills, never to quiet check that says one moved   |
+##   | watched   | rewrite design/snapshots_watched.json from design/rig.json: run in    |
+##   |           | pull request that moves still C card shows, never to quiet watch      |
+##   | modelled  | rewrite design/modelled.json: which Reference cards simulation        |
+##   |           | reaches, stamped, and only where stamp changed                        |
+##   | rig       | rewrite design/rig.json: sweeps rig viewer plays, and every still,    |
+##   |           | stamped, and only where stamp changed                                 |
+##   | record    | rig, modelled, verdicts and answers in one queue, slowest job first,  |
+##   |           | each question asked once, each result kept as it comes, so run        |
+##   |           | stopped part way goes on where it stopped                             |
+##   | verdicts  | instrument run, not build: answers land in simulation/verdicts.md     |
+##   | answers   | rewrite simulation/answers.json: where couple stand for rig's laws,   |
+##   |           | stamped                                                               |
+##   | floors    | instrument run, not build: how far plan carries each rig sweep at its |
+##   |           | band, printed as rows of floors law of planned sweep reads            |
+##   | states    | instrument run, not build: verdict of couple model on each state      |
+##   | rises     | instrument run, not build: how couple changes height, going on from   |
+##   |           | where last run stopped, some 30 min                                   |
+##   | passages  | instrument run, not build: half turns and changes of height, joined   |
+##   |           | at one pose of each state for page to play                            |
+##   | boards    | program of band as sketch that Arduino IDE opens and loads on board,  |
+##   |           | one for each board, into build/boards                                 |
+##   | programs  | program of Nano that cable loads and app carries, by tools of Arduino |
+##   | engine    | clone engine at its pinned commit, archive it into one library        |
+##   | shot      | screenshot helper, for node and Playwright                            |
+##   | system    | print every system package runner installs, one to line               |
+##   | clean     | remove binaries, build, nimcache, testresults and testament binaries  |
+##   |-----------|-----------------------------------------------------------------------|
 ##   Tool binaries land in `binaries/`, and pages under `build/`; root `.gitignore` covers both
 ##       at any depth.
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -101,8 +105,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   Never committed: font faces are unregistered kind.
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
+      "<pages|assets|types|kotlin|app|drive|snapshots|confirmed|watched|modelled|rig|record|" &
+      "verdicts|answers|floors|states|rises|passages|boards|programs|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -131,6 +135,16 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
       purpose: "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`",
     ),
     Package(
+      name: "default-jre-headless",
+      should_install: true,
+      purpose: "run compiler of Kotlin, which `kotlin` calls",
+    ),
+    Package(
+      name: "unzip",
+      should_install: true,
+      purpose: "open compiler of Kotlin and library of Android, which `kotlin` calls",
+    ),
+    Package(
       name: "chromium",
       should_install: false,
       purpose: "browser `shot` drives; helper takes its path from environment",
@@ -155,7 +169,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     Verb `drive` fetches it at revision lock pins, so runner installs no browser.
     ##   `chromium` here is `shot`'s, which person runs by hand.
     ##     Verb `shot` prints it where it builds.
-    ##   `pages`, `fixtures`, `confirmed`, `watched` and `clean` need Nim alone.
+    ##   `pages`, `snapshots`, `confirmed`, `watched` and `clean` need Nim alone.
     ##   `verdicts` compiles engine, as `rig`, `modelled`, `answers`, `record` and `floors` do.
     ##     So each needs what `engine` needs.
   SOURCES = [
@@ -185,7 +199,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   ]
     ## List boards that band can be made of: name in `boards/band.nim`, core that Arduino builds it
     ##     with, and headers by which Arduino finds libraries that program needs.
-  DIRECTORIES_PAGES = ["app", "design", "recorder"]
+  DIRECTORIES_PAGES = ["app", "design", "phone", "recorder"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
     ##     and `drive` reads.
     ##   Named rather than walked from `build/`.
@@ -204,6 +218,10 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
   DIRECTORY_RECORDER = BUILD / "recorder"
     ## Name directory of recorder: page, bands that stand in for drive, and what drive saved.
+  DIRECTORY_PHONE = BUILD / "phone"
+    ## Name directory of app of phone: its page, and core and bands that stand in for drive.
+  FILES_ANDROID = @["kotlin-compiler-2.5.0.zip", "android-platform-35_r02.zip"]
+    ## Name compiler of Kotlin and library of Android, as shared store does.
   RECORDINGS = [("drive.bands", 45, 1), ("drive_short.bands", 20, 2)]
     ## List recordings that page saved under drive, for `tools/heard.nim`: each with its seconds,
     ##     and with how often some band sent packets again.
@@ -266,6 +284,28 @@ proc root(): string =
     result = above
 
 
+proc fetch(files: seq[string]): seq[string] =
+  ## Fetch files from repository's shared store, and get where each one stands.
+  let (written, code) = execCmdEx(
+    "nim r --hints:off koch fetch-assets " & files.join(" "),
+    workingDir = root(),
+  )
+  if code != 0:
+    raise newException(
+      OSError,
+      "Shared store did not serve every file asked for; got:\n`" & written & "`",
+    )
+  for line in written.splitLines:
+    if line.startsWith('/') and fileExists(line):
+      result.add line
+  if result.len != files.len:
+    raise newException(
+      OSError,
+      "Store answered with `" & $result.len & "` paths for `" & $files.len &
+      "` files asked for, so which is which cannot be told; got:\n`" & written & "`",
+    )
+
+
 proc assets() =
   ## Fetch font faces pages embed from repository's shared store into `build/fonts`.
   ##   Digests are curator's and choice is this project's (repository issue 116).
@@ -279,25 +319,7 @@ proc assets() =
   var wanted: seq[string]
   for (file, _, _, _) in FONT_FACES:
     wanted.add file
-  let (written, code) = execCmdEx(
-    "nim r --hints:off koch fetch-assets " & wanted.join(" "),
-    workingDir = root(),
-  )
-  if code != 0:
-    raise newException(
-      OSError,
-      "Shared store did not serve every font face asked for; got:\n`" & written & "`",
-    )
-  var paths: seq[string]
-  for line in written.splitLines:
-    if line.startsWith('/') and fileExists(line):
-      paths.add line
-  if paths.len != wanted.len:
-    raise newException(
-      OSError,
-      "Store answered with `" & $paths.len & "` paths for `" & $wanted.len &
-      "` font faces asked for, so which is which cannot be told; got:\n`" & written & "`",
-    )
+  let paths = fetch(wanted)
   for i, file in wanted:
     copyFile(paths[i], DIRECTORY_FONTS / file)
   echo "Font faces in ", DIRECTORY_FONTS, ": ", wanted.len, ", every one from repository store."
@@ -386,7 +408,7 @@ proc pages() =
   # Clear pages earlier builds wrote: dress and `drive` walk every page there, retired ones too.
   for page in pagesBuilt(): removeFile(page)
 
-  # Write Explorer, Reference and rig viewer, in order rig viewer reads them, and recorder.
+  # Write Explorer, Reference and rig viewer, in order rig viewer reads them, recorder, and app.
   compileRun(["tools/pages.nim", BUILD])
   nim(@["js"] & RELEASE & @["-o:" & BUILD / "app" / "app.js", "app/app.nim"])
   compileRun(["tools/bundle.nim", BUILD / "app", "app"])
@@ -399,51 +421,53 @@ proc pages() =
   compileRun(["design/rig_page.nim", BUILD / "design"])
   nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "recorder.js", "recorder/recorder.nim"])
   compileRun(["recorder/page.nim", DIRECTORY_RECORDER])
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_PHONE / "phone.js", "phone/view.nim"])
+  compileRun(["phone/page.nim", DIRECTORY_PHONE])
   dress()
 
 
-proc fixtures() =
-  ## Write what every ruled card is drawn as now into `design/review-fixtures.json`.
+proc snapshots() =
+  ## Write what every ruled card is drawn as now into `design/snapshots_review.json`.
   ##   Second step on purpose.
-  ##     Ruling and fixture are added together or not at all.
+  ##     Ruling and snapshot are added together or not at all.
   ##     Check may say ruled card moved.
   ##       Running this to quiet that check would hand approval to picture nobody approved.
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/review-fixtures.json", readFile(page).toFixturesReview)
-  echo "wrote design/review-fixtures.json"
+  writeFile("design/snapshots_review.json", readFile(page).toSnapshotsReview)
+  echo "wrote design/snapshots_review.json"
 
 
 proc confirmed() =
-  ## Write which still every confirmed card stands for into `design/confirmed-fixtures.json`.
-  ##   Second step, as `fixtures` is, and for like reason.
-  ##     Confirmation and fixture are added together.
+  ## Write which still every confirmed card stands for into `design/snapshots_confirmed.json`.
+  ##   Second step, as `snapshots` is, and for like reason.
+  ##     Confirmation and snapshot are added together.
   ##     So build that says confirmed still moved is never quieted by running this alone.
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/confirmed-fixtures.json", readFile(page).toFixturesConfirmed)
-  echo "wrote design/confirmed-fixtures.json"
+  writeFile("design/snapshots_confirmed.json", readFile(page).toSnapshotsConfirmed)
+  echo "wrote design/snapshots_confirmed.json"
 
 
 proc watched() =
   ## Write every capsule end of still each C card shows, as page shows it.
-  ##   Ends land in `design/watched-fixtures.json`, read from `design/rig.json` (`design/watch`).
-  ##   Second step, as `fixtures` is, and for like reason.
+  ##   Ends land in `design/snapshots_watched.json`, read from `design/rig.json` (`design/watch`).
+  ##   Second step, as `snapshots` is, and for like reason.
   ##     It runs by hand in pull request that moves those stills.
   ##       So its diff shows each end before and after.
   ##     Run to quiet watch that says one moved, it would hide move nobody saw.
   let recording = PATH_RIG
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
-  writeFile(PATH_WATCHED, parseFile(recording).toFixturesWatched)
-  echo "wrote design/watched-fixtures.json"
+  writeFile(PATH_WATCHED, parseFile(recording).toSnapshotsWatched)
+  echo "wrote design/snapshots_watched.json"
 
 
 proc modelled() =
   ## Rewrite `design/modelled.json`: which cards simulation reaches.
-  ##   Second step, as `fixtures` is, and for like reason.
+  ##   Second step, as `snapshots` is, and for like reason.
   ##     Badge saying model agrees is claim, and it is added deliberately.
   ##     Build does not refresh it into agreeing with whatever model happens to say today.
   ##   Verb asks nothing again where its stamp is unchanged (`design/stamps`).
@@ -522,6 +546,12 @@ proc boards() =
     echo "Sketch in ", sketch, ", which needs core `", core, "` and ", headers.join(", "), "."
 
 
+proc programs() =
+  ## Make program of Nano for cable and for app, with tools of Arduino (`tools/programs`).
+  boards()
+  compileRun(["tools/programs.nim", BUILD / "boards" / "band_nano"])
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -567,6 +597,18 @@ proc types() =
   run("npx", ["tsc", "--project", PATH_TSCONFIG])
 
 
+proc kotlin() =
+  ## Compile Kotlin of app against library of Android, so each call of Android is checked.
+  ##   Both come from repository's shared store: 155 MB, once for each machine.
+  compileRun(@["tools/android.nim", "kotlin"] & fetch(FILES_ANDROID))
+
+
+proc app() =
+  ## Make whole app, with page that this builds; `tools/android.nim` says what person has to bring.
+  pages()
+  compileRun(@["tools/android.nim", "app"] & fetch(FILES_ANDROID))
+
+
 proc browser() =
   ## Fetch Chromium Playwright pins, unless `DANCE_CHROMIUM` names browser outright.
   ##   Pin is version: `package-lock.json` fixes `@playwright/test`, and version fixes browser
@@ -589,13 +631,17 @@ proc drive() =
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
   ##     Harness judges laws of its own, on costs, focus and choices of Explorer (`costs.ts`,
-  ##         `focus.ts`, `choices.ts`), and on drags of simulation (`drags.ts`).
+  ##         `focus.ts`, `choices.ts`).
+  ##       It judges drags of simulation, and badges of Reference (`drags.ts`, `badges.ts`).
+  ##       It also holds recorder and page of app to bands (`recorder.ts`, `phone.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()
+  kotlin()
   browser()
   pages()
   nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "stand_ins.js", "recorder/stand_ins.nim"])
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_PHONE / "stand_ins.js", "phone/stand_ins.nim"])
   removeDir(BUILD_HOSTED)
   createDir(BUILD_HOSTED)
   var paths: seq[string]
@@ -658,8 +704,10 @@ proc main(): int =
     of "pages": pages()
     of "assets": assets()
     of "types": types()
+    of "kotlin": kotlin()
+    of "app": app()
     of "drive": drive()
-    of "fixtures": fixtures()
+    of "snapshots": snapshots()
     of "confirmed": confirmed()
     of "watched": watched()
     of "modelled": modelled()
@@ -672,6 +720,7 @@ proc main(): int =
     of "rises": rises()
     of "passages": passages()
     of "boards": boards()
+    of "programs": programs()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

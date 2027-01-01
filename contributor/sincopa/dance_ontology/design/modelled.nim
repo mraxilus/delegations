@@ -1,6 +1,6 @@
 ## Ask body simulation about every card Reference draws, and write down which it agrees with.
 ##
-##   Reference carries two badges on each cell.  `kept` is Architect's, given by eye
+##   Reference carries two badges on each cell.  `approved` is Architect's, given by eye
 ##       on floor.  Other is simulation's, and `modelled.json` records what it reads: whether
 ##       simulation reaches each card.  Goal is both at hundred per cent, and gap between them
 ##       is work left.
@@ -9,9 +9,9 @@
 ##     It reads *modelled* only once card's name is in `CONFIRMED` too (`reference_page`).
 ##   Written here rather than on page because asking simulation costs minutes and page is
 ##       markup.
-##   Badge must not touch fixtures.  `reference_page.drawing` cuts cards back out of built
+##   Badge must not touch snapshots.  `reference_page.drawing` cuts cards back out of built
 ##       page by collecting their `svg` elements alone.  So badge outside drawing changes no
-##       fixture, and no kept card is re-drawn by adding this.
+##       snapshot, and no approved card is re-drawn by adding this.
 ##   Answers are keyed by question, never by card's own name.  Page already folds
 ##       duplicate pictures together and hands out identifiers.  Second place doing
 ##       that would be second place to get it wrong.
