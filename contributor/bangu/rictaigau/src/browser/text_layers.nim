@@ -5022,6 +5022,11 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## le stuzi be le korbi ba le romoi nu ciska pa lerfu pe pa valsi poi na mulno to `#1489D7` toi
     ##   .i li -1 va'o lo nu no valsi cu ca'o se ciska
     ##   .i ca lo nu pa valsi cu ca'o se ciska kei le papri cu cenba le selci'a po'o
+  IS_WORD_OWED = false
+    ## pa pu mulno valsi cu denpa lo nu le linji be vo'a cu se pixra ze'a lo nu pa drata valsi cu
+    ##     ca'o se ciska
+    ##   .i pa nu ciska poi klama pu lo nu pixra cu rinka la'e di'u
+    ##   .i se ki'u bo `paused` cu mulno le valsi poi ca'o se ciska
     ##   .i pa kunti lerfu .a pa nu muvdu le korbi .a le cuxna fi lo bartu cu mulno le valsi
   ROOM = 0
     ## le ni gapru be le kunti stuzi poi le papri cu jmina ke'a le fanmo to `px` .e `#1489D5 c` toi
@@ -6865,6 +6870,9 @@ proc status(flow: Flow) =
   flow.tallied
 
 
+proc wordClosed()
+
+
 proc paused() =
   ## mipri lo jufra poi na mulno gi'e jarco ri ba lo nu le prenu cu sisti lo nu ciska ze'a
   ##     `PAUSE_OPEN`
@@ -6873,7 +6881,8 @@ proc paused() =
   unlater(TIMER_PAUSE)
   TIMER_PAUSE = later(Work.Drawing, proc() =
     IS_PAUSED = true
-    if not DRAWING.is_moved: DRAWING.tallied, PAUSE_OPEN)
+    if IS_WORD_OWED: wordClosed()
+    elif not DRAWING.is_moved: DRAWING.tallied, PAUSE_OPEN)
 
 
 proc piecesLater()
@@ -6901,7 +6910,7 @@ proc drawnWhole(views: seq[View], is_same: bool) =
   ##       to `#1489D7` toi
   ##   .i le ju'agri cu ponse no pixra
   let old = DRAWING
-  (IS_DRAW_PENDING, CARET_TYPED) = (false, -1)
+  (IS_DRAW_PENDING, IS_WORD_OWED, CARET_TYPED) = (false, false, -1)
   if not old.isNil:
     unframed(old.raf_width)
     unframed(old.raf_load)
@@ -7375,9 +7384,6 @@ proc placedNow() =
   DRAWING.chosenKept
 
 
-proc wordClosed()
-
-
 proc lookedAnew(flow: Flow) =
   ## punji le cnino se jarco ro pagbu to `#1489` .e `#1948` toi
   ##   .i ti zbasu no valsi gi'e basti no valsi
@@ -7631,7 +7637,7 @@ proc drawnPending*() =
   ##   .i va'o lo nu no ri zvati kei le linji poi muvdu ja'i ro nu ciska cu se pixra
   ##   .i ro ju'agri poi no nu ciska cu cenba ke'a cu stali
   if not IS_DRAW_PENDING or IS_COMPOSING: return
-  IS_DRAW_PENDING = false
+  (IS_DRAW_PENDING, IS_WORD_OWED) = (false, false)
   let
     top = caretTop(EDITOR)
     is_answered = IS_JOB_PENDING and TEXT_ASKED == TEXT_CURRENT
@@ -7885,6 +7891,7 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
   ## basti le pagbu be le selci'a `inserted`
   ##   .i lo lerfu poi se ciska ba lo lerfu cu se xruti kansa
   aheadNow()  # pu lo nu `CARET_TYPED` cu cenba ki'u lo nu `answeredAhead` cu tcidu `CARET_TYPED`
+  if IS_DRAW_PENDING and CARET_TYPED < 0: IS_WORD_OWED = true
   let
     old = TEXT_CURRENT
     time = now()
