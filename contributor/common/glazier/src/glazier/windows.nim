@@ -20,9 +20,9 @@
 
 import std/options
 
-import ./extents
+import ./[extents, pointers]
 
-export extents.Extent
+export extents.Extent, pointers.PointerShape
 
 
 when not defined(js):
@@ -37,8 +37,15 @@ when not defined(js):
 
   #[ Window ]#
 
-  const HEIGHT_TITLE = 32.0
-    ## Guess height of title bar in pixels of layout, where system tells none before window shows.
+  const  #  Fix what system tells too late, and which picture of it each shape is.
+    HEIGHT_TITLE = 32.0
+      ## Guess height of title bar in pixels of layout, where system tells none before window shows.
+    CURSORS: array[PointerShape, SystemCursor] = [
+      PointerShape.Arrow: SystemCursor.Default,
+      PointerShape.Hand: SystemCursor.Pointer,
+      PointerShape.Beam: SystemCursor.Text,
+      PointerShape.Across: SystemCursor.EwResize,
+    ]
 
   type  #  Define window, and what of it others of glazier reach.
     Window* = object  ## Define window of system, which closes as its owner lets it go.
@@ -49,6 +56,8 @@ when not defined(js):
       scale: float  ## Hold pixels of screen for each pixel of layout.
       units: float  ## Hold units of SDL3 for each pixel of layout.
       number: int  ## Count windows of program up to this one, so none shares its number.
+      shape: PointerShape  ## Hold how pointer looks over it.
+      cursors: array[PointerShape, HandleCursor]  ## Hold each picture that it asked system for.
 
     Pace = tuple[is_waiting, has_screen, has_shown: bool, ticks: uint64, count_early: int]
       ## Define what keeps frames apart: wish of program, answer of driver, and whether window was
@@ -75,6 +84,8 @@ when not defined(js):
     if not window.context.isNil:
       window.context.glDestroyContext
       if window.number == WINDOW_STANDING.number: WINDOW_STANDING = default(Standing)
+    for cursor in window.cursors:
+      if not cursor.isNil: cursor.destroyCursor
     if not window.handle.isNil:
       window.handle.destroyWindow
       quitSubSystem(INIT_VIDEO)
@@ -271,6 +282,18 @@ when not defined(js):
   proc rename*(window: Window, title: string) =
     ## Change title of window that stands open.
     window.handle.setWindowTitle cstring(title)
+
+
+  proc showPointer*(window: var Window, shape: PointerShape) =
+    ## Show pointer of this shape over window, until other one is asked for.
+    ##   Call it in each frame, with `shape` of controls: system hears of it only as it changes.
+    ##   Shape that system has no picture for shows its arrow.
+    if shape == window.shape: return
+    window.shape = shape
+    if window.cursors[shape].isNil:
+      window.cursors[shape] = createSystemCursor(cint(ord(CURSORS[shape])))
+    let cursor = window.cursors[shape]
+    setCursor(if cursor.isNil: getDefaultCursor() else: cursor)
 
 
   proc isSeen*(window: Window): bool =
