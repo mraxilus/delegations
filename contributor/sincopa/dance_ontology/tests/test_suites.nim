@@ -1,6 +1,6 @@
 discard """
 action: run
-cmd: "nim c --hints:off -d:testing $options $file"
+cmd: "nim c --hints:off -d:testing -d:release --gcc.options.speed:-O1 $options $file"
 """
 ## Run every suite that drives neither engine nor browser, as one binary (STYLE.md §6).
 ##
@@ -9,12 +9,11 @@ cmd: "nim c --hints:off -d:testing $options $file"
 ##     Each suite runs at import, under its own `suite` name.
 ##   No `-d:nimUnittestAbortOnError:on`: failing check does not stop run.
 ##     So every failure of every suite shows in one run.
-##   Debug build, since compile is most of cold run and runner keeps no cache.
-##     Cold, on four cores on 2026-09-24, debug took 14.1 s to 16.4 s and `-d:release` 20.8 s.
-##       Binary joined fewer suites then, so both are unmeasured since.
-##     Release keeps `doAssert`, `assert`, bounds and overflow checks too.
-##       So this choice is about time alone.
-##     `test_asks` and `test_limb` keep bounds, overflow and `assert`, which `-d:danger` drops.
+##   Release build at `-O1`, since laws now run for longer than binary compiles.
+##     Figures of each build: `PROVENANCE.md`, Tests.
+##     Release keeps `doAssert`, `assert`, bounds and overflow checks.
+##       So `test_asks` and `test_limb` keep what `-d:danger` drops.
+##     Cost: test that crashes prints no trace of where it came from.
 ##   Suites that drive engine stay binaries of their own, since sweeps are slow.
 ##     They are `test_engine`, `test_plan`, `test_read` and `test_rigid`, three with `-d:danger`.
 ##     `test_said` is compiled to JavaScript, so it stays one too.
