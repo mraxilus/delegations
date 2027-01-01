@@ -389,8 +389,11 @@ const  # lo jdini sinxa .e lo namcu pe le cipra pe le prosa
     ## lo jufra poi ro sumti po'u `_` cu jdini klani
   WORDS_TRIED = "si zo zoi lo'u le'u bu zei y fa'o su sa lu li'u klama €5 xyzzq ba'e nai lo .i"
     ## lo valsi poi ka'e galfi le selci'a ja'i lo frica javni
-  DEEP_TRIED = NUS_READ & "nu klama mi cusku lu do klama li'u"
+  DEEP_TRIED = [
+    NUS_READ & "nu klama mi cusku lu do klama li'u", "tu'e " & NUS_READ & "klama cusku lu lo li'u",
+  ]
     ## lo selci'a poi lo nu condi be ke'a cu dukse zi'e poi vasru pa nenri nu sitna
+    ##   .i le remoi cu dukse po'o ne'i zo tu'e gi'e vasru ji'a pa srera
   SEED_TRIED = 2285
   COUNT_TRIED = 3000  ## lo te kancu be lo selci'a poi pa `TextsKept` cu ralte ke'a
   COUNT_AMOUNTS = 120  ## lo te kancu be lo jufra poi le flalu cu tcidu ke'a
@@ -438,7 +441,7 @@ suite "Internal: Prose":
 
 
   test "Reader that keeps words and charts answers each text as a reader that keeps nothing does":
-    # ro selci'a cu frica le purci pa valsi gi'a cnino
+    # ro selci'a cu frica le purci pa valsi gi'a cnino gi'e se tcidu re roi
     let extras = WORDS_TRIED.split(' ')
     var
       rng = initRand(SEED_TRIED)
@@ -447,7 +450,7 @@ suite "Internal: Prose":
       counts: array[bool, int]
       refusals: set[RefusalText]
     for n in 0 ..< COUNT_TRIED:
-      if n mod 32 == 0: words = DEEP_TRIED.split(' ')
+      if n mod 32 == 0: words = DEEP_TRIED[(n div 32) mod DEEP_TRIED.len].split(' ')
       elif n mod 8 == 0: words = rng.sample(SENTENCES_TATOEBA).text.split(' ')
       else:
         let (at, extra) = (rng.rand(words.high), rng.sample(extras))
@@ -455,8 +458,8 @@ suite "Internal: Prose":
         else: words.insert(extra, at)
       let text = (if n mod 3 == 0: "mi cusku lu " else: "") & words.join(" ")
       checkpoint text
-      let reading = texts.readText(text)
-      check reading.isSame(text.readText)  # `TextsKept`
+      let reading = text.readText
+      for _ in 1 .. 2: check texts.readText(text).isSame(reading)  # `TextsKept`
       inc counts[reading.is_read]
       if not reading.is_read: refusals.incl reading.refusal
     checkpoint $counts & " " & $refusals
