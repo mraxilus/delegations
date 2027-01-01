@@ -17,7 +17,7 @@ import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `tr
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
-  bound, cells, changes, definitions, dense, files, gaps, guard, head, inspector, markdown,
+  bound, cells, changes, clock, definitions, dense, files, gaps, guard, head, inspector, markdown,
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
@@ -520,50 +520,65 @@ suiteInProc "Internal: Measurements":
       else:
         check p.typed.card == 0
 
-  test "every pool starts on cache line":
+  test "every pool starts at start of page, and results start half page on":
     # Pool off line puts 128-byte multivector across three lines, not two. It puts typed object
     #   across lines in other patterns. So library and reference read different layouts.
-    template heldToLine(pool: untyped) =
-      ## Hold pool to start on cache line.
-      checkpoint astToStr(pool) & " starts at " & $(cast[uint](addr pool[0]) mod 64)
-      check cast[uint](addr pool[0]) mod 64 == 0  # first object starts on line
-    heldToLine(POOL_GENERAL)
-    heldToLine(POOL_GRADED[0])
-    heldToLine(POOL_SCALAR)
+    # Distance of results from operands moved time of one build from run to run (`Results`).
+    template heldToPage(pool: untyped) =
+      ## Hold pool to start at start of page.
+      checkpoint astToStr(pool) & " starts at " & $(cast[int](addr pool[0]) mod BYTES_PAGE)
+      check cast[int](addr pool[0]) mod BYTES_PAGE == 0  # first object starts page
+    var
+      scalars {.noinit.}: Results[float]
+      odd {.noinit.}: byte  # Moves stack, so next one starts on page by its type alone.
+      whole {.noinit.}: Results[Multivector]
+    checkpoint $cast[uint](addr odd)
+    check cast[int](addr scalars.elements) mod BYTES_PAGE == BYTES_PAGE div 2  # narrowest result
+    check cast[int](addr whole.elements) mod BYTES_PAGE == BYTES_PAGE div 2  # widest result
+    heldToPage(POOL_GENERAL)
+    heldToPage(POOL_GRADED[0])
+    heldToPage(POOL_SCALAR)
     when declared(POOL_POINT):
-      heldToLine(POOL_POINT)
-      heldToLine(POOL_LINE)
-      heldToLine(POOL_MOTOR)
-      heldToLine(POOL_POINT_WIDENED)
-      heldToLine(POOL_LINE_WIDENED)
-      heldToLine(POOL_MOTOR_WIDENED)
-      heldToLine(POOL_MOTOR_TYPED)
+      heldToPage(POOL_POINT)
+      heldToPage(POOL_LINE)
+      heldToPage(POOL_MOTOR)
+      heldToPage(POOL_POINT_WIDENED)
+      heldToPage(POOL_LINE_WIDENED)
+      heldToPage(POOL_MOTOR_WIDENED)
+      heldToPage(POOL_MOTOR_TYPED)
     when declared(POOL_PLANE):
-      heldToLine(POOL_PLANE)
-      heldToLine(POOL_PLANE_WIDENED)
+      heldToPage(POOL_PLANE)
+      heldToPage(POOL_PLANE_WIDENED)
     when declared(POOL_POINTROUND):
-      heldToLine(POOL_POINTROUND)
-      heldToLine(POOL_DIPOLE)
-      heldToLine(POOL_CIRCLE)
-      heldToLine(POOL_POINTROUND_WIDENED)
-      heldToLine(POOL_DIPOLE_WIDENED)
-      heldToLine(POOL_CIRCLE_WIDENED)
+      heldToPage(POOL_POINTROUND)
+      heldToPage(POOL_DIPOLE)
+      heldToPage(POOL_CIRCLE)
+      heldToPage(POOL_POINTROUND_WIDENED)
+      heldToPage(POOL_DIPOLE_WIDENED)
+      heldToPage(POOL_CIRCLE_WIDENED)
     when declared(POOL_SPHERE):
-      heldToLine(POOL_SPHERE)
-      heldToLine(POOL_SPHERE_WIDENED)
+      heldToPage(POOL_SPHERE)
+      heldToPage(POOL_SPHERE_WIDENED)
     when declared(POOL_POINTFLAT):
-      heldToLine(POOL_POINTFLAT)
-      heldToLine(POOL_LINEFLAT)
-      heldToLine(POOL_POINTFLAT_WIDENED)
-      heldToLine(POOL_LINEFLAT_WIDENED)
+      heldToPage(POOL_POINTFLAT)
+      heldToPage(POOL_LINEFLAT)
+      heldToPage(POOL_POINTFLAT_WIDENED)
+      heldToPage(POOL_LINEFLAT_WIDENED)
     when declared(POOL_PLANEFLAT):
-      heldToLine(POOL_PLANEFLAT)
-      heldToLine(POOL_PLANEFLAT_WIDENED)
+      heldToPage(POOL_PLANEFLAT)
+      heldToPage(POOL_PLANEFLAT_WIDENED)
 
 
   test "summarise reads median and minimum per object":
-    check summarise([300'i64, 100, 200], 100) == (median: 2.0, minimum: 1.0)  # odd count
-    check summarise([400'i64, 100, 300, 200], 100) == (median: 2.5, minimum: 1.0)  # even count
+    check summarise([300.0, 100, 200], 100) == (median: 2.0, minimum: 1.0)  # odd count
+    check summarise([400.0, 100, 300, 200], 100) == (median: 2.5, minimum: 1.0)  # even count
+
+
+  test "time of same cycles reads same at every clock, and as wall time at clock of times":
+    for clock in [2.0, 3.58, 3.88, CLOCK_TIMES]:
+      let cycles = 1000.0
+      check abs(nsSteady(cycles / clock, clock) - cycles / CLOCK_TIMES) < 1e-9  # clock drops out
+    check nsSteady(250.0, CLOCK_TIMES) == 250.0  # nothing to restate
 
 
   test "optional result folds its value, and none folds nothing and carries no NaN":
@@ -592,19 +607,21 @@ suiteInProc "Internal: Measurements":
           (measurand.reference.len > 0)  # reference implementation present where written
       check MEASUREMENTS[Implementation.Dense][index].is_measured ==
           (measurand.reference.len == 0)  # dense form present on every general measurand
-    check MEASUREMENTS[Implementation.Library].anyIt(it.ns_median > 0.0)  # clock was read
+    check MEASUREMENTS[Implementation.Library].anyIt(it.ns_median > 0.0)  # time was read
+    check MEASUREMENTS[Implementation.Library].allIt(it.clock > 0.0)  # clock was read beside each
 
 
   test "runs combine to median of run medians, least minimum, and each run's median":
-    func run(library, reference: float): JsonNode =
+    func run(library, reference, clock_read: float): JsonNode =
       ## Build one run's document: one measurand, both implementations.
-      %*{"taken": {"date": "2026-09-30"}, "measurands": {"wedge": {
+      %*{"taken": {"date": "2026-09-30", "clock_read": clock_read}, "measurands": {"wedge": {
         "library": {"ns_median": library, "ns_min": library - 1.0, "share_nan": 0.0},
         "reference": {"ns_median": reference, "ns_min": reference - 1.0, "share_nan": 0.0}}}}
     let
-      combined = combineRuns([run(12.0, 4.0), run(10.0, 5.0), run(11.0, 3.0)])
+      combined = combineRuns([run(12.0, 4.0, 3.6), run(10.0, 5.0, 3.9), run(11.0, 3.0, 3.8)])
       library = combined{"measurands", "wedge", "library"}
     check combined{"taken", "runs"}.getInt == 3  # run count recorded
+    check combined{"taken", "clock_read"}.getFloat == 3.8  # median clock, and not first run's
     check library{"ns_median"}.getFloat == 11.0 and library{"ns_min"}.getFloat == 9.0  # combined
     check library{"ns_runs"} == %*[12.0, 10.0, 11.0]  # run order kept, pairs with reference
     check combined{"measurands", "wedge", "reference", "ns_runs"} == %*[4.0, 5.0, 3.0]  # paired
@@ -1014,23 +1031,6 @@ suiteInProc "Internal: Inspector":
     check shared.len == 1 and shared[0].parameters == @["Multivector"]
 
 
-  test "terms inside loops of constant bound count once per trip":
-    const
-      multivector_mangled = "tyObject_Multivector__h"
-      loop = [
-        "N_LIB_PRIVATE N_NIMCALL(void, scale__u0__OOZpgaZops)(NF s_p0, " &
-        multivector_mangled & "* m_p1, " & multivector_mangled & "* Result) {",
-        "NI i_1;",
-        "NI res_1;",
-        "i_1 = ((NI) 0);",
-        "{",
-        "\twhile (1) {",
-        "\tNF T3_;",
-        "if ((!((i_1 < ((NI) 16))))) {",
-        "\tgoto LA7;",
-        "}",
-        "T3_ = (((NF) (*m_p1).data[i_1]) * ((NF) s_p0));",
-        "(*Result).data[i_1] = (((NF) T3_) + ((NF) 1.0));",
   test "fill counts bytes of type it names, and never width of result":
     # Case: `+` at rga4d fills set of its bases, 2 bytes, and read as fill of 128 (#2238).
     const
@@ -1089,6 +1089,23 @@ suiteInProc "Internal: Inspector":
     expect AssertionDefect: discard modelBytesMoved(unsized, total[unsized.name], 128)  # refused
 
 
+  test "terms inside loops of constant bound count once per trip":
+    const
+      multivector_mangled = "tyObject_Multivector__h"
+      loop = [
+        "N_LIB_PRIVATE N_NIMCALL(void, scale__u0__OOZpgaZops)(NF s_p0, " &
+        multivector_mangled & "* m_p1, " & multivector_mangled & "* Result) {",
+        "NI i_1;",
+        "NI res_1;",
+        "i_1 = ((NI) 0);",
+        "{",
+        "\twhile (1) {",
+        "\tNF T3_;",
+        "if ((!((i_1 < ((NI) 16))))) {",
+        "\tgoto LA7;",
+        "}",
+        "T3_ = (((NF) (*m_p1).data[i_1]) * ((NF) s_p0));",
+        "(*Result).data[i_1] = (((NF) T3_) + ((NF) 1.0));",
         "halve__u0__OOZpgaZops(((&(*Result).data[i_1])));",
         "i_1 += ((NI) 1);",
         "}",
@@ -1369,11 +1386,14 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     var functions_timing = 0
     for path in walkFiles(CACHE / "*measurements.nim.c"):
       for f in functionsIn(readFile(path)):
-        let clocks = f.body.count("getMonoTime")
-        if clocks == 0: continue
+        let times = f.body.count("getMonoTime")
+        if times == 0: continue
         inc functions_timing
-        checkpoint f.name & " reads clock " & $clocks & " times"
-        check clocks == 2  # one timed loop: clock read before and after each round
+        let clocks = f.body.count("readClock")
+        checkpoint f.name & " reads time " & $times & " times, and clock " & $clocks
+        check times == 2  # one timed loop: time read before and after each round
+        check clocks == 2  # clock read once before first round, and after each one
+        check f.body.count("nsSteady") == 1  # each round restated, and at no other place
     let pairs_measured = CATALOGUE.len + CATALOGUE.countIt(it.reference.len > 0) +
         (if HAS_FORMS_DENSE: CATALOGUE.countIt(it.reference.len == 0) else: 0)
     checkpoint $functions_timing & " timing functions for " & $pairs_measured & " measured pairs"
@@ -1987,6 +2007,8 @@ suiteInProc "Internal: Batches":
     times.sort
     let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
     check abs(nodeMeasurand(idle, is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+    let halved = nodeMeasurand(idle, is_counting = false, clock = CLOCK_TIMES / 2.0)
+    check abs(halved["ns_median"].getFloat - ns / 2.0) <= 1e-9 * ns  # half clock, half cycles
 
     # Hold busy ones to their own count where idle ones outnumber them, as in ring of three rounds.
     for _ in 1..2*BATCHES: TALLY_ROUNDS.batch(idle, 1): discard
