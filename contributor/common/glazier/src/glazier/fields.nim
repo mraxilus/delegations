@@ -49,6 +49,10 @@ when not defined(js):
         ## Tell whether they entered or left it with other text or number than it had, so undo of
         ##     program takes back that whole. Number that was stepped or dragged ends so too.
       is_entered*: bool  ## Tell whether they pressed Enter, whatever text it has.
+      is_dragged*: bool  ## Tell whether drag changed number, and no letter.
+      number*: float
+        ## Hold number that field of number says, also where program did not take it yet.
+        ##   Field of text says 0.
       rank: int  ## Say where `Fields` keeps its line.
       frame_told: int  ## Count frame that it is of.
 
@@ -372,7 +376,9 @@ when not defined(js):
     case act.act
     of Act.Raise, Act.Lower:
       field.is_ended = fields.step(rank, act.act == Act.Raise) or field.is_ended
-    of Act.Carry: fields.carry(rank, act.by)
+    of Act.Carry:
+      fields.carry(rank, act.by)
+      field.is_dragged = field.is_dragged or kept.numeral.is_told
     of Act.CarryEnd:
       field.is_ended = kept.isCut or field.is_ended
       (kept.numeral.is_carried, kept.numeral.stood) = (false, kept.numeral.number)
@@ -587,6 +593,10 @@ when not defined(js):
     ##   `write` gives text of number, which has to say number as field takes it: digits, sign,
     ##       point and power of ten. Word of unit stands beside field, and not in it.
     ##     It is asked where number changed, and twice for each move of drag.
+    ##     So program that changes its language gives field other name, or old words stay.
+    ##     Text is read with point in every language: `0,5` loses its comma and says 5.
+    ##   Program that takes typed number only once it is done leaves `value` alone. It takes
+    ##       `number` of answer where `is_dragged` or `is_ended`.
     ##   Program can hold number to bounds after `is_changed`, and field shows what it made of it:
     ##       at once during drag, and once edits end where person types. Drag goes on from there.
     ##   Text that person typed stays while program holds that number, with each figure of it.
@@ -611,14 +621,16 @@ when not defined(js):
     # Answer person, and give program number that they left.
     #   It has number already as edits end, and can show other one of its own under this name then.
     fields.work(controls, faces, is_enabled, BYTES_TYPED - 1, result)
+    let is_answering = kept.numeral.is_told or result.is_ended
     if kept.numeral.is_told:
       result.is_changed = kept.numeral.number.isOther(value)
       value = kept.numeral.number
       kept.numeral.is_told = false
     # Steps up and down between two frames end at number that stood before both.
     if result.is_ended: result.is_ended = kept.numeral.stood.isOther(stood)
-    if result.is_changed or result.is_ended: controls.pullOn  # Program can answer by other number.
-    if not kept.is_on:
+    result.number = kept.numeral.number
+    if is_answering: controls.pullOn  # Program can take it now, or answer by other number.
+    elif not kept.is_on:
       # Show number of program at once where person left field that they only looked into.
       fields.meet(result.rank, value)
       if kept.caret.isStale: kept.layOut(faces)

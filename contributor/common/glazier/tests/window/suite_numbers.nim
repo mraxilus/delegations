@@ -58,9 +58,9 @@ type Page = object  ## Define window of two fields and button, and what its last
   told: array[2, Field]
   now: float
   ends, changes: string  ## Name fields that told of end, or of change, since act began.
-  is_enabled, is_standing, is_single: bool
-    ## Tell whether first field is enabled and stands, and whether program keeps its number in
-    ##     single precision.
+  is_enabled, is_standing, is_single, is_waiting: bool
+    ## Tell whether first field is enabled and stands, whether program keeps its number in single
+    ##     precision, and whether it takes typed one only as edits end.
   unit: string  ## Hold word that program writes after each number.
   fails: int  ## Count times that program fails yet to write number.
 
@@ -104,10 +104,14 @@ proc lay(page: var Page) =
   for i, name in NAMES:
     page.told[i] = Field()
     if i == 0 and not page.is_standing: continue
+    var number = page.numbers[i]
     page.told[i] = page.fields.number(
-      page.controls, name, FRAMES[i], FACES, STYLE, page.numbers[i], write, step = STEPS[i],
+      page.controls, name, FRAMES[i], FACES, STYLE, number, write, step = STEPS[i],
       inset = INSET, is_enabled = i == 1 or page.is_enabled
     )
+    if i == 1 or not page.is_waiting: page.numbers[i] = number
+    elif page.told[i].is_dragged or page.told[i].is_ended:
+      page.numbers[i] = page.told[i].number * (1 + SHARE_APART / 4)
     if page.told[i].is_ended: page.ends.add name
     if page.told[i].is_changed: page.changes.add name
     if i == 1: page.numbers[i] = clamp(page.numbers[i], BOUNDS[0], BOUNDS[1])
@@ -482,6 +486,57 @@ suite "Internal: Fields of Numbers":
     page.numbers[0] = 77
     page.rest
     check page.numbers[0] == 77 and page.text(0) == "77" and page.changes == ""
+
+
+  test "a program that waits for the end of typing gets the number then, and a drag at once":
+    # Camera gives its number anew in each frame, and derives it again, so its last bits differ.
+    var page = initPage()
+    page.is_waiting = true
+    page.rest
+    page.act "press 60 34 1"
+    for (letter, number) in [("1", 1.0), ("2", 12.0), ("0", 120.0), (".", 120.0), ("0", 120.0)]:
+      page.act "type " & letter
+      check page.told[0].number == number and not page.told[0].is_dragged
+      check page.numbers[0] == 1.5  # It follows no letter, and text stays all same.
+    check page.text(0) == "120.0"
+    page.frame
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 400, 300, page.now)
+    page.frame
+    check page.told[0].is_ended and page.told[0].number == 120
+    check page.numbers[0].isSame(120) and page.numbers[0] != 120
+    for _ in 1..3:
+      check page.text(0) == "120.0"  # Text shows no older number in between.
+      page.frame
+    # Enter, arrow and wheel end at once.
+    for (act, number) in [
+      ("key Enter", 7.0), ("key ArrowUp", 7.1), ("wheel 60 34 100", 7.0), ("press 400 300 1", 8.0)
+    ]:
+      if act == "key Enter":
+        page.act "press 60 34 1"
+        page.act "type 7"
+      elif act.startsWith("press"):
+        page.act "key Control+a"
+        page.act "type 8"
+      page.act act
+      check (act, page.numbers[0].isSame(number), page.text(0).parseFloat) == (act, true, number)
+    # Each move of drag counts.
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    for (x, number) in [(70.0, 8.1), (80.0, 8.2), (80.0, 8.2)]:
+      let before = page.numbers[0]
+      discard page.controls.takeMotion(x, 34, page.now)
+      page.frame
+      check (x, page.told[0].is_dragged) == (x, not before.isSame(number))
+      check page.numbers[0].isSame(number)
+    discard page.controls.takeButtonUp(ButtonMouse.Left, 80, 34, page.now)
+    page.frame
+    check page.told[0].is_ended and not page.told[0].is_dragged and page.told[0].number == 8.2
+    # Number that nobody changed is given to nobody.
+    page = initPage()
+    (page.is_waiting, page.numbers[0]) = (true, 1 / 3)
+    page.rest
+    for act in ["press 60 34 1", "key End", "key Enter", "press 400 300 1"]:
+      page.act act
+      check (act, page.numbers[0], page.ends, page.changes) == (act, 1 / 3, "", "")
 
 
   test "a bound of the program waits for the end of what is typed right after a step":
