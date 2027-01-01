@@ -1866,6 +1866,10 @@ rest | 90
 click | undo | 0
 rest | 60
 state | row-back-under
+click | objects | 0
+click | objects | 0
+rest | 60
+state | objects-reopened
 click | view | 0
 click | apply | 0
 rest | 60

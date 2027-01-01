@@ -42,10 +42,10 @@ when not defined(js):
     ## Find where scroll ends, which is whole pixel.
 
 
-  func lay(drawer: var Drawer, items: seq[Item], typed = -1, is_free = false) =
+  func lay(drawer: var Drawer, items: seq[Item], typed = -1, is_free = false, is_anew = false) =
     ## Lay list out for one frame, and scroll as panel does after it.
     ##   Row of rank `typed` holds field that keyboard is in.
-    drawer.anchoring.begin(drawer.scroll, VIEW, is_free)
+    drawer.anchoring.begin(drawer.scroll, VIEW, is_free, is_anew, is_typing = typed >= 0)
     drawer.tops.setLen(0)
     var y = -drawer.scroll
     for item in items:
@@ -257,6 +257,12 @@ suite "Anchoring":
       drawer.lay(items, typed = 15)
       drawer.lay(items, typed = 15)
       check drawer.shown(items, 15) == before
+      # Keyboard leaves it, and block of last frame says so one frame late.
+      let first = drawer.shown(items, 12)
+      items[13].height += 45.0
+      drawer.lay(items, is_anew = true)
+      drawer.lay(items)
+      check drawer.shown(items, 12) == first
 
 
     test "nothing is held at the very top, nor where a search or a reveal moves the list":
@@ -323,9 +329,14 @@ suite "Anchoring":
       items.delete(items.high)
       for _ in 1..2: drawer.lay(items)
       check drawer.shown(items, ROWS - 5) == before + 60.0
+      var refocused = drawer
       items.add (ROWS, 0, 60.0)
       for _ in 1..2: drawer.lay(items)
       check drawer.shown(items, ROWS - 5) == before
+      # Control that gained keyboard since has row held where it stands by then.
+      refocused.lay(items[0..^2], is_anew = true)
+      for _ in 1..2: refocused.lay(items)
+      check refocused.shown(items, ROWS - 5) == before + 60.0
 
 
     test "a scroll that the end of the list cuts keeps its anchor":
