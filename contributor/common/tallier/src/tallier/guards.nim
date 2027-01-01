@@ -230,22 +230,50 @@ proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): V
 
 #[ File ]#
 
-func splitAfterSpaces(text: string): seq[string] =
-  ## Split text into words, each with space that follows it.
-  for word in text.split(' '): result.add word & " "
-  result[^1].setLen(result[^1].len - 1)
+func splitSigns(text: string): seq[string] =
+  ## Split text into signs, each as literal of Nim spells it.
+  ##   Bytes that go on sign stay with it, so text that is no UTF-8 keeps each of its bytes.
+  for sign in text:
+    if (ord(sign) and 0xc0) == 0x80 and result.len > 0: result[^1].add sign
+    elif sign in {'"', '\\'}: result.add "\\" & sign
+    elif sign < ' ': result.add "\\x" & ord(sign).toHex(2)
+    else: result.add $sign
 
 
-func quoted(text, margin: string): string =
-  ## Write text as literal of Nim, over as many lines as width of file asks for.
-  ##   Text breaks after space alone, so reader finds each flag whole.
-  var line = "\""
-  for word in text.replace("\\", "\\\\").replace("\"", "\\\"").splitAfterSpaces:
-    if margin.len + line.len + word.len > WIDTH_LINE - 4 and line.len > 1:
-      result.add line & "\" &\n" & margin
-      line = "\""
-    line.add word
-  result.add line & "\""
+func quoted(text, opening, closing, margin: string): string =
+  ## Write text as literal of Nim, between what its first line and its last one hold beside it.
+  ##   Text breaks after space, so reader finds each flag whole, over as many lines as it needs.
+  ##     Word that no line holds breaks inside, since each line of file is bound.
+  ##   Line is bound by its bytes, which are never fewer than its signs.
+  const joining = "\" &"
+  let
+    width = WIDTH_LINE - max(joining.len, 1 + closing.len)  # Of line before sign that ends text.
+    words = text.split(' ')
+  var line = opening & "\""
+  template breakLine() =
+    ## Close line, and open next one.
+    result.add line & joining & "\n"
+    line = margin & "\""
+  for index, word in words:
+    let
+      signs = (word & (if index < words.high: " " else: "")).splitSigns
+      is_empty = line.len == margin.len + 1  # First line can hold less than next one would.
+    if line.len + signs.join.len > width and not is_empty: breakLine()
+    for sign in signs:
+      if line.len + sign.len > width: breakLine()
+      line.add sign
+  result.add line & "\"" & closing
+
+
+func filled(parts: openArray[string], margin: string): string =
+  ## Write parts one after other, over as many lines as width of file asks for.
+  var line = margin
+  for part in parts:
+    if line.len + part.len > WIDTH_LINE and line.len > margin.len:
+      result.add line.strip(leading = false) & "\n"
+      line = margin
+    line.add part & " "
+  result.add line.strip(leading = false) & "\n"
 
 
 func toModuleOf*[C: enum](baseline: BaselineOf[C]; program, guards, ending: string): string =
@@ -253,6 +281,7 @@ func toModuleOf*[C: enum](baseline: BaselineOf[C]; program, guards, ending: stri
   ##   Module imports that one of guard, whose types close with that ending.
   ##   Nim reads `BASELINE` and `Baseline` as one name, so constant takes other word.
   ##   Reached by `guards_page.nim`.
+  const margin = "      "  # Of what stands inside cost.
   result = "## Hold what routines of `" & program.extractFilename & """` cost machine.
 ##   `tools/guard.nim` of tallier wrote it, so edit nothing here.
 ##     Write it again where change is meant, or where compiler or tracer moved.
@@ -269,19 +298,17 @@ const COSTS* = Baseline""" & ending & """(  ## Hold build, then each routine.
     ("nim", baseline.nim), ("compiler", baseline.compiler), ("flags", baseline.flags),
     ("tracer", baseline.tracer),
   ]:
-    result.add "  " & part & ": " & text.quoted("    ") & ",\n"
+    result.add text.quoted("  " & part & ": ", ",", "    ") & "\n"
   result.add "  costs: @[\n"
   for cost in baseline.costs:
-    result.add "    Cost" & ending & "(name: " & cost.name.quoted("") & ", counts: [\n"
-    var line = ""
-    for count in C:
-      let part = $count & ": " & insertSep($cost.counts[count], '_') & ","
-      if line.len + part.len >= WIDTH_LINE - 6:
-        result.add "      " & line.strip & "\n"
-        line = ""
-      line.add part & " "
-    result.add "      " & line.strip & "\n    ]" &
-      (if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted) & "),\n"
+    result.add cost.name.quoted("    Cost" & ending & "(name: ", ", counts: [", margin) & "\n"
+    var counts: seq[string]
+    for count in C: counts.add $count & ": " & insertSep($cost.counts[count], '_') & ","
+    result.add counts.filled(margin) & "    ]"
+    let uncounted = if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted
+    if uncounted.len <= WIDTH_LINE - "    ]),".len: result.add uncounted & "),\n"
+    else: result.add ", uncounted: {\n" &
+        cost.uncounted.toSeq.mapIt($it & ",").filled(margin) & "    }),\n"
   result.add "  ],\n)\n"
 
 
