@@ -1,13 +1,13 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+matrix: "-d:danger --boundChecks:on"
 """
 ## Hold program to refuse recording whose chip lies, with nobody to look at picture.
 ##
 ##   Each recording here is one that holds (`test_rooms.nim`), but for one lie.
 ##   Law of long film solves it both ways, since its first guess takes way of its own.
-##   Built for speed, but with check of each index, which program itself drops
-##       (`test_lies.nim.cfg`).
+##   Built for speed, but with check of each index, which program itself drops.
 
 {.experimental: "strictFuncs".}
 

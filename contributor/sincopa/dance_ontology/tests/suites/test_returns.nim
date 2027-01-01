@@ -17,9 +17,13 @@ const
   FACES = 1500  ## Draw so many faces: more than are compared at once.
   MARKS = 400  ## Draw them off so many marks, so each has some.
   ASKED = 60
+  APART = 10  ## Let marks differ along so many ways above all, as faces of film do.
+  REST = 0.1  ## Let them differ every other way by such share of that.
   SPREADS = [0.02, 0.2, 2.0]
     ## Let faces of one mark part by so much: nearly one, as in film, and like any other one.
+  OPEN_MOST = 0.1  ## Let gists leave such share of faces to be compared whole, once next is found.
 
+const  #  Set how pictures are drawn among marks.
   PLACES = 200  ## Take so many pictures among marks.
   SHOWN = 40  ## Let each show so many of them.
   TURN_MOST = 0.05  ## Let guess have picture turned so many radians off.
@@ -33,10 +37,17 @@ proc faces(rng: var Rand; count: int; spread: float): seq[Seen] =
   ## Draw faces of marks, each one long, which share most of what they show.
   var
     common: array[128, float]
+    ways: array[APART, array[128, float]]
     marks = newSeq[array[128, float]](MARKS)
-  for value in common.mitems: value = rng.rand(1.0)
+  for value in common.mitems: value = 2.0 + rng.rand(1.0)
+  for way in ways.mitems:
+    for value in way.mitems: value = rng.gauss(0.0, 1.0 / sqrt(float(APART)))
   for mark in marks.mitems:
-    for k, value in mark.mpairs: value = common[k] + rng.rand(1.0)
+    var shares: array[APART, float]
+    for share in shares.mitems: share = rng.gauss
+    for k, value in mark.mpairs:
+      value = common[k] + REST * rng.gauss
+      for n, share in shares: value += share * ways[n][k]
   for _ in 1..count:
     var seen = Seen(mark: rng.rand(MARKS - 1))
     for k, value in seen.face.mpairs:
@@ -104,6 +115,22 @@ suite "Internal: Returns":
       for i, found in asked.nearest(faces, gists, directions):
         checkpoint $spread & ", " & $i
         check found == asked[i].nearestPlain(faces)
+
+
+  test "gists pass over most faces, where faces of one mark look alike":
+    var
+      rng = initRand(8)
+      open = 0
+    let
+      faces = rng.faces(FACES, SPREADS[0])
+      asked = rng.faces(ASKED, SPREADS[0])
+      directions = faces.directions
+    var gists: seq[Gist]
+    for one in faces: gists.add one.face.gist(directions)
+    for i, found in asked.nearest(faces, gists, directions):
+      for gist in gists: open += int(isOpen(asked[i].face.gist(directions), gist, found.next))
+    checkpoint $open & " of " & $(FACES * ASKED)
+    check float(open) < OPEN_MOST * float(FACES * ASKED)
 
 
   test "two rays tell place and heading of picture, where upright alone is known":

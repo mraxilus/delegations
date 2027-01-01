@@ -58,6 +58,14 @@ type  #  Define how mark looks.
     names*: Table[int, int]  ## Hold number of mark in later film, and of same one in earlier film.
     turns*: seq[Axes]  ## Hold how each film is to be turned, so that all stand as first one.
 
+  Start = object  ## Define look from which mark is followed into other pictures.
+    look: Look
+    off: Spot  ## Hold how far it lies off where mark should fall.
+
+  Guess = object  ## Define where mark should fall in picture, and how much larger it was at start.
+    larger: float32
+    spot: Spot
+
 const  #  Set how looks are compared.
   SQUARES = 4  ## Split what lies round mark into so many squares each way.
   WAYS = 8
@@ -93,9 +101,9 @@ const  #  Set how marks are looked for in pictures.
   ALIKE_LEAST = 0.85'f32  ## Ask patch to look so much like its own first picture.
   FIT_MOST = 6.0 / 1920.0  ## Take as first picture only one whose look misses by less.
   SIZES = 3  ## Slide through so many sizes: guess is near by now.
-  LOOKS_MOST = 16
-    ## Look for mark in up to twice so many pictures, spread over those that should show it.
-    ##   Cost of each round grows with square of looks at one mark. At 64, no path was nearer.
+  APART_TRIED = 7919
+    ## Try marks so many numbers apart, since ones that stand side by side have numbers in row.
+    ##   It is prime, so each mark comes once where their count is no multiple of it.
 
 
 
@@ -193,6 +201,11 @@ func gist(face: Face, directions: seq[Face]): Gist =
   result[^1] = sqrt(max(left, 0'f32))
 
 
+func isOpen(asked, other: Gist; next: float32): bool {.inline.} =
+  ## Say whether face could look more alike than next best one does, by its gist.
+  product(asked, other) + ROUNDED > next
+
+
 func nearest(
   asked: openArray[Seen]; faces: openArray[Seen]; gists: openArray[Gist]; directions: seq[Face]
 ): seq[tuple[mark: int, best, next: float32]] =
@@ -206,7 +219,7 @@ func nearest(
   for first in countup(0, faces.high, AT_ONCE):
     for i, found in result.mpairs:
       for k in first..min(first + AT_ONCE - 1, faces.high):
-        if product(gists_asked[i], gists[k]) + ROUNDED <= found.next: continue
+        if not isOpen(gists_asked[i], gists[k], found.next): continue
         let likeness = product(asked[i].face, faces[k].face)
         if likeness > found.best:
           if faces[k].mark != found.mark: found.next = found.best
@@ -492,12 +505,42 @@ func joined*(
 
 #[ Marks Found Again ]#
 
+func guessed(
+  room: Room; takes: openArray[Take]; felt: Felt; start: Start; moment, mark: int; height: float
+): Option[Guess] =
+  ## Say where mark should fall in picture of moment; none where it lies behind camera there.
+  let should = room.spotted(takes, felt, moment, mark, height)
+  if should.isNone: return
+  let larger = float32(start.look.focal / takes[room.moments[moment].take].focal)
+  some(Guess(larger: larger, spot: should.get + start.off * (1'f32 / larger)))
+
+
+func found(
+  room: Room; takes: openArray[Take]; pictures: openArray[Halvings]; felt: Felt; start: Start;
+  guess: Guess; moment, mark: int; edge: float32
+): Option[Look] =
+  ## Look for mark where it should fall in picture of moment, and keep what looks like its start.
+  template first: untyped = pictures[start.look.moment]
+    ## Alias picture that shows mark best.
+  template picture: untyped = pictures[moment]
+    ## Alias picture in which it is looked for.
+  let
+    spot = first.followed(picture, start.look.spot, guess.spot, guess.larger)
+    width = float32(picture[0].width)
+  if spot.isNone or norm(spot.get - guess.spot) > float32(FAR) * width or
+      not picture[0].isWithin(spot.get, edge): return
+  if likeness(first, picture, start.look.spot, spot.get, guess.larger) < ALIKE_LEAST: return
+  some(room.lookAt(takes, felt, moment, mark, spot.get, float(picture[0].height)))
+
+
 func refound*(
   room: Room; looks: openArray[Look]; takes: openArray[Take]; pictures: openArray[Halvings];
   felt: Felt
 ): seq[Look] =
-  ## Look for each mark in each picture that should show it, from picture that shows it best.
+  ## Look for each mark in pictures that should show it, from picture that shows it best.
   ##   That is one with least blur among those whose look fits.
+  ##   Each mark is looked for in some of them (`LOOKS_MARK`), then each picture that few marks
+  ##       were found in is asked for more (`LOOKS_PICTURE`).
   ##   Marks keep their place in room, so looks hold for it as it stands.
   let
     (width, height) = (float(pictures[0][0].width), float(pictures[0][0].height))
@@ -506,45 +549,61 @@ func refound*(
   var
     best = newSeq[int](room.marks.len)
     blurs = newSeq[float](room.marks.len)
+    starts = newSeq[Option[Start]](room.marks.len)
   for i in 0..best.high: (best[i], blurs[i]) = (-1, Inf)  # Local alone, and never handed out.
   for i, look in looks:
     let miss = room.missed(look)
     if miss.isNone or hypot(miss.get.across, miss.get.down) > FIT_MOST * width: continue
     let blur = norm(look.spin) * takes[room.moments[look.moment].take].exposure * look.focal
     if blur < blurs[look.mark]: (best[look.mark], blurs[look.mark]) = (i, blur)
+  for mark, i in best:
+    if i < 0: continue
+    let should = room.spotted(takes, felt, looks[i].moment, mark, height)
+    if should.isSome: starts[mark] = some(Start(look: looks[i], off: looks[i].spot - should.get))
 
   # Follow each mark from its best picture into others that should show it.
   #   Hot path: runs once for each mark and each moment, millions of times in long film.
-  for mark in 0..room.marks.high:
-    if best[mark] < 0: continue
-    let
-      first = looks[best[mark]]
-      should_first = room.spotted(takes, felt, first.moment, mark, height)
-    if should_first.isNone: continue
-    let off = first.spot - should_first.get
-    result.add first
-    var guesses: seq[tuple[moment: int, larger: float32, spot: Spot]]
+  var
+    counts = newSeq[int](views.len)  # Count marks that were found in each picture.
+    tried = newSeq[bool](views.len * room.marks.len)
+  for mark, start in starts:
+    if start.isNone: continue
+    result.add start.get.look
+    inc counts[start.get.look.moment]
+    tried[mark*views.len+start.get.look.moment] = true
+    var guesses: seq[tuple[moment: int, guess: Guess]]
     for moment, view in views:
-      if moment == first.moment or not view.isHolding(room.marks[mark]): continue
-      let should = room.spotted(takes, felt, moment, mark, height)
-      if should.isNone: continue
-      let
-        larger = float32(first.focal / takes[room.moments[moment].take].focal)
-        guess = should.get + off * (1'f32 / larger)
-      if pictures[moment][0].isWithin(guess, edge): guesses.add (moment, larger, guess)
+      if moment == start.get.look.moment or not view.isHolding(room.marks[mark]): continue
+      let guess = room.guessed(takes, felt, start.get, moment, mark, height)
+      if guess.isSome and pictures[moment][0].isWithin(guess.get.spot, edge):
+        guesses.add (moment, guess.get)
 
     # Pass over pictures in turn, from another one for each mark, so that each picture has some.
-    let every = max(guesses.len div LOOKS_MOST, 1)
+    let every = max(guesses.len div LOOKS_MARK, 1)
     for i in countup(mark mod every, guesses.high, every):
       let
-        (moment, larger, guess) = guesses[i]
-        found = pictures[first.moment].followed(pictures[moment], first.spot, guess, larger)
-      if found.isNone or norm(found.get - guess) > float32(FAR * width) or
-          not pictures[moment][0].isWithin(found.get, edge): continue
-      let likeness = likeness(
-        pictures[first.moment], pictures[moment], first.spot, found.get, larger)
-      if likeness < ALIKE_LEAST: continue
-      result.add room.lookAt(takes, felt, moment, mark, found.get, height)
+        (moment, guess) = guesses[i]
+        look = room.found(takes, pictures, felt, start.get, guess, moment, mark, edge)
+      tried[mark*views.len+moment] = true
+      if look.isNone: continue
+      result.add look.get
+      inc counts[moment]
+
+  # Ask each picture that has few for more, by marks that come from all over room.
+  for moment, view in views:
+    for i in 0..room.marks.high:
+      if counts[moment] >= LOOKS_PICTURE: break
+      let
+        mark = (i * APART_TRIED + moment) mod room.marks.len
+        start = starts[mark]
+      if start.isNone or tried[mark*views.len+moment] or not view.isHolding(room.marks[mark]):
+        continue
+      let guess = room.guessed(takes, felt, start.get, moment, mark, height)
+      if guess.isNone or not pictures[moment][0].isWithin(guess.get.spot, edge): continue
+      let look = room.found(takes, pictures, felt, start.get, guess.get, moment, mark, edge)
+      if look.isNone: continue
+      result.add look.get
+      inc counts[moment]
 
 
 func tied*(room: Room; looks: openArray[Look]; takes: openArray[Take]): Room =

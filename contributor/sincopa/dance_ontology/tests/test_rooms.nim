@@ -1,6 +1,7 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+matrix: "-d:danger --boundChecks:on"
 """
 ## Hold path of phone that program finds to path along which film was drawn.
 ##
@@ -10,8 +11,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 ##   One room is drawn for each seed, and followed once, so each law reads what stands already.
 ##     First one is told of its lenses. Other one lacks end of first film and two pictures of
 ##         second, and camera told nothing of one more.
-##   Built for speed, but with check of each index, which program itself drops
-##       (`test_rooms.nim.cfg`).
+##     Phone of one more film is laid down, and little of its view shows anything.
+##   Built for speed, but with check of each index, which program itself drops.
 ##   Not covered: real phone. Record gives figures of first real recording.
 
 {.experimental: "strictFuncs".}
@@ -19,9 +20,11 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, unittest]
+import std/[algorithm, importutils, options, random, sequtils, unittest]
 
 import ./solves
+import ../capture/[equations {.all.}, rooms {.all.}]
+import ../simulation/vector
 
 
 const  #  Set what is drawn.
@@ -38,6 +41,32 @@ const  #  Set what is drawn.
   LAID = 5.0  ## Lay phone down at this second, so that second film shows all from one place.
   NEAR = 3.0  ## Ask for path so many seconds from film.
   BEYOND = 9.0  ## Ask for none from so many seconds on.
+  STILL = (seed: 12, films: [(8.6, 32.6)], rests: 10.0, pace: 5, shown: 0.12)
+    ## Let phone be laid down after so many seconds, and film on through one lens, with only such
+    ##     share of its view not bare.
+  BARE = 90'u8  ## Paint what is bare so dark.
+  HELD_BY = 50
+    ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
+
+const  #  Set how slope of cost is read.
+  WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
+  OFF = 1e-3  ## Move room off its best place by so much first, so that each claim pulls.
+  NUDGE = 1e-6  ## Read cost so far to each side.
+  SLOPES_MOST = 0.01  ## Let slope be off by such share of most.
+
+privateAccess(Equations)
+privateAccess(equations.Mark)
+
+
+proc stepped(rng: var Rand; room: Room; size: float): Step =
+  ## Draw step of every unknown, each by about such size.
+  for _ in room.moments:
+    var own: Own
+    for value in own.mitems: value = rng.gauss(0.0, size)
+    result.moments.add own
+  for value in result.shared.mitems: value = rng.gauss(0.0, size)
+  for _ in room.marks:
+    result.marks.add (rng.gauss(0.0, size), rng.gauss(0.0, size), rng.gauss(0.0, size))
 
 
 suite "Internal: Rooms":
@@ -160,6 +189,62 @@ suite "Internal: Rooms":
       checkpoint $seconds & " s: " & $chosen.len
       check chosen.len <= moments + 2  # Both ends of film are always among them.
       check chosen.len >= 8 * moments div 10
+
+
+  test "claims pull each unknown just as cost of room falls":
+    # Else solver takes steps that its own cost refuses, and creeps.
+    var rng = initRand(SEEDS[0])
+    let
+      (felt, looks) = (outcomes[0].survey.felt, outcomes[0].looks)
+      room = outcomes[0].room.moved(rng.stepped(outcomes[0].room, OFF))
+      carries = room.carries(felt)
+    var slopes: seq[Slopes]
+    for i, carry in carries:
+      slopes.add felt.slopes(room.moments[i].at, room.moments[i+1].at, room.bias, carry)
+    let equations = room.claims(looks, carries, slopes, STRAY)
+    var asked, found: seq[float]
+    for _ in 1..WAYS:
+      let step = rng.stepped(room, NUDGE)
+      var back = step
+      for own in back.moments.mitems:
+        for value in own.mitems: value = -value
+      for value in back.shared.mitems: value = -value
+      for mark in back.marks.mitems: mark = -mark
+      let (ahead, behind) = (room.moved(step), room.moved(back))
+      found.add ahead.cost(looks, ahead.carries(felt), STRAY) -
+        behind.cost(looks, behind.carries(felt), STRAY)
+
+      # Cost is sum of squares, so each claim pulls by half of how it falls.
+      var pull = 0.0
+      for i, own in step.moments:
+        for k, value in own: pull += equations.push[EACH*i+k] * value
+      for k, value in step.shared: pull += equations.push[EACH*step.moments.len+k] * value
+      for i, mark in step.marks: pull += dot(equations.marks[i].push, mark)
+      asked.add -4.0 * pull
+    let most = max(asked.mapIt(abs(it)))
+    for i in 0..asked.high:
+      checkpoint $found[i] & " asked " & $asked[i]
+      check abs(found[i] - asked[i]) < SLOPES_MOST * most
+
+
+  test "film of phone that lies still holds, though few marks are in view":
+    var
+      rng = initRand(STILL.seed)
+      sway = rng.swayed
+    sway.rests = STILL.rests
+    var chamber = rng.filmed(sway, films = STILL.films, pace = STILL.pace)
+    for picture in chamber.pictures.mitems:
+      for i, cell in picture.cells.mpairs:
+        if float(i mod picture.width) > STILL.shown * float(picture.width): cell = BARE
+    let
+      outcome = surveyed(chamber, chamber.recording)
+      laid = outcome.room.laid(sway)
+    var counts = newSeq[int](outcome.room.moments.len)
+    for look in outcome.looks: inc counts[look.moment]
+    checkpoint $laid & " " & $outcome.verdict & " " & $counts
+    check outcome.verdict.isHeld
+    check laid.off < APART_MOST
+    check counts.sorted[counts.len div 2] >= HELD_BY
 
 
   test "no film stands loose, and bend of main lens comes out as it was drawn":

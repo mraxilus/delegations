@@ -5897,6 +5897,10 @@ build on the machine of a delegate.
   7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
 - Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
   real. No hand has filmed yet.
+- Unresolved: the equations of this search count a look for a hundredth of what its cost counts it
+  for (`pressed` and `cost`). So the path is smoothed more than the cost asks. On four drawn walks
+  with noise, that was no worse. The place came out 7.2 cm off at the median, and the turn 2.0
+  degrees at most. With both alike, they came out 8.0 cm and 2.6 degrees off.
 
 ## A camera in a hand
 
@@ -5935,8 +5939,8 @@ adds of its own.
 3. **Films are joined by marks that both show** (`capture/returns.nim`). Marks of two films that
    look alike join nothing by themselves, since the pattern of a floor or a door repeats. Fifteen of
    them have to agree on where one picture was taken. Two pictures at least have to join each pair.
-4. **Each mark is then looked for in the pictures that should show it,** up to 32 of them, and the
-   room is solved once more.
+4. **Each mark is then looked for in some of the pictures that should show it.** Each picture that
+   got few marks so is asked for more. Then the room is solved once more.
 
 **Nothing about the camera is taken as fixed.** Lens, zoom, focus, exposure and pace are read for
 each picture, since the hand that films changes them. A mark is found through another lens and at
@@ -5953,10 +5957,12 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 
 ### What holds the answer to the truth
 
-- **Drawn rooms, whose path is known** (`tests/chambers.nim`). The phone told no lens of 24 rooms.
-  Their paths were off by 0.6 cm on average, each at its median, and by 1.6 cm in the worst one.
-  Their size was off by 0.9% on average, and by 2.2% at most. Their height over the floor was off by
-  2.5 cm on average. Measured 2027-01-01.
+- **Drawn rooms, whose path is known** (`tests/chambers.nim`). The phone told no lens of 24 rooms,
+  those of seeds 1 to 24. Their paths were off by 0.6 cm on average, each at its median, and by 1.7
+  cm in the worst one. Their size was off by 0.9% on average, and by 2.4% at most. Their height over
+  the floor was off by 2.5 cm on average. Measured 2027-01-01.
+- Cost: probes outside the tree took the figures of drawn rooms and drawn films in this section. The
+  laws hold some of them, on fewer seeds.
 - **Seven measures, each with a bound** (`capture/verdicts.nim`). On the first real recording, of 30
   s with three films and two lenses:
 
@@ -6038,7 +6044,7 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
 - **A lens that nobody knows may bend by some 0.05,** since a real one bends by 0.07. At 0.02, and
   with looks that weigh more, the same thing came out 4.6% and 5.2% short.
 - The size stays unsure by some 2%, where the phone does not tell where its lens sits. That place
-  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.2%.
+  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.4%.
   Over six of them, the place of the lens was off by up to 5 cm.
 - From version 13 on, the app asks the phone how each lens bends and where it sits. The solver
   starts from that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
@@ -6056,23 +6062,42 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
 - It takes 19 s for that recording, whose films last 14 s. Some 13 of them go to the decoder and to
   following marks, and the decoder alone uses more than one core. The films are read at half their
   size. The path came out the same within 0.5 cm at whole size, in four times the time.
-- **Marks are looked for once, and no mark counts for more than 32 looks.** Looks at one mark miss
-  alike, so many of them outweigh the chip, which alone tells the size. Three rounds in place of one
-  put the path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up
-  to 128 looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
+- **Marks are looked for once, and each in up to 32 pictures.** Looks at one mark miss alike, so
+  many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
+  path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
+  looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
+- **A picture that got fewer than 60 looks so is asked for more, by marks that it still lacks.** A
+  phone that lies still sees the same few marks in all of a film. With the limit for each mark
+  alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
+  the law "film of phone that lies still holds, though few marks are in view".
+  - Cost: such a mark has as many looks as it has pictures, and time grows with the square of that.
+    A drawn phone that lay still for 200 s, with 30% of its view painted, took 220 s on one core.
 - **The big equation is split once in some rounds,** and not in each. The split of an earlier round
-  eases the step of those that follow to the same place (`eased` of `capture/equations.nim`).
-  Verified by the law "step is same one by split of round before, and by one that fits nothing".
+  eases the step of those that follow to the same place (`eased` of `capture/equations.nim`). Three
+  laws verify this:
+  - "step is same one by split of round before, and by one that fits nothing";
+  - "step is same one by split that left some unknowns nearly free";
+  - "sums are split anew only where they changed much".
   - Cost: up to three copies of the sums are held at once. A drawn film of 4 minutes took 1.3 GB.
   - Rejected: to stop each solve ten times earlier. Drawn rooms came out the same. But one long film
-    that shows few marks came out 4.5 cm off and 14% too large. As it is, that one is 1.1 cm off and
-    1.5% too large. It is the third hand of the law on long films.
+    that shows few marks came out 4.5 cm off and 14% too large. As it is, that one is 1.3 cm off and
+    1.4% too large. It is the third hand of the law on long films.
+- **An eased step is done once it gains little more, and little pulls at any unknown.** Both are
+  read off the sums themselves, and never by the weights of the earlier split. A split that left
+  some unknown nearly free calls a step done that is not begun.
+- **The cost that accepts a step weighs each claim as the equations do.** Where the two differ, the
+  solver finds steps that its own cost refuses, and creeps. Verified by the law "claims pull each
+  unknown just as cost of room falls".
+  - Rejected: to move each mark to its best place after each step. It saved a tenth of the tries on
+    two films of a phone that lay still, and next to none once both weighed alike.
 - Rejected: to follow marks in every second picture alone. It saves 3 of those 19 s.
 - **A mark is compared whole only where 16 numbers leave it open.** They are how far its look goes
   along 15 directions, and what is left. Two marks are never more alike than those allow. Two
   laws verify this:
   - "no two faces are more alike than their gists allow";
   - "mark that looks most like one asked is same one that plain search finds".
+- Each film is placed among the others by 32 to 63 of its pictures, spread over it, however long it
+  is (`PICTURES_MOST`).
 - **A long film is solved at fewer pictures.** Time grows with the cube of the moments. So up to 300
   moments stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths,
   the first real recording was refused. Verified by the law "long film is solved at pictures further
@@ -6091,17 +6116,18 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
     that weighs too much.
   - A mark that strays far still pulls in the first four rounds. Without that, 3 of 7 such films
     came out 7 to 21 cm off, since good marks were dropped before the places had settled. With it,
-    11 of 13 come out within 1.2 cm, and the worst 8 cm off. Those films show 20 to 60 marks in each
+    11 of 13 come out within 1.4 cm, and the worst 8 cm off. Those films show 20 to 60 marks in each
     picture, where the follower holds some 150 or more in a drawn one.
-- Drawn films, whose path is known, on one core, 2027-01-01. No law holds these, since each run
-  takes minutes:
+- Drawn films, whose path is known, on one core, 2027-01-01. The hand is that of seed 11. No law
+  holds these, since each run takes minutes:
 
 | Film | Moments | Time to follow and solve | Off at the median | Size off | Verdict |
 | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 min | 246 | 55 s | 0.2 cm | 0.1% | holds |
-| 2 min | 287 | 78 s | 0.3 cm | 0.1% | holds |
-| 4 min | 575 | 213 s | 0.2 cm | 0.1% | holds |
+| 1 min | 246 | 57 s | 0.2 cm | 0.1% | holds |
+| 2 min | 287 | 79 s | 0.3 cm | 0.1% | holds |
+| 4 min | 575 | 242 s | 0.2 cm | 0.1% | holds |
 
+- Cost: one or two other jobs ran beside them, so each alone may be faster.
 - Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
   No long real film exists yet.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.

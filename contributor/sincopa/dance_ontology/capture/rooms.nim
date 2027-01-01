@@ -110,6 +110,15 @@ const  #  Set how solver goes.
     ## Stop where round gains less than this share. Size of long film that shows few marks comes out
     ##     by small gains: at 1e-3, one of them stopped 4.5 cm off, and comes within 1.1 cm here.
   LOOKS_LEAST = 3  ## Ask mark for so many looks.
+  LOOKS_MARK* = 16
+    ## Take mark in up to twice so many pictures, spread over those that show it; `returns` does
+    ##     too.
+    ##   Cost of each round grows with square of looks at one mark. At 64, no path was nearer.
+  LOOKS_PICTURE* = 60
+    ## Take so many marks or more in each picture that shows as many, whatever each mark has;
+    ##     `returns` does too.
+    ##   Phone that lies still shows same few marks in all of film, and limit for each mark alone
+    ##       then leaves each picture with too few to hold it.
   LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
   LOOSE_APART = 0.01  ## Weigh ties of moments that nothing carried into each other by so much.
   AWAY = (far: 2.5, loose: 0.005)
@@ -191,15 +200,33 @@ func looks*(
   glimpses: openArray[Glimpse]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
   height: float
 ): seq[Look] =
-  ## Turn glimpses of chosen pictures into looks.
+  ## Turn glimpses of chosen pictures into looks, and pass over those that say little more.
+  ##   Each mark keeps some of its pictures, and each picture some of its marks.
   ##   Marks keep numbers of film here, and `begun` gives them places of their own.
-  var place_by_take = newSeq[int](takes.len)
+  var
+    place_by_take = newSeq[int](takes.len)
+    marks = newSeq[int](chosen.len)  # Count marks of each picture.
+    pictures, passed: seq[int]  # Count pictures of each mark, and those that went by.
   for i in 0..place_by_take.high: place_by_take[i] = -1  # Local alone, and never handed out.
   for k, i in chosen: place_by_take[i] = k
   for glimpse in glimpses:
     let moment = place_by_take[glimpse.take]
     if moment < 0: continue
-    result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
+    if glimpse.mark >= pictures.len: pictures.setLen glimpse.mark + 1
+    inc marks[moment]
+    inc pictures[glimpse.mark]
+  passed.setLen pictures.len
+  for glimpse in glimpses:
+    let moment = place_by_take[glimpse.take]
+    if moment < 0: continue
+    # Start each mark from another picture, and each picture from another mark, so each has some.
+    let
+      every_picture = max(pictures[glimpse.mark] div LOOKS_MARK, 1)
+      every_mark = max(marks[moment] div LOOKS_PICTURE, 1)
+      place = passed[glimpse.mark] + glimpse.mark
+    inc passed[glimpse.mark]
+    if place mod every_picture == 0 or (moment + glimpse.mark) mod every_mark == 0:
+      result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
 
 
 func leans(room: Room): array[Lens, Axes] =
@@ -361,7 +388,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
     if miss.isNone: continue
     let square = (miss.get.across * miss.get.across + miss.get.down * miss.get.down) /
       (spread * spread * stray * stray)
-    result += 0.5 * stray * stray * ln(1.0 + square)
+    result += stray * stray * ln(1.0 + square)
   for i, carry in carries:
     template before: untyped = room.moments[i]
       ## Alias moment.
@@ -589,6 +616,8 @@ func settled*(
 ): Room =
   ## Move room to where looks and chip agree best, in so many rounds at most.
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
+  ##     Next round starts longer only where this one led to better at once. Else each second try of
+  ##         phone that lies still would fail.
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
@@ -607,7 +636,9 @@ func settled*(
           kept.slopes[i] = felt.slopes(before.at, after.at, result.bias, carry)
       kept.bias = result.bias
     let equations = result.claims(looks, carries, kept.slopes, stray)
-    var gain = 0.0
+    var
+      gain = 0.0
+      is_first = true
     while damping < DAMPING_MOST:
       let step = equations.solved(damping, kept.half)
       if step.isSome:
@@ -619,9 +650,10 @@ func settled*(
           gain = cost - cost_next
           result = next
           (carries, cost) = (carries_next, cost_next)
-          damping = max(0.2 * damping, 1e-7)
+          if is_first: damping = max(0.2 * damping, 1e-7)
           break
       damping *= 6.0
+      is_first = false
     if gain < GAIN_LEAST * cost: return
 
 
