@@ -53,7 +53,7 @@ import { readFontFaces, writeFontFaces } from './font_faces';
 import { driveCreep, drivePlaneBuilt, driveRuler } from './finger';
 import { driveSceneBuilt } from './built';
 import { driveTurnScale } from './turn';
-import { driveDrawerCost } from './pool';
+import { driveDrawerCost, drivePlotsSharp } from './pool';
 import {
   driveCulling, driveDemo, driveDiscUnderfoot, driveFarSky, driveLineCrossing, driveOccluded,
   driveZoomLoaded, loadDemo, objectsDefault, objectsLargest,
@@ -600,6 +600,7 @@ async function drivePart(
     await driveWords(browser, url, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
     // Page of its own too, since limit it runs under has to be there before page's script runs.
     await driveBufferCovered(browser, url);
+    await drivePlotsSharp(browser, url);
     // Browser of its own, since engine flags it counts under are whole process's.
     await driveCounted(options, url, SIZE_VIEW);
   } else {
