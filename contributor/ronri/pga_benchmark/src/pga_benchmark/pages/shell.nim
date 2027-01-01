@@ -78,8 +78,12 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
   TITLES_PATH* = [Message.ViewRepository, Message.Domain, Message.ViewHome]
     ## List titles that path of every page opens with: repository, domain, then project.
   SEPARATOR = " › "  ## Separate names in path, as koch does.
+  URL_DOMAIN* = "https://claude.ai/artifact/1L8RmVJu8Aua2FbFCFyt3U"
+    ## Locate page of domain, which shows card of each project there (#2008).
+    ##   Copies first address of `contributor/ronri/README.md`. Hook of koch reads that one, and
+    ##     refuses call that publishes page without it.
   URL_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    ## Locate page of repository, which links home page of each project (#2008).
+    ## Locate page of repository, which links page of each domain (#2008).
     ##   Copies address that #2008 gives. No check compares both, since tests read this one alone.
   SKELETON_HOST* = (
     "<!doctype html><html lang=\"" & $LANGUAGE_SHOWN & "\"><head><meta charset=\"utf-8\">" &
@@ -298,13 +302,12 @@ func titlePath*(title = ""): string =
 func htmlBar*(urls: Table[string, string], current: string, is_view = true): string =
   ## Render bar every page opens with: path to page, then each view, linked where published.
   ##   Path stands above heading and leaves page itself out, since heading names it (#2008).
-  ##     Domain is text alone, since no page shows domain by itself.
   ##   `current` names view page belongs to, or home. Page that is view itself marks it as current
   ##     page, and proposal page marks its view alone.
   const separator = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
   result = "<div class=\"masthead\"><nav aria-label=\"" & words(Message.PathNamed) & "\">" &
       "<a href=\"" & URL_REPOSITORY & "\">" & words(Message.ViewRepository) & "</a>" & separator &
-      words(Message.Domain)
+      "<a href=\"" & URL_DOMAIN & "\">" & words(Message.Domain) & "</a>"
   if current != "home":
     let (title, url) = (words(Message.ViewHome), urls.getOrDefault("home"))
     result.add separator & (

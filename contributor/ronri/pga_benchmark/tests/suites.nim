@@ -4375,9 +4375,9 @@ suiteInProc "Internal: Pages":
       docket = htmlBar(urls, "docket")
       proposal = htmlBar(urls, "proposals", is_view = false)
       path_home = "<nav aria-label=\"Path\"><a href=\"" & URL_REPOSITORY & "\">Delegations</a>" &
-          "<span aria-hidden=\"true\"> › </span>Ronri"
+          "<span aria-hidden=\"true\"> › </span><a href=\"" & URL_DOMAIN & "\">Ronri</a>"
     check path_home & "<span aria-hidden=\"true\"> › </span><a href=\"https://x/h\">" &
-        "PGA Benchmark</a></nav>" in docket  # path links repository and home
+        "PGA Benchmark</a></nav>" in docket  # path links repository, domain and home
     check path_home & "</nav>" in htmlBar(urls, "home")  # home leaves itself out of its path
     check "PGA Benchmark</nav>" in htmlBar(initTable[string, string](), "docket")
       # unpublished home named, unlinked
