@@ -488,8 +488,8 @@ suite "Internal: Typing":
     check whole.toTyped(0, 0).toText == whole
 
 
-  test "a byte that is no letter counts as one sign, and no key puts the caret past the text":
-    # Pasted text, or name of file, can hold any byte. Page shows each wrong one as U+FFFD.
+  test "a cut letter counts as one sign, and no key puts the caret past the text":
+    # Pasted text, or name of file, can hold any byte. Page shows U+FFFD for what is no letter.
     for _ in 1..BROKEN:
       let broken = drawBroken()
       checkpoint escape(broken.bytes)
