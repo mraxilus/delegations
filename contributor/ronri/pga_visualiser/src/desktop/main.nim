@@ -115,6 +115,7 @@
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
 ##   `--drive-glide` scrolls drawer by wheel and by key, reading how far it moved in each frame.
 ##   `--drive-outside` opens drawer and turns wheel over it and over number, by mouse of Windows.
+##     Other window holds keyboard as it begins, so first click has to bring this one forward too.
 ##     It shows its window, since Windows gives mouse to none that is hidden.
 ##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
@@ -692,6 +693,7 @@ type  #  Define options of command line, and state of each scripted drive.
     frames_changed: array[AskOutside, array[bool, int]]
       ## Count frames from ask to first change and to last one; 0 where nothing changed.
     is_over: bool  ## Tell whether last ask came to rest, or one changed nothing in time.
+    is_behind: bool  ## Tell whether other window held keyboard as first click came.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -4010,7 +4012,10 @@ when defined(windows):
       outside.movePointer(place.x, place.y)
     elif ask in {AskOutside.Notch, AskOutside.Foot, AskOutside.Step}:
       if drive.frames == frame_down: outside.turnWheel(if ask == AskOutside.Foot: -20 else: -1)
-    elif drive.frames == frame_down: outside.pressButton()
+    elif drive.frames == frame_down:
+      if ask == AskOutside.low:
+        drive.is_behind = (window.getWindowFlags and WINDOW_INPUT_FOCUS) == 0
+      outside.pressButton()
     elif drive.frames == frame_up: outside.releaseButton()
 
 
@@ -5811,11 +5816,11 @@ proc verdictDriven(
       is_drawer_still =
         reads[AskOutside.Step][true].boxes == reads[AskOutside.Step][false].boxes
     report(
-      "the mouse of the system opens the drawer and a section, and takes up a number",
-      unheard.len == 0 and reads[AskOutside.Lens][true].is_typing,
+      "the mouse of the system opens the drawer from behind another window, and takes up a number",
+      unheard.len == 0 and outside_drive.is_behind and reads[AskOutside.Lens][true].is_typing,
       &"nothing changed on {unheard}, first change after " &
-      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames, " &
-      &"took number up {reads[AskOutside.Lens][true].is_typing}",
+      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames, began behind " &
+      &"{outside_drive.is_behind}, took number up {reads[AskOutside.Lens][true].is_typing}",
     )
     # Drawer stands at whole pixels, so first and last frame of glide can show none of it.
     report(
@@ -6540,6 +6545,9 @@ proc main() =
   if options.is_outside_driven:
     window.fitScreen(SIZE_OUTSIDE_DRIVEN.width, SIZE_OUTSIDE_DRIVEN.height)
     sdl3.setWindowAlwaysOnTop(window, true)  # Mouse goes to whatever window stands on top.
+    # Hand keyboard to other window, as where person clicks here out of other program.
+    doAssert sdl3.createWindow(TITLE, 64, 64, 0) != nil,
+      &"SDL3 must open a second window; got `{sdl3.getError()}`."
   # Let button go, where run stops between press and its end: whole machine would drag else.
   defer:
     when defined(windows):
