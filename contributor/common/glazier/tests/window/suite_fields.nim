@@ -471,6 +471,20 @@ suite "Internal: Fields":
           check (row, i, page.state) == (row, i, "g " & marks & " 0 0 -")
 
 
+  test "a drag by words that comes back to the end of the text has its caret there":
+    for (x, state) in [(139.0, "f 16,15"), (140.0, "f 15,16"), (190.0, "f 15,16")]:
+      var page = initPage()
+      page.rest
+      page.now += SECONDS_APART
+      for i in 1..2:
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 168, 34, page.now)
+        if i == 1: page.give page.controls.takeButtonUp(ButtonMouse.Left, 168, 34, page.now)
+      for place in [60.0, x]:
+        page.give page.controls.takeMotion(place, 34, page.now)
+        page.rest
+      check (x, page.state) == (x, state & " 0 0 -")
+
+
   test "a text slides by whole pixels, where it ends at the edge of its field too":
     for (text, slide) in EDGES:
       var page = initPage()
