@@ -55,10 +55,6 @@ func toWord*(name: string): string =
   if is_plain: name else: name.toLiteral
 
 
-func line*(text: string, at: int): int = text[0 ..< min(at, text.len)].count('\n') + 1
-  ## Count line on which byte stands, from 1; `Span.line` holds it for each node already.
-
-
 func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_closed: bool] =
   ## Read literal from its opening mark up to its closing one, or to end of line.
   var at = first + 1

@@ -441,6 +441,16 @@ own two. The audit runs `checkBanners` of knoller on each kind of Nim syntax.
   in `.nim`, `.nims` and `.nimble`, and cfg reads none. A banner at either end of a file, and a
   banner beside a banner, pass.
 
+**`checkForm` also calls `checkAlignment` of knoller on each kind of Nim syntax (I.4).** It reports
+each row of ASCII alone that does not fill the columns of its comment table. The record of knoller
+gives the rule, under Comment tables.
+
+- Banners and tables are read off fenced lines, as the command line of knoller reads them, since no
+  fixer writes inside a fence. A fence costs a read of the tokens, so a file whose source gives no
+  finding skips that read.
+- Verified by `suites/test_form.nim`: a banner and a table inside a fence pass, and the same ones
+  after the fence do not.
+
 - Rejected: an exemption for URLs by pattern, which guesses at intent. Rejected: an exemption
   for any single-token line, which admits machine output of any length. Rejected:
   `splitLines`, which swallows CRLF.
@@ -1715,11 +1725,23 @@ what `checkCommits` holds for each commit: the grammar, the scope that the branc
 event runs the check again after a rename. The Architect ruled this check on 2026-10-04.
 
 - `scopeRequired` in `commits.nim` names the scope for both checks, so the two cannot drift.
+- The form of a title is its grammar, its width, and no closing keyword before an issue. The title
+  alone decides each of them, so `checkTitleForm` holds them. The hooks `body` and `bash` call it
+  before a title is posted, on a create, an update and a rename (section Hooks on messages).
+- The hooks read no scope, since only a create names the branch that the scope needs. Of the 86
+  runs of `role.yml` that failed up to 2026-12-31, 73 still have a log. The width of a title failed
+  in 33 of them, its grammar in 7, and its scope in none.
+- Cost: a rename through the `issues` endpoint names no pull request, so the hook reads no title
+  there. `check-role` reads it at the `edited` event.
 - Cost: the merge adds ` (#N)` to the title, so a subject on `main` can pass `SUBJECT_MAX` by a
   few runes. `check-commits` reads no subject of a merge commit, so no check reads that width.
 - Verified by `suites/test_role.nim`. Titles in form pass, and so does a branch outside the
   grammar. The title of #463 fails, as do a final period, a capital summary, a scope off its
-  branch, and a width over the limit.
+  branch, and a width over the limit. Verified by `suites/test_hooks.nim`: a title of each fault
+  is refused before each call, and a title that only the shell knows is refused as unread.
+- Verified by hand through koch built from the branch, on 2026-12-31. `koch hook body` refuses a
+  rename by the GitHub tool to 105 characters, and passes one in form. No suite reads that call of
+  `koch.nim`.
 
 ## Body of a pull request
 
@@ -2100,6 +2122,20 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - The keyboard and a screen reader skip the picture, since the name beside it opens the same page.
   - Rejected: the card of each project, which this page showed first. It needed 1,700 pixels at a
     width of 1280, and the page of each domain now shows those cards.
+  - A domain with no project yet has its row too, whose line says so, as the Architect asked the
+    same day. Its picture and its name lead nowhere until its page stands.
+- **Each page above the projects is in English whole,** as the Architect asked on 2026-12-31
+  (#2008). One page shows one language. Two projects keep Lojban records, so a row below the first
+  one of their table gives its text in English. Its first cell is `en`, the tag that `lang` takes.
+  `checkHomes` asks for that row, and `koch build-home` writes no such page without it.
+  - The text stays with the project that it describes. It stands in backticks, since the parser of
+    those projects reads each cell as Lojban, and takes code as a quotation. The suite of the prose
+    of both passes with it, 2026-12-31.
+  - Rejected: a control for the language on these pages. Each project and each domain would then
+    need a text in Lojban too, which a skilled reader has to check.
+  - Rejected: a fourth cell, since a row of both texts is wider than a line may be (X.1).
+  - Rejected: a line of its own below the table, as `shot` has. The parser of both projects reads a
+    line with spaces there as Lojban.
 - **The page of the repository takes no list of its own.** It walks the curator projects, then
   `common`, then each other domain by name, as the Architect ordered them (#2008). The root
   `README.md` holds its address, which each home page links.
@@ -2135,24 +2171,29 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   The three here draw the chart of knower, the figure of overseer and circles folded by the map of
   the first work of teacher. Rejected: a drawing with each detail, which is hard to read so small.
 - **One rule gives every colour, so the cards match as one set** (`colours.nim`, #2008D5). The
-  Architect asked for slightly warmer colours that match, and named the hue of each domain on
-  2026-12-28. The teal of `common` is a default of the coordinator.
+  Architect asked for slightly warmer colours that match, and named the hue of each domain. The hues
+  are those of 2026-12-31: teal, green, warm dark grey, red, ochre and purple.
   - A domain gives its ground and its accent. Deep is a shade of that ground. Middles share one
     strength, and so do lights. One warm light then falls on all of them, and on the page itself.
   - One gold is the accent of five domains, as the Architect chose. It ties the cards together. On
-    the ochre of `ronri` it has a contrast of 2.2 to 1, so that domain takes a brown, at 3.1.
-  - Rejected by the Architect: a ground of `ronri` that lets gold stand out. Those were burnt
-    orange, dark ochre and umber. Gold as the ground itself went too. Cost: the cards of `ronri`
-    share no accent with the others.
+    the ochre of `sincopa` it has a contrast of 2.2 to 1, so that domain takes a brown, at 3.1.
+  - Rejected by the Architect: an ochre that lets gold stand out. Those were burnt orange, dark
+    ochre and umber. Gold as the ground itself went too. Cost: the cards of `sincopa` share no
+    accent with the others.
+  - The grey of `common` has almost no strength of its own, since the shared light warms it. With
+    0.010 it read as brown on the page. Its middle tone takes less strength too, so it stays grey.
+  - That grey is dark, at a lightness of 0.30. From 0.32 on, an eye without green cones hardly tells
+    it from the green of `bangu`.
   - The table in `GUIDE.md` is a copy for each delegate that draws, and a test compares it with the
     rule. `koch build-home` refuses a drawing whose first rectangle has another colour.
-  - The change is small. The comparison takes each colour but the accents against the first colour
-    of the same hue. The mean move is 0.020 in Oklab, and one step that an eye sees is 0.02. The
+  - The rule changes the first colours little, as measured on the set of 2026-12-28, which held a
+    blue and no grey. The comparison takes each colour but the accents against the first colour of
+    the same hue. The mean move is 0.020 in Oklab, and one step that an eye sees is 0.02. The
     largest is the middle tone of `bangu`, 0.041.
   - By the model of warmth of Ou and Luo, 21 of those 24 colours are warmer than before. The middle
-    tones of `common`, `ronri` and `sincopa` fell by at most 0.041.
+    tones of teal, ochre and red fell by at most 0.041.
   - The closest two grounds for a person without one kind of cone stood 0.015 apart, and now stand
-    0.045 apart. The green and the red of the first set looked alike without red cones.
+    0.048 apart. The green and the red of the first set looked alike without red cones.
   - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.18, from 0.21.
     Two grounds score -0.58, from -0.59. So one light and one gold make the set, and no score proves
     it.
@@ -4911,6 +4952,8 @@ through `gh api` as it counts the call of a tool.
 - The words split as the shell splits them. Quotes are honoured, and the text of a heredoc is
   skipped. A file resolves against the directory of the call, moved by each `cd` before it.
 - An edit of a review comment takes the rules of a reply, because both are review comments.
+- A rename of a pull request holds no body, so it is no post, and the hook still reads its title
+  (section Role).
 - The role line reads the branch of the primary checkout, as `body` does, and not the checkout
   of the call. A subagent never posts, so each post speaks for the delegate.
 - Cost: a mutation through `gh api graphql` reads as no post, so reading holds its body.

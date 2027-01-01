@@ -16,8 +16,8 @@
 ##   |-----------|----------------------------------------------------------------------------|
 ##   | lo cmene  | lo smuni                                                                   |
 ##   |-----------|----------------------------------------------------------------------------|
-##   | `runPage` | sabji le papri .e le vasru gi'e jitro `Chromium` bu'u le papri |
-##   |           | .i jarco lo selsku be le papri                                           |
+##   | `runPage` | sabji le papri .e le vasru gi'e jitro `Chromium` bu'u le papri             |
+##   |           | .i jarco lo selsku be le papri                                             |
 ##   |-----------|----------------------------------------------------------------------------|
 ##
 ## ni'o le papri cu cusku sepi'o lo nu cpedu pe vo'a

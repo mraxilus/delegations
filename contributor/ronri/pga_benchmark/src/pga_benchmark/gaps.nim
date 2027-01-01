@@ -32,7 +32,7 @@ type  # Define gap with its values and verdict, and docket, causes and decisions
   Values* = object
     ## Define one implementation's values of one gap; each absent where it or instrument is absent.
     multiplies*, divides*, bytes*, fills_zero*, intermediates*, checks*, allocations*: Option[int]
-      ## Hold static measurements: counts read from emitted C; bytes are modelled movement.
+      ## Hold static measurements: counts read from emitted C; bytes moved are modelled.
     ns*, share_nan*: Option[float]  ## Hold runtime measurements, absent where none is recorded.
   Gap* = object  ## Define one measurand of one algebra with both implementations' values.
     key*: string  ## Spell docket key, as `<algebra>/<measurand id>`.
@@ -557,9 +557,9 @@ func render*(
     "A gap is over where the library spends more than its reference. It is also over where " &
     "the library spends a zero fill, an intermediate, an error check, an allocation or " &
     "a NaN. Time is over where the library median is more than " & $TOLERANCE &
-    " times the reference median. A gap is met in every other case. Bytes are modelled " &
-    "movement for each call, and runtime measurements are medians of the last bench that " &
-    "ran by hand.",
+    " times the reference median. A gap is met in every other case. Bytes moved " &
+    "are modelled for each call, and runtime measurements are medians of the last bench " &
+    "that ran by hand.",
   )
   lines.add ""
   lines.add wrap(

@@ -136,7 +136,7 @@ func blocked*(dance: Dance): seq[int] =
     if not is_clear: result.add i
 
 
-func strained*(dance: Dance): seq[int] =
+func overrun*(dance: Dance): seq[int] =
   ## List moments where some limit gives more than it may.
   for i, miss in dance.misses:
     if miss.amount > 1.0: result.add i
@@ -904,7 +904,7 @@ func between(a, z: Score; share: float): Score =
         was.wrist * (1.0 - share) + stop.carry.wrist * share)
 
 
-func strainWorst(dance: Dance, near: Span): float =
+func missWorst(dance: Dance, near: Span): float =
   ## Find share of its give that limit gives at most, near one spot.
   for i in near.first..near.last: result = max(result, dance.misses[i].amount)
 
@@ -926,7 +926,7 @@ proc trim(desk: var Desk, dance: var Dance, was: Stretch, near, span: Span) =
     dance.score = between(was.score, whole, share)
     if dance.score.isWhole: desk.replay(dance, span)
     let is_enough =
-      dance.score.isWhole and dance.uneasy(span) <= uneasy_whole and dance.strainWorst(near) < SURE
+      dance.score.isWhole and dance.uneasy(span) <= uneasy_whole and dance.missWorst(near) < SURE
     if is_enough: (enough, best) = (share, dance.taken(span))
     else: short = share
   dance.put(best)
@@ -996,7 +996,7 @@ proc isSure(desk: var Desk; dance: var Dance; near, span: Span): bool =
   let (warm, uneasy_warm) = (dance.taken(span), dance.uneasy(span))
   desk.replay(dance, span)
   let is_eased = dance.uneasy(near) == 0 and dance.uneasy(span) <= uneasy_warm
-  if is_eased and dance.strainWorst(near) < SURE: return true
+  if is_eased and dance.missWorst(near) < SURE: return true
   dance.put(warm)
   false
 
@@ -1004,12 +1004,12 @@ proc isSure(desk: var Desk; dance: var Dance; near, span: Span): bool =
 proc bettered*(
   dance: Dance, slack = SLACK_READ, read = dance.score, within: Span = (0, int.high)
 ): Dance =
-  ## Play again each stretch where something meets or strains, within slack, until none is left.
+  ## Play again each stretch where something meets or overruns limit, within slack, until none is.
   ##   Slack is off `read`: dance that is played and repaired over and over names its first score.
   ##     Without it, each round has slack of its own, and score drifts off what was read.
   ##   Only what is wrong `within` these moments is mended, so spots far apart can go side by side.
   ##   Each fault is mended by what shows its cause, and only what is left is sought at random.
-  ##     What meets is parted (`part`), and what strains lets score yield (`ease`).
+  ##     What meets is parted (`part`), and what overruns limit lets score yield (`ease`).
   ##     Then bodies move as their slopes have it (`swayed`), and at last all moves at random.
   result = dance
   var

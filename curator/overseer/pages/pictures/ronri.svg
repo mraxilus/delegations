@@ -1,31 +1,31 @@
 <!-- Cells that one rule grows from first one, since each is odd sum of two above it. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<circle cx="160" cy="24.0" r="8.5" fill="#632300"/>
-<circle cx="143.5" cy="45.7" r="8.5" fill="#fff0dd"/>
-<circle cx="176.5" cy="45.7" r="8.5" fill="#fff0dd"/>
-<circle cx="127" cy="67.4" r="8.5" fill="#e4a969"/>
-<circle cx="193" cy="67.4" r="8.5" fill="#e4a969"/>
-<circle cx="110.5" cy="89.1" r="8.5" fill="#fff0dd"/>
-<circle cx="143.5" cy="89.1" r="8.5" fill="#fff0dd"/>
-<circle cx="176.5" cy="89.1" r="8.5" fill="#fff0dd"/>
-<circle cx="209.5" cy="89.1" r="8.5" fill="#fff0dd"/>
-<circle cx="94" cy="110.8" r="8.5" fill="#e4a969"/>
-<circle cx="226" cy="110.8" r="8.5" fill="#e4a969"/>
-<circle cx="77.5" cy="132.5" r="8.5" fill="#fff0dd"/>
-<circle cx="110.5" cy="132.5" r="8.5" fill="#fff0dd"/>
-<circle cx="209.5" cy="132.5" r="8.5" fill="#fff0dd"/>
-<circle cx="242.5" cy="132.5" r="8.5" fill="#fff0dd"/>
-<circle cx="61" cy="154.2" r="8.5" fill="#e4a969"/>
-<circle cx="127" cy="154.2" r="8.5" fill="#e4a969"/>
-<circle cx="193" cy="154.2" r="8.5" fill="#e4a969"/>
-<circle cx="259" cy="154.2" r="8.5" fill="#e4a969"/>
-<circle cx="44.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="77.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="110.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="143.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="176.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="209.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="242.5" cy="175.9" r="8.5" fill="#fff0dd"/>
-<circle cx="275.5" cy="175.9" r="8.5" fill="#fff0dd"/>
+<rect width="320" height="200" fill="#a43e41"/>
+<circle cx="160" cy="24.0" r="8.5" fill="#f7b953"/>
+<circle cx="143.5" cy="45.7" r="8.5" fill="#ffefe3"/>
+<circle cx="176.5" cy="45.7" r="8.5" fill="#ffefe3"/>
+<circle cx="127" cy="67.4" r="8.5" fill="#e28f86"/>
+<circle cx="193" cy="67.4" r="8.5" fill="#e28f86"/>
+<circle cx="110.5" cy="89.1" r="8.5" fill="#ffefe3"/>
+<circle cx="143.5" cy="89.1" r="8.5" fill="#ffefe3"/>
+<circle cx="176.5" cy="89.1" r="8.5" fill="#ffefe3"/>
+<circle cx="209.5" cy="89.1" r="8.5" fill="#ffefe3"/>
+<circle cx="94" cy="110.8" r="8.5" fill="#e28f86"/>
+<circle cx="226" cy="110.8" r="8.5" fill="#e28f86"/>
+<circle cx="77.5" cy="132.5" r="8.5" fill="#ffefe3"/>
+<circle cx="110.5" cy="132.5" r="8.5" fill="#ffefe3"/>
+<circle cx="209.5" cy="132.5" r="8.5" fill="#ffefe3"/>
+<circle cx="242.5" cy="132.5" r="8.5" fill="#ffefe3"/>
+<circle cx="61" cy="154.2" r="8.5" fill="#e28f86"/>
+<circle cx="127" cy="154.2" r="8.5" fill="#e28f86"/>
+<circle cx="193" cy="154.2" r="8.5" fill="#e28f86"/>
+<circle cx="259" cy="154.2" r="8.5" fill="#e28f86"/>
+<circle cx="44.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="77.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="110.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="143.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="176.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="209.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="242.5" cy="175.9" r="8.5" fill="#ffefe3"/>
+<circle cx="275.5" cy="175.9" r="8.5" fill="#ffefe3"/>
 </svg>

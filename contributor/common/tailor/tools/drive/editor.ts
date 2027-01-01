@@ -229,6 +229,155 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   report('new key works at once, and its row names it', await seat.value('bars') !== bars &&
     await page.getAttribute(row('bars'), 'aria-keyshortcuts') === 'Alt+J',
   await seat.value('bars'));
+
+  // Key that file gives undo takes back change, and leaves field to its own undo.
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Y" (redo', '"Alt+U" (undo'));
+  const turned = await seat.value('bars');
+  await seat.keys('Alt+u');
+  report('key of undo waits outside field', await seat.value('bars') === turned,
+    await seat.value('bars'));
+  await page.click('#tab-editor');
+  await seat.keys('Alt+u', 'Alt+u');
+  report('key that file gives undo takes back change', await seat.value('bars') === bars,
+    await seat.value('bars'));
+
+  // Key that file gives next step moves setting that is open.
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Z" (undo', '"F2" (next'));
+  await page.click('#tab-editor');
+  await seat.line('size');
+  const size = Number(await seat.value('size'));
+  await page.focus('#tab-editor');
+  await seat.keys('F2', 'F2');
+  report('key that file gives next step moves open setting',
+    Number(await seat.value('size')) === size + 2, await seat.value('size'));
+  for (const _ of [1, 2, 3]) await page.keyboard.down('F2');
+  await page.keyboard.up('F2');
+  report('key of step goes on while it stays down', Number(await seat.value('size')) === size + 5,
+    await seat.value('size'));
+
+  // Page undoes by its usual key where file gives none, and letter of key goes before its place.
+  await seat.keys('Control+z');
+  report('usual key undoes where file gives it nothing',
+    Number(await seat.value('size')) === size + 4, await seat.value('size'));
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"F2" (next', '"Ctrl+Y" (next')
+    .replace('"Alt+U" (undo', '"F3" (leave'));
+  await page.click('#tab-editor');
+  await seat.line('size');
+  await page.focus('#tab-editor');
+  const german = await page.context().newCDPSession(page);
+  const pressed = { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyY' } as const;
+  await german.send('Input.dispatchKeyEvent', { ...pressed, windowsVirtualKeyCode: 90 });
+  report('key is named by its letter, and not by its place',
+    Number(await seat.value('size')) === size + 3, await seat.value('size'));
+
+  // Key that leaves setting closes its values, and one that takes does so once while it is down.
+  await seat.keys('F3');
+  report('key that leaves setting closes it', !await page.isVisible('#control-size'), 'it is open');
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"F3" (leave', '"F3" (take'));
+  await page.click('#tab-editor');
+  for (const _ of [1, 2, 3, 4]) await page.keyboard.down('F3');
+  await page.keyboard.up('F3');
+  report('key that takes does so once while it stays down', !await page.isVisible('#control-theme'),
+    'it opened first setting');
+}
+
+/** Three keys of file alone, for person who reaches no more of them. */
+async function driveEditorSteps(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Z" (undo', '"F2" (next')
+    .replace('"Ctrl+Y" (redo', '"F3" (take))\n  (key "F4" (leave'));
+  await page.focus('#tab-text');
+  await page.setViewportSize({ width: 1100, height: 400 });  // Rows and letters pass it.
+
+  /** Element that take would run, where person can see it. */
+  const stood = (): Promise<string> => page.$$eval('.scanned, #letters .stepped', (all) => all
+    .filter((node) => {
+      const box = node.getBoundingClientRect();
+      const bottom = Math.floor(box.bottom);  // Scroll of browser ends on whole pixel.
+      return box.height > 0 && box.top >= 0 && bottom <= window.innerHeight;
+    }).map((node) => node.id || (node.textContent ?? '')).join());
+  const walked: string[] = [];
+  for (let at = 0; at < SETTINGS.length; at += 1) {
+    for (let i = 0; i <= at; i += 1) await seat.keys('F2');
+    walked.push(await stood());
+    const said = await seat.told();
+    await seat.keys('F3');
+    if (await page.isVisible('#letters')) {
+      const first = await stood();
+      const letters = await page.$$eval('#letters button', (all) => all.length);
+      await seat.keys('F3');
+      for (let i = 2; i < letters; i += 1) await seat.keys('F2');  // Way out stands last.
+      report('steps show letter and end of words', first === 'a' && await stood() === 'Done',
+        `${first} ${await stood()}`);
+      await seat.keys('F3');
+    } else await seat.keys('F2');
+    report(`page says what ${walked[at]} changes`, said.length > 0, said);
+    await seat.keys('F4');
+  }
+  report('steps go down outline, and page shows where they stand', walked.join() ===
+    SETTINGS.map((name) => `told-${name}`).join(), walked.join());
+  await seat.checkEach('Keys');
+  for (let i = 0; i <= SETTINGS.length; i += 1) await seat.keys('F2');
+  report('steps reach undo past last setting', await stood() === 'undo', await stood());
+  const file = await seat.file();
+  await seat.keys('F3');
+  report('take runs undo there', await seat.file() !== file && await stood() === '', await stood());
+
+  // Other ways of input meet walk: answer to line goes first, and escape ends walk.
+  await seat.keys('F2');
+  await seat.line('xyzzy');
+  report('page answers line while walk stands', (await seat.told()).includes('xyzzy') &&
+    await stood() === 'told-typeface', `${await seat.told()} ${await stood()}`);
+  await page.focus('#tab-editor');
+  await seat.keys('Escape');
+  report('escape ends walk', await stood() === '', await stood());
+  await seat.keys('F2');
+  await page.focus('#line');
+  await seat.keys('Escape');
+  report('escape in line ends walk', await stood() === '', await stood());
+
+  // Walk starts with line empty and values closed, and ends where other way hides its row.
+  await page.fill('#line', 'letters');
+  await page.click(row('size'));
+  await page.focus('#tab-editor');
+  await seat.keys('F2', 'Control+z', 'F2');  // Undo ends setting, and leaves its values open.
+  report('walk closes values and search', await stood() === 'told-typeface' &&
+    await page.inputValue('#line') === '' && !await page.isVisible('#control-size'), await stood());
+  for (const [name, hide] of [
+    ['topic', (): Promise<void> => page.click('#topic-tarmi')],
+    ['line that opens topic', (): Promise<void> => seat.line('style')],
+    ['search', (): Promise<void> => page.fill('#line', 'theme')]
+  ] as const) {
+    await seat.keys('F4');
+    await page.focus('#tab-editor');
+    await seat.keys('F2');
+    await hide();
+    await page.focus('#tab-editor');
+    await seat.keys('F3');
+    report(`take after ${name} opens nothing unseen`, await stood() === 'told-typeface' &&
+      !await page.isVisible('#control-typeface'), await stood());
+  }
+
+  // Letters show in each view, stay once finger takes one, and follow steps of line too.
+  await seat.keys('F4');
+  const heading = SETTINGS.indexOf('heading');
+  for (let i = 0; i <= heading; i += 1) await seat.keys('F2');
+  await page.click('#tab-ways');
+  await seat.keys('F3', 'F2');
+  report('take opens letters from other view', await stood() === 'b', await stood());
+  await page.click('[data-letter="3"]');
+  report('board stays once finger takes letter', await stood() === 'b' &&
+    (await page.inputValue('#field-heading')).endsWith('d'), await stood());
+  await seat.keys('F4');
+  for (let i = 0; i <= heading; i += 1) await seat.line('next');
+  await seat.line('take');
+  await seat.line('next');
+  report('line steps over letters that page shows', await stood() === 'b', await stood());
 }
 
 async function driveEditorText(browser: Browser): Promise<void> {
@@ -765,7 +914,7 @@ export async function openEditor(browser: Browser): Promise<Page> {
 }
 
 /** Drives of this page, each on page of its own. */
-export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorText,
+export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorSteps, driveEditorText,
   driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
   driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews, driveEditorPhone,
   driveEditorWords];

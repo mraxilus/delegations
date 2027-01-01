@@ -60,7 +60,7 @@
 ##   | head      | compare pin with library head; finding where library moved since     |
 ##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
 ##   |           | docket, `baseline/docket.json`, which numbers each of them           |
-##   | show      | print one function's emitted C, its counts, its movement and its     |
+##   | show      | print one function's emitted C, its counts, its bytes moved and its  |
 ##   |           | machine code, as `show ∧` or `show ⟇ cga5d`                          |
 ##   | sweep     | time general measurands at two to six dimensions, rigid, in five     |
 ##   |           | alternating runs, and record their medians in `baseline/sweep.json`; |
