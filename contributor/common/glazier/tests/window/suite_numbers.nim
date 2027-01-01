@@ -998,54 +998,61 @@ suite "Internal: Fields of Numbers":
 
 
 
+type Shown = object  ## Define window with those fields, as person sees it.
+  window: Window
+  page: Page
+
+
+proc draw(shown: var Shown) =
+  ## Lay window out once, as program does.
+  shown.page.now = float(getTicks()) / NANOSECONDS
+  shown.page.controls.begin(shown.window)
+  shown.page.lay
+  shown.page.controls.finish
+
+
+proc await(shown: var Shown, is_met: proc(page: Page): bool): bool =
+  ## Run loop of program until this holds of frame; it gives false where that never comes.
+  for _ in 1..ROUNDS_MOST:
+    var
+      event: Event
+      is_waiting = not shown.page.controls.isMoving
+    while (
+      if is_waiting: shown.page.controls.awaitEvent(shown.window, event, MILLISECONDS_ROUND)
+      else: shown.page.controls.takeEvent(shown.window, event)
+    ):
+      is_waiting = false
+      discard shown.page.controls.take(shown.window, event)
+    shown.draw
+    if shown.page.is_met: return true
+
+
+
 suite "Internal: Hands on Numbers":
   test "a person opens a number by the pointer, types another one, and turns the wheel over it":
     restPointer()
     var opened = openWindow(TITLE, SIZE)
     check opened.isSome
-    var
-      window = move opened.get
-      page = initPage()
-
-    proc draw() =
-      ## Lay window out once, as program does.
-      page.now = float(getTicks()) / NANOSECONDS
-      page.controls.begin(window)
-      page.lay
-      page.controls.finish
-
-    template await(is_met: untyped): bool =
-      ## Run loop of program until this holds of frame; it gives false where that never comes.
-      var is_reached = false
-      for _ in 1..ROUNDS_MOST:
-        var
-          event: Event
-          is_waiting = not page.controls.isMoving
-        while (
-          if is_waiting: page.controls.awaitEvent(window, event, MILLISECONDS_ROUND)
-          else: page.controls.takeEvent(window, event)
-        ):
-          is_waiting = false
-          discard page.controls.take(window, event)
-        draw()
-        if is_met:
-          is_reached = true
-          break
-      is_reached
-
-    window.show
-    window.fit(SIZE)
-    window.focus(TITLE)
-    draw()
-    window.pointAt(int(60 * SCALE), int(34 * SCALE))
-    check await(page.told[0].press.is_over)
+    var shown = Shown(window: move opened.get, page: initPage())
+    shown.window.show
+    shown.window.fit(SIZE)
+    shown.window.focus(TITLE)
+    shown.draw
+    shown.window.pointAt(int(60 * SCALE), int(34 * SCALE))
+    check shown.await(proc(page: Page): bool = page.told[0].press.is_over)
     click()
-    check await(page.focused == 0)
-    check page.typed(0).start == 0 and page.typed(0).caret == 3
+    check shown.await(proc(page: Page): bool = page.focused == 0)
+    check shown.page.typed(0).start == 0 and shown.page.typed(0).caret == 3
     write("1,25")
-    check await(page.numbers[0] == 125)
+    check shown.await(proc(page: Page): bool = page.numbers[0] == 125)
     turnWheel()
-    check await(page.numbers[0] == 125.1)
+    check shown.await(proc(page: Page): bool = page.numbers[0] == 125.1)
     press(Hand.Backspace)
     press(Hand.Enter)
-    check await(page.text(0) == "125." and page.ends.endsWith("f"))
+    check shown.await(proc(page: Page): bool = page.text(0) == "125.")
+    check shown.page.ends.endsWith("f")
+
+
+  test "each window of this suite is closed once its test ends":
+    # Next suite can stand in same program, and looks whether SDL3 ended with last window.
+    check not isStarted(INIT_VIDEO)
