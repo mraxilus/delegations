@@ -993,6 +993,9 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
 - `Escape` closes what stands on top, unless the text gives it to an act.
 - **The text goes out as a file, and comes in again.** Another file, or the first text, leaves the
   text of before behind one button. Cost: the page forgets that text at its end.
+- **A change reads the storage first, as a change of tags does.** A tab that the browser brings back
+  by its button Back heard nothing of the other tabs. So it takes their text, and changes one value
+  there.
 - Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
 - Cost: undo takes back tags alone, so a person takes a setting back by its opposite.
 
