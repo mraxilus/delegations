@@ -59,9 +59,9 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
   COUNT_GLOSSES_PARTS_LEAST = 3
     ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
-  COUNT_POINTS_LEAST = 6000
+  COUNT_POINTS_LEAST = 12_000
     ## lo traji cmalu klani be lo stuzi be lo linji poi le cipra cu sisku ke'a to `IX.3` toi
-    ##   .i le se cipra cu ponse 7532 stuzi
+    ##   .i le se cipra cu ponse 14764 stuzi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -140,18 +140,28 @@ proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingCl
     "n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y })); " &
     "})(#)".}
   ## rinka pa nu le korbi cu pencu le midju be le dacti
-proc pointsAmiss(b: int): seq[int] {.importjs: "(function(b) { var n = 0, out = 0; " &
+proc pointsAmiss(bar: JsObject): seq[int] {.importjs: "(function(own) { var n = 0, out = 0; " &
+    "if (!own) return [0, 0]; " &
+    "var b = own.dataset.b, view = own.closest('.unit').view; " &
     "document.querySelectorAll('.cell i[data-b=\"' + b + '\"]').forEach(function(i) { " &
-    "var r = i.getBoundingClientRect(); if (!r.width) return; " &
+    "var unit = i.closest('.unit'); if (unit.view !== view || " &
+    "unit.classList.contains('rest') || !i.getBoundingClientRect().width) return; " &
+    "var meet = function(part) { var r = i.getBoundingClientRect(), hit = " &
+    "document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
+    "return hit && hit.closest('[id=editor]') ? hit : null; }; " &
+    "if (!meet(0.5)) i.scrollIntoView({ block: 'center' }); " &
     "[0.1, 0.5, 0.7, 0.9].forEach(function(part) { " &
-    "var hit = document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
-    "if (!hit || !hit.closest('[id=editor]')) return; n++; " &
-    "var bar = hit.closest('i[data-b]'); if (!bar || +bar.dataset.b !== b) out++; }); }); " &
+    "var hit = meet(part); if (!hit) return; n++; " &
+    "var met = hit.closest('i[data-b]'); if (!met || met.dataset.b !== b) out++; }); }); " &
     "return [n, out]; })(#)".}
-  ## le klani be ro stuzi be le linji `b` poi se viska .e le klani be ro ri poi le korbi cu facki
-  ##     pa drata dacti ca lo nu ri zvati ke'a
+  ## le klani be ro stuzi be le linji pe `bar` poi se viska .e le klani be ro ri poi le korbi cu
+  ##     facki pa drata dacti ca lo nu ri zvati ke'a
+  ##   .i `bar` cu du pa pagbu be le linji
+  ##   .i ki'u bo ro ju'agri cu kancu ro linji be vo'a to `nodeWhole` toi
   ##   .i `hovered` cu benji pa fasnu le dacti
   ##   .i se ki'u bo ri na viska lo dacti poi gapru le linji
+  ##   .i ti muvdu le papri va'o lo nu pa pagbu be le linji na se viska
+  ##   .i ti na tcidu pa pagbu be le selci'a poi surla ki'u lo nu le skami na pixra ri ca pa gunka
 proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
     "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
     "})(#)".}
@@ -722,7 +732,7 @@ proc runSuite() {.async.} =
     lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
-      let points = b.pointsAmiss
+      let points = nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).pointsAmiss
       expectThat points[1] == 0, "pointer meets bar at each place of its line; got `" &
           $points[1] & "` places amiss of `" & $points[0] & "`: " & text
       points_met += points[0]
