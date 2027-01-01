@@ -1810,14 +1810,16 @@ trunk joins them at the first exit that they share, as #1481D6 asks. A link that
 takes a trunk of its own, and runs to it in the gap under the row of its card. A link alone of its
 layer into a card rides the bus of its base, which serves each such card of that base.
 
-**A link of a trunk takes the trunk only for a selection that draws another link of it.** Each other
+**A link of a trunk takes the trunk for a selection that draws another link of it.** Each other
 selection draws the link on the bus of its base, in both layouts. So the lines out of one base leave
 as one line, as the Architect found on #1481. The cost is that two selections checked at once can
 draw one link twice, on the trunk and on the bus.
 
-A link alone of its base takes the trunk for every selection, since it leaves as one line there too.
-Four bases of P21 serve no other proposal. With a bus for each, its gap held seven lines, and one
-layout of the graph took 1.3 s, for 3 ms (debug build, 2027-01-01).
+A link of a trunk that is alone of its base takes the trunk for every selection, since it leaves as
+one line there too. Four bases of P21 serve no other proposal. With a bus for each, its gap holds
+seven lines, and one layout of the graph takes 1.3 s. It takes 3 ms without them (debug build,
+2027-01-01). The cost is that such a link has no line of its own to place. Of 3 000 random graphs in
+number order, columns showed more crossings in 1 and fewer in 27 (scratch, 2027-01-01).
 
 A link leaves its card 9 px over the middle. A card takes one entry for each layer that its links
 leave, 12 px apart, the lowest 7 px under the middle. A link from a base in the same row enters 9 px
@@ -1918,13 +1920,10 @@ Costs:
   graph, P10 alone takes links from two layers.
 - Each gutter of the bands holds three lanes. Past three, lines share the outer lane, and `drive`
   fails where their links meet.
-- The gutters take 80 px of width from the cards at 860 px and below. Each card still fits at
-  320 px, as `drive` read at `020de7362`.
-- Bands draw a link again at the right where a selection needs it there, at a size not measured.
+- The gutters take 80 px of width from the cards at 860 px and below. Each card still fits.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 4.7 s over 20 undecided proposals, in a debug build (`linux amd64, 4
-  cores`, 2027-01-01). A gap of seven lines has 840 times the orders of one of three, so a later
-  card can slow it again.
+- The search of order takes 4.7 s over 20 undecided proposals, in a debug build (2027-01-01). A gap
+  of seven lines has 840 times the orders of one of three, so a later card can slow it again.
 - No selection shows a crossing in either layout, by the count of the search (2027-01-01).
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
 - An element names each link along any part of its stretch, so a read cannot tell its parts apart.
@@ -1946,12 +1945,12 @@ selection draws, its own links solid and the rest dashed. It holds one arrowhead
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
 a link that skips.
 
-The suite also holds the order of fewest crossings in both layouts: its tie, its twins, and a turn
-of two layers. It holds entries in the order that crosses no line. It holds one line out of a base
-where the other link of its trunk is not drawn. It holds each stretch and each joint drawn once, and
-a headed line short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the
-sides by hops, and the neighbourhood with its chips. `drive` holds each card whole at each width,
-and what a click on each card draws (Render of layers).
+The suite also holds the order of fewest crossings in both layouts, with its tie, twins, turns and
+entries. It holds one line out of a base where the other link of its trunk is not drawn. In
+columns, it holds one line into a card for the bases that serve it alone. It holds
+each stretch and each joint drawn once, and a headed line short of its card. It holds the place of a
+trunk in its gap, a gap at a crossing, the sides by hops, and the neighbourhood with its chips.
+`drive` holds each card whole, and what a click draws.
 
 ## Heights of layers
 
