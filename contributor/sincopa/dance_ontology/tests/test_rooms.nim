@@ -1,6 +1,7 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+matrix: "-d:danger --boundChecks:on"
 """
 ## Hold path of phone that program finds to path along which film was drawn.
 ##
@@ -11,8 +12,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 ##     First one is told of its lenses. Other one lacks end of first film and two pictures of
 ##         second, and camera told nothing of one more.
 ##     Phone of one more film is laid down, and little of its view shows anything.
-##   Built for speed, but with check of each index, which program itself drops
-##       (`test_rooms.nim.cfg`).
+##   Built for speed, but with check of each index, which program itself drops.
 ##   Not covered: real phone. Record gives figures of first real recording.
 
 {.experimental: "strictFuncs".}
