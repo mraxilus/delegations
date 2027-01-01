@@ -48,7 +48,7 @@ const  #  Fix what model reads.
     ##   Trial counted what stands between two `.i`, and `ni'o` opens sentence here too.
     ##     So fifteen show as much text as twelve of trial, by 1.04 times over 55 of its questions.
     ##   Of lost and replaced words, one of trial brought back 62%, four 69% and twelve 73%.
-    ##   Thirty brought back 1.6 points more, and each question cost half as much again.
+    ##   Thirty brought back 1.6 points more, and each question cost 42% more.
   WORDS_AROUND = 2
     ## Count words that show place of repair, on each side of it.
     ##   Two stand once in their sentence at 99% of places of corpora and of two books, and one word
