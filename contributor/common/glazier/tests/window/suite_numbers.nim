@@ -769,6 +769,10 @@ suite "Internal: Fields of Numbers":
       check (act, page.numbers[0]) == (act, number)
       page.act "press 400 300 1"
       check (act, page.numbers[0]) == (act, number)
+      # Program can write otherwise from then on, as in other language.
+      (page.unit, page.numbers[0]) = (" m", 7.0)
+      page.rest
+      check page.text(0) == "7 m"
 
 
   test "an error of the program that writes a number has no act done twice":
