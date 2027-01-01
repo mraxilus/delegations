@@ -202,6 +202,14 @@ suite "Marking":
     check marking.rows.toSeq.len == 0
 
 
+  test "marks that leave the list name the row alone, from either end":
+    for (first, last) in [(TEXTS[2], TEXTS[6]), (TEXTS[6], TEXTS[2])]:
+      var marking: Marking
+      marking.press([first, first], Grain.Letter)
+      marking.stretch([last, last])
+      check marking.rows.toSeq == @[TEXTS[2]]
+
+
   test "marks in one row name its object once":
     var marking: Marking
     marking.press([TEXTS[2], TEXTS[2]], Grain.Letter)
