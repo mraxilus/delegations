@@ -244,6 +244,8 @@ when not defined(js):
 
   #[ Breaks ]#
 
+  const BLANKS = {' ', '\t', '\n', '\r'}  ## List bytes that page takes for one blank, however many.
+
   type Sign {.pure.} = enum  ## Define signs that line breaks at alike, each group by one of them.
     Plain,  ## Mark each sign that no other group holds, letters past ASCII among them.
     Letter,  ## Mark letter and digit of ASCII.
@@ -251,63 +253,63 @@ when not defined(js):
     Less, Question, Bar,
     Dash,  ## Mark short dash, which line breaks after.
     DashLong,  ## Mark long one, which it breaks before too.
-    Ellipsis, QuoteBent, Degree, Currency, OpeningOther, Joiner, Gap, Ideogram,
+    Ellipsis,  ## Mark that one, and each closing bracket and stop past ASCII.
+    QuoteBent, Degree, Currency,
+    OpeningOther,  ## Mark opening bracket past ASCII.
+    OpeningWide,  ## Mark one of Chinese and Japanese, which line breaks before at most signs.
+    Joiner,  ## Mark blank and hyphen that no line ends at.
+    Gap,
+    Ideogram,  ## Mark sign of Chinese, Japanese and Korean, and picture, e.g. emoji.
+    Mark,  ## Mark what holds to sign before it, e.g. accent.
+    Glue,  ## Mark what holds both signs beside it together.
 
   const  #  Say between which signs line can break, where no blank stands.
-    OTHERS = {Sign.Number, Sign.Dollar, Sign.Percent, Sign.Opening, Sign.Plus, Sign.Less} +
-        {Sign.Plain, Sign.Letter, Sign.DashLong, Sign.Currency, Sign.OpeningOther, Sign.Ideogram}
+    BROAD = {Sign.DashLong, Sign.OpeningWide, Sign.Ideogram}
+      ## List signs that line can break before at most others.
+    BRACKETS_OPENING = {Sign.Opening, Sign.Less}  ## List those of ASCII that open something.
+    UNITS = {Sign.Dollar, Sign.Percent, Sign.Plus, Sign.Degree, Sign.Currency}
+      ## List signs that stand beside number, and hold to it.
+    OTHERS = BROAD + BRACKETS_OPENING + UNITS - {Sign.Degree} +
+        {Sign.Number, Sign.Plain, Sign.Letter, Sign.OpeningOther}
       ## List signs that start line after dash and its like.
     LUT_NEXT_BY_SIGN: array[Sign, set[Sign]] = [
-      Sign.Plain: {Sign.DashLong, Sign.Ideogram},
-      Sign.Letter: {Sign.DashLong, Sign.Ideogram},
-      Sign.Exclamation: {
-        Sign.Opening, Sign.Less, Sign.DashLong, Sign.Degree, Sign.Plain, Sign.Currency,
-        Sign.OpeningOther, Sign.Ideogram
+      Sign.Plain: BROAD,
+      Sign.Letter: BROAD,
+      Sign.Exclamation: BROAD + BRACKETS_OPENING + {
+        Sign.Degree, Sign.Plain, Sign.Currency, Sign.OpeningOther
       },
-      Sign.Quote: {Sign.Opening, Sign.Less},
-      Sign.Number: {Sign.Opening, Sign.Less, Sign.DashLong, Sign.Ideogram},
-      Sign.Dollar: {Sign.DashLong, Sign.Degree, Sign.Currency, Sign.OpeningOther},
-      Sign.Percent: {
-        Sign.Opening, Sign.Less, Sign.DashLong, Sign.Degree, Sign.Currency, Sign.OpeningOther,
-        Sign.Ideogram
-      },
+      Sign.Quote: BRACKETS_OPENING,
+      Sign.Number: BROAD + BRACKETS_OPENING,
+      Sign.Dollar: BROAD - {Sign.Ideogram} + {Sign.Degree, Sign.Currency, Sign.OpeningOther},
+      Sign.Percent: BROAD + BRACKETS_OPENING + {Sign.Degree, Sign.Currency, Sign.OpeningOther},
       Sign.Apostrophe: {},
       Sign.Opening: {},
-      Sign.Closing: {
-        Sign.Opening, Sign.Less, Sign.DashLong, Sign.Degree, Sign.Currency, Sign.OpeningOther,
-        Sign.Ideogram
+      Sign.Closing: BROAD + BRACKETS_OPENING + {Sign.Degree, Sign.Currency, Sign.OpeningOther},
+      Sign.Plus: BROAD - {Sign.Ideogram} + BRACKETS_OPENING + {
+        Sign.Degree, Sign.Currency, Sign.OpeningOther
       },
-      Sign.Plus: {
-        Sign.Opening, Sign.Less, Sign.DashLong, Sign.Degree, Sign.Currency, Sign.OpeningOther
-      },
-      Sign.Hyphen: OTHERS + {
+      Sign.Hyphen: OTHERS - {Sign.Dollar} + {
         Sign.Quote, Sign.Apostrophe, Sign.Hyphen, Sign.Bar, Sign.Degree, Sign.Joiner
-      } - {Sign.Dollar},
-      Sign.Slash: {
-        Sign.DashLong, Sign.Degree, Sign.Plain, Sign.Currency, Sign.OpeningOther, Sign.Ideogram
       },
-      Sign.Less: {Sign.DashLong, Sign.Ideogram},
+      Sign.Slash: BROAD + {Sign.Degree, Sign.Plain, Sign.Currency, Sign.OpeningOther},
+      Sign.Less: BROAD,
       Sign.Question: OTHERS + {Sign.Hyphen, Sign.Bar, Sign.Degree},
-      Sign.Bar: {
-        Sign.Opening, Sign.Less, Sign.DashLong, Sign.Degree, Sign.Plain, Sign.Currency,
-        Sign.OpeningOther, Sign.Joiner, Sign.Ideogram
+      Sign.Bar: BROAD + BRACKETS_OPENING + {
+        Sign.Degree, Sign.Plain, Sign.Currency, Sign.OpeningOther, Sign.Joiner
       },
       Sign.Dash: OTHERS + {Sign.Degree, Sign.Joiner},
       Sign.DashLong: OTHERS + {Sign.Degree} - {Sign.DashLong},
       Sign.Ellipsis: OTHERS + {Sign.Degree},
       Sign.QuoteBent: {},
-      Sign.Degree: {
-        Sign.Dollar, Sign.Percent, Sign.Opening, Sign.Plus, Sign.DashLong, Sign.Degree,
-        Sign.Currency, Sign.OpeningOther, Sign.Ideogram
-      },
-      Sign.Currency: {
-        Sign.Dollar, Sign.Percent, Sign.Opening, Sign.Plus, Sign.DashLong, Sign.Degree,
-        Sign.Currency, Sign.OpeningOther
-      },
+      Sign.Degree: BROAD + UNITS + {Sign.Opening, Sign.OpeningOther},
+      Sign.Currency: BROAD - {Sign.Ideogram} + UNITS + {Sign.Opening, Sign.OpeningOther},
       Sign.OpeningOther: {},
+      Sign.OpeningWide: {},
       Sign.Joiner: {},
       Sign.Gap: {Sign.low..Sign.high} - {Sign.Gap},
-      Sign.Ideogram: OTHERS - {Sign.Percent}
+      Sign.Ideogram: OTHERS - {Sign.Percent},
+      Sign.Mark: {},
+      Sign.Glue: {}
     ]
 
 
@@ -329,37 +331,105 @@ when not defined(js):
     of ord('<'): Sign.Less
     of ord('?'): Sign.Question
     of ord('|'): Sign.Bar
-    of 0x2000..0x2006, 0x2008..0x200a, 0x2010, 0x2012, 0x2013: Sign.Dash
+    of 0x58a, 0x2000..0x2006, 0x2008..0x200a, 0x2010, 0x2012..0x2013: Sign.Dash
     of 0x2014: Sign.DashLong
-    of 0x2026, 0x27e9, 0x230b, 0x2309, 0x3001, 0x3002, 0xff09: Sign.Ellipsis
-    of 0xab, 0xbb, 0x2018, 0x2019, 0x201c, 0x201d, 0x2039, 0x203a: Sign.QuoteBent
-    of 0xb0, 0x2030, 0x2032..0x2037: Sign.Degree
-    of 0xa3..0xa5, 0xb1, 0x20ac, 0x2116, 0x2212, 0xffe5: Sign.Currency
-    of 0xa1, 0xbf, 0x201a, 0x201e, 0x2308, 0x230a, 0x27e8: Sign.OpeningOther
+    of 0xad, 0x2024..0x2029, 0x203c..0x203d, 0x2046..0x2049, 0x2056, 0x2058..0x205b,
+        0x205d..0x205f, 0x207e, 0x208e, 0x22ef, 0x2309, 0x230b, 0x232a, 0x2762..0x2763, 0x2769,
+        0x276b, 0x276d, 0x276f, 0x2771, 0x2773, 0x2775, 0x27c6, 0x27e7, 0x27e9, 0x27eb, 0x27ed,
+        0x27ef, 0x2800, 0x2984, 0x2986, 0x2988, 0x298a, 0x298c, 0x298e, 0x2990, 0x2992, 0x2994,
+        0x2996, 0x2998, 0x29d9, 0x29db, 0x29fd, 0x2cf9..0x2cfc, 0x2cfe..0x2cff, 0x2d70,
+        0x3000..0x3002, 0x3005, 0x3009, 0x300b, 0x300d, 0x300f, 0x3011, 0x3015, 0x3017, 0x3019,
+        0x301b..0x301c, 0x301e..0x301f, 0x303b..0x303c, 0x309b..0x309e, 0x30a0, 0x30fb,
+        0x30fd..0x30fe, 0xff01, 0xff09, 0xff0c, 0xff0e, 0xff1a..0xff1b, 0xff1f, 0xff3d, 0xff5d,
+        0xff60..0xff61, 0xff63..0xff65, 0xff9e..0xff9f, 0x1f679..0x1f67b: Sign.Ellipsis
+    of 0xab, 0xbb, 0x2018..0x2019, 0x201b..0x201d, 0x201f, 0x2039..0x203a, 0x275b..0x2760,
+        0x1f676..0x1f678: Sign.QuoteBent
     of 0xa0, 0x2007, 0x2011, 0x202f: Sign.Joiner
+    of 0x200d, 0x2060, 0xfeff: Sign.Glue
     of 0x200b: Sign.Gap
-    of 0x2e80..0x2fff, 0x3003..0x3007, 0x3012..0x9fff, 0xac00..0xd7af, 0xf900..0xfaff,
-        0x1f300..0x1f64f, 0x1f680..0x1f6ff, 0x1f900..0x1f9ff, 0x20000..0x3ffff: Sign.Ideogram
+    of 0xa2, 0xb0, 0x37e, 0x589, 0x2030..0x2037, 0x2044, 0x2057, 0x20a7, 0x20b6, 0x20bb, 0x20be,
+        0x20c0, 0x2103, 0x2109, 0xff05, 0xffe0: Sign.Degree
+    of 0xa3..0xa5, 0xb1, 0x58f, 0x20a0..0x20a6, 0x20a8..0x20b5, 0x20b7..0x20ba, 0x20bc..0x20bd,
+        0x20bf, 0x2116, 0x2212..0x2213, 0xff04, 0xffe1, 0xffe5..0xffe6: Sign.Currency
+    of 0xa1, 0xbf, 0x201a, 0x201e, 0x2045, 0x207d, 0x208d, 0x2308, 0x230a, 0x2768, 0x276a, 0x276c,
+        0x276e, 0x2770, 0x2772, 0x2774, 0x27c5, 0x27e6, 0x27e8, 0x27ea, 0x27ec, 0x27ee, 0x2983,
+        0x2985, 0x2987, 0x2989, 0x298b, 0x298d, 0x298f, 0x2991, 0x2993, 0x2995, 0x2997, 0x29d8,
+        0x29da, 0x29fc: Sign.OpeningOther
+    of 0xb4, 0x2c8, 0x2cc, 0x2df, 0x1ffd, 0x2329, 0x3008, 0x300a, 0x300c, 0x300e, 0x3010, 0x3014,
+        0x3016, 0x3018, 0x301a, 0x301d, 0xff08, 0xff3b, 0xff5b, 0xff5f, 0xff62: Sign.OpeningWide
+    of 0x231a..0x231b, 0x23f0..0x23f3, 0x2600..0x2603, 0x2614..0x2615, 0x2618, 0x261a..0x261f,
+        0x2639..0x263b, 0x2668, 0x267f, 0x26bd..0x26c8, 0x26cd, 0x26cf..0x26d1, 0x26d3..0x26d4,
+        0x26d8..0x26d9, 0x26dc, 0x26df..0x26e1, 0x26ea, 0x26f1..0x26f5, 0x26f7..0x26fa,
+        0x26fd..0x2704, 0x2708..0x270d, 0x2764, 0x2e80..0x2fff, 0x3003..0x3004, 0x3006..0x3007,
+        0x3012..0x3013, 0x3020..0x3029, 0x3030..0x3034, 0x3036..0x303a, 0x303d..0x3096, 0x309f,
+        0x30a1..0x30fa, 0x30fc, 0x30ff..0x3247, 0x3250..0x9fff, 0xac00..0xd7a3, 0xf900..0xfad9,
+        0xff02..0xff03, 0xff06..0xff07, 0xff0a..0xff0b, 0xff0d, 0xff0f..0xff19, 0xff1c..0xff1e,
+        0xff20..0xff3a, 0xff3c, 0xff3e..0xff5a, 0xff5c, 0xff5e, 0xff66..0xff9d, 0xffa0..0xffdc,
+        0xffe2..0xffe4, 0xfffc, 0x1f000..0x1f0f5, 0x1f1e6..0x1f39b, 0x1f39e..0x1f3b4,
+        0x1f3b7..0x1f3bb, 0x1f3bd..0x1f49f, 0x1f4a1, 0x1f4a3, 0x1f4a5..0x1f4ae, 0x1f4b0,
+        0x1f4b3..0x1f4ff, 0x1f507..0x1f516, 0x1f525..0x1f531, 0x1f54a..0x1f5d3, 0x1f5dc..0x1f5f3,
+        0x1f5fa..0x1f64f, 0x1f680..0x1f6fc, 0x1f774..0x1f77f, 0x1f7d5..0x1f7f0, 0x1f90c..0x1f9ff,
+        0x1fa60..0x1faf8, 0x20000..0x3ffff: Sign.Ideogram
+    of 0x300..0x36f, 0x483..0x489, 0x1ab0..0x1ace, 0x1dc0..0x1dff, 0x200c, 0x200e..0x200f, 0x202a..0x202e, 0x2066..0x206f,
+        0x20d0..0x20f0, 0x2cef..0x2cf1, 0x2d7f, 0x2de0..0x2dfe, 0x302a..0x302f, 0x3035,
+        0x3099..0x309a, 0xfe00..0xfe0f, 0xfe20..0xfe2f, 0xfff9..0xfffb, 0xe0100..0xe01ef: Sign.Mark
     else: Sign.Plain
+
+  func isPicture(letter: Rune): bool = int(letter) in 0x2600..0x27bf or int(letter) >= 0x1f000
+    ## Tell whether letter of group `Ideogram` is picture, which tone of skin can stand on.
+
+  func isTone(letter: Rune): bool = int(letter) in 0x1f3fb..0x1f3ff
+    ## Tell whether letter is tone of skin of picture before it.
+
+  func isFlag(letter: Rune): bool = int(letter) in 0x1f1e6..0x1f1ff
+    ## Tell whether letter is one of two that name flag.
+
+
+  func isWide(letter: Rune): bool =
+    ## Tell whether letter fills square, as those of Chinese, Japanese and Korean do.
+    int(letter) >= 0x2e80 and letter.sign != Sign.Glue and not letter.isFlag
 
 
   func isBreak*(text: openArray[char], at: int): bool =
     ## Tell whether line of page can end before this byte of text, which starts letter.
-    if at <= 0 or at >= text.len: return false
-    let
+    if at <= 0 or at >= text.len or text[at] in BLANKS: return false
+    let (after, size_after) = text.letterAt(at)
+    var
       start = text.startBefore(at)
       before = text.letterAt(start).letter
-      (after, size_after) = text.letterAt(at)
-    if after == Rune(' '): return false
-    if before == Rune(' '): return true
-    let (sign_before, sign_after) = (before.sign, after.sign)
+    if text[start] in BLANKS: return true
+
+    # Hold marks to sign that they stand on, and ask for that one; mark alone counts as letter.
+    let sign_after = after.sign
+    if sign_after in {Sign.Mark, Sign.Glue}: return false
+    while before.sign == Sign.Mark and start > 0 and text[start-1] notin BLANKS:
+      start = text.startBefore(start)
+      before = text.letterAt(start).letter
+    let sign_before = if before.sign == Sign.Mark: Sign.Plain else: before.sign
+
+    # Part bent quotes from letters outside of them in Chinese and Japanese alone.
+    if before in [Rune(0xbb), Rune(0x2019), Rune(0x201d), Rune(0x203a)]:
+      return start > 0 and text.letterAt(text.startBefore(start)).letter.isWide and after.isWide
+    if after in [Rune(0xab), Rune(0x2018), Rune(0x201c), Rune(0x2039)]:
+      let next = at + size_after
+      return sign_before == Sign.Gap or
+          (before.isWide and next < text.len and text.letterAt(next).letter.isWide)
     if sign_after notin LUT_NEXT_BY_SIGN[sign_before]: return false
+
+    # Hold tone of skin to picture before it, and two letters of flag to each other.
+    if after.isTone and before.isPicture: return false
+    if after.isFlag and before.isFlag:
+      var (first, count) = (start, 1)
+      while first > 0 and text.letterAt(text.startBefore(first)).letter.isFlag:
+        first = text.startBefore(first)
+        inc count
+      if count mod 2 == 1: return false
 
     # Keep dash with word that it opens, and hyphen with digit unless it stands within word.
     #   Hyphen that opens word of ASCII parts from it all same.
     let
-      is_opening = start == 0 or text[start-1] == ' ' or
-          text.letterAt(text.startBefore(start)).letter.sign == Sign.Joiner
+      is_opening = start == 0 or text[start-1] in BLANKS or
+          text.letterAt(text.startBefore(start)).letter.sign in {Sign.Joiner, Sign.Gap}
       is_digit = text[at] in {'0'..'9'}
     if before == Rune('-') and is_digit:
       return start > 0 and text[start-1] in {'0'..'9', 'A'..'Z', 'a'..'z'}
@@ -371,14 +441,13 @@ when not defined(js):
     # Keep number with its unit, and unit with bracket that opens number.
     #   Signs of Latin-1 alone part there, since browser asks its own table for those.
     if int(before) < 0x100 and int(after) < 0x100: return true
-    const units = {Sign.Degree, Sign.Currency, Sign.Dollar, Sign.Percent, Sign.Plus}
-    if sign_after in units:
+    if sign_after in UNITS:
       var back = start
       if text[back] in {')', ']', '}'} or (sign_before == Sign.Ellipsis and before != Rune(0x2026)):
         back = if back == 0: -1 else: text.startBefore(back)
       while back >= 0 and text[back] in {'.', ',', ':', ';', '/'}: dec back
       return not (back >= 0 and text[back] in {'0'..'9'})
-    if sign_before in units and sign_after in {Sign.Opening, Sign.OpeningOther}:
+    if sign_before in UNITS and sign_after in {Sign.Opening, Sign.OpeningOther}:
       let next = at + size_after
       return not (next < text.len and text[next] in {'0'..'9'})
     true
