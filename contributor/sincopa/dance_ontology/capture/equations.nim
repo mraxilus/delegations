@@ -6,6 +6,7 @@
 ##   | Equations | sums of all claims, for moments, for what they share, and for marks   |
 ##   | claim     | one number that should be nought, and how each unknown moves it       |
 ##   | solved    | step of each unknown that brings all claims nearest to nought         |
+##   | spread    | how far number may be off that unknowns make                          |
 ##   | Triangle  | sums of one round, or lower half that they split into                 |
 ##   |-----------|-----------------------------------------------------------------------|
 ##
@@ -369,3 +370,22 @@ func solved*(equations: Equations, damping: float): Option[Step] =
   ## Find same step, with no split at hand.
   var half: Triangle
   equations.solved(damping, half)
+
+
+func spread*(equations: sink Equations, slopes: Step): Option[float] =
+  ## Say how far number may be off that unknowns make, each by such slope: one spread of it.
+  ##   Claims are taken as off by one each, and apart from each other. Solver that weighs them so
+  ##       says by that how sure it is (Gauss and Markov).
+  ##   None where claims say nothing sound.
+  for i, pull in equations.push.mpairs:
+    pull = if i < equations.shared: slopes.moments[i div EACH][i mod EACH]
+           else: slopes.shared[i-equations.shared]
+  for i, mark in equations.marks.mpairs: mark.push = slopes.marks[i]
+  let moved = equations.solved(0.0)
+  if moved.isNone: return
+  var square = 0.0
+  for i, own in moved.get.moments:
+    for k, value in own: square += value * slopes.moments[i][k]
+  for k, value in moved.get.shared: square += value * slopes.shared[k]
+  for i, mark in moved.get.marks: square += dot(mark, slopes.marks[i])
+  some(sqrt(max(square, 0.0)))

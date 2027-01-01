@@ -109,6 +109,12 @@ proc found*(source, target: string): int =
   let is_held = solution.verdict.isHeld
   echo &"Path {(if is_held: \"holds\" else: \"does not hold\")}: {solution.room.moments.len} " &
     &"moments, {solution.room.marks.len} marks."
+  if solution.height.isSome:
+    let (far, unsure) = solution.height.get
+    echo &"Phone stood {far:.2f} m over floor, give or take {unsure:.2f} m."
+  else:
+    echo "Nothing tells how large room is, since phone moved too little in its films. " &
+      "Move it for some seconds as film begins, and lay it down then."
   writeFile(target, recording.toSession(
     if is_held: some(survey.pathed(solution.room)) else: none(Stream[Stand, 3])))
   int(not is_held)

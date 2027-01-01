@@ -56,6 +56,10 @@ const  #  Set what is drawn.
   HELD_BY = 50
     ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
 
+  DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
+  RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
+  STILL_MOST = 0.002  ## Let phone that never moves seem to move by so many metres.
+
 const  #  Set how slope of cost is read.
   WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
   OFF = 1e-3  ## Move room off its best place by so much first, so that each claim pulls.
@@ -294,6 +298,41 @@ suite "Internal: Rooms":
     check outcome.verdict.isHeld
     check laid.off < APART_MOST
     check counts.sorted[counts.len div 2] >= HELD_BY
+
+
+  test "film of two who dance holds, and height of phone is off by no more than room says":
+    for rests in [0.0, RESTS_DANCED]:
+      var
+        rng = initRand(SEEDS[0])
+        sway = rng.swayed
+      (sway.rests, sway.is_danced) = (rests, true)
+      let
+        chamber = rng.filmed(sway, films = DANCED)
+        outcome = surveyed(chamber, chamber.recording)
+        laid = outcome.room.laid(sway)
+      checkpoint $rests & ": " & $laid & " " & $outcome.height & " " & $outcome.verdict
+      check outcome.verdict.isHeld
+      check laid.off < APART_MOST
+      check outcome.height.isSome
+      var truth = 0.0
+      for moment in outcome.room.moments:
+        truth += sway.at(moment.at).at.z / float(outcome.room.moments.len)
+      let (far, unsure) = outcome.height.get
+      check abs(far - truth) < UNSURES_MOST * unsure
+
+
+  test "phone that never moves keeps its place, and its room says no height":
+    var
+      rng = initRand(SEEDS[0])
+      sway = rng.swayed
+    (sway.rests, sway.is_danced) = (-LAYING, true)
+    let
+      chamber = rng.filmed(sway, films = DANCED)
+      outcome = surveyed(chamber, chamber.recording)
+    checkpoint $outcome.height & " " & $outcome.verdict
+    check outcome.verdict.isHeld
+    check outcome.room.laid(sway).off < STILL_MOST
+    check outcome.height.isNone and outcome.room.floor.isNone
 
 
   test "no film stands loose, and bend of main lens comes out as it was drawn":

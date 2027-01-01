@@ -51,6 +51,9 @@ type  #  Define what is kept of films, and what they tell.
     room*: Room
     looks*: seq[Look]
     verdict*: Verdict  ## Hold what path was judged by; caller shows no path that does not hold.
+    height*: Option[tuple[far, unsure: float]]
+      ## Hold how high phone stood over floor, and one spread of that, in metres.
+      ##   None where room has no floor, as where phone moved too little to tell how large it is.
 
 const
   APART = 0.2  ## Solve for pictures so many seconds apart.
@@ -75,6 +78,9 @@ const
   DARK_MOST = 0.5  ## Leave film out where larger share of its pictures holds fewer.
   UNSURE_MOST = 0.5
     ## Say nothing of camera where it may be off by more metres: room is some few metres wide.
+  HEIGHT_MOST = 0.1
+    ## Take room as without floor where height over it is unsure by larger share.
+    ##   Phone that lay still from start gives path that holds, and room of any size.
   PACE = 30.0  ## Say so many times each second where camera was.
   STRAY_ROUGH = 8.0
     ## Count look for half that is off by so many spreads, while guess is rough: that is 0.02
@@ -370,6 +376,7 @@ func solved*(survey: Survey): Solution =
   ## Solve room and path from all pictures, and judge them.
   ##   Film that shows too little gets no verdict, so its path is refused.
   ##   Room is turned so that its edges run along its axes, and its floor lies at nought.
+  ##     Floor whose height nothing tells well is no floor.
   doAssert survey.isDone, "Survey must be finished before it is solved."
   if survey.takes.len == 0: return
   var looks: seq[Look]
@@ -381,6 +388,10 @@ func solved*(survey: Survey): Solution =
   result.room = survey.returned(result.room, looks)
   if result.room.isBare(looks): return
   result.room = result.room.tied(looks, survey.takes)
+  result.height = result.room.height(looks, survey.felt)
+  if result.height.isNone or result.height.get.unsure > HEIGHT_MOST * result.height.get.far:
+    (result.height, result.room.floor) = (none((float, float)), none(float))
+    result.room.on_floor.setLen 0
   let edges = result.room.edges(survey.takes, survey.pictures, survey.felt)
   result.verdict = result.room.judged(
     looks, glimpses, survey.takes, survey.chosen, edges, survey.felt, float(survey.size.height))

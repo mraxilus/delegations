@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, sequtils]
+import std/[math, options, sequtils]
 
 import ./chambers
 import ../capture/surveys
@@ -26,6 +26,7 @@ type Outcome* = object  ## Define what survey made of one drawn recording.
   room*: Room
   looks*: seq[Look]
   verdict*: Verdict
+  height*: Option[tuple[far, unsure: float]]
 
 type Lay* = object  ## Define how path is turned and moved onto true one.
   turn: Radians
@@ -54,6 +55,7 @@ proc surveyed*(
   result.survey.finish
   let solved = result.survey.solved
   (result.room, result.looks, result.verdict) = (solved.room, solved.looks, solved.verdict)
+  result.height = solved.height
 
 
 func lay*(room: Room, sway: Sway): Lay =

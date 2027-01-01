@@ -101,7 +101,8 @@ into the repository.
 
 `tools/rooms.nim` reads the films with `ffmpeg`. The films have to stand beside the recording, as
 the app left them. It ends with 1 where the path fails a measure, and leaves the path out of the
-session.
+session. Move the phone for some two seconds as each film begins, and lay it down only then. Else
+nothing tells how large the room is.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and

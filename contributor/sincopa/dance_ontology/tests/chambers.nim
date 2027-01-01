@@ -10,7 +10,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, sequtils]
+import std/[math, options, sequtils]
 from std/random import gauss, rand, Rand
 
 import ../capture/transcripts except Limb
@@ -21,7 +21,10 @@ type
   Sway* = object  ## Define hand that holds phone: slow waves in place and in turn.
     middle*: Vector
     sizes, rates, starts: array[6, float]
-    rests*: float  ## Hold second from which on phone is laid down; nought where it never is.
+    rests*: float
+      ## Hold second from which on phone is laid down; nought where it never is.
+      ##   Phone that lay before recording began has one below nought.
+    is_danced*: bool  ## Say whether two people dance before phone.
 
   Chamber* = object  ## Define what was drawn, and what phone wrote of it.
     sway*: Sway
@@ -48,10 +51,13 @@ const
   AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
-  LAYING = 1.5  ## Let phone take so many seconds to be laid down.
+  LAYING* = 1.5  ## Let phone take so many seconds to be laid down.
   WANDER*: Vector = (1e-6, -0.7e-6, 1.3e-6)
     ## Let turn that chip adds grow by so much each second, where caller asks for it: after 10 min,
     ##     that has turned phone by fifth of radian, and off upright by as much.
+  COUPLE: Vector = (2.5, 2.9, 0.0)  ## Let couple dance about this place, 2 m from phone.
+  PARTS = [(wide: 0.10, top: 0.85), (wide: 0.19, top: 1.42), (wide: 0.11, top: 1.72)]
+    ## Draw each dancer as three upright drums, one on other: legs, trunk and head.
   SPOTS = 500  ## Cast so many spots of room where no picture is drawn; each shows some fifty.
 
 
@@ -69,7 +75,7 @@ func at*(sway: Sway, t: float): Limb =
   ##   It is held upright, and its camera looks at far corner and floor before it.
   var waves: array[6, float]
   let
-    laid = if sway.rests > 0.0: clamp((t - sway.rests) / LAYING, 0.0, 1.0) else: 0.0
+    laid = if sway.rests != 0.0: clamp((t - sway.rests) / LAYING, 0.0, 1.0) else: 0.0
     left = 1.0 - laid * laid * laid * (laid * (6.0 * laid - 15.0) + 10.0)  # No jerk at either end.
   for k in 0..5: waves[k] = left * sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
   let
@@ -127,6 +133,32 @@ func shaded(eye, way: Vector; room: int): float32 =
   else: pattern(hit.x, hit.y, seed)
 
 
+func danced(eye, way: Vector; t: float): Option[float32] =
+  ## Read shade of dancer who is hit from place, looking such way; none where way passes both.
+  ##   They go round each other, spin, bounce with beat, and wander over floor.
+  var near = Inf
+  for k in 0..1:
+    let
+      (round, apart) = (1.1 * t + 0.8 * sin(0.9 * t) + PI * float(k), 0.32 + 0.16 * sin(1.7 * t))
+      middle = COUPLE + (0.3 * sin(0.4 * t), 0.3 * cos(0.31 * t), 0.03 * sin(9.0 * t + float(k))) +
+        (apart * cos(round), apart * sin(round), 0.0)
+      spin = (if k == 0: 0.7 else: 2.2) * t + sin(2.0 * t)
+      off = eye - middle
+      (square, along) = (way.x * way.x + way.y * way.y, off.x * way.x + off.y * way.y)
+    var low = 0.0
+    for part in PARTS:
+      let
+        root = along * along - square * (off.x * off.x + off.y * off.y - part.wide * part.wide)
+        far = if root < 0.0: Inf else: (-along - sqrt(root)) / square
+        hit = off + way * far
+        bottom = low
+      low = part.top
+      if far < 0.05 or far >= near or hit.z < bottom or hit.z > part.top: continue
+      near = far
+      let round_part = arctan2(hit.y, hit.x) - spin
+      result = some(pattern(5.0 + 7.0 * float(k) + part.wide * round_part, hit.z, 90'u32))
+
+
 func lens(t: float): int = int(t >= WIDE[0] and t < WIDE[1])
   ## Name lens through which phone films then.
 
@@ -178,7 +210,10 @@ func drawn(sway: Sway; at, exposure: float; room: int): Grey =
           square = u * u + v * v
           share = 1.0 + square * (BENDS[k][0] + square * BENDS[k][1])
         (u, v) = (a / share, b / share)
-      let shade = eye.shaded(ahead + right * u + down * v, room)
+      let
+        way = ahead + right * u + down * v
+        dancer = if sway.is_danced: eye.danced(way, t) else: none(float32)
+        shade = if dancer.isSome: dancer.get else: eye.shaded(way, room)
       result.cells[y*SIZE.width+x] = uint8(clamp(20'f32 + float32(light) * 110'f32 * shade, 0, 255))
 
 

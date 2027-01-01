@@ -10,6 +10,7 @@
 ##   | settled   | room under which looks and chip agree best                            |
 ##   | trimmed   | looks without those that stray, and without marks that too few hold   |
 ##   | floored   | room whose most common level ground is flat, and stands at nought     |
+##   | height    | how high phone stood over floor, and how sure that is                 |
 ##   |-----------|-----------------------------------------------------------------------|
 ##
 ##   Film tells shape of room and no size, and chip tells size and which way is up.
@@ -611,6 +612,15 @@ func carries(room: Room, felt: Felt): seq[Carry] =
                else: Carry(axes: AXES_ROOM)
 
 
+func slopes(room: Room; felt: Felt; carries: openArray[Carry]): seq[Slopes] =
+  ## Say how each carry moves with what chip adds of its own; nought where chip carries nothing.
+  result.setLen carries.len
+  for i, carry in carries:
+    let (before, after) = (room.moments[i], room.moments[i+1])
+    if isCarried(before, after):
+      result[i] = felt.slopes(before.at, after.at, room.bias, carry)
+
+
 func settled*(
   room: Room; looks: openArray[Look]; felt: Felt; kept: var Kept; rounds: int = ROUNDS_MOST;
   stray: float = STRAY
@@ -630,12 +640,7 @@ func settled*(
   for _ in 0..<rounds:
     if kept.slopes.len != carries.len or
         norm(result.bias[Instrument.Turn] - kept.bias[Instrument.Turn]) > TURN_KEPT:
-      kept.slopes.setLen carries.len
-      for i, carry in carries:
-        let (before, after) = (result.moments[i], result.moments[i+1])
-        if isCarried(before, after):
-          kept.slopes[i] = felt.slopes(before.at, after.at, result.bias, carry)
-      kept.bias = result.bias
+      (kept.slopes, kept.bias) = (result.slopes(felt, carries), result.bias)
     let equations = result.claims(looks, carries, kept.slopes, stray)
     var
       gain = 0.0
@@ -814,3 +819,30 @@ func floored*(room: Room): Room =
   if best.len < GROUND.count or float(best.len) < GROUND.share * float(heights.len): return
   for i in best: result.on_floor.add heights[i].mark
   result.floor = some(heights[(best.a+best.b) div 2].z)
+
+
+func isLoose*(room: Room, i: int): bool = i < room.loose.len and room.loose[i]
+  ## Say whether marks of moment are none of others; nobody said so of room that is not tied yet.
+
+
+func height*(
+  room: Room; looks: openArray[Look]; felt: Felt
+): Option[tuple[far, unsure: float]] =
+  ## Say how high phone stood over floor, on mean, and how far that may be off: one spread, in
+  ##     metres. None where room has no floor.
+  ##   Room may have any size while phone stands still, since chip then feels no way that it went.
+  if room.floor.isNone: return
+  let carries = room.carries(felt)
+  var
+    slopes = Step(moments: newSeq[Own](room.moments.len), marks: newSeq[Vector](room.marks.len))
+    count = 0
+    far = 0.0
+  for i in 0..room.moments.high: count += int(not room.isLoose(i))
+  let share = 1.0 / float(count)
+  for i, moment in room.moments:
+    if room.isLoose(i): continue
+    slopes.moments[i][AT_PLACE+2] = share
+    far += share * (moment.place.z - room.floor.get)
+  slopes.shared[AT_FLOOR] = -1.0
+  let unsure = room.claims(looks, carries, room.slopes(felt, carries), STRAY).spread(slopes)
+  if unsure.isSome: some((far, unsure.get)) else: none((float, float))

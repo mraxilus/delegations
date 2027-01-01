@@ -64,10 +64,6 @@ func carriedBack(moment: Moment; carry: Carry; at: float): Moment =
     place: moment.place - speed * step - DOWN * (0.5 * step * step) - axes.outward(carry.way))
 
 
-func isLoose(room: Room, i: int): bool = i < room.loose.len and room.loose[i]
-  ## Say whether chip alone ties moment to rest; nobody said so of room that is not tied yet.
-
-
 func waits(room: Room): tuple[since, until: seq[float]] =
   ## Say how long chip alone carries phone to each moment from last one that film tells, and from
   ##     next one back.

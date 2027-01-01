@@ -36,6 +36,7 @@ const
   LEFT_MOST = 1e-7  ## Let claims still pull at unknown by so much, where each slope is about one.
   LEFT_EASED = 1e-2  ## Let them pull by so much where split of other claims gave step.
   NUDGE = 0.05  ## Move each slope by such share of its size from one round to next.
+  DRAWS = 2000  ## Draw claims so many times: their spread is then known within 2%, one spread.
   LOOSE = 1e-5  ## Hold unknowns of first moment by such share of what ties others.
 
 
@@ -157,6 +158,34 @@ suite "Internal: Equations":
       let step = claims.toEquations.solved(0.0, half)
       check step.isSome
       check claims.left(step.get) < LEFT_EASED
+
+
+  test "number is said to be off by as much as it strays once each claim is off by one":
+    var rng = initRand(3)
+    let claims = rng.drawn(MOMENTS[1])
+    var slopes = Step(moments: newSeq[Own](MOMENTS[1]), marks: newSeq[Vector](MARKS))
+    for own in slopes.moments.mitems:
+      for slope in own.mitems: slope = rng.gauss
+    for slope in slopes.shared.mitems: slope = rng.gauss
+    for mark in slopes.marks.mitems: mark = rng.vector
+
+    # Draw what each claim misses by anew each time, and read number off step.
+    var strays = 0.0
+    for _ in 1..DRAWS:
+      var drawn = claims
+      for value in drawn.values.mitems: value = rng.gauss
+      for sight in drawn.sights.mitems:
+        for value in sight.values.mitems: value = rng.gauss
+      let step = drawn.toEquations.solved(0.0).get
+      var number = 0.0
+      for i, own in step.moments:
+        for k, value in own: number += value * slopes.moments[i][k]
+      for k, value in step.shared: number += value * slopes.shared[k]
+      for i, mark in step.marks: number += dot(mark, slopes.marks[i])
+      strays += number * number / float(DRAWS)
+    let spread = claims.toEquations.spread(slopes)
+    checkpoint $spread & " of " & $sqrt(strays)
+    check abs(spread.get / sqrt(strays) - 1.0) < 4.0 / sqrt(2.0 * float(DRAWS))
 
 
   test "sums are split anew only where they changed much":
