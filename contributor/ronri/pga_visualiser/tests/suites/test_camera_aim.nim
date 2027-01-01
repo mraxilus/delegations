@@ -471,12 +471,15 @@ suite "Camera Aim":
             x: (float(column) + 0.5) * float(width) / float(columns_pick),
             y: (float(row) + 0.5) * float(height) / float(rows),
           )
-          if pickNearest(scene, camera, scale, view_projection, width, height, cursor).isSome:
-            found += 1
+          if pickNearest(
+            scene, camera, scale, view_projection, width, height, cursor, PLACEMENTS
+          ).isSome: found += 1
       float(found) / float(rows * columns_pick)
 
     var scene = initScene()
     let ground = scene.addObject(groundPlane(), "ground", inkCycled(0))
+    # Place ground once, as frame does, and not for each of 330,000 picks: placement knows no view.
+    PLACEMENTS[ground] = toPlacement(scene.geometryAt(ground), scene.anchorOverrideAt(ground))
     # Case as found: disc covering all of frame but slivers at its corners reads as handle.
     #   In report's screenshot, fill took 94.6% of pixels and bare background 3.3%.
     block:
