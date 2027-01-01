@@ -419,6 +419,10 @@ const  # lo stodi pe le cipra pe le gerna
       @[1 .. 22, 19 .. 22], @[(0, 23), (1, 15), (4, 13), (6, 11), (15, 16), (18, 23)]
     ),
     ("ko'a tu'e lu ni'o .i bo tu'e", @[0 .. 6, 0 .. 1, 3 .. 6], @[(1, 2), (2, 7), (6, 7)]),
+    ("lu to klama ni'o to klama toi .i je to do ni'o li'u", @[11 .. 11], @[(4, 5), (9, 12)]),
+    ("tu'e li'u .i noi", @[0 .. 3, 1 .. 1, 2 .. 3], @[(0, 1)]),
+    ("lu cu .i tu'e do .i bo", @[0 .. 6, 0 .. 1], @[(0, 1), (3, 5)]),
+    ("ni'o to toi ni'o tu'e ni'o .i", @[0 .. 6], @[(4, 5)]),
     (".i tu'e to lu ko'a joi coi coi ni'o .i", @[0 .. 9, 4 .. 7], @[(1, 2), (2, 8), (3, 8)]),
   ]
     ## lo selci'a poi vasru su'o srera .e lo kravla poi claxu lo famvla ku'o .e le genvla pe ro
@@ -427,6 +431,7 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i bu'u le remoi zo'u zo toi ka'e fanmo le pamoi me zo to po'o
     ##   .i ba bo le mulno jufra ku'i na mapti le gerna
     ##   .i se ki'u bo zo toi fanmo le jibni
+    ##   .i le vo selci'a poi lidne le romoi cu cipra `isInner` .e `stops` .e `clean`
     ##   .i bu'u le romoi zo'u ro pagbu poi lidne zo ni'o cu se tcidu za'u re'u
   TEXT_RULE = "ga'o bi'i ga'o .i coi broda .i nai"
     ## lo selci'a poi le javni pe le re nu tcidu cu frica ne'i ke'a
@@ -464,6 +469,8 @@ const  # lo stodi pe le cipra pe le gerna
       "li'u", true
     ),
     ("tu'e .i ni'o tu'e cu ni'o to " & "do ".repeat(TERMINALS_ENTIRE_MOST div 2) & ".i", false),
+    ("doi cu'e to " & "klama ".repeat(TERMINALS_ENTIRE_MOST div 8) & "ni'o", true),
+    ("doi cu'e to " & "klama ".repeat(TERMINALS_ENTIRE_MOST div 2) & "ni'o", false),
   ]
     ## lo selci'a poi jibni pa jimte pe `solveEntire` ku'o .e lo du'u xu kau ri se curmi
     ##   .i le pamoi cu vasru 208 genvla
@@ -471,6 +478,10 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i le cimoi cu dukse fi `ITEMS_ENTIRE_MOST` po'o gi'e se curmi ki'u `startAgain`
     ##   .i le vomoi cu dukse fi `ITEMS_ENTIRE_MOST` gi'e cipra lo nu `cut` pe `mark` cu vimcu
     ##       ro me zo tu'e poi le pagbu be ke'a cu se vimcu
+    ##   .i le romoi ji'a cu dukse fi `ITEMS_ENTIRE_MOST` gi'e vasru 108 genvla po'o
+  TEXT_EDGE = "tu'e lu do klama .i .i bo tu'e " & "klama ".repeat(TERMINALS_ENTIRE_MOST - 12) &
+      "lu do klama ku"
+    ## lo selci'a poi vasru 208 genvla ku'o poi `settle` po'o cu facki le stuzi be le srera pe ke'a
   TEXTS_AGAIN = [
     "le nu lu do klama" & " do".repeat(TERMINALS_ENTIRE_MOST - 4) & " cu cu",
     "le nu lu do klama" & " .i do klama".repeat(TERMINALS_ENTIRE_MOST div 3) & " noi",
@@ -2467,6 +2478,8 @@ suite "Internal: Grammar":
   test "Refusal inside `tu'e` stands at its own word, though that `tu'e` could end early":
     # lo'u tu'e la lu ko'a broda pa lu li'u ko'a broda la .djan. .i ja la .djan. broda cu tu'u le'u
     #   .i le srera cu zvati zo cu .e nai zo .i
+    #   .i mupli ji'a fa lo'u tu'e lu klama .i bo .i je bo tu'u le'u
+    #   .i le srera cu zvati zo tu'u .e nai zo je ne'i ri
     skip()  # `solveStopped` cu cuxna le fanmo ja'i lo tricu poi zo tu'e cu fanmo pu zo .i ne'i ke'a
 
 
@@ -2555,6 +2568,7 @@ suite "Internal: Grammar":
     for (text, is_read) in TEXTS_LIMITED:
       checkpoint text
       check text.readText.is_read == is_read  # `is_long`
+    check TEXT_EDGE.terminalsStream.get.readGrammar.at == TERMINALS_ENTIRE_MOST - 1  # `mark`
 
 
   test "Chart for the ends stays between letters while it is small, and kept answers need none":
