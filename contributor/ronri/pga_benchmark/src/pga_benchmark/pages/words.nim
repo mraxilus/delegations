@@ -820,11 +820,12 @@ func textSpread*(
     of Language.English:
       "Times outside " & moved[0] & " to " & moved[1] & " count as moved. " & (
         if count == 0:
-          "That spread is assumed, since too few evaluations here change nothing."
+          "That spread is assumed, since the evaluations here time too few functions that a " &
+              "change left alone."
         else:
           "That spread holds 99% of " & countedEnglish(count, "time ratio", "time ratios") &
-              " in evaluations over " & countedEnglish(runs, "run", "runs") &
-              " that change no library function."
+              ", over " & countedEnglish(runs, "run", "runs") &
+              ". Each one times a function that a change left alone, while it moved others."
       )
   )
 

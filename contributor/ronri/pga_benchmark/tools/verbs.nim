@@ -725,7 +725,7 @@ proc pagesBuilt(font_faces: Table[string, DataUrl]): OrderedTable[string, string
     )
   for _, document in evaluations.pairs: documents.add document
   let
-    spread = spread(documents)
+    spread = spread(documents, baselines)
     library = toLibrary(files, toSeq(baselines.values))
   for proposal in proposals:
     if proposal.isFrozen or proposal.name notin evaluations: continue
