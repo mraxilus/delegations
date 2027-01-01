@@ -63,7 +63,8 @@ const  #  Name acts of menu, place of name in storage, parts behind menu, and ad
   LUT_MESSAGE_BY_ACTION: array[Action, Message] = [
     Action.Service: Message.HelpService, Action.Model: Message.HelpModel,
     Action.Effort: Message.HelpEffort, Action.Port: Message.HelpPort,
-    Action.Times: Message.HelpTimes, Action.Find: Message.HelpFind,
+    Action.Times: Message.HelpTimes, Action.Lines: Message.HelpLines,
+    Action.Find: Message.HelpFind,
     Action.Open: Message.HelpOpen, Action.Read: Message.HelpRead,
     Action.Sample: Message.HelpSample, Action.Tag: Message.HelpTag,
     Action.Untag: Message.HelpUntag, Action.Ask: Message.TextSuggest,
@@ -72,7 +73,7 @@ const  #  Name acts of menu, place of name in storage, parts behind menu, and ad
     Action.Change: Message.MenuSettings, Action.Sizes: Message.ProfileTry,
   ]
     ## Hold message that names act in menu, or that says what line of it does.
-  ACTIONS_LISTED = @[Action.Copy, Action.Report, Action.Times, Action.Change]
+  ACTIONS_LISTED = @[Action.Copy, Action.Report, Action.Lines, Action.Times, Action.Change]
     ## List acts that menu shows before any query, in order.
   ACTIONS_FOUND = @[Action.Ask, Action.KeepAll, Action.Sizes]
     ## List acts that it shows once query names them, since page has button for each.
@@ -86,7 +87,7 @@ const  #  Name acts of menu, place of name in storage, parts behind menu, and ad
   ]
     ## Hold word of `tailor` that line, key and file of settings say for step.
     ##   Table holds no act of that name, since module reads those words by itself.
-  ACTIONS_OVER = {Action.Menu, Action.Times, Action.Find}
+  ACTIONS_OVER = {Action.Menu, Action.Times, Action.Lines, Action.Find}
     ## Hold acts that key runs while menu stands open; each other one waits, as page behind does.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
@@ -290,19 +291,6 @@ proc nameKeys() =
         cstring(keys.mapIt(it.toShortcut).join(" ")))
 
 
-proc applySettings(before: Chosen) =
-  ## Show panel of times, or hide it, where settings changed that, and name keys that text gives.
-  ##   Table of sizes stands empty until person tries them.
-  if CHOSEN.isOn(Action.Times) != before.isOn(Action.Times):
-    toggleProfile()
-    if byId("profile-sizes").firstChild.isNull: drawSizes()
-  nameKeys()
-
-
-proc flipTimes() = change(Action.Times, initThing(FLIP))
-  ## Show panel of times, or hide it, as setting that next visit takes too.
-
-
 proc placeRead(): JsObject =
   ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
   ##   Card opened from menu has button of bar as its opener.
@@ -316,16 +304,31 @@ proc placeRead(): JsObject =
 
 
 proc placeSide() =
-  ## Open sidebar where card shows, and close it where none does.
+  ## Open sidebar where card shows, and close it where none does, as setting `lines` asks.
   ##   What person reads stays where it stands in window, as far as page can scroll.
   ##   Line that says what click on gismu does goes with first card, as that of editor does.
   let
     page = DOCUMENT.querySelector(cstring(".page"))
     is_shown = not byId("card").hidden.to(bool)
     place = placeRead()
-  page.toggleSide(is_shown, place = place)
+  page.toggleSide(is_shown, is_behind = CHOSEN.isBehind, place = place)
   if is_shown: discard page.classList.add(cstring("met"))
   if not place.isNil: place.holdAt(place.topDrawn)
+
+
+proc applySettings(before: Chosen) =
+  ## Show panel of times, or hide it, and let text wrap or run on, where settings changed that;
+  ##   name keys that text gives.
+  ##   Table of sizes stands empty until person tries them.
+  if CHOSEN.isOn(Action.Times) != before.isOn(Action.Times):
+    toggleProfile()
+    if byId("profile-sizes").firstChild.isNull: drawSizes()
+  if CHOSEN.isBehind != before.isBehind: placeSide()
+  nameKeys()
+
+
+proc flipTimes() = change(Action.Times, initThing(FLIP))
+  ## Show panel of times, or hide it, as setting that next visit takes too.
 
 
 
@@ -452,10 +455,11 @@ proc isNamed(message: Message, sought: string): bool =
 
 
 proc message(action: Action): Message =
-  ## Name act in menu; that of panel says what it does now.
-  if action != Action.Times: LUT_MESSAGE_BY_ACTION[action]
-  elif CHOSEN.isOn(action): Message.MenuProfileHide
-  else: Message.MenuProfile
+  ## Name act in menu; that of setting with two values says what it does now.
+  case action
+  of Action.Lines: (if CHOSEN.isBehind: Message.MenuWrap else: Message.MenuBehind)
+  of Action.Times: (if CHOSEN.isOn(action): Message.MenuProfileHide else: Message.MenuProfile)
+  else: LUT_MESSAGE_BY_ACTION[action]
 
 
 proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
@@ -506,7 +510,7 @@ proc addKeys(row: JsObject, chords: openArray[string]) =
 
 
 proc itemAct(action: Action): JsObject =
-  ## Make row of act that takes nothing, which closes menu and runs act.
+  ## Make row of act that takes nothing, or of setting that act flips; it closes menu and runs act.
   ##   Menu closes first, so card that act opens takes opener of menu as its own.
   let name = make("span")
   name.write(action.message.words(LANGUAGE_PAGE))
@@ -514,7 +518,7 @@ proc itemAct(action: Action): JsObject =
   discard result.append(name)
   result.listen("click", proc(event: JsObject) =
     closeMenu()
-    perform(action, (if action == Action.Times: @[initThing(FLIP)] else: @[]), event))
+    perform(action, (if action.described.has_value: @[initThing(FLIP)] else: @[]), event))
   result.addKeys(chords(action))
 
 

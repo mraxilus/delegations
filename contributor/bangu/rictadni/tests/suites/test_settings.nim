@@ -67,7 +67,7 @@ suite "Internal: Settings":
 
   test "`suggester` reads file that page gives, though page has settings and keys of its own":
     var expected: array[Action, Option[string]]
-    expected[Action.Times] = some("off")
+    (expected[Action.Times], expected[Action.Lines]) = (some("off"), some("wrap"))
     check TEXT_FIRST.values == expected  # so its own first values still count
     let written = TEXT_FIRST.withSettings(ROOT, initSettings[Action](),
         initSettings[Action]().ran(Action.Effort, [initThing("low")]).state)

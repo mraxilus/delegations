@@ -51,6 +51,7 @@ suite "Internal: Lines":
   test "setting takes each value that its table lists, and no other":
     for (line, expected) in [
       ("times on", @["times on"]), ("times flip", @["times on"]),
+      ("lines behind", @["lines behind"]), ("lines flip", @["lines behind"]), ("lines on", @[]),
       ("effort xhigh", @["effort xhigh"]),
       ("port 9000", @["port 9000"]), ("port 65535", @["port 65535"]), ("port 65536", @["port …"]),
       ("port x", @["port …"]), ("service chat", @["service chat"]), ("service bard", @[]),

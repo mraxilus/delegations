@@ -114,7 +114,7 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 .tile .chance { font-variant-numeric: tabular-nums; color: var(--muted); }
 .example { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 
-/* Card of word chosen, of command or of report, in shared sidebar (#1920).
+/* Card of word chosen, of command, of report or of settings, in shared sidebar (#1920).
    First column of its table holds words, in type and colour of word; that of editor holds place. */
 .card:not(.problem) .title[lang="jbo"], .places th[lang="jbo"] { color: var(--c-pred); }
 .places th[lang="jbo"] { font: inherit; overflow-wrap: normal; }
@@ -207,7 +207,7 @@ html:has(.frames:not([hidden])) { scroll-padding-bottom: calc(60vh + 32px); }
 /* Data of script, never shown: in font of page all the same, since drive reveals it. */
 main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
-/* Small screen: text of command line needs more width than sidebar has there.
+/* Small screen: text of command line and of settings needs more width than sidebar has there.
    Text behind stays as it is beside narrower one, so nothing moves as such card opens. */
 @media (max-width: 760px) {
   .side:has(.raw) { width: min(100%, 400px); }
@@ -334,6 +334,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
               translate="no">Ctrl+Y</kbd></dt><dd data-word="KeyRedo"></dd>
             <dt data-key="times"><kbd translate="no">Alt+P</kbd></dt><dd
               data-word="KeyProfile"></dd>
+            <dt data-key="lines"><kbd translate="no">Alt+W</kbd></dt><dd data-word="KeyLines"></dd>
             <dt><kbd translate="no">Esc</kbd></dt><dd data-word="KeyClose"></dd>
           </dl>
           <p class="credit" id="note-models"></p>

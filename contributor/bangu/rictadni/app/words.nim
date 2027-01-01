@@ -76,6 +76,8 @@ type  #  Define words of page by message and language.
     MenuReport  ## Offer to read report of last ask.
     MenuProfile  ## Offer to show times of acts.
     MenuProfileHide  ## Offer to hide them, while they show.
+    MenuBehind  ## Offer to let text run on behind card, while it wraps beside it.
+    MenuWrap  ## Offer to wrap text beside card, while it runs on behind it.
     MenuSettings  ## Offer to open file of settings, and name its card.
     MenuAbout  ## Name fold of keys and sources, on line that opens it.
     KeyMenu  ## Say what key that opens menu does.
@@ -84,6 +86,7 @@ type  #  Define words of page by message and language.
     KeyUndo  ## Say what key that takes last change of tags back does.
     KeyRedo  ## Say what keys that do it again do.
     KeyProfile  ## Say what key that shows times of acts does.
+    KeyLines  ## Say what key that changes what text does beside card does.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
@@ -92,6 +95,7 @@ type  #  Define words of page by message and language.
     # Say what line of menu does, beside name that person types for it.
     HelpEffort  ## Say what setting `effort` changes.
     HelpFind  ## Say what `find` does with words after it.
+    HelpLines  ## Say what setting `lines` changes.
     HelpModel  ## Say what setting `model` changes.
     HelpOpen  ## Say what `open` does with name after it.
     HelpPort  ## Say what setting `port` changes.
@@ -220,6 +224,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuReport: [Language.English: "Report of last suggestion"],
     Message.MenuProfile: [Language.English: "Show times of each act"],
     Message.MenuProfileHide: [Language.English: "Hide times of each act"],
+    Message.MenuBehind: [Language.English: "Run text on behind card"],
+    Message.MenuWrap: [Language.English: "Wrap text beside card"],
     Message.MenuSettings: [Language.English: "Settings"],
     Message.MenuAbout: [Language.English: "Keys and sources"],
     Message.KeyMenu: [Language.English: "this menu"],
@@ -228,6 +234,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.KeyUndo: [Language.English: "undo last change of these tags"],
     Message.KeyRedo: [Language.English: "redo it"],
     Message.KeyProfile: [Language.English: "show times of each act, or hide them"],
+    Message.KeyLines: [Language.English: "wrap text beside card, or run it on behind"],
     Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
@@ -238,6 +245,7 @@ const  #  Fix words of each message without value, language page shows, and mark
 
     Message.HelpEffort: [Language.English: "how long the model of suggester thinks"],
     Message.HelpFind: [Language.English: "list things that have each of these tags"],
+    Message.HelpLines: [Language.English: "what the text does beside an open card"],
     Message.HelpModel: [Language.English: "the model that suggester asks"],
     Message.HelpOpen: [Language.English: "put the thing of this name in front"],
     Message.HelpPort: [Language.English: "the port that suggester serves this page on"],

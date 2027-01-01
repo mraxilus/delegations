@@ -895,7 +895,7 @@ proc checkServed() =
   ## Check run of server that exits 2: its exit, report, and no gismu.
   expectThat tiles().len == 0, "no tile, since child printed none"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["report", "times", "settings"],
+  expectThat acts() == @["report", "lines", "times", "settings"],
     "menu offers no command, since thing holds no tag"
   byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
@@ -1297,6 +1297,20 @@ proc checkSide() {.async.} =
     expectThat (TAG_STORED in pressed()) == is_kept, "next press finds gismu there too"
     pressed.checkPlace(place, "gismu stays there, kept or dropped")
 
+  # Let text run on behind sidebar by key, then wrap again, as menu offers each.
+  for (is_behind, offered) in [(true, Message.MenuWrap), (false, Message.MenuBehind)]:
+    DOCUMENT.body.press("w", Held.Alt, "KeyW")
+    await painted()
+    expectThat (text.box.right == whole.right) == is_behind, "key changes what text does; got `" &
+        $text.box & "`"
+    pressed.checkPlace(place, "gismu stays where it is, behind or beside")
+    expectThat (if is_behind: "(lines behind)" else: "(lines wrap)") in settingsKept(),
+      "storage keeps setting; got `" & settingsKept() & "`"
+    DOCUMENT.body.press("/")
+    expectThat offered.words(LANGUAGE_PAGE) in texts("#found .row span:first-child"),
+      "menu offers other one"
+    byId("query").press("Escape")
+
   # Go back to each control by keyboard: bar, with two rows beside sidebar on phone, hides none.
   let scrolled = WINDOW.scrollY.to(float)
   for control in all("#name, #entry, #suggest, #tags button, #tiles button"):
@@ -1317,7 +1331,7 @@ proc checkSide() {.async.} =
   await painted()
   expectThat not side.isDrawn and text.box.right == whole.right, "text takes whole width again"
   pressed.checkPlace(place, "page stands as it did before card")
-  ended "Sidebar comes out at edge while card is open, and text wraps beside it"
+  ended "Sidebar comes out at edge while card is open, and text wraps beside it or runs on behind"
 
   # Open card from menu, where nothing of text was pressed: first thing under bar stays.
   #   Gismu is that thing here, since page scrolls it to just under depth that style keeps for bar.
@@ -1467,7 +1481,7 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["copy", "times", "settings", "undo"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo"],
     "menu offers no report, since that was of last thing; got `" & $acts() & "`"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
@@ -1504,7 +1518,7 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["copy", "times", "settings", "undo"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo"],
     "menu offers each act that has something to act on; got `" & $acts() & "`"
   expectThat all("#found .row")[0].attribute("data-act") == "copy",
     "acts stand over things, however many things there are"
@@ -1786,7 +1800,7 @@ proc checkUndo() =
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("/")
   expectThat byId("query").press("z", Held.Control), "field of menu keeps it"
-  expectThat acts() == @["copy", "times", "settings", "undo", "redo"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo", "redo"],
     "menu offers both steps; got `" & $acts() & "`"
   byId("query").press("Escape")
   checkTags(NAME_TAGGED)
@@ -1826,7 +1840,8 @@ proc checkUndo() =
   let name = "notes/undo.md"
   typeInto("name", name)
   DOCUMENT.body.press("/")
-  expectThat acts() == @["times", "settings"], "thing that nobody tagged has no change to take back"
+  expectThat acts() == @["lines", "times", "settings"],
+    "thing that nobody tagged has no change to take back"
   byId("query").press("Escape")
   for element in [DOCUMENT.body, byId("entry")]:
     expectThat not element.press("z", Held.Control), "key with no change to take back does nothing"

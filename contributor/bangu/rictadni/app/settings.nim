@@ -39,8 +39,9 @@ type
     Model = "model"
     Effort = "effort"
     Port = "port"
-    # Setting of page.
+    # Settings of page.
     Times = "times"
+    Lines = "lines"
     # Acts that take words after their name.
     Find = "find"
     Open = "open"
@@ -56,6 +57,10 @@ type
     Report = "report"
     Change = "settings"
     Sizes = "sizes"
+
+  Flow* {.pure.} = enum  ## Define what text in front does while sidebar stands open.
+    Wrap = "wrap"  ## Mark text that wraps beside sidebar.
+    Behind = "behind"  ## Mark text that keeps its width, and runs on behind sidebar.
 
   Chosen* = settings.Settings[Action]  ## Define value of each setting, and which ones person chose.
 
@@ -126,6 +131,8 @@ func constructDescribed(): array[Action, Described] {.compileTime.} =
   (result[Action.Port].low, result[Action.Port].high) = (1.0, float(PORT_MAX))
   result[Action.Times] = Action.Times.toSetting(Message.HelpTimes, Kind.Thing, OFF)
   result[Action.Times].values = VALUES_SWITCH
+  result[Action.Lines] = Action.Lines.toSetting(Message.HelpLines, Kind.Thing, $Flow.Wrap)
+  result[Action.Lines].values = toValues[Flow]()
   result[Action.Find] = Action.Find.toWritten(Message.HelpFind, @["search"])
   result[Action.Open] = Action.Open.toWritten(Message.HelpOpen)
   result[Action.Read] = Action.Read.toWritten(Message.HelpRead)
@@ -160,6 +167,10 @@ func pressed*(chosen: Chosen, action: Action): Chosen = chosen
 
 func isOn*(chosen: Chosen, action: Action): bool = chosen.values[action] == ON
   ## Test switch is on.
+
+
+func isBehind*(chosen: Chosen): bool = chosen.values[Action.Lines] == $Flow.Behind
+  ## Test text in front runs on behind sidebar, and does not wrap beside it.
 
 
 func toSwitch*(is_on: bool): Parameter = initThing(if is_on: ON else: OFF)
@@ -213,8 +224,9 @@ const
     initKey[Action]("Ctrl+Shift+Z", Signal.Redo),
     initKey[Action]("Ctrl+Y", Signal.Redo),
     initKey("Alt+P", Action.Times, [initThing(FLIP)]),
+    initKey("Alt+W", Action.Lines, [initThing(FLIP)]),
   ]
     ## Hold keys of new person, those of editor of `rictaigau` where both do one thing.
-  TEXT_FIRST* = initSettings[Action]().toFile(ROOT, [Action.Times], KEYS_FIRST)
-    ## Hold file of new person: setting of page, then each key.
+  TEXT_FIRST* = initSettings[Action]().toFile(ROOT, [Action.Times, Action.Lines], KEYS_FIRST)
+    ## Hold file of new person: each setting of page, then each key.
     ##   It holds none of `suggester`, so first values of that one count until person chooses.
