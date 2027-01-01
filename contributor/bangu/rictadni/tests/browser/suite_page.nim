@@ -1488,6 +1488,8 @@ proc checkVoice() =
   checkTags(NAME_BESIDE)
   say("drop it")
   checkTags(NAME_BESIDE)
+  say("take one")
+  checkTags(NAME_BESIDE)
   say("close")
   expectThat not isShown("card"), "voice closes card"
   say("okay")
@@ -1509,6 +1511,25 @@ proc checkVoice() =
   say("undo")
   checkTags(NAME_BESIDE)
   say("never mind")
+
+  # Answer question by place, since word that parts two buttons can be lojban; then name link.
+  say("tag purdi bakni")
+  say("close")
+  say(LANGUAGE_PAGE.tagRemove("purdi").bare.toWords[0])
+  expectThat "purdi" in saidState() and "bakni" in saidState(), "page asks which tag goes"
+  say("take two")
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("take the first")
+  expectThat tiles()[0][0] in texts("#tags .chip"), "question of before has no answer any more"
+  say("undo")
+  say("untag purdi")
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("close")
+  let link = all(".bar a")[^1]
+  say(link.text)
+  expectThat link.isFocused, "page leads person to link, and leaves for none"
   ended "Voice names each button that person sees, by its words or by its place"
 
   # Walk menu, take row, and leave line that is none of act as query.
@@ -1527,6 +1548,15 @@ proc checkVoice() =
     "line that names nothing stays query"
   say("close")
   expectThat not isShown("palette-back"), "voice closes menu"
+  for (line, id) in [("open the menu", "palette-back"), ("show settings, please", "card")]:
+    say(line)
+    expectThat isShown(id) and nameInFront() == NAME_BESIDE, "`" & line & "` opens what it names"
+    if id == "palette-back":
+      let fold = DOCUMENT.querySelector("#palette details")
+      say("show " & fold.querySelector("summary").text)
+      expectThat fold.open.to(bool), "voice opens fold of menu"
+      fold.open = false
+    say("close")
   ended "Voice walks menu, and what names nothing there is query"
 
   # Write text by voice, in which no word acts till person ends it; empty text, and bring it back.
@@ -1650,6 +1680,17 @@ proc checkVoiceOpening() =
   expectThat nameInFront() == found[0] and not isShown("palette-back"), "voice opens thing found"
   say("open " & NAME_TAGGED)
   expectThat nameInFront() == NAME_TAGGED, "voice names thing; got `" & nameInFront() & "`"
+
+  # Open thing by name as speech writes it, and sample by its place.
+  say("open " & NAME_STORED.toWords.join(" ").capitalizeAscii)
+  expectThat nameInFront() == NAME_STORED, "voice finds name of thing by its words; got `" &
+      nameInFront() & "`"
+  say("sample")
+  let samples = texts("#found .row")
+  expectThat samples.len == all("#samples .chip").len, "each sample stands in list; got `" &
+      $samples & "`"
+  say("take two")
+  expectThat nameInFront() in samples[1], "place names sample; got `" & nameInFront() & "`"
 
   # Open sample and other thing over text of person: text comes back from each.
   for line in ["sample kits", "open " & NAME_STORED]:
