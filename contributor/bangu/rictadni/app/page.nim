@@ -89,9 +89,10 @@ proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
 
-proc isHoldingText(element: JsObject): bool {.importjs:
-    "((e) => !!e && !!e.closest('input, textarea') && e.value !== '')(#)".}
-  ## Test element is field that holds text, whose undo browser does by itself.
+proc isUndoing(element: JsObject): bool {.importjs:
+    "((e) => !!e && (!!e.closest('textarea') || !!e.closest('input') && e.value !== ''))(#)".}
+  ## Test element is field whose undo browser does by itself: text area, or field that holds text.
+  ##   Text area counts while empty too, since person who cleared it wants text back.
 
 
 
@@ -477,8 +478,9 @@ proc keyPressed(event: JsObject) =
   ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
   ##   them, and Control with Enter asks for gismu for text.
   ##   Control with `z` takes last change of tags back, and with Shift, or with `y`, does it again.
-  ##     Field that holds text keeps undo of browser.
-  ##     Cost: person who emptied field by hand brings back no word there, but tag.
+  ##     Text area and field that holds text keep undo of browser (`isUndoing`).
+  ##     Key that stays down takes one step, so it never goes on from letters of field to tags.
+  ##     Cost: person who emptied field of tags by hand brings back no word there, but tag.
   ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
@@ -486,19 +488,20 @@ proc keyPressed(event: JsObject) =
   let
     is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
+    is_shift = event.shiftKey.to(bool)
     key = $event.key.to(cstring)
+    letter = key.toLowerAscii  # Shift and lock of capitals give large one.
   if event.altKey.to(bool):
     if is_control or $event.code.to(cstring) != "KeyP": return
     showProfile()
-  elif is_control and key.toLowerAscii == "k":
+  elif is_control and letter == "k":
     timed(Work.Menu, event, proc() = openMenu(""))
   elif is_control and key == "Enter" and not is_open:
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
-  elif is_control and key.toLowerAscii in ["y", "z"]:
-    let
-      is_back = key.toLowerAscii == "z" and not event.shiftKey.to(bool)
-      direction = if is_back: Direction.Back else: Direction.Again
-    if is_open or event.target.isHoldingText or not direction.isTurnable: return
+  elif is_control and (letter == "z" or (letter == "y" and not is_shift)):
+    let direction = if letter == "z" and not is_shift: Direction.Back else: Direction.Again
+    if is_open or event.repeat.to(bool) or event.target.isUndoing: return
+    if not direction.isTurnable: return
     timed(Work.Tag, event, proc() = turnChange(direction))
   elif is_control: return
   elif key == "Escape":
