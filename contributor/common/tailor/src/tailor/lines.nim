@@ -224,8 +224,9 @@ func toTokens(line: string): seq[Token] =
     # Read up to next mark; hyphen between letters parts two words, and before digit it is sign.
     var stop = at + 1
     while stop < lowered.len and lowered[stop] notin MARKS + {'-', '+'}: inc stop
+    var bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
+    if '\xE2' in bare: bare = bare.multiReplace(("’", "'"), ("‘", "'"))  # Few words hold such byte.
     let
-      bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
       said = bare.numberSaid
       is_joined = said.len == 1 and said != "0" and result.len > 0 and result[^1].word.len == 2 and
           result[^1].word[1] == '0' and result[^1].word[0] in {'2'..'9'}
