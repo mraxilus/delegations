@@ -107,7 +107,7 @@ func fontFace*(tables: openArray[(string, seq[uint8])], units = 1000, has_head =
   var at = 12 + 16 * all.len
   for (name, bytes) in all:
     result.add build(tag(name))
-    result.add words(0, 0, at shr 16, at and 0xffff, 0, bytes.len)
+    result.add words(0, 0, at shr 16, at and 0xffff, bytes.len shr 16, bytes.len and 0xffff)
     at += bytes.len
   for (_, bytes) in all: result.add bytes
 

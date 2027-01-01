@@ -85,7 +85,22 @@ suite "cmap — Character to Glyph Index Mapping Table":
     check [letter(65), letter(66), letter(67)] == [15, -1, 17]  # cmap, format 4: `idRangeOffset`.
 
 
-  test "format 12 maps letters past 65535 too, and goes before format 4":
+  test "a table that maps letters by another code than Unicode is passed over":
+    let (right, wrong) = (segmented([(65, 66, 1)]), segmented([(65, 66, 20)]))
+    for maps in [
+      @[(1, 0, wrong), (3, 0, wrong), (3, 1, right)],  # Macintosh, then symbols of Windows.
+      @[(0, 3, right), (1, 0, wrong)],  # Unicode itself.
+      @[(3, 1, right), (3, 2, wrong)],  # Shift JIS.
+      @[(3, 1, wrong), (3, 10, ranging([(65, 66, 1)]))],  # Format 12 goes first, where both stand.
+      @[(0, 4, ranging([(65, 66, 1)])), (3, 1, wrong)],
+    ]:
+      read Built(advances: @[500], glyphs: blanks(40), maps: maps)
+      check letter(65) == 1 and letter(66) == 2  # cmap: `platformID`, `encodingID`.
+    expect AssertionDefect:
+      read Built(advances: @[500], glyphs: blanks(40), maps: @[(1, 0, wrong)])
+
+
+  test "format 12 maps letters past 65535 too":
     read Built(
       advances: @[500],
       glyphs: blanks(40),
@@ -333,15 +348,18 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
     FACE.read cubicFace(table, 1)
     check said(0) == "M0,0 L5,6 L10,12 L11,13"
     # Number of part counts from middle of list, which moves as list grows (4.7, `bias`).
-    let many = newSeqWith(1240, program(op(11)))
-    FACE.read cubicFace(cubicTable(
-      [program(
-        numbers(3, 4), op(21), numbers(-1131), op(10), numbers(1240 - 1131), op(29), op(14)
-      )],
-      shared = many & @[program(line, op(11))],
-      own = @[program(line, op(11))] & many
-    ), 1)
-    check said(0) == "M3,4 L8,10 L13,16"
+    for (count, middle) in {1239: 107, 1240: 1131, 33_899: 1131, 33_900: 32_768}:
+      checkpoint $count
+      let many = newSeqWith(count - 1, op(11))
+      FACE.read cubicFace(cubicTable(
+        [program(
+          numbers(3, 4), op(21), numbers(-middle), op(10), numbers(count - 1 - middle), op(29),
+          op(14)
+        )],
+        shared = many & @[program(line, op(11))],
+        own = @[program(line, op(11))] & many
+      ), 1)
+      check said(0) == "M3,4 L8,10 L13,16"
 
 
   test "a program that computes, or that never ends, is refused":

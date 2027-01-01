@@ -23,7 +23,8 @@ type  #  Define what font face is built of.
     advances*: seq[int]  ## List advance of each glyph; rest share last one.
     indents*: seq[int]  ## List where each outline begins, as table `hmtx` states it.
     glyphs*: seq[seq[uint8]]  ## List outline of each glyph, as table `glyf` holds it.
-    letters*: seq[uint8]  ## Hold part of table `cmap`.
+    letters*: seq[uint8]  ## Hold part of table `cmap`, for Windows and letters up to 65535.
+    maps*: seq[(int, int, seq[uint8])]  ## List parts of that table instead, by platform and kind.
     is_long*: bool  ## Tell whether places of outlines take four bytes.
     others*: seq[(string, seq[uint8])]  ## List more tables.
 
@@ -100,9 +101,7 @@ func at*(glyph, x, y: int; shares: varargs[int]): Placed =
   Placed(glyph: glyph, x: x, y: y, shares: @shares)
 
 
-func composed*(
-  parts: openArray[Placed], flags = 0, x_least = 0, is_short = false
-): seq[uint8] =
+func composed*(parts: openArray[Placed], flags = 0, x_least = 0, is_short = false): seq[uint8] =
   ## Write glyph made of others, each with its place and with one, two or four shares of turn.
   ##   `is_short` writes both sides of place in one byte each.
   const (words_follow, are_places, has_more) = (1, 2, 32)
@@ -148,7 +147,7 @@ func build*(built: Built): seq[uint8] =
   let letters = if built.letters.len == 0: segmented([]) else: built.letters
   fontFace(
     @{
-      "cmap": mapping([(3, 1, letters)]),
+      "cmap": mapping(if built.maps.len == 0: @[(3, 1, letters)] else: built.maps),
       "glyf": shapes,
       "head": head,
       "hhea": line,
@@ -177,6 +176,9 @@ func runs*(all: openArray[seq[uint8]]): seq[uint8] =
 func number*(value: int): seq[uint8] = @[28'u8] & words(value and 0xffff)
   ## Write number as both dictionaries and programs take it.
 
+func numberLong(value: int): seq[uint8] = @[29'u8] & bytesOfLong(value)
+  ## Write number in four bytes, as dictionaries alone take it.
+
 func op*(codes: varargs[int]): seq[uint8] = codes.mapIt(uint8(it))
   ## Write operator of one byte or two.
 
@@ -199,11 +201,13 @@ func cubicTable*(
     names = runs([@[uint8(ord('T'))]])
     texts = runs([])
     parts = runs(shared)
-    length_top = 3 + 1 + 6 + 1 + more.len  # Place of programs, then length and place of private.
+    length_top = 5 + 1 + 3 + 5 + 1 + more.len
+      # Place of programs, then length and place of private.
     at_programs = 4 + names.len + (2 + 1 + 4 + length_top) + texts.len + parts.len
     private = number(4) & op(19)
     at_private = at_programs + runs(programs).len
-    top = number(at_programs) & op(17) & number(private.len) & number(at_private) & op(18) & more
+    top = numberLong(at_programs) & op(17) & number(private.len) & numberLong(at_private) & op(18) &
+        more
   @[1'u8, 0, 4, 2] & names & runs([top]) & texts & parts & runs(programs) & private & runs(own)
 
 
