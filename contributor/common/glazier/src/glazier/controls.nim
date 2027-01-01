@@ -1099,8 +1099,9 @@ func takeFingerUp*(
   controls.fingers.del place
   let is_sliding = controls.endDrag(some(finger))
   # Slider takes no keyboard from finger, as on page.
+  #   Open list takes entry under middle of finger alone, since each place beside it shuts it.
   if controls.scroll.lift(finger, controls.height, now, is_cancelled or is_sliding):
-    let at = controls.boxMeant(x, y)
+    let at = if controls.opened.isSome: controls.boxAt(x, y) else: controls.boxMeant(x, y)
     if controls.isSlider(at): return true
     if controls.opened.isSome:
       if controls.isEntry(at):
