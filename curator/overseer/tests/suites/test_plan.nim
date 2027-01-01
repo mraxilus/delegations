@@ -273,6 +273,20 @@ if plan != "none":
     check failed[0].path == directory & "/" & FILE_SCRIPT
 
 
+  test "drive that fails is found once among several, and page of each other one is judged":
+    let root = createTempDir("delegations_", "_drive_two")
+    defer: removeDir(root)
+    const
+      directories = ["contributor/ronri/fails", "contributor/ronri/passes"]
+      pages = directories.mapIt(entry(it & "/pages/index.html", "<p>text</p>\n"))
+    for (directory, code) in {directories[0]: "3", directories[1]: "0"}:
+      root.writeInto(directory & "/" & FILE_SCRIPT, "quit(" & code & ")\n")
+    let found = runDriven(root, pages, directories.mapIt(Target(directory: it)))
+    check found.mapIt((it.path, it.rule)) ==
+      @[(directories[0] & "/" & FILE_SCRIPT, "koch.project-subcommand"),
+        (directories[1] / DIRECTORY_FONT_FACES / FILE_WRITTEN, "koch.written-font-faces")]
+
+
   test "drive of project with no page runs subcommand alone, and judges no font face":
     # Subcommand of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
     let root = createTempDir("delegations_", "_drive_bare")
