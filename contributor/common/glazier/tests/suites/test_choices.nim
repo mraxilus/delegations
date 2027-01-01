@@ -380,6 +380,122 @@ suite "Internal: Groups":
         check window.chosen == chosen
 
 
+  test "a group within another one is one of its own, also in a part":
+    type Kept = object  #  Define which ones are chosen, and which one has keyboard.
+      outer, inner, focused: string
+      top: float
+
+    proc lay(controls: var Controls, kept: var Kept, name: string, y: float, chosen: var string) =
+      ## Declare one choice, and take what person chose.
+      let answer = controls.press(
+        name, (20.0, y, 100.0, 20.0), KindControl.Choice, is_chosen = name == chosen
+      )
+      if answer.is_focused: kept.focused = name
+      if answer.is_pressed: chosen = name
+
+    proc frame(controls: var Controls, kept: var Kept) =
+      ## Lay out group of `a`, `b` and `c`, which holds part, in which group of `x` and `y` stands.
+      let (outer, inner) = (kept.outer, kept.inner)
+      (kept.focused, kept.outer, kept.inner) = ("", outer, inner)
+      controls.begin(SIZE.height, 0)
+      controls.group("outer"):
+        controls.lay(kept, "a", 20, kept.outer)
+        controls.part("part", (0.0, 40.0, 200.0, 60.0), 200, kept.top):
+          controls.lay(kept, "b", 50 - kept.top, kept.outer)
+          controls.group("inner"):
+            controls.lay(kept, "x", 80 - kept.top, kept.inner)
+            controls.lay(kept, "y", 160 - kept.top, kept.inner)
+        controls.lay(kept, "c", 120, kept.outer)
+      controls.finish
+
+    var
+      controls: Controls
+      kept = Kept(outer: "b", inner: "y")
+    controls.frame(kept)
+    for (key, focused, outer, inner) in [
+      (KeyControl.Tab, "b", "b", "y"), (KeyControl.Down, "c", "c", "y"),
+      (KeyControl.Down, "a", "a", "y"), (KeyControl.Down, "b", "b", "y"),
+      (KeyControl.Tab, "y", "b", "y"), (KeyControl.Down, "x", "b", "x"),
+      (KeyControl.Down, "y", "b", "y"), (KeyControl.Tab, "b", "b", "y"),
+    ]:
+      check controls.takeKeyDown(key)
+      for _ in 1..2: controls.frame(kept)
+      checkpoint $key & " to " & focused
+      check [kept.focused, kept.outer, kept.inner] == [focused, outer, inner]
+
+
+  test "a group of which two are chosen takes Tab at the first one":
+    var
+      controls: Controls
+      focused: int
+
+    proc frame(controls: var Controls) =
+      ## Lay out three choices, of which last two are chosen.
+      focused = -1
+      controls.begin(SIZE.height, 0)
+      controls.group("group"):
+        for i in 0..2:
+          let answer = controls.press(
+            "choice", (20.0, 20 + 40 * float(i), 100.0, 30.0), KindControl.Choice, index = i,
+            is_chosen = i > 0
+          )
+          if answer.is_focused: focused = i
+      controls.finish
+
+    for modifiers in [{}, {Modifier.Shift}]:
+      controls = Controls()
+      controls.frame
+      check controls.takeKeyDown(KeyControl.Tab, modifiers)
+      controls.frame
+      check focused == 1
+
+
+  test "Tab stays at a group that stands alone, and is not for the program":
+    for chosen in [-1, 1]:
+      var
+        controls: Controls
+        focused: int
+
+      proc frame(controls: var Controls) =
+        ## Lay out one group and no more.
+        focused = -1
+        controls.begin(SIZE.height, 0)
+        controls.group("group"):
+          for i in 0..1:
+            let answer = controls.press(
+              "choice", (20.0, 20 + 40 * float(i), 100.0, 30.0), KindControl.Choice, index = i,
+              is_chosen = i == chosen
+            )
+            if answer.is_focused: focused = i
+        controls.finish
+
+      controls.frame
+      for _ in 1..3:
+        check controls.takeKeyDown(KeyControl.Tab)
+        controls.frame
+        check focused == max(chosen, 0)
+
+
+  test "a group that no frame declared for a while recalls nothing":
+    var window = open()
+    window.controls.focus("choice", 1)
+    window.frame
+    window.key(KeyControl.Tab)
+    window.controls.begin(SIZE.height, window.now)
+    window.controls.finish
+    window.frame
+    check window.ways(1) == @[0]
+
+
+  test "a press on the chosen one is told too, as a click on the page":
+    var window = open([1, -1, -1])
+    discard window.controls.takeButtonDown(ButtonMouse.Left, 30, 70, window.now)
+    discard window.controls.takeButtonUp(ButtonMouse.Left, 30, 70, window.now)
+    check window.controls.isAnswering
+    window.frame
+    check window.chosen == [1, -1, -1]
+
+
   test "an arrow with Control, Alt or Command is for the program":
     for modifier in [Modifier.Control, Modifier.Alt, Modifier.Command]:
       var window = open([1, -1, -1])
@@ -526,6 +642,21 @@ suite "Internal: Sliders":
       window.controls.focus("slider")
       window.frame
       check not window.controls.takeKeyDown(key, {Modifier.Control})
+
+
+  test "a key goes on from the end that a value lies past":
+    for (value, key, expected) in [
+      (7.0, KeyControl.Left, 0.99), (7.0, KeyControl.PageDown, 0.9), (7.0, KeyControl.Right, 1.0),
+      (-7.0, KeyControl.Right, 0.01), (-7.0, KeyControl.PageUp, 0.1), (-7.0, KeyControl.Left, 0.0),
+    ]:
+      var window = open()
+      window.values[0] = value
+      window.controls.focus("slider")
+      window.frame
+      discard window.controls.takeKeyDown(key)
+      window.frame
+      checkpoint $key & " at " & $value
+      check abs(window.values[0] - expected) < 1e-9 and window.said(0) == (true, true)
 
 
   test "a slider with no step goes by hundredths and tenths of its own way, however little":
@@ -679,6 +810,121 @@ suite "Internal: Sliders":
         window.frame
 
 
+  test "a handle that is held while the program moves its value has nothing to keep":
+    # As slider that shows how far film went, and that goes on while person holds it.
+    for act in [KeyControl.Enter, KeyControl.Tab, KeyControl.Other]:
+      var window = open()
+      discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.5), 30, window.now)
+      for _ in 1..3:
+        window.values[0] += 0.01
+        window.frame
+      if act == KeyControl.Other:
+        discard window.controls.takeButtonUp(ButtonMouse.Left, x(0.5), 30, window.now)
+      else: discard window.controls.takeKeyDown(act)
+      check not window.controls.isAnswering
+      window.frame
+      check window.said(0) == (false, false) and abs(window.values[0] - 0.53) < 1e-9
+    # Person who moves it back to where they pressed changed what program made of it since.
+    var window = open()
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.5), 30, window.now)
+    window.values[0] = 0.6
+    window.frame
+    window.controls.takeMotion(x(0.5), 31, window.now)
+    window.frame
+    check window.said(0) == (true, false)
+    discard window.controls.takeButtonUp(ButtonMouse.Left, x(0.5), 31, window.now)
+    window.frame
+    check window.said(0) == (false, true)
+
+
+  test "a press on the handle changes no value that lies between two steps, nor one that is none":
+    for value in [0.5, NaN]:
+      var window = open(0.3)
+      window.values[0] = value
+      window.frame
+      let place = window.told[0].middle
+      discard window.controls.takeButtonDown(ButtonMouse.Left, place, 30, window.now)
+      discard window.controls.takeButtonUp(ButtonMouse.Left, place, 30, window.now)
+      check not window.controls.isAnswering
+      window.frame
+      check window.said(0) == (false, false)
+
+
+  test "a value between two steps that a drag brings to the nearest one has changed":
+    var window = open(0.3)
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.5), 30, window.now)
+    window.controls.takeMotion(x(0.55), 30, window.now)
+    window.frame
+    check abs(window.values[0] - 0.6) < 1e-9 and window.said(0) == (true, false)
+    discard window.controls.takeButtonUp(ButtonMouse.Left, x(0.55), 30, window.now)
+    window.frame
+    check window.said(0) == (false, true)
+
+
+  test "a slider that moves under a pointer that rests keeps its value":
+    var
+      controls: Controls
+      value = 0.5
+      left = LEFT
+
+    proc tell(controls: var Controls) =
+      ## Draw one frame with this slider alone.
+      controls.begin(SIZE.height, 0)
+      value = controls.slide("it", (left, 20.0, 100 + THUMB, 20.0), value, 0, 1).value
+      controls.finish
+
+    controls.tell
+    discard controls.takeButtonDown(ButtonMouse.Left, x(0.8), 30, 0)
+    controls.tell
+    left += 20
+    for _ in 1..2: controls.tell
+    controls.takeMotion(x(0.8), 30, 0)
+    controls.tell
+    check abs(value - 0.8) < 1e-9
+    controls.takeMotion(x(0.8) + 1, 30, 0)
+    controls.tell
+    check abs(value - 0.61) < 1e-9
+
+
+  test "the left button drags while the right one is down":
+    var window = open()
+    discard window.controls.takeButtonDown(ButtonMouse.Right, x(0.8), 30, window.now)
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.8), 30, window.now)
+    window.controls.takeMotion(x(0.7), 30, window.now)
+    window.frame
+    check abs(window.values[0] - 0.7) < 1e-9
+
+
+  test "a press whose lift never came ends its drag at the next press":
+    var window = open()
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.8), ROWS[0] + 10, window.now)
+    window.frame
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.3), ROWS[1] + 10, window.now)
+    window.frame
+    check window.said(0) == (false, true) and window.said(1) == (true, false)
+    window.controls.takeMotion(x(0.4), 300, window.now)
+    window.frame
+    check abs(window.values[0] - 0.8) < 1e-9 and abs(window.values[1] - 0.4) < 1e-9
+    discard window.controls.takeButtonUp(ButtonMouse.Left, x(0.4), 300, window.now)
+    window.frame
+    window.controls.takeMotion(x(0.9), 300, window.now)
+    window.frame
+    check abs(window.values[0] - 0.8) < 1e-9 and abs(window.values[1] - 0.4) < 1e-9
+
+
+  test "a finger whose lift never came ends its drag as it lands again":
+    var window = open()
+    for (row, value) in [(0, 0.8), (1, 0.3)]:
+      discard window.controls.takeFingerDown(1, x(value), ROWS[row] + 10, window.now)
+      window.frame
+    check window.said(0) == (false, true) and window.said(1) == (true, false)
+    discard window.controls.takeFingerMotion(1, x(0.6), ROWS[1] + 10, window.now)
+    window.frame
+    check abs(window.values[0] - 0.8) < 1e-9 and abs(window.values[1] - 0.6) < 1e-9
+    check window.controls.takeFingerUp(1, x(0.6), ROWS[1] + 10, window.now)
+    check not window.controls.takeFingerUp(1, x(0.6), ROWS[1] + 10, window.now)
+
+
   test "the right button drags nothing, and its lift ends the drag of the left one":
     var window = open()
     discard window.controls.takeButtonDown(ButtonMouse.Right, x(0.8), 30, window.now)
@@ -801,7 +1047,7 @@ suite "Internal: Sliders":
       else: window.is_enabled = false
       window.frame
       check not window.told[0].press.is_held
-      check window.controls.isAnswering == not is_leaving  # Program that took it away keeps value.
+      check window.controls.isAnswering == not is_leaving  # Slider that left can tell nothing.
       window.frame
       check window.said(0) == (false, not is_leaving)
       (window.is_standing, window.is_enabled) = (true, true)
@@ -824,6 +1070,53 @@ suite "Internal: Sliders":
     check window.values[0] == 0.5 and window.told[1].press.is_focused
 
 
+  test "a change that comes as its slider turns grey is told, and its end after it":
+    var window = open()
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.8), 30, window.now)
+    window.frame
+    window.controls.takeMotion(x(0.9), 30, window.now)
+    window.is_enabled = false
+    window.frame
+    check abs(window.values[0] - 0.9) < 1e-9 and window.said(0) == (true, false)
+    window.frame
+    check window.said(0) == (false, true)
+
+
+  test "a finger whose slider turns grey or leaves presses nothing as it lifts":
+    for is_leaving in [false, true]:
+      for has_moved in [false, true]:
+        var
+          controls: Controls
+          value = 0.2
+          (is_first, is_pressed) = (true, false)
+
+        proc frame(controls: var Controls) =
+          ## Lay slider out, or grey one, or button in its place.
+          controls.begin(SIZE.height, 0)
+          controls.sheet("ground", GROUND):
+            let frame: FrameLaid = (LEFT, 20.0, 100 + THUMB, 20.0)
+            if is_first or not is_leaving:
+              value = controls.slide("slider", frame, value, 0, 1, is_enabled = is_first).value
+            else: is_pressed = controls.press("button", frame).is_pressed
+            # Grey slider lets finger find button that stands near it.
+            if not is_leaving:
+              is_pressed = controls.press("near", (LEFT, 45.0, 100 + THUMB, 20.0)).is_pressed
+          controls.finish
+
+        controls.frame
+        discard controls.takeFingerDown(1, x(0.2), 30, 0)
+        discard controls.takeFingerMotion(1, x(0.9), 30, 0)
+        controls.frame
+        is_first = false
+        for _ in 1..2: controls.frame
+        if has_moved: discard controls.takeFingerMotion(1, x(0.9) + 1, 30, 0)
+        check controls.takeFingerUp(1, x(0.9), 36, 0)
+        for _ in 1..2:
+          controls.frame
+          check not is_pressed
+        check abs(value - 0.9) < 1e-9
+
+
   test "an error in the answer to a slider leaves that act answered":
     var window = open()
     window.controls.focus("slider")
@@ -840,7 +1133,7 @@ suite "Internal: Sliders":
   test "a slider with no way, and a value that is none, stay within the ends":
     for (value, least, most, width, expected) in [
       (0.5, 1.0, 1.0, 100.0, 1.0), (1.5, 1.0, 1.0, 100.0, 1.0), (0.5, 2.0, 1.0, 100.0, 2.0),
-      (NaN, 0.0, 1.0, 100.0, 0.0), (7.0, 0.0, 1.0, 100.0, 1.0), (-7.0, 0.0, 1.0, 100.0, 0.0),
+      (NaN, 0.0, 1.0, 100.0, 0.0), (7.5, 0.0, 1.0, 100.0, 1.0), (-7.0, 0.0, 1.0, 100.0, 0.0),
     ]:
       var
         controls: Controls
@@ -858,7 +1151,7 @@ suite "Internal: Sliders":
       controls.focus("it")
       controls.tell
       check told == value or value.isNaN
-      check middle == (if value == 7: 92.0 elif value == 0.5 and most > least: 50.0 else: 8.0)
+      check middle == (if value == 7.5: 92.0 elif value == 0.5 and most > least: 50.0 else: 8.0)
       discard controls.takeKeyDown(if value > 1: KeyControl.Right else: KeyControl.Left)
       controls.tell
       check told == (if value == 0.5 and most > least: 0.49 else: expected)
