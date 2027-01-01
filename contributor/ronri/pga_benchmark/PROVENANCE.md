@@ -393,7 +393,7 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-12-25 at all four algebras**, five runs each on `linux
+**The runtime baselines are from 2027-01-01 at all four algebras**, five runs each on `linux
 amd64, 4 cores`, a Xeon of family 6 model 167. They ran at the pin `681633c` under Nim 2.4.4, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
@@ -413,11 +413,11 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the median measurand spreads ×1.01 to ×1.02 at each algebra. The widest
-spreads ×1.26, as `bulk_flat_round_point` at cga4d does. Its library takes 3.37 to 3.53 ns across
-the five runs, slowest in the third. Its reference takes 0.64 to 0.77 ns, fastest in the third.
+Within these baselines, the median measurand spreads ×1.005 to ×1.010 at each algebra. The widest
+spreads ×1.32, as `wedge_dot_anti` at rga4d does. Its library takes 34.6 to 34.7 ns in four runs and
+45.1 in the third, all at one clock. Its dense form takes 34.2 to 34.8 ns.
 
-The other two takes of each algebra are not committed, and spread ×1.01 to ×1.06 at the median
+The other two takes of each algebra are not committed, and spread ×1.01 to ×1.08 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -1043,14 +1043,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 167, on 2026-12-25. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 167, on 2027-01-01. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.12 to ×6.07 their dense forms, from the antisupport at rga3d to the
+operations are not. They run ×2.05 to ×5.96 their dense forms, from the antisupport at rga3d to the
 cocarrier at cga5d.
 
-The grade selection runs ×1.26 to ×3.40, and the antigrade selection ×1.75 to ×4.48. The norms run
-×0.98 to ×1.13. Sum, difference and negation run ×0.86 to ×1.01, and the unitizes and
-normalizations ×0.57 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.26 to ×3.32, and the antigrade selection ×1.66 to ×4.47. The norms run
+×0.97 to ×1.14. Sum, difference and negation run ×0.86 to ×1.00, and the unitizes and
+normalizations ×0.62 to ×0.98. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -3206,7 +3206,7 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-12-25 on `linux amd64, 4 cores`, a Xeon of family 6
+under `taken`. At the pin they are from 2027-01-01 on `linux amd64, 4 cores`, a Xeon of family 6
 model 167.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
@@ -3317,7 +3317,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The growth from 2D to 6D holds on one machine, and likely moves between machines. Over the three
   sweeps at `edb0c9d`, `wedge_dot` grows ×601 to ×616. The C of 2D and 6D stayed the same from the
   sweep of 2026-11-26 on model 207 to that of 2026-12-06 on model 173. Yet its growth went from
-  ×564 to ×415, far past the spread of one machine. It reads ×428 on model 167, on 2026-12-25.
+  ×564 to ×415, far past the spread of one machine. It reads ×421 on model 167, on 2027-01-01.
 - A change to the bench outside a measurand moves the time of that measurand. Ten alternating
   runs with and without `noinit`, on `linux amd64, 4 cores` on 2026-10-02, keep the median ratio of
   each implementation at ×0.99 to ×1.00. Single measurands move steadily from ×0.80 (`scale`)
