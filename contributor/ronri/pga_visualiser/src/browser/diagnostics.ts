@@ -652,8 +652,10 @@ let is_diagnostics_shown_last = false; // Whether last tick found section open.
 //   one frame's callback and next, where page was waiting on display anyway. Its
 //   work goes into same frame's `ui` stage, so row still states everything section cost -- on
 //   frame's path or off it -- and frame-time row above it is what says whether frame stalled.
-//   Timeout is one reading window: browser finding no idle time still draws figure
-//   within 200 ms rather than never.
+//   Latest is one reading window after ask: browser finding no idle time still draws figure
+//   within 200 ms rather than never. Each new idle callback gets only what is left of it, and
+//   pass reads clock itself: callback that finds too short period is no timeout.
+//     Job whose one dear draw outlasts every idle period would wait for ever otherwise.
 //   `setTimeout` where idle callbacks are missing: still task of its own, off frame's
 //   callback, only without browser's word that frame had slack.
 const MILLISECONDS_SLOW_PASS_LATEST = MILLISECONDS_WINDOW_READING;
@@ -661,10 +663,10 @@ const MILLISECONDS_SLOW_PASS_LATEST = MILLISECONDS_WINDOW_READING;
 //   frame's slack, so pass runs as if hurried and jobs decide for themselves.
 const DEADLINE_HURRIED: IdleDeadline =
   { didTimeout: true, timeRemaining: () => 0 };
-const scheduleIdle: (job: IdleRequestCallback) => void =
+const scheduleIdle: (job: IdleRequestCallback, milliseconds: number) => void =
   typeof requestIdleCallback === 'function'
-  ? (job: IdleRequestCallback) => {
-      requestIdleCallback(job, { timeout: MILLISECONDS_SLOW_PASS_LATEST });
+  ? (job: IdleRequestCallback, milliseconds: number) => {
+      requestIdleCallback(job, { timeout: milliseconds });
     }
   : (job: IdleRequestCallback) => { setTimeout(() => job(DEADLINE_HURRIED), 0); };
 // Jobs of slow pass, in order pass runs them.
@@ -684,12 +686,14 @@ const due_slow_pass: Record<JobSlowPass, boolean> =
 const ms_job_slow_pass: Record<JobSlowPass, number> =
   { curve: 2, sparkline: 2, slowest: 2, settled: 2, pool: 2 };
 let is_slow_pass_scheduled = false;
+let ms_slow_pass_asked = 0; // When first job that waits was asked for.
 /** Ask slow pass for this job, which it runs once in next idle period. */
 function askSlowPass(job: JobSlowPass) {
   due_slow_pass[job] = true;
   if (is_slow_pass_scheduled) return;
   is_slow_pass_scheduled = true;
-  scheduleIdle(runSlowPass);
+  ms_slow_pass_asked = performance.now();
+  scheduleIdle(runSlowPass, MILLISECONDS_SLOW_PASS_LATEST);
 }
 function runSlowPass(deadline: IdleDeadline) {
   is_slow_pass_scheduled = false;
@@ -697,10 +701,11 @@ function runSlowPass(deadline: IdleDeadline) {
   // Section shut since ask: owed jobs are dropped.
   //   First tick after it is shown again asks for all of them.
   const is_shown = isDiagnosticsShown();
-  // Callback without deadline, or past its timeout, runs every job:
-  //   `setTimeout` fallback has no deadline, and timeout promised figure within window,
+  // Callback without deadline, or past latest time of pass, runs every job:
+  //   `setTimeout` fallback has no deadline, and latest time promised figure within window,
   //   whatever frame is doing.
-  const is_hurried = deadline === undefined || deadline.didTimeout;
+  const ms_left = ms_slow_pass_asked + MILLISECONDS_SLOW_PASS_LATEST - performance.now();
+  const is_hurried = deadline === undefined || deadline.didTimeout || ms_left <= 0;
   let is_owed = false;
   for (const name of Object.keys(JOBS_SLOW_PASS) as JobSlowPass[]) {
     if (!due_slow_pass[name]) continue;
@@ -718,7 +723,9 @@ function runSlowPass(deadline: IdleDeadline) {
     due_slow_pass[name] = false;
   }
   nimLeaveStage(StageFrame.Ui);
-  if (is_owed) { is_slow_pass_scheduled = true; scheduleIdle(runSlowPass); }
+  if (!is_owed) return;
+  is_slow_pass_scheduled = true;
+  scheduleIdle(runSlowPass, Math.ceil(ms_left)); // Up, since timeout of 0 is none at all.
 }
 
 /** Write slowest frame that tally keeps, split between page and browser; bridge words both lines.

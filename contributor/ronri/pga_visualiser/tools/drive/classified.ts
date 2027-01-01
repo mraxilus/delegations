@@ -7,7 +7,7 @@
 //   multivector again reads over it.
 //   Count rather than time: count reads same on every machine, and load never moves it.
 
-import type { Page } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
 import { settleCamera } from './camera';
 import { advanceFrames } from './clock';
 import { clearTheGlass } from './gestures';
@@ -37,6 +37,8 @@ interface Counted {
   shaped: number[];
   shaped_least: number;
   built: number[];
+  /** Times browser laid page out over those frames. */
+  layouts: number;
 }
 
 declare global {
@@ -54,25 +56,38 @@ declare global {
   }
 }
 
+/** Read how often browser has laid page out since this session began to count. */
+async function countLayouts(devtools: CDPSession): Promise<number> {
+  const { metrics } = await devtools.send('Performance.getMetrics');
+  const found = metrics.find((one) => one.name === 'LayoutCount');
+  if (found === undefined) throw new Error('Browser counts no layouts.');
+  return found.value;
+}
+
 /** Read frames counted since last read, emptying both lists. */
-async function readCounted(page: Page, state: string, shaped_least: number): Promise<Counted> {
+async function readCounted(
+  page: Page, devtools: CDPSession, state: string, shaped_least: number, layouts: number,
+): Promise<Counted> {
   const read = await page.evaluate(() => ({
     kinds: window.__kinds_frame?.splice(0) ?? [],
     shaped: window.__shaped_frame?.splice(0) ?? [],
     built: window.__built_frame?.splice(0) ?? [],
   }));
-  return { state, kinds: read.kinds, shaped: read.shaped, shaped_least, built: read.built };
+  return { state, ...read, shaped_least, layouts: await countLayouts(devtools) - layouts };
 }
 
 /** Count frames in state page stands in now, from empty lists. */
-async function countFrames(page: Page, state: string, shaped_least: number): Promise<Counted> {
+async function countFrames(
+  page: Page, devtools: CDPSession, state: string, shaped_least: number,
+): Promise<Counted> {
   await page.evaluate(() => {
     window.__kinds_frame = [];
     window.__shaped_frame = [];
     window.__built_frame = [];
   });
+  const layouts = await countLayouts(devtools);
   await advanceFrames(page, FRAMES_CLASSIFIED);
-  return readCounted(page, state, shaped_least);
+  return readCounted(page, devtools, state, shaped_least, layouts);
 }
 
 /** Assert one frame classifies each live object once, overlay included, in every state.
@@ -91,6 +106,8 @@ async function countFrames(page: Page, state: string, shaped_least: number): Pro
  *  pass for one that drew once.
  *  Objects built are counted there too: stores of `mesh` are sized for each object once, so
  *  picked one that is built again overflows them in full scene, and ends page.
+ *  Layouts are counted over same frames: overlay that asks for size after each thing that it
+ *  changes has whole of it laid out again each time, and frame with every object picked took 11 s.
  */
 export async function driveClassifiedOnce(page: Page): Promise<void> {
   await clearTheGlass(page);
@@ -124,12 +141,14 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
       nimSetCountingShaped(false);
     };
   });
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Performance.enable');
   const live = await page.evaluate(() => nimSceneCount());
   const counted: Counted[] = [];
   const missing: string[] = [];
   let kinds_pick = -1;
 
-  counted.push(await countFrames(page, 'nothing selected', 0));
+  counted.push(await countFrames(page, devtools, 'nothing selected', 0));
 
   // One object of each kind alone, with menu standing beside it as pick leaves it.
   for (const kind of KINDS_CLASSIFIED) {
@@ -141,7 +160,7 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
       continue;
     }
     await page.evaluate((one) => selectOnly(one, null), handle);
-    counted.push(await countFrames(page, `one ${kind} selected`, 1));
+    counted.push(await countFrames(page, devtools, `one ${kind} selected`, 1));
   }
 
   // Every object at once, each with marker, pulse and label of its own.
@@ -152,7 +171,7 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     refreshSelectionSnapshot();
     return nimSceneHandles().filter((one) => words.includes(nimObjectKindWord(one))).length;
   }, KINDS_CLASSIFIED);
-  counted.push(await countFrames(page, 'every object selected', drawable));
+  counted.push(await countFrames(page, devtools, 'every object selected', drawable));
 
   // Pointer resting on point standing in view, which overlay marks as hovered.
   await clearTheGlass(page);
@@ -184,7 +203,7 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     }, rect);
     kinds_pick = hovered.kinds;
     if (hovered.handle < 0) missing.push('hover over point in view');
-    else counted.push(await countFrames(page, 'object hovered', 1));
+    else counted.push(await countFrames(page, devtools, 'object hovered', 1));
   }
 
   // Left drag from glass over nothing to drag, orbiting about one point selected alone.
@@ -218,12 +237,13 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
       window.__shaped_frame = [];
       window.__built_frame = [];
     });
+    const layouts_before = await countLayouts(devtools);
     await page.mouse.down();
     for (let step = 1; step <= FRAMES_CLASSIFIED; step += 1) {
       await page.mouse.move(start[0] + PIXELS_STEP_ORBIT * step, start[1], { steps: 2 });
       await advanceFrames(page, 1);
     }
-    const orbit = await readCounted(page, 'left drag orbiting', 1);
+    const orbit = await readCounted(page, devtools, 'left drag orbiting', 1, layouts_before);
     await page.mouse.up();
     const after = await page.evaluate(() => nimCameraAzimuth());
     const is_dragging = await page.evaluate(() => nimDragActive());
@@ -243,6 +263,7 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     nimSetCountingKinds(false);
     nimSetCountingShaped(false);
   });
+  await devtools.detach();
   await clearTheGlass(page);
   await page.keyboard.press('Home');
   await settleCamera(page);
@@ -266,5 +287,13 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
       one.built.length >= FRAMES_CLASSIFIED && one.built.every((built) => built === live)),
     `${live} live; ` +
       counted.map((one) => `${one.state} [${one.built.join(', ')}]`).join('; '),
+  );
+  const layoutsOf = (picked: RegExp): number =>
+    Math.max(0, ...counted.filter((one) => picked.test(one.state)).map((one) => one.layouts));
+  const [layouts_one, layouts_all] = [layoutsOf(/^one /), layoutsOf(/^every /)];
+  report(
+    'and every object picked has the page laid out no more often than one does',
+    layouts_one > 0 && layouts_all > 0 && layouts_all <= layouts_one,
+    `${layouts_all} layouts over ${FRAMES_CLASSIFIED} frames, against ${layouts_one} at most`,
   );
 }

@@ -115,10 +115,10 @@ function stageElement(tag: string, attrs: Record<string, string | number>): SVGE
 // outline only where all match, and omitted argument reaches it as `undefined`, which matches
 // nothing. Miss shapes outline again, and drops it before label reads it.
 function appendMarkerPulse(
-  handle: number, alpha: number, progress: number, is_touch: boolean, swell: number,
+  handle: number, alpha: number, w: number, h: number, progress: number, is_touch: boolean,
+  swell: number,
 ) {
-  const flat = nimSelectionPulse(handle, canvas.clientWidth, canvas.clientHeight, progress,
-    is_touch === true, swell);
+  const flat = nimSelectionPulse(handle, w, h, progress, is_touch === true, swell);
   // Draw all runs as one path, and stage it with none too: count of runs moves as pulse travels.
   let runs = '', at = 1;
   for (let run = 0; run < (flat[0] ?? 0); run++) {
@@ -145,11 +145,18 @@ function appendMarkerPulse(
 //   wholly inside canvas by `nimLabelInView`, with same measured text.
 //   Measured on layer, where `stageElement` has put it: off document text has no length, and
 //   hold would keep centre alone inside view.
-function appendLabel(handle: number) {
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  const at = nimSelectionLabelAt(handle, width, height);
+//   So name is staged here, and `refreshOverlay` places it once whole layer stands: text that is
+//   measured between two changes has browser lay whole layer out again, for each name in turn.
+interface LabelStaged {
+  element: SVGTextElement; x: number; y: number; half: number;
+  // Direction that label is pushed in until it clears its line, 0 and 0 for none.
+  push_x: number; push_y: number;
+}
+const labels_staged: LabelStaged[] = [];
+function appendLabel(handle: number, w: number, h: number) {
+  const at = nimSelectionLabelAt(handle, w, h);
   if (flatAt(at, 2) < 0.5) return;
-  let x = flatAt(at, 0), y = flatAt(at, 1);
+  const x = flatAt(at, 0), y = flatAt(at, 1), is_beside = flatAt(at, 3) > 0.5;
   const element = stageElement('text', {
     x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
     fill: COLOUR_INK_CSS[nimObjectInk(handle)] ?? '',
@@ -157,24 +164,17 @@ function appendLabel(handle: number) {
     'stroke-linejoin': 'round', 'paint-order': 'stroke',
   });
   rewriteText(element, nimObjectLabel(handle));
-  const half = (element as SVGTextElement).getComputedTextLength() / 2;
-  if (flatAt(at, 3) > 0.5) {
-    const clearance = nimLabelClearance(flatAt(at, 4), flatAt(at, 5), half);
-    x += clearance * flatAt(at, 4);
-    y += clearance * flatAt(at, 5);
-  }
-  const held = nimLabelInView(x, y, half, width, height);
-  element.setAttribute('x', String(flatAt(held, 0)));
-  element.setAttribute('y', String(flatAt(held, 1)));
+  labels_staged.push({
+    element: element as SVGTextElement, x, y, half: 0,
+    push_x: is_beside ? flatAt(at, 4) : 0, push_y: is_beside ? flatAt(at, 5) : 0,
+  });
 }
 
 function appendMarker(
   handle: number, alpha: number, w: number, h: number, progress: number,
   is_touch?: boolean, swell?: number,
 ) {
-  const marker =
-    nimSelectionMarker(handle, canvas.clientWidth, canvas.clientHeight, progress,
-      is_touch === true, swell || 0);
+  const marker = nimSelectionMarker(handle, w, h, progress, is_touch === true, swell || 0);
   if (marker.length === 0) return;
   const kind = flatAt(marker, 0), is_closed = flatAt(marker, 1) > 0.5;
   const radius = flatAt(marker, 2), fraction = flatAt(marker, 3);
@@ -237,6 +237,7 @@ function appendMarker(
 
 function refreshOverlay(cursor: PointLocal | null) {
   count_staged = 0;
+  // Size of view is asked for once, before layer changes: each later ask lays it out again.
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // One clock reading for whole overlay, before any pulse is shaped:
   //   every selected object's comet advances by that same step.
@@ -252,8 +253,8 @@ function refreshOverlay(cursor: PointLocal | null) {
     if (handle === nimHoldHandle()) continue; // Its own swollen marker is drawn below.
     if (!nimObjectVisible(handle)) continue; // Picked still, and marks would float over nothing.
     appendMarker(handle, ALPHA_MARKER_SELECTED, w, h, 1);
-    appendMarkerPulse(handle, ALPHA_MARKER_SELECTED, 1, false, 0);
-    appendLabel(handle);
+    appendMarkerPulse(handle, ALPHA_MARKER_SELECTED, w, h, 1, false, 0);
+    appendLabel(handle, w, h);
   }
 
   // Fill pressed object's own marker as press matures into selection.
@@ -273,7 +274,7 @@ function refreshOverlay(cursor: PointLocal | null) {
     appendMarker(handle_hold, ALPHA_MARKER_SELECTED, w, h, nimHoldProgress(now()), true,
       nimSwellHold(now()));
     // Name rides up with swollen marker, once hold has selected it.
-    if (handles_selection.includes(handle_hold)) appendLabel(handle_hold);
+    if (handles_selection.includes(handle_hold)) appendLabel(handle_hold, w, h);
   }
 
   // Hover and keyboard focus wear same marker at same weight:
@@ -286,7 +287,7 @@ function refreshOverlay(cursor: PointLocal | null) {
   }
 
   if (nimDragActive()) {
-    const src = nimAnchorScreen(nimDragSourceHandle(), canvas.clientWidth, canvas.clientHeight);
+    const src = nimAnchorScreen(nimDragSourceHandle(), w, h);
     if (flatAt(src, 2) > 0.5 && cursor) {
       const sx = flatAt(src, 0), sy = flatAt(src, 1);
       // Tinted by what releasing would do, not by which button started drag:
@@ -318,6 +319,17 @@ function refreshOverlay(cursor: PointLocal | null) {
 
   // Take off layer what this frame did not stage.
   while (elements_overlay.length > count_staged) elements_overlay.pop()?.remove();
+
+  // Place each name by its own length: measure all of them first, then move all of them.
+  for (const label of labels_staged) label.half = label.element.getComputedTextLength() / 2;
+  for (const { element, x, y, half, push_x, push_y } of labels_staged) {
+    const clearance =
+      push_x === 0 && push_y === 0 ? 0 : nimLabelClearance(push_x, push_y, half);
+    const held = nimLabelInView(x + clearance * push_x, y + clearance * push_y, half, w, h);
+    element.setAttribute('x', String(flatAt(held, 0)));
+    element.setAttribute('y', String(flatAt(held, 1)));
+  }
+  labels_staged.length = 0;
 }
 
 // Draw four wedges of open choice menu.

@@ -65,10 +65,13 @@ const JUDGED_SLIDING: Judged = {
 };
 
 /** State with outline that crosses view, by scale of screen. Browser seems to round corners of such
- *  outline to quarter of pixel: run of 8 pixels beside one stands up to 47 apart, and 5 of them
+ *  outline to quarter of pixel: run of 8 pixels beside one stands up to 49 apart, and 5 at most
  *  over this limit.
+ *    Same two corners show it at each scale, 681 and 750 across and 572 down in pixels of layout.
  */
-const STATE_OUTLINED_BY_SCALE: Readonly<Record<string, string>> = { 1: 'picked', 1.25: 'picker' };
+const STATE_OUTLINED_BY_SCALE: Readonly<Record<string, string>> = {
+  1: 'picked', 1.25: 'picker', 1.5: 'picker',
+};
 const RUN_OVER_OUTLINED = 32;
 
 /** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */

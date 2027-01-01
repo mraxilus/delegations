@@ -1133,9 +1133,14 @@ proc desktop() =
 
 #[ Driven Windows ]#
 
-type Host {.pure.} = enum  ## Define system that window is built for, and driven on here.
-  Linux,
-  Windows,  ## Run it under Wine.
+type
+  Host {.pure.} = enum  ## Define system that window is built for, and driven on here.
+    Linux,
+    Windows,  ## Run it under Wine.
+
+  Work = tuple  ## Define programs that run at once, and name of each.
+    names: seq[string]
+    commands: seq[string]
 
 
 proc under(program: string; flags: openArray[string]): seq[string] =
@@ -1182,20 +1187,20 @@ func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
   ## Name log that run at this place of its list writes.
 
 
-proc runAtOnce(names, commands: seq[string]): seq[string] =
-  ## Run commands, as many at once as machine has cores, and give names of those that failed.
+proc runAtOnce(work: Work): seq[string] =
+  ## Run programs, as many at once as machine has cores, and give names of those that failed.
   ##   Prints whole log of each as it ends, since lines of several would mix.
   createDir DIRECTORY_LOGS
   var
     failed: seq[string]
     commands_logged: seq[string]
-  for index, command in commands:
+  for index, command in work.commands:
     commands_logged.add command & " >" & quoteShell(pathLog(index)) & " 2>&1"
   proc report(index: int; process: Process) =
     ## Print log of run that ended, and keep its name where it failed.
-    echo "== ", names[index]
+    echo "== ", work.names[index]
     stdout.write readFile(pathLog(index))
-    if process.peekExitCode != 0: failed.add names[index]
+    if process.peekExitCode != 0: failed.add work.names[index]
   discard execProcesses(commands_logged, options = {}, afterRunEvent = report)
   failed
 
@@ -1240,18 +1245,29 @@ proc runsDriven(): seq[RunDriven] =
   )
 
 
-proc driveAll(host: Host) =
-  ## Drive window of host through every scripted run, and report every check each runs.
+proc composeRuns(host: Host; is_full: bool): Work =
+  ## Compose scripted runs of window of host whose scene is filled to capacity, or all others.
+  let
+    runs_host = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
+    runs = runs_host.filterIt(("--fill" in it.flags) == is_full)
+  (runs.mapIt(it.name), runs.mapIt(commandWindow(host, "1", it.flags, it.settings)))
+
+
+func join(works: varargs[Work]): Work =
+  ## Join work into one pool, in order that its programs then start in.
+  for work in works:
+    result.names.add work.names
+    result.commands.add work.commands
+
+
+proc runWork(work: Work) =
+  ## Run all programs of work at once, and report every check that each runs.
   ##   Every failure is reported before exit rather than first one raising.
   ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  let
-    runs = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
-    failed = runAtOnce(
-      runs.mapIt(it.name), runs.mapIt(commandWindow(host, "1", it.flags, it.settings))
-    )
+  let failed = runAtOnce(work)
   if failed.len > 0:
     raise newException(OSError,
-      "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
+      "Driven programs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
   echo "\nEvery scripted run passed."
 
 
@@ -1265,61 +1281,80 @@ proc driven() =
   ##     Run against absent one checks nothing anybody would ship.
   assets()
   desktop()
-  driveAll(Host.Linux)
+  runWork(join(composeRuns(Host.Linux, is_full = true), composeRuns(Host.Linux, is_full = false)))
 
 
 func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
   ## Name directory that both sides log this walk into.
 
 
-proc compareAlike(name, scale, script: string) =
-  ## Compare what both front ends drew in each state; raise where reader would see difference.
-  ##   Page and window are one product, so difference is fault of one of them (issue 1760).
-  var count = 0
-  for (state, is_moving) in script.states:
-    let findings = compareState(
-      readFile(directoryAlike(name) / "page" / state & ".txt"),
-      readFile(directoryAlike(name) / "window" / state & ".txt"), is_moving, script.wordsAlone,
-    )
-    echo (if findings.len == 0: "  ok   " else: " FAIL  "),
-      "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
-      " differences"
-    for finding in findings: echo "         ", finding
-    count += findings.len
-  # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
-  let is_drawn_alike = execCmd(
-    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", name, scale])
-  ) == 0
-  if count > 0 or not is_drawn_alike:
-    raise newException(OSError,
-      "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
-      "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
-      directoryAlike(name) & "`.")
-
-
-proc walkAlike(host: Host, walks: openArray[WalkAlike]) =
-  ## Walk page and window of host through each script at its scale of screen, and compare them.
+proc prepareWalks(host: Host, walks: openArray[WalkAlike]): Work =
+  ## Lay out script of each walk, and compose page and window of host that walk it at its scale.
   ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
   ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
   removeDir DIRECTORY_ALIKE
-  var names, commands: seq[string]
   for (name, scale, script) in walks:
     createDir directoryAlike(name) / "window"
     writeFile(directoryAlike(name) / "script.txt", script)
-    names.add "page in walk `" & name & "`"
-    commands.add(
+    result.names.add "page in walk `" & name & "`"
+    result.commands.add(
       under("node", [BUILD / "drive" / "main.js", "alike", name, scale]).quoteShellCommand
     )
-    names.add "--drive-alike in walk `" & name & "`"
-    commands.add commandWindow(host, scale, [
+    result.names.add "--drive-alike in walk `" & name & "`"
+    result.commands.add commandWindow(host, scale, [
       "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
       "--drive-alike:" & directoryAlike(name),
     ])
-  let failed = runAtOnce(names, commands)
-  if failed.len > 0:
-    raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
-  for (name, scale, script) in walks: compareAlike(name, scale, script)
+
+
+proc compareWalks(walks: openArray[WalkAlike]) =
+  ## Compare what both front ends drew in each state; raise where reader would see difference.
+  ##   Page and window are one product, so difference is fault of one of them (issue 1760).
+  var count = 0
+  for (name, scale, script) in walks:
+    for (state, is_moving) in script.states:
+      let findings = compareState(
+        readFile(directoryAlike(name) / "page" / state & ".txt"),
+        readFile(directoryAlike(name) / "window" / state & ".txt"), is_moving, script.wordsAlone,
+      )
+      echo (if findings.len == 0: "  ok   " else: " FAIL  "),
+        "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
+        " differences"
+      for finding in findings: echo "         ", finding
+      count += findings.len
+  # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
+  let apart = runAtOnce((
+    names: walks.mapIt("pictures of walk `" & it.name & "`"),
+    commands: walks.mapIt(
+      quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", it.name, it.scale])
+    ),
+  ))
+  if count > 0 or apart.len > 0:
+    raise newException(OSError,
+      "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
+      "pictures that part in `" & $apart.len & "` walks -- `" & apart.join("`, `") & "`. " &
+      "Pictures of each state stand under `" & DIRECTORY_ALIKE & "`.")
+
+
+proc composePage(): Work =
+  ## Compose parts of page's drive that any other program can run beside.
+  for part in ["simulated", "beside"]:
+    result.names.add "page, `" & part & "`"
+    result.commands.add quoteShellCommand(["node", BUILD / "drive" / "main.js", part])
+
+
+proc driveWindow(host: Host; beside = default(Work)) =
+  ## Drive window of host through every scripted run and every walk, then compare it with page.
+  ##   One pool holds them all, longest first, so that none is left to run alone at end:
+  ##       work that runs beside them, runs over full scene, walks, and then every short run.
+  runWork(join(
+    beside,
+    composeRuns(host, is_full = true),
+    prepareWalks(host, WALKS_ALIKE),
+    composeRuns(host, is_full = false),
+  ))
+  compareWalks(WALKS_ALIKE)
 
 
 proc alikeAlone(walks: openArray[WalkAlike]) =
@@ -1328,7 +1363,8 @@ proc alikeAlone(walks: openArray[WalkAlike]) =
   web()
   browser()
   desktop()
-  walkAlike(Host.Linux, walks)
+  runWork(prepareWalks(Host.Linux, walks))
+  compareWalks(walks)
 
 
 proc wanderAlone(seed: string) =
@@ -1361,7 +1397,7 @@ proc drive() =
   ##     Both front-ends draw same scene from same core.
   ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
-  ##   Both then walk one script of states, and what they drew is compared (`tools/alike.nim`).
+  ##   Both walk one script of states too, and what they drew is compared (`tools/alike.nim`).
   ##     Shorter one follows at each other scale of screen. `alike` alone does all that by itself.
   ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
   ##     It reads them into `build/font-faces/written.json`.
@@ -1377,9 +1413,10 @@ proc drive() =
   web()
   stretched()
   browser()
-  run("node", [BUILD / "drive" / "main.js"])
-  driven()
-  walkAlike(Host.Linux, WALKS_ALIKE)
+  desktop()
+  driveWindow(Host.Linux, composePage())
+  # Checks that read real clock come last and alone: load of other programs would move them.
+  run("node", [BUILD / "drive" / "main.js", "timed"])
 
 
 proc clean() =
@@ -1528,8 +1565,7 @@ proc wine() =
   web()
   browser()
   for (_, scale, _) in WALKS_ALIKE: prepareWine(scale)
-  driveAll(Host.Windows)
-  walkAlike(Host.Windows, WALKS_ALIKE)
+  driveWindow(Host.Windows)
 
 
 

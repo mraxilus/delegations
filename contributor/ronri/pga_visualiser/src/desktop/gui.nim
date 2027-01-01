@@ -47,13 +47,16 @@ const
 {.passC: "-DBYTES_TYPED=" & $BYTES_TYPED.}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
-{.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_draw.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_tables.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_widgets.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp".}
-{.compile: "gui_shim.cpp".}
+#   Each is made fast in debug build too, as modules of ink are: panels spend most of their time
+#   there. Nim around them stays as it is, so sampler still reads its stack.
+const FLAGS_FAST = "-O2"  ## Give flags that C++ of window is compiled with in every build.
+{.compile(PATH_IMGUI_ROOTED & "/imgui.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_draw.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_tables.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_widgets.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp", FLAGS_FAST).}
+{.compile("gui_shim.cpp", FLAGS_FAST).}
 
 
 

@@ -75,6 +75,14 @@ declare function askSlowPass(
 /** Whether slow pass is asked for and has not run yet. */
 declare let is_slow_pass_scheduled: boolean;
 
+/** Most milliseconds that job of slow pass waits for idle time. */
+declare const MILLISECONDS_SLOW_PASS_LATEST: number;
+
+/** What each job of slow pass cost when it last ran, in milliseconds. */
+declare const ms_job_slow_pass: Record<
+  'curve' | 'sparkline' | 'slowest' | 'settled' | 'pool', number
+>;
+
 /** Write slowest frame's two lines now, rather than waiting for slow pass. */
 declare function writeSlowest(): void;
 

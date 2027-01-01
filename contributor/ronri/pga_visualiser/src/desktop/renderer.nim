@@ -139,7 +139,7 @@ type  #  Define every OpenGL name renderer allocates, and one view over buffer.
     height: gl.Int
     mark_frame_last: gl.Sync  ## Hold mark behind last frame, nil before first one.
     count_frames_awaited*: int  ## Count frames that program waited for, for driven run.
-    is_smooth: bool  ## Tell whether frame under way is drawn on that canvas.
+    is_seen: bool  ## Tell whether somebody looks at frame under way, which is then drawn there.
 
   AttributeView = tuple[name: cstring, index: gl.Uint, floats: gl.Int, offset: int]
     ## Define one attribute's window onto record, i.e. name, location, float count and first float.
@@ -495,17 +495,19 @@ proc storeCanvas(renderer: var Renderer; width, height: gl.Int) =
     &"Canvas of {width} by {height} must be complete; got status `{status:#x}`."
 
 
-proc beginFrame*(renderer: var Renderer; width, height: int; is_smooth: bool) =
+proc beginFrame*(renderer: var Renderer; width, height: int; is_seen: bool) =
   ## Open canvas for scene, cleared to backdrop, and store it anew where window changed.
   ##   Window that is minimised can report no size, and canvas has one pixel at least.
-  ##   Frame that nobody looks at, as most of scripted run, goes straight to window instead.
-  ##     Canvas costs graphics card little, but software GL of such run 9 ms for each frame.
+  ##   Frame that nobody looks at, as most of scripted run, is handed over whole all same, and
+  ##       driver throws each shape away before it fills any pixel.
+  ##     Pixels cost graphics card little, but software GL of such run most of its time.
   let
     backdrop = Ink.Backdrop.colour
     (width_least, height_least) = (gl.Int(max(width, 1)), gl.Int(max(height, 1)))
-  renderer.is_smooth = is_smooth
-  gl.bindFramebuffer(gl.FRAMEBUFFER, if is_smooth: renderer.framebuffer else: 0)
-  if is_smooth and (width_least, height_least) != (renderer.width, renderer.height):
+  renderer.is_seen = is_seen
+  if is_seen: gl.disable(gl.RASTERIZER_DISCARD) else: gl.enable(gl.RASTERIZER_DISCARD)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, if is_seen: renderer.framebuffer else: 0)
+  if is_seen and (width_least, height_least) != (renderer.width, renderer.height):
     renderer.storeCanvas(width_least, height_least)
   gl.viewport(0, 0, width_least, height_least)
   gl.clearColor(backdrop.red, backdrop.green, backdrop.blue, 1.0)
@@ -514,7 +516,7 @@ proc beginFrame*(renderer: var Renderer; width, height: int; is_smooth: bool) =
 
 proc endFrame*(renderer: Renderer) =
   ## Average samples of canvas into window's framebuffer, which interface then draws over.
-  if not renderer.is_smooth: return
+  if not renderer.is_seen: return
   let (width, height) = (renderer.width, renderer.height)
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, renderer.framebuffer)
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, 0)
@@ -871,7 +873,10 @@ proc capturePixels*(width, height: int; pixels: var openArray[uint8]) =
   ## Read framebuffer back as tightly packed RGB triples, first row nearest bottom.
   ##   Caller owns fixed storage, sized to largest export this build allows.
   ##   Window resized past that bound fails loudly rather than silently reallocating.
+  ##   Frame that nobody was to look at holds no pixel, so reading one fails loudly too.
   let count = width * height * 3
+  doAssert gl.isEnabled(gl.RASTERIZER_DISCARD) == gl.FALSE,
+    "Frame that is read must be drawn as one that somebody looks at; got one thrown away."
   doAssert len(pixels) >= count,
     &"Readback buffer must hold {count} bytes; got `{len(pixels)}`."
   gl.pixelStorei(gl.PACK_ALIGNMENT, 1)

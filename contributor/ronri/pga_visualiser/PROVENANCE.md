@@ -504,8 +504,27 @@ typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lis
 `SCRIPT_MARKS` holds the text that the mouse marks outside fields, and its copy. Cost: each opens a
 page and a window more.
 
-Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 187 states came since.
+**Neither side fills pixels in a frame that nobody reads.** A walk reads one frame of each state,
+and passes some 20,000 others. Each of those does all of its work but the last step. The window has
+OpenGL throw the shapes away (`RASTERIZER_DISCARD`), and the page leaves its draw calls out. A
+switch of OpenGL on the page would leave the browser to put the whole page together in each frame.
+
+The other scripted runs of the window draw so too. `capturePixels` refuses a frame that was not
+drawn, so no check can read one by mistake.
+
+Measured on 2027-01-01 on 4 cores and software GL, for one walk of 40 states, each side alone. The
+figures of now hold two other changes of the same day too. Those are the frames of the browser
+(Frames of a simulated page) and the optimised C++ of the window (Ink of the window):
+
+| Side | Before | Now |
+| --- | ---: | ---: |
+| page | 100 s | 14 s |
+| window | 44 s | 15 s |
+
+**The browser keeps some times of its own by the real clock, which no script moves.** It starts a
+drag of marked text 150 ms after the press and no sooner, and two taps within a moment count as a
+pair. So what follows a press waits 160 ms of real time, and a tap waits 500 ms after the last one.
+The window has no such clock: Dear ImGui runs by the clock of the program, which a script moves.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -558,10 +577,14 @@ outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apa
 the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
 reader can meet such a jump or none.
 
-The states `picked` and `picker` keep a wider limit for a run. Beside two corners of an outline, 8
-pixels in line part by up to 47, in `picked` at scale 1 and in `picker` at 1.25. The browser seems
-to round each corner to a quarter of a pixel. That cause is inferred. Rejected: rounding each end to
-1/256 pixel first, as Skia is recalled to do. It left those pixels, and moved others at 1.5.
+The states `picked` and `picker` keep a wider limit for a run. In `picked` at scale 1 and in
+`picker` at 1.25 and 1.5, 8 pixels in line part by up to 49. They stand beside two corners of one
+outline, at one place of the layout in each scale. The browser seems to round each corner to a
+quarter of a pixel. That cause is inferred. Rejected: rounding each end to 1/256 pixel first, as
+Skia is recalled to do, which left those pixels and moved others at 1.5.
+
+How the browser draws those corners also depends on the strips that it drew anew before. A picture
+of the overlay drawn whole again equals that of a walk, pixel for pixel (2027-01-01).
 
 The figures of the diagnostics move, so those states are compared row by row, each row with the
 triangle that folds it. Their pictures are compared only around the figures. The margin beside them
@@ -609,7 +632,8 @@ stood before these:
 - a ring with square corners, no ground under selected text, and lines drawn ragged;
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
-The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
+The whole verb, with the two other scales of the screen, takes two minutes on four cores
+(2027-01-01).
 
 
 ## Pointer over a control
@@ -1294,6 +1318,13 @@ frame, against 2.2 ms with the lines of Dear ImGui. Without the optimisation it 
 Each is the least median of five runs of 4,000 frames under Xvfb, taken in turns on one machine of
 the cloud (2026-12-25).
 
+**The C++ of Dear ImGui and of the shim is optimised there too** (`FLAGS_FAST` of `gui.nim`). On the
+opening scene, the median of `ui` falls from 0.18 to 0.14 ms, over 480 frames under Xvfb
+(2027-01-01). A scripted walk of 40 states falls from 18.4 to 14.7 s. Rejected: `--opt:speed` for
+the whole program, which walks it in 11.0 s. The compiler then makes each small copy inline, and the
+column of copies in the diagnostics misses them. The 105 copies that left the row of `ui` here were
+inside Dear ImGui.
+
 *Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
 pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
 on 2026-12-25 against HarfBuzz: each pair of printed ASCII in three font faces, and 40,000 random
@@ -1520,8 +1551,8 @@ Three things that the clock does not reach are set on the simulated page:
 
 - The style engine runs CSS transitions on real time. `hastenTransitions` runs its timeline 10,000
   times fast, so no check waits on real time to see a transition end.
-- The idle callback of Playwright grants no time, so the slow pass of the diagnostics tree would
-  wait for ever. The page is granted 50 ms, the longest idle period that a browser grants.
+- The idle callback of Playwright grants no time, so each slow pass of the diagnostics tree would
+  wait out its 200 ms. The page is granted 50 ms, the longest idle period that a browser grants.
 - A page function that waits on its timers runs through `evaluateOver`. The clock moves a fixed span
   that covers its waits, and yields to the page between timers, so each await resolves in order.
 
@@ -1534,10 +1565,8 @@ simulated page, and true on the real-clock page.
 
 Rejected: antialias off on every driven page, which would time a page that no reader runs. The bench
 of Records and shaders measured the cost at the opening scene on 2026-10-04. Without antialias, GPU
-work for each frame step fell from 18.1 to 10.0 ms, and from 18.0 to 12.1 ms. The simulated page is
-bound by GPU work under SwiftShader, and a frame step costs whole display frames. So a saving shows
-in the drive only where it takes a step under the next display frame. Records and shaders gives the
-time of the browser drive and of each page.
+work for each frame step fell from 18.1 to 10.0 ms, and from 18.0 to 12.1 ms. Records and shaders
+gives the time of the browser drive and of each page.
 
 **Speed checks, and checks of the timing readouts of the page, run on a second page, on the real
 clock.** On the simulated clock every timing row reads zero, and arithmetic over zeros passes. So
@@ -1687,6 +1716,46 @@ in 3 runs of 3. The pinch then read 7.62 in 15 fresh pages of 15, 5 of them with
 lines for the simulated page. Each loads the other, and the lines agree in every figure. Without the
 rendering step, the touch wait and the seed, two runs of the same code differ in their figures, and
 their verdicts agree.
+
+## Frames of a simulated page
+
+**The clock of a simulated page starts at 0 on each machine.** One call stops it, `pauseAt`, which
+installs it too. Playwright starts a page at the real milliseconds that pass between two of its
+calls. With two calls, a page started at 1 ms here. It started at 42 ms where the second call came
+40 ms later (2027-01-01, Playwright 1.66.1). Each animation frame of the page then falls beside
+other acts of a check.
+
+**A simulated frame waits for one frame of the browser, which comes as soon as the last one is
+done.** The browser of the simulated pages starts with `--disable-frame-rate-limit`. At its usual
+rate each frame takes 16.7 ms, whatever it draws. Two more things hold a frame back:
+
+- The browser ends a frame in which nothing changed only when the next one is due. So `runSpan`
+  clears one clear pixel again in each frame. An asked frame then takes 0.2 ms on a bare page, and
+  17 ms without it.
+- `clock.runFor` of Playwright asks the browser twice for each frame, and has it keep one more
+  script each time. So `runSpan` moves the same clock from inside the page, in one call for a span.
+
+Pages on the real clock run in a second browser, paced as the browser of a reader is. Rejected:
+`--run-all-compositor-stages-before-draw`, which ends such a frame too. With both flags, the browser
+spins through frames and never codes the PNG that the page saves. Cost: the clock inside the page
+carries a name of Playwright, `__pwClock`, and `runSpan` fails by name where it is missing.
+
+
+## Order of the drive
+
+**Only checks that read the real clock run alone, and all others share the machine.** `drive` starts
+one pool, as many programs at once as the machine has cores. It holds two parts of the page's
+checks, each walk of both front-ends, and each scripted run of the window. None of them reads a time
+that load can move, so their verdicts stay. The part `timed` of `tools/drive/main.ts` comes last,
+with nothing beside it.
+
+**The pool starts its longest programs first.** The part `simulated` takes longest, and the run over
+the list of a full scene comes next. Cost: each part of the page launches browsers of its own.
+
+Measured on 2027-01-01 on 4 cores and software GL, one run each, with warm builds. The whole drive
+takes @DRIVE@. Before that day, the comparison alone took 6 min 30 s or more. Rejected: two halves
+of `simulated`, since each check there stands on the scene that those before it left.
+
 
 ## Counts of the machine
 
@@ -2776,6 +2845,16 @@ or more.
 The pass runs about once in 200 ms, so few frames of the mean can hold it. The check of `render`
 keeps the pass from running, and held in 8 runs of 8.
 
+**A figure of the idle pass waits at most 200 ms for idle time.** A job runs in an idle period that
+has room for what it cost last, so it takes no time from a frame. One dear draw can then cost more
+than any period has. The browser still grants each period, so its own timeout never comes. So the
+pass counts the wait itself, from the first ask, and runs each job that waits once it is over. The
+cost is one late frame, where a job is dear indeed.
+
+Measured on 2027-01-01 in Chromium on software GL, with a last cost of 40 ms, over 3 s at 60 frames
+in a second. The curve was drawn 3 times, as with a low cost. With the timeout of the browser alone,
+it was drawn 0 times, over 133 periods. Verified by driven check, on the simulated clock.
+
 *Checked.* Verified by driven check, on the real page in Chromium. A timer that holds the thread for
 120 ms between two frames reads as `tasks` and `script`. A callback beside that of the page reads in
 `render` and `script`, and not in `tasks`. A stage of the page that holds the thread reads in none
@@ -3283,8 +3362,7 @@ reader that can also place what it reads takes `PlacementsHeld`, which is that t
 classification while a reader counts (Algebra boundary). `driveClassifiedOnce` counts one frame of
 the page, from its build to the placing of its menu, at the largest demo. It counts with nothing
 selected, one object of each kind alone, every object, a hovered point, and a left drag that orbits.
-Each frame must read 5,038, and the hover pick none. On `7ba32bda`, before this design, one point
-selected read 5,045 to 5,048, every object 30,196 to 39,832, and the hover pick 4.
+Each frame must read 5,038, and the hover pick none.
 
 **Placing tests the horizon once for each object.** `readLineInto` and `readPlaneInto` ask
 `isHorizon` once, and hand the answer to each read through twins that `boundary` keeps private. So
@@ -3297,14 +3375,18 @@ about ten. `kindInto` and `positionInto` classify a multivector and read a point
 two copies left for each point are inside `grade`, in the library. The diagnostics tree has a row
 for placing, `objects placed`, so the prologue row stays what the camera and the aim cost.
 
-**What the largest demo costs a frame.** Measured on 2026-10-06 on one delegate, on the real clock,
-by a harness that is not kept, at 1200 by 900 px under SwiftShader. It reads the median of
-`ms_build`, the build of a frame alone, in pairs against `598e7fa1`, and no measured frame runs a
-pick. With every object selected, 10 settled frames read 381.6 to 418.9 ms, against 442.8 to 460.8
-ms. Their overlay took 11.5 to 11.7 s on both builds, which its SVG elements and labels spend.
+**What the largest demo costs a frame.** The build of a frame alone reads 382 to 419 ms with every
+object selected, and 7.9 to 8.4 ms with none. Measured on 2026-10-06 over 10 frames and 6 times 300,
+on the real clock, at 1200 by 900 px under SwiftShader.
 
-With nothing selected, six pairs of 300 frames read 7.9 to 8.4 ms, against 7.9 to 8.1 ms. This
-design read 0.1 to 0.5 ms more in five pairs and 0.2 ms less in one, and the cause is unmeasured.
+**The overlay asks the browser for a size twice in a frame, whatever is picked.** `refreshOverlay`
+reads the size of the view before it changes anything. It then stages every marker and name,
+measures all names at once, and places them. Each read between two changes has the
+browser lay out the whole overlay again.
+
+With such reads, three frames with every object of the largest demo picked took 32.2 s, over 56,801
+layouts. They take 1.4 s over 11 (2027-01-01). `driveClassifiedOnce` refuses more layouts than one
+picked object costs.
 
 **What a frame costs, held and built.** Measured on 2026-10-05 on one delegate, under the lock of
 the gate, by a harness that is not kept. It drives the page at 1200 by 900 px under SwiftShader,
@@ -4553,8 +4635,8 @@ OpenGL 3.3 offers four samples on such a canvas everywhere. The browser context 
 `antialias: true`, except on the simulated page (Clocks of the driven checks).
 
 Cost: one copy of the view for each frame, unmeasured on a graphics card. Software GL takes 3.4 ms
-for it, and more for the samples. So a scripted run skips the canvas in each frame that it does not
-photograph.
+for it, and more for the samples. A scripted run skips that in each frame that it does not read
+(Scripts that both front-ends walk).
 
 **The flat buffers are the page's own typed arrays, filled in place.** A `seq[float32]` on the JS
 backend is an `Array` of boxed doubles, converted element by element into a staging `Float32Array`.
@@ -7206,23 +7288,28 @@ The suite runs from thin entry points that `koch` runs through testament:
 | Entry point | Backend | Capacities | Why |
 |-------------|---------|-----------|-----|
 | `test_4d.nim` | C | Default | The desktop build, as shipped |
-| `test_4d_browser.nim` | JS | Default, 4 history steps | The browser build's own backend |
+| `test_4d_browser.nim`, `_aim`, `_view` | JS | Default, 4 history steps | The browser's backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
 The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
 host, by hand. The JS row is not a formality: a rule reached through two mechanisms is held together
 only where both run. It keeps 4 history steps, because the History laws say nothing of the backend.
-Measured on Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery
+Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and the orrery
 still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is
 under several labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders,
 the arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
-suite gathers the joiners once instead. The JS entry point declares `targets: "js"` and no command
+suite gathers the joiners once instead. Each JS entry point declares `targets: "js"` and no command
 of its own. So `koch test` compiles it with the JS backend and runs the result through node. Its
 file, `tests/suites.nim`, imports one module for each suite from `tests/suites/`. Top-level tests
 compile into the init function of their module, so one module makes the suite one C function. Cold
 on four cores, `gcc` took 122 s on that, and the split `test_4d` compiles in 12.6 s (2026-09-24).
+
+**The JS row runs in three parts beside each other**, which `visualiser.suites` names in the matrix
+of each file. `koch test` runs four files at once. The parts take 21, 30 and 33 s on a machine with
+4 cores, where one run of all took 108 s (2027-01-01). Two suites on the camera took half of that.
+Rejected: a release build for them, which ran no faster.
 
 **The suites test rules, and a second layer drives events** (Driven checks, Desktop driven checks).
 A rule bug earns a suite case, and a wiring bug earns a driven check, at the layer that the bug

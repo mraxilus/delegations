@@ -115,7 +115,7 @@ the font face, and joins the same marks. See Font faces and Ink of the window in
 
 Tests run as three configurations of one shared suite. `test_4d` runs at shipped capacities on
 the C backend. `test_4d_small` runs at capacities small enough that the tests of the suite reach
-them. `test_4d_browser` runs on the JS backend, and it is the one that holds the formatting of the
+them. `test_4d_browser` runs on the JS backend, in three files, and holds the formatting of the
 two backends to the same rule.
 
 ## Comparison mockups
@@ -251,7 +251,7 @@ tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share
 tests/test_4d.nim             C backend, shipped capacities
 tests/test_4d_small.nim       C backend, small capacities
-tests/test_4d_browser.nim     JS backend, same suite
+tests/test_4d_browser*.nim    JS backend, same suite in three parts
 dependencies/                 PGA library, restored by Atlas; never committed
 ```
 

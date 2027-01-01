@@ -6,7 +6,9 @@
 //   `PATH`; `chromiumChosen` says why that order. Software rendering is forced, so figures
 //   here are not this machine's GPU.
 
-import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
+import {
+  chromium, type Browser, type CDPSession, type LaunchOptions, type Page,
+} from '@playwright/test';
 import { accessSync, constants, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
@@ -63,7 +65,7 @@ import {
 import {
   driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
   driveHeaderStyled, driveListSearched, driveListTabbed, driveListWindowed, driveObjectsList,
-  drivePerFrame, driveReconcile, driveTickCadence, driveTickWrites,
+  drivePerFrame, driveReconcile, driveSlowPassLate, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -153,6 +155,13 @@ const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
   '--disable-accelerated-2d-canvas', '--default-tile-width=4096', '--default-tile-height=4096',
 ];
+/** Let browser begin its next frame as soon as last one is done.
+ *
+ *  Each simulated frame waits for one of browser's own (`clock.ts`), which otherwise comes 60 times
+ *    in second and no sooner.
+ *  For simulated clock alone: page on real clock is then not one that person meets.
+ */
+const ARGUMENT_UNPACED = '--disable-frame-rate-limit';
 /** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
  *
  *  Screen of coarse pixels often asks for that, and window never colours one. Page keeps its
@@ -390,6 +399,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveReconcile(page);
   await driveTickWrites(page);
   await driveTickCadence(page);
+  await driveSlowPassLate(page);
   await drivePerFrame(page);
 
   // Page erroring at all is failure, whatever every check above said.
@@ -555,6 +565,51 @@ async function driveCoarse(browser: Browser): Promise<void> {
   await page.close();
 }
 
+/** Parts of page's drive, which run one after other, or each alone where it is named.
+ *
+ *  Correctness checks run on simulated clock or wait in frames, so first two can share machine
+ *    with any other program. Last one reads real clock, so nothing may run beside it.
+ */
+const PARTS_DRIVE = ['simulated', 'beside', 'timed'] as const;
+
+/** Drive one part of page's checks, in browsers of its own. */
+async function drivePart(
+  part: typeof PARTS_DRIVE[number], options: LaunchOptions & { args: string[] },
+): Promise<void> {
+  const url = `file://${PATH_PAGE}`;
+  // Page on real clock takes browser paced as person's is, and page on simulated one does not.
+  const browser_paced = await chromium.launch(options);
+  const browser = await chromium.launch({
+    ...options, args: [...options.args, ARGUMENT_UNPACED],
+  });
+  if (part === 'simulated') {
+    await driveSimulated(browser);
+    // Last, so control page is read once page itself was.
+    await writeFontFaces(browser_paced);
+  } else if (part === 'beside') {
+    await driveHosted(browser);
+    // Blank page of its own, since comparison panel's measure reads its arguments alone.
+    await driveMeasure(browser_paced);
+    // Page of its own, since host it stands in has to be there before page's script runs.
+    await driveHostSave(browser, url, SIZE_VIEW);
+    for (const size of [SIZE_VIEW, SIZE_PHONE]) await driveHostStyled(browser, url, size);
+    // Pages of their own, since what each browser refuses has to stand before page's script runs.
+    await driveContextPaths(browser, url, SIZE_VIEW);
+    // Pages of their own, at sizes of their own.
+    await driveWords(browser_paced, url, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
+    // Page of its own too, since limit it runs under has to be there before page's script runs.
+    await driveBufferCovered(browser, url);
+    // Browser of its own, since engine flags it counts under are whole process's.
+    await driveCounted(options, url, SIZE_VIEW);
+  } else {
+    await driveMeasured(browser_paced);
+    await driveServed(browser_paced);
+    await driveCoarse(browser_paced);
+  }
+  await browser.close();
+  await browser_paced.close();
+}
+
 async function main(): Promise<void> {
   const executable = chromiumChosen();
   const [verb, name = '', scale = '1'] = process.argv.slice(2);
@@ -577,7 +632,9 @@ async function main(): Promise<void> {
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
   };
-  const browser = await chromium.launch(options);
+  const browser = await chromium.launch({
+    ...options, args: [...options.args, ARGUMENT_UNPACED],
+  });
   // Person who works on look of either front end asks for this walk alone.
   if (is_alike) {
     await driveAlike(browser, `file://${PATH_PAGE}`, directory);
@@ -589,31 +646,10 @@ async function main(): Promise<void> {
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 
-  await driveSimulated(browser);
-  await driveHosted(browser);
-  await driveMeasured(browser);
-  await driveServed(browser);
-  await driveCoarse(browser);
-  // Blank page of its own, since comparison panel's measure reads its arguments alone.
-  await driveMeasure(browser);
-  // Page of its own, since host it stands in has to be there before page's script runs.
-  await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
-  for (const size of [SIZE_VIEW, SIZE_PHONE]) {
-    await driveHostStyled(browser, `file://${PATH_PAGE}`, size);
-  }
-  // Pages of their own, since what each browser refuses has to stand before page's script runs.
-  await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
-  // Pages of their own, at sizes of their own.
-  await driveWords(
-    browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
-  // Page of its own too, since limit it runs under has to be there before page's script runs.
-  await driveBufferCovered(browser, `file://${PATH_PAGE}`);
-  // Last, so control page is read once page itself was.
-  await writeFontFaces(browser);
-
   await browser.close();
-  // Browser of its own, since engine flags it counts under are whole process's.
-  await driveCounted(options, `file://${PATH_PAGE}`, SIZE_VIEW);
+  const parts = PARTS_DRIVE.filter((part) => verb === undefined || verb === part);
+  if (parts.length === 0) throw new Error(`Drive has no part \`${verb}\`.`);
+  for (const part of parts) await drivePart(part, options);
   console.log(`\n${countRun() - countFailed()} of ${countRun()} checks passed.`);
   process.exit(countFailed() === 0 ? 0 : 1);
 }
