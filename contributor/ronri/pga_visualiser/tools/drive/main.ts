@@ -596,7 +596,7 @@ async function drivePart(
     // Pages of their own, since what each browser refuses has to stand before page's script runs.
     await driveContextPaths(browser, url, SIZE_VIEW);
     // Pages of their own, at sizes of their own.
-    await driveWords(browser_paced, url, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
+    await driveWords(browser, url, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
     // Page of its own too, since limit it runs under has to be there before page's script runs.
     await driveBufferCovered(browser, url);
     // Browser of its own, since engine flags it counts under are whole process's.
