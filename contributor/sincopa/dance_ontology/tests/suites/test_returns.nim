@@ -29,6 +29,7 @@ const  #  Set how pictures are drawn among marks.
   TURN_MOST = 0.05  ## Let guess have picture turned so many radians off.
   OFF_MOST = 1e-6  ## Let place and turn come out so far off, in metres and in radians.
 
+privateAccess(Ballot)
 privateAccess(Pair)
 privateAccess(Seen)
 
@@ -76,6 +77,10 @@ proc shown(rng: var Rand; stance: Stance; count: int): tuple[room: Room, pairs: 
 func apart(a, b: Stance): float =
   ## Say how far two stances lie apart, by place or by turn, whichever is more.
   max(distance(a.place, b.place), norm((a.turn.flipped * b.turn).toTurn))
+
+
+proc heading(rng: var Rand): Axes = toAxes((0.0, 0.0, rng.rand(-3.0..3.0)))
+  ## Draw turn about upright.
 
 
 func nearestPlain(one: Seen, faces: seq[Seen]): tuple[mark: int, best, next: float32] =
@@ -160,3 +165,40 @@ suite "Internal: Returns":
         found = room.settled(pairs, toSeq(0..<SHOWN), guess)
       checkpoint $stance & " " & $found
       check found.apart(stance) < OFF_MOST
+
+
+  test "film is turned as most marks of its pictures say, and one in no picture shares none":
+    var rng = initRand(11)
+    let
+      turn = rng.heading
+      near = toAxes((0.0, 0.0, 0.5 * TURN_SAME)) * turn
+      other = toAxes((0.0, 0.0, 1.0)) * turn
+    func ballot(turn: Axes, count: int): Ballot =
+      ## Draw what picture says that has so many pairs.
+      result.turn = turn
+      for k in 1..count: result.pairs.add (k, FACES + k)
+    let found = [ballot(other, 30), ballot(turn, 20), ballot(near, 20)].toSeq.elected
+    check found.held == @[1, 2]
+    check found.count == 40
+    check norm((found.turn.flipped * turn).toTurn) < TURN_SAME
+    check newSeq[Ballot]().elected.held.len == 0
+
+
+  test "films stand as first one, through other films that they share marks with":
+    # Third film shares marks with both others, and those share none. Fourth one shares none, but
+    #   lies in stretch of second. Fifth one shares none, and lies alone.
+    var rng = initRand(12)
+    const stretches = @[0, 1, 2, 1, 3]
+    for is_back in [false, true]:
+      var
+        (shared, turns) = (newSeq[int](25), newSeq[Axes](25))
+        truths = @[AXES_ROOM, rng.heading, rng.heading]
+      for (a, b, count) in [(2, 0, 50), (1, 2, 30), (1, 0, 5)]:
+        # Few marks that first two share say wrong, so they must not count.
+        let turn = if count < VOTES_LEAST: rng.heading else: truths[b].flipped * truths[a]
+        shared[if is_back: b*5+a else: a*5+b] = count
+        turns[if is_back: b*5+a else: a*5+b] = if is_back: turn.flipped else: turn
+      truths.add [truths[1], AXES_ROOM]
+      for film, found in turned(shared, turns, stretches):
+        checkpoint $is_back & ", " & $film
+        check norm((found.flipped * truths[film]).toTurn) < OFF_MOST
