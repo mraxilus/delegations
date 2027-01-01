@@ -2068,9 +2068,20 @@ ni'o jdima fa lo nu lo nu galfi le midju be pa kalri nu sitna cu masno zmadu
   .i le traji be lo'i temci be pa lerfu cu binxo `5.5 ms` fi `17 ms` ne'i le fanmo be ri
   .i ki'u bo le mulcmi cu tcidu ro bavla'i valsi ca lo nu pa valsi cu cenba
   .i se ki'u bo `TERMINALS_ENTIRE_MOST` .e `ITEMS_ENTIRE_MOST` cu jimte
+  .i lo selci'a poi dukse pa jimte cu se troci to `solve` toi
+  .i lo tordu selci'a cu ka'e dukse fi le remoi jimte
+  .i mupli fa lo'u doi cu'e to klama ni'o le'u noi zo klama cu rapli li 50 ne'i ke'a
+  .i se ki'u bo la'e di'u cu se to'e curmi
   .i ji'a le mulcmi cu stali ba ro lerfu to `forgetSets` toi
   .i ki'u bo ca la'e di'u lo nu ciska lo fanmo cu tisna so'u selcmi po'o
   .i da'i secau la'e di'u pa lerfu cu nitcu `5.9 ms` .e nai `2.1 ms` ne'i le fanmo be lo mulno jufra
+
+ni'o le jalge be lo nu pa mulcmi cu tcidu lo genvla cu ponse pa sinxa be vo'a to `MARK_ENTIRE` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo `solve` cu tcidu ji'a lo genvla poi dukse pa jimte
+  .i da'i pa sinxa be le re fancu cu rinka lo nu `isBounded` cu curmi lo genvla poi pu dukse
+  .i ca la'e di'u pa selci'a poi se tcidu za'u re'u cu se spuda lo drata srera
+  .i jdima fa lo nu so'u genvla cu se tcidu re roi
 
 ni'o **le genturfa'i cu curmi so'a selci'a poi `CLL 21.1` curmi ke'a**
     Verified by `suites/test_grammar.nim`.
@@ -2150,8 +2161,8 @@ ni'o **le srera cu zvati le pamoi valsi poi no cumtricu cu tcidu ke'a** to `solv
 
 ni'o le srera ka'e lidne le pamoi valsi poi no cumtricu cu tcidu ke'a
     Verified by `suites/test_grammar.nim`.
-  .i la'e di'u cu fasnu va'o po'o lo nu lo famvla cu se ciska .a lo nu le selci'a cu clani .a lo nu
-      le srera cu nenri zo tu'e poi ka'e fanmo pu ri
+  .i la'e di'u cu fasnu va'o po'o lo nu lo famvla cu se ciska .a lo nu le selci'a cu dukse pa jimte
+      be `solveEntire` be'o .a lo nu le srera cu nenri zo tu'e poi ka'e fanmo pu ri
   .i mupli fa lo'u lu re cu nanmu li'u prami do soi vo'a le'u noi le srera cu zvati zo cu ne'i ke'a
   .i zo li'u cu fanmo le romoi kravla poi mapti
   .i se ki'u bo le srera pe lo mulno nu sitna cu nenri ri
