@@ -1738,6 +1738,12 @@ Cost: the two texts of one proposal can part, and no check compares them. So the
 place of the first once an evaluation builds with Nimony. Rejected: P04 for Nimony alone, since 11
 proposals for Nim 2 build on it.
 
+**Seven pairs of these changes quote a shared line,** so the second of a pair to land takes the
+first by hand. They are P08 with P07, P10, P13 and P19, P10 with P01 and P07, and P13 with P19. A
+proposal above one of a pair shares its collision. All 13 changes merged by hand pass the suites of
+the library at all nine algebras, on 2027-01-01. Rejected: one chain of all 13, since a change of
+one would then move the text of each one above it.
+
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
 
