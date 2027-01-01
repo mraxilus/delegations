@@ -1494,14 +1494,14 @@ proc renderFrame(
   now: float,
   are_dimmed = default(array[OBJECTS_MAX, bool]),
   path_help = none(HelpPath),
-  is_smooth = true,
+  is_seen = true,
 ): (int, int) =
   ## Lay panels out, draw scene and interaction overlay, and report framebuffer size.
   ##   Panels run first, so edit made this frame reaches meshes assembled below.
   ##   Hover is recomputed here from same frame's transform.
   ##     So drag started next frame reads pick matching what was drawn.
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
-  ##   `are_dimmed`, `path_help` and `is_smooth` are forwarded untouched to `assembleMeshes`,
+  ##   `are_dimmed`, `path_help` and `is_seen` are forwarded untouched to `assembleMeshes`,
   ##   `layoutHelp` and `beginFrame`.
   # Lay out and pick in pixels of layout, and draw in those that screen has, as page does.
   SIZE_DRAWN = window.sizeDrawn
@@ -1644,7 +1644,7 @@ proc renderFrame(
     )
   # GPU takes same transform hover, menu and markers read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
-    renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_smooth)
+    renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_seen)
     renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale_drawn, width / height)
     renderer.drawMeshes(MESHES_SCENE, view_projection, scale_drawn, width / height)
     renderer.endFrame()
@@ -3661,6 +3661,14 @@ proc driveList(
       window.pushKey(
         step.scancode, step.keycode, (if phase == 0: step.modifiers else: 0), is_down = phase == 0
       )
+
+
+func isListPictured(count_drawn: int): bool =
+  ## Report whether `readList` reads pixels of frame under way.
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return false
+  let (index, phase) = reached.get
+  STEPS_LIST[index].act == CompareWhole and phase in FRAME_READ_LIST .. FRAME_READ_LIST+1
 
 
 proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
@@ -6187,8 +6195,12 @@ proc runInteractive(
     #   Previous frame's block stays readable until next turn.
     #   Events above read last frame's placements, which they picked against.
     turnFrame()
-    let (width, height) =
-      renderFrame(
+    let
+      # Scripted run looks at frames that it reads pixels of, and person looks at each.
+      is_seen = not options.isDriven or options.is_timed or options.path_screenshot.len > 0 or
+        panel.is_export_requested or options.is_load_driven or alike_drive.isPictured or
+        (options.is_list_driven and count_drawn.isListPictured)
+      (width, height) = renderFrame(
         window,
         renderer,
         panel,
@@ -6197,8 +6209,7 @@ proc runInteractive(
         interaction,
         now,
         path_help = options.path_help_driven,
-        is_smooth = not options.isDriven or options.path_screenshot.len > 0 or
-            alike_drive.isPictured,
+        is_seen = is_seen,
       )
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
@@ -6254,7 +6265,8 @@ proc runInteractive(
     let is_final = options.count_frames > 0 and count_drawn >= options.count_frames
     if is_final and len(options.path_screenshot) > 0: panel.is_export_requested = true
 
-    if panel.is_export_requested:
+    # Let image that is asked for while nobody looks wait for next frame, which is then drawn.
+    if panel.is_export_requested and is_seen:
       panel.is_export_requested = false
       let
         path = panel.path_export.toText
