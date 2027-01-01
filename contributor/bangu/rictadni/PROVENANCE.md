@@ -919,46 +919,6 @@ Each of these runs `tag <name> -`, so the tag keeps the confidence of its sugges
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
 that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
 
-**Menu, line and key each name an act of one table (#1935).** `app/settings.nim` holds a row for
-each setting and each act, and `tailor` derives the reader of lines and of the file from it. So each
-way of input reaches each act by one name, and `perform` of `app/page.nim` does it. `suggester`
-reads the same table, so one file serves both programs.
-
-- **The field of the menu takes a line,** as `tag cukta` or `effort high`. A row says what the line
-  does before `Enter` runs it. Rejected: a second field for lines, since a person would have to know
-  which of the two to use.
-- **A line opens with the name of an act or a setting.** Every other word stays a query, `on` and
-  `high` among them. One name alone, as `port`, gives its rows and stays a query too.
-- Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
-  it.
-- **Rejected: the near misses of `tailor` for a typed line.** It offers an act for a word that is one
-  letter off, and a query of the menu would often be one.
-
-Verified by `suites/test_lines.nim`, over each act and each value, and in Chromium by
-`browser/suite_page.nim`, which types each act that takes words.
-
-**The settings and the keys of the page stand in one text, which is their source.** The page opens
-from it, and each change by menu, line, key or panel rewrites one value in it. So the comments of a
-person stay. A card shows the text, and each letter that a person types there counts at once. The
-storage keeps it under the key `rictadni settings`, and the tabs of one browser share it.
-
-- **A line that nobody can read loses itself alone,** and the card names it. A person corrects it
-  there, where a run of `suggester` stops instead, since it can cost money.
-- **A person gives any key to any act there, or takes it away.** That meets criterion 2.1.4 of WCAG
-  2.2 for a key of one letter. The page names the keys of that text on its buttons and in its list.
-- **A key goes by what it types,** and by its place where that is no letter, digit or sign of the
-  list. So `/` opens the menu on each keyboard, and `Ctrl+K` works on a Russian one. Cost: `tailor`
-  and `curator/teacher` go by the place alone, so one name can be two keys on a French keyboard.
-- `Escape` closes what stands on top, unless the text gives it to an act.
-- **The text goes out as a file, and comes in again.** Another file, or the first text, leaves the
-  text of before behind one button. Cost: the page forgets that text at its end.
-- Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
-- Cost: no undo yet, so a person takes back a tag or a setting by its opposite.
-
-Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
-`browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
-that it gives. A second page in a frame changes the text too.
-
 **The menu lists acts first, then samples, then things.** It shows each act that has something to
 act on, each sample whose name holds the query, and each thing that the query finds. So a person
 reaches an act however many things the index holds, and the editor puts its settings there too. The
@@ -991,6 +951,48 @@ Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element
 example that the build put in the page, and each name of model and effort against its constant.
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
+
+## Lines, settings and keys of the tag page
+
+**Menu, line and key each name an act of one table (#1935).** `app/settings.nim` holds a row for
+each setting and each act, and `tailor` derives the reader of lines and of the file from it. So each
+way of input reaches each act by one name, and `perform` of `app/page.nim` does it. `suggester`
+reads the same table, so one file serves both programs.
+
+- **The field of the menu takes a line,** as `tag cukta` or `effort high`. A row says what the line
+  does before `Enter` runs it. Rejected: a second field for lines, since a person would have to know
+  which of the two to use.
+- **A line opens with the name of an act or a setting.** Every other word stays a query, `on` and
+  `high` among them. One name alone, as `port`, gives its rows and stays a query too.
+- Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
+  it.
+- **Rejected: the near misses of `tailor` for a typed line.** It offers an act for a word that is
+  one letter off, and a query of the menu would often be one.
+
+Verified by `suites/test_lines.nim`, over each act and each value, and in Chromium by
+`browser/suite_page.nim`, which types each act that takes words.
+
+**The settings and the keys of the page stand in one text, which is their source.** The page opens
+from it, and each change by menu, line, key or panel rewrites one value in it. So the comments of a
+person stay. A card shows the text, and each letter that a person types there counts at once. The
+storage keeps it under the key `rictadni settings`, and the tabs of one browser share it.
+
+- **A line that nobody can read loses itself alone,** and the card names it. A person corrects it
+  there, where a run of `suggester` stops instead, since it can cost money.
+- **A person gives any key to any act there, or takes it away.** That meets criterion 2.1.4 of WCAG
+  2.2 for a key of one letter. The page names the keys of that text on its buttons and in its list.
+- **A key goes by what it types,** and by its place where that is no letter, digit or sign of the
+  list. So `/` opens the menu on each keyboard, and `Ctrl+K` works on a Russian one. Cost: `tailor`
+  and `curator/teacher` go by the place alone, so one name can be two keys on a French keyboard.
+- `Escape` closes what stands on top, unless the text gives it to an act.
+- **The text goes out as a file, and comes in again.** Another file, or the first text, leaves the
+  text of before behind one button. Cost: the page forgets that text at its end.
+- Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
+- Cost: no undo yet, so a person takes back a tag or a setting by its opposite.
+
+Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
+`browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
+that it gives. A second page in a frame changes the text too.
 
 ## Fields of the tag page
 
