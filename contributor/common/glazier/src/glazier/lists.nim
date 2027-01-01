@@ -152,10 +152,10 @@ proc answer[N: Names](
       if is_open: lists.lightBy moved  # Same one again counts as set by key, as on page.
 
   case act.act
-  of Act.Open, Act.Blank:
+  of Act.Open, Act.OpenByProgram, Act.Blank:
     # Open list, unless Space goes on with word that person types, as in `New York`.
     if act.act == Act.Blank and lists.word[false].isUnderWay(controls.now): seek " "
-    elif not is_open and (act.act == Act.Open or act.by > 0):
+    elif not is_open and (act.act != Act.Blank or act.by > 0):
       # Keep it shut where keyboard went elsewhere since.
       if not controls.isKeyed(id): return
       controls.setOpened some(id)
@@ -165,14 +165,18 @@ proc answer[N: Names](
   of Act.Light:
     lists.lit = int(act.by)
     return
-  of Act.Take, Act.Enter, Act.Escape:
+  of Act.Take, Act.TakeByProgram, Act.Enter, Act.Escape:
     # Shut list, and choose what act takes, where person can choose that still.
+    #   Entry that is asked for by its place alone leaves list open where nobody can choose it.
     if not is_open: return
-    let taken = case act.act
-      of Act.Take: some(int(act.by))
-      of Act.Enter: some(lists.lit)
-      else: lists.set
+    let
+      is_named = act.act in {Act.Take, Act.TakeByProgram}
+      taken =
+        if is_named: some(int(act.by))
+        elif act.act == Act.Enter: some(lists.lit)
+        else: lists.set
     if taken.isSome and taken.get in 0..<count and not greys.isGrey(taken.get): result = taken.get
+    elif is_named: return
     controls.setOpened none(Id)
     return
   of Act.Step: moved = entryBeside(count, at, greys, is_back = act.by < 0)
@@ -276,13 +280,16 @@ func open*(
   width = 0.0
 ): Option[Open] =
   ## Say where entries of list that stands open show in this frame; none where none is open.
-  ##   Call it once in each frame, after last control, so that list stands over all of them.
+  ##   Call it once in each frame, after last control, so that list stands over all of them. No
+  ##       other control may come after it, but press.
   ##     Press that program declares after it stands over list, as bar that scrolls it. It takes
   ##         pointer and no keyboard, and list stays open.
   ##   `size` is that of window, and `height_row` that of each entry.
   ##   It is as wide as its field, or `width` where that is more, as for entry that is wider.
   doAssert height_row > 0, "Each entry must have height over zero; got `" & $height_row & "`."
-  if controls.opened.isNone or lists.frame_declared != controls.frames: return
+  if controls.opened.isNone or lists.frame_declared != controls.frames:
+    controls.endControls
+    return
   let
     frame = lists.field.place(size, height_row, width, lists.count, rows_most)
     rows = int(round(frame.height / height_row))
@@ -309,6 +316,7 @@ func open*(
         discard controls.press(NAME_ENTRY, open.rowFrame(i), KindControl.Name, i, is_enabled)
       result = some(open)
   controls.keepLit lists.lit
+  controls.endControls
 
 
 iterator rows*(lists: Lists, open: Open): Row =
@@ -337,7 +345,8 @@ func unfold*(controls: var Controls, name: string, index = 0) =
   controls.askOpen name.toId(index)
 
 
-func takeEntry*(controls: var Controls, entry: int) = controls.actOnOpened(
-  Act.Take, by = float(entry)
-)
+func takeEntry*(controls: var Controls, entry: int): bool =
   ## Take entry of list that stands open, as reader of screen asks; next frame answers it.
+  ##   It counts for list that `unfold` opens in that frame too, and gives false where there is none.
+  ##   Entry that is grey, or that list does not hold, leaves it open.
+  controls.askTake entry

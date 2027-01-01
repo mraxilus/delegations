@@ -974,17 +974,60 @@ suite "Internal: Lists":
     check shown.list.is_open and shown.lit == @[0]
     shown.lists.scrollTo(shown.controls, 10)  # It shows whole, so it has no way to go.
     check not shown.controls.isMoving
-    shown.controls.takeEntry 3
+    for entry in [2, 9, -1]:  # One is grey, and two are none, so list waits for other one.
+      check shown.controls.takeEntry(entry)
+      shown.rest
+      check (entry, shown.chosen, shown.list.is_open) == (entry, 0, true)
+    check shown.controls.takeEntry(3)
     shown.rest
     check (shown.chosen, shown.changes, shown.list.is_open) == (3, 1, false)
-    for entry in [2, 9, -1]:  # One is grey, and two are none.
-      shown.controls.unfold "list"
-      shown.rest
-      shown.controls.takeEntry entry
-      shown.rest
-      check (entry, shown.chosen, shown.list.is_open) == (entry, 3, false)
-    shown.controls.takeEntry 1  # No list stands open.
+
+    # Reader can ask for both in one round, and learns where no list is there for it.
+    check not shown.controls.takeEntry(1)
+    shown.controls.unfold "list"
+    check shown.controls.takeEntry(1)
+    shown.rest
+    check (shown.chosen, shown.changes, shown.list.is_open) == (1, 2, false)
     shown.is_enabled = false
     shown.controls.unfold "list"
     shown.rest
-    check shown.chosen == 3 and not shown.list.is_open
+    check shown.chosen == 1 and not shown.list.is_open
+
+
+  test "a program that opens a list by a key may hand that key on":
+    # Loop of window takes event after program acted on it, and stops where press waits for answer.
+    var shown = show(NAMES)
+    shown.controls.unfold "list"
+    check not shown.controls.isAnswering
+    discard shown.controls.takeKeyDown(KeyControl.Other)
+    shown.rest
+    check shown.list.is_open
+    check shown.controls.takeEntry(2) and not shown.controls.isAnswering
+
+
+  test "a press alone may stand over a list, whether that is open or not":
+    for is_open in [false, true]:
+      for control in ["slide", "list", "sheet", "press"]:
+        checkpoint $(is_open, control)
+        var
+          controls: Controls
+          lists: Lists
+          value = 0.0
+        for i in 1..2:
+          controls.begin(SIZE.height, float(i))
+          discard lists.choose(controls, "list", FRAME, NAMES, 0)
+          if is_open and i == 1: controls.unfold "list"
+          check lists.open(controls, SIZE, HEIGHT_ROW).isSome == (is_open and i == 2)
+          if i == 1: controls.finish
+
+        proc declare() =
+          ## Declare control after list.
+          case control
+          of "slide": value = controls.slide("slider", FRAME_BESIDE, value, 0, 1).value
+          of "list": discard lists.choose(controls, "other", FRAME_BESIDE, NAMES, 0)
+          of "sheet": controls.beginSheet("sheet", FRAME_BESIDE)
+          else: discard controls.press("bar", FRAME_BESIDE)
+
+        if control == "press": declare()
+        else:
+          expect AssertionDefect: declare()

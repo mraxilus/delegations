@@ -177,6 +177,7 @@ type  #  Define what frame declared.
     names: HashSet[Id]  ## Hold names of frame under way, so none stands twice.
     around: int  ## Name sheet or part that is open, or -1.
     is_laying: bool
+    is_ended: bool  ## Tell whether list was asked for last time in frame, so press alone may come.
     now, height: float  ## Hold moment of frame, and height of window.
 
     place: Option[tuple[x, y: float]]  ## Hold where pointer stands in window.
@@ -1489,6 +1490,7 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   controls.names.clear
   controls.around = -1
   controls.is_laying = true
+  controls.is_ended = false
   (controls.answered, controls.pressed) = (controls.pressed, none(Id))
   swap(controls.moved_answered, controls.moved_sliders)
   controls.moved_sliders.setLen(0)
@@ -1509,6 +1511,8 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
 func lay(controls: var Controls, box: Box) =
   ## Keep box of this frame, inside what is open.
   doAssert controls.is_laying, "Control must stand between `begin` and `finish`."
+  doAssert not controls.is_ended or box.layer == Layer.Control,
+    "Press alone may stand over list; declare each other control before `open` of lists."
   doAssert not controls.names.containsOrIncl(box.id),
     "Each control must have name or index of its own in frame."
   let room = if controls.around >= 0: controls.laid[controls.around].room else: ROOM
@@ -1578,7 +1582,22 @@ func setOpened(controls: var Controls, list: Option[Id]) {.used.} =  # Used in `
 
 func askOpen(controls: var Controls, list: Id) {.used.} =  # Used in `lists.nim`.
   ## Ask next frame to open this list, as its program wants.
-  controls.acts.add (list, ActField(act: Act.Open))
+  controls.acts.add (list, ActField(act: Act.OpenByProgram))
+
+
+func askTake(controls: var Controls, entry: int): bool {.used.} =  # Used in `lists.nim`.
+  ## Ask next frame to take this entry, of list that stands open, or that opens in that frame.
+  ##   It gives false where there is none.
+  var list = controls.opened
+  for (id, act) in controls.acts:
+    if act.act == Act.OpenByProgram: list = some(id)
+  if list.isNone: return false
+  controls.acts.add (list.get, ActField(act: Act.TakeByProgram, by: float(entry)))
+  true
+
+func endControls(controls: var Controls) {.used.} = controls.is_ended = true
+  ## Refuse each control that comes after list in this frame, except press, which can stand over it.
+  ##   Used in `lists.nim`.
 
 
 func keepLit(controls: var Controls, entry: int) {.used.} =  # Used in `lists.nim`.

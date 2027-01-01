@@ -40,9 +40,11 @@ type  #  Define acts of person on field, and what they leave.
     Enter,
     Escape,
     Open,  # List opens; each act below is for list alone.
+    OpenByProgram,
     Blank,  # Blank goes on with word that person types, or opens list where `by` is over zero.
     Light,  # Pointer came to entry, which `by` names.
     Take,  # Person took entry, which `by` names.
+    TakeByProgram,
     Step,  # Each one from here goes on where `by` is over zero, and back where it is under.
     Page,
     End,
@@ -392,7 +394,8 @@ func take*(
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
   of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.Carry, Act.CarryEnd, Act.Open,
-      Act.Blank, Act.Light, Act.Take, Act.Step, Act.Page, Act.End:
+      Act.OpenByProgram, Act.Blank, Act.Light, Act.Take, Act.TakeByProgram, Act.Step, Act.Page,
+      Act.End:
     discard
   # End run of typing where caret or marks moved by themselves; press at same place ends none.
   const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}
