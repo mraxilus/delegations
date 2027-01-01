@@ -1846,6 +1846,16 @@ key | Enter
 click | unary | 0
 rest | 60
 state | arity-same
+click | view | 0
+rest | 60
+click | delete | 0
+move | 200 700
+wheel | -3
+rest | 90
+click | undo | 0
+rest | 60
+state | row-back-under
+click | view | 0
 click | apply | 0
 rest | 60
 move | 376 222
