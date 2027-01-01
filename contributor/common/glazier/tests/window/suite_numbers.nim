@@ -12,7 +12,10 @@ import std/[importutils, math, options, os, sequtils, strutils, unittest]
 
 import ../../src/glazier/[acts, controls, fields, glyphs, lines, sdl3, typing, windows]
 
-import ./[hands, keys, numbers_page]
+import ./[hands, keys]
+
+when defined(linux):
+  import ./numbers_page  # Marks for other windows are those of Linux.
 
 
 privateAccess(Field)
@@ -421,6 +424,50 @@ suite "Internal: Fields of Numbers":
       check page.ends == ""
 
 
+  test "a number of the program that reads alike leaves the caret where it is, and undo too":
+    var page = initPage()
+    page.rest
+    page.act "press 60 34 1"
+    page.act "type 1235"
+    page.act "key ArrowLeft"
+    page.controls.focus("f")
+    discard page.controls.takeKeyDown(KeyControl.Enter)
+    page.frame
+    page.numbers[0] = 1234.9  # Program holds other number, which it writes so too.
+    page.rest
+    check page.text(0) == "1235" and page.typed(0).start == 3 and page.typed(0).caret == 3
+    page.act "key Control+z"
+    check page.text(0) == "1.5" and page.numbers[0] == 1.5
+
+
+  test "Enter tells of itself each time, and of an end where the number is another one":
+    var page = initPage()
+    page.rest
+    page.act "press 60 34 1"
+    for (typed, is_ended) in [("", false), ("7", true), ("", false), ("x", false)]:
+      for letter in typed: discard page.controls.takeLetters($letter)
+      discard page.controls.takeKeyDown(KeyControl.Enter)
+      page.frame
+      check (typed, page.told[0].is_entered, page.told[0].is_ended) == (typed, true, is_ended)
+      page.frame
+      check not page.told[0].is_entered and not page.told[0].is_ended
+
+
+  test "Control with the arrow to the right leaves marks that end where the number does":
+    # Chromium 159 did so on 2027-01-01, though in field of text marks go then.
+    for (keys, start, caret) in [
+      (@["Control+a", "Control+ArrowRight"], 0, 5), (@["Control+a", "ArrowRight"], 5, 5),
+      (@["Control+a", "Control+Shift+ArrowRight"], 0, 5),
+      (@["Home", "Shift+ArrowRight", "Control+ArrowRight"], 5, 5),
+    ]:
+      var page = initPage()
+      page.numbers[0] = -1.25
+      page.rest
+      page.act "press 60 34 1"
+      for key in keys: page.act "key " & key
+      check (keys, page.typed(0).start, page.typed(0).caret) == (keys, start, caret)
+
+
   test "text that says no number leaves the one that stood, which shows again at the end":
     for (acts, text) in [
       (@["key Backspace"], "33.33"), (@["type -"], "33.33"), (@["type 5", "type e"], "33.33"),
@@ -575,7 +622,9 @@ suite "Internal: Fields of Numbers":
     page.act "press 60 34 1"
     page.act "give f 7"
     check page.text(0) == "1.5" and page.typed(0).start == 0
-    page.act "press 400 300 1"
+    page.changes = ""
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 400, 300, page.now)
+    page.frame  # It shows in frame that takes keyboard from field, since none has to follow.
     check page.text(0) == "7" and page.numbers[0] == 7 and page.changes == ""
     # Number that is 0 as field stands first shows too.
     page = initPage()
@@ -647,6 +696,15 @@ suite "Internal: Fields of Numbers":
       page.rest
       check page.focused == 0
       check (page.typed(0).start, page.typed(0).caret) == (start, caret)
+    # Taps that follow each other at once leave it marked, as those on page did.
+    page = initPage()
+    page.rest
+    for _ in 1..3:
+      page.now += 0.1
+      discard page.controls.takeFingerDown(1, 30, 34, page.now)
+      discard page.controls.takeFingerUp(1, 30, 34, page.now)
+      page.rest
+      check (page.typed(0).start, page.typed(0).caret) == (0, 3)
     # Finger that goes along field moves no number, since it scrolls page.
     page = initPage()
     page.rest

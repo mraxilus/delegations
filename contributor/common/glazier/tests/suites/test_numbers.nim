@@ -196,6 +196,7 @@ suite "Internal: Numbers":
 
   test "text of number without step, and of one that is none, keeps what it is":
     for (number, step, text) in [(0.1, 0.0, "0.1"), (1 / 3, NOT, "0.3333333333333333"),
+        (1 / 3, 0.0, "0.3333333333333333"), (1 / 3, Inf, "0.3333333333333333"),
         (-2.5, -1.0, "-2.5"), (1e22, Inf, "1e+22"), (9.99999, 0.001, "10"), (99.96, 0.1, "100"),
         (-0.0, 0.1, "0"), (5e-324, 5e-324, "5e-324"), (123.0, 1000.0, "100")]:
       check number.toFigures(step) == text
@@ -225,7 +226,8 @@ suite "Internal: Numbers":
       check isLetterTaken(left, right, letter)
     for (left, right, letter) in [("", "1e5", '+'), ("1", "e5", '-'), ("", "-5", '1'),
         ("", "-5", '-'), ("1e", "-5", '2'), ("", "1.5", 'e'), ("", "-5", '.'), ("1e", "5", '.'),
-        ("1.5", "2", '.'), ("1", "2e5", 'E')]:
+        ("1.5", "2", '.'), ("1", "2e5", 'E'), ("-", "5-3", '-'), ("-", "5-3", '+'),
+        ("-5-", "3", '-'), ("5", "-3", '-')]:
       check not isLetterTaken(left, right, letter)
 
 
