@@ -581,8 +581,7 @@ proc hold() =
       check pictures.allIt(it == pictures[0]) and pictures[0].deduplicate.len > 20
       check pages[0] > 1 and ranks[0..3].deduplicate.len == 1
       # Store forgets what no frame shows any more, and stands right after that.
-      #   Until then it keeps what one frame needs, one page more, and new half of next frame.
-      check pages.max <= pages[0] + 1 + (pages[0] + 1) div 2 and ranks.max < 4 * ranks[0]
+      check pages.max <= pages[0] + 2 and ranks.max < 4 * ranks[0]
       clearAll(0)
       for half in 0..1:
         pane.add 75 * half

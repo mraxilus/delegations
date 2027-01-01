@@ -190,7 +190,7 @@ suite "Internal: Plans":
       look = [60.0, 40, 8, 0.5, 0.5, 3, 2, 3, 6, 1]
       others = [61.0, 41, 9, 1, 1, 4, 3, 4, 7, 2]
       line = [0.0, 0, 3, 9, 0]
-      lines = [0.5, 0.5, 4, 2, 1]
+      lines = [0.05, 0.05, 4, 2, 1]  # Small part of pixel counts too.
     var before = count(proc (plan: var Plan) = plan.addLook(look))
     check before > 0 and count(proc (plan: var Plan) = plan.addLook(look)) == before
     for rank, other in others:
@@ -219,6 +219,10 @@ suite "Internal: Plans":
       checkpoint &"number {rank} of line"
       check after > before
       before = after
+    # Line that ends where it began is cut straight there, and closed one has joint.
+    let corners = [Place(x: 20, y: 20), Place(x: 90, y: 30), Place(x: 20, y: 40)]
+    before = count(proc (plan: var Plan) = plan.addLine(corners, INK, 9, is_closed = true))
+    check count(proc (plan: var Plan) = plan.addLine(@corners & corners[0], INK, 9)) > before
 
 
   test "a line that fills the window has ink of its own for each limit of its joints":
@@ -522,7 +526,11 @@ suite "Internal: Plans":
     for _ in 1..SAMPLES_LARGE:
       let
         (is_inside, is_closed, thick) = (rand(3) == 0, rand(1) == 0, sample([0.7, 1.0, 1.5, 6.0]))
-        points = newSeqWith(rand(2..40), Place(x: rand(-500.0..800.0), y: rand(-400.0..600.0)))
+        alpha = sample([0.4, 1.0])  # Ink of thin line holds it.
+        # Places stand on grid that adds up with way slid, since sum that is rounded moves ink.
+        points = newSeqWith(
+          rand(2..40), Place(x: rand(-32_000..51_200) / 64, y: rand(-25_600..38_400) / 64)
+        )
       var plan: Plan
       for frame in 0..4:
         # It stays as near to window as line may run uncut.
@@ -533,8 +541,11 @@ suite "Internal: Plans":
           plan.addInside(moved, INK)
           area.inkInside(Patch(width: WIDTH, height: HEIGHT), moved, ink)
         else:
-          plan.addLine(moved, Colour(red: 1, alpha: 1), thick, is_closed = is_closed)
-          area.inkLine(Patch(width: WIDTH, height: HEIGHT), moved, thick, 4, is_closed, ink)
+          plan.addLine(moved, Colour(red: 1, alpha: alpha), thick, is_closed = is_closed)
+          area.inkLine(
+            Patch(width: WIDTH, height: HEIGHT), moved, thick, 4, is_closed, ink,
+            if thick <= 1: alpha else: 1
+          )
         checkpoint &"{points} by {across}, {down}, {thick} thick, closed: {is_closed}"
         if plan.steps.len > 0: check @(plan.shown(Stay.Moving)) == ink.mapIt(int(it))
         else: check ink.allIt(it == 0)
@@ -542,24 +553,68 @@ suite "Internal: Plans":
 
 
   test "a line that slides is inked only where it comes into sight":
-    for scale in [1.0, 1.1]:  # Second one rounds each place, and otherwise once it slid.
+    for scale in [1.0, 1.1, 1.75]:  # Other ones round each place, and otherwise once it slid.
       var plan: Plan
       proc count(across: float): int =
         ## Count tiles that are kept once frame with graph of 30,000 pixels was added there.
+        ##   Some of its places stand where digest would go up or down by half of its step.
         let points = (-1_500..1_500).mapIt(
-          Place(x: (10 * float(it) + across) / scale, y: float(50 + it mod 9) / scale)
+          Place(
+            x: 10 * float(it) + (float(it mod 5) / 2_048 + across) / scale,
+            y: float(50 + it mod 9) / scale
+          )
         )
         plan.begin(scale, (WIDTH, HEIGHT))
         plan.addLine(points, INK)
         plan.clean
+        plan.endFrame
         plan.stores[Stay.Moving].rank
       let first = count(0)
       checkpoint &"scale {scale}, {first} at first"
-      check first > 0
-      for across in 1..9: check count(-7 * float(across)) <= first + 2  # One block at most.
+      check first > 0 and count(0) == first
+      let slid = count(-7)  # It takes blocks once it slides, which serve from here on.
+      check slid > first
+      for across in 2..9: check count(-7 * float(across)) <= slid + 2  # One block at most.
       let second = count(-63)
       check second == count(0) and second == count(-63)  # What was inked serves again.
       check count(-1_500) in second + 1 .. second + 6
+
+
+  test "a line that changes in each frame is inked only as far as it shows":
+    var
+      plan: Plan
+      ranks: seq[int]
+    for frame in 0..9:
+      plan.begin(1, (WIDTH, HEIGHT))
+      plan.beginCut (100.0, 100.0, 20.0, 20.0)
+      plan.addLine(
+        (-50..50).mapIt(Place(x: 30 * float(it), y: float(110 + it * (it + frame) mod 9))), INK
+      )
+      plan.endCut
+      plan.clean
+      plan.endFrame
+      ranks.add plan.stores[Stay.Moving].rank
+    check ranks == toSeq(1..10)  # It is one small tile each time, and no block around it.
+
+
+  test "a line that fills several pages of ink is inked once or twice as it slides, and no more":
+    var
+      plan: Plan
+      ranks: seq[int]
+    for frame in 0..9:
+      plan.begin(1, (2_880, 1_800))
+      plan.addLine(
+        (0..3_000).mapIt(
+          Place(x: 0.9 * float(it) + float(7 * frame), y: 900 + 880 * sin(float(it) / 9))
+        ),
+        INK
+      )
+      plan.clean
+      let (rank, count_pages) = (plan.stores[Stay.Moving].rank, plan.stores[Stay.Moving].count)
+      plan.endFrame
+      ranks.add rank
+      if frame == 0: check count_pages > 1
+    check ranks[4..9].deduplicate.len == 1
 
 
   test "a line that runs far past the window shows what it shows where it ends near":
@@ -599,13 +654,30 @@ suite "Internal: Plans":
       for far in [-9_000.0, 9_000.0]:
         # It goes toward far end last, so what it shows before that lies on same way.
         let ways = [100.0, if far > 0: 20 else: 180, far]
-        var plan = begun()
-        plan.addLine(ways.mapIt(if is_across: Place(x: it, y: 60) else: Place(x: 60, y: it)), INK, 4)
+        var
+          plan = begun()
+          points = ways.mapIt(Place(x: it, y: 60))
+        if not is_across: points.applyIt(Place(x: it.y, y: it.x))
+        plan.addLine(points, INK, 4)
         let shares = plan.shown(Stay.Moving)
         for at in [30, 90, 150]:
           let is_drawn = if far > 0: at > 20 else: at < 180
           checkpoint &"across: {is_across}, far {far}, {at}"
           check shares[if is_across: 60*WIDTH+at else: at*WIDTH+60] == 255 * ord(is_drawn)
+
+
+  test "a line as thick as any window is wide shows, on a large window too":
+    var plan: Plan
+    plan.begin(1, (2_880, 1_800))
+    plan.addLine([Place(x: -9e5, y: 900), Place(x: 9e5, y: 900)], INK, 16_000)
+    check plan.quads.mapIt(int(it.box[2] - it.box[0]) * int(it.box[3] - it.box[1])).foldl(a + b) ==
+        2_880 * 1_800
+    for (thickness, miter, words) in [(1e13, 4.0, "Line must have"), (4.0, 1e13, "Joint must")]:
+      var said = ""
+      try: plan.addLine([Place(x: 9, y: 9), Place(x: 90, y: 9)], INK, thickness, miter)
+      except AssertionDefect as failed: said = failed.msg
+      checkpoint said
+      check words in said
 
 
   test "a line whose middle stands far off shows its edge where that is in the window":
