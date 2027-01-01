@@ -2097,9 +2097,23 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     with the same path as links for the head of the page. The name of a project is the title of its
     first row, up to a colon.
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
-    page of the table that does not link each page above it. Those are the page of the repository,
-    the page of its domain where one stands, and its own home page. A page that no table names, as
-    one made from film, takes any path of the right form.
+    page to read of the table that does not link each page above it. Those are the page of the
+    repository, the page of its domain where one stands, and its own home page. A page that no table
+    names, as one made from film, takes any path of the right form.
+  - A page that a person uses as a program shows no path, and its row has the state `tool`. The
+    Architect asked so on 2027-01-01 (#2008), since a program is no page to read, and the line
+    looked ugly over its name. The Architect spoke of `pga_visualiser` alone. That the rule holds
+    for each program is a reading, since the reason given was the kind of page.
+    - `tool` stood already in each row of five such pages on that day, so they changed no row.
+      Rejected: a new state `app`, which would name the same thing by a second word.
+    - Rejected: the mark `[shot]` below, which tells that the card of a project shows a screenshot.
+      In a project of several pages, the screenshot can show another page than the first.
+    - The hook passes such a page where it shows its path, since a link to the same page can stand
+      in its text. So reading alone holds that the line is gone.
+    - The refusal names that state, since a delegate whose row lacks it would else put the line
+      back.
+    - Cost: `koch name-pages` still prints the line for it. The builds of `rictadni`, `ricysoho`,
+      `tsicrepu`, `tailor` and `teacher` stop where koch prints none, as read on 2027-01-01.
   - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
     though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
@@ -2110,8 +2124,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - Cost: the hook refuses a call without a title, also where the page keeps the right one. It
     cannot read a page that is published.
   - Cost: links count wherever they stand in the markup, so a page that hides them passes.
-- **A row is any row whose first cell links a published page.** So koch knows no heading and no word
-  of the table, and a project writes it in Lojban where its records are.
+- **A row is any row whose first cell links a published page.** So koch knows no heading of the
+  table, and no word of it but `en` and `tool`. A project writes the rest in Lojban where its
+  records are.
 - **The first row is the home page.** Its title and its text open that page, and its text stands on
   the page of the repository and on that of the domain too.
 - **The page of the repository shows one row for each domain,** as the Architect asked on
@@ -2219,7 +2234,7 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   and each file written. It holds the title and the links of a call that publishes, and
   `suites/test_hooks.nim` sends such a call through the hook file. The suite failed for each of 50
   faults planted in `homes.nim` and in `home.html`, one at a time, 2026-12-28. It failed for each of
-  10 more in the rows and the cards, 2026-12-31.
+  10 more in the rows and the cards, 2026-12-31, and of 12 in the state of a program, 2027-01-01.
 - Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
   that the light warms each colour, that grounds look apart, and that text has the contrast that
   WCAG asks. It failed for each of 32 faults planted in `colours.nim`, 2026-12-28.
