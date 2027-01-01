@@ -183,10 +183,17 @@ when defined(js):
   proc topAt(event: JsObject): float {.importjs:
     "(function(touch) { return touch.screenY - touch.clientY; })(#.changedTouches[0])".}
     ## le stuzi be le gapru be le papri ne'i le skami
-  proc scrolled(window: JsObject, shift: float) {.importjs:
-    "#.scrollBy({top: #, behavior: 'instant'})".}
-    ## muvdu le papri `shift` ca pa nu gunka
+  proc scrolled(window: JsObject, top: float) {.importjs:
+    "#.scrollTo({top: #, behavior: 'instant'})".}
+    ## muvdu le papri le stuzi po'u `top` ca pa nu gunka
     ##   .i pa papri ka'e cpedu lo nu ro nu muvdu cu masno
+  proc stretched(page: JsObject): bool {.importjs: "(#.style.minHeight !== '')".}
+    ## jdice lo du'u xu kau `held` pu galfi le ni clani be le papri
+  proc stretch(page: JsObject, least: float) {.importjs:
+    "#.style.minHeight = 'max(100vh, ' + # + 'px)'".}
+    ## punji le cmarai ni clani be le papri
+    ##   .i `100vh` cu cmarai ne'i `STYLE_SHARED`
+    ##   .i ki'u bo le canko ka'e barda binxo ba la'e di'u
   proc topOf(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
     ## le stuzi be le gapru be pa dacti ne'i le se viska
   proc hasClass(page: JsObject, name: cstring): bool {.importjs: "(#.classList.contains(#))".}
@@ -285,7 +292,22 @@ when defined(js):
       if is_dragged: fitted())
 
 
-  proc held(place: JsObject, change: proc()) =
+  proc moved(page: JsObject, top: float) =
+    ## muvdu `page` le stuzi po'u `top` gi'e galfi le ni clani be `page` lo nu la'e di'u ka'e fasnu
+    ##   .i pa tordu papri na ka'e muvdu
+    ##   .i le fanmo be pa papri cu go'i va'o lo nu le papri cu cmalu binxo
+    ##   .i le kunti stuzi cu cnita le selci'a gi'e cmalu binxo ca le bavla'i nu cpedu
+    let
+      window = page.ownerDocument.defaultView
+      root = window.document.documentElement
+      lacking = top + root.clientHeight.to(float) - root.scrollHeight.to(float)
+    if lacking > 0 or page.stretched: page.stretch(page.offsetHeight.to(float) + lacking)
+    # lo nu vimcu le kunti stuzi cu muvdu le papri ji'a
+    #   .i se ki'u bo `top` cu du pa stuzi gi'e na du lo ni muvdu
+    window.scrolled(top)
+
+
+  proc held(page, place: JsObject, change: proc()) =
     ## zukte `change` gi'e jgari le stuzi be `place` ne'i le se viska
     ##   .i pa linji poi se katna cu galfi le ni gapru be ro bavla'i linji
     ##   .i va'o lo nu `place` na zvati le se viska kei no da muvdu
@@ -302,7 +324,7 @@ when defined(js):
     #   .i se ki'u bo ro nu kalri ja ganlo da'i cu muvdu le papri fi pa xadba gi'e na xruti
     #   .i `round` cu basti pa xadba ta'i pa dunli fi le re farna
     let shift = round(place.topOf - top)
-    if shift != 0: window.scrolled(shift)
+    if shift != 0: page.moved(window.scrollY.to(float) + shift)
 
 
   proc classed(page, place: JsObject, classes: openArray[tuple[name: cstring, is_on: bool]]) =
@@ -311,7 +333,7 @@ when defined(js):
     ##   .i ki'u bo pa nu tcidu cu rinka lo nu le skami cu jdice le stuzi be ro dacti
     if classes.allIt(page.hasClass(it.name) == it.is_on): return
     let list = @classes
-    place.held(proc() =
+    page.held(place, proc() =
       for (name, is_on) in list: page.toggled(name, is_on))
 
 
@@ -321,7 +343,9 @@ when defined(js):
     ## kalri ja ganlo le mlana pe `page` noi ponse le klesi po'u `.page`
     ##   .i `is_behind` cu jetnu va'o lo nu ro linji cu stali gi'e se mipri le mlana
     ##   .i `is_wide` cu jetnu va'o lo nu le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
-    ##   .i `place` cu du le dacti poi le prenu cu tcidu ke'a mu'u le se cuxna
+    ##   .i `place` cu du le dacti poi le prenu cu tcidu ke'a mu'u le se danre
+    ##   .i `document.activeElement` na mapti la'e di'u
+    ##   .i ki'u bo pa nu danre pa batke ne'i `Safari` cu cuxna no da
     ##   .i ri stali le se viska ca lo nu ro linji cu se katna kei .e lo nu le gapru linji cu cenba
     ##   .i pa papri poi basti `place` pu la'e di'u cu bilga lo nu cpedu za'u re'u
     ##
@@ -335,6 +359,7 @@ when defined(js):
       (is_cut, request) = (is_shown and not is_behind, page.requested)
     page.classed(place, [
       (cstring("sided"), is_shown), (cstring("structured"), is_shown and is_wide),
+      (cstring("met"), page.hasClass("met") or (is_shown and not is_wide)),
     ])
     proc cutLate() =
       ## punji ja vimcu le klesi poi katna ro linji
