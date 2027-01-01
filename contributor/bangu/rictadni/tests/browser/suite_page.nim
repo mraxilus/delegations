@@ -1239,7 +1239,7 @@ proc checkSide() {.async.} =
     expectThat (TAG_STORED in pressed()) == is_kept, "next press finds gismu there too"
     pressed.checkPlace(place, "gismu stays there, kept or dropped")
 
-  # Go back to each control by keyboard: bar, which has two rows beside sidebar on phone, hides none.
+  # Go back to each control by keyboard: bar, with two rows beside sidebar on phone, hides none.
   let scrolled = WINDOW.scrollY.to(float)
   for control in all("#name, #entry, #suggest, #tags button, #tiles button"):
     discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
