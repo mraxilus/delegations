@@ -555,23 +555,33 @@ let field = fields.number(
   controls, "width", (20.0, 60.0, 80.0, 28.0), FACES, STYLE, width, inFigures, step = 0.5
 )
 if field.is_changed: width = clamp(width, 0.0, 100.0)  # At each letter, step and move of drag.
-if field.is_ended: keepStep()  # Once for each act.
+if field.is_ended: keepStep()  # Once act is over, for one undo of yours.
 ```
 
 - **Draw it as a field of text**, by `fields.line`, `marked` and `caret`.
 - **The number stays yours, and so do its bounds.** Hold it to them where `is_changed`. A drag shows
   at once what you made of it, and goes on from there. What somebody types shows it once they press
   `Enter` or leave, since a number can pass a bound on its way to a longer one.
+  - An open field hides a number that you set meanwhile too, and shows it once the person leaves. An
+    arrow goes on from the number that shows.
+- **Give each object an `index` of its own**, where one place shows the number of whichever object
+  is chosen. Under one name, a letter that comes as you change the object lands in the new one.
 - **You say how the number is written.** `write` has to give text that a number field takes: digits,
   a sign, a point, a power of ten. Draw the word of a unit beside the field.
   - Text that somebody typed stays as it is, while you hold its number. So 1234.56 reads so, though
-    you would write 1235.
+    you would write 1235. Two numbers count as one where they part by a ten-millionth at most, as
+    12,345,678 and 12,345,679 do.
+  - Write as many figures as you keep. Where you round to halves and write hundredths, each small
+    move of a drag is rounded away, and the number stands still.
+  - Where your text says no number, steps and drags go on from your number, and nobody can edit it
+    in part.
 - **Text that says no number leaves your number alone**, as an empty field or `1e` does. Your number
   shows again at `Enter`, and once the field is left.
 - **A press opens the field with the whole number marked.** So the next letter takes its place. A
   press takes the keyboard from any other control at once, and a drag gives the field none.
 - **Each step of an arrow or of the wheel ends as it comes**, and so does a drag once its button
-  lifts. One undo of your program then takes back each of them.
+  lifts. One undo of your program then takes back each of them. Steps that come between two frames
+  end as one.
   - Compare your number before you keep such a step. At a bound of yours, `is_ended` comes though
     the number stayed, since the field knows no bounds.
 - **`fields.isEditCut` speaks for a drag too**, where the field leaves in its middle.

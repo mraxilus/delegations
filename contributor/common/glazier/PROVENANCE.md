@@ -896,7 +896,20 @@ bounds of the program. Glazier takes both halves, and its suite compares with th
 - **While a person is in the field, its text is theirs.** The program hears each number at once.
   What it made of one shows once the edits end, at `Enter`, at a step, or as the person leaves. So a
   least number of 10 lets somebody type the 5 of 50.
+  - Cost: a number that the program sets by itself meanwhile shows only once the person leaves. Both
+    front-ends above do so too. Else a camera that still moves would write over what somebody types.
   - During a drag it shows at once, and the drag goes on from there. So no way is lost past a bound.
+- **The program gets a number as it is typed, and never again as the edits end.** By then it can
+  show another object under the same name, whose number that would be.
+  - So `is_changed` and `is_ended` are apart, as for a text. A program that waits for the end keeps
+    the number of the field beside its own until then.
+- **The number before the edits is the one that the text stood for**, and no later one of the
+  program. So what the field shows and what the program holds agree once the edits end.
+- **Where the text of the program says no number, its number stands.** A unit in the text, or a
+  comma for the point, would else make a step count from 0. Rejected: to stop the program there. A
+  group of thousands shows only in a large number, so a person would meet that first.
+- **A step that is not over zero stops the program at its first frame.** A field whose arrows and
+  drag do nothing tells nobody why.
 - **The field knows no bounds**, because those belong to the meaning of the number. Cost: a step
   past a bound ends as an act, though the program then holds the number that it had.
 - **Text that says no number changes nothing.** The number that stood shows again once the edits
@@ -936,8 +949,13 @@ What parts a field of text from its page stands above (Fields), and counts here 
   the first press opened the field, the page then marks by letters.
 - **A second tap of a finger, more than half a second after the one that opened the field, puts the
   caret.** On the page that tap does nothing, and the third one puts it.
-- **A number that the program changed while somebody typed wins where they leave no number.** The
+- **A number that the program set while somebody was in the field stays where they give none.** The
   page above writes back the one from before they came.
+- **A number is not given again at `Enter`, or as the person leaves.** The page above does so, also
+  to another object that stands there by then.
+- **A drag goes on from a number that the program sets meanwhile.** On the page the next move writes
+  over it.
+- **Another button that goes down ends a drag.** On the page the drag goes on.
 
 ### What holds the number fields
 
@@ -946,7 +964,7 @@ What parts a field of text from its page stands above (Fields), and counts here 
   also compares how far each text slid, and the number that each program holds.
   - 4,951 acts in 550 runs were compared so once. A run stops at an act that a page is known to
     answer otherwise, as a press inside what is marked.
-  - Eight more runs part. Three do so by `+3e7`, and one by a number that the program changed
+  - Eight of the 550 runs part. Three do so by `+3e7`, and one by a number that the program changed
     meanwhile. Three do so by marks of a field that lost the keyboard, or by a press beside them
     (Fields). In the last one, the script moved the pointer to where it stood.
 - **1,300 random steps and 260 random pastes were compared with the field of the browser.** 12 steps
@@ -957,6 +975,8 @@ What parts a field of text from its page stands above (Fields), and counts here 
   tests, 332 of them fail a test, 21 do not build, and 17 stand.
   - Nine of those meet a value that never comes there, as a power of ten that is none. In the other
     eight, another piece of the code gives the same answer.
+  - A reviewer with no part in the code planted faults of meaning besides. Twelve failed a test, and
+    a test holds each of the seven others now.
 - **Cost: a letter takes 4.8 µs, a step 3.4 µs, and a move of a drag 3.1 µs**, each with its frame.
   At rest, one field and its frame take 0.6 µs, and it writes no text then. Measured on the machine
   of a delegate, 2027-01-01. A number that is none is written in each frame.
