@@ -165,6 +165,21 @@ const  # lo stodi pe le papri
     ##   .i le tanxe be pa lerfu cu gapru le linji ta'i `2 px`
     ##   .i se ki'u bo da'i le linji cu zvati le pagbu poi gapru
     ##   .i ro linji cu clani su'o `29 px`
+  STEPS_LATER = 2
+    ## le klani be lo kunti stuzi poi lidne ro jufra poi na pamoi ne'i le ju'agri to `#2311` toi
+  STEPS_WRAPPED = 4
+    ## le klani be lo kunti stuzi poi le krasi be pa jufra cu se jersi ke'a ro drata linji be ri
+  STEP_MOST = 10
+    ## le traji ni pa kunti stuzi pe le krasi be pa linji cu ganra to `px` .e `stepped` toi
+    ##   .i le kunti stuzi pe le lerfu cu ganra `6 px` po'o
+    ##   .i da'i re ri cu lidne pa jufra gi'e na se zgana le prenu
+  STEP_LEAST = 4  ## le traji cmalu ni le mintu cu ganra ne'i le se ciska be pa fonxa poi se katna
+  SHARE_STEP = 0.02
+    ## le pagbu be le ni pa linji cu ganra be'o poi pa kunti stuzi cu cpacu ke'a
+    ##   .i pa linji cu lidne su'e xa kunti stuzi
+    ##   .i se ki'u bo ro ri cu cpacu `12 %` ne'i pa fonxa
+    ##   .i le selci'a pe la .alis. cu zenba le ni clani kei `8 %` ne'i pa fonxa
+    ##   .i da'i va'o lo nu le vi namcu cu du `0.03` kei ri cu zenba le ni clani kei `13 %`
   MS_LOOKED = 3.0
     ## le temci be lo nu ro pagbu cu cpacu le cnino se jarco ca pa nu danre to `relooked` toi
     ##   .i le terzu'e cu du lo nu le papri cu spuda pa nu danre ze'a su'e `4 ms` to `#1489` toi
@@ -616,9 +631,10 @@ type  # lo klesi pe le se tcidu pe le papri
     near: Slice[int]  ## ro cmima be `slices` poi jibni le se viska to `slicesNear` toi
     nif: cstring  ## le selci'a poi le dacti cu vasru ke'a
 
-  Steady = tuple[least, most: float]
+  Steady = tuple[least, most: float; is_lone: bool]
     ## lo ni ganra poi le se ciska ka'e ponse ke'a gi'e cenba no linji be pa pagbu
     ##     to `isSteady` toi
+    ##   .i `is_lone` cu cusku lo du'u pa linji cu vasru ro valsi
 
   View = ref object
     ## le pixra pe pa ju'agri to `#1489D10 b` toi
@@ -703,6 +719,7 @@ type  # lo klesi pe le se tcidu pe le papri
     edits_clicked: int  ## `EDITS` ca lo nu le prenu cu cuxna `clicked` to `keyKept` toi
     width: int
     left: float  ## le zunle be `box` ca le romoi nu merli to `refitted` toi
+    step: int  ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
     observer: JsObject
     is_looked: bool  ## su'o pagbu cu denpa le cnino se jarco to `lookedAnew` toi
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
@@ -842,6 +859,10 @@ proc wideSet(node: JsObject, is_wide: bool) {.importjs: "(function(n, w) { " &
   "if (!!n.is_wide !== w) { n.is_wide = w; n.classList.toggle('wide', w); } })(#, #)".}
   ## punji le klesi po'u `wide` pa pagbu poi vasru pa valsi poi ganra zmadu le se ciska
   ##   .i `.wide` pe le papri cu curmi lo nu pa valsi cu cliva le pagbu be vo'a
+proc typedSet(node: JsObject, count: int) {.importjs: "(function(n, c) { " &
+  "if ((n.typed | 0) !== c) { n.typed = c; n.style.setProperty('--typed', c); } })(#, #)".}
+  ## ralte le klani be lo kunti stuzi poi le prenu cu ciska ke'a le krasi be pa linji
+  ##   .i `CSS` cu vimcu le ni ri ganra le canlu poi le papri cu pixra ke'a to `indented` toi
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
 proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
@@ -2813,6 +2834,10 @@ proc hosted(hosts: seq[HostToken], shown: Shown): seq[JsObject] =
     shown.hosts.add result[^1]
 
 
+func spacesTyped(text: cstring): int {.importjs: "/^ */.exec(#)[0].length".}
+  ## le klani be lo kunti stuzi poi `text` cu cfari ke'a
+
+
 proc lineHosted(hosts: seq[JsObject]): JsObject =
   ## pa dacti pe `.col` poi vasru `hosts` gi'e vasru no valsi
   result = spanned("span", "col")
@@ -2859,7 +2884,9 @@ proc tokenBuilt(token: Token) =
       for host in hosts: shown.column.append host
     elif hosts.len > 0:
       # le selci'a be pa pagbu poi na se tcidu cu kruca le linji to `.raw` toi
-      shown.nodes.add hosts.lineHosted
+      let line = hosts.lineHosted
+      if k > 0: line.typedSet(token.lines[k].hosts[0].text.spacesTyped)
+      shown.nodes.add line
       if not token.class_name.isNil and token.word < 0:
         shown.nodes[^1].classList.add token.class_name
   if token.is_broken:
@@ -2979,6 +3006,31 @@ proc afterMarked(view: View, u: int, element: JsObject) =
   element.toggled("after", view.model.isAfter(view.model.stopNear(unit.s), unit))
 
 
+func isLater(view: View, u: int): bool =
+  ## jdice lo du'u le pagbu `u` cu jersi pa jufra ne'i le mintu ju'agri to `indented` toi
+  ##   .i zo ni'o cu cfari pa cnino ju'agri
+  let unit = view.units[u]
+  u > 0 and unit.last >= unit.first and view.model.words[unit.first].gloss != cstring("NIhO")
+
+
+proc indented(view: View, u: int, element: JsObject) =
+  ## le pagbu `u` cu cfari le stuzi poi le ju'agri be ri cu jdice ke'a to `#2311` toi
+  ##   .i le pamoi jufra be pa ju'agri cu cfari le zunle
+  ##   .i ro drata jufra cu cfari re kunti stuzi ba le zunle
+  ##   .i pa linji poi le papri .a le prenu cu fendi ke'a cu cfari vo kunti stuzi ba le krasi be le
+  ##       jufra
+  ##   .i ro kunti stuzi poi le prenu cu ciska ke'a cu se kancu
+  ##   .i se ki'u bo ro mupli cu stali lo ka se viska
+  ##   .i `.later` pe le papri cu pixra ro canlu
+  ##   .i se ki'u bo le selci'a na cenba
+  ##   .i pa pagbu poi le gunka na pu tcidu ke'a cu ponse no canlu to `.unread` toi
+  ##   .i ki'u bo ri cu ka'e vasru so'i jufra gi'e ba se fendi
+  let unit = view.units[u]
+  element.toggled("later", view.isLater(u))
+  element.toggled("unread", unit.last < unit.first)
+  element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
+
+
 const CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss"]
   ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
 
@@ -3016,6 +3068,7 @@ proc columns(view: View, u: int): JsObject =
     for node in token.shown.nodes: box.append node
   box.tokensSet(tokens)
   view.afterMarked(u, box)
+  view.indented(u, box)
   box
 
 
@@ -3112,11 +3165,12 @@ proc pieceDropped(shown: Shown, row: int) =
   shown.pieces[row] = nil
 
 
-const STEADY_NONE: Steady = (least: Inf, most: 0.0)
+const STEADY_NONE: Steady = (least: Inf, most: 0.0, is_lone: false)
   ## no ni ganra to `isSteady` toi
 
 
-func widthsSteady(tokens: seq[Token], lefts, rights, tops: seq[float], left: float): Steady =
+func widthsSteady(
+    tokens: seq[Token], lefts, rights, tops: seq[float], left: float, steps, step: int): Steady =
   ## lo ni ganra poi pa pagbu ka'e ponse ke'a gi'e cenba no linji be lo selci'a be ri
   ##   .i le cmalu cu du le ni le traji clani linji cu ganra
   ##   .i le barda cu du le traji cmalu ni pa linji .e le pamoi valsi be le bavla'i linji cu ganra
@@ -3124,7 +3178,9 @@ func widthsSteady(tokens: seq[Token], lefts, rights, tops: seq[float], left: flo
   ##   .i pa selci'a poi no valsi cu zvati ke'a gi'e mulno pa linji cu rinka lo kunti se dunda
   ##   .i ki'u bo le papri na tcidu le stuzi be ri
   ##   .i `lefts` .e `rights` .e `tops` cu vasru ro valsi pe `tokens` ta'i le porsi
-  result = (least: 0.0, most: Inf)
+  ##   .i `steps` cu du le klani be lo kunti stuzi poi lidne pa linji poi le papri cu fendi ke'a
+  ##   .i `step` cu du le ni pa kunti stuzi be ri cu ganra to `stepped` toi
+  result = (least: 0.0, most: Inf, is_lone: tops.len > 0 and tops[^1] - tops[0] < 0.5)
   var
     k = -1  # le stuna'u pe le valsi
     is_bare = false  # pa selci'a poi no valsi cu zvati ke'a cu lidne le valsi
@@ -3136,14 +3192,18 @@ func widthsSteady(tokens: seq[Token], lefts, rights, tops: seq[float], left: flo
       result.least = max(result.least, rights[k] - left)
       if k > 0 and tops[k] - tops[k-1] >= 0.5 and not is_ended:
         result.most = min(result.most, rights[k-1] - left + width)
-      if is_bare and lefts[k] - left < 0.5: return STEADY_NONE
+      if is_bare and abs(lefts[k] - left - float(steps * step)) < 0.5: return STEADY_NONE
     is_ended = token.lines.len > 1
-    is_bare = (token.word < 0 or is_ended) and token.lines.len > 0 and
-        token.lines[token.lines.high].hosts.len > 0
+    is_bare = false
+    if (token.word < 0 or is_ended) and token.lines.len > 0:
+      # le canlu pe le papri cu vasru so'u kunti stuzi poi le prenu cu ciska ke'a to `indented` toi
+      template hosts: untyped = token.lines[token.lines.high].hosts
+      is_bare = hosts.len > 1 or (hosts.len == 1 and hosts[0].text.lengthUnits > steps)
 
 
-proc measured(view: View): Measures =
+proc measured(view: View, step: int): Measures =
   ## tcidu ro stuzi poi `filled` cu nitcu ke'a gi'e ciska no da
+  ##   .i `step` cu du le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
   ##   .i ro pagbu be lo linji cu se facki ta'i `Token`
   ##   .i se ki'u bo pa nu merli cu sisku no dacti
   result = Measures()
@@ -3181,7 +3241,8 @@ proc measured(view: View): Measures =
     for top in sorted(tops):
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
     let edges = element.rect
-    view.steady[u] = tokens.widthsSteady(lefts, rights, tops, edges.left.to(float))
+    view.steady[u] = tokens.widthsSteady(lefts, rights, tops, edges.left.to(float),
+        (if view.isLater(u): STEPS_LATER else: 0) + STEPS_WRAPPED, step)
     result.wides.add (element, rights.len > 0 and rights.max > edges.right.to(float) + 0.5)
 
     # ro pagbu be pa linji ne'i pa linji be lo selci'a cu zvati pa cmima be `stretches`
@@ -3290,13 +3351,13 @@ proc filled(view: View, measures: Measures) =
     shown.pieceDropped(row)
 
 
-proc built(views: seq[View]) =
+proc built(views: seq[View], step: int) =
   ## basti ro pagbu be pa linji poi zvati pa linji be lo selci'a pa tanxe poi ponse re mluni korbi
   ##   .i le papri cu zbasu le tanxe pe ro pagbu be ro ju'agri pe `views` poi se pixra gi'e ponse
   ##       no tanxe
   ##   .i le papri cu tcidu ro stuzi pe ro ju'agri pu lo nu ciska
   ##   .i ki'u bo no nu ciska cu rinka lo nu le papri cu rapli lo nu kanji le stuzi
-  let measures = views.mapIt(it.measured)
+  let measures = views.mapIt(it.measured(step))
   for k, view in views: view.filled(measures[k])
 
 
@@ -4486,7 +4547,7 @@ proc namedReached(flow: Flow, key: Option[Key]): bool =
   flow.is_named_late = false
   var views = flow.views.filterIt(it.key_named.isSome)
   if key.isSome and key.get.view notin views: views.add key.get.view
-  views.built
+  views.built(flow.step)
   for view in views:
     let key_view = key.within(view)
     if view.namedUnits(key_view, view.unitsRenamed(key_view), edge): result = true
@@ -4510,7 +4571,7 @@ proc namedAnew(flow: Flow) =
     views = flow.views.filterIt(it.is_loaded.anyIt(it) or it.key_named.isSome)
     is_named = flow.clicked.isSome or views.anyIt(it.always.len > 0)
     edge = if is_named: flow.edgeRight else: 0.0
-  views.built
+  views.built(flow.step)
   # pa tanxe cu ka'e cfari bu'u pa drata valsi ba lo nu le ni ganra cu cenba
   #   .i se ki'u bo ro cnino pagbu be lo linji cu cpacu le klesi be le se carmi
   if flow.key_marked.isSome: flow.marked(flow.key_marked)
@@ -4536,7 +4597,7 @@ proc shownUnits(
   # le papri cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska to `namedUnits` toi
   #   .i va'o lo nu le papri cu cmene no da kei le papri cu tcidu no stuzi
   let edge = if is_named: flow.edgeRight else: 0.0
-  if not is_barless: views.built
+  if not is_barless: views.built(flow.step)
   let key = if flow.hovered.isSome: flow.hovered else: flow.clicked
   for (view, u) in slots: flow.markedIn(key, view, u)
   if not is_named: return
@@ -4858,6 +4919,7 @@ proc placeheld(view: View, u: int): JsObject =
     text = view.model.text
   result = spanned("div", "unit off")
   result.unitSet(view, u)
+  view.indented(u, result)
   result.start = unit.s
   result.styled("height", cstring($view.heights[u] & "px"))
   var at = unit.s
@@ -5007,6 +5069,7 @@ proc patched(view: View, u: int) =
   element.staleSet(false)
   element.tokensSet(tokens)
   view.afterMarked(u, element)
+  view.indented(u, element)
   view.rowsBuilt(u, element)
   (view.is_loaded[u], view.is_built[u]) = (true, false)
   caretKept(keep)
@@ -5722,6 +5785,7 @@ proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   ##   .i re pagbu cu ponse le mintu selci'a .e le mintu valsi .e le mintu linji .e le mintu stuzi
   ##       be lo nu le gerna cu sisti
   ##   .i ji'a re pagbu cu ponse le mintu stuzi be lo sumti .e le mintu brivla pe `converted`
+  ##   .i ji'a re pagbu cu cfari le mintu stuzi be pa linji to `isLater` toi
   ##   .i se ki'u bo ti .e `isReadSame` cu tcidu ro da pe le se tcidu poi `columns` .e
   ##       `labeledRoot` cu tcidu ke'a
   ##   .i ki'u bo le selci'a be ro linji be re pagbu cu mintu
@@ -5731,7 +5795,8 @@ proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   ##   .i ji'a ti na karbi lo cmene be lo linji ki'u lo nu `textsCarried` cu karbi ri
   template old: untyped = was.units[i]
   template unit: untyped = view.units[j]
-  if was.isLast(i) != view.isLast(j) or was.model.is_placed != view.model.is_placed or
+  if was.isLast(i) != view.isLast(j) or was.isLater(i) != view.isLater(j) or
+      was.model.is_placed != view.model.is_placed or
       unit.last - unit.first != old.last - old.first or
       was.model.text.slice(old.s, old.e) != view.model.text.slice(unit.s, unit.e): return false
   if was.model.stopSeen(old) != view.model.stopSeen(unit): return false
@@ -6143,11 +6208,28 @@ proc renamed(flow: Flow) =
   flow.namedAnew
 
 
-proc isSteady(view: View, u: int, width: float): bool =
+proc stepped(flow: Flow, width: float): bool =
+  ## cuxna le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `#2311` toi
+  ##   .i ri du pa mulno klani be `px`
+  ##   .i se ki'u bo so'u nu cenba le ni ganra cu muvdu ro jufra
+  ##   .i ti cusku lo du'u ri cenba
+  let step = clamp(int(round(width * SHARE_STEP)), STEP_LEAST, STEP_MOST)
+  result = step != flow.step
+  if not result: return
+  flow.step = step
+  flow.box.styled("--step", cstring($step & "px"))
+  flow.box.styled("--steps-later", cstring($STEPS_LATER))
+  flow.box.styled("--steps-wrapped", cstring($STEPS_WRAPPED))
+
+
+proc isSteady(view: View, u: int, width: float, is_stepped: bool): bool =
   ## jdice lo du'u ro valsi pe le pagbu `u` cu stali le stuzi be vo'a va'o lo nu le ni ganra be le
   ##     se ciska cu du `width` to `widthsSteady` toi
+  ##   .i `is_stepped` cu cusku lo du'u le ni pa kunti stuzi cu ganra cu cenba to `stepped` toi
+  ##   .i ca la'e di'u pa jufra poi cfari le zunle gi'e du pa linji po'o cu stali
   view.is_built[u] and not view.isUnlooked(u) and view.steady[u].least <= width - 0.5 and
-      view.steady[u].most > width + 0.5
+      view.steady[u].most > width + 0.5 and
+      (not is_stepped or (view.steady[u].is_lone and not view.isLater(u)))
 
 
 proc refitted(flow: Flow) =
@@ -6161,10 +6243,11 @@ proc refitted(flow: Flow) =
     (left, width) = (rect.left.to(float), rect.width.to(float))
     shift = left - flow.left
   (flow.left, flow.width) = (left, int(width))
+  let is_stepped = flow.stepped(width)
   for view in flow.views:
     var is_steady = newSeq[bool](view.units.len)
     for u in 0..<view.units.len:
-      is_steady[u] = view.isSteady(u, width)
+      is_steady[u] = view.isSteady(u, width, is_stepped)
       if not is_steady[u]: view.is_built[u] = false
     view.fills.keepItIf(is_steady[it.unit])
     for fill in view.fills: fill.left += shift
@@ -6200,6 +6283,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   flow.carded(none(Key))
   flow.cutNow
   flow.asided
+  discard flow.stepped(host.rect.width.to(float))
   flow.ranked
   var slots: seq[Slot]
   for view in flow.views:

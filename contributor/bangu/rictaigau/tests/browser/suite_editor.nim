@@ -229,12 +229,18 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le remoi cu rinka lo nu ro cmene ne'i le jufra poi bavla'i le se sitna cu denpa
   TEXT_STEADY = "mi klama le zarci .i do stali le zdani .i ko'a citka le plise " &
       "\n  .i mi tavla do " & "le zarci .e ".repeat(12) & "le zdani , .i la .alis. cu melbi .i " &
-      "le verba cu kelci\n.i mi viska " & "le mlatu .e ".repeat(7) & "le gerku .i ri xagji"
+      "le verba cu kelci\n.i mi viska " & "le mlatu .e ".repeat(7) & "le gerku .i ri xagji" &
+      "\n.i ko'a viska\n  le mlatu\n      le gerku"
     ## lo jufra poi pa linji cu vasru ke'a ku'o .e lo jufra poi so'o linji cu vasru ke'a
     ##   .i re jufra cu vasru pa linji fanmo .e lo kunti lerfu poi cfari le bavla'i linji
   WIDTHS_STEADY = ["1200px", "1000px", "820px", "700px", "560px", "430px", "390px", "520px",
       "760px", "1090px", "1200px"]
     ## lo ni ganra be le korbi be'o poi jdika gi'e ba bo zenba to `isSteady` toi
+  TEXT_BARE = "mi klama le zarci\n" & " ".repeat(114) &
+      "le zdani .e le gerku .e le mlatu .e le cipni"
+  WIDTHS_BARE = ["760px", "1090px"]
+    ## le ni ganra be le korbi be'o poi le kunti lerfu cu culno pa linji po'o ne'i le pamoi be ri
+    ##   .i ca lo nu ri zenba kei su'o valsi cu muvdu fi le gapru linji .e nai ro valsi
   TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
     ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
   TEXT_APART = textApart(COUNT_ABOVE, [1])  ## lo ju'agri poi simxu lo ka frica
@@ -245,6 +251,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_BROAD = "krinkytcaditcaditcaditcan"
     ## pa cmevla poi zmadu le stuzi pe le mlana ne'i pa fonxa lo ka ganra
   TEXT_BROAD = "mi klama la ." & NAME_BROAD & "."
+  SENTENCE_WRAPPED = "mi klama" & " le zarci .e".repeat(8) & " le zdani"
+    ## pa jufra poi cu'i zmadu pa linji ne'i `WIDTH_PHONE`
+  TEXTS_INDENTED = [
+      (SENTENCE_WRAPPED & " .i " & SENTENCE_WRAPPED & " .i do sipna", @[0, 2, 2]),
+      (SENTENCE_WRAPPED & "\n  .i " & SENTENCE_WRAPPED & "\n .i do sipna", @[0, 2, 2]),
+      ("ni'o " & SENTENCE_WRAPPED & "\n  .i do sipna ni'o mi sipna .i do sipna", @[0, 2, 0, 2]),
+      ("mi sipna\n\n.i " & SENTENCE_WRAPPED & "\n\nni'o do sipna", @[0, 0, 0])]
+    ## pa selci'a .e le stuzi be le pamoi linji be ro jufra be ri ta'i lo klani be lo kunti stuzi
+  TEXT_BROKEN = "mi klama\nle zarci\n  le zdani\n    le purdi .i do klama\nle zarci\n      le zdani"
+    ## re jufra poi le prenu cu fendi ke'a lo linji
   NAME_ENDLESS = "ba" & "kla".repeat(30) & "ma"
     ## pa valsi poi zmadu le mulno linji ne'i pa fonxa lo ka ganra
   COUNT_LONG = 24  ## le klani be lo ju'agri poi so'i ri darno le se viska be le korbi
@@ -283,6 +299,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
   WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
+  STEPS_INDENT = [(WIDTH_PHONE, false, 7.0), (WIDTH_PHONE, true, 4.0),
+      (WIDTH_BESIDE, false, 10.0)]
+    ## le ni le korbi cu ganra .e lo du'u pa karda cu kalri .e le ni pa kunti stuzi pe le krasi be
+    ##     pa linji cu ganra ta'i `px`
   PARTS_FAR_MOST = 2
     ## le traji klani be ro darno pagbu poi se pixra ba lo nu le prenu cu muvdu le papri le fanmo
     ##   .i no cmalu namcu cu cumki ki'u lo nu le papri cu smadi le ni clani be ro cnino pagbu
@@ -1678,9 +1698,11 @@ proc wordShownFramed(frame: JsObject, text = cstring("")): JsObject {.importjs:
     "var h = f.contentWindow.innerHeight; " &
     "var far = function(n) { var r = n.getBoundingClientRect(); " &
     "return Math.abs(r.top - h / 2); }; " &
+    "var inset = function(n) { return parseFloat(f.contentWindow.getComputedStyle(" &
+    "n.closest('.unit')).paddingLeft); }; " &
     "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).filter(function(n) { " &
     "var r = n.getBoundingClientRect(); return r.top > 60 && r.bottom < h && (t ? " &
-    "n.textContent === t : r.left < 150 && n.textContent.length > 1); })" &
+    "n.textContent === t : r.left < 150 + inset(n) && n.textContent.length > 1); })" &
     ".sort(function(a, b) { return far(a) - far(b); })[0] || null; })(#, #)".}
   ## le valsi poi traji lo ka jibni le midju be le se viska ne'i le korbi
   ##   .i ri du `text` va'o lo nu `text` na kunti
@@ -1942,6 +1964,20 @@ proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(); " &
     "s.selectAllChildren(f.contentDocument.querySelector('.editor')); s.collapseToEnd(); })(#)".}
   ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
+proc indentsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, e = d.querySelector('.editor').getBoundingClientRect().left; " &
+    "var n = parseFloat(d.querySelector('.editor .flow').style.getPropertyValue('--step')); " &
+    "return Array.from(d.querySelectorAll('.editor .unit')).map(function(u) { var lines = []; " &
+    "u.querySelectorAll('[data-s]').forEach(function(h) { " &
+    "var k = h.textContent.search(/\\S/), t = h.firstChild; if (k < 0 || !t) return; " &
+    "var r = d.createRange(); r.setStart(t, k); r.setEnd(t, k + 1); r = r.getClientRects()[0]; " &
+    "if (!lines.length || r.top - lines[lines.length - 1][0] > 10) lines.push([r.top, r.left]); " &
+    "}); return lines.map(function(l) { return Math.round((l[1] - e) / n * 10) / 10; }); }); " &
+    "})(#)".}
+  ## le krasi be ro linji be ro pagbu ta'i lo klani be lo kunti stuzi
+proc stepFramed(frame: JsObject): float {.importjs: "parseFloat(#.contentDocument" &
+    ".querySelector('.editor .flow').style.getPropertyValue('--step'))".}
+  ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra ta'i `px`
 proc caretSidesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(), r = s.getRangeAt(0).getBoundingClientRect(); " &
     "var n = s.focusNode, e = f.contentDocument.getElementById('editor'); " &
@@ -8261,6 +8297,12 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
     await frame.stilled
     await frame.settledFramed
+  # pa se viska cu ka'e vasru no me zo viska ki'u lo nu le ni pa linji cu ganra cu jdice ke'a
+  for _ in 0..<WAIT_PLACED:
+    if not frame.wordShownFramed("viska").isNil: break
+    frame.scrolledFramed(int(frame.scrollFramed - 0.3 * HEIGHT_FRAME))
+    await frame.stilled
+    await frame.settledFramed
   let word_inner = frame.wordShownFramed("viska")
   word_inner.caretedFramed
   discard word_inner.click()
@@ -8309,6 +8351,21 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     await frame.settledFramed
     expectThat state.len > 0 and state == frame.stateFramed, "each bar and name at width of " &
         width & " stands where fresh draw puts it"
+  # le papri na tcidu le stuzi be pa selci'a poi no valsi cu zvati ke'a
+  #   .i se ki'u bo ri merli pa jufra poi vasru pa clani kunti selci'a ca ro nu cenba
+  frame.style.width = cstring(WIDTHS_BARE[0])
+  frame.drawnFramed(cstring(TEXT_BARE))
+  await frame.stilled
+  await frame.settledFramed
+  frame.style.width = cstring(WIDTHS_BARE[1])
+  await frame.stilled
+  await frame.settledFramed
+  let state_bare = frame.stateFramed
+  frame.drawnFramed(cstring(TEXT_BARE))
+  await frame.stilled
+  await frame.settledFramed
+  expectThat state_bare.len > 0 and state_bare == frame.stateFramed, "each bar and name after " &
+      "long run of spaces stands where fresh draw puts it"
   ended "Change of width measures no sentence whose lines stay, and bars stand as in fresh draw"
 
   # le fanmo be pa linji .e le krasi be le bavla'i linji cu du pa stuzi
@@ -8483,6 +8540,59 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   await frame.stilled
   await frame.settledFramed
   ended "Word wider than text beside sidebar scrolls into view"
+
+  # ro linji cu cfari le stuzi poi le jufra be ri .e le ju'agri be ri cu jdice ke'a to `#2311` toi
+  #   .i pa linji poi le papri cu fendi ke'a cu cfari vo stuzi ba le pamoi linji be le jufra
+  frame.style.width = cstring(WIDTH_PHONE)
+  for (text, firsts) in TEXTS_INDENTED:
+    frame.drawnFramed(cstring(text))
+    await frame.stilled
+    await frame.settledFramed
+    let indents = frame.indentsFramed
+    var wanted: seq[seq[float]]
+    for k, first in firsts:
+      let count = if k < indents.len: indents[k].len else: 0
+      wanted.add @[float(first)] & newSeqWith(max(0, count - 1), float(first) + 4)
+    expectThat indents == wanted and indents.anyIt(it.len > 2), "each sentence starts " &
+        "where its place in paragraph says, and each line that page wraps starts four deeper; " &
+        "got `" & $indents & "` for `" & $wanted & "`"
+  # pa linji poi le prenu cu fendi ke'a cu cfari le mintu stuzi
+  #   .i ro kunti stuzi poi le prenu cu ciska ke'a cu se kancu
+  frame.drawnFramed(cstring(TEXT_BROKEN))
+  await frame.stilled
+  await frame.settledFramed
+  let broken = frame.indentsFramed
+  expectThat broken == @[@[0.0, 4.0, 4.0, 4.0], @[2.0, 6.0, 6.0]], "line that writer breaks " &
+      "starts where page would start it, and spaces of writer count toward that; got `" &
+      $broken & "`"
+  # pa nu cenba le krasi be pa ju'agri cu cenba le stuzi be le jufra
+  frame.drawnFramed(cstring(SENTENCE_WRAPPED & " i ko'a sipna i do sipna"))
+  await frame.stilled
+  await frame.settledFramed
+  let host_indented = page.getElementById("editor")
+  host_indented.focused
+  frame.wordFramed("i").caretedFramed
+  for (kind, second) in [(cstring("insertParagraph"), 0.0), ("deleteContentBackward", 2.0)]:
+    for k in 0..<2: host_indented.inputted(kind, "")
+    await frame.stilled
+    await frame.settledFramed
+    let firsts = frame.indentsFramed.filterIt(it.len > 0).mapIt(it[0])
+    expectThat firsts == @[0.0, second, 2.0], "sentence takes indent of its new place after " &
+        $kind & "; got `" & $firsts & "`"
+  # pa fonxa cu cmalu
+  #   .i se ki'u bo le canlu cu cmalu ca lo nu pa karda cu kalri
+  for (width, is_open, step) in STEPS_INDENT:
+    frame.style.width = cstring(width)
+    await frame.stilled
+    if is_open: discard frame.wordFramed("zarci").click()
+    await frame.stilled
+    await frame.settledFramed
+    expectThat frame.stepFramed == step, "step of indent fits width of text; got `" &
+        $frame.stepFramed & "` for `" & $step & "` in " & width
+    if is_open: host_indented.keyed("Escape", "Escape", false, false)
+  ended "Each line starts at indent that its sentence and its paragraph give"
+  frame.style.width = cstring(WIDTH_PHONE)
+  await frame.stilled
 
   # ro pagbu cu katna le se vasru be vo'a va'o lo nu no valsi be ri cu ganra zmadu ri to `#1489` toi
   #   .i da'i pa pagbu poi na go'i cu cnino pixra ca ro nu muvdu

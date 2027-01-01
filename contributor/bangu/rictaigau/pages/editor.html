@@ -216,6 +216,21 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
    .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
 .editor .unit:not(.off) { transform: translate(0, 0); }
+/* le papri cu pixra ro canlu poi lidne pa linji to `indented` pe `text_layers.nim` .e `#2311` toi
+   .i `--step` cu du le ni pa kunti stuzi cu ganra ne'i ri to `stepped` pe `text_layers.nim` toi
+   .i `--typed` cu du le klani be lo kunti stuzi poi le prenu cu ciska ke'a
+   .i pa kunti stuzi pe le lerfu cu ganra `.26em`
+   .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi */
+@property --typed { syntax: "*"; inherits: false; }
+.editor .unit { --later: 0; padding-left: calc((var(--later) + var(--steps-wrapped)) * var(--step));
+  text-indent: calc(-1 * var(--steps-wrapped) * var(--step) -
+    min(var(--typed, 0), var(--later)) * .26em); }
+.editor .unit.later { --later: var(--steps-later); }
+/* le selci'a poi na pu se tcidu cu stali le stuzi be vo'a pe le pamoi pixra to `opening.nim` toi */
+.editor .unit.unread { --steps-wrapped: 0; }
+.editor .unit .col { text-indent: 0; }
+.editor .unit > .col:not(.cell) {
+  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) * .26em); }
 /* ro pagbu cu ganra gi'e se pixra sepi'o no drata pagbu to `#1489` toi
    .i ki'u bo ze'a lo nu `transform` po'o cu zvati kei le skami cu pixra za'u re'u ro pagbu
        poi muvdu
