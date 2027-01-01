@@ -9,13 +9,13 @@ This is P19 written on P21 and P04. Each selection gives the type and the values
 
 ### Evidence
 
-One program selects each grade and antigrade from seven types, at build time and at run time, and
-through both aliases. It prints the same sizes and bits as P19 for Nim 2, at all nine algebras. A
-type with the bases of every grade shows in this program.
+The program of `comparison.md` selects each grade and antigrade from seven types, at build time and
+at run time, and through both aliases. It prints the same sizes and bits as P19 for Nim 2, at all
+nine algebras. A type with the bases of every grade shows in this program.
 
 The two programs of P04 agree with P19 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga.nim`
 
@@ -111,7 +111,7 @@ template selected(operand, grade, whole: Bases): Bases {.plugin: "deps/emitters"
 func `{}`*[B: static Bases; G: Grade | GradeAnti](
   m: MultivectorOf[B], grade: G
 ): MultivectorOf[B] {.
-  noinit, requires: 0 <= int(grade) and int(grade) <= DIMENSIONS, untyped
+  noinit, untyped, requires: 0 <= int(grade) and int(grade) <= DIMENSIONS
 .} =
   ## Select (anti)grade-vector part from multivector, i.e. ⟨𝐦⟩k or ⟨𝐦⟩𝕜.
   ##   Grade known at runtime alone names no type, so result keeps type of 𝐦.

@@ -11,14 +11,14 @@ This is P11 written on P21 and on P04. W(𝐦) and its rule are those of `change
 
 ### Evidence
 
-One program unitizes 2 100 samples of seven types against P11 for Nim 2. The samples hold single and
-mixed grades, weights down to 10⁻¹² of the rest, infinities and NaN. At all nine algebras each
-coefficient has the same bits. Two planted faults show in this program: a rule that reads no grade,
-and a scan with no tolerance.
+The program of `comparison.md` unitizes 2 100 samples of seven types against P11 for Nim 2. The
+samples hold single and mixed grades, weights down to 10⁻¹² of the rest, infinities and NaN. At all
+nine algebras each coefficient has the same bits. Two planted faults show in this program: a rule
+that reads no grade, and a scan with no tolerance.
 
 The two programs of P04 agree with P11 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 Its times on the port are unmeasured.
 
@@ -113,9 +113,8 @@ func divisorWeight[B: static Bases](m: MultivectorOf[B]): Coefficient {.untyped.
   when IS_RIGID: weight_squared.sqrt
   else:
     let radius_squared = abs((`|⊘²`m).coefficientOr(Basis.scalarAnti))
-    if weight_squared > TOLERANCE_ABS * TOLERANCE_ABS * radius_squared and m.hasOneGrade:
-      weight_squared.sqrt
-    else: radius_squared.sqrt
+    let is_weighted = weight_squared > TOLERANCE_ABS * TOLERANCE_ABS * radius_squared
+    (if is_weighted and m.hasOneGrade: weight_squared else: radius_squared).sqrt
 
 
 func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =

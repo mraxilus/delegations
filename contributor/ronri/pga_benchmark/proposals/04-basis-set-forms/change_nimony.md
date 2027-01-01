@@ -28,7 +28,8 @@ proposals above P04 still build on the form for Nim 2.
 
 ### Evidence
 
-Two programs run against P04 for Nim 2 and against this text, on the same samples:
+The programs of `comparison.md`, and of `regress.md` of P21, run over P04 for Nim 2 and over this
+text:
 
 - **Each operator and alias over each named type.** All nine algebras give the same bits, in 272 to
   452 lines each. Only the size of the type of no bases differs, as above. At rga4d, each pair of
@@ -37,8 +38,8 @@ Two programs run against P04 for Nim 2 and against this text, on the same sample
   build and a build with no checks at rga4d, and a build of 32-bit floats at cga3d. JavaScript,
   WebAssembly and native code with no C library give the same bits at rga4d, cga3d and cga5d.
 
-The suites of the library pass at all nine algebras, with the seven tests of the suite
-`Typed operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
+The suites of the library pass at all nine algebras, with the seven tests of the suite `Typed
+operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
 horizon, and a support that is too wide.
 
 **Run time.** Each time below is in ns for one call, on an Intel Xeon at 2.10 GHz, on 2027-01-01. It

@@ -13,13 +13,14 @@ This is P03 written on P21, P04, P01 and P08. The two tables are those of `chang
 
 ### Evidence
 
-One program prints the partner of 20 samples of each grade, whole, typed and through its alias. The
-bits are those of P03 for Nim 2, at each conformal algebra. An operand of two grades stops a build
-with assertions, with the message of `change.md`. A sign planted wrong shows in this program.
+The program of `comparison.md` prints the partner of 20 samples of each grade, whole, typed and
+through its alias. The bits are those of P03 for Nim 2, at each conformal algebra. An operand of two
+grades stops under both compilers, with the message of `change.md`, at each conformal algebra. A
+sign planted wrong shows in this program.
 
 The two programs of P04 agree with P03 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga.nim`
 
@@ -157,9 +158,7 @@ func complement(b: Basis, chirality: Chirality): BasisSigned =
 
 
 
-func constructPartnerContainer*(
-  container: Cayley2D, dual_anti: Cayley1D
-): Cayley2D =
+func constructPartnerContainer*(container: Cayley2D, dual_anti: Cayley1D): Cayley2D =
   ## Construct Cayley table for first step of partner, i.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡.
   ##   Apply sign to left operand alone, by grade of its term.
   ##     Container is quadratic, so sign on both operands would cancel.

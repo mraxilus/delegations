@@ -13,14 +13,15 @@ its terms in the same order.
 
 ### Evidence
 
-One program transforms eight types by even, odd and whole operators, in 32 lines. Each coefficient
-has the same bits as P13 for Nim 2, at all nine algebras. So both pick the same order for each pair.
-Two planted faults show in this program: a cross pair of double weight, and a lost sign of the
-reverse. The two tests of the suite `Typed operators` are those of `change.md`.
+The program of `comparison.md` transforms seven types by six kinds of operator, in 16 pairs and
+through the alias. Each coefficient has the same bits as P13 for Nim 2, at all nine algebras. So
+both pick the same order for each pair. Two planted faults show in this program: a cross pair of
+double weight, and a lost sign of the reverse. The two tests of the suite `Typed operators` are
+those of `change.md`.
 
 The two programs of P04 agree with P13 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga.nim`
 
@@ -93,7 +94,7 @@ type
     coefficient: int  ## Signed weight of product of pair, halved for cross pair.
   EntrySandwich = seq[TermSandwich]  ## Define factor of one basis of 𝐦 in one output.
   Sandwich = object  ## Define terms of sandwich over bases of both operands.
-    count: int  ## Count of bases of algebra.
+    names: seq[string]  ## Names of bases of algebra.
     product, reverse: seq[seq[Term]]  ## Terms of ⟇ by both factors, and of ~∘ by its one.
     a, b: uint64  ## Bases of 𝐦 and of 𝐧.
     entries: seq[EntrySandwich]  ## Entries by output, then by basis of 𝐦.
@@ -301,8 +302,9 @@ proc constructSandwich(texts: string; a, b: uint64): Sandwich =
   let
     tables = texts.split('|')
     (count, terms) = toTerms(tables[0])
+    names = namesOf(count)
   result = Sandwich(
-    count: count, product: newSeq[seq[Term]](count * count), reverse: newSeq[seq[Term]](count),
+    names: names, product: newSeq[seq[Term]](count * count), reverse: newSeq[seq[Term]](count),
     a: a, b: b, entries: newSeq[EntrySandwich](count * count),
   )
   for term in terms: result.product[term.left * count + term.right].add term
@@ -310,7 +312,6 @@ proc constructSandwich(texts: string; a, b: uint64): Sandwich =
 
   # Order bases of 𝐧 by their vector factors.
   var bases: seq[int] = @[]
-  let names = namesOf(count)
   for flags in 0..<count:
     for basis in 0..<count:
       if basis.isIn(b) and names[basis].toFlags == uint(flags): bases.add basis
@@ -347,7 +348,7 @@ proc reached(sandwich: Sandwich): uint64 =
   ## Gather output bases that some entry of sandwich reaches.
   result = 0'u64
   for at, entry in sandwich.entries:
-    if entry.len > 0: result = result or (1'u64 shl (at div sandwich.count))
+    if entry.len > 0: result = result or (1'u64 shl (at div sandwich.names.len))
 
 proc toSummand(product: string; is_negated: bool): string =
   ## Spell product as term of sum.
@@ -424,7 +425,7 @@ proc toKey(entry: EntrySandwich): string =
 proc spellMatrix(sandwich: Sandwich; m, n: NifCursor): Spelling =
   ## Spell sandwich as matrix: each entry from products of pairs of 𝐧, then by basis of 𝐦.
   ##   Each product and sum stands right before its first read, so few are live at once.
-  let (count, names) = (sandwich.count, namesOf(sandwich.count))
+  let (count, names) = (sandwich.names.len, sandwich.names)
   result = initSpelling()
   for basis in 0..<count: result.values.add spellElement(n, countBelow(sandwich.b, basis))
   var siblings = initTable[string, seq[EntrySandwich]]()
@@ -452,7 +453,7 @@ proc spellChain(sandwich: Sandwich; m, n: NifCursor): Spelling =
   ## Spell sandwich as chain: 𝐭 = 𝐧 ⟇ 𝐦 first, then 𝐭 ⟇ 𝐧̰ for each output.
   ##   Sign of antireverse folds into each term of second antiproduct.
   ##   Both antiproducts are spelled from Cayley tables, so 𝐭 holds only bases that output reads.
-  let (count, names, reached) = (sandwich.count, namesOf(sandwich.count), sandwich.reached)
+  let (count, names, reached) = (sandwich.names.len, sandwich.names, sandwich.reached)
   result = initSpelling()
   var
     sums_t, sums_output = newSeq[string](count)

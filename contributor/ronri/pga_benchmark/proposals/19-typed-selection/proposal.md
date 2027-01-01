@@ -102,7 +102,8 @@ None.
 - **P15, `narrow-scale`.** It lets a caller narrow a value whose dropped coefficients are rounding.
   A selection drops them whatever their size. So the narrowing stays the tool that checks.
 - **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
-  There `{}` stays a template, over one generic function.
+  There `{}` at a grade known at build time is a template over `selectBases`. At a grade known at
+  run time, it stays a function.
 
 ## Evidence
 

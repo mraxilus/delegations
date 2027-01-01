@@ -10,13 +10,13 @@ This is P09 written on P21 and on P04. Each name stands for the same bases as in
 
 ### Evidence
 
-One program prints the bases of each name, and of its wedge with itself, its weight dual and its
-antireverse. It gives the same lines as P09 for Nim 2 at all nine algebras, but for the size of the
-type of no bases. A flat set planted wrong shows in this program.
+The program of `comparison.md` prints the bases of each name, and of its wedge with itself, its
+weight dual and its antireverse. It gives the same lines as P09 for Nim 2 at all nine algebras, but
+for the size of the type of no bases. A flat set planted wrong shows in this program.
 
 The two programs of P04 agree with P09 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga/multivectors.nim`
 
@@ -26,7 +26,7 @@ the library pass at all nine.
 
 ```nim
   by_grade*: array[Grade.low..Grade.high, Bases]
-  flat_by_grade*: array[Grade.low..Grade.high, Bases]  # Conformal only: bases with 𝐞ₙ.
+  by_grade_flat*: array[Grade.low..Grade.high, Bases]  # Conformal only: bases with 𝐞ₙ.
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -37,7 +37,7 @@ the library pass at all nine.
 
 ```nim
     by_grade: default(array[Grade.low..Grade.high, Bases]),
-    flat_by_grade: default(array[Grade.low..Grade.high, Bases]),
+    by_grade_flat: default(array[Grade.low..Grade.high, Bases]),
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -50,7 +50,7 @@ the library pass at all nine.
     bases.by_grade[b.grade].incl(b)
     when IS_CONFORMAL:
       let has_infinity = (uint(b.toFlags) and uint(Basis.infinity.toFlags)) != 0'u
-      if has_infinity: bases.flat_by_grade[b.grade].incl(b)
+      if has_infinity: bases.by_grade_flat[b.grade].incl(b)
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -92,9 +92,9 @@ when DIMENSIONS == 4 and IS_CONFORMAL:
     PointRound* = Multivector1  ## Define round point of 2D space, grade 1.
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.
-    PointFlat* = MultivectorOf[static(SETS_NAMED.flat_by_grade[Grade(2)])]
+    PointFlat* = MultivectorOf[static(SETS_NAMED.by_grade_flat[Grade(2)])]
       ## Define flat point, grade 2 with e₄.
-    LineFlat* = MultivectorOf[static(SETS_NAMED.flat_by_grade[Grade(3)])]
+    LineFlat* = MultivectorOf[static(SETS_NAMED.by_grade_flat[Grade(3)])]
       ## Define flat line, grade 3 with e₄.
     Motor* = MultivectorEvenAnti  ## Define motor: product of two inversions in circles.
     Flector* = MultivectorOddAnti  ## Define flector: product of one or three.
@@ -105,11 +105,11 @@ when DIMENSIONS == 5 and IS_CONFORMAL:
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.
     Sphere* = Multivector4  ## Define sphere, grade 4.
-    PointFlat* = MultivectorOf[static(SETS_NAMED.flat_by_grade[Grade(2)])]
+    PointFlat* = MultivectorOf[static(SETS_NAMED.by_grade_flat[Grade(2)])]
       ## Define flat point, grade 2 with e₅.
-    LineFlat* = MultivectorOf[static(SETS_NAMED.flat_by_grade[Grade(3)])]
+    LineFlat* = MultivectorOf[static(SETS_NAMED.by_grade_flat[Grade(3)])]
       ## Define flat line, grade 3 with e₅.
-    PlaneFlat* = MultivectorOf[static(SETS_NAMED.flat_by_grade[Grade(4)])]
+    PlaneFlat* = MultivectorOf[static(SETS_NAMED.by_grade_flat[Grade(4)])]
       ## Define flat plane, grade 4 with e₅.
     Motor* = MultivectorEvenAnti  ## Define motor: product of two inversions in spheres.
     Flector* = MultivectorOddAnti  ## Define flector: product of one or three.

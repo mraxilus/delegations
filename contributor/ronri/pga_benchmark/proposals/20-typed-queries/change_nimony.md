@@ -8,13 +8,13 @@ This is P20 written on P21, P04 and P07. Each query gives the value of `change.m
 
 ### Evidence
 
-One program prints 420 samples of seven types with their antigrade, and says whether each mixes
-grades. The lines are those of P20 for Nim 2, at each of the nine algebras. A wrong name of the
-scalar shows in this program.
+The program of `comparison.md` prints 420 samples of seven types with their antigrade, and says
+whether each mixes grades. The lines are those of P20 for Nim 2, at each of the nine algebras. A
+wrong name of the scalar shows in this program.
 
 The two programs of P04 agree with P20 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga.nim`
 
@@ -24,7 +24,7 @@ the library pass at all nine.
 
 ```nim
   func normCenter*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.
-    error: "TODO:  |⊙m", inline
+    inline, error: "TODO:  |⊙m"
   .}
 ```
 
