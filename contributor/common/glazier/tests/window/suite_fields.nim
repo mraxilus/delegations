@@ -523,6 +523,34 @@ suite "Internal: Fields":
       discard window
 
 
+  test "the middle button pastes where it went down, wherever it lifts":
+    when not defined(linux): skip()  # No other system pastes by middle button.
+    else:
+      # Each row gives marks before, where button went down, moved and lifted, and text then.
+      let window = startClipboard()
+      for (marks, x, stops, text) in [
+        ((16, 16), 50, @[(100, 34)], "PoiPP|nt a, b and c"),
+        ((16, 16), 190, @[(50, 34)], "Point a, b and cPP|"),
+        ((16, 16), 50, @[(300, 200)], "PoiPP|nt a, b and c"),
+        ((0, 5), 50, @[(100, 34)], "PP| a, b and c"),
+        ((0, 5), 50, @[(50, 35)], "PP| a, b and c"),
+        ((0, 5), 100, @[(50, 34)], "Point a, bPP| and c"),
+        ((0, 5), 50, @[(300, 200)], "PP| a, b and c"),
+        ((0, 5), 50, @[(80, 34), (50, 34)], "PoiPP|nt a, b and c"),
+        ((0, 16), 50, @[(190, 34)], "PP|"),
+      ]:
+        var page = initPage()
+        page.rest
+        page.place(0, marks[0], marks[1])
+        setMarkedText("PP")
+        page.press(
+          float(x), 34, button = ButtonMouse.Middle, to = stops.mapIt((float(it[0]), float(it[1])))
+        )
+        page.rest
+        check (marks, x, stops, page.shown(0)) == (marks, x, stops, text)
+      discard window
+
+
   test "other windows hear of marks once their button is up, and of those that undo brings back":
     when not defined(linux): skip()  # No other system keeps what was marked last.
     else:
