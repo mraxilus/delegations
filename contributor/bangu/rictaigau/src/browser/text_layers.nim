@@ -2795,8 +2795,12 @@ proc tokenBuilt(token: Token) =
       tk = spanned("span", "tk")
     col_gap = spanned("span", "col")
     shown.hosts.add host
-    col_word.append host
+    # le stuzi be ro linji cu lidne le valsi ki'u lo nu le samtci cu pixra le korbi to `#2273` toi
+    #   .i le samtci cu xruti le korbi pa prula'i stuzi poi na se sepli le ca stuzi pa dacti
+    #   .i pa dacti poi le prenu na ka'e ciska ne'i ke'a cu sepli ri
+    #   .i da'i le korbi poi zvati le krasi be pa linji cu se pixra ne'i le linji poi gapru
     col_word.append ann
+    col_word.append host
     tk.append col_word
     tk.append col_gap
     shown.nodes.add tk
