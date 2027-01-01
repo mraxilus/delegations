@@ -490,6 +490,15 @@ async function driveEditorText(browser: Browser): Promise<void> {
   report('near miss asks first', await page.isVisible('#yes'), await seat.told());
   await page.click('#no');
   report('no drops it', !(await page.isVisible('#yes')), await seat.told());
+  await seat.line('in lojban');
+  for (const button of ['#no', '#yes'] as const) {
+    await seat.line('hide the glasses');
+    const [words, before] = [await seat.text(button), await seat.value('glosses')];
+    await seat.line(words);
+    report(`“${words}” answers as its button does`, !(await page.isVisible('#yes')) &&
+      (await seat.value('glosses') !== before) === (button === '#yes'), await seat.told());
+  }
+  await seat.line('in english');
   await seat.line('open the window');
   report('word that nobody knows is named, and line stays', /open/.test(await seat.told()) &&
     await page.inputValue('#line') === 'open the window', await seat.told());

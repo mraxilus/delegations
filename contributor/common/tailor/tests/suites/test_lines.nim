@@ -209,7 +209,7 @@ suite "Internal: Lines":
       checkpoint line
       check dialogue.action.isNone and dialogue.told.isNone
       check dialogue.state.thing("picture").isNone == ("na" notin line)
-      for before in ["cup", "move the cup"]:
+      for before in ["cup", "take", "move the cup", "draw 22", "size cup", "push cup"]:
         let waiting = DESK_FIRST.said(before)
         var other = waiting
         other.say(line, Modality.Voice)
@@ -226,21 +226,37 @@ suite "Internal: Lines":
     check DESK_FIRST.said("write it’s late at 82").state.things[^1].text == "it’s late"
 
 
-  test "signals of one line that disagree run nothing, and are words where action takes words":
-    let waiting = DESK_FIRST.said("remove the pictura")
-    for line in ["yes no", "no, yes", "take it back", "ok next", "go'i na go'i"]:
-      var dialogue = waiting
-      dialogue.say(line, Modality.Voice)
+  test "signals of one line that disagree run nothing, and question stays":
+    const lines = @["yes no", "no, yes", "take it back", "ok next", "no, undo", "undo redo",
+        "yes, yes, no", "never mind, go back", "done, undo"]
+    for line in lines & "go'i na go'i":
+      var dialogue = DESK_FIRST.said("remove the pictura", line)
       checkpoint line
       check dialogue.state == DESK_FIRST and dialogue.isReady
-      check dialogue.told == some(Message.OneAction.words) and dialogue.is_refused
+      check dialogue.told == some(Message.SayYes.words)
       dialogue.say("yes", Modality.Voice)
       check dialogue.state.thing("picture").isNone
-    check DESK_FIRST.said("remove the pictura", "yes, done").state.thing("picture").isNone
-    check DESK_FIRST.said("write", "33", "yes no").state.things[^1].text == "yes no"
-    check DESK_FIRST.said("write", "33", "okay, done").state == DESK_FIRST
+    for line in lines:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.isWanting({Kind.Text})
+      check dialogue.told == some(Message.OneAction.words) and dialogue.is_refused
     let strange = DESK_FIRST.said("remove the pictura", "yes fnord")
     check strange.state == DESK_FIRST and strange.told == some("fnord".wordUnknown)
+
+
+  test "signals of one line that agree are one, and done ends what okay goes on with":
+    for line in ["yes, done", "done, okay", "yes yes"]:
+      checkpoint line
+      check DESK_FIRST.said("remove the pictura", line).state.thing("picture").isNone
+    for line in ["done", "okay, done", "done, okay"]:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.typed.len == 0
+      check dialogue.told == some(Message.WordsMissing.words)
+      let drawn = DESK_FIRST.said("draw", "22", "28", line)
+      check drawn.state == DESK_FIRST.said("draw", "22", "28", "done").state
+      check drawn.action.isNone
 
 
   test "signal heard with doubt runs nothing, and asks for it again":
