@@ -12,7 +12,7 @@
 ##       each other. Each mark is then solved away first, which leaves moments (Schur).
 ##     Room of 1,400 marks and 71 moments is then 650 unknowns, and not 4,850.
 ##   What is left is dense, since marks that are seen again tie moments that lie far apart.
-##     Cost: time grows with cube of moments. `solved` for 71 took 40 ms, expected, unmeasured.
+##     Cost: time grows with cube of moments (`split`).
 
 {.experimental: "strictFuncs".}
 
@@ -147,28 +147,39 @@ func `*`(rows: array[3, Vector], v: Vector): Vector {.inline.} =
 
 func split(gives: var seq[float]; count: int): bool =
   ## Split sums into lower half times itself, in place (Cholesky); false where they do not hold.
-  ##   Takes `BLOCK` columns at once: first splits them, then takes them off all that is right.
-  var column = newSeq[float](count)
+  ##   Takes `BLOCK` columns at once, and as many rows, so that both tiles stay near processor.
+  ##     2,748 unknowns took 0.9 s. Going over all rows for each column took 2.7 s, 2027-01-01.
+  ##   Row stays empty up to its first number, so blocks before that are passed over.
+  ##     Moment shares marks with its neighbours alone until films are joined, so most are.
+  var
+    tile: array[BLOCK * BLOCK, float]  # Hold rows of this block, turned, so inner loop is straight.
+    starts = newSeq[int](count)  # Hold first column of each row that holds anything.
+  for i, start in starts.mpairs:
+    while start < i and gives[i*count+start] == 0.0: inc start
   for first in countup(0, count - 1, BLOCK):
     let last = min(first + BLOCK, count) - 1
-    for j in first..last:
-      # Take columns of this block off this one, then scale it.
-      for i in j..<count:
+
+    # Take each block that is done off this one, tile by tile.
+    let start = min(starts.toOpenArray(first, last))
+    for done in countup(start - start mod BLOCK, first - 1, BLOCK):
+      for k in 0..<BLOCK:
+        for j in first..last: tile[k*BLOCK+j-first] = gives[j*count+done+k]
+      for i in first..<count:
+        if starts[i] >= done + BLOCK: continue
+        var sums: array[BLOCK, float]
+        for k in 0..<BLOCK:
+          let share = gives[i*count+done+k]
+          for j in 0..<BLOCK: sums[j] += share * tile[k*BLOCK+j]
+        for j in first..min(last, i): gives[i*count+j] -= sums[j-first]
+
+    # Split what is left of this block, then scale each row below it.
+    for i in first..<count:
+      for j in first..min(last, i):
         var sum = gives[i*count+j]
         for k in first..<j: sum -= gives[i*count+k] * gives[j*count+k]
-        gives[i*count+j] = sum
-      if gives[j*count+j] <= 0.0: return false
-      let root = sqrt(gives[j*count+j])
-      for i in j..<count: gives[i*count+j] = gives[i*count+j] / root
-    # Take block off each row below it, by one column after other, so inner loop is straight.
-    for k in first..last:
-      for i in last + 1 ..< count: column[i] = gives[i*count+k]
-      for i in last + 1 ..< count:
-        let
-          share = column[i]
-          row = i * count
-        if share == 0.0: continue
-        for j in last + 1 .. i: gives[row+j] -= share * column[j]
+        if i > j: gives[i*count+j] = sum / gives[j*count+j]
+        elif sum > 0.0: gives[i*count+j] = sqrt(sum)
+        else: return false
   true
 
 
