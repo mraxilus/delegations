@@ -405,7 +405,7 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   baseline then says `uncounted: {Nodes}`. Typed arrays of 70 MB in one call did so, and 50 MB did
   not. Each other count stands.
 - **Styles that a layout works out itself count too**, as where a rule asks how wide its container
-  is. Guard then runs the page twice as often, since the trace that tells them takes long to read.
+  is. A page with `position-try-fallbacks` can be refused, since its work hangs on the last picture.
 - **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
   turn, as `while (list[++index] !== 9);`.
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of

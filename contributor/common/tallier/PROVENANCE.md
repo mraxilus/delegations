@@ -923,29 +923,6 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
 - Rejected: lines, since a bundle that was made small stands on one. Rejected: signs, since a name
   that got longer would then cost more.
 
-**`ElementsStyled` tells how much a pass of styles touched**, since a wide rule costs one pass as a
-narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
-reads it once at the end.
-
-- **The script of the clock marks the trace** as a count opens and as it closes, which bounds each
-  other count of the trace too. Rejected: the time of each count, since it stands still where no
-  program waits, and each event then fell outside.
-- Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
-  new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
-- **A layout that works out styles itself counts as one pass more, with each of its elements.** A
-  rule that asks how wide its container is does so. The trace names each such element, and no pass.
-  - The part of the trace that tells them also bears a stack for each change. With it, one guard of
-    the page of `rictadni` took 31 s, and 14 s without (2027-01-01). So a page runs once more with
-    it, only where the engine counted more passes than the trace told.
-  - Cost: two containers in one layout count as one pass, and their elements tell the rest.
-- **Only a frame of the page counts.** A picture of SVG has a document of its own, and the browser
-  lays it out as it draws. Forty draws gave 31 layouts, then 1 (review, 2027-01-01).
-- **Guard refuses a page that sets marks of the same name**, whose work would fall into other calls.
-- **It counts elements, and not the work for each.** A click styled 10,002 elements with and without
-  124 rules under `body:has(…)` that matched nothing. It took 286 ms without them and 342 ms with
-  them, and no count moved. Each time is a median of 21 clicks, twice each (2026-12-31).
-  Untried: `SelectorStats` of the trace, which tells what each selector tried.
-
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
@@ -979,7 +956,8 @@ reads it once at the end.
   since Chromium 159 of the drive rounds nothing.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped. So a layout that the
-  work leaves to the browser counts in that work, where the page would else pay for it later.
+  work leaves to the browser counts in that work, where the page would else pay for it later. Each
+  frame inside the page is brought up to date too, but one of another origin.
 - **What the browser draws while the page is stopped**, which counts in no call. Each call counts
   its styles, layouts and nodes between two marks of the trace, and nothing stops the page between
   them. Rejected: the counts that the browser gives by command. Each one comes after such a picture,
@@ -1084,6 +1062,36 @@ where its reader dies.
 - Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
   that walks each sign.
 - Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
+
+## Styles and layouts of a page
+
+**`ElementsStyled` tells how much a pass of styles touched**, since a wide rule costs one pass as a
+narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
+reads it once at the end.
+
+- **The script of the clock marks the trace** as a count opens and as it closes, which bounds each
+  other count of the trace too. Rejected: the time of each count, since it stands still where no
+  program waits, and each event then fell outside.
+- Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
+  new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
+- **A layout that works out styles itself counts as one pass more, with each of its elements.** A
+  rule that asks how wide its container is does so. The trace names each such element, and no pass.
+  - Cost: that part of the trace also tells each change of the page. One guard of the page of
+    `rictadni` took 18.5 s with it, and 14.4 s without. With its stacks of script, it took 31 s, so
+    the browser takes none (2027-01-01).
+  - Rejected: that part only where the engine counted more passes than the trace told. The engine
+    counts none for `position-try-fallbacks`, so those styles were lost (review, 2027-01-01).
+  - Cost: one page with it gave 903, 1,203 or 1,503 elements in Chromium 153, so Guard refuses it.
+    So the browser seems to choose such a place by its last picture. None is on `main`.
+- **Only a frame or a window of the page counts.** A picture of SVG has a document of its own, and
+  the browser lays it out as it draws. Forty draws gave 31 layouts, then 1 (review, 2027-01-01).
+  - Cost: a frame that stands inside one of another site is told to that one alone. Where its own
+    site is that of the page, its styles and its layouts count nowhere.
+- **Guard refuses a page that sets marks of the same name**, whose work would fall into other calls.
+- **It counts elements, and not the work for each.** A click styled 10,002 elements with and without
+  124 rules under `body:has(…)` that matched nothing. It took 286 ms without them and 342 ms with
+  them, and no count moved. Each time is a median of 21 clicks, twice each (2026-12-31).
+  Untried: `SelectorStats` of the trace, which tells what each selector tried.
 
 ## Load of a page
 
