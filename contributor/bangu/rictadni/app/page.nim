@@ -936,7 +936,8 @@ proc obeyLine(line: string) =
     thing =
       if is_line and offers[0].action == Action.Open:
         let sought = offers[0].words.toWords
-        thingMeant(offers[0].words, proc(name: string): bool = name.toWords == sought)
+        thingMeant(offers[0].words, proc(name: string): bool =
+          sought.isNaming(name, is_whole = true))
       else: none(string)
     lines = if thing.isSome: @[words] else: @[words, words.toOpened].filterIt(it.len > 0)
     event = newJsObject()

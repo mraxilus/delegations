@@ -69,16 +69,22 @@ const
     ## Hold each way that speech writes place in list; number past ten goes by its digits.
 
 
-func toWords*(text: string): seq[string] =
-  ## List words of text in small letters, with no mark but apostrophe, as person says them.
+iterator wordsSaid(text: string): string =
+  ## Give each word of text in small letters, with no mark but apostrophe, as person says it.
   ##   Apostrophe of lojban is one letter, whether speech writes it straight or curved.
   var word = ""
-  for rune in (text & " ").runes:
+  for rune in text.runes:
     let letter = if rune == Rune(0x2019): "'" else: rune.toLower.toUTF8
     if rune.isAlpha or letter[0] in Digits + {'\''}: word.add letter
     elif word.len > 0:
-      result.add word
+      yield word
       word = ""
+  if word.len > 0: yield word
+
+
+func toWords*(text: string): seq[string] =
+  ## List words of text as person says them.
+  for word in text.wordsSaid: result.add word
 
 
 func toPlace(word: string): Option[int] =
@@ -142,6 +148,12 @@ func toOpened*(words: openArray[string]): seq[string] =
 func isNaming*(words: openArray[string]; name: string; is_whole: bool): bool =
   ## Tell whether words are name of control as person reads it, or open it where part is enough.
   ##   Article counts in neither one.
-  let (said, named) = (words.withoutArticles, name.toWords.withoutArticles)
-  if said.len == 0 or named.len < said.len: return
-  (named.len == said.len or not is_whole) and named[0..<said.len] == said
+  ##   First other word ends it, since page asks that of each thing of long index.
+  let said = words.withoutArticles
+  var at = 0
+  for word in name.wordsSaid:
+    if word in ARTICLES: continue
+    if at == said.len: return at > 0 and not is_whole
+    if word != said[at]: return false
+    inc at
+  at > 0 and at == said.len
