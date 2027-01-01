@@ -471,6 +471,14 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i le cimoi cu dukse fi `ITEMS_ENTIRE_MOST` po'o gi'e se curmi ki'u `startAgain`
     ##   .i le vomoi cu dukse fi `ITEMS_ENTIRE_MOST` gi'e cipra lo nu `cut` pe `mark` cu vimcu
     ##       ro me zo tu'e poi le pagbu be ke'a cu se vimcu
+  TEXTS_AGAIN = [
+    "le nu lu do klama" & " do".repeat(TERMINALS_ENTIRE_MOST - 4) & " cu cu",
+    "le nu lu do klama" & " .i do klama".repeat(TERMINALS_ENTIRE_MOST div 3) & " noi",
+    "doi cu'e to" & " klama".repeat(TERMINALS_ENTIRE_MOST div 2) & " ni'o",
+  ]
+    ## lo selci'a poi dukse fi pa jimte pe `solveEntire` gi'e se tcidu za'u re'u
+    ##   .i le romoi cu dukse fi `ITEMS_ENTIRE_MOST`
+    ##   .i ro drata cu dukse fi `TERMINALS_ENTIRE_MOST`
   TEXTS_CHANGED = [
     "lu do klama joi mi", "to na sutra", "tu'e to do doi je", "la to klama ni'o tu'e to klama ni'o",
     "lu do klama cu xamgu", "tu'e mi klama .i do cadzu", "mi cusku lu do klama", ".i je tu'e",
@@ -2760,6 +2768,22 @@ suite "Internal: Grammar":
     charts.parts.count_terminals = 3 * max(TERMINALS_KEPT_MOST, charts.parts.count_stayed)
     discard charts.readTree(terminals, trees, is_kept = true)
     check charts.parts.count_terminals < 2 * TERMINALS_KEPT_MOST  # `startTurn`
+
+
+  test "Text past a limit of the chart gets the same answer from charts that read it before":
+    for text in TEXTS_AGAIN:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        alone = terminals.readGrammar
+      check not alone.is_read
+      var
+        charts: ChartsKept
+        trees: seq[Node]
+      for _ in 1 .. 3:
+        let kept = charts.readTree(terminals, trees, is_kept = true)
+        check (kept.is_read, kept.at, kept.rule, kept.is_deep) ==
+          (alone.is_read, alone.at, alone.rule, alone.is_deep)  # `MARK_ENTIRE`
 
 
   test "Sentence that stays is read once, though no quotation stands in it":
