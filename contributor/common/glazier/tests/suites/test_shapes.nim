@@ -634,6 +634,31 @@ suite "Internal: Shapes":
         check apart < 2
 
 
+  test "a border of a clear colour covers its share, and more where parts of a thin one meet":
+    # Page lays each part of border of one pixel over one before it, as it does for thin line.
+    var full, clear: array[SIDE*SIDE, uint8]
+    for thickness in [1.0, 2.5]:
+      for _ in 1..SAMPLES_AREA:
+        let
+          box = Box(
+            left: rand(5.0..20.0),
+            top: rand(5.0..20.0),
+            right: rand(60.0..95.0),
+            foot: rand(60.0..95.0),
+            radius: rand(4.0..15.0),
+          )
+          alpha = rand(0.2..0.8)
+        ROOM.inkBorder(WHOLE, box, thickness, full)
+        ROOM.inkBorder(WHOLE, box, thickness, clear, alpha)
+        var (apart, count_more) = (0.0, 0)
+        for i, share in clear:
+          let more = float(share) - alpha * float(full[i])
+          apart = max(apart, if thickness > 1: abs(more) else: -more)
+          count_more += int(more > 2)
+        check apart < 2
+        check (count_more > 0) == (thickness == 1)
+
+
   test "a shadow keeps the ink of its box, and a box with no blur is itself":
     for _ in 1..SAMPLES:
       var one = draw(KindShape.Shadow)

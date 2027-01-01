@@ -125,7 +125,19 @@ proc addScene(pane: var Pane, rank: int) =
       shadow: Shadow(colour: gray(0, 0.7), x: 5, y: 3, blur: 3, spread: 7)
     )
   )
-  else: pane.addText(FACE, lay("Angle q", 17), 10.095, 8.61, gray(10))
+  of 11: pane.addText(FACE, lay("Angle q", 17), 10.095, 8.61, gray(10))
+  of 12: pane.addBox(
+    (12.0, 10.0, 48.0, 34.0), StyleBox(radius: 9, border: gray(0, 0.5), thickness: 1)
+  )
+  else: pane.addBox(
+    (14.0, 12.0, 40.0, 40.0),
+    StyleBox(
+      radius: 20,
+      border: gray(255, 0.3),
+      thickness: 0.5,
+      shadow: Shadow(colour: gray(0, 0.4), y: 2, blur: 4)
+    )
+  )
 
 
 
@@ -201,12 +213,15 @@ proc paint(painter: var Painter, pane: var Pane, depth: int, seen: Frame) =
         frame, StyleBox(radius: radius / SCALE, border: colour, thickness: thick / SCALE + 0.001)
       )
       if radius > 0:
-        painter.area.inkBorder(whole, Box(right: wide, foot: high, radius: radius), thick, coverage)
+        painter.area.inkBorder(
+          whole, Box(right: wide, foot: high, radius: radius), thick, coverage, colour.alpha
+        )
       else:
         # Page draws sharp border as whole pixels: those of box that lie not inside of it.
         painter.area.inkBox(whole, Box(right: wide, foot: high), coverage)
         coverage.cutInside(whole, thick, wide, high)
-      painter.blend(whole, box.x, box.y, coverage, colour, seen)
+      let full = Colour(red: colour.red, alpha: 1)  # Ink of round one holds alpha.
+      painter.blend(whole, box.x, box.y, coverage, if radius > 0: full else: colour, seen)
     of 2:
       # Text stands at whole pixels here, where place of line adds nothing to those of letters.
       let

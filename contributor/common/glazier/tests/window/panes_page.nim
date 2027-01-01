@@ -10,7 +10,7 @@ type CropPage* = tuple[scene: int, scale: float, place: tuple[x, y: int], lights
 
 const  #  Hold size of each part, and what page showed.
   (WIDTH_CROP*, HEIGHT_CROP*) = (44, 30)
-  CROPS_PAGE*: array[24, CropPage] = [
+  CROPS_PAGE*: array[28, CropPage] = [
     #!fix off
     (
       0, 1.0, (10, 8),
@@ -803,6 +803,138 @@ const  #  Hold size of each part, and what page showed.
         "a0a0a0a0a0a0a0960f0a0a0a0a0a0a0a0a0a0a0a0a0a7da0a0a0a0a08f0a0a1ea0a0a0a0a0a0a0a0a0380a0a" &
         "a0a0a0a0a0a0a0610a0a0a0a0a0a0a0a0a0a0a0a0a0a45a0a0a0a0a08f0a0a1fa0a0a0a0a0a0a0a0a0380a0a" &
         "a0a0a0a0a0a0a0260a0a4c5555555555555555530a0a0f97a0a0a0a08f0a0a1fa0a0a0a0a0a0a0a0a0380a0a"
+    ),
+    (
+      12, 1.5, (15, 12),
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a09a8c7d6e5f5a505050505050505050505050505050505050505050505050505050" &
+        "a0a0a0a0a0a0a0a0a0a0815d64738291a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a09e676ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a08c5188a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a08c5ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a09e51a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a06788a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0816ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a09a5da0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a08c64a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a07d73a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a06e82a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a05f91a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a05aa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a050a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    ),
+    (
+      12, 3.0, (30, 24),
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0927b7169625a535050505050505050505050" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09e8a735a505050505050505050505050505050505050" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09e8058505050505050505050505050505050505050505050" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0855b5050505050536779828a929ca0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09b685050505059738aa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0945c505050567d9ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a08954505053769ba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0795050505a94a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a077505050649ba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0855050506e9ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a08f5250506ca0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a098565050629ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a06750505a9aa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a08c50505394a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a05d50507da0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0835050589ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a09e58505080a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a08650505a9ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a06f505079a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a058505090a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a092505056a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a07b50506ea0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a06d50507da0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a066505085a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    ),
+    (
+      13, 2.0, (20, 16),
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9f9f9f" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9f9f9f9e9e9e9e" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9f9f9e9e9e9e9e9d9d9d9c" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9f9e9e9e9e9d9c9c9c9c9b9b9b" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9e9e9d9c9c9b9b9a9a99999998" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9e9d9c9c9b9b9a99989797a1a4a8ac" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9e9c9c9b9b9a9997979aa6b1bcb3b2afad" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9e9c9c9b9a9998979eaab6bab1a8a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9e9d9c9b9a999796a1b5b7aea6a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9d9c9b9a9997969db3b5a5a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9e9e9c9c9b9997969bb0b7a8a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9d9c9b9a989696adb8aaa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9d9c9b9997969bbaaba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9c9c9a999795a1baa2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9c9b9a989694a8b5a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9c9b9a989694aeb0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a09f9f9e9e9c9b9a979694b4aba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a09f9f9e9e9c9b9a979593b3aaa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a09f9e9e9d9b9a979692adaba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a09f9f9e9d9c9a989692a6b0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a09f9f9e9e9c9b9996939eb5a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a09f9f9e9e9c9b99969497b9a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a09f9f9e9c9b99979492b8a2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a09f9f9e9d9c9a979591acaba0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a09f9e9e9c9b99969296b8a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a09f9f9e9d9b99979490afaaa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a09f9e9e9c9a98959199b7a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    ),
+    (
+      13, 1.0, (10, 8),
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9f9f9f9f9f9fa0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9e9e9d9d9d9d9e9e9e9e9f9fa0a0a0a0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a0a0a09f9f9e9e9c9c9b9a9a999999999a9a9b9c9c9e9e9f9fa0a0a0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a0a0a09f9f9e9c9b9a999ba6afb3b6bbbbb6b3afa69b999a9c9c9e9f9fa0a0a0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a0a09f9f9e9c9b9997a8b5b9b0aaa7a4a2a2a4a7a8b0b9b5a997999b9c9e9f9fa0a0a0a0a0" &
+        "a0a0a0a0a0a0a0a09f9e9d9b9997a7bbada5a0a0a0a0a0a0a0a0a0a0a0a0a5adbba797999b9d9e9fa0a0a0a0" &
+        "a0a0a0a0a0a0a09f9e9c9a979fb8b0a1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a1b0b89f979a9c9e9fa0a0a0" &
+        "a0a0a0a0a0a09f9e9c9996a4b7a2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2b8a496999c9e9fa0a0" &
+        "a0a0a0a0a09f9e9c9995a8b2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b3a895999c9e9fa0" &
+        "a0a0a0a09f9e9c9994a8b3a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b3a794999c9e9f" &
+        "a0a0a09f9e9c9995a4b2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b3a495999c9e" &
+        "a0a0a09f9d9a969bb7a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b89b969a9d" &
+        "a0a09f9e9b9792b8a2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2b892979b" &
+        "a0a09f9c9993a4b0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b1a49399" &
+        "a09f9e9b9691bca1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a1bb9196" &
+        "a09f9c9992a6ada0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0aea692" &
+        "a09e9b968fb4a5a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a5b48f" &
+        "9f9e9a9492b9a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0ba93" &
+        "9f9c9891a1b0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b0a0" &
+        "9e9b968faca9a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a9aa" &
+        "9e9b958cb0a7a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a7af" &
+        "9e9a938ab5a4a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a4b4" &
+        "9d999288bba2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2ba" &
+        "9d999188baa2a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2ba" &
+        "9d999187b4a4a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a4b4" &
+        "9d999187afa7a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a7ae" &
+        "9d999188a9a8a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a9a9" &
+        "9e9992889cb0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b19c" &
+        "9e9a948a89b9a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0b989"
     )
     #!fix on
   ]
