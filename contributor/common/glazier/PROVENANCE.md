@@ -60,6 +60,7 @@ with any version.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
 - `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
 - `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
+- `texts.nim` is for `typing.nim`. It reads the letters of a text that can hold any byte.
 
 **The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
 no umbrella, so the header of `src/glazier.nim` says where they are.
@@ -475,6 +476,9 @@ Nothing here ran them again.
   one, and tells of each change.
 - **A text has a fixed length**, so it takes no heap. `glazier.bytes_typed` and
   `glazier.steps_typed` set it, and the count of undo steps.
+- **A byte that belongs to no letter counts as one sign**, as U+FFFD that a page shows for it. A
+  pasted text and the name of a file can hold such bytes. `std/unicode` reads a letter that was cut
+  as if it went on, and the caret then stood past the end of the text.
 - **Windows is read in source alone.** Two rules differ there, and the build picks them.
 - Cost: a browser parts Chinese, Japanese and Thai by a dictionary. Here a run of any letters is one
   word.

@@ -21,10 +21,13 @@
 ##     Here run of any letters is one word. Cost: those names step in longer strides than on page.
 ##     Space of no width is sign here, and one letter of equations takes blank before it there.
 ##   Field holds one line, of length that is fixed at build, so its text takes no heap.
+##   Pasted text can hold byte of no letter. It counts as one sign, and shows as U+FFFD on page.
 
 {.experimental: "strictFuncs".}
 
 import std/[options, strformat, unicode]
+
+import ./texts
 
 
 const  #  Fix how much text and how many steps are kept, and by whose rules.
@@ -105,9 +108,9 @@ func toPieces(text: openArray[char]): Pieces =
   ##   Accent takes kind of letter that wears it.
   var at = 0
   while at < len(text) and text[at] != '\0':
-    var letter: Rune
+    let (letter, size) = text.letterAt(at)
     result.places[result.count] = at
-    fastRuneAt(text, at, letter)
+    at += size
     let is_mark = result.count > 0 and letter.isCombining
     result.are_marks[result.count] = is_mark
     result.letters[result.count] = letter
@@ -196,13 +199,13 @@ func toTyped*(text: openArray[char]; start, caret: int): Typed =
   while length < min(len(text), BYTES_TYPED - 1) and text[length] != '\0':
     result.text[length] = text[length]
     inc length
-  # Take back letter of several bytes that text went on with, i.e. byte that opens with bits `10`.
+  # Take back letter of several bytes that text went on with.
   if length < len(text):
-    var next = text[length]
-    while length > 0 and (ord(next) and 0b1100_0000) == 0b1000_0000:
-      dec length
-      next = text[length]
-      result.text[length] = '\0'
+    for start in max(length - 3, 0)..<length:
+      if start + text.letterAt(start).size <= length: continue
+      for place in start..<length: result.text[place] = '\0'
+      length = start
+      break
   (result.start, result.caret) = (clamp(start, 0, length), clamp(caret, 0, length))
 
 
