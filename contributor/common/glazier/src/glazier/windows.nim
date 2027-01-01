@@ -50,7 +50,11 @@ when not defined(js):
       units: float  ## Hold units of SDL3 for each pixel of layout.
       number: int  ## Count windows of program up to this one, so none shares its number.
 
-    Standing = tuple[number: int, handle: HandleWindow, scale: float, frame: int]
+    Pace = tuple[is_waiting, has_screen, has_shown: bool, ticks: uint64]
+      ## Define what keeps frames apart: wish of program, answer of driver, and whether window was
+      ##     ever shown. `ticks` tells when last frame went out, by clock of SDL3.
+
+    Standing = tuple[number: int, handle: HandleWindow, scale: float, frame: int, pace: Pace]
       ## Define what other modules ask of window that OpenGL draws in; number 0 says none stands.
       ##   `frame` counts those that were shown.
 
@@ -182,11 +186,13 @@ when not defined(js):
   #[ Opening ]#
 
   proc waitScreen*(window: Window, is_waiting: bool): bool {.discardable.} =
-    ## Say whether `present` waits for screen, and report whether driver can do so.
+    ## Say whether `present` waits for screen, and report whether driver does so itself.
     ##   Window waits from its opening on, so no frame is torn and none is drawn for nobody.
     ##   Without wait, program draws as fast as it can, as its measure of speed wants.
-    ##   Driver in software can have no screen to wait for.
-    glSetSwapInterval(if is_waiting: 1 else: 0)
+    ##   Driver in software can have no screen to wait for, and `present` counts time then.
+    result = glSetSwapInterval(if is_waiting: 1 else: 0)
+    if window.number == WINDOW_STANDING.number:
+      (WINDOW_STANDING.pace.is_waiting, WINDOW_STANDING.pace.has_screen) = (is_waiting, result)
 
 
   const  #  Fix what context of OpenGL has to have.
@@ -245,7 +251,7 @@ when not defined(js):
     loadEntries()
     inc NUMBER_LAST
     window.number = NUMBER_LAST
-    WINDOW_STANDING = (NUMBER_LAST, handle, window.scale, 0)
+    WINDOW_STANDING = (NUMBER_LAST, handle, window.scale, 0, default(Pace))
     window.waitScreen(true)
     some(move window)
 
@@ -253,17 +259,56 @@ when not defined(js):
   proc show*(window: Window) =
     ## Show window; call `fit` after it, since system frames window as it shows.
     window.handle.showWindow
+    if window.number == WINDOW_STANDING.number: WINDOW_STANDING.pace.has_shown = true
+
+
+  proc rename*(window: Window, title: string) =
+    ## Change title of window that stands open.
+    window.handle.setWindowTitle cstring(title)
+
+
+  proc isSeen*(window: Window): bool =
+    ## Tell whether person can see window, as far as system says so.
+    ##   One that is hidden, minimised or covered whole is not; Windows tells nothing of last one.
+    ##   Answer changes as events are taken, so program that rests calls `awaitEvent`.
+    (window.handle.getWindowFlags and (WINDOW_HIDDEN or WINDOW_MINIMIZED or WINDOW_OCCLUDED)) == 0
 
 
 
   #[ Frames ]#
 
+  const  #  Count time of screen.
+    NANOSECONDS = 1e9  ## Count them in second.
+    RATE_GUESSED = 60.0  ## Guess frames that screen shows in second, where nobody tells.
+
+
+  proc timeFrame(window: Window): uint64 =
+    ## Read how long screen under window shows one frame, in nanoseconds.
+    let
+      mode = window.handle.getDisplayForWindow.getCurrentDisplayMode
+      rate = if mode.isNil: 0.0 else: float(mode.refresh_rate)
+    uint64(NANOSECONDS / (if rate > 0: rate else: RATE_GUESSED))
+
+
   proc present*(window: Window) =
     ## Show frame that was drawn, once screen takes it.
     ##   Driver that queues frames can wait in first call that draws next one instead.
     ##     That is recalled, and measured nowhere here, since driver in software waits for none.
+    ##   Where no driver waits, this waits for rest of one frame, and so it does where nobody sees
+    ##       window that was shown before. Else loop of program takes whole core for nobody.
+    ##     `waitScreen(false)` ends that, and window that was never shown waits for nothing.
     window.handle.glSwapWindow
-    if window.number == WINDOW_STANDING.number: inc WINDOW_STANDING.frame
+    if window.number != WINDOW_STANDING.number: return
+    inc WINDOW_STANDING.frame
+
+    # Wait by clock where screen does not.
+    template pace: untyped = WINDOW_STANDING.pace
+      ## Name what keeps frames apart.
+
+    if pace.is_waiting and pace.has_shown and not (pace.has_screen and window.isSeen):
+      let (past, whole) = (getTicks() - pace.ticks, window.timeFrame)
+      if past < whole: delay(whole - past)
+    pace.ticks = getTicks()
 
 
 

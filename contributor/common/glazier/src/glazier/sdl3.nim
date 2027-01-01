@@ -208,7 +208,9 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     IndirectRelative = (2, "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE")
       ## Mark trackpad, whose fingers move mouse as system says.
 
-type  #  Define what SDL3 tells of each event, by its own layout.
+type  #  Define what SDL3 tells of screen and of each event, by its own layout.
+  DisplayMode* {.bycopy, header: HEADER, importc: "SDL_DisplayMode".} = object
+    refresh_rate*: cfloat  ## Hold frames that screen shows in second, or 0 where nobody tells.
   Rect* {.bycopy, header: HEADER, importc: "SDL_Rect".} = object
     x*, y*, w*, h*: cint
 
@@ -284,8 +286,10 @@ const  #  Mirror flags and hints that window passes to SDL3.
   INIT_VIDEO* = 0x20'u32
   WINDOW_FULLSCREEN* = 0x01'u64
   WINDOW_OPENGL* = 0x02'u64
+  WINDOW_OCCLUDED* = 0x04'u64  ## Mark window that others cover whole; Windows never sets it.
   WINDOW_HIDDEN* = 0x08'u64
   WINDOW_RESIZABLE* = 0x20'u64
+  WINDOW_MINIMIZED* = 0x40'u64
   WINDOW_MAXIMIZED* = 0x80'u64
   WINDOW_INPUT_FOCUS* = 0x200'u64
   WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
@@ -372,6 +376,10 @@ proc destroyWindow*(window: HandleWindow) {.importc: "SDL_DestroyWindow".}
 proc showWindow*(window: HandleWindow): bool {.discardable, importc: "SDL_ShowWindow".}
   ## Show window that was made hidden.
 
+proc setWindowTitle*(window: HandleWindow, title: cstring): bool
+  {.discardable, importc: "SDL_SetWindowTitle".}
+  ## Change title of window.
+
 proc windowId*(window: HandleWindow): uint32 {.importc: "SDL_GetWindowID".}
   ## Read number by which events name window.
 
@@ -427,6 +435,16 @@ proc getDisplayForWindow*(window: HandleWindow): uint32 {.importc: "SDL_GetDispl
 proc getDisplayUsableBounds*(display: uint32, bounds: ptr Rect): bool
   {.importc: "SDL_GetDisplayUsableBounds".}
   ## Read box of screen in which system keeps no bar of its own.
+
+proc getCurrentDisplayMode*(display: uint32): ptr DisplayMode
+  {.importc: "(SDL_DisplayMode*)SDL_GetCurrentDisplayMode".}
+  ## Read how screen shows its frames now; nil where there is no such screen.
+
+proc getTicks*(): uint64 {.importc: "SDL_GetTicksNS".}
+  ## Read nanoseconds since SDL3 started, of clock that nobody sets back.
+
+proc delay*(nanoseconds: uint64) {.importc: "SDL_DelayNS".}
+  ## Let other programs run for so long at least.
 
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.discardable, importc: "SDL_GL_SetAttribute".}
@@ -541,6 +559,8 @@ const LUT_NAME_BY_FLAG = [
   (int64(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
   (int64(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int64(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),
+  (int64(WINDOW_MINIMIZED), "SDL_WINDOW_MINIMIZED"),
+  (int64(WINDOW_OCCLUDED), "SDL_WINDOW_OCCLUDED"),
   (int64(WINDOW_INPUT_FOCUS), "SDL_WINDOW_INPUT_FOCUS"),
   (int64(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
   (int64(GL_DOUBLEBUFFER), "SDL_GL_DOUBLEBUFFER"),
