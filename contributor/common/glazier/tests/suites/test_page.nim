@@ -1,4 +1,4 @@
-## Hold that page is told to ask its browser for what it does itself: files, letters and shapes.
+## Hold that page is told to ask its browser for what it does itself, as files and letters.
 ##   Suite runs as script alone; other suites hold parts themselves.
 
 {.experimental: "strictFuncs".}
@@ -72,3 +72,18 @@ suite "Internal: Page":
     check not compiles(alternates.read([0'u8]))
       # `test_alternates_page_refusal.nim` holds words of refusal.
     check not compiles(alternates.shape(line))
+
+
+  test "a page cannot open a window or its dialog, and the build says so":
+    check declared(openWindow)  # `test_window_page_refusal.nim` holds words of refusal.
+    check not compiles(openWindow("Window", (640, 400)))
+    check declared(ask)  # `test_dialog_page_refusal.nim` holds words of refusal.
+    check not compiles(ask(Window(), Asked.Save, "Picture", "png"))
+    check not compiles(answer())
+    check compiles((var window = Window(); discard window))  # So routines alone refuse.
+
+
+  test "a page cannot make a texture, and the build says so":
+    check declared(initTexture)  # `test_texture_page_refusal.nim` holds words of refusal.
+    check not compiles(initTexture())
+    check compiles((var texture = Texture(); discard texture))  # So routine alone refuses.
