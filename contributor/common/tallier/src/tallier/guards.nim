@@ -9,7 +9,11 @@
 ##   Work inside allocator of Nim is left out, and calls into it are held in its place.
 ##     It hangs on each block that program took before, so neighbour moves it.
 ##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
-##   Calls into shared library take no band, and bytes there take band for each call.
+##   Copy, comparison and search of memory run in program itself, by plain walks of `walks.nim`.
+##     So they take no band either, and call that copies more shows in each count of its work.
+##     C library would read more or less by place of its text (#2218), and pick code by processor.
+##     Cost: these walks take more instructions than library does, so loop beside them weighs less.
+##   Other calls into shared library take no band, and bytes there take band for each call.
 ##     Library picks code by processor, whose registers can pass end of copy by their width.
 ##       Over 124 calls of 1 to 70,000 bytes, with nine sets of features hidden from C library,
 ##           bytes moved by up to 128 for each call, whatever its size (2026-12-25).
@@ -47,12 +51,17 @@ const
     ##   Number lifts what gcc lets one file grow, and no file here comes near it.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
+  FLAG_WALKS* = " --import:" & quoteShell(currentSourcePath().parentDir / "walks.nim")
+    ## Build program so that it walks its memory by `walks.nim`, in place of C library.
+    ##   Baseline names no flag that holds path of one machine, so its tracer says this.
+    ##   Reached by `test_guards.nim`, whose inspection counts program as guard does.
+  TRACER_WALKS = ", over plain walks of memory"  ## Close name of tracer.
   WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
 
 
 type
   Count* {.pure.} = enum  ## Define what guard holds of each routine, with what it calls.
-    Calls, Instructions,  # in program itself, without allocator
+    Calls, Instructions,  # in program itself, with its walks of memory and without allocator
     InstructionsFirst,  # of first call, which can do work that no later one repeats
     InstructionsMiddle, InstructionsMost,  # of middle call and of dearest one, first left out
     BytesRead, BytesWritten,  # in program itself too
@@ -140,7 +149,7 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
   ##       ran, second thread, or program that failed.
   let
-    inspection = inspect(program, flags = flags)
+    inspection = inspect(program, flags = flags & FLAG_WALKS)
     build = inspection.build
   if inspection.code_exit != 0:
     raise newException(OSError, "Program must end with no error; got exit `" &
@@ -148,7 +157,7 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   if inspection.has_other_stack:
     raise newException(ValueError, "Program must run on one thread, since counts of two mix.")
   result = Baseline(
-    nim: build.nim, compiler: build.compiler, flags: build.flags, tracer: build.tracer)
+    nim: build.nim, compiler: build.compiler, flags: flags, tracer: build.tracer & TRACER_WALKS)
 
   # Take marked routines in order of their source, so number of overload stays.
   var titles: seq[string]
