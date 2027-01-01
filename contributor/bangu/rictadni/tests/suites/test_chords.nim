@@ -87,4 +87,5 @@ suite "Internal: Chords":
 
   test "key types something unless person holds Control or Alt":
     for name in ["Slash", "A", "Shift+A", "Enter"]: check name.isTyping
-    for name in ["Ctrl+K", "Alt+P", "Ctrl+Shift+K"]: check not name.isTyping
+    for name in ["Ctrl+K", "Alt+P", "Ctrl+Shift+K", "F2", "Shift+F12"]: check not name.isTyping
+    check "F".isTyping and "Shift+F".isTyping
