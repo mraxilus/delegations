@@ -55,8 +55,8 @@ rather than a rule.
 palette index names a position in the palette, and an `Ink` names the entry there. `face` alone
 names a face of a mesh and the verb, and a font face is always named in full. `pivot` names the
 orbit centre, and `budget` names real allowances of time, pixels and segments. `target` still names
-the object a press points at, the DOM event target, a render target and a plain goal. The
-frame-rate lines are `mark`s, because nothing is held to them.
+the object a press points at, the DOM event target, a render target and a plain goal. The frame-rate
+lines are reference lines, because nothing is held to them.
 
 **Three names could not be taken, and each says why in place.** `object` is reserved in Nim, so the
 code-position `item` took a role instead. It is `one` where an object is reached through the
@@ -145,9 +145,10 @@ reaches a call, but for one that is for a person who works on the code.
 where one of its states shows it. In `main`, nothing sees such a label. The other modules of the
 window are swept whole.
 
-**The drive reads the page with words longer than the catalogue holds.** The `stretched` verb writes
-that page to a file of its own. Each text on it is half as long again up to three times as long, by
-the lengths of `GUIDE.md`, How to show words. It stands between `«` and `»` (`tools/stretch.nim`).
+**The drive reads the page with words longer than the catalogue holds.** The `stretched` subcommand
+writes that page to a file of its own. Each text on it is half as long again up to three times as
+long, by the lengths of `GUIDE.md`, How to show words. It stands between `«` and `»`
+(`tools/stretch.nim`).
 
 `drive/words.ts` opens each menu, tab and section at four sizes: 1200×900, 660×600, 420×800 and
 320×568. It fails in each of four cases:
@@ -167,12 +168,12 @@ log of a failed save is one, in small print under the sentence that says what to
 `lang="en"`. An error that a script did not expect goes to the console, and the reader meets a
 sentence of the catalogue.
 
-**The driver reads the catalogue as text, and imports none of it** (`tools/catalogue.nim`). The type
-check runs `tools/build.nim` on koch's compiler, never on the pin of this project, so the driver
-compiles no project code (#385). The read takes the whole enum, past its blank lines, and each cell
-of one language with its literals joined by `&`. A suite test on the pin holds the read to the
-compiled enum and table, so a moved key fails there. Rejected: an import of the catalogue, which
-compiled `wording.nim` and `format.nim` on koch's compiler.
+**The build script reads the catalogue as text, and imports none of it** (`tools/catalogue.nim`).
+The type check runs `tools/build.nim` on koch's compiler, never on the pin of this project, so the
+build script compiles no project code (#385). The read takes the whole enum, past its blank lines,
+and each cell of one language with its literals joined by `&`. A suite test on the pin holds the
+read to the compiled enum and table, so a moved key fails there. Rejected: an import of the
+catalogue, which compiled `wording.nim` and `format.nim` on koch's compiler.
 
 **One key for each control, and not one key for each word.** `NameRowHide` and `NamePickHide` both
 read `hide`, and are two keys, because a translator may need them apart. So the law that no two keys
@@ -215,7 +216,7 @@ Verified by `suites.nim`: the read of the catalogue as text names every key in o
 words of every row as the compiled catalogue holds them. The guard refuses each kind of source that
 writes a word, in fixtures of its own, and passes each file of both front-ends. Each message that
 counts reads right at zero, one and two. Each operation, button, key and drag choice is named by its
-own row. On koch's compiler, `nim check` of the driver reaches no module under `src/`.
+own row. On koch's compiler, `nim check` of the build script reaches no module under `src/`.
 
 Verified by driven check: the language on the root and on each outermost element, no box that cuts,
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
@@ -263,7 +264,7 @@ both sides:
 | Escape in a field | `driveEscapeField` | None: Dear ImGui answers it |
 | Pick by a name, and drop that pick | `driveNamePicks` | `--drive-picks` |
 | Hide or delete from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
-| Hide a pick | `drivePickHidden` | None: `drawSelectionMarker` skips it |
+| Hide a pick | `drivePickHidden` | None: `drawSelectionOutline` skips it |
 | Press a control beside the picks | `drivePicksKept` | None: only the view reads such a press |
 | Open `apply` on picks | `drivePreviewFollows` | `--drive-picks` |
 | Empty the scene | `driveSceneEmpty` | None: one branch of `layoutApply` |
@@ -293,8 +294,8 @@ So a press on the help, the menu or a message keeps the picks.
 stands. That holds for a `hide` or a `delete` in the list. The menu then says what its own `hide`
 would do now. It goes with the last pick, and with a build, and its picker goes with an operand.
 
-A pick that is hidden stays a pick, and wears no marker, comet or name, because nothing stands
-there. A picked object wears no second marker for the hover, which would only brighten the first.
+A pick that is hidden stays a pick, and wears no outline, comet or name, because nothing stands
+there. A picked object wears no second outline for the hover, which would only brighten the first.
 
 **One control alone previews what it would build, and only while it is in view.** The order is the
 open edit, the picker of the menu, then the section `apply`. The page asks for the preview again
@@ -353,9 +354,9 @@ ImGui keeps the input, the focus, the lists and the text editing, and draws no w
 Rejected: its widgets in the colours of the page. Their shapes, paddings and centred labels stay.
 
 **The style sheet is written by hand, and one comparison holds both equal.** Rejected: a style sheet
-that takes its numbers from `look.nim`. The driver that builds the page compiles no code of this
-project, and the places need a check in any case. Cost: a change of the look is written twice, and
-the comparison names what the second place lacks.
+that takes its numbers from `look.nim`. The build script that builds the page compiles no code of
+this project, and the places need a check in any case. Cost: a change of the look is written twice,
+and the comparison names what the second place lacks.
 
 **No letter of the page has coloured edges, as none of the window has.** Where a system asks for
 them, a browser colours the edges of a letter over an opaque ground. So one page had both kinds, by
@@ -663,7 +664,7 @@ stood before these:
 - a ring with square corners, no ground under selected text, and lines drawn ragged;
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
-The whole verb, with the two other scales of the screen, takes two minutes on four cores
+The whole subcommand, with the two other scales of the screen, takes two minutes on four cores
 (2027-01-01).
 
 
@@ -1026,7 +1027,7 @@ added or dropped. The name in the row changes at each letter, so undo took back 
 Now `rewriteText` changes the letters of the node that stands. The search writes its list anew at
 each letter, so there each letter is a step, and the window ends the run too.
 
-The layer of markers was built anew in each frame, so a picked object ended the run too. Now
+The layer of outlines was built anew in each frame, so a picked object ended the run too. Now
 `stageElement` writes to the elements of the last frame. A pulse is one path, whatever its count of
 runs.
 
@@ -1246,7 +1247,7 @@ so `screen.nim` reads it before each frame. That module gives the window its siz
 place of the mouse. Everything above it counts in pixels of layout.
 
 **The scene is drawn, aimed and framed in pixels of the screen, on both.** Its lines are as wide in
-those pixels at each scale. Picks, markers and the ruler count in pixels of layout.
+those pixels at each scale. Picks, outlines and the ruler count in pixels of layout.
 
 **The window rounds each length as Chromium does at that scale.** Scale 1 hides most of these rules,
 because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5 and 2, on
@@ -1410,7 +1411,7 @@ and this file does not:
 | `frame`, `classified`, `diagnostics`, `ramp` | frame's own clocks and counts, tree, colours |
 | `exceedance`, `rings` | distribution curve, its axis, rings each reading is taken over |
 | `scenery`, `pins`, `built`, `pool` | what scene costs, repaired faults, each frame built, drawer |
-| `counted` | calls, copies and bytes of marker, lattice and frame, optimiser off |
+| `counted` | calls, copies and bytes of outline, lattice and frame, optimiser off |
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style`, `alike`, `pictures` | outcome fade, declared CSS, each state (One look) |
 | `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
@@ -1673,17 +1674,18 @@ limit of time as a fallback, which a loaded machine meets with no page fault. Ve
 and delegates meet it, and each fault that a bound pins reads over it. A fault reads as `pins.ts`
 recorded it on a delegate on 2026-09-07, under the figure that the check took then. A bound whose
 fault reads inside the spread of unchanged code is a budget, and pins no fault (VII.12). The bounds
-of the marker and the moving grid are budgets, and a count pins each fault (Counts of the machine).
+of the outline and the moving grid are budgets, and a count pins each fault (Counts of the machine).
 
 Delegate readings are from 20 or 21 runs of the drive on one delegate, from 2026-09-28 to
 2026-09-30, alone and in the gate. The anchor readings are from 11 runs of the measured page up to
-its pins, on 2026-09-30. The marker readings are from 11 such runs on 2026-10-04, with each outline
-shaped once for each pair (Marker pulse). A slower delegate read the marker at up to 1.66 ms in 4
-full drives on 2026-10-15. That reading sets its bound (repository issue 635). Another delegate read
-the anchor and the marker in 22 such runs on 2026-10-22, on 4 cores of an Intel Xeon at 2.10 GHz.
+its pins, on 2026-09-30. The outline readings are from 11 such runs on 2026-10-04, with the path of
+each shaped once for each pair (Outline pulse). A slower delegate read the outline at up to 1.66 ms
+in 4 full drives on 2026-10-15. That reading sets its bound (repository issue 635). Another delegate
+read the anchor and the outline in 22 such runs on 2026-10-22, on 4 cores of an Intel Xeon at 2.10
+GHz.
 
 Runner readings are from one CI run of the change that set each bound. The runner reading of the
-marker is from the drive job on `d305c68c`.
+outline is from the drive job on `d305c68c`.
 
 The still frame, the moving frame and the frame after an edit read a full build in every frame
 (Render paths). Those rows are from 20 runs of the measured page on one delegate, on 2026-10-05, in
@@ -1698,7 +1700,7 @@ anchor at 23.5 µs and the loaded pick at 7.4 ms, each over its bound. That is l
 | Moving frame, median | 3 ms | | 1.3 to 2.0 | |
 | Hover pick | 2.6 ms | 0.1 | 0.2 to 1.7 | 7.1 |
 | Anchor lookup | 15 µs | 5.0 | 3.0 to 10.0 | 280 |
-| Marker and its pulse, worst kind | 2.5 ms | 0.38 | 0.28 to 1.66 | 3.2, budget |
+| Outline and its pulse, worst kind | 2.5 ms | 0.38 | 0.28 to 1.66 | 3.2, budget |
 | Moving grid, nine in ten | 40 ms | | 6.2 to 6.9 | budget |
 | Moving grid, median | 26 ms | 4.3 | 5.4 to 17.1 | 26.1, budget |
 | CPU emit, median | 2 ms | 0.3 | 0.3 to 1.3 | 6.3 |
@@ -1708,7 +1710,7 @@ anchor at 23.5 µs and the loaded pick at 7.4 ms, each over its bound. That is l
 | Page opened, to the end of its first frame | 4,000 ms | | 656 to 695 | budget |
 | Largest demo loaded, slowest of 3 | 890 ms | | 144 to 156 | budget |
 
-The marker fault read 3.2 ms against 1.2 ms repaired, both with each outline shaped twice, so it
+The outline fault read 3.2 ms against 1.2 ms repaired, both with each path shaped twice, so it
 costs 2.7 times the repair. The repair alone read 0.28 to 1.66 ms across delegates, a spread of
 almost 6 times. So the fault reads inside the spread of unchanged code, and its bound is a budget.
 The moving grid fault reads over its bound by 0.1 ms only, inside the spread of unchanged code, so
@@ -1721,10 +1723,10 @@ of the moving grid at 4.1 to 4.5 ms, and the slowest one read 17.1, which is 3.8
 bound takes that factor beside the 1.5. The cost: a slowdown under 5.7 times passes there.
 
 **A fault that reads close to its speed bound is pinned by a count too.** A count reads the same on
-every machine, and load never moves it. The marker suite counts the points that each marker reads
-out of the algebra (Selection and markers). `driveGround` counts the lines that the records of the
-lattice lie on (Geometry and drawing). `driveMarkerShapedOnce` counts the outlines that the overlay
-shapes for each marker it draws (Marker pulse). The page counts the calls and the copies of each
+every machine, and load never moves it. The outline suite counts the points that each outline reads
+out of the algebra (Selection and outlines). `driveGround` counts the lines that the records of the
+lattice lie on (Geometry and drawing). `driveOutlineShapedOnce` counts the paths that the overlay
+shapes for each outline it draws (Outline pulse). The page counts the calls and the copies of each
 span in its engine (Counts of the machine).
 
 Each bound stays at 1.5 times beside its count, so a slowdown that no count names still fails.
@@ -1740,12 +1742,12 @@ scale unlike each other between machines, so no one reference normalises them al
 clock of the page ticks in steps of 100 µs, so a call of a few microseconds is timed in hundreds.
 One mean of 400 anchor lookups read 5.75 to 32 µs on one fresh page, and the first was dearest.
 After an untimed batch, the median of 15 batches of 200 read 6.0 to 7.0 µs in 12 trials. A
-collection or a preemption then spoils one batch, not the figure. The marker takes the median of 9
+collection or a preemption then spoils one batch, not the figure. The outline takes the median of 9
 batches of 5 pairs.
 
 **Sustained load moves a median too.** On 2026-09-30, with three of four cores kept busy, 10 runs of
-the measured page read the anchor at 7.0 to 14.5 µs. Each check but the marker stayed inside its
-bound. Ten such runs on 2026-10-04, with each outline shaped once, read the marker at 0.34 to 0.78
+the measured page read the anchor at 7.0 to 14.5 µs. Each check but the outline stayed inside its
+bound. Ten such runs on 2026-10-04, with each path shaped once, read the outline at 0.34 to 0.78
 ms, inside its bound. The gate runs projects one at a time, so no gate run puts that load beside the
 drive. A delegate that shares its cores with other tenants can still.
 
@@ -1817,20 +1819,21 @@ halves of `simulated`, since each check there stands on the scene that those bef
 
 ## Counts of the machine
 
-**The page counts the work of its marker and of its moving lattice, in its engine with the optimiser
-off.** A check of cost gates on counts, and time is its budget (Article VII.10). `counted.ts` opens
-the built page in a browser of its own, under `--js-flags=--no-opt --no-maglev --no-sparkplug`. V8
-then runs its interpreter alone, so no tier inlines a function and stops its count (VII.11). The
-precise coverage of V8, over the DevTools protocol, gives the calls of each function. A page counts
-no instruction and no byte that it reads, so it counts calls, copies and the bytes it uploads.
+**The page counts the work of its outline and of its moving lattice, in its engine with the
+optimiser off.** A check of cost gates on counts, and time is its budget (Article VII.10).
+`counted.ts` opens the built page in a browser of its own, under `--js-flags=--no-opt --no-maglev
+--no-sparkplug`. V8 then runs its interpreter alone, so no tier inlines a function and stops its
+count (VII.11). The precise coverage of V8, over the DevTools protocol, gives the calls of each
+function. A page counts no instruction and no byte that it reads, so it counts calls, copies and the
+bytes it uploads.
 
 **Each count is of one span of work alone, on a paused clock.** The page runs on the simulated
 clock, so no frame or timer runs between the reset of the counters and their read. One pass that is
 not counted comes first, because the first call does work that no later call repeats. The span of
-the marker shapes one marker and its pulse for each of the 5 objects of the opening scene. The span
-of the lattice builds each of 9 frames twice, with the lattice and without it, as `drivePinGrid`
-turns the camera at 300. The lattice adds the difference of the two builds, and its bytes are the
-records that the frame hands to the upload.
+the outline shapes one outline and its pulse for each of the 5 objects of the opening scene. The
+span of the lattice builds each of 9 frames twice, with the lattice and without it, as
+`drivePinGrid` turns the camera at 300. The lattice adds the difference of the two builds, and its
+bytes are the records that the frame hands to the upload.
 
 **The counted build is named, and the check refuses a baseline from another build.** The baseline
 names Chromium 161.0.8219.4, which Playwright 1.66.1 pins, its engine flags, and the Nim release of
@@ -1843,28 +1846,28 @@ processor, and every input is held, the clock among them. Three runs in fresh br
 read each count the same. A count under its baseline passes, and the baseline is then counted again.
 
 **A static count stands beside each count of the machine, because it names the line.** The check of
-the marker reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
+the outline reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
 The check of the lattice reports those that only the lattice reaches: 6 sites in 19 functions.
 
 **Tallier's stages add 10 calls to a moving frame of 337,000.** A stopped stage makes two calls,
 `enter` and `leave`, and the grid runs five stages. The bracket before them read one variable. The
 baselines of the lattice and of a still frame are counted at `ec7c4d06`.
 
-**The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
-other counts are taken at the pin `681633c`. The repair and the fault of the marker were read before
-it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured: the
-fault against the new baselines, expected over them as its stand-in only adds work.
+**The baselines of the outline are counted at `c10ed30c`, which writes the outline in place.** The
+other counts are taken at the pin `681633c`. The repair and the fault of the outline were read
+before it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured:
+the fault against the new baselines, expected over them as its stand-in only adds work.
 
 | Count | Baseline | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|----------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
+| Copies of an outline and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
+| Calls of an outline and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
 | Calls that the lattice adds to 9 moving frames | 3,032,192 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
-repaired in this repository, so no commit holds it. The stand-in of the marker sums each sample of
-the loop of a plane in the algebra, as the reference of the marker suite does. The stand-in of the
+repaired in this repository, so no commit holds it. The stand-in of the outline sums each sample of
+the loop of a plane in the algebra, as the reference of the outline suite does. The stand-in of the
 lattice sums four points along each line and takes the distance of each, and adds no record. So its
 records stay one for each line, and only the count of calls reads that fault.
 
@@ -1920,7 +1923,7 @@ instructions of each probe on the branch and on `main`, and fails where one rise
 Counted by `koch count-costs`, one run on gcc 13.3, 2026-12-28.
 
 - **`drawPicked`, `drawEasing` and `undoJoin` are the slow cases.** The first frame after a pick of
-  all aims the camera and shapes each marker. The frames after a pick carry the camera on, and lay
+  all aims the camera and shapes each outline. The frames after a pick carry the camera on, and lay
   the grid of a picked plane anew. A step back reads each pick against two scenes.
 - **No grid stands in `drawPicked`.** The demo holds 25 planes that stand somewhere, and a frame
   rules the last 20 picked. All of those stand too far off to show a line, so `drawEasing` picks the
@@ -2004,7 +2007,7 @@ fails loudly for markup this build ships, and `elementIfPresent` reports an opti
 DefinitelyTyped's, MIT, and it types the Node surface that `tools/build.nim` and the harness reach.
 Each licence is read off the package.
 
-**System packages are declared as data in the build driver.** `PACKAGES_SYSTEM` in `tools/build.nim`
+**System packages are declared as data in the build script.** `PACKAGES_SYSTEM` in `tools/build.nim`
 pairs each package with what it is for, and `system` prints those names for the caller to install
 (repository issue 60). No package version is pinned or invented.
 
@@ -2261,10 +2264,10 @@ the layer ends the late frames of a drag on that phone.
 
 **Font faces come from the store of the repository, and which font faces is this project's.** `koch
 fetch-assets` holds any file fetched at build time: the names, the digests and the fetch, in
-`curator/overseer/src/assets.nim`. The `assets` verb of this project copies the font faces of both
-front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one line
-for each font face, naming the store entry it was copied from. `web` compares its input against that
-entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
+`curator/overseer/src/assets.nim`. The `assets` subcommand of this project copies the font faces of
+both front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one
+line for each font face, naming the store entry it was copied from. `web` compares its input against
+that entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
 appended to a copied font face.
 
 The page takes Commit Mono as the Latin `woff2` of `@fontsource`. It takes Noto Sans at 400 and 600,
@@ -2375,7 +2378,8 @@ of its own. Rejected: `CSS.getPlatformFontsForNode`, which answers only for text
 `build/font-faces/control.html` before the drive, and the drive reads it with the same collector, as
 page `control`. Each of its five numerals stands in one kind of place, and a numeral that the
 collector misses is a finding. The control page has no bridge and no script of this project, so its
-runs hold only what it shows. A run of the verb alone, with no control page, writes the page alone.
+runs hold only what it shows. A run of the subcommand alone, with no control page, writes the page
+alone.
 
 Runs keep ASCII, so a stack whose font faces lack Latin fails. The resolver reads each codepoint
 that a run gives.
@@ -2521,7 +2525,7 @@ do, and lays the grid out for five frames between them.
 and `--drive-*`. Each one pushes real events through the queue of SDL, rather than calls a handler.
 `--drive-edit` alone calls the procs of the buttons of a row, which no pointer reaches.
 
-**The compiler flags of the desktop live in the build driver.** The `desktop` verb of
+**The compiler flags of the desktop live in the build script.** The `desktop` subcommand of
 `tools/build.nim` passes the `cpp` backend and the output path. Rejected: `main.nim.cfg`, which Nim
 applies invisibly to any build of that file. There is no `-d:release`, because the samples of PGA
 share walk the frames of the stack, which release drops.
@@ -2565,7 +2569,7 @@ animation still runs. **Unverified**: no human has seen this on real graphics ha
 
 ## Window for Windows
 
-**One verb builds the window for Windows 11 on Linux, and one drives it there under Wine.**
+**One subcommand builds the window for Windows 11 on Linux, and one drives it there under Wine.**
 `windows` of `tools/build.nim` writes `build/windows/pga_visualiser_windows_<version>.zip`. A person
 extracts the folder and starts the program. `wine` builds it, runs each scripted run of `driven` on
 it, and compares it with the page at each scale of the screen. Both share the runs, the script and
@@ -2611,7 +2615,7 @@ Linux alone, so the check of the diagnostics asks that no stage shows a count he
 **A run that nobody attends writes its failure, and shows no box.** A program without a console has
 Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
 
-Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the driver handles each:
+Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the build script handles each:
 
 - it aborts where `/run/user/<id>` is missing, so `wine` names that folder;
 - it cannot name a file in letters past ASCII unless its locale is of UTF-8;
@@ -2720,7 +2724,8 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
 `fontFaceAt` resolves each font face to empty where the file is not there. It says which font face
-is missing, which variable names it, and which verb fetches it. The interface draws in what is left.
+is missing, which variable names it, and which subcommand fetches it. The interface draws in what is
+left.
 
 Locations come from the environment first, with one `PGA_FONT…` name for each font face, and fall
 back to the font faces that this build ships. `driven` drives the case by a run of `--drive-keys`
@@ -2762,7 +2767,7 @@ machine. `--timings` keeps the real clock, since speed is what it measures.
 **No default favours a silent pass.** A scripted run supplies `FRAMES_DRIVEN` where the caller gave
 no frame bound, because the loop ends only on one. Every scripted run ends in its verdict. Its 480
 frames are 4 s of the scripted clock. The list, its row that comes into view and the fingers take
-more, and the verb gives them theirs.
+more, and the subcommand gives them theirs.
 
 **The scripted runs go at once, one for each core.** Each writes a log of its own, which is printed
 whole as it ends. The walks of the comparison go at once too. No verdict moves with the load, since
@@ -2774,7 +2779,7 @@ run after another. One run each.
 carries neither checkout and with no SDL3 anywhere on the machine. A second run kept the prefix and
 rebuilt nothing. `--drive-keys`, run three times, read azimuth 1.0094, elevation 0.5045 and distance
 18.5660 each time. Verified by a break on purpose: with the drag verdict inverted, the run reports
-`FAIL  a drag from one object onto another opens its choice menu`, and the verb names
+`FAIL  a drag from one object onto another opens its choice menu`, and the subcommand names
 `drive-drag`, with exit 1.
 
 Verified by a run, 2026-10-02: without Noto Sans merged into the mono role, `--drive-font-faces`
@@ -2958,44 +2963,44 @@ names it.
 gives the share of frames under each duration, so it climbs from the fastest frame to the slowest.
 The plot below it shows when a frame ran long, and forgets it after four seconds.
 
-`exceedance.nim` holds all but the drawing. It gives the marks, the colour bands, the extent of the
-axis, its glide and the two scales, and it says which mark gives way. The page strokes the result on
-a canvas of its own, and the window on the draw list of Dear ImGui. Each front-end measures its own
-labels, because only it knows its font face.
+`exceedance.nim` holds all but the drawing. It gives the reference lines, the colour bands, the
+extent of the axis, its glide and the two scales. It also says which line gives way. The page
+strokes the result on a canvas of its own, and the window on the draw list of Dear ImGui. Each
+front-end measures its own labels, because only it knows its font face.
 
 Rejected for the window: the plot of Dear ImGui. It draws one line in one colour, and a frame that
 never ran as one of 0 ms. So the plot of the last frames is drawn by hand too. It starts at the
 first frame since the section opened, as on the page.
 
-**The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
-bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
-120 mark wears good, because a frame inside it meets the floor. The 240 mark,
+**The reference lines of the curve are at 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound
+its colour bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower
+poor. The line at 120 wears good, because a frame inside it meets the floor. The line at 240,
 `timings.RATE_FRAME_FAST`, is twice the rate of the floor, and nothing is held to it (`GLOSSARY.md`,
-Mark). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
+Reference line). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
 
-**A mark gives way where its labels would cover a slower mark.** The marks are walked slowest first,
-so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands 17 px from the
-120 line, and its labels would cover that line. The curve keeps its bands, since the list sets them,
-and not what is drawn. A mark gives way to the labels of the shares at the left edge too. On an axis
-of 159 ms, the 240 line stood 10 px in, over the label of 100%.
+**A reference line gives way where its labels would cover a slower one.** The lines are walked
+slowest first, so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands
+17 px from the 120 line, and its labels would cover that line. The curve keeps its bands, since the
+list sets them, and not what is drawn. A line gives way to the labels of the shares at the left edge
+too. On an axis of 159 ms, the 240 line stood 10 px in, over the label of 100%.
 
 **The axis waits 400 ms before it moves, then glides.** So a slow frame that comes, or one that ages
-out, does not send it out and back. It never closes in past the 30 mark, so two readings of a
+out, does not send it out and back. It never closes in past the line at 30, so two readings of a
 healthy session compare at sight. Its first extent is taken at once.
 
 **The `log` switch reads the slow end.** The linear scale gives the share itself. The log scale
 spends a third of the plot on each decade of the share left over, down to one frame in a thousand.
 The switch holds for the session, and nothing saves it.
 
-*Checked.* Verified by `suites.nim`, on both backends: the bands meet at the marks, and the span and
+*Checked.* Verified by `suites.nim`, on both backends: the bands meet at the lines, and the span and
 the tail follow from given frame times. The axis waits, glides and stops without passing its extent.
-Over 201 extents, no two labels of marks overlap, and the slowest mark that the axis reaches always
+Over 201 extents, no two labels of lines overlap, and the slowest line that the axis reaches always
 stands.
 
-Verified by driven check on the page: four marks on a fast window, each named as a rate and as a
-duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark gives way to the
-120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
-4.2 ms.
+Verified by driven check on the page: four lines on a fast window, each named as a rate and as a
+duration. On a window of 0 to 88.3 ms the line at 15 fps is drawn, and that at 240 gives way to that
+at 120. A mixed window shows three of the four band colours, since its feed holds no frame under 4.2
+ms.
 
 **Both record frames only while their section is open**, so each curve starts empty at each opening.
 Rejected: a ring that fills all the time. It would hold a stutter from before the section opened.
@@ -3006,7 +3011,7 @@ fastest frame to the slowest, and one at its top. A click on `log` turns the sca
 the axis, and a second click turns both back. How fast the machine is decides no verdict there.
 
 Each of 28 faults put in on purpose fails a suite or that run. Fifteen sit in the core, as a glide
-in one step or two marks that collide. Thirteen sit in the window, as a curve in one colour, a dead
+in one step or two lines that collide. Thirteen sit in the window, as a curve in one colour, a dead
 switch, or a wait that wears a colour.
 
 ## Stages of a frame
@@ -3301,7 +3306,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 | Directory | Reachable from | Holds |
 |-----------|----------------|-------|
 | `src/pga_visualiser` | Both | `objects`, `euclid`, `boundary`, `mesh`, `tessellate`, `camera`, |
-|  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
+|  |  | `scene`, `selection`, `picking`, `outline`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
 |  |  | `motors`, `saving` on native alone, `shaders`, `share`, `shown` |
@@ -3313,11 +3318,10 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 
 `pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
 `tallier`. `src/desktop` and `src/browser` each import that core, and never each other, which the
-import paths show (`../pga_visualiser/`). One driver builds both: `web` assembles the page, and
-`desktop` compiles the binary, and neither entry point carries a configuration file of its own.
-`arena` sits in `src/desktop` although it is general-purpose, because only the encoders and the
-draw loop of the desktop reach it. The JS backend cannot carve typed slices from a byte array at
-all.
+import paths show (`../pga_visualiser/`). One build script builds both: `web` assembles the page,
+and `desktop` compiles the binary, and neither entry point carries a configuration file of its own.
+`arena` sits in `src/desktop` although it is general-purpose, because only the encoders and the draw
+loop of the desktop reach it. The JS backend cannot carve typed slices from a byte array at all.
 
 A shared module that reaches for something which only one path has is a **compile error, and not a
 comment**. `toCstring`, `buildChars`, `appendInt`, `appendFixed`, `saveScene` and `loadScene`, with
@@ -3363,12 +3367,12 @@ Unverified: a held key and the wheel, which move the camera inside the frame, a 
 move that the aim answers.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
-object is placed once, and every reader of the frame reads that placement. `MARKER_SHAPED` hands a
-marker to the pulse that follows it, and the overlay calls of a frame share one extent.
+object is placed once, and every reader of the frame reads that placement. `OUTLINE_SHAPED` hands a
+outline to the pulse that follows it, and the overlay calls of a frame share one extent.
 
 **Within a frame, the overlay takes the extent that the build derived.** Each frame build drops the
-extent of the overlay and the marker that the frame before shaped (`SETTINGS_OVERLAY_FRAME`,
-`MARKER_SHAPED`). The first overlay reader of a frame derives the extent again, and each reader at
+extent of the overlay and the outline that the frame before shaped (`SETTINGS_OVERLAY_FRAME`,
+`OUTLINE_SHAPED`). The first overlay reader of a frame derives the extent again, and each reader at
 the same camera and viewport shares it. Where the camera stands as the build left it, the overlay
 takes the extent of the build at its own pixel height (`camera.atHeight`). So the stance is read,
 and the algebra twins derived, once in the frame.
@@ -3392,7 +3396,7 @@ menu, which can edit.
 
 **Each front-end places each object once in a frame, and no reader classifies it again.** The reach,
 the near reach, the cull, the emission and the hover pick read the placements of the frame. So do
-the marker, its pulse and its label, the anchor and the comet of the overlay, and the menu anchor.
+the outline, its pulse and its label, the anchor and the comet of the overlay, and the menu anchor.
 So do the aim of the camera and the lattice of a selected plane, through `framing`. The wheel pick
 of the desktop reads them after `placeEdited`. A caller with no frame, such as a preview, still
 hands a multivector, and the reader places it first (`toPlacement`).
@@ -3441,7 +3445,7 @@ object selected, and 7.9 to 8.4 ms with none. Measured on 2026-10-06 over 10 fra
 on the real clock, at 1200 by 900 px under SwiftShader.
 
 **The overlay asks the browser for a size twice in a frame, whatever is picked.** `refreshOverlay`
-reads the size of the view before it changes anything. It then stages every marker and name,
+reads the size of the view before it changes anything. It then stages every outline and name,
 measures all names at once, and places them. Each read between two changes has the
 browser lay out the whole overlay again.
 
@@ -3768,7 +3772,7 @@ a muted object read as the grid.
 
 **Draw sizes live in `mesh.nim`, not `renderer.nim`.** They are `DIAMETER_POINT_LEAST` 6.0,
 `WIDTH_LINE_OBJECT` 2.5 and `WIDTH_LINE_FURNITURE` 1.5, in framebuffer pixels. A `static: doAssert`
-holds that object lines exceed furniture lines, and `marker` derives every clearance from them.
+holds that object lines exceed furniture lines, and `outline` derives every clearance from them.
 
 **Every point has a radius in world units, and is drawn in perspective.** `Scene.radii` holds one
 radius for each handle. `RADIUS_OBJECT_DEFAULT` is 0.08, what a nine-pixel sprite spans at the
@@ -3782,7 +3786,7 @@ camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius =
 outside the unit circle. The rule is stated once in Nim, as `radiusDrawnAt` and `radiusPixelsAt`,
 and `shaders.SOURCE_VERTEX_POINT` is its copy in GLSL. So the size is *fixed in the world* and
 shrinks with distance, and a floor of six pixels keeps a distant star a readable dot. That floor is
-the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, marker,
+the one departure from pure perspective, and it keeps 4,900 catalogue stars visible. Pick, outline,
 cull and framing all follow the drawn disc.
 
   **What is under the pointer is what is picked.** Take the cursor inside the drawn disc of some
@@ -3998,7 +4002,7 @@ read 120, and 1 read 10. A distance of 0 or -5 read 10⁻¹³, the near limit, a
 a typed 7. On the code of `main` at `85ccefc1`, the page took 200 and 1 as typed, and read 0 and an
 empty field as 0.1. The desktop took a typed 200 too.
 
-**One transform serves the GPU, the picks and markers, about the view origin.** Its translation is
+**One transform serves the GPU, the picks and outlines, about the view origin.** Its translation is
 the remainder of the eye about that origin, under half a world step. `Matrix4` stays in doubles,
 since picking reads it on the CPU. Rejected: a moving world origin, which rewrites every stored
 multivector each frame. Wheeled out to 3 × 10¹⁹ the view empties to a speck, and `home` returns.
@@ -4372,7 +4376,7 @@ nothing for a line out of view, but clips each line against the view pyramid in 
 
 **It is read once for each frame, and never for each overlay call.** `reachNear` walks every
 placement of the frame, and `ensureViewOverlay` runs many times over one frame: the anchor, each
-marker, each pulse and the hover ring. An overlay call between frames reads the figure of the last
+outline, each pulse and the hover ring. An overlay call between frames reads the figure of the last
 frame, as it reads the reach of the scene that frame measured.
 
 **The wheel in free flight comes in to the object it takes about the pointer, and does nothing
@@ -4831,7 +4835,7 @@ measured. On JS it is a 128-byte `Float64Array` that V8 allocates off its heap, 
 
 **The picture writes each value in place, one field at a time.** The six operators of `euclid.nim`
 that return a `Position` or a `Direction` set `x`, `y` and `z` in turn. `addRing`, `addDisc`,
-`addRibbon` and `addDome` write each field of their record into its slot, as `addMarker` writes its
+`addRibbon` and `addDome` write each field of their record into its slot, as `addOutline` writes its
 vertex. The JavaScript backend copies an object constructor through `nimCopy` wherever it assigns
 one to `result` or to a slot. A field write is a plain store.
 
@@ -4851,16 +4855,16 @@ copies 33 values of the project at `9944a73c`, against 3,364 on `efc735f3`. It c
 library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the six operators alone
 took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
-**A marker is written into its storage in place, and built whole only where its kind changes.** On
-JavaScript the literal of a `Marker` allocates 314 screen positions for the arrays of every kind,
-and copies 302 of them one by one. So `initMarkerInto` builds it whole where the kind changes, and
+**An outline is written into its storage in place, and built whole only where its kind changes.** On
+JavaScript the literal of a `Outline` allocates 314 screen positions for the arrays of every kind,
+and copies 302 of them one by one. So `initOutlineInto` builds it whole where the kind changes, and
 otherwise zeroes each count, flag and lone point. Each array keeps its points past its count, and
 every reader walks to the count (IV.6). Rejected: a zero fill of each array in each frame, which
 writes 302 points that no reader reads.
 
 **The loop of a plane steps round its circle twice, and holds no point of it.** The first walk reads
 the depth of each point alone, and keeps which points stand in front. The second projects each point
-kept straight into the marker. `weightClip` spells the depth once for the projection and for
+kept straight into the outline. `weightClip` spells the depth once for the projection and for
 `depthAlongSight`, so both walks read the same bits. Cost: one more step round the circle for each
 point kept, where a held point cost seven copies, 448 in each frame.
 
@@ -4871,16 +4875,16 @@ calls of each such frame match function by function, and so do its copies. Again
 still frame, the hover frame copies 65 more, and a picked frame 59 to 63 more. Those stay in the
 overlay, the aim and the hover pick.
 
-*Checked.* Verified by `suites.nim`: a marker shaped into storage that another marker filled reads
-as one shaped fresh, over 180 pairs. Storage of each kind, with every field off its zero, clears
-into each kind as a fresh marker. The loop of a plane emits the points of the walk that held each
-point, bit for bit, over 192 views, 127 of them cut. A place reads in front from its depth alone
-where its projection does, off an oblique camera and on the floor itself.
+*Checked.* Verified by `suites.nim`: an outline shaped into storage that another outline filled
+reads as one shaped fresh, over 180 pairs. Storage of each kind, with every field off its zero,
+clears into each kind as a fresh outline. The loop of a plane emits the points of the walk that held
+each point, bit for bit, over 192 views, 127 of them cut. A place reads in front from its depth
+alone where its projection does, off an oblique camera and on the floor itself.
 
 Verified by breaks on purpose, 2026-12-18. Each of the 19 resets, left out alone, fails the test of
 storage astray, and 10 of them fail the test of shaped pairs. A sum of depth in another order, and a
 test of `>=` for `>`, each fail the test of depth. Verified by driven check: `counted.ts` holds the
-marker and each picked frame to its baseline.
+outline and each picked frame to its baseline.
 
 **A count holds the design, as it holds a fault close to its speed bound** (Clocks of the driven
 checks). `driveCopiesStill` counts the outermost `nimCopy` calls over 3 still frames of the largest
@@ -4893,7 +4897,7 @@ A copy that a function of the reference library asks for is counted apart and re
 bound (Render paths). The check names the maker of each copy by the function that calls `nimCopy`.
 Over 3 frames at 5,038 objects it reads 1,977 copies of the project and 31,989 of the library, at
 `b7fe4e4f` on 2026-12-18. The pointer rests over the canvas there, and the hover under it makes
-most of the project's: 4,470 before the marker was written in place.
+most of the project's: 4,470 before the outline was written in place.
 
 **The hang of the selection menu writes its place field by field too** (Interaction model). The page
 hangs the menu on each frame that it shows, and an object built into the result of the hang costs
@@ -4953,7 +4957,7 @@ into a `DrawScratch`, and emits after. For the lattices and the axes the seam is
 `placeObject` answers what a drawable is and where, from the multivector alone, so the answer holds
 while the camera moves. `tessellateObject(placeObject(...))` is what `addObject` is.
 
-Two steps stay on the placing side inside `tessellateObject`: the stand-off of a horizon marker, and
+Two steps stay on the placing side inside `tessellateObject`: the stand-off of a horizon point, and
 the two vanishing points of a line. The cut that the panel reports is by kind of work, and not by
 proc. `tessellate` takes its scratch as a parameter: the desktop hands it swap arena memory, and the
 browser a fixed buffer.
@@ -5033,7 +5037,7 @@ orbit 150 m wide on that step. It cannot name an orbit a metre wide at all. Reje
 in steps, which saves nothing, because every frame builds every record (Render paths).
 
 **Every calculation of a frame reads about the view origin.** That covers the eye, the frame, the
-pivot, the extent, the transform and the frustum. It covers picking rays and hits, markers and
+pivot, the extent, the transform and the frustum. It covers picking rays and hits, outlines and
 labels, framing and aim, and the drags. Each world value enters the frame once, by a subtraction
 (`euclid.toView`). A placement is read by its place, so a line or a plane slides by plain
 translation of its support. It keeps its arms, and no slide runs for each object.
@@ -5200,7 +5204,8 @@ slid from, the result is zero. A sum is judged against its larger operand instea
 carries the rounding of where it stood, so the scale of that point keeps rounding far out at zero. A
 point met on its own line then joins with it to nothing, near the origin and two million units out.
 
-The drag and both apply pickers read it so, and the marker tests an eye on its line in the same way.
+The drag and both apply pickers read it so, and the outline tests an eye on its line in the same
+way.
 
 **`TOLERANCE_ROUNDING` is `2^(2·4)·ε`, about 5.7e-14**, the worst rounding of one product of two
 multivectors against its factors' scales. Within five units of the world origin, a point met on its
@@ -5358,7 +5363,7 @@ of up to 0.05 radians left its weight 8e-14 off unit and its pivot 5e-12 off.
 
 Unmeasured: the cost of a sandwich, which is two dense antiproducts.
 
-## Selection and markers
+## Selection and outlines
 
 `selection.nim` is shared. It holds an ordered fixed-capacity list of handles, as a plain value
 type. **Order is the whole point**, because an operation reads its operands by position: the first
@@ -5393,13 +5398,13 @@ tinted by a later veil. Rejected: a third `Meshes`, which reserves every cap for
 usually one object. On the desktop the marks draw on the **background** list of Dear ImGui, beneath
 the panels, and the drag menu alone stays foreground.
 
-"Just built" and "currently selected" are one mechanism. There is one marker for each selected
+"Just built" and "currently selected" are one mechanism. There is one outline for each selected
 handle, in plain white, and every construction path replaces the selection with the handle that it
-created. Hover draws the identical marker at `ALPHA_MARKER_HOVER` 0.6, against
-`ALPHA_MARKER_SELECTED` 0.9, and keyboard focus wears it too. Only a caller that passes a time gets
-a pulse, so motion means selected. `marker.nim` shapes the outline to what it marks:
+created. Hover draws the identical outline at `ALPHA_OUTLINE_HOVER` 0.6, against
+`ALPHA_OUTLINE_SELECTED` 0.9, and keyboard focus wears it too. Only a caller that passes a time gets
+a pulse, so motion means selected. `outline.nim` shapes the outline to its object:
 
-| Kind | Marker | How it fills |
+| Kind | Outline | How it fills |
 |-------|--------|--------------|
 | Point | Circle in screen space about the drawn point. | Sweeps clockwise from twelve. |
 | Line | Two rails flanking its projection, one each side. | Runs out from its support. |
@@ -5408,30 +5413,31 @@ a pulse, so motion means selected. `marker.nim` shapes the outline to what it ma
 | Horizon plane | The viewport's edge, inset by the gap. | Expands as a circle from the middle. |
 | Horizon point | Circle about the fixed star it draws as. | Sweeps. |
 
-All of them keep `GAP_MARKER` 6.0 px between the drawn edge of the object and the marker, measured
+All of them keep `GAP_OUTLINE` 6.0 px between the drawn edge of the object and the outline, measured
 out from the drawn size. A ring of a point then hugs a wide disc and a dot alike.
-`OFFSET_MARKER_RAIL` is `WIDTH_LINE_OBJECT`/2 plus the gap, which is 7.25 px. `WIDTH_MARKER` is 1.5
-px, asserted thinner than the line that it marks.
+`OFFSET_OUTLINE_RAIL` is `WIDTH_LINE_OBJECT`/2 plus the gap, which is 7.25 px. `WIDTH_OUTLINE` is
+1.5 px, asserted thinner than the line that it stands beside.
 
-**A marker reads a fixed few points out of the algebra, and never one for each sample.** A loop and
-a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS`, through `onCircleAtInto` and
-`onCircleAt`. The suite holds each point of a loop to a whole ring, and that ring to its multivector
-sums. Rails read 14 points: the base and both far ends of each rail, in each of two layouts, and two
-ends for the label. Bands read their two centres, and a ring, a loop and a frame read none. A loop
-that sums its 64 samples reads 64, and its count fails.
+**An outline reads a fixed few points out of the algebra, and never one for each sample.** A loop
+and a band step their samples off `UNIT_RING_LOOP` and `UNIT_RING_BANDS`, through `onCircleAtInto`
+and `onCircleAt`. The suite holds each point of a loop to a whole ring, and that ring to its
+multivector sums. Rails read 14 points: the base and both far ends of each rail, in each of two
+layouts, and two ends for the label. Bands read their two centres, and a ring, a loop and a frame
+read none. A loop that sums its 64 samples reads 64, and its count fails.
 
-Each render path strokes the markers in its foreground layer, and never as scene geometry. A loop on
-a plane would z-fight its fill, and a marker that the object can occlude is not a marker. It is not
-an outline in the style of 3D modelling, and nobody is to reintroduce that without an instruction.
+Each render path strokes the outlines in its foreground layer, and never as scene geometry. A loop
+on a plane would z-fight its fill, and an outline that the object can occlude is not an outline. It
+follows no silhouette, as an outline of 3D modelling does, and nobody is to reintroduce that without
+an instruction.
 
-**A selected object wears its name above its marker**, filled in the own ink of the object and
-outlined in the stroke of the marker. Hover and focus wear none. `marker.nim` decides where it sits:
-centred, `GAP_MARKER` plus half of `HEIGHT_MARKER_LABEL` (16 px) above the top of the outline. Each
+**A selected object wears its name above its outline.** The name has the own ink of the object, and
+a halo in the colour of the backdrop. Hover and focus wear none. `outline.nim` decides where it
+sits: centred, `GAP_OUTLINE` plus half of `HEIGHT_OUTLINE_LABEL` (16 px) above its top. Each
 front-end centres its own text.
 
   **A label of a line keeps to its own left, beside its support clamped into view.** "Above the
   line" cannot be continuous, because which side is up flips as the line passes vertical. The side
-  of the own *direction* of the line is continuous. So `marker.placeLabelBesideLine` pushes the
+  of the own *direction* of the line is continuous. So `outline.placeLabelBesideLine` pushes the
   label left, and each front-end, which alone measures its text, sets the clearance along the push.
 
   The anchor is the projection of the support while it is in view, held `MARGIN_LABEL_VIEW` 40 px
@@ -5458,7 +5464,7 @@ front-end centres its own text.
   overlay layer, because text off the document has no length, and the hold then has no box.
 
   **The label of a plane stands on the column of the disc, at the height of the true top of its
-  circle.** `marker.topmostOnCircleInto` solves the top of the projected circle in closed form:
+  circle.** `outline.topmostOnCircleInto` solves the top of the projected circle in closed form:
   screen y is stationary where `(b·d − a·e) + (c·d − a·f)·sin + (b·f − c·e)·cos = 0`. Rejected: the
   highest of 64 projected vertices, which hops a segment at a time.
 
@@ -5466,10 +5472,10 @@ front-end centres its own text.
   the flip invisible. At the edge-on moment the tops of the far rim and the near rim part in x. Both
   go to the horizon of the plane in y. Rejected: the own x of the top, which pops at the flip.
 
-  **The halo is the backdrop colour, not the marker white.** A halo blends with the background to
+  **The halo is the backdrop colour, not the outline white.** A halo blends with the background to
   knock the surroundings out of the letters. A contrasting halo dominates them instead (Peterson,
-  *Cartographer's Toolkit*; Dawson, *About label halos*). It is `WIDTH_MARKER_LABEL_HALO` 2 px of
-  `Ink.Backdrop` at `ALPHA_MARKER_LABEL_HALO` 0.85, on a 16 px font face at weight 600.
+  *Cartographer's Toolkit*; Dawson, *About label halos*). It is `WIDTH_OUTLINE_LABEL_HALO` 2 px of
+  `Ink.Backdrop` at `ALPHA_OUTLINE_LABEL_HALO` 0.85, on a 16 px font face at weight 600.
 
   The desktop sets the label in `FONT_FACE_LABEL`, with the math and symbol font faces merged in, so
   `G = L ∧ c` keeps its wedge. It has no stroked text, so it draws the label at eight one-pixel
@@ -5484,16 +5490,17 @@ and foreshortens with the disc elsewhere.
 **The rails of a line are two straight world-parallel lines, sized by the widest gap that they will
 show.** Along the half whose far point lies behind the eye, `clipToEyeSide` cuts it back to the near
 plane, where depth *falls*. A world offset then flares: 45.6 px at one camera, against 14.5 at the
-support. So `OFFSET_MARKER_RAIL` means **the widest that the pair may read anywhere**. `markerRails`
-measures one rail against the other at every drawn end (`apartWidest`), and narrows the world offset
-until the widest reading meets the ceiling. Three traps are live here:
+support. So `OFFSET_OUTLINE_RAIL` means **the widest that the pair may read anywhere**.
+`outlineRails` measures one rail against the other at every drawn end (`apartWidest`), and narrows
+the world offset until the widest reading meets the ceiling. Three traps are live here:
 
-- **Settle, do not solve** (`PASSES_MARKER_RAIL` 4): narrowing moves where each rail exits the view.
+- **Settle, do not solve** (`PASSES_OUTLINE_RAIL` 4): narrowing moves where each rail exits the
+  view.
 - **Settle against the finished rail, then draw at the progress asked for**, or the gap widens as a
   touch hold fills.
 - **Measure one rail against the other, and not either against the line between them.**
 
-The worst case of a marker lies along orientation, so a sweep of camera *distance* is not a sweep.
+The worst case of an outline lies along orientation, so a sweep of camera *distance* is not a sweep.
 **The growth of a rail is measured against the edge of the view** (`fractionLeavingView`), and not
 against its own length. The two vanishing points sit at screen distances in a ratio of 314. Rails
 are shortened **after the projection**.
@@ -5507,18 +5514,18 @@ loses whole pixels to rounding.
 **Where the support stands behind the eye, the rails start where the line enters the view.** The
 depth of the support then clamps to the near plane, so a gap stated there reads as no pixel in view.
 The rails also run to a shared head that is not on the line, so from a support that far back they
-shed their offset. So `markerRails` finds the point of the line under the entry of its image
+shed their offset. So `outlineRails` finds the point of the line under the entry of its image
 (`placeAtScreen`), and states the gap at its depth.
 
 **The frame of the horizon plane is an expanding circle that becomes the screen edge.** At each
 angle the radius is `progress × half-diagonal`, or the distance to the inset edge, whichever is
-smaller. It runs over `SEGMENTS_MARKER_FRAME` 64 even steps, with `CORNERS_MARKER_FRAME` 4 corner
+smaller. It runs over `SEGMENTS_OUTLINE_FRAME` 64 even steps, with `CORNERS_OUTLINE_FRAME` 4 corner
 directions merged in by angle. A corner missed by a fraction of a step is a corner cut off.
 
 **The bands of a horizon line are cut to the viewport, not the eye alone.** Uncut, a ring laps
-396,102 px against the 1,490 on screen, so `markerBands` keeps the longest stretch in the window.
+396,102 px against the 1,490 on screen, so `outlineBands` keeps the longest stretch in the window.
 
-**On touch every marker swells clear of the finger** (`CLEARANCE_MARKER_TOUCH` 54.5 px, added and
+**On touch every outline swells clear of the finger** (`CLEARANCE_OUTLINE_TOUCH` 54.5 px, added and
 not multiplied). That is about twice the contact patch of a thumb, and zero for a mouse. It runs on
 its own clock in four phases (`interaction.swellHold`). It grows over `SECONDS_SWELL_GROW` 0.12 s,
 and sits at full through the fill and while the finger is down past maturity. It settles over
@@ -5552,21 +5559,21 @@ Verified by driven check:
 
 On the desktop, the ink of the second pass is unmeasured.
 
-## Marker pulse
+## Outline pulse
 
-**Orientation is a pulse that travels round the selection marker.** Rejected: a normal shaft, which
-marked every plane permanently to answer a question that a reader asks about one object. `markerFor`
-runs a lit run of `SEGMENTS_MARKER_PULSE` 16 points, spanning `LENGTH_MARKER_COMET` 64 px of the
-outline. It tapers from `WIDTH_MARKER_COMET` 3.5 px down `FALLOFF_MARKER_COMET` 1.2 to
-`WIDTH_MARKER`. It is fixed in pixels, and not a share of the outline. A share measured 96 px along
-a rail against 334 px round a circle.
+**Orientation is a pulse that travels round the outline of a selected object.** Rejected: a normal
+shaft, which marked every plane permanently to answer a question that a reader asks about one
+object. `outlineFor` runs a lit run of `SEGMENTS_OUTLINE_PULSE` 16 points, spanning
+`LENGTH_OUTLINE_COMET` 64 px of the outline. It tapers from `WIDTH_OUTLINE_COMET` 3.5 px down
+`FALLOFF_OUTLINE_COMET` 1.2 to `WIDTH_OUTLINE`. It is fixed in pixels, and not a share of the
+outline. A share measured 96 px along a rail against 334 px round a circle.
 
 **Which way it travels is the orientation.** Nothing computes the sense, and the projection decides
 the order of a loop. A rail is walked from the far horizon through the support to the near. A band
 takes the normal of the great circle, and a point and a horizon plane get none.
 
 **The travel is a distance in pixels from an anchor that does not depend on the view.**
-`PulseClock.travels` advances by `SPEED_MARKER_PULSE` 60 px/s times the seconds, with no camera
+`PulseClock.travels` advances by `SPEED_OUTLINE_PULSE` 60 px/s times the seconds, with no camera
 quantity in it. `PulseTrack` names the anchor: the support of a line, or the angle zero of a ring.
 While angle zero is out of view, its cut is the anchor, and the comet travels with the view
 (`originAfterCut`). Rejected: a lap time, which ran 156 px/s along a rail and 348 round a circle. A
@@ -5579,15 +5586,15 @@ a frame early, and the shaping wraps the travel again, so that step takes the ch
 both ends of a rail recede faster than the comet, its head flips between them.
 
 The desktop fill needs a **fixed winding**, which `gui_shim.guiOverlayRibbon` imposes. **A drag band
-swells into its head** (`marker.cometFor`), because `a ∨ b` and `b ∨ a` are different operations.
+swells into its head** (`outline.cometFor`), because `a ∨ b` and `b ∨ a` are different operations.
 
-**The pulse and the label of a selected marker read the outline that the marker call shaped.** In
-each frame the page calls `nimSelectionMarker`, `nimSelectionPulse` and `nimSelectionLabelAt`, in
-that order, for each selected object. The marker call shapes the outline into `BOX_MARKER`, and
-`MARKER_SHAPED` keeps it beside every input that shaped it. Those inputs are the handle, the view
+**The pulse and the label of a selected object read the path that the outline call shaped.** In each
+frame the page calls `nimSelectionOutline`, `nimSelectionPulse` and `nimSelectionLabelAt`, in that
+order, for each selected object. The outline call shapes its path into `BOX_OUTLINE`, and
+`OUTLINE_SHAPED` keeps it beside every input that shaped it. Those inputs are the handle, the view
 size, the progress, the touch flag, the swell, the travel and the overlay settings. The pulse reads
 that entry where every input matches, and the label where the handle and the view size match. A miss
-shapes the outline again and drops the entry, so the label then shapes it a third time.
+shapes the path again and drops the entry, so the label then shapes it a third time.
 
 *Checked.* Verified by `suites.nim`: the head sitting its carried travel at 45 placements. A line
 orbited either way at up to 0.3 radians a second steps one pace wherever no wrap moves it. At 0.3
@@ -5595,8 +5602,8 @@ and a rise of −0.55, the ends recede 1.3 to 2.9 px a frame, and the head flips
 probe of the page in Chrome for Testing 153 read a line on 2026-12-10. It stepped at 60 px/s in
 99.9% and 99.6% of frames at 0.25 and 1 radian a second, against 81.3% and 81.0% at `80298839`.
 
-Verified by driven check: one head of a comet, read twice in one frame. `driveMarkerShapedOnce`
-selects a point, a line and a plane in turn. Each reads 3 shapes for 3 markers over three frames.
+Verified by driven check: one head of a comet, read twice in one frame. `driveOutlineShapedOnce`
+selects a point, a line and a plane in turn. Each reads 3 shapes for 3 outlines over three frames.
 Without the swell in the pulse call, each read 9 for 3. Verified by a break on purpose, 2026-10-04:
 the pulse call without its swell fails `types`.
 
@@ -5962,15 +5969,15 @@ look out after a tap. A mouse that rests keeps its hover over the 3D view, on bo
 **A tap in a number field marks its number, on both**, so the next key replaces it, as after a
 click.
 
-**A ring that fills is a line of points on both** (`marker.pointArc`). A browser rounds an arc by a
+**A ring that fills is a line of points on both** (`outline.pointArc`). A browser rounds an arc by a
 rule of its own, and the ends of two arcs then stood up to a pixel apart.
 
 *Checked.* Verified by `test_fingers.nim`: each rule of `fingers.nim`, and 2,000 random gestures,
-after which nothing of a finger is left. Verified by `test_marker.nim`: the points of the ring that
+after which nothing of a finger is left. Verified by `test_outline.nim`: the points of the ring that
 fills. Verified by `driveTapHovers`: the help button of the page after a tap. Verified by
 `--drive-touch`, which posts fingers to the queue of SDL:
 
-- a hold fills its marker, selects once, and shows the menu, and the lift leaves no hold;
+- a hold fills its outline, selects once, and shows the menu, and the lift leaves no hold;
 - a tap adds another object, and a tap on empty space drops both;
 - a drag from one object to another builds, and turns nothing;
 - a pause opens the wheel, and a finger that the system takes builds nothing;
@@ -7029,7 +7036,7 @@ pressed.
 ## Hold feedback, help and keys
 
 **A touch hold shows itself.** `interaction` owns `SECONDS_LONG_PRESS`, a `Hold`, and `progressHold`
-with `isHoldMature`, and the indicator is the marker itself drawn part-built. Progress is **linear,
+with `isHoldMature`, and the indicator is the outline itself drawn part-built. Progress is **linear,
 and never eased**: it shows a clock, and an eased clock seems to stall just before it fires.
 
 Both front-ends carry a `?` in the bottom-right corner, at least 44 px, which opens the same table
@@ -7117,7 +7124,8 @@ alone. Undo, redo, `/` and Escape work from a control in focus too, as on the pa
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
 `keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
-hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover marker.
+hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover
+outline.
 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
 distance each moved by exactly their own constant. The last Tab lands on a control. One Escape
@@ -7194,8 +7202,9 @@ inside it. So the requirement in `pga_visualiser.nimble` names the repository by
 `atlas.lock` records the resolved commit, and `nim.cfg` names the subdirectory that Atlas restores
 it to. `koch fetch-deps` replays that lock, and nothing is committed (Article XI.3).
 
-Both projects are under the Prosperity Public License 3.0.0. Rejected: a project verb that clones
-it, because koch restores the lock before each verb that compiles the code of a project.
+Both projects are under the Prosperity Public License 3.0.0. Rejected: a project subcommand that
+clones it, because koch restores the lock before each subcommand that compiles the code of a
+project.
 
 **This project tracks the head of pga, and says so when it cannot.** The standing instruction of the
 Architect is to take the latest pga. Where the latest does not work, pin the most recent commit that
@@ -7209,20 +7218,22 @@ copies to 9 moving frames, the library's among them. The counted drive holds tho
 baseline (Counts of the machine). A product takes only the full multivector, so the project reads a
 plane whole where three bases serve. Issue 734 waits on the library for typed products.
 
-**The `head` verb holds the pin to the head, and only a daily run reads it.** `nim r tools/build.nim
-head` compares the directory of the library at the pin with the same directory at the head of
-`replications`. It compares trees and not commits, because a commit elsewhere in that repository
-changes nothing here. A finding exits 1, and `head.yml` then keeps one issue open for this project
-while the pin lags. No merge waits on the verb, because its verdict moves with the library.
+**The `head` subcommand holds the pin to the head, and only a daily run reads it.** `nim r
+tools/build.nim head` compares the directory of the library at the pin with the same directory at
+the head of `replications`. It compares trees and not commits, because a commit elsewhere in that
+repository changes nothing here. A finding exits 1, and `head.yml` then keeps one issue open for
+this project while the pin lags. No merge waits on the subcommand, because its verdict moves with
+the library.
 
 **So each new head of the library reaches the issue once.** The finding names the head, and the
 issue gains a comment only where the finding changes. So the day the library takes a fix, a
 comment names that head. The pin then moves straight to that head, once every check passes there.
 
 `tools/head.nim` holds the comparison as pure functions, so the suite reads it on both backends. The
-build driver holds git and the network, and it compiles no project code. Rejected: a comparison of
+build script holds git and the network, and it compiles no project code. Rejected: a comparison of
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
-verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
+subcommand in `check.yml`, where each merge would wait on a library that moves without a commit
+here.
 
 **AccessKit arrives as archives that its own project built** (Words said aloud). `accesskit` of
 `tools/build.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
@@ -7280,10 +7291,10 @@ suite reads its own. Rejected: a rename of the scalar `=~` of the suite, which c
 
 **`atlas pin` writes the lock, in the folder `replications` that Atlas 0.16.3 derives.** A pin moves
 the checkout there and leaves `nim.cfg` behind, so `nim.cfg` and `DIRECTORY_REPLICATIONS` of the
-driver name that folder. Atlas leaves out the final newline that the audit asks for, so one follows
-each pin by hand. The stored nimble of the lock must equal the committed one exactly, or `rep`
-reverts the pin silently (repository issue 25). The static pass refuses the difference, and the
-suite holds the commit of the lock to the requirement of the nimble file.
+build script name that folder. Atlas leaves out the final newline that the audit asks for, so one
+follows each pin by hand. The stored nimble of the lock must equal the committed one exactly, or
+`rep` reverts the pin silently (repository issue 25). The static pass refuses the difference, and
+the suite holds the commit of the lock to the requirement of the nimble file.
 
 *Checked.* Verified by `koch test` at the pin on 2.4.4, 2026-12-17: each suite passes on C, on JS
 and at reduced capacities. On 2026-12-12, at `4e2765c`, `atlas pin` of Atlas 0.16.3 on a copy kept
@@ -7291,7 +7302,7 @@ the lock entry, moved a checkout elsewhere to `replications`, and left `nim.cfg`
 `koch fetch-deps` restored `681633c` in a worktree with no `dependencies/`, and left it clean.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
-Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 2026-12-12 and
+Verified by runs of the subcommand on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 2026-12-12 and
 2026-12-17: it exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both
 commits. With a commit that the checkout lacks, it exits 1 and names the pin.
 
@@ -7310,7 +7321,7 @@ once. README, Comparison mockups, says how to build the next one.
 
 **The define keeps the comparison out of the page that readers run.** Only `-d:mockup` includes
 `src/browser/exports_mockup.nim`, which includes `src/browser/mockup.nim`. The same define holds
-the hooks in `bridge.nim`, and the `mockup` verb writes its page to
+the hooks in `bridge.nim`, and the `mockup` subcommand writes its page to
 `build/pga_visualiser_mockup.html`. Verified on 2026-11-14: the page from `web` differs from that of
 `c2e80da3` in two line numbers alone. Rejected: a switch read at run time, which ships every option
 to every reader.
@@ -7362,13 +7373,13 @@ The suite runs from thin entry points that `koch` runs through testament:
 | `test_4d_browser.nim` and its parts | JS | Default, 4 history steps | The browser's backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
-The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
-host, by hand. The JS row is not a formality: a rule reached through two mechanisms is held together
-only where both run. It keeps 4 history steps, because the History laws say nothing of the backend.
-Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and the orrery
-still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is
-under several labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders,
-the arena, and save and load, guard themselves with `when not defined(js)`.
+The `endian` subcommand of `tools/build.nim` runs the C entry point on s390x under QEMU, a
+big-endian host, by hand. The JS row is not a formality: a rule reached through two mechanisms is
+held together only where both run. It keeps 4 history steps, because the History laws say nothing of
+the backend. Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and
+the orrery still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX`
+at 12 is under several labels that the suite constructs. Cases that need C, such as `snprintf`, the
+encoders, the arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
 suite gathers the joiners once instead. Each JS entry point declares `targets: "js"` and no command
@@ -7404,7 +7415,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Two crossing plane veils drawn against depth order differ by 5.1 of 255 at most, before rounding.
   It is Olive and Cobalt in blue at `ALPHA_VEIL` 0.16, on any backdrop. Verified by `suites.nim`.
 - A camera move is not undoable on its own.
-- A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
+- A cut can hold a comet, and rail ends that recede faster than it flip its head (Outline pulse).
 - Neither catalogue is checked against its archive by any tool.
 - No drive shows the window with longer words, and its label column is 96 px wide (Wording
   catalogue).
@@ -7415,9 +7426,9 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
-- Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
-- Only the `wine` verb compares the window for Windows with the page, and no runner runs it (Window
-  for Windows).
+- Only the `endian` subcommand runs the suite on a big-endian host, and no runner runs it (Testing).
+- Only the `wine` subcommand compares the window for Windows with the page, and no runner runs it
+  (Window for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.
