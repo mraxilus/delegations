@@ -162,12 +162,16 @@ its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
 - It draws one frame of each work that draws, with the census open, and searches the texts for one
   query of three letters. The frame of the lace brings its next round.
+- It also does three acts on text: a typed line, a change of the settings, and a file of twenty
+  views.
+- Its head names each other imported routine, with the reason why nobody waits for it (#2321).
 - The run fails where a frame moves no picture or counts no levels. It also fails where the lace
-  keeps its round, or where no text is found.
+  keeps its round, where no text is found, or where an act on text leaves no trace.
 - `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
   million instructions in a second, and a frame of the page takes far more.
 - Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
   side. The guard of the page counts that one (Guard of the page).
+- Cost: a frame of the window has no count, since it needs a screen. Its title says what it takes.
 
 ## Works
 
@@ -485,6 +489,10 @@ reader, the writer, and the words that a line takes (Lines).
 - **A change rewrites one value where it stands.** So the comments and the spaces of a person stay.
 - **A line that nobody can read loses itself alone.** The page keeps the value before it, and names
   the line under the text. It opens the text by itself where the last visit left such a line.
+- **A line that counts for nothing is named too.** It is a word in no brackets, a setting that
+  stands twice, or what stands outside the list. A comment over several lines that hides a list is
+  one too. Tailor does so since 0.6.0. The terminal program and the window stop at such a line, as
+  at each other one that is wrong. Cost: a file that they took before can stop them now.
 - **Each fault is a switch of its own, by the name that the terminal program takes.** So the file
   says in words what a frame does. The first file leaves them out, and starts with the keys.
 - **The browser gives the first language and the first motion.** So the file leaves both out, until
@@ -558,6 +566,8 @@ three visits, 2026-12-31. Each cell gives the slowest one first, then the middle
 | Typed line that changes a fault | 5.0, 3.2 |
 | First typed line of a visit | 13.8, 12.8 |
 | Opening of the page, of about 260 | 25 more |
+
+These times are from before tailor 0.6.3, which adds 0.9% to the words of script of a typed line.
 
 - **The script grew from 0.6 to 1.3 MB,** and to 1.4 MB with the kept views. The time of the
   opening goes mostly into reading it. That time is from the first build with the settings.
@@ -656,7 +666,10 @@ its place, so the comments of a person stay.
   does one of another tab. Rejected: the list from before the act alone, which lost both. Cost: the
   page keeps two texts for each such act, until the visit ends.
 - **What nobody can read stays out of the list.** A file joins with its views alone, and the page
-  names each other line of it. So the person corrects the file, and opens it again.
+  names each other line of it. So the person corrects the file, and opens it again. That holds for
+  a view past the last bracket too, and for a word in no brackets. *Remove broken views* takes such
+  lines out of the kept list, since an older file can have brought some. Cost: `loose` of
+  `app/views.nim` repeats a rule of tailor, whose reader takes lists of actions alone.
 - **A later edition can drop a fault or a picture,** and a kept view of it is then broken. The page
   names it, and one button takes such views out. A view of a file with its identifier takes its
   place.
@@ -681,7 +694,8 @@ list. It also gives a view to 400 random texts, whole and broken, and takes it b
 the page holds the rest in its mode `views`, over four visits.
 
 Fifty-nine errors were planted one at a time in this part, and each one fails a suite. Verified by
-hand, 2026-12-31.
+hand, 2026-12-31. So does each of seventeen more in the rule for lines that count for nothing.
+Verified by hand, 2027-01-01.
 
 ## Picks and undo
 
