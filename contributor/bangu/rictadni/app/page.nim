@@ -803,33 +803,33 @@ proc stepWalk(by: int) =
     (at, field) = (controls.find(DOCUMENT.activeElement), controls.find(query))
     row = if field >= 0 and at == field: selected() else: none(int)
     now =
-      if row.isSome: some(Stop(is_row: true, at: row.get))
-      elif at >= 0: some(Stop(at: at))
-      else: none(Stop)
-    stop = now.stepped(by, controls.len, if field >= 0: countRows() else: 0,
+      if row.isSome: some(Halt(is_row: true, at: row.get))
+      elif at >= 0: some(Halt(at: at))
+      else: none(Halt)
+    halt = now.stepped(by, controls.len, if field >= 0: countRows() else: 0,
         if field >= 0: some(field) else: none(int))
-  if stop.isNone: return
-  if stop.get.is_row:
+  if halt.isNone: return
+  if halt.get.is_row:
     if at != field: query.focusShown
-    select(stop.get.at)
+    select(halt.get.at)
     return
-  if stop.get.at == field: unselect()
-  controls[stop.get.at].focusShown
+  if halt.get.at == field: unselect()
+  controls[halt.get.at].focusShown
 
 
 proc takeWalk() =
   ## Press control that walk stands on, or row that menu has chosen; in field, open its letters.
   ##   Field of tags offers gismu that letters open, and field of name offers things of index.
-  let (stop, chosen) = (DOCUMENT.activeElement, selected())
-  if stop == byId("query") and chosen.isSome: pressRow(chosen.get)
-  elif stop.isEditable:
+  let (control, chosen) = (DOCUMENT.activeElement, selected())
+  if control == byId("query") and chosen.isSome: pressRow(chosen.get)
+  elif control.isEditable:
     let
-      id = stop.id.toText
+      id = control.id.toText
       names = if id == "entry": listGismu() elif id == "name": namesKept() else: @[]
-    openBoard(stop, (PARTS_BEHIND.toSeq & PARTS_OVER.toSeq).mapIt(
+    openBoard(control, (PARTS_BEHIND.toSeq & PARTS_OVER.toSeq).mapIt(
         DOCUMENT.querySelector(cstring(it))), proc(text: string): seq[Completed] =
       text.completed(names, is_word = id == "entry"))
-  elif stop.isControl: discard stop.click()
+  elif control.isControl: discard control.click()
 
 
 proc walkPressed(key: Key[Action], event: JsObject) =

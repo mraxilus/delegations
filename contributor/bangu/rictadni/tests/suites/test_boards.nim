@@ -40,16 +40,16 @@ suite "Internal: Boards":
       (5, 0, none(int)), (5, 3, some(1)), (5, 3, some(4)), (1, 7, some(0)), (1, 0, some(0)),
     ]:
       var
-        (stop, seen) = (none(Stop), newSeq[Stop]())
+        (halt, seen) = (none(Halt), newSeq[Halt]())
       for _ in 1..controls + rows:
-        stop = stop.stepped(1, controls, rows, field)
-        check stop.get notin seen
-        seen.add stop.get
+        halt = halt.stepped(1, controls, rows, field)
+        check halt.get notin seen
+        seen.add halt.get
       check seen.countIt(it.is_row) == rows
       check seen.filterIt(it.is_row).mapIt(it.at) == (0..<rows).toSeq  # in their order
-      check stop.stepped(1, controls, rows, field).get == seen[0]
-      check none(Stop).stepped(-1, controls, rows, field).get == seen[^1]
+      check halt.stepped(1, controls, rows, field).get == seen[0]
+      check none(Halt).stepped(-1, controls, rows, field).get == seen[^1]
       for k, here in seen: check some(here).stepped(-1, controls, rows, field).get == seen[k-1+(
           if k == 0: seen.len else: 0)]
-      if rows > 0: check some(Stop(at: field.get)).stepped(1, controls, rows, field).get.is_row
-    check none(Stop).stepped(1, 0, 0).isNone
+      if rows > 0: check some(Halt(at: field.get)).stepped(1, controls, rows, field).get.is_row
+    check none(Halt).stepped(1, 0, 0).isNone

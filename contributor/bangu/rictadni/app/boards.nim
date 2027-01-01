@@ -19,7 +19,7 @@ type
   Completed* = object  ## Define name that completes text, and text that it gives.
     name*, text*: string
 
-  Stop* = object  ## Define where walk stands: on control of page, or on row of open menu.
+  Halt* = object  ## Define where walk halts: on control of page, or on row of open menu.
     is_row*: bool
     at*: int  ## Hold place of control among controls, or of row among rows.
 
@@ -61,10 +61,10 @@ func completed*(text: string; names: openArray[string]; is_word: bool): seq[Comp
     result.add Completed(name: name, text: text[0..<opening] & name)
 
 
-func stepped*(now: Option[Stop]; by, controls, rows: int; field = none(int)): Option[Stop] =
-  ## Say where so many steps lead from stop, round whole page; none where page has no stop.
+func stepped*(now: Option[Halt]; by, controls, rows: int; field = none(int)): Option[Halt] =
+  ## Say where so many steps lead from halt, round whole page; none where page has no halt.
   ##   Rows stand right after field of menu, so person steps from it to what it finds.
-  ##   With no stop yet, first step leads to first control, and step back to last one.
+  ##   With no halt yet, first step leads to first control, and step back to last one.
   let
     total = controls + rows
     last = if rows > 0 and field.isSome: field.get else: controls
@@ -77,7 +77,7 @@ func stepped*(now: Option[Stop]; by, controls, rows: int; field = none(int)): Op
       else: now.get.at
     goal = floorMod(place + by, total)
   some(
-    if goal <= last: Stop(at: goal)
-    elif goal <= last + rows: Stop(is_row: true, at: goal - last - 1)
-    else: Stop(at: goal - rows)
+    if goal <= last: Halt(at: goal)
+    elif goal <= last + rows: Halt(is_row: true, at: goal - last - 1)
+    else: Halt(at: goal - rows)
   )
