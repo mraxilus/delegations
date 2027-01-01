@@ -391,9 +391,8 @@ function drawAxisExceedance(
   context: CanvasRenderingContext2D, w: number, h: number, milliseconds_full: number,
   xOf: (milliseconds: number) => number, yOf: (share_below: number) => number,
 ) {
-  if (axis_exceedance.width !== w) axis_exceedance.width = w;
-  if (axis_exceedance.height !== h) axis_exceedance.height = h;
-  context.clearRect(0, 0, w, h);
+  fitCanvas(axis_exceedance, context, w, h, exceedance.width);
+  context.clearRect(0, 0, w + 1, h + 1);
   context.font = FONT_EXCEEDANCE;
   context.textRendering = 'geometricPrecision'; // As style sheet asks of every other text.
   context.textBaseline = 'top';
@@ -488,9 +487,8 @@ function drawExceedance() {
   //   Fallback stands for canvas without layout, as inside shut section; checks drawing
   //   with drawer shut lean on it.
   const w = size_exceedance.width || 300, h = size_exceedance.height || 74;
-  if (exceedance.width !== w) exceedance.width = w;
-  if (exceedance.height !== h) exceedance.height = h;
-  context_exceedance.clearRect(0, 0, w, h);
+  fitCanvas(exceedance, context_exceedance, w, h, size_exceedance.width_screen);
+  context_exceedance.clearRect(0, 0, w + 1, h + 1); // Last pixel can stand past layout's edge.
   const counted = scanExceedance();
   if (counted === 0) return;
 
@@ -510,13 +508,16 @@ function drawExceedance() {
   // Rules, marks and labels come off cached layer, redrawn only where axis moved.
   //   Some thirty text operations, each haloed, were most of what drawing curve cost, for
   //   axis that changes only while it glides; figures in `PROVENANCE.md`.
-  const key_axis =
-    w + 'x' + h + '@' + milliseconds_full.toFixed(3) + (is_exceedance_log ? 'L' : 'l');
+  const key_axis = exceedance.width + 'x' + exceedance.height + ' ' + w + 'x' + h + '@' +
+    milliseconds_full.toFixed(3) + (is_exceedance_log ? 'L' : 'l');
   if (key_axis !== key_axis_exceedance) {
     key_axis_exceedance = key_axis;
     drawAxisExceedance(context_axis_exceedance, w, h, milliseconds_full, xOf, yOf);
   }
+  context_exceedance.save();
+  context_exceedance.resetTransform(); // Lay picture down pixel for pixel.
   context_exceedance.drawImage(axis_exceedance, 0, 0);
+  context_exceedance.restore();
   context_exceedance.textAlign = 'left';
   context_exceedance.textBaseline = 'top';
 
@@ -745,12 +746,11 @@ function writeSlowest() {
 function drawSparkline() {
   // Observer's size, not canvas's own; see `sizeObserved`.
   const w = size_sparkline.width || 300, h = size_sparkline.height || 40;
-  if (sparkline.width !== w) sparkline.width = w;
-  if (sparkline.height !== h) sparkline.height = h;
+  fitCanvas(sparkline, context_sparkline, w, h, size_sparkline.width_screen);
   const times = nimFrameTimes();
   let highest = 1000 / RATE_FRAME_LEAST;
   for (const v of times) if (v > highest) highest = v;
-  context_sparkline.clearRect(0, 0, w, h);
+  context_sparkline.clearRect(0, 0, w + 1, h + 1);
   context_sparkline.strokeStyle = '#00a7a5';
   context_sparkline.lineWidth = 1.5;
   context_sparkline.beginPath();
@@ -1055,13 +1055,13 @@ function refreshDiagnostics() {
 //   scene edited, pixel ratio moved, or canvas itself resized or never drawn. Plain
 //   reads all; tick asks this and slow pass draws.
 function isPoolGridStale() {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  const ratio = window.devicePixelRatio || 1;
   return is_pool_stale || revision_pool_last !== nimSceneRevision() || ratio_pool_last !== ratio;
 }
 
 function drawPoolGrid(count: number, capacity: number) {
   if (context_pool === null) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  const ratio = window.devicePixelRatio || 1;
   // Observer's width, not canvas's own; see `sizeObserved`.
   const width = size_pool.width;
   if (!(width > 0)) return; // Laid out inside something closed; nothing to draw on.
@@ -1086,15 +1086,13 @@ function drawPoolGrid(count: number, capacity: number) {
     break;
   }
   const pitch = cell + gap;
-  // **Drawn at device resolution, unlike its two neighbours.** Curve and sparkline.
-  //   are 1.5px strokes and lose nothing to doubled display; grid of hard-edged squares
-  //   this small does, and every cell edge would be soft on tablet this is read on.
+  // **Each cell takes whole pixels of screen**, as window's does: at scale like 1.25, cell that
+  //   ends inside pixel would leave seam to next one. Cost: some are pixel wider than others.
   geometry_pool_drawn = { cell, gap, columns, rows, height };
-  grid_pool.style.height = height + 'px';
-  grid_pool.width = Math.round(width * ratio);
-  grid_pool.height = Math.round(height * ratio);
-  context_pool.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context_pool.clearRect(0, 0, width, height);
+  const toPixels = (length: number): number => Math.round(length * ratio);
+  fitCanvas(grid_pool, context_pool, width, height, size_pool.width_screen);
+  context_pool.resetTransform(); // Count pixels of screen here, and not of layout.
+  context_pool.clearRect(0, 0, grid_pool.width, grid_pool.height);
   const cells = nimPoolCellColors();
   for (let handle = 0; handle < capacity; handle += 1) {
     const at = handle * 3;
@@ -1110,9 +1108,9 @@ function drawPoolGrid(count: number, capacity: number) {
       css_pool.set(key, colour);
     }
     context_pool.fillStyle = colour;
-    context_pool.fillRect(
-      (handle % columns) * pitch, Math.floor(handle / columns) * pitch, cell, cell,
-    );
+    const across = (handle % columns) * pitch, down = Math.floor(handle / columns) * pitch;
+    const left = toPixels(across), top = toPixels(down);
+    context_pool.fillRect(left, top, toPixels(across + cell) - left, toPixels(down + cell) - top);
   }
   // What picture says, for reader who cannot see it. `title` beside it in.
   //   markup carries legend, which does not change.
