@@ -410,6 +410,7 @@ while is_open:
           let box: FrameLaid = (36.0, 80 + 24 * float(i) - top_rows, 200.0, 24.0)
           if controls.press("row", box, KindControl.Name, index = row.id).is_pressed: select(row)
   controls.finish
+  window.showPointer(controls.shape)  # Beam over a field, and the hand where you ask for it.
   window.draw(pane)
   window.present
 ```
@@ -490,6 +491,27 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   the keyboard on the pressed button, and then `Space` presses it again.
 - **Ask `isPointerTaken` before your scene shows what is under the pointer.**
 - **This says which control was pressed, and never what that does.**
+
+### The shape of the pointer
+
+A browser turns the pointer as it passes over a field or a link. `controls.shape` says the same for
+a window, and `window.showPointer` shows it. Call both in each frame, after `finish`.
+
+```nim
+let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShape.Hand)
+```
+
+| Shape | `cursor` of a page | Shows by itself |
+| --- | --- | --- |
+| `Arrow` | `default` | over each control that the other rows do not name |
+| `Hand` | `pointer` | over a `Link` |
+| `Beam` | `text` | over a field of text or of a number |
+| `Across` | `ew-resize` | while a drag moves a number, wherever the pointer goes |
+
+- **Give a `press` any other shape by `shape`**, as a style sheet gives `cursor`. It counts for a
+  grey control too, as on a page.
+- **Show another one over your scene** in place of `controls.shape`, or give it to the `View` that
+  stands for the scene.
 
 ### Fields of text
 

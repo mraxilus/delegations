@@ -64,6 +64,8 @@ with any version.
 - `scripts.nim` is for `lines.nim`. It tells the script of a letter.
 - `entries.nim` is for `lists.nim`. It says which entry a key or a letter leads to.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
+- `pointers.nim` is for `windows.nim` and `controls.nim`, which both export its one type. It names
+  the shapes of the pointer. So the rules of the controls link no SDL3 for it.
 - `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim`, `views.nim` and `controls.nim`.
   It holds the arithmetic of sizes.
 - `cards.nim` is for `textures.nim`, `panes.nim` and `views.nim`. It compiles shaders, and puts back
@@ -659,6 +661,17 @@ its own. The header of the module maps its names to those of a page.
     change, since three times 0.3 is one bit less.
 - **A group recalls which one of it had the keyboard last.** One that no frame declares recalls
   nothing, as one that left a page.
+
+- **The topmost box under the pointer says its shape, whatever a button holds.** Chromium does so
+  too. While somebody marks text and the pointer leaves the field, the arrow shows, and not the
+  beam. Only the drag of a number keeps its own shape, as the page of
+  `contributor/ronri/pga_visualiser` has it.
+  - Each shape was read from the X server on 2027-01-01, over 19 kinds of element that Chromium 159
+    showed. 15 values of `cursor` served to tell the pictures apart.
+  - Glazier has four shapes. SDL3 has no open or closed hand, which `grab` and `grabbing` show.
+  - **The suite of the window reads the picture of the pointer back from the system**, on Linux and
+    on Windows. 13 faults were planted by hand, and ten fail a test. The others only ask the system
+    once more, keep a picture until SDL3 ends, or count for a system that lacks one.
 
 ### Where the page and the window part
 
