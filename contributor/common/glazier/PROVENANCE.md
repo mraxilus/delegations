@@ -763,7 +763,8 @@ each control.
 - **The program owns the text.** It hands the text over and gets it back where the person changed
   it. So a file that it loads, or a cross that empties the field, needs no call.
   - Text of the program forgets the steps of undo of that field. Chromium keeps them, and its undo
-    then puts old text into the new one.
+    then puts old text into the new one. `Escape` gives nothing back from before it either. That can
+    be the text of another object by now, or of another item under the same index.
 - **The program hears of each change, and apart from that of the end.** The end comes at Enter or as
   the person leaves the field, where the text differs from the one before the first edit. So a
   search runs at each letter, and a step of undo of the program is one edit.
@@ -785,7 +786,13 @@ each control.
   - Cost: where a layout gives that key no sign, it writes nothing, and the program does not hear
     it.
 - **A field that no frame declares is forgotten**, with its caret and its steps, as an element that
-  left a page.
+  left a page. Where somebody was editing it, `fields.isEditCut` tells the program once, as
+  `isDragCut` does for a slider.
+- **A frame that an error ends half way loses nothing that a person typed.** Each act waits until
+  its field answered it, and only a frame that reached `finish` has a field forgotten.
+- **No event is taken between `controls.focus` and the next frame**, which hands the keyboard on. A
+  letter would go to the old field, or to the program as a key of its own. A control that the frame
+  before could not give the keyboard holds up nothing, so a program can name one in each round.
 - **A text is no longer than `glazier.bytes_typed`** (What is typed). A longer one of the program is
   shown cut, and stays whole until somebody edits it.
   - Rejected: to stop the program. A name in a file of a person can be longer than its window knew.
@@ -796,9 +803,10 @@ each control.
 - **The system shows letters under way in a window of its own**, beside the caret. They reach the
   field once they are whole.
   - Cost: a person who writes Chinese or Japanese reads them there, and not in the field.
-- **Cost: a field lays out its text anew after each act that changes it.** A letter typed takes 6 µs
-  so, on the machine of a delegate. In each frame a field compares its text with the one before, in
-  0.2 µs (2027-01-01).
+- **Cost: a field lays out its text anew after each act that changes it.** A letter typed into 30
+  bytes takes 11 µs so, and the time grows with the length. With room for 4,096 bytes, one typed
+  into 4,000 takes 1.2 ms. At rest, one field and its frame take 0.5 µs. All of it was measured on
+  the machine of a delegate at rest (2027-01-01).
 
 ### Where a field and a page part
 

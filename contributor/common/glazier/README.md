@@ -502,7 +502,7 @@ var
 
 let field = fields.text(controls, "name", (20.0, 20.0, 200.0, 28.0), FACES, STYLE, name)
 if field.is_changed: search(name)  # At each letter.
-if field.is_ended: keepName(name)  # Once at Enter, or as somebody leaves it, where it changed.
+if field.is_ended: keepName(name)  # Once at Enter, or as keyboard leaves it, where it changed.
 if field.is_entered: run(name)  # At Enter, whatever it holds.
 pane.addBox((20.0, 20.0, 200.0, 28.0), GROUND)
 pane.cut(field.frame):
@@ -518,20 +518,27 @@ pane.cut(field.frame):
 - **Draw all three parts in each frame.** A box that has nothing to show has no width, as the caret
   has for each second half of a second.
 - **Ask `controls.isTyping` before a plain letter does something in your program.** It is `true`
-  while a field has the keyboard, and it is right between two frames too. `controls.take` keeps such
-  a letter from your scene by itself.
+  while a field has the keyboard. Ask it as you take the event, since each act can change it.
+  `controls.take` keeps such a letter from your scene by itself.
 - **Draw the next frame while `controls.isMoving` says so**, as for each control.
   `controls.awaitEvent` ends its wait where the caret blinks.
 - **Call `controls.focus("name", is_marking = true)` to give a field the keyboard with all its text
   marked.** The next letter then takes its place. Without that word, the caret stands where it was.
+  - Call it once, and not in each frame. It marks all again each time, so the next letter would take
+    the place of the one before.
+- **Ask `fields.isEditCut(controls)` after `finish` where a field can leave while somebody edits
+  it**, as where a panel shuts. No frame declares it then, so its `is_ended` never comes. Keep the
+  step of your own undo then, since you have each letter already.
 - **`Escape` gives back the text that the field had, and leaves it.** A page does nothing then.
 - **`bytes_most` is the most bytes that a person can bring the text to.** A letter that does not fit
-  is refused, and a paste is cut between two letters.
+  is refused, and a paste is cut between two letters. What was marked goes all the same, as on a
+  page.
   - No field takes more than 63 bytes unless the build says so: `-d:glazier.bytes_typed=128`. A
     longer text of yours is shown cut, and cut for good once somebody edits it.
 - **The text keeps 4 pixels from either side.** Give another `inset` where your field has more room.
-- **Keep one `Fields` for each window.** One undo goes through all of its fields, and gives the
-  keyboard to the field that it changes.
+- **Keep one `Fields` for each window, beside its `controls`.** One undo goes through all of its
+  fields, and gives the keyboard to the field that it changes. Another window stops the program at
+  its first field. Draw `fields.line(field)` in the frame that gave you that `field`.
 - **Leave `startTextInput` alone.** The controls ask the system for text while a field needs it.
 
 ### What scrolls, and what is typed
