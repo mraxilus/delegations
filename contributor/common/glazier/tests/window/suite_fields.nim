@@ -918,6 +918,31 @@ suite "Internal: Fields":
       check (x, page.told[0].x) == (x, 28.0)
 
 
+  test "text that slides under the pointer goes on from where it stands, after a pause too":
+    # Pointer leaves strip that slides text, or its button lifts, and comes back after second.
+    for way in ["leaves", "moves inside", "lifts"]:
+      var page = initPage()
+      page.rest
+      page.give page.controls.takeButtonDown(ButtonMouse.Left, 100, 94, page.now)
+      discard page.controls.takeMotion(195, 94, page.now)
+      for _ in 1..3: page.frame
+      case way
+      of "leaves": page.give page.controls.takeMotion(195, 300, page.now)
+      of "moves inside": page.give page.controls.takeMotion(150, 94, page.now)
+      else: page.give page.controls.takeButtonUp(ButtonMouse.Left, 195, 94, page.now)
+      page.frame
+      let slide = 28 - page.told[1].x
+      check slide > 0
+      page.now += 1
+      if way == "lifts":
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 195, 94, page.now)
+      else: page.give page.controls.takeMotion(195, 94, page.now)
+      page.frame
+      check (way, 28 - page.told[1].x) == (way, slide)
+      page.frame
+      check abs(28 - page.told[1].x - slide - 3) < 1e-6
+
+
   test "a key brings the line of the caret into view, by the nearer edge of each part around it":
     # Each row holds where part stood, act, and where page of Chromium sent it. Chromium 159 ran it
     #     on 2027-01-01, for part 100 high that holds field of 28 at 150.
