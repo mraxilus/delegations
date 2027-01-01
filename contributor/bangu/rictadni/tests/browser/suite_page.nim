@@ -2411,6 +2411,25 @@ proc checkSettings() {.async.} =
     expectThat settingsKept() == text, "text of other page stays; got `" & settingsKept() & "`"
   ended "Change of setting leaves text that other page of browser kept unheard"
 
+  # Clear storage in other page: first text holds here again, as no tag does.
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  tagTyped("purdi")
+  let
+    index = storageText()
+    dropped = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  discard other.localStorage.clear()
+  await dropped
+  expectThat byId("menu-open").querySelector(cstring("kbd")).text == "/",
+    "first text gives menu its key again"
+  let filled = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(index))
+  await filled
+  checkTags(NAME_TAGGED)
+  discard all("#tags .remove")[^1].click()
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  ended "First settings hold again once other page of browser clears storage"
+
 
 proc checkPost() =
   ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
