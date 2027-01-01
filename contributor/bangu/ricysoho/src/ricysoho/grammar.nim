@@ -4695,8 +4695,8 @@ func mark(
         result.nodes.setLen(count)
         result.spans.setLen(count)
         result.joints.setLen(count)
-        # no cipra cu facki lo selci'a poi nitcu di'u
-        #   .i ku'i lo me zo tu'e poi le pagbu be ke'a cu se vimcu cu sinxa no da
+        # lo me zo tu'e poi le pagbu be ke'a cu se vimcu cu sinxa no da
+        #   .i da'i ri stali gi'e rinka lo nu le samtci cu tcidu pa tricu poi na zasti
         while opened.len > 0 and opened[^1].n >= count: opened.setLen(opened.high)
       template build(span_new: Slice[int], least: int, before_new: Joint, as_kept: bool) =
         ## zbasu le tricu pe pa pagbu gi'e facki lo du'u xu kau ke'a cu jorne
