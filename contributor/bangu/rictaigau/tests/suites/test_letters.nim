@@ -61,6 +61,10 @@ const  # lo stodi pe le cipra
     ## le traji klani be lo lerfu pe lo cmalu selci'a
     ##   .i pa javni cu tcidu ci lertarmi .a su'o mleca
   COUNT_TEXTS = 14_641  ## le klani be lo selci'a poi se cipra
+  TALL = 470.0  ## le ni pa lerfu cu clani ne'i lo cipra be lo jbini
+  GAP_SIDE = 50.0  ## le blabi be pa sirji mlana ne'i la'o gy. Manri .gy.
+  LOOKUPS_MARK = ["\x00\x04\x00\x00\x00\x01\x00\x08first", "\x00\x04\x00\x00\x00\x01\x00\x08second"]
+    ## re javni poi punji lo karsna to `GPOS` toi
 
 
 
@@ -69,6 +73,27 @@ func constructGlyphs(): Table[int, int] {.compileTime.} =
   ##   .i ro lertarmi cu se porsi ta'i pa drata porsi
   ##   .i ki'u bo ro cartu cu bilga lo nu porsi ta'i le lertarmi
   for k in 0..63: result[CODE_FIRST + k] = 10 + (k * 37) mod 64
+
+
+func sided(left, right: proc(height: int): float {.noSideEffect.}): Profile =
+  ## le blabi be pa lerfu poi `left` .e `right` cu cusku le re mlana be ke'a
+  ##   .i le lerfu cu clani `TALL`
+  HEIGHTS.mapIt(if it in 0..<int(TALL): (left: left(it), right: right(it))
+    else: (left: Inf, right: Inf))
+
+
+func pairRead(table: string, first, second: int): int =
+  ## le cenba be le jbini be re lertarmi to `GPOS` toi
+  let
+    lookups = table.uint16At(8)
+    lookup = lookups + table.uint16At(lookups + 2)
+    at = lookup + table.uint16At(lookup + 6)
+    place = table.coverageRead(at + table.uint16At(at + 2)).find(first)
+  if place < 0: return
+  let pairs = at + table.uint16At(at + 10 + 2 * place)
+  for k in 0 ..< table.uint16At(pairs):
+    if table.uint16At(pairs + 2 + 4 * k) == second:
+      return int(cast[int16](table.uint16At(pairs + 4 + 4 * k)))
 
 
 const GLYPHS = constructGlyphs()  ## le lertarmi be ro lerfu pe le kevna ne'i le cmalu lertai
@@ -296,3 +321,55 @@ suite "Internal: Letters":
     for letter in CONSONANTS:
       check glyphs[letter.ord] == glyphs[letter.toUpperAscii.ord]
     check made.tablesRead["cmap"].glyphsRead == GLYPHS
+
+
+  test "Two stems part, two open sides close up, and no letters touch":
+    let
+      stem = sided(proc(height: int): float = GAP_SIDE, proc(height: int): float = GAP_SIDE)
+      foot = sided(proc(height: int): float = (if height < 60: GAP_SIDE else: 300.0),
+          proc(height: int): float = (if height < 60: GAP_SIDE else: 300.0))
+      slant = sided(proc(height: int): float = GAP_SIDE + float(height),
+          proc(height: int): float = GAP_SIDE + TALL - float(height))
+    check spaced(stem, stem, TALL) > 0
+    check spaced(slant, slant, TALL) < 0
+    check spaced(foot, foot, TALL) < 0
+    check spaced(stem, stem, TALL) > spaced(stem, slant, TALL)
+    check spaced(stem, slant, TALL) > spaced(slant, slant, TALL)
+    for a in [stem, foot, slant]:
+      for b in [stem, foot, slant]:
+        let (mean, least) = white(a, b, TALL)
+        check least + float(spaced(a, b, TALL)) >= SHARE_NEAREST * TALL - 0.5
+        # le cnino blabi cu jibni zmadu le se terzu'e
+        let change = abs(mean + float(spaced(a, b, TALL)) - SHARE_WHITE * TALL)
+        check change <= abs(mean - SHARE_WHITE * TALL) + 0.5
+
+
+  test "Table of pairs holds each change, and each lookup of font keeps its bytes":
+    let
+      feature = part(laid([number(0), number(2), number(0), number(1)]))
+      language = part(laid([number(0), number(0xFFFF), number(1), number(0)]))
+      old = laid([number(1), number(0), part(laid(@[number(1)] & "latn".tag &
+          @[part(laid([language, number(0)]))])),
+          part(laid(@[number(1)] & "mark".tag & @[feature])),
+          part(laid(LOOKUPS_MARK.mapIt(part(it)).listed))])
+      pairs = @[(3, @[(3, 82), (7, -52)]), (7, @[(3, 1)])]
+      made = old.kerned(pairs)
+    check not old.isKerned and made.isKerned
+    for first in [3, 5, 7]:
+      for second in [3, 5, 7]:
+        var wanted = 0
+        for (a, seconds) in pairs:
+          for (b, change) in seconds:
+            if a == first and b == second: wanted = change
+        check made.pairRead(first, second) == wanted
+    let lookups = made.uint16At(8)
+    check made.uint16At(lookups) == 1 + LOOKUPS_MARK.len
+    for k, lookup in LOOKUPS_MARK:
+      let at = lookups + made.uint16At(lookups + 4 + 2 * k)
+      check made[at..<at+lookup.len] == lookup
+    # le pu tcila cu cmene le pu javni gi'e na cmene le cnino
+    let
+      features = made.uint16At(6)
+      mark = features + made.uint16At(features + 2 + 6 + 4)
+    check made[features + 8 ..< features + 12] == "mark"
+    check made.uint16At(mark + 4) == 1 and made.uint16At(mark + 6) == 2

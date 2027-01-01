@@ -5,6 +5,7 @@
 ##
 ## ni'o le krasi lertai cu ponse pa kevna lerfu `U+ED80 .. U+EDBF` gi'e ponse no latmo lerfu
 ##   .i ti ciska re cnino cartu le lertai gi'e fukpi ro drata cartu
+##   .i `GPOS` cu cenba va'o lo nu le krasi na ponse lo jbini be lo lerfu
 ##   .i ku'i ro linji cu clani ta'i lo me la'o gy. Noto Sans .gy. to `leveled` toi
 ##   .i le cartu po'u `cmap` cu punji pa lertarmi ro latmo lerfu
 ##   .i le cartu po'u `GSUB` cu vasru ro javni pe le lerfu
@@ -41,6 +42,13 @@
 ##   .i ku'i pa javni pe `GSUB` na ka'e kancu lo slaka
 ##   .i pa lertai cu ponse lo drata tarmi be `o` to `#2342` toi
 ##
+## ni'o pa lertai poi na ponse pa cartu be lo jbini be lo lerfu cu cpacu pa cnino to `spaced` toi
+##   .i ro lerfu pe la'o gy. Manri .gy. cu ponse pa ni ganra po'o
+##   .i se ki'u bo lo sirji linji cu traji lo ka jibni
+##   .i ku'i lo salpo linji cu traji lo ka darno
+##   .i le cnino cartu cu gasnu lo nu ro blabi pe le jbini cu simsa ro drata
+##   .i le blabi cu se merli le tarmi be lo lerfu to `tools/outlines.nim` toi
+##
 ## ni'o le curmi pe le lertai cu cpedu lo nu le cartu po'u `name` cu stali to `OFL 1.1` toi
 ##   .i se ki'u bo ti fukpi ri
 ##
@@ -53,6 +61,8 @@
 
 import std/[algorithm, bitops, math, options, sequtils, strutils, tables]
 
+import ./outlines
+
 
 type
   Vowel* {.pure.} = enum  ## ro karsna .e ro relkarsna ta'i le porsi pe le kevna
@@ -62,6 +72,10 @@ type
   Step {.pure.} = enum  ## ro javni ta'i le porsi be lo nu le samtci cu pilno ke'a
     Glide, Semi, Silent, Full, Dot, Short, Stress
     ToSemi, ToDotted, ToShortDot, ToShortMark  ## ro javni poi pa drata javni po'o cu pilno ke'a
+
+  Profile = seq[tuple[left, right: float]]
+    ## le blabi pe le zunle .e le pritu be pa lerfu ta'i ro ni gapru pe `HEIGHTS`
+    ##   .i ri du `Inf` va'o lo nu le lerfu na pixra da le ni gapru
 
   Field = object  ## pa namcu .a pa cartu poi se cmene lo ni darno
     number: int  ## le namcu va'o lo nu `part` cu kunti
@@ -87,6 +101,24 @@ const  # lo stodi be le kevna
     ##   .i `FFTM` cu datni le samtci poi zbasu le krasi
   PLACES_LEVEL = {"OS/2": @[68, 70, 72, 74, 76], "hhea": @[4, 6, 8]}
     ## le stuzi be ro namcu poi jdice le ni clani be pa linji ne'i re cartu to `OpenType 1.9.1` toi
+  HEIGHTS = toSeq(countup(-300, 900, 20))
+    ## ro ni gapru poi le blabi pe le jbini be re lerfu cu se merli ke'a
+  LETTER_LOW = 'v'  ## pa lerfu poi le ni clani be ke'a cu fadni gi'e na zmadu
+  SHARE_WHITE = 0.46
+    ## le blabi pe le jbini be re lerfu ta'i le pagbu be le ni pa lerfu cu clani
+    ##   .i ri du `0.40` ne'i la'o gy. Balvi .gy. .e la'o gy. Manri .gy. poi na cenba
+    ##   .i ku'i ro linji pe la'o gy. Manri .gy. cu rotsu zmadu
+    ##   .i mi cuxna ti ta'i lo nu catlu vo pixra de'i `2027-01-01`
+  SHARE_EVENED = 0.7
+    ## le pagbu be lo nu frica be'o poi le cartu cu vimcu ke'a
+    ##   .i da'i va'o lo nu ri du `1` kei re salpo linji cu simsa lo ka pencu
+  SHARE_NEAREST = 0.2  ## le traji cmalu ni jbini be re tarmi ta'i le mintu pagbu
+  SHARE_DEEP = 0.42
+    ## le traji blabi be pa mlana ta'i le pagbu be le ni pa lerfu cu clani
+    ##   .i lo blabi poi zmadu ri cu pagbu le lerfu gi'e na pagbu le jbini
+  (KIND_PAIR, FLAG_MARKS, FORM_ADVANCE) = (2, 8, 4)
+    ## le klesi be pa cartu be lo re lerfu .e le sinxa be lo nu toljundi lo cpana karsna .e le
+    ##     tarmi be pa namcu poi galfi le ni ganra to `OpenType 1.9.1, GPOS` toi
   MAGIC_SUM = 0xB1B0AFBA'u32  ## le namcu poi le sumji be le lertai cu vimcu ke'a to `head` toi
 
 
@@ -289,6 +321,126 @@ func rules*(glyphs: Table[int, int], short: Option[(int, int)]): string =
 
 
 
+#[ ni'o ni'o ni'o le jbini be lo lerfu ]#
+
+func profile(edges: seq[Edge], advance: int): Profile =
+  ## le blabi pe re mlana be pa tarmi poi le lertarmi be ke'a cu ganra `advance`
+  for height in HEIGHTS:
+    var (least, most) = (Inf, -Inf)
+    for edge in edges:
+      let (low, high) = (min(edge.a.y, edge.b.y), max(edge.a.y, edge.b.y))
+      if float(height) < low or float(height) >= high: continue
+      let x = edge.a.x + (float(height) - edge.a.y) * (edge.b.x - edge.a.x) / (edge.b.y - edge.a.y)
+      (least, most) = (min(least, x), max(most, x))
+    result.add (left: least, right: float(advance) - most)
+
+
+func white*(a, b: Profile, tall: float): tuple[mean, least: float] =
+  ## le midju blabi pe le jbini be re lerfu .e le traji cmalu jbini
+  ##   .i `tall` cu ni clani lo fadni lerfu
+  ##   .i ro blabi poi bartu le ni clani be lo fadni lerfu cu galfi le remoi po'o
+  result.least = Inf
+  let deep = SHARE_DEEP * tall
+  var count = 0
+  for k, height in HEIGHTS:
+    result.least = min(result.least, a[k].right + b[k].left)
+    if height <= 0 or float(height) >= tall: continue
+    result.mean += min(min(a[k].right, deep) + min(b[k].left, deep), 1.5 * deep)
+    inc count
+  result.mean /= float(count)
+
+
+func spaced*(a, b: Profile, tall: float): int =
+  ## le ni le jbini be re lerfu cu zenba ja jdika to `SHARE_WHITE` toi
+  ##   .i pa nu jdika cu rinka no nu re tarmi cu jibni zmadu `SHARE_NEAREST`
+  let
+    (mean, least) = white(a, b, tall)
+    wanted = SHARE_EVENED * (SHARE_WHITE * tall - mean)
+  int(round(if wanted < 0: max(wanted, SHARE_NEAREST * tall - least) else: wanted))
+
+
+func profiles*(tables: OrderedTable[string, string]): (seq[(int, Profile)], float) =
+  ## le lertarmi .e le blabi be ro lerfu poi zbasu lo valsi be'o .e le ni pa fadni lerfu cu clani
+  ##   .i `.` .e `,` na cmima ki'u lo nu ri zvati lo fanmo be pa valsi
+  let
+    glyphs = tables["cmap"].glyphsRead
+    lines = tables["CFF "].outlines
+    count = tables["hhea"].uint16At(34)
+  for k, letter in LETTERS & "AEIOUY1234":
+    # `1` .. `4` cu sinxa ro mulno relkarsna
+    if letter in {' ', '.', ','} or letter in {'a', 'e', 'i', 'o', 'u', 'y'}: continue
+    let
+      code = if k < LETTERS.len: CODE_FIRST + k else: CODE_FULL + k - LETTERS.len
+      glyph = glyphs[code]
+      advance = tables["hmtx"].uint16At(4 * min(glyph, count - 1))
+    result[0].add (glyph, lines[glyph].profile(advance))
+    if letter == LETTER_LOW:
+      result[1] = lines[glyph].mapIt(max(it.a.y, it.b.y)).foldl(max(a, b))
+
+
+func isKerned(table: string): bool =
+  ## jdice lo du'u pa cartu po'u `GPOS` cu ponse le jbini be lo lerfu
+  let features = table.uint16At(6)
+  for k in 0 ..< table.uint16At(features):
+    if table[features + 2 + 6 * k ..< features + 6 + 6 * k] == "kern": return true
+
+
+func kerned*(table: string, pairs: seq[(int, seq[(int, int)])]): string =
+  ## le cartu po'u `GPOS` poi cpacu `pairs`
+  ##   .i ro cmima be `pairs` cu vasru pa lertarmi .e ro bavla'i lertarmi .e le cenba be le jbini
+  ##   .i ro pu javni cu stali gi'e bavla'i le cnino
+  ##   .i ki'u bo lo cpana karsna cu se stuzi ba lo nu le jbini cu cenba
+  ##   .i ro bangu cu pilno ro tcila
+  let
+    (features, lookups) = (table.uint16At(6), table.uint16At(8))
+    (count_features, count) = (table.uint16At(features), table.uint16At(lookups))
+  var steps = @[("kern", @[0])]
+  for k in 0..<count_features:
+    let
+      at = features + 2 + 6 * k
+      feature = features + table.uint16At(at + 4)
+    steps.add (table[at..<at+4], toSeq(0..<table.uint16At(feature + 2)).mapIt(
+        1 + table.uint16At(feature + 4 + 2 * it)))
+
+  # pa javni poi basti le ni ganra be le pamoi lertarmi
+  let
+    sets = pairs.mapIt(part(laid(@[number(it[1].len)] &
+        it[1].mapIt(@[number(it[0]), number(it[1])]).concat)))
+    pair = laid(@[number(KIND_PAIR), number(FLAG_MARKS), number(1), part(laid(@[number(1),
+        coverage(pairs.mapIt(it[0])), number(FORM_ADVANCE), number(0)] & sets.listed))])
+
+  # ro pu javni cu stali le stuzi be vo'a ne'i le pu liste
+  #   .i ki'u bo ro ni darno cu cfari bu'u le krasi be le javni
+  let
+    head = 2 + 2 * (count + 1)
+    start = head + pair.len
+  var list = toBytes16(count + 1) & head.toBytes16
+  for k in 0..<count: list.add toBytes16(start + table.uint16At(lookups + 2 + 2 * k))
+  list.add pair & table[lookups..^1]
+  doAssert list.len < 1 shl 16, "Lookups should fit sixteen bits; got `" & $list.len & "`."
+
+  let language = part(laid(@[number(0), number(0xFFFF)] &
+      toSeq(0..<steps.len).map(number).listed))
+  var scripts, parts: seq[Field]
+  for name in ["DFLT", "latn"]: scripts.add name.tag & part(laid([language, number(0)]))
+  for (name, numbers) in steps:
+    parts.add name.tag & part(laid(@[number(0)] & numbers.map(number).listed))
+  laid([number(1), number(0), part(laid(@[number(2)] & scripts)),
+      part(laid(@[number(steps.len)] & parts)), part(list)])
+
+
+func pairsSpaced*(profiles: seq[(int, Profile)], tall: float): seq[(int, seq[(int, int)])] =
+  ## ro cenba be ro jbini be re lerfu ta'i le porsi be lo lertarmi
+  let sorted = profiles.sortedByIt(it[0])
+  for (first, a) in sorted:
+    var seconds: seq[(int, int)]
+    for (second, b) in sorted:
+      let change = spaced(a, b, tall)
+      if change != 0: seconds.add (second, change)
+    if seconds.len > 0: result.add (first, seconds)
+
+
+
 #[ ni'o ni'o ni'o lo nu zbasu le lertai ]#
 
 func codes*(glyphs: Table[int, int], space: int): OrderedTable[int, int] =
@@ -386,6 +538,9 @@ func lettered*(font, base: string): string =
       else: none((int, int))
   made["cmap"] = mapped(codes(glyphs, tables["cmap"].glyphsRead(0x20..0x20)[0x20]))
   made["GSUB"] = rules(glyphs, short)
+  if "CFF " in tables and "GPOS" in tables and not tables["GPOS"].isKerned:
+    let (profiles, tall) = tables.profiles
+    made["GPOS"] = tables["GPOS"].kerned(pairsSpaced(profiles, tall))
   made.leveled(base.tablesRead)
   assembled(font[0..<4], made)
 
