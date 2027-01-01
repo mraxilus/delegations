@@ -86,6 +86,8 @@ const  #  Set what is drawn.
 
 const  #  Set how slope of cost is read.
   WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
+  WAYS_ROOM = 20
+    ## Let step of room ask for so many ways: 15 when set, and 44 where claims did not say so.
   OFF = 1e-3  ## Move room off its best place by so much first, so that each claim pulls.
   NUDGE = 1e-6  ## Read cost so far to each side.
   SLOPES_MOST = 0.01  ## Let slope be off by such share of most.
@@ -318,6 +320,17 @@ suite "Internal: Rooms":
     for i in 0..asked.high:
       checkpoint $found[i] & " asked " & $asked[i]
       check abs(found[i] - asked[i]) < SLOPES_MOST * most
+
+
+  test "step of room asks for few ways, since its claims say how film moves as one body":
+    let
+      (room, felt) = (outcomes[0].room, outcomes[0].survey.felt)
+      carries = room.carries(felt)
+      equations = room.claims(outcomes[0].looks, carries, room.slopes(felt, carries), STRAY)
+    var guide: Guide
+    check equations.solved(1e-6, guide).isSome
+    checkpoint &"`{guide.ways}` ways"
+    check guide.ways <= WAYS_ROOM
 
 
   test "film of phone that lies still holds, though few marks are in view":

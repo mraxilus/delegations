@@ -51,7 +51,7 @@ type  #  Define room, and what tells of it.
     lens*: Lens
 
   Kept* = object  ## Define what one round of solver leaves to those that follow.
-    half: Triangle  ## Hold split of sums of some round before.
+    guide: Guide  ## Hold what told way to step in some round before.
     slopes: seq[Slopes]
     bias: Bias  ## Hold bias at which slopes were read.
 
@@ -123,6 +123,9 @@ const  #  Set how solver goes.
   GAIN_LEAST = 1e-4
     ## Stop where round gains less than this share. Size of long film that shows few marks comes out
     ##     by small gains: at 1e-3, one of them stopped 4.5 cm off, and comes within 1.1 cm here.
+  LEFT_GUESS = 1e-6
+    ## Solve first guess until so small share of it is left, since later rounds set out from it. At
+    ##     0.01, 5 of 13 long films that show few marks came out at twice their size or more.
   LOOKS_LEAST = 3  ## Ask mark for so many looks.
   MARKS_LEAST* = 12
     ## Ask picture for so many marks, or it holds phone by nothing; `surveys` and `verdicts` reach
@@ -577,6 +580,20 @@ func tieLoose(equations: var Equations; i: int; before, after: Moment; loose = 1
   for k in 0..2: equations.claim 0.0, [(equations.at(i + 1, AT_TURN + k), loose)]
 
 
+func body(moment: Moment): Body =
+  ## Say how phone goes at moment as all of film moves along and round each axis, and gets larger.
+  template put(way: int; place, speed, turn: Vector) =
+    ## Lay one way down.
+    for k, part in place.parts: result[way][AT_PLACE+k] = part
+    for k, part in speed.parts: result[way][AT_SPEED+k] = part
+    for k, part in turn.parts: result[way][AT_TURN+k] = part
+  let still: Vector = (0.0, 0.0, 0.0)
+  for k, axis in AXES_ROOM:
+    put k, axis, still, still
+    put 3 + k, cross(axis, moment.place), cross(axis, moment.speed), moment.axes.inward(axis)
+  put 6, moment.place, moment.speed, still
+
+
 func claims(
   room: Room; looks: openArray[Look]; carries: openArray[Carry]; slopes: openArray[Slopes];
   stray: float
@@ -602,6 +619,8 @@ func claims(
         off = (room.marks[mark].z - room.floor.get) / FLOOR
         share = sqrt(1.0 / (1.0 + off * off / (STRAY_FLOOR * STRAY_FLOOR)))
       result.claim mark, off * share, (0.0, 0.0, share / FLOOR), AT_FLOOR, -share / FLOOR
+
+  for i, moment in room.moments: result.swing i, moment.at, moment.body
 
   # Hold first place where it is, and first heading, since nothing tells either.
   for k in 0..2: result.claim 0.0, [(result.at(0, AT_PLACE + k), HELD)]
@@ -684,6 +703,8 @@ func settled*(
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
   ##     Next round starts longer only where this one led to better at once. Else each second try of
   ##         phone that lies still would fail.
+  ##   Rounds end where claims promise next to nothing, and never for one step that gained little.
+  ##       Phone that lay in dark came out 2 cm off by that.
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
@@ -700,17 +721,18 @@ func settled*(
       (kept.slopes, kept.bias) = (result.slopes(felt, carries), result.bias)
     let equations = result.claims(looks, carries, kept.slopes, stray)
     var
-      gain = 0.0
+      most = 0.0  # Hold what last step gained, or what claims promised of it, if that is more.
       is_first = true
     while damping < DAMPING_MOST:
-      let step = equations.solved(damping, kept.half)
+      let step = equations.solved(damping, kept.guide)
       if step.isSome:
         let
           next = result.moved(step.get)
           carries_next = next.carries(felt, rests)
           cost_next = next.cost(looks, carries_next, stray)
         if cost_next < cost:
-          gain = cost - cost_next
+          let gain = cost - cost_next
+          most = max(gain, step.get.gain)
           result = next
           (carries, cost) = (carries_next, cost_next)
           if is_first: damping = max(0.2 * damping, 1e-7)
@@ -724,7 +746,7 @@ func settled*(
       rests = rests_next
       carries = result.carries(felt, rests)
       cost = result.cost(looks, carries, stray)
-    elif gain < GAIN_LEAST * cost: return
+    elif most < GAIN_LEAST * cost: return
 
 
 func begun*(
@@ -812,11 +834,14 @@ func begun*(
       equations.claim -speed[k] * share_speed, [
         (equations.at(i + 1, AT_SPEED + k), share_speed),
         (equations.at(i, AT_SPEED + k), -share_speed), (equations.atShared(k), -share_speed * step)]
-  for i in 0..result.moments.high:
+  for i, moment in result.moments:
+    # Places are nought yet, so film goes along alone. Film of 2 min asked for 18 ways so, and for
+    #     319 without it.
+    equations.swing i, moment.at, moment.body
     for k in 0..2: equations.claim 0.0, [(equations.at(i, AT_TURN + k), 1.0)]
   for k in 0..2: equations.claim 0.0, [(equations.at(0, AT_PLACE + k), 100.0)]
   for k in 3..<SHARED: equations.claim 0.0, [(equations.atShared(k), 1.0)]
-  let step = equations.solved(1e-12)
+  let step = equations.solved(1e-12, LEFT_GUESS)
   if step.isNone:
     looks.setLen 0
     return Room()

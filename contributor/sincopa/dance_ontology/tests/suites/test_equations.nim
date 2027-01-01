@@ -1,17 +1,19 @@
 ## Hold step that many small claims give to what makes it best: no unknown can ease them further.
 ##
 ##   Claims are drawn, and name moments, what those share, and marks, as rooms do.
-##     Counts of moments stand on both sides of tile in which sums are split.
+##     Counts of moments stand on both sides of piece of film that is solved by itself.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, options, random, unittest]
+import std/[algorithm, importutils, math, options, random, unittest]
 
-import ../../capture/equations
+import ../../capture/equations {.all.}
 import ../../simulation/vector
+
+privateAccess(Guide)
 
 
 type
@@ -23,21 +25,42 @@ type
     shared: array[2, Touched]
     marked: array[2, Vector]
 
-  Claims = object  ## Define claims that were drawn: one for each unknown, and those of looks.
-    moments: int
+  Bond = object  ## Define claim about two moments beside each other.
+    value: float
+    slopes: seq[tuple[at: int, slope: float]]
+
+  Claims = object  ## Define claims that were drawn: of each unknown, of neighbours, and of looks.
+    moments, marks: int
     values: seq[float]  ## Hold what each unknown misses by alone.
     ties: seq[float]  ## Hold how firmly that ties it.
+    bonds: seq[Bond]
     sights: seq[Sight]
+    bodies: seq[Body]  ## Hold how moments of film move as one body; none where no film was drawn.
 
 const
-  MOMENTS = [1, 2, 5, 11, 30]  ## Draw claims about so many moments: 57 to 318 unknowns.
-  MARKS = 12
+  MOMENTS = [1, 2, 6, 7, 25, 80]
+    ## Draw claims about so many moments: 57 to 768 unknowns, in one piece of film to 14.
   LOOKS = 8  ## Let each mark be seen so many times.
-  LEFT_MOST = 1e-7  ## Let claims still pull at unknown by so much, where each slope is about one.
-  LEFT_EASED = 1e-2  ## Let them pull by so much where split of other claims gave step.
-  NUDGE = 0.05  ## Move each slope by such share of its size from one round to next.
+  LEFT_LITTLE = 1e-10  ## Ask for step until such share of it is left.
+  LEFT_MOST = 1e-6  ## Let claims still pull at unknown by so much then, where slopes are about one.
+  LEFT_EASED = 0.01  ## Let step of one round miss such share of what best one gains.
+  NUDGE = 0.1  ## Weigh each look by so much more or less from one round to next.
   DRAWS = 2000  ## Draw claims so many times: their spread is then known within 2%, one spread.
   LOOSE = 1e-5  ## Hold unknowns of first moment by such share of what ties others.
+
+const  #  Set how film is drawn.
+  LENGTHS = [60, 240, 1500]  ## Draw films of so many moments: 12 seconds to five minutes.
+  WAYS_MOST = [14, 19, 28]
+    ## Let step of each ask for so many ways at most: 13, 17 and 25 when set. Without any one part
+    ##     of guide, one of them asked for 15 to 400.
+  LENGTH_LONGEST = 3000
+  LEFT_LONG = 1e-4  ## Ask for so much that step takes more ways than tire guide by themselves.
+  APART = 0.2  ## Let moments be so many seconds apart.
+  STEP = 0.1  ## Let phone move by about so many metres from one to next.
+  FAR = 3.0  ## Let marks stand about so many metres off.
+  FREE = 1e-3  ## Hold each unknown by so little that only its neighbours and looks tie it.
+  FIRMNESS = 30.0  ## Let chip tie moments so much more firmly than one look does.
+  SHARE_FILM = 0.1  ## Let what all share move looks by such share of what place does.
 
 
 proc vector(rng: var Rand): Vector =
@@ -46,12 +69,16 @@ proc vector(rng: var Rand): Vector =
 
 
 proc drawn(rng: var Rand, moments: int): Claims =
-  ## Draw one claim for each unknown, which ties it, and looks at marks, which tie all of them.
-  result.moments = moments
+  ## Draw claims that tie each unknown, those beside it, and looks at marks, which tie all of them.
+  result = Claims(moments: moments, marks: moments + 11)
   for _ in 1..EACH * moments + SHARED:
     result.values.add rng.gauss
     result.ties.add 1.0
-  for mark in 0..<MARKS:
+  for moment in 1..<moments:
+    for a in 0..<EACH:
+      result.bonds.add Bond(value: rng.gauss, slopes: @[
+        (EACH * moment + a, rng.gauss), (EACH * (moment - 1) + rng.rand(EACH - 1), rng.gauss)])
+  for mark in 0..<result.marks:
     for _ in 1..LOOKS:
       var
         sight = Sight(mark: mark, moment: rng.rand(moments - 1))
@@ -67,44 +94,117 @@ proc drawn(rng: var Rand, moments: int): Claims =
       result.sights.add sight
 
 
+proc filmed(rng: var Rand, moments: int): Claims =
+  ## Draw claims as film and chip make them, so that film bends, turns and grows at little cost.
+  ##   Mark is seen across line of sight alone, by moments that stand close together.
+  result = rng.drawn(moments)
+  for i in 0..<EACH * moments: result.ties[i] = FREE
+
+  # Let phone wander, and put marks round it.
+  var
+    path: seq[Vector]
+    marks: seq[Vector]
+  for i in 0..<moments: path.add (if i > 0: path[^1] else: default(Vector)) + rng.vector * STEP
+  for mark in 0..<result.marks:
+    marks.add path[clamp(mark - 5, 0, moments - 1)] + rng.vector.unit.get * FAR
+  for i, sight in result.sights.mpairs:
+    sight.moment = clamp(sight.mark - 9, 0, moments - LOOKS) + i mod LOOKS
+    let
+      way = marks[sight.mark] - path[sight.moment]
+      side = way.unit.get.perpendicular
+    for axis, across in [side, cross(way.unit.get, side)]:
+      let turned = cross(across, way)
+      sight.marked[axis] = across
+      sight.own[axis] = [
+        -across.x, -across.y, -across.z, 0.0, 0.0, 0.0, turned.x, turned.y, turned.z]
+      for slope in sight.shared[axis].mitems: slope = SHARE_FILM * slope
+
+  # Let chip carry it from each moment to next: speed tells place.
+  result.bonds.setLen 0
+  for moment in 1..<moments:
+    for a in 0..<EACH:
+      let (now, before) = (EACH * moment + a, EACH * (moment - 1) + a)
+      var bond = Bond(value: rng.gauss, slopes: @[(now, FIRMNESS), (before, -FIRMNESS)])
+      if a < 3: bond.slopes.add (before + 3, -FIRMNESS * APART)
+      result.bonds.add bond
+
+  # Say how film moves as one body; turns of phone are told in axes of room here.
+  for i, place in path:
+    let speed = (if i < path.high: path[i+1] - place else: default(Vector)) * (1.0 / APART)
+    var body: Body
+    for k, axis in [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]:
+      let
+        axis: Vector = axis
+        (round, round_speed) = (cross(axis, place), cross(axis, speed))
+      body[k][k] = 1.0
+      body[3+k] = [round.x, round.y, round.z, round_speed.x, round_speed.y, round_speed.z,
+        axis.x, axis.y, axis.z]
+    body[6] = [place.x, place.y, place.z, speed.x, speed.y, speed.z, 0.0, 0.0, 0.0]
+    result.bodies.add body
+
+
 proc nudged(rng: var Rand, claims: Claims): Claims =
-  ## Move each claim some, as round of solver does.
+  ## Draw anew what each claim misses by, and weigh each look anew, as round of solver does.
   result = claims
   for value in result.values.mitems: value = rng.gauss
+  for bond in result.bonds.mitems: bond.value = rng.gauss
   for sight in result.sights.mitems:
+    let weight = 1.0 + NUDGE * rng.gauss
     for axis in 0..1:
       sight.values[axis] = rng.gauss
-      for slope in sight.own[axis].mitems: slope += NUDGE * rng.gauss
-      for slope in sight.shared[axis].mitems: slope += NUDGE * rng.gauss
-      sight.marked[axis] = sight.marked[axis] + rng.vector * NUDGE
+      for slope in sight.own[axis].mitems: slope *= weight
+      for slope in sight.shared[axis].mitems: slope *= weight
+      sight.marked[axis] = sight.marked[axis] * weight
 
 
 func loosened(claims: Claims): Claims =
-  ## Leave first moment nearly free: no look names it, and little ties it.
+  ## Leave first moment nearly free: no look and no neighbour names it, and little ties it.
   result = claims
   for i in 0..<EACH: result.ties[i] = LOOSE
+  for bond in result.bonds.mitems:
+    if bond.slopes[1].at < EACH: bond.slopes.setLen 0
   for sight in result.sights.mitems:
     if sight.moment == 0: sight.own = default(array[2, Own])
 
 
 func toEquations(claims: Claims): Equations =
   ## Add up all claims.
-  result = initEquations(claims.moments, MARKS)
+  result = initEquations(claims.moments, claims.marks)
   for i, value in claims.values: result.claim(value, [(i, claims.ties[i])])
+  for bond in claims.bonds: result.claim(bond.value, bond.slopes)
+  for i, body in claims.bodies: result.swing(i, APART * float(i), body)
   for sight in claims.sights:
     result.claim(sight.mark, sight.moment, sight.values, sight.own, sight.touches, sight.shared,
       sight.marked)
 
 
-func left(claims: Claims, step: Step): float =
-  ## Get most that all claims together still pull at one unknown, once step is made.
+func moved(step: Step, i: int): float =
+  ## Get step of unknown by its place.
+  let base = EACH * step.moments.len
+  if i < base: step.moments[i div EACH][i mod EACH] else: step.shared[i-base]
+
+
+func still(claims: Claims): Step =
+  ## Get step that moves nothing.
+  Step(moments: newSeq[Own](claims.moments), marks: newSeq[Vector](claims.marks))
+
+
+func left(claims: Claims, step: Step): tuple[pull, cost: float] =
+  ## Get most that all claims together still pull at one unknown, once step is made, and what they
+  ##     miss by then, each squared.
   var
     pulls = newSeq[float](claims.values.len)
-    pulls_mark = newSeq[Vector](MARKS)
+    pulls_mark = newSeq[Vector](claims.marks)
   let base = EACH * claims.moments
   for i, value in claims.values:
-    let moved = if i < base: step.moments[i div EACH][i mod EACH] else: step.shared[i-base]
-    pulls[i] = claims.ties[i] * (value + claims.ties[i] * moved)
+    let left = value + claims.ties[i] * step.moved(i)
+    pulls[i] = claims.ties[i] * left
+    result.cost += left * left
+  for bond in claims.bonds:
+    var left = bond.value
+    for (at, slope) in bond.slopes: left += slope * step.moved(at)
+    for (at, slope) in bond.slopes: pulls[at] += left * slope
+    result.cost += left * left
   for sight in claims.sights:
     for axis in 0..1:
       var left = sight.values[axis] + dot(sight.marked[axis], step.marks[sight.mark])
@@ -113,57 +213,94 @@ func left(claims: Claims, step: Step): float =
       for a in 0..<EACH: pulls[EACH*sight.moment+a] += left * sight.own[axis][a]
       for k, a in sight.touches: pulls[base+a] += left * sight.shared[axis][k]
       pulls_mark[sight.mark] = pulls_mark[sight.mark] + sight.marked[axis] * left
-  for pull in pulls: result = max(result, abs(pull))
-  for pull in pulls_mark: result = max(result, norm(pull))
+      result.cost += left * left
+  for pull in pulls: result.pull = max(result.pull, abs(pull))
+  for pull in pulls_mark: result.pull = max(result.pull, norm(pull))
 
 
 
 suite "Internal: Equations":
   test "step is one from which no unknown can ease claims, for each count of moments":
     for moments in MOMENTS:
+      var
+        rng = initRand(moments)
+        guide: Guide
+      let
+        claims = rng.drawn(moments)
+        step = claims.toEquations.solved(0.0, guide, LEFT_LITTLE)
+      checkpoint $moments & " moments, " & $guide.ways & " ways"
+      check step.isSome
+      check claims.left(step.get).pull < LEFT_MOST
+
+
+  test "step says by how much it eases claims":
+    for moments in MOMENTS:
       var rng = initRand(moments)
       let
         claims = rng.drawn(moments)
-        step = claims.toEquations.solved(0.0)
-      checkpoint $moments & " moments"
-      check step.isSome
-      check claims.left(step.get) < LEFT_MOST
+        step = claims.toEquations.solved(0.0).get
+        gain = claims.left(claims.still).cost - claims.left(step).cost
+      checkpoint $moments & " moments: " & $step.gain & " of " & $gain
+      check abs(step.gain / gain - 1.0) < 1e-6
 
 
-  test "step is same one by split of round before, and by one that fits nothing":
+  test "step is same one by guide of round before, and by one that fits nothing":
     for moments in MOMENTS:
       var
         rng = initRand(moments)
-        half: Triangle
+        guide: Guide
       let
         before = rng.drawn(moments)
         claims = rng.nudged(before)
         other = rng.drawn(moments)
       checkpoint $moments & " moments"
-      check before.toEquations.solved(0.0, half).isSome
+      check before.toEquations.solved(0.0, guide).isSome
       for next in [claims, other]:
-        let step = next.toEquations.solved(0.0, half)
+        let step = next.toEquations.solved(0.0, guide, LEFT_LITTLE)
         check step.isSome
-        check next.left(step.get) < LEFT_EASED
+        check next.left(step.get).pull < LEFT_MOST
 
 
-  test "step is same one by split that left some unknowns nearly free":
+  test "step gains what best one does by guide that left some unknowns nearly free":
     for moments in MOMENTS:
       var
         rng = initRand(moments)
-        half: Triangle
-      let claims = rng.drawn(moments)
+        guide: Guide
+      let
+        claims = rng.drawn(moments)
+        best = claims.toEquations.solved(0.0, LEFT_LITTLE).get
       checkpoint $moments & " moments"
-      check claims.loosened.toEquations.solved(0.0, half).isSome
-      let step = claims.toEquations.solved(0.0, half)
+      check claims.loosened.toEquations.solved(0.0, guide).isSome
+      let step = claims.toEquations.solved(0.0, guide)
       check step.isSome
-      check claims.left(step.get) < LEFT_EASED
+      check claims.left(step.get).cost - claims.left(best).cost <
+        LEFT_EASED * (claims.left(claims.still).cost - claims.left(best).cost)
+
+
+  test "step of film asks for few ways, however long it is":
+    for i, moments in LENGTHS:
+      var
+        rng = initRand(moments)
+        guide: Guide
+      let step = rng.filmed(moments).toEquations.solved(0.0, guide)
+      checkpoint $moments & " moments, " & $guide.ways & " ways"
+      check step.isSome
+      check guide.ways <= WAYS_MOST[i]
+
+
+  test "film has so many joints at most, however long it is":
+    var rng = initRand(LENGTH_LONGEST)
+    for moments in [LENGTHS[1], LENGTH_LONGEST]:
+      let (bends, joints) = rng.filmed(moments).toEquations.toBends
+      checkpoint $moments & " moments, " & $joints & " joints"
+      check bends.len == moments
+      check joints in min(moments div MOMENTS_PIECE, JOINTS_MOST) - 1 .. JOINTS_MOST
 
 
   test "number is said to be off by as much as it strays once each claim is off by one":
     var rng = initRand(3)
     let claims = rng.drawn(MOMENTS[1])
-    var slopes = Step(moments: newSeq[Own](MOMENTS[1]), marks: newSeq[Vector](MARKS))
+    var slopes = claims.still
     for own in slopes.moments.mitems:
       for slope in own.mitems: slope = rng.gauss
     for slope in slopes.shared.mitems: slope = rng.gauss
@@ -174,6 +311,7 @@ suite "Internal: Equations":
     for _ in 1..DRAWS:
       var drawn = claims
       for value in drawn.values.mitems: value = rng.gauss
+      for bond in drawn.bonds.mitems: bond.value = rng.gauss
       for sight in drawn.sights.mitems:
         for value in sight.values.mitems: value = rng.gauss
       let step = drawn.toEquations.solved(0.0).get
@@ -188,17 +326,21 @@ suite "Internal: Equations":
     check abs(spread.get / sqrt(strays) - 1.0) < 4.0 / sqrt(2.0 * float(DRAWS))
 
 
-  test "sums are split anew only where they changed much":
+  test "guide is made anew only where claims changed much":
     var
-      rng = initRand(MOMENTS[^1])
-      half: Triangle
-    let before = rng.drawn(MOMENTS[^1])
-    check before.toEquations.solved(0.0, half).isSome
-    let first = half
-    check rng.nudged(before).toEquations.solved(0.0, half).isSome
-    check half == first
-    check rng.drawn(MOMENTS[^1]).toEquations.solved(0.0, half).isSome
-    check half != first
+      rng = initRand(LENGTHS[0])
+      guide: Guide
+    let before = rng.filmed(LENGTHS[0])
+    check before.toEquations.solved(0.0, guide, LEFT_LONG).isSome
+    let
+      first = guide.pieces
+      ways = guide.ways
+    check rng.nudged(before).toEquations.solved(0.0, guide, LEFT_LONG).isSome
+    checkpoint $guide.ways & " ways after " & $ways
+    check guide.ways > WAYS_TIRED  # Else it could not be told from guide that tires by itself.
+    check (guide.pieces == first)  # Parentheses keep numbers of both out of report.
+    check rng.drawn(LENGTHS[0]).toEquations.solved(0.0, guide, LEFT_LONG).isSome
+    check (guide.pieces != first)
 
 
   test "unknown that no claim names stays where it is, and claim that is no number gives no step":
