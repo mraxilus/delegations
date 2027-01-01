@@ -28,6 +28,8 @@ const  #  Fix how often each act runs, and length of frame.
   MODEL_STUB = "claude-stub"  ## Hold name of model that stub of runtime answers as.
   ROWS = "#found [data-name]"  ## Select each thing that menu lists.
   LINE = "read " & GISMU  ## Hold line that names act and its word.
+  SETTINGS_WALK = "(rictadni 1 (key \"F6\" (next)) (key \"F7\" (take)))"
+    ## Hold text of settings that gives keys to walk of person with few of them.
   ENGLISH = "book"  ## Hold English word that is no tag, and that leads to gismu.
 
 
@@ -184,6 +186,12 @@ proc typeText(text: cstring) {.apart.} =
 proc typeSettings(text: cstring) {.apart.} =
   ## Change text of settings on its card, as each key pressed there does.
   write("#card .settings", text)
+  passTime(MS_FRAME)
+
+
+proc stepWalk() {.apart.} =
+  ## Step to next control of page, as person with few keys does.
+  document.activeElement.press("F6")
   passTime(MS_FRAME)
 
 
@@ -370,6 +378,26 @@ proc main() {.async.} =
     write("#card .settings", text_settings)
     require(count("#card .problems li") == 0, "typeSettings")
     act("#card .close")
+
+    # Step to next control, and take letter from board, by keys that text of settings gives.
+    keepOther("rictadni settings", SETTINGS_WALK)
+    await point("#name")
+    stepWalk()
+    require(document.activeElement != "#name".find, "stepWalk")
+    write("#entry", "")
+    await point("#entry")
+    probePage openBoard:
+      "#entry".find.press("F7")
+      passTime(MS_FRAME)
+    require(not isHidden("#board"), "openBoard")
+    await drawn()
+    probePage takeLetter:
+      for _ in 1..2: document.activeElement.press("F7")  # Group, then letter of it.
+      passTime(MS_FRAME)
+    require("#entry".find.value == "a", "takeLetter")
+    document.activeElement.press("Escape")
+    write("#entry", "")
+    keepOther("rictadni settings", text_settings)
 
 
 probeLoad openPage
