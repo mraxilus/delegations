@@ -241,7 +241,7 @@ proc saveScene(path: string, scene: Scene) =
 - **A window that stands still calls `awaitEvent`** in place of `takeEvent`. It then draws nothing
   until something happens.
   - So does one that nobody sees: ask `isSeen` once in each frame. It is `false` where the window is
-    hidden, minimised or covered whole. Windows tells nothing of a covered one.
+    hidden, minimised or covered whole. Windows and X11 tell nothing of a covered one.
 - **`rename` changes the title** of a window that stands open.
 - **Set `kind` of an event last** where a script makes one. Each other field begins with the same
   number, so a write to that field clears it.

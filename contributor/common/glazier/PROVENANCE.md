@@ -129,8 +129,8 @@ with Mesa 25.2.8. Now it draws 60, and the processor rests for the other time (2
   has, calls `waitScreen(false)`.
 
 **`isSeen` says what the system tells of a window, and no more.** SDL3 marks one that is covered
-whole on X11, Wayland and macOS, and never on Windows (read in the source of 3.4.22). A screen with
-no manager of windows minimises none, so the suite stands in for that answer.
+whole on Wayland and macOS. On X11 and Windows it marks a minimised one alone (read in the source of
+3.4.22). A screen with no manager of windows minimises none, so the suite stands in for that answer.
 
 **Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
 hints turn that off. A finger comes as a share of the window, so no scale touches it.
