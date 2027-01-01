@@ -37,6 +37,7 @@ const  #  Fix usage, and which suite runs where.
     ("suite_controls", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_dialogs", {Host.Linux, Host.Windows}, @["1"]),
     ("suite_fields", {Host.Linux, Host.Windows}, @SCALES),
+    ("suite_lists", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_numbers", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_panes", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_textures", {Host.Linux, Host.Windows}, @SCALES),

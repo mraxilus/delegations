@@ -26,6 +26,7 @@
 ##   | `is_changed`         | event `input`                                 |
 ##   | `is_ended`           | event `change`                                |
 ##   | `field`              | `<input type=text>`, `<input type=number>`    |
+##   | `list`               | `<select>`                                    |
 ##   | `start`              | sequential focus navigation starting point    |
 ##   | `boxMeant`           | `touch_adjustment.cc`                         |
 ##   |----------------------|-----------------------------------------------|
@@ -62,13 +63,18 @@ const  #  Fix how part shows control that Tab went to, how long tap shows, and h
   SHARE_ROUNDING = 1e-6  ## Take end for step where it lacks no more than this share of step.
   ROOM: FrameLaid = (-1e9, -1e9, 2e9, 2e9)
     ## Take room this wide for one that cuts nothing, since window cuts all by itself.
+  NAME_VEIL = "window under open list"
+    ## Name box over whole window that takes each press beside list that stands open.
+    ##   Internal of glazier, as both after it: `lists.nim` declares them.
+  NAME_ENTRIES = "entries of open list"  ## Name part that scrolls them.
+  NAME_ENTRY = "entry of open list"  ## Name each of them, with its place as index.
 
 type  #  Define what person acts with, without library of system.
   ButtonMouse* {.pure.} = enum Left, Middle, Right, Other  ## Define buttons of mouse.
 
   KeyControl* {.pure.} = enum  ## Define keys that controls answer; `Other` is each other one.
     Tab, Space, Enter, Up, Down, Left, Right, PageUp, PageDown, Home, End,
-    Backspace, Delete, Insert, Escape,
+    Backspace, Delete, Insert, Escape, F4,
     A, C, V, X, Y, Z,  # Keys that print these, which Control makes keys of field.
     Letter,  # Each other key that prints something.
     Other,
@@ -108,7 +114,7 @@ type  #  Define control, and what program learns of it.
 type  #  Define what frame declared.
   Id = tuple[name: Hash, index: int]  ## Define what names control, from frame to frame.
 
-  Layer {.pure.} = enum Sheet, Part, Group, Control, Slider, Field  ## Define what box is.
+  Layer {.pure.} = enum Sheet, Part, Group, Control, Slider, Field, List  ## Define what box is.
 
   Track = object  ## Define what slider can say.
     value, least, most, step, thumb: float
@@ -217,6 +223,10 @@ type  #  Define what frame declared.
     is_pulling: bool  ## Tell whether field asked last frame for next one.
     last: tuple[x, y, at: float, count: int]  ## Hold last press on field, and its rank in row.
     carry: Option[Carry]  ## Hold press that can move number, until its button lifts.
+    opened: Option[Id]  ## Name list that stands open, which has pointer and each key meanwhile.
+    lit: int  ## Hold which of its entries is lit.
+    is_blank_due: bool
+      ## Tell whether key of Space did what it does to shut list already, so its text comes yet.
     moment: float  ## Hold time up to which window waited for next event.
     acted_at: float  ## Hold when last act on field was answered, from which its caret blinks.
     frames: int  ## Count frames that began, so `fields.nim` knows which fields each one declared.
@@ -315,7 +325,7 @@ func boxMeant(controls: Controls; x, y: float): int =
       room = (if around >= 0: controls.shown[around].room else: ROOM).cut(finger)
       shared = box.cut(finger)
     if shared.width <= 0 or shared.height <= 0 or room.width <= 0 or room.height <= 0: continue
-    if controls.shown[i].layer in {Layer.Control, Layer.Slider, Layer.Field}:
+    if controls.shown[i].layer in {Layer.Control, Layer.Slider, Layer.Field, Layer.List}:
       # Weigh whole control, as browser does, also where part cuts it.
       let
         across = x - clamp(x, box.x, box.right)
@@ -347,6 +357,32 @@ func isField(controls: Controls, at: int): bool =
   at >= 0 and controls.shown[at].layer == Layer.Field and controls.shown[at].is_enabled
 
 
+func isList(controls: Controls, at: int): bool =
+  ## Tell whether list stands there that answers.
+  at >= 0 and controls.shown[at].layer == Layer.List and controls.shown[at].is_enabled
+
+
+func isInList(controls: Controls, at: int): bool =
+  ## Tell whether box belongs to list that stands open.
+  at >= 0 and controls.shown[at].id.name in [hash(NAME_ENTRIES), hash(NAME_ENTRY)]
+
+
+func isEntry(controls: Controls, at: int): bool =
+  ## Tell whether box is entry of that list which can be chosen.
+  at >= 0 and controls.shown[at].id.name == hash(NAME_ENTRY) and controls.shown[at].is_enabled
+
+
+func isOverList(controls: Controls, at: int): bool =
+  ## Tell whether box stands over list that is open, as bar that program declares after that one.
+  let veil = controls.shown.find(some(NAME_VEIL.toId(0)))
+  veil >= 0 and at > veil and not controls.isInList(at)
+
+
+func isBarHeld(controls: Controls): bool =
+  ## Tell whether button went down on such one, which has pointer until it lifts.
+  controls.opened.isSome and controls.held.isSome and controls.held != controls.opened
+
+
 func isNumber(controls: Controls, at: int): bool =
   ## Tell whether field of number stands there that answers.
   controls.isField(at) and controls.shown[at].is_number
@@ -358,7 +394,7 @@ func isStop(controls: Controls, at: int): bool =
   let box = controls.shown[at]
   case box.layer
   of Layer.Control: return box.is_enabled and box.kind != KindControl.Name
-  of Layer.Slider, Layer.Field: return box.is_enabled
+  of Layer.Slider, Layer.Field, Layer.List: return box.is_enabled
   of Layer.Sheet, Layer.Group: return false
   of Layer.Part:
     if box.most <= 0: return false
@@ -668,6 +704,24 @@ func endCarry(controls: var Controls) =
 
 
 
+#[ Lists ]#
+
+func actOnOpened(controls: var Controls, act: Act, by = 0.0) =
+  ## Keep act on list that stands open.
+  let at = controls.shown.find(controls.opened)
+  if at >= 0: controls.actOn(at, ActField(act: act, by: by))
+
+
+func light(controls: var Controls, at: int) =
+  ## Ask for light on entry that pointer came to, unless it has that already.
+  let entry = controls.shown[at].id.index
+  if entry == controls.lit and controls.acts.len == 0: return
+  if controls.acts.len > 0 and controls.acts[^1].act.act == Act.Light:
+    controls.acts[^1].act.by = float(entry)
+  else: controls.actOnOpened(Act.Light, by = float(entry))
+
+
+
 #[ Focus ]#
 
 func recall(controls: var Controls) =
@@ -705,6 +759,7 @@ func leave(controls: var Controls) =
     controls.is_left = true
     controls.is_marking = false
   controls.held_key = none(Id)
+  if controls.opened == controls.focus: controls.opened = none(Id)
   controls.focus = none(Id)
 
 
@@ -809,6 +864,9 @@ func takeMotion*(controls: var Controls; x, y, now: float): bool {.discardable.}
     if controls.is_marking:
       controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Drag, x: x, y: y))
     if controls.carry.isSome: controls.carryTo x
+    if controls.opened.isSome and not controls.isBarHeld:
+      let at = controls.boxAt(x, y)
+      if controls.isEntry(at): controls.light at
   controls.look(now)
   case controls.side
   of Side.Nobody: controls.isOurs(controls.shown.find(controls.over))
@@ -870,6 +928,19 @@ func takeButtonDown*(
   if button in controls.buttons: controls.endDrag none(int)  # Its lift never came, so ends here.
   controls.endCarry
   controls.takeMotion(x, y, now)
+  if controls.opened.isSome:
+    # Take entry as button lifts, and shut list by press beside it, which nothing else gets.
+    #   Bar that stands over it is held as any control, but takes no keyboard.
+    let
+      at = controls.boxAt(x, y)
+      is_over = controls.isOverList(at)
+    controls.buttons.incl button
+    controls.side = Side.Controls
+    controls.held = if is_over and controls.isPressable(at): some(controls.shown[at].id)
+      else: none(Id)
+    controls.is_held_shown = button == ButtonMouse.Left
+    if not is_over and not controls.isInList(at): controls.actOnOpened Act.Escape
+    return true
   let
     at = controls.boxAt(x, y)
     is_carrying = button == ButtonMouse.Left and controls.isNumber(at) and
@@ -878,7 +949,8 @@ func takeButtonDown*(
     controls.side = if controls.isOurs(at): Side.Controls else: Side.Scene
   if is_carrying: controls.focusAt(at, is_giving = false) else: controls.focusAt(at)
   controls.buttons.incl button
-  let is_taking = controls.isSlider(at) or controls.isField(at) or controls.isPressable(at)
+  let is_taking = controls.isSlider(at) or controls.isField(at) or controls.isList(at) or
+      controls.isPressable(at)
   controls.held = if is_taking: some(controls.shown[at].id) else: none(Id)
   controls.is_held_shown = button == ButtonMouse.Left
   if controls.isSlider(at) and button == ButtonMouse.Left: controls.beginDrag(at, x, y)
@@ -895,6 +967,8 @@ func takeButtonDown*(
       controls.last = (x, y, now, 0)
     of ButtonMouse.Other: discard
   else: controls.last.count = 0
+  if controls.isList(at) and button == ButtonMouse.Left:
+    controls.actOn(at, ActField(act: Act.Open))
   controls.side == Side.Controls
 
 
@@ -904,13 +978,16 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   ##   Any button that lifts ends press, so right one that comes and goes takes it back.
   ##     It ends hold of Space too, which else would press again.
   ##   Middle one pastes in field that it went down on, wherever it lifts.
+  ##   Any button takes entry of open list that it lifts over, wherever it went down, as on page.
   controls.takeMotion(x, y, now)
   let held = controls.shown.find(controls.held)
   result = controls.side == Side.Controls
   controls.buttons.excl button
   if controls.buttons == {}: controls.side = Side.Nobody
   let at = controls.boxAt(x, y)
-  if button == ButtonMouse.Left and controls.isPressable(at) and
+  if controls.opened.isSome and not controls.isBarHeld:
+    if controls.isEntry(at): controls.actOnOpened(Act.Take, by = float(controls.shown[at].id.index))
+  elif button == ButtonMouse.Left and controls.isPressable(at) and
       controls.held == some(controls.shown[at].id):
     controls.pressed = controls.held
   controls.held = none(Id)
@@ -940,9 +1017,14 @@ func takeTurn*(
   ##   Field of number that has keyboard takes it instead: each turn is one step, however far.
   ##     Run that began elsewhere goes past it, so nobody changes number by scrolling past it.
   controls.takeMotion(x, y, now)
-  let at = controls.boxAt(x, y)
+  var at = controls.boxAt(x, y)
   if not controls.isOurs(at): return false
   result = true
+  if controls.opened.isSome and controls.isOverList(at):
+    at = controls.shown.find(some(NAME_ENTRIES.toId(0)))  # Turn over its bar scrolls list.
+  elif controls.opened.isSome and not controls.isInList(at):
+    controls.actOnOpened Act.Escape
+    return
   if modifiers * {Modifier.Shift, Modifier.Control} != {}: return  # Browser zooms or goes across.
   var bits = 0
   for modifier in modifiers: bits = bits or 1 shl ord(modifier)
@@ -1020,6 +1102,13 @@ func takeFingerUp*(
   if controls.scroll.lift(finger, controls.height, now, is_cancelled or is_sliding):
     let at = controls.boxMeant(x, y)
     if controls.isSlider(at): return true
+    if controls.opened.isSome:
+      if controls.isEntry(at):
+        controls.actOnOpened(Act.Take, by = float(controls.shown[at].id.index))
+      elif controls.isOverList(at):
+        if controls.isPressable(at): controls.pressed = some(controls.shown[at].id)
+      elif not controls.isInList(at): controls.actOnOpened Act.Escape
+      return true
     let is_open = at >= 0 and controls.focus == some(controls.shown[at].id)
     controls.focusAt(at)
     if controls.isNumber(at) and not is_open:
@@ -1028,6 +1117,7 @@ func takeFingerUp*(
     elif controls.isField(at):
       controls.pressField(at, x, y, now, is_finger = true)
       controls.actOn(at, ActField(act: Act.Lift))
+    if controls.isList(at): controls.actOn(at, ActField(act: Act.Open))
     if controls.isPressable(at):
       controls.pressed = some(controls.shown[at].id)
       (controls.tapped, controls.tapped_until) = (controls.pressed, now + SECONDS_TAP)
@@ -1104,8 +1194,8 @@ func toAct(key: KeyControl, modifiers: set[Modifier]): Option[ActField] =
   of KeyControl.Y: act(Act.Redo, is_controlled and not is_shifted)
   of KeyControl.Enter: act(Act.Enter, modifiers <= {Modifier.Shift})
   of KeyControl.Escape: act(Act.Escape, modifiers == {})
-  of KeyControl.Tab, KeyControl.Space, KeyControl.PageUp, KeyControl.PageDown, KeyControl.Letter,
-      KeyControl.Other:
+  of KeyControl.Tab, KeyControl.Space, KeyControl.PageUp, KeyControl.PageDown, KeyControl.F4,
+      KeyControl.Letter, KeyControl.Other:
     none(ActField)
 
 
@@ -1133,12 +1223,82 @@ func takeKeyField(
   if act.get.act == Act.Escape: controls.blur
 
 
+func isInSight(controls: Controls, at: int): bool =
+  ## Tell whether any of box shows in window; page opens no list that is scrolled away.
+  let box = controls.shown[at].shown
+  box.width > 0 and box.height > 0 and box.foot > 0 and box.y < controls.height
+
+
+func actOnBlank(controls: var Controls, at: int) = controls.actOn(
+  at, ActField(act: Act.Blank, by: float(controls.isInSight(at)))
+)
+  ## Keep blank for shut list, where it goes on with word, or opens list that is in sight.
+
+
+func takeKeyList(
+  controls: var Controls, at: int, key: KeyControl, modifiers: set[Modifier], is_repeated: bool
+): bool =
+  ## Take key that list in focus answers, and tell whether it did.
+  ##   List that stands open has each key. Shut one leaves those that do nothing there on page.
+  ##   Arrow with Alt opens it and shuts it.
+  ##   Space opens shut list, unless it goes on with word. So text of that key is none of it.
+  let
+    is_open = controls.opened == some(controls.shown[at].id)
+    is_plain = modifiers == {}
+    is_shiftable = modifiers <= {Modifier.Shift}
+    is_alternate = Modifier.Alt in modifiers and key in {KeyControl.Up, KeyControl.Down}
+
+  template step(act_asked: Act, way: float) =
+    ## Go on by key so far, or back.
+    controls.actOn(at, ActField(act: act_asked, by: way))
+
+  if is_open:
+    result = true
+    case key
+    of KeyControl.Enter: controls.actOnOpened Act.Enter
+    of KeyControl.Tab:
+      if Modifier.Control notin modifiers: controls.actOnOpened Act.Enter
+    of KeyControl.Escape: controls.actOnOpened Act.Escape
+    of KeyControl.Up, KeyControl.Down:
+      if is_alternate: controls.actOnOpened Act.Escape
+      else: step(Act.Step, if key == KeyControl.Up: -1 else: 1)
+    of KeyControl.PageUp: step(Act.Page, -1)
+    of KeyControl.PageDown: step(Act.Page, 1)
+    of KeyControl.Home: step(Act.End, -1)
+    of KeyControl.End: step(Act.End, 1)
+    else: discard
+  elif is_alternate or
+      (is_shiftable and key in {KeyControl.Enter, KeyControl.Space, KeyControl.F4}):
+    result = true
+    controls.is_blank_due = key == KeyControl.Space
+    if is_repeated: return
+    if key == KeyControl.Space: controls.actOnBlank at
+    elif controls.isInSight(at): controls.actOn(at, ActField(act: Act.Open))
+  elif is_plain:
+    result = true
+    case key
+    of KeyControl.Up, KeyControl.Left: step(Act.Step, -1)
+    of KeyControl.Down, KeyControl.Right: step(Act.Step, 1)
+    of KeyControl.PageUp: step(Act.Page, -1)
+    of KeyControl.PageDown: step(Act.Page, 1)
+    of KeyControl.Home: step(Act.End, -1)
+    of KeyControl.End: step(Act.End, 1)
+    else: result = key in KEYS_PRINTING
+  else: result = is_shiftable and key in KEYS_PRINTING
+
+
 func takeLetters*(controls: var Controls, text: openArray[char]): bool =
-  ## Take text that keys made, and tell whether field in focus has it.
+  ## Take text that keys made, and tell whether field or list in focus has it.
   ##   Longer text than field can hold is cut there.
   let at = controls.shown.find(controls.focus)
-  if not controls.isField(at): return false
+  if not (controls.isField(at) or controls.isList(at)): return false
   let typed = text.toTyped(0, 0)
+  if controls.isList(at) and typed.text[0] == ' ' and typed.text[1] == '\0':
+    # Leave out blank whose key did all. One that comes alone does what that key does.
+    if controls.is_blank_due: controls.is_blank_due = false
+    elif controls.opened.isNone: controls.actOnBlank at
+    else: controls.actOn(at, ActField(act: Act.Letters, letters: typed.text))
+    return true
   # Leave out sign that key with Control sends, which prints nothing.
   if typed.text[0] >= ' ' and typed.text[0] != '\x7f':
     controls.actOn(at, ActField(act: Act.Letters, letters: typed.text))
@@ -1152,6 +1312,7 @@ func takeKeyDown*(
   ##   Call it for each key, also for one that no control answers, since ring shows after any.
   ##   Key that is held stays with who had it first.
   controls.has_key = true
+  controls.is_blank_due = false
   if controls.focus.isSome: controls.is_ringed = true
   if is_repeated and key notin controls.keys: return false
   let
@@ -1171,6 +1332,8 @@ func takeKeyDown*(
       controls.moveTo(at, slid.get, is_ended = drag < 0)
       controls.tellEnd drag
   elif controls.isField(at) and controls.takeKeyField(at, key, modifiers, is_repeated):
+    result = true
+  elif controls.isList(at) and controls.takeKeyList(at, key, modifiers, is_repeated):
     result = true
   elif is_plain or is_shifted:
     case key
@@ -1229,7 +1392,9 @@ func isAnswering*(controls: Controls): bool =
   ## Tell whether control was pressed, so next frame has to answer before any later act is taken.
   ##   Slider whose act ended is such one too, and so is field that person left or entered.
   ##     Undo is one as well, since it can give other field keyboard. Letters wait in order.
-  const acts_last = {Act.Enter, Act.Escape, Act.Undo, Act.Redo, Act.CarryEnd}
+  const acts_last = {
+    Act.Enter, Act.Escape, Act.Undo, Act.Redo, Act.CarryEnd, Act.Open, Act.Blank, Act.Take
+  }
   controls.pressed.isSome or controls.is_left or controls.moved_sliders.anyIt(it.is_ended) or
       (controls.acts.len > 0 and controls.acts[^1].act.act in acts_last)
 
@@ -1242,9 +1407,13 @@ func isHandingOn(controls: Controls): bool {.used.} =  # Used in `acts.nim`.
 
 
 func isTyping*(controls: Controls): bool =
-  ## Tell whether field has keyboard now, so plain letter is for it, and no key of program.
+  ## Tell whether field or list has keyboard now, so plain letter is for it, and no key of program.
   ##   It changes with each act, so program asks it between two frames too.
-  controls.isField controls.shown.find(controls.focus)
+  let at = controls.shown.find(controls.focus)
+  controls.isField(at) or controls.isList(at)
+
+func isWriting(controls: Controls): bool = controls.isField(controls.shown.find(controls.focus))
+  ## Tell whether field has keyboard, whose caret blinks.
 
 
 func secondsDark(controls: Controls, moment: float): float =
@@ -1255,14 +1424,14 @@ func secondsDark(controls: Controls, moment: float): float =
 func isCaretDark*(controls: Controls): bool =
   ## Tell whether caret of field in focus is hidden for now, as it blinks.
   ##   It is hidden too while other window has keyboard, as on page.
-  controls.isTyping and
+  controls.isWriting and
       (controls.is_away or controls.secondsDark(controls.moment) >= SECONDS_CARET)
 
 
 func secondsRest*(controls: Controls, now: float): Option[float] =
   ## Count seconds until caret of field blinks next; none where no field has keyboard.
   ##   Window that rests waits no longer, and draws then; `awaitEvent` of `acts.nim` sees to it.
-  if controls.isTyping and not controls.is_away:
+  if controls.isWriting and not controls.is_away:
     some(SECONDS_CARET - floorMod(controls.secondsDark(now), SECONDS_CARET))
   else: none(float)
 
@@ -1380,14 +1549,49 @@ func field(
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
 
 
-func actFirst(controls: Controls, field: Id): Option[ActField] {.used.} =  # Used in `fields.nim`.
-  ## Read first act on this field since last frame that it did not answer yet.
-  ##   Internal of glazier: `fields.nim` answers each in order, and calls `dropActFirst` after it.
+func list(
+  controls: var Controls, name: string, frame: FrameLaid, index: int, is_enabled: bool
+): Press {.used.} =  # Used in `lists.nim`.
+  ## Declare list in this frame, and say what person does to it.
+  ##   Internal of glazier, as each routine here that `lists.nim` reaches: that one has its entries.
+  ##   Its ring shows whoever gave it keyboard, as on page, where press opens it.
+  let id = name.toId(index)
+  controls.lay Box(id: id, layer: Layer.List, is_enabled: is_enabled, frame: frame)
+  result = controls.answer(id)
+  result.is_ringed = result.is_focused
+  if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
+
+func opened(controls: Controls): Option[Id] {.used.} = controls.opened  # Used in `lists.nim`.
+  ## Read which list stands open.
+
+
+func setOpened(controls: var Controls, list: Option[Id]) {.used.} =  # Used in `lists.nim`.
+  ## Keep which list stands open, or none. It has pointer and each key from end of frame on.
+  controls.opened = list
+
+
+func askOpen(controls: var Controls, list: Id) {.used.} =  # Used in `lists.nim`.
+  ## Ask next frame to open this list, as its program wants.
+  controls.acts.add (list, ActField(act: Act.Open))
+
+
+func keepLit(controls: var Controls, entry: int) {.used.} =  # Used in `lists.nim`.
+  ## Keep which entry of it is lit, so pointer that moves within that one asks for no frame.
+  controls.lit = entry
+
+
+func actFirst(
+  controls: Controls, field: Id
+): Option[ActField] {.used.} =  # Used in `fields.nim` and `lists.nim`.
+  ## Read first act on this field or list since last frame that it did not answer yet.
+  ##   Internal of glazier: each of both answers all in order, and calls `dropActFirst` after it.
   for (id, act) in controls.acts_answered:
     if id == field: return some(act)
 
 
-func dropActFirst(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
+func dropActFirst(
+  controls: var Controls, field: Id
+) {.used.} =  # Used in `fields.nim` and `lists.nim`.
   ## Forget act that field answered, so frame that error ends later has nothing done twice.
   ##   Internal of glazier.
   for i in 0..controls.acts_answered.high:
@@ -1401,33 +1605,41 @@ func giveTo(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim
   ##   Internal of glazier: `fields.nim` does so where undo leads to other field.
   (controls.wanted, controls.is_marking_wanted) = (some(field), false)
 
-func pullOn(controls: var Controls) {.used.} = controls.is_pulling = true  # Used in `fields.nim`.
+
+func pullOn(controls: var Controls) {.used.} =  # Used in `fields.nim` and `lists.nim`.
   ## Ask for next frame, since text slides under pointer that marks, or program can have answered
-  ##     number by other one.
-  ##   Internal of glazier: `fields.nim` knows of both.
+  ##     number by other one, or can have drawn what list changed before it did.
+  ##   Internal of glazier: both modules know of these.
+  controls.is_pulling = true
 
 
 func keepArea(
   controls: var Controls, field: Id, area: FrameLaid
-) {.used.} =  # Used in `fields.nim`.
-  ## Keep line of caret in field that has keyboard.
+) {.used.} =  # Used in `fields.nim` and `lists.nim`.
+  ## Keep line of caret in field that has keyboard, or box of list that has it.
   ##   Window in which system shows letters under way stands by it, and part that scrolls shows it.
-  ##   Internal of glazier: `fields.nim` says it, and `acts.nim` hands it on.
+  ##   Internal of glazier: each of both says it, and `acts.nim` hands it on.
   controls.is_area_moved = controls.is_area_moved or controls.area != area
   (controls.area_owner, controls.area) = (some(field), area)
 
-func now(controls: Controls): float {.used.} = controls.now  # Used in `fields.nim`.
+
+func now(controls: Controls): float {.used.} =  # Used in `fields.nim` and `lists.nim`.
   ## Read moment of frame under way.
-  ##   Internal of glazier, as both reads after it: `fields.nim` asks for them.
+  ##   Internal of glazier, as both reads after it.
+  controls.now
 
 func scale(controls: Controls): float {.used.} = controls.scale  # Used in `fields.nim`.
   ## Read how many pixels of screen one of layout takes.
 
-func frames(controls: Controls): int {.used.} = controls.frames  # Used in `fields.nim`.
+
+func frames(controls: Controls): int {.used.} =  # Used in `fields.nim` and `lists.nim`.
   ## Count frames that began, so one that is under way has number of its own.
+  controls.frames
 
 
-func framed(controls: Controls): tuple[prev, last: int] {.used.} =  # Used in `fields.nim`.
+func framed(
+  controls: Controls
+): tuple[prev, last: int] {.used.} =  # Used in `fields.nim` and `lists.nim`.
   ## Read numbers of last two frames that reached `finish`; error ended each other one.
   controls.framed
 
@@ -1437,8 +1649,9 @@ func area(controls: Controls): FrameLaid {.used.} = controls.area  # Used in `ac
 
 
 func setAway(controls: var Controls, is_away: bool) {.used.} =  # Used in `acts.nim`.
-  ## Say whether other window has keyboard of system.
+  ## Say whether other window has keyboard of system. List that stands open shuts then.
   ##   Internal of glazier: `acts.nim` asks system.
+  if is_away and not controls.is_away: controls.actOnOpened Act.Escape
   controls.is_away = is_away
 
 
@@ -1644,6 +1857,7 @@ func finish*(controls: var Controls) =
   if controls.isField(wanted) and controls.is_marking_wanted:
     controls.actOn(wanted, ActField(act: Act.MarkByProgram))
   controls.unmet = if controls.focus == controls.wanted: none(Id) else: controls.wanted
+  if controls.opened != controls.focus: controls.opened = none(Id)  # List left, or stands grey.
 
   # Let number go whose field stands grey or got keyboard, or left, which `fields.nim` tells.
   if controls.carry.isSome:

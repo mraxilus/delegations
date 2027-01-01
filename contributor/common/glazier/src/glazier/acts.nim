@@ -96,6 +96,7 @@ when not defined(js):
     of Scancode.Delete: KeyControl.Delete
     of Scancode.Insert: KeyControl.Insert
     of Scancode.Escape: KeyControl.Escape
+    of Scancode.F4: KeyControl.F4
     of Scancode.Numpad1..Scancode.NumpadDecimal:
       if (key.modifiers and MODIFIER_NUMPAD) != 0: KeyControl.Letter else: scancode.toKeyNumpad
     of Scancode.NumpadDivide..Scancode.NumpadAdd, Scancode.NumpadEqual, Scancode.NumpadComma:

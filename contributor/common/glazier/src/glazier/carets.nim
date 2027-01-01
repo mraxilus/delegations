@@ -39,6 +39,13 @@ type  #  Define acts of person on field, and what they leave.
     Undo, Redo,
     Enter,
     Escape,
+    Open,  # List opens; each act below is for list alone.
+    Blank,  # Blank goes on with word that person types, or opens list where `by` is over zero.
+    Light,  # Pointer came to entry, which `by` names.
+    Take,  # Person took entry, which `by` names.
+    Step,  # Each one from here goes on where `by` is over zero, and back where it is under.
+    Page,
+    End,
 
   ActField* = object  ## Define one act, with what it brings.
     act*: Act
@@ -46,7 +53,8 @@ type  #  Define acts of person on field, and what they leave.
       ## Hold where pointer stands in window. Field then counts `x` along its text, where it goes by
       ##     infinity over line of text and under it.
     count*: int  ## Count presses that came one right after other there, up to three.
-    by*: float  ## Count pixels across that `Carry` moves number by.
+    by*: float
+      ## Count pixels across that `Carry` moves number by; acts of list say what it is for them.
     is_marking*: bool
       ## Tell whether marks go on: Shift was down at press, or middle button moved before it lifted.
       ##   For marks of program, tell whether other windows hear of them, since person pressed.
@@ -383,7 +391,9 @@ func take*(
   of Act.Paste: caret.put(steps, field, pasted, bytes_most, Edit.Whole)
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
-  of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.Carry, Act.CarryEnd: discard
+  of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.Carry, Act.CarryEnd, Act.Open,
+      Act.Blank, Act.Light, Act.Take, Act.Step, Act.Page, Act.End:
+    discard
   # End run of typing where caret or marks moved by themselves; press at same place ends none.
   const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}
   let is_changing = act.act in acts_changing or

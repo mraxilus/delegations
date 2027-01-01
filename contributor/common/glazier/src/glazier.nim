@@ -15,6 +15,7 @@
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
 ##   | `lines.nim`      | line of text: its letters, their places, its breaks  | nothing |
+##   | `lists.nim`      | list that opens, from which person chooses one name  | nothing |
 ##   | `numbers.nim`    | number in field: its text, its steps, its letters    | nothing |
 ##   | `panes.nim`      | text, boxes, lines and pictures over scene of window | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
@@ -63,6 +64,7 @@
 ##     [Typed, Stop] -> ActField
 ##     [Typed, Stop, ActField] -> Caret
 ##     [Controls, Steps, Caret, Line] -> Fields -> fields
+##     [Controls, Word] -> Lists -> lists
 ##     [Window, FrameLaid] -> Texture -> textures
 ##     [Window, FrameLaid, Settings] -> views
 ##     [Key, Patch] -> Tile -> Store
@@ -70,7 +72,7 @@
 ##     [Area, Store, Quad, Step] -> Plan
 ##     [Plan, Texture, Line, FontFace, StyleBox] -> Pane -> panes
 ##
-##   TODO: Add lists that open, and words said aloud; compare both front-ends.
+##   TODO: Add words said aloud; compare both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
 
 {.experimental: "strictFuncs".}
@@ -79,9 +81,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  acts, alternates, controls, dialogs, fields, films, glyphs, kerning, letters, lines, numbers,
-  panes, pictures, saves, scrolls, shapes, textures, typing, views, windows
+  acts, alternates, controls, dialogs, fields, films, glyphs, kerning, letters, lines, lists,
+  numbers, panes, pictures, saves, scrolls, shapes, textures, typing, views, windows
 ]
 
 export acts, alternates, controls, dialogs, fields, films, glyphs, kerning, letters, lines
-export numbers, panes, pictures, saves, scrolls, shapes, textures, typing, views, windows
+export lists, numbers, panes, pictures, saves, scrolls, shapes, textures, typing, views, windows
