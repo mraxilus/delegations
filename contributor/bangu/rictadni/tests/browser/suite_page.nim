@@ -2391,6 +2391,18 @@ proc checkCommand() {.async.} =
     expectThat not isShown("card"), "card goes once command is other one"
   ended "Card of command goes once name or tags change, so it never shows command of before"
 
+  # Let other page tag thing in front from suggestion, so command leaves gloss of that tag out.
+  let suggested = "(.nif27)\n(.lang \"rictadni-1\")\n(stidi \"brife\" \"wind\")\n"
+  writeStorage(cstring(KEY_INDEX), cstring(run(["tag", NAME_TAGGED, "-"],
+      storageText().readIndex.index, some(suggested)).index.get.toNif))
+  tagTyped("carvi")
+  putClipboard((proc(text: cstring): JsObject = resolved(newJsObject())).toJs)
+  let copied = textChanged(byId("notice"), cstring("\0"))
+  choose("copy")
+  await copied
+  checkNotice(some(Message.NoticeCopiedBare))
+  ended "Page says so where command leaves out English that came with tag"
+
 
 proc checkProfile() {.async.} =
   ## Show times, do acts, then try each work at growing sizes while person goes on.

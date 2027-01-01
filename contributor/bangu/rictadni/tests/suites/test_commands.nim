@@ -285,11 +285,8 @@ suite "Internal: Commands":
         "`gerku` finds nothing in index.\n"  # ruling: report still names it
     let unknown = run(["find", "qwzx"], index)
     check unknown.code == 1  # unknown term finds nothing
-    check unknown.report == "`qwzx` reads as neither tag nor English of lists, so only gloss " &
-        "of suggestion can hold it; " & readTag("qwzx").explain & "\n" &
-        "`qwzx` finds nothing in index.\n"  # report says why, and that no gloss holds it
-    check run(["find", "the"], index).report == "`the` reads as neither tag nor English of " &
-        "lists, so finds nothing; " & readTag("the").explain & "\n"  # no gloss is asked for it
+    check unknown.report == "`qwzx` reads as neither tag nor English of lists, and stands in no " &
+        "gloss, so finds nothing; " & readTag("qwzx").explain & "\n"  # report says why, once
     randomize(SEED)
     let pool = poolQueries()
     for terms in served(pool):
@@ -333,9 +330,8 @@ suite "Internal: Commands":
     let cheshire = run(["find", "cheshire", "cat"], book)
     check run(["find", "cheshire"], book).code == 1  # `cheshire` holds `h`, and lists lack it
     check cheshire.code == 0 and cheshire.output == line  # ruling: `cat` finds book
-    check cheshire.report == "`cheshire` reads as neither tag nor English of lists, so only " &
-        "gloss of suggestion can hold it; " & readTag("cheshire").explain & "\n" &
-        "`cheshire` finds nothing in index.\n" &
+    check cheshire.report == "`cheshire` reads as neither tag nor English of lists, and stands " &
+        "in no gloss, so finds nothing; " & readTag("cheshire").explain & "\n" &
         "`cat` reads as English: mlatu (cat).\n"  # report names `cheshire`, and why
 
 
@@ -356,13 +352,14 @@ suite "Internal: Commands":
     check wind.startsWith("`wind` reads as English: ")  # lists lead it to gismu that alice lacks
     check wind.endsWith(".\n`wind` finds 1 thing by gloss of suggestion alone.\n")  # so says why
     check run(["find", "cheshire"], given).report == "`cheshire` reads as neither tag nor " &
-        "English of lists, so only gloss of suggestion can hold it; " &
-        readTag("cheshire").explain & "\n`cheshire` finds 1 thing by gloss of suggestion alone.\n"
+        "English of lists, but gloss of suggestion holds it: 1 thing found.\n"  # one line for both
     check run(["find", "cat"], given).report ==
         "`cat` reads as English: mlatu (cat).\n"  # gismu finds alice too, so gloss adds nothing
-    let twice = run(["tag", "zoo", "-"], given, some(suggestions.toNif)).index.get
-    check run(["find", "wind", "mlatu"], twice).report.contains(
-        "`wind` finds 2 things by gloss of suggestion alone.\n`mlatu` reads as tag")
+    var index = given
+    for count in 2..4:
+      index = run(["tag", "zoo/" & $count, "-"], index, some(suggestions.toNif)).index.get
+      check run(["find", "wind", "mlatu"], index).report.contains("`wind` finds " & $count &
+          " things by gloss of suggestion alone.\n`mlatu` reads as tag")  # each thing counts
 
 
   test "show prints every resource, or one, or refuses name index lacks":

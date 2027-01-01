@@ -102,17 +102,21 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
   ]
     ## Hold gismu random tags draw from, chosen so English of lists ties several together.
   UNKNOWN = "qwzx"  ## Hold text reading as neither tag nor English of lists.
-  GLOSSES = ["", "", "wind", "Old book", "book of cats", "wild-goose", "data file", "the qwzx"]
-    ## Hold glosses that tags of law of glosses draw, one in four of them empty.
+  GLOSSES = [
+    "", "", "wind", "Old book", "book of cats", "wild-goose", "data file", "the qwzx", "datni",
+    "mlatu or gerku",
+  ]
+    ## Hold glosses that tags of law of glosses draw, one in five of them empty.
+    ##   Two name gismu of `POOL`, so term in lojban that read gloss would find more than it may.
   TEXTS_GLOSS = [
     "wind", "book", "old book", "book old", "cats", "cat", "file", "goose", "wild goose", "the",
     "of wind", "window", "wind book", UNKNOWN, "WIND",
   ]
     ## Hold terms that law of glosses asks: words of glosses, phrases, function word, and words that
     ##   no gloss holds whole.
-  FLOOR_GLOSSED = 2400
+  FLOOR_GLOSSED = 2100
     ## Bound from below pairs of index and term where gloss shows thing that no gismu of it shows;
-    ##   3,105 read at `SEED`.
+    ##   2,772 read at `SEED`.
 
   #  Hold words of `POOL`, as list holds them.
   WORDS_POOL = block:

@@ -12,7 +12,7 @@
 ##   Canonical text of either form is written by suite, never by `toNif`.
 ##   Its names are sorted and distinct, and its tags are distinct and spelled as gismu joined by
 ##       `+`.
-##   Three tags in four have confidence, and two in three gloss; old form has no place for either.
+##   Three tags in four have confidence, and two in three gloss; old form has place for neither.
 ##   One text is also read into values written out by hand.
 ##   So reader is held apart from writer, and no fault both share cancels.
 ##   Steps of random walk change resource index holds three times in four.
@@ -75,19 +75,19 @@ type  #  Define one random case of index, and walks that change it.
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
-  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 385 read at `SEED`.
+  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 377 read at `SEED`.
   FLOOR_AGAIN = 250
-    ## Bound from below cases adding held tag with other gloss or confidence; 325 read at `SEED`.
+    ## Bound from below cases adding held tag with other gloss or confidence; 345 read at `SEED`.
   WALKS = 40  ## Count random walks of changes.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
-    ## Bound from below removals in walks that change index; 426 of 847 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Bound from below removals dropping resource in walks; 213 read at `SEED`.
+    ## Bound from below removals in walks that change index; 402 of 832 read at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals dropping resource in walks; 190 read at `SEED`.
   FLOOR_SHARED = 90
     ## Bound from below removals of tag another resource holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
-  GLOSSES = ["", "wind", "old wind", "é, or b"]
-    ## Hold glosses random tag draws, none that needs escape; empty one stands for no gloss.
+  GLOSSES = ["wind", "old wind", "é, or b"]
+    ## Hold glosses random tag draws, none that needs escape.
   LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
   HEADER = "(.nif27)\n(.lang \"rictadni-1\")\n"  ## Hold header of NIF, written apart from library.
   HEADER_TAB = "rictadni index 1\n"  ## Hold header of form before NIF, written apart from library.
