@@ -138,10 +138,10 @@ The argument `-` reads the text from standard input. Use it for a long or privat
 every user of the machine can read the command line of a process.
 
 The tool asks for a confidence of each gismu, from 1% to 95%. It is how many of 100 searches for the
-text name that gismu, as the model judges it. On average, it fits searches that another model
-played: 14% stated, and 15% counted. `tagger find` reads fewer words than that, as `breeze` and
-never `wind` for `brife`. The report gives the confidence, and so does `--nif`, which prints the
-suggestions in a form for programs:
+text name that gismu, as the model judges it. One answer states 17% on average, and 13% of the
+searches that another model played name the gismu. `tagger find` reads fewer words than that, as
+`breeze` and never `wind` for `brife`. The report gives the confidence, and so does `--nif`, which
+prints the suggestions in a form for programs:
 
 ```sh
 binaries/suggester --nif - < notes/plan.md

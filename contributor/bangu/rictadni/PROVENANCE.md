@@ -523,10 +523,11 @@ Verified by hand with `binaries/suggester` on 2026-11-26. With no model and no e
 replay of an exchange of Sonnet at `xhigh` from the grid matched.
 
 Cost: Sonnet at `xhigh` spends thinking tokens, and Opus at `medium` spent none. Its answer takes
-2.4 to 9.8 s, with a median of 5.7 s. That is the time of `suggester`, by hand over 30 answers in a
-cloud sandbox, 2027-01-01. The time of Opus at `medium` is unmeasured. Sonnet at `max` reached the
-limit of 16,000 output tokens on the article of the grid. Sonnet at `xhigh` stayed under it in 30
-answers, with at most 1,582 output tokens.
+5.3 to 15.4 s, with a median of 7.2 s. That is the time between two exchange files of one run, over
+33 answers under the present prompt in a cloud sandbox, 2027-01-01. The time of Opus at `medium` is
+unmeasured. Sonnet at `max` reached the limit of 16,000 output tokens on the article of the grid.
+Sonnet at `xhigh` stayed under it in 36 answers of the present prompt, with at most 2,240 output
+tokens.
 
 Cost: the default effort also applies to a model that a setting names without an effort.
 So `RICTADNI_MODEL` alone now runs at `xhigh`, and spends more than at `medium`. On `openrouter`,
@@ -775,66 +776,80 @@ Opus at `low` and Haiku have one sample of each text, so their spread is unmeasu
 
 ## Confidences and searches
 
-**A confidence has the right size on average, and the search of the tool finds far fewer of its
-gismu.** Sonnet 5.5 at `xhigh` states 14.0% on average, and 14.9% of simulated searches name the
-gismu. `tagger find` finds it in 2.9%. Opus 5.5 at `high`, in the form of the tag page, states
-12.7%, and 15.0% name it.
+**On average, a confidence lies within 4 points of the share of simulated searches that name its
+gismu.** One answer of Sonnet 5.5 at `xhigh` states 17% on average, and 13% of the searches name
+the gismu. Over three answers to one text, with each gismu at its mean, these are 14% and 15%. One
+answer of Opus 5.5 at `high`, in the form of the tag page, states 13%, and 15% name it.
 
-| Stated by Sonnet | Gismu | Stated mean | Searches that name it | Searches that find it |
-|---|---:|---:|---:|---:|
-| 51 to 70% | 5 | 60% | 45% | 28% |
-| 26 to 50% | 42 | 37% | 41% | 10% |
-| 8 to 25% | 106 | 14% | 15% | 1% |
-| 1 to 7% | 134 | 5% | 6% | 1% |
+| Stated by Sonnet, mean of three answers | Gismu | Stated mean | Searches that name it |
+|---|---:|---:|---:|
+| 51 to 70% | 5 | 60% | 45% |
+| 26 to 50% | 42 | 37% | 41% |
+| 8 to 25% | 106 | 14% | 15% |
+| 1 to 7% | 134 | 5% | 6% |
 
 On 2027-01-01, a live run sent twelve texts through `binaries/suggester`, three times each. Ten are
 short English texts, one is the tale of the shared samples, and one is the start of *The Time
-Machine*. Each gismu takes the mean of the confidences that it got. Opus answered each text once.
+Machine*. Opus answered each text once.
 
 **A model plays the people who search.** Opus 5.5 at `low` read each text, and gave the search of
 one to three words that a person types weeks later. It played 20 people alone, and 100 in groups of
-20. Each measured share is the mean over the two kinds.
+20. Each measured share is the mean over the two kinds, except where a sentence names the groups.
 
 - **A search names a gismu** where one of its words stands in a gloss that an answer gave it, or
-  leads to it in `tagger find`. So `wind` names `brife`, glossed wind.
-- **A search finds a gismu** where `binaries/tagger find` lists its thing, over an index with one
-  thing for each gismu. So `wind` does not find `brife`, whose keyword is breeze.
+  leads to that gismu alone. So `wind` names `brife`, glossed wind. A word that leads to a lujvo
+  names none of its gismu here. To count those too raises the 15% to 16%.
+- **A search finds a thing** where `tagger find` lists the thing that holds each gismu of one
+  answer. So `volcano` finds a thing with `spoja` and `cmana`. And `wind` finds no thing by `brife`,
+  whose keyword is breeze.
 - **Searches for another text name 0.3%,** so the words of a text make the match, and not common
   words.
 
 Cost: no real person searched. One maker trained both models, the one that writes the gloss and the
-one that plays the people. So they can share words that people would not use. A single answer can be
-far off: the mean distance for one gismu is 13.7 points.
+one that plays the people. So they can share words that people would not use.
 
-**The order holds in seven pairs of ten.** In 2,827 pairs of gismu of one text, more searches name
-one than the other. It has the higher confidence in 72% of them.
+**The order of the confidences says more than their size.** In 2,827 pairs of gismu of one text,
+more searches name one than the other, and it has the higher confidence in 72% of them. One
+confidence lies 13.7 points from its share on average. The same number for each gismu, at best, lies
+14.2 points away.
 
-**The count of searches replaced the chance of each tag alone, since it passed four points.** The
-rule stood on #1042 before the run, and the same twelve texts went out under both prompts. The rule
-counts what `tagger find` finds. The last row came after the fact.
+**The prompt asks for a count of searches, since that fits them better than the chance of each tag
+alone.** The same twelve texts went out under both prompts, and a rule of four points stood on #1042
+before. Its first two points count a gismu only where a word leads to it alone, with no gloss.
 
 | Point | Chance of each tag alone | Count of searches | Bound |
 |---|---:|---:|---|
-| Mean distance between stated and found | 26.5 points | 12.7 points | at most half |
-| Pairs in the right order, by what is found | 69% | 67% | 5 points less |
+| Mean distance, by the words that lead to the gismu | 26.5 points | 12.7 points | at most half |
+| Pairs in the right order, by the same words | 69% | 67% | 5 points less |
 | First five gismu of the old answers given again | 96% | 96% | 90% |
-| Searches that find the thing | 39% | 41% | 3 points less |
-| Stated mean, and mean that searches name | 28.6%, 16.0% | 14.0%, 14.9% | none |
+| Searches that find the thing | 55% | 58% | 3 points less |
+| Mean distance, by the searches that name the gismu | 22.1 points | 13.7 points | none |
+| Stated mean, and mean that searches name | 29%, 16% | 14%, 15% | none |
 
+Cost: with the gloss counted, the distance falls to 62% of what it was, and not to half.
+
+- **The sum of one answer passes 300 often.** The prompt asks for well below 300. Of 36 answers of
+  Sonnet, 14 pass it, with a mean of 291 and at most 446. Of 12 of Opus, two do.
 - **A gismu of a high confidence comes back.** Under the chance of each tag alone, over ten other
-  texts, each gismu at 55% or more came back in both other answers. Of those at 25% or less, 71%
+  texts, each gismu at 55% or more came back in both other answers. Of those at 25% or less, 61%
   did.
 - **The form of the tag page reads whole.** Its reader took each of 42 answers of Opus 5.5 at
   `high`, with no system text and no schema, and dropped 1 of 792 elements. Each had a confidence.
-  Cost: two of 12 answers under the present prompt add up to more than 300.
 - **Cost of both runs:** 109 answers of Sonnet, 42 of Opus and 550 requests that play people, for
   about $6.30 at list price. #1042 holds the texts, the two questions and the rules.
 
-**Most searches that fail use a word that leads to no gismu.** The groups gave 1,200 searches, and
-42% find the thing by a gismu of one of its three answers. Another 36% hold no word that leads to
-any gismu, as `kettle`, `apartment` and `volcano`. Then 13% lead to gismu that no answer gives, and
-9% fail by the form of a word alone, as `roses` for `rose`. Counted after the fact, by a short list
-of endings, so each share is a lead and no test.
+**Half to two thirds of the searches find the thing, and most others lead only to gismu that the
+answer lacks.** The groups gave 2,200 searches, and each asks a thing with the gismu of one answer.
+
+| What the search does | Ten texts, chance of each tag | Twelve texts, count of searches |
+|---|---:|---:|
+| Finds the thing | 67% | 50% |
+| Leads only to other gismu, as `app crash rotation` | 13% | 33% |
+| Holds no word that leads to a gismu, as `kettle` | 14% | 9% |
+| Fails by the form of a word alone, as `volcanoes` | 7% | 8% |
+
+Counted after the fact, and the last row by a short list of endings. So each share is a lead and no
+test.
 
 ## Tag page
 
@@ -1755,7 +1770,8 @@ drops each element of the stub answer that is no gismu of the list. No run of th
 checked this.
 
 Cost: the pattern of five letters is asked in words, not held by a schema, and the system text
-goes uncached with each call. So more elements can drop. Open questions names the gap.
+goes uncached with each call. So more elements can drop. Of 792 elements through the Messages API,
+one did (Confidences and searches).
 
 **On your machine, `suggester --serve` runs `suggester` itself for each text posted.** The child
 reads the text on standard input, under the mode of the server. So the page asks what the command
@@ -2538,13 +2554,18 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 ## Open questions
 
 - **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives. It would repair 6 to 9% of the simulated
-  searches (Confidences and searches).
+  cost of a rule that no standard of the project gives. It would repair 7 to 8% of the simulated
+  searches of groups (Confidences and searches).
 - **The gloss of a suggestion as English for the search.** The index drops the gloss that comes with
-  a suggested gismu, as `wind` for `brife`. If the search read it, 84 to 86% of the simulated
-  searches would find the thing, where 38 to 65% do now. That was counted after the fact, over the
-  answers and the searches of two runs. A trial on other texts has to show it, and how many wrong
-  things it finds.
+  a suggested gismu, as `wind` for `brife`. If the search read it, 86% of the simulated searches of
+  groups would find the thing, where 50 to 67% do now. Over one index with one thing for each of 22
+  texts, each search also lists 0.8 wrong things, and not 0.6. That was counted after the fact, over
+  the answers and the searches of two runs, so a trial on other texts has to show it.
+- **The bound that the prompt gives on the sum of the confidences.** It argues that a search holds
+  three words at most, so the numbers of all tags stay well below 300. But one word can name several
+  gismu, and 14 of 36 answers pass 300. The prompt could ask for a sum that is usually below 300.
+  It also says "the word of the gismu", where it means the English keyword. Each change of the
+  prompt needs a trial of its own, and its gain is unmeasured.
 - **Gaps of the English search.** Verified by hand with `binaries/tagger find` on 2026-10-31,
   over the thing with the tags that Suggestion names. `hole` leads only to lujvo meanings, such as
   `batke+kevna`, and never to `kevna` alone, so it does not find that thing. `grin`, `fantasy`,
