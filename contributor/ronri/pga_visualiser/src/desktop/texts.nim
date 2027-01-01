@@ -84,11 +84,11 @@ var
 
 #[ Telling ]#
 
-proc widthLine*(control: Control; text: cstring; count = -1): float =
-  ## Measure one line of text, or its first `count` bytes.
+proc widthLine*(control: Control; text: cstring; count = -1; is_start = false): float =
+  ## Measure one line of text, or its first `count` bytes; `is_start` as `gui.lineWidth` has it.
   let look = LUT_LOOK_BY_CONTROL[control]
   float(gui.lineWidth(
-    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, text, cint(count)
+    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, text, cint(count), is_start
   ))
 
 
@@ -137,7 +137,7 @@ proc drawMarked(control: Control; x, top: float; text: cstring; first, count: in
     is_past = stop > first + count and control notin CONTROLS_CUT and not IS_JOINED
   if from_line >= to_line and not (is_past and start < first + count): return
   let
-    left = x + control.widthLine(text, from_line)
+    left = x + control.widthLine(text, from_line, is_start = true)
     # Browser cuts width of blank down to its unit, where widths of text are brought up to it.
     blank = if is_past: control.widthLine(" ") - 1.0 / unitsLayout() else: 0.0
     right = floor((x + control.widthLine(text, to_line) + blank) * scaleScreen() + 0.5) /

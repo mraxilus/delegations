@@ -226,9 +226,10 @@ proc layerDrawn*(): Layer {.importc: "guiLayerDrawn", sideEffect.}
   ## Tell which layer drawing lands on now.
 
 proc lineWidth*(
-  face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint
+  face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint; is_start: bool
 ): cfloat {.importc: "guiLineWidth", sideEffect.}
   ## Measure one line, or its first `count` bytes where that is not negative.
+  ##   `is_start` asks where marks start after them, which browser takes down and not up.
 
 proc lineWrite*(
   face: Face; size, spacing: cfloat; is_upper: bool; x, baseline: cfloat; colour: Channels;

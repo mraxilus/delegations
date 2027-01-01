@@ -718,13 +718,15 @@ static const char* endOf(const char* text, int count) {
 // Measure one line, or its first `count` bytes where that is not negative.
 //   Width goes up to 1/64 of pixel, as browsers keep each length of page. So what stands after
 //     text stands where page has it.
+//   `is_start` takes it down instead, for marks that start after those bytes: browser takes start
+//     of marks down and their end up (`FromFloatEncompassRound`, `layout_unit.h`).
 float guiLineWidth(int face, float size, float spacing, bool is_upper, const char* text,
-                   int count) {
+                   int count, bool is_start = false) {
   const float width = walkLetters(faceOf(face), size, spacing, is_upper, false, text,
                                   endOf(text, count),
                                   [](const ImFontGlyph*, float, float, ImFontBaked*) {});
   const float units = 64.0f * ImGui::GetCurrentContext()->CurrentPixelDensity;
-  return ImCeil(width * units) / units;
+  return (is_start ? ImFloor(width * units) : ImCeil(width * units)) / units;
 }
 
 // Draw letters of one line from `x`, standing on `baseline`; return width that they take.
