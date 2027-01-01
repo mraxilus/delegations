@@ -793,10 +793,7 @@ func takeButtonDown*(
 ): bool =
   ## Take button that goes down, and tell whether controls have it.
   ##   Field alone asks for `modifiers`, since Shift has press mark up to it.
-  # End what lasts while button is down, where its lift never came.
-  if button in controls.buttons:
-    controls.endDrag none(int)
-    controls.endMarking
+  if button in controls.buttons: controls.endDrag none(int)  # Its lift never came, so ends here.
   controls.takeMotion(x, y, now)
   let at = controls.boxAt(x, y)
   if controls.buttons == {}:
