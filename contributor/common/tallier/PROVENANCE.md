@@ -819,7 +819,8 @@ and the others take one. The work of each hangs on what it is given, and on no a
   [`rictaigau` proposed (#2223)](https://github.com/mraxilus/delegations/issues/2223). Its case
   moved by 3.2 bytes for each call, and that of glazier by 5.1. So nobody knows a width that holds.
 - Cost: they take more instructions than the library does, so a loop beside them weighs less. Those
-  of `readModule` grew by 6%.
+  of `readModule` grew by 6%. Those of `addFrameEqual` grew from 2,571 to 43,569, since it does
+  little but copy, and no count of instructions held a copy before (2027-01-01).
 - Cost: the C library itself walks by its own routines still, as where it writes a file. So nine of
   the 21 probes of glazier moved by up to 351 bytes among four processors, and the band stays.
 - Cost: a program that defines one of these routines itself links no more.
