@@ -406,7 +406,7 @@ type  # lo klesi pe le gerna
         ##   .i va'o lo nu ro cumtricu cu sisti bu'u lo fanmo be le selci'a kei le stuna'u cu du lo
         ##       te kancu be le gerna valsi
         ##   .i lo stuna'u ka'e mleca la'e di'u va'o lo nu lo famvla cu se ciska .a lo nu lo clani
-        ##       selci'a cu vasru lo kravla poi claxu lo famvla
+        ##       selci'a cu vasru lo kravla poi claxu lo famvla to `reach` toi
       rule*: string
         ## le cmene .e le namcu vu'o pe le javni poi selcme gi'e sisti vi gi'e traji lo ka ce'u
         ##     selvau
@@ -4630,6 +4630,18 @@ func startAgain(
     return
   for n in countdown(marked.nodes.high, first):
     if terminals.openersFree(marked.spans[n], deep).len > 0: return some(n)
+
+
+func reach*(terminals: openArray[Terminal]): int =
+  ## kancu ro genvla poi lidne le pamoi genvla poi ro cumtricu cu sisti bu'u ke'a
+  ##   .i le jalge cu du le te kancu be ro genvla va'o lo nu le gerna cu curmi ri
+  ##   .i pa mulcmi cu tcidu ro genvla gi'e zbasu no tricu
+  ##   .i se ki'u bo lo drata proga ka'e karbi so'i lo basti be pa valsi ca lo tordu temci
+  ##   .i lo famvla ka'e fanmo lo bartu selci'a ja'i le gerna
+  ##   .i ki'u bo le jalge na mleca `ReadingGrammar.at` pe `readGrammar`
+  var chart: Chart
+  let refusal = chart.refusalWhole(terminals)
+  if refusal.isSome: refusal.get.at else: terminals.len
 
 
 func mark(
