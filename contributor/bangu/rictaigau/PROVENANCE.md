@@ -1234,6 +1234,9 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
       Verified by `browser/suite_editor.nim`.
   .i ji'a pa nu pencu .a pa nu muvdu le papri fi le prenu cu go'i
   .i pa nu denpa cu mulno no valsi ki'u lo nu le prenu cu cpedu lo nu pa kunti lerfu po'o cu go'i
+  .i ku'i pa nu sisti ze'a `PAUSE_OPEN` cu mulno le valsi va'o lo nu pa prula'i valsi cu ponse no
+      linji to `IS_WORD_OWED` toi Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa samtci cu ka'e benji so'i lerfu ca pa gunka
   .i ca lo nu pa valsi cu ca'o se ciska kei ro drata pagbu poi se viska gi'e ponse no pixra cu se
       pixra to `isPlain` toi Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa lerfu ka'e xruti le se viska le korbi ba lo nu le prenu cu muvdu le papri
