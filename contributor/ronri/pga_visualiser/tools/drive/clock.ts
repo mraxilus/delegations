@@ -62,7 +62,7 @@ export async function simulateClock(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   // Idle period as browser grants it at longest, 50 ms, rather than none at all.
   //   Playwright's idle callback says no time remains and no timeout passed, so work that asks
-  //   for room before running, as diagnostics' slow pass does, would wait on it for ever.
+  //   for room before running, as diagnostics' slow pass does, would wait out its latest time.
   await page.addInitScript((milliseconds) => {
     const idle = window.requestIdleCallback;
     window.requestIdleCallback = (job, options) => idle(
