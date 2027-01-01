@@ -117,10 +117,11 @@ proc keyGroup(at: int) =
   ## Make button that shows letters of group in place of groups.
   ##   Space parts letters, so screen reader says each one and no word; style narrows it.
   ##     Capitals sound as small letters do, and marks can stay silent, so words name those.
-  let (lettering, letters) = GROUPS[at]
-  let button = key(proc() =
-    GROUP = some(at)
-    draw()).asData
+  let
+    (lettering, letters) = GROUPS[at]
+    button = key(proc() =
+      GROUP = some(at)
+      draw()).asData
   button.textContent = cstring(letters.toSeq.join(" "))
   let name =
     case lettering
