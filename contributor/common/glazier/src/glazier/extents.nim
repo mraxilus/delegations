@@ -46,11 +46,15 @@ func frameDrawn*(frame: FrameLaid, scale: float): Frame =
   ##     So box shares its edge with neighbour, and its size can vary by one.
   ##   Size that comes to nothing so is one where it holds more than 4 of 64, as thin line does.
   ##     Size below zero stays below, and nobody draws it.
-  ##   Numbers must stand within 32 bits once scaled, as `draw` in `textures.nim` holds.
+  ##   Browser cuts number that leaves 32 bits so to most that they hold.
+  ##   Box with number that is none has no place, so it takes no pixel.
   const (parts, parts_least) = (64, 4)
+  let sum = abs(frame.x) + abs(frame.y) + abs(frame.width) + abs(frame.height)
+  if not (sum < Inf): return
 
-  func cut(at: float): int = int(rounded(at * scale) * float(parts))
+  func cut(at: float): int =
     ## Give number in 64ths of pixel of screen, cut towards zero.
+    int(clamp(rounded(at * scale) * float(parts), float(low(int32)), float(high(int32))))
 
   func whole(place: int): int = floorDiv(place + parts div 2, parts)
     ## Round place to pixel.

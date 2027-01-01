@@ -32,7 +32,10 @@ when not defined(js):
 
   import ./[areas, extents, glyphs, letters, lines, shapes, stores]
 
-  const SHARES = 65_535  ## Count parts of light and of alpha that card gets.
+
+  const  #  Bound what is drawn.
+    SHARES = 65_535  ## Count parts of light and of alpha that card gets.
+    PLACE_SHOWN_MOST = 1e7  ## Bound places that any window shows, so those past it draw nothing.
 
   type  #  Define what is added, and what card does with it.
     Bounds* = object  ## Define box on screen by its edges, in whole pixels.
@@ -142,6 +145,12 @@ when not defined(js):
 
     group.bounds = group.bounds.around(bounds)
 
+  func orZero(value: float): float = (if abs(value) < Inf: value else: 0.0)
+    ## Take number of style that is none as zero.
+
+  func toShare(value: float): float = (if value > 0: min(value, 1.0) else: 0.0)
+    ## Cut light or alpha to what it can be; one that is no number is none.
+
 
   func full(colour: Colour): Colour =
     ## Give colour that covers all, for ink that holds its alpha.
@@ -150,9 +159,9 @@ when not defined(js):
 
   func toShares(colour: Colour): array[4, uint16] =
     ## Give colour as card adds it up: lights times alpha, then alpha.
-    let alpha = clamp(colour.alpha, 0.0, 1.0)
+    let alpha = colour.alpha.toShare
     for i, light in [colour.red, colour.green, colour.blue, 1.0]:
-      result[i] = uint16(round(clamp(light, 0.0, 1.0) * alpha * SHARES))
+      result[i] = uint16(round(light.toShare * alpha * SHARES))
 
 
   func addQuad(
@@ -342,9 +351,11 @@ when not defined(js):
     ##   Under opaque box it leaves out one pixel less on each side, so no ground shows between.
     let
       shadow = style.shadow
-      (x, y) = (shadow.x * plan.scale, shadow.y * plan.scale)
-      spread = min(shadow.spread * plan.scale, SPREAD_MOST)
-      sigma = shadow.blur * plan.scale / 2
+      (x, y) = (shadow.x.orZero * plan.scale, shadow.y.orZero * plan.scale)
+      spread = min(shadow.spread.orZero * plan.scale, SPREAD_MOST)
+      sigma = shadow.blur.orZero * plan.scale / 2
+    checkSoftness(sigma)
+    checkPlaces([Place(x: x, y: y)])
     # Browser draws none that shrinks to nothing, and none that is hidden.
     if float(min(box.width, box.height)) + 2 * spread <= 0: return
     if x == 0 and y == 0 and sigma == 0 and spread == 0: return
@@ -471,10 +482,10 @@ when not defined(js):
       (ground, border) = (style.ground, style.border)
     if box.width <= 0 or box.height <= 0: return
     let
-      radius = clamp(style.radius * plan.scale, 0.0, min(box.width, box.height) / 2)
-      thickness =
-        if style.thickness <= 0 or border.alpha <= 0: 0
-        else: max(1, int(style.thickness * plan.scale))
+      side = min(box.width, box.height)
+      radius = clamp(style.radius.orZero * plan.scale, 0.0, side / 2)
+      thick = min(style.thickness.orZero * plan.scale, float((side + 1) div 2))  # That fills box.
+      thickness = if thick > 0 and border.alpha > 0: max(1, int(thick)) else: 0
       (is_grounded, is_bordered) = (ground.alpha > 0, thickness > 0)
       edge = box.toBounds
     if style.shadow.colour.alpha > 0: plan.addShadow(box, style, radius)
@@ -483,7 +494,7 @@ when not defined(js):
     if radius <= 0:
       if is_grounded: plan.addFlat(edge, ground)
       if not is_bordered: return
-      if 2 * thickness >= min(box.width, box.height):
+      if 2 * thickness >= side:
         plan.addFlat(edge, border)
         return
       let (top, foot) = (edge.top + thickness, edge.foot - thickness)
@@ -551,12 +562,13 @@ when not defined(js):
   ) =
     ## Draw letters of line, or ring around each that reaches so far.
     ##   Runs for each letter of each frame: one look into table, and ink for new ones alone.
-    if colour.alpha <= 0 or line.letters.len == 0: return
+    if not (colour.alpha > 0) or line.letters.len == 0: return
+    if not (max(abs(x), abs(y)) < PLACE_SHOWN_MOST): return
     doAssert line.scale == plan.scale, "Line must be laid out for scale of window, i.e. `" &
         $plan.scale & "`; got one for `" & $line.scale & "`."
     let
       (size, scale) = (line.size, plan.scale)
-      level = levelInk(colour.red, colour.green, colour.blue)
+      level = levelInk(colour.red.toShare, colour.green.toShare, colour.blue.toShare)
       left = floor(x * scale * 64) / 64
       baseline = int(floor(y * scale + 0.5)) + int(round(line.baseline * scale))
     for letter in line.letters:
@@ -660,7 +672,7 @@ when not defined(js):
     is_closed: bool,
   ) =
     ## Draw line through points, or all within it.
-    if colour.alpha <= 0: return
+    if not (colour.alpha > 0): return
     let
       thick = thickness * plan.scale
       is_thin = kind == Kind.Line and thick <= 1  # Its ink holds alpha of colour (`inkLine`).
@@ -769,7 +781,7 @@ when not defined(js):
   proc beginFade*(plan: var Plan, share: float) =
     ## Draw what is added from here on apart; `fade` calls it.
     plan.groups.add plan.steps.len
-    plan.steps.add Step(act: Act.Begin, first: plan.quads.len, share: clamp(share, 0.0, 1.0))
+    plan.steps.add Step(act: Act.Begin, first: plan.quads.len, share: share.toShare)
 
 
   proc endFade*(plan: var Plan) =
