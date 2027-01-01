@@ -6,7 +6,8 @@
 ##   | Name here   | Name there                   | Table of font face  |
 ##   |-------------|------------------------------|---------------------|
 ##   | `units`     | `unitsPerEm`                 | `head`              |
-##   | `reach`     | `ascender`, `descender`      | `hhea`              |
+##   | `reach`     | `ascender`, `descender`,     | `hhea`, or `OS/2`   |
+##   |             | `lineGap`, and `sTypo` names |                     |
 ##   | `glyph`     | format 4, format 12          | `cmap`              |
 ##   | `advance`   | `advanceWidth`               | `hmtx`              |
 ##   | `outline`   | simple and composite glyph   | `glyf`, `loca`      |
@@ -38,7 +39,7 @@ type  #  Define font face.
     ##   Room is that of its file, so program keeps one for each.
     file: seq[uint8]
     units: int
-    reach: tuple[ascent, descent: int]
+    reach: tuple[ascent, descent, gap: int]
     count: int  ## Count glyphs.
     letters: int  ## Set place of table that maps letters to glyphs.
     is_ranged: bool  ## Tell whether that table names ranges of letters past 65535 too.
@@ -116,6 +117,26 @@ when not defined(js):
           if kind_part == kind: parts.add Part(lookup: lookup, at: at)
 
 
+  func findReach(file: openArray[uint8], line: int): tuple[ascent, descent, gap: int] =
+    ## Find how far letters reach, by choice of FreeType between three pairs of numbers.
+    ##   Font face can ask for those of `OS/2`. They stand in too where `hhea` holds none.
+    const use_other = 128  # Seventh bit of `fsSelection`, i.e. `USE_TYPO_METRICS`.
+    let system = file.findTable("OS/2")
+
+    template read(at: int, gap: int): tuple[ascent, descent, gap: int] =
+      ## Read two numbers that stand side by side, height upward.
+      (file.wordSigned(at), -file.wordSigned(at + 2), gap)
+
+    let
+      own = read(line + 4, file.wordSigned(line + 8))
+      is_held = system.len >= 78 and file.word(system.a) != 0xffff
+      other = if is_held: read(system.a + 68, file.wordSigned(system.a + 72)) else: own
+    if is_held and (file.word(system.a + 62) and use_other) != 0: other
+    elif own.ascent != 0 or own.descent != 0 or not is_held: own
+    elif other.ascent != 0 or other.descent != 0: other
+    else: (file.word(system.a + 74), file.word(system.a + 76), 0)
+
+
   proc read*(face: var FontFace, file: openArray[uint8], features: openArray[string] = []) =
     ## Read font face from bytes of its file, `.ttf` or `.otf`, and keep them.
     ##   `features` names forms that style asks for, as `font-feature-settings` of page does.
@@ -129,7 +150,7 @@ when not defined(js):
     face.units = file.word(head.a + 18)
     doAssert face.units in 16..16_384,
       "Em square must have 16 to 16384 units; got `" & $face.units & "`."
-    face.reach = (file.wordSigned(line.a + 4), -file.wordSigned(line.a + 6))
+    face.reach = file.findReach(line.a)
     face.count = file.word(most.a + 4)
     (face.letters, face.is_ranged) = file.findLetters
 
@@ -160,8 +181,8 @@ when not defined(js):
 func units*(face: FontFace): int = face.units
   ## Count units of em square, in which each number of font face counts.
 
-func reach*(face: FontFace): tuple[ascent, descent: int] = face.reach
-  ## Read how far letters reach over and under line they stand on, in units.
+func reach*(face: FontFace): tuple[ascent, descent, gap: int] = face.reach
+  ## Read how far letters reach over and under line they stand on, and gap to next line, in units.
 
 
 when not defined(js):

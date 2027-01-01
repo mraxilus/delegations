@@ -44,3 +44,11 @@ func startBefore*(text: openArray[char], at: int): int =
   for size in countdown(min(4, at), 2):
     if text.letterAt(at - size).size == size: return at - size
   at - 1
+
+
+func startFrom*(text: openArray[char], at: int): int =
+  ## Find where first letter starts at this byte or after it; end of text where none does.
+  for back in 1..min(3, at):
+    let size = text.letterAt(at - back).size
+    if size > back: return at - back + size
+  at

@@ -52,12 +52,17 @@ type  #  Define style of text, and line that is laid out.
     at*: int  ## Hold byte of text where it starts; joined ones hold that of first.
     x*: float  ## Hold where it stands, in pixels of layout from start of line.
 
+  Reading = object  ## Define what text before some place says about script of signs after it.
+    script: Script
+    opened: seq[tuple[closing: Rune, script: Script]]  ## Hold brackets that stand open.
+
   Line* = object  ## Define line that is laid out, whose room grows to longest one, once.
     letters: seq[Letter]
     width, width_fitting, height, baseline: float
-    scripts: seq[Option[Script]]  ## Hold script of each letter while line is laid out.
+    signs: seq[tuple[letter: Rune, script: Script]]
+      ## Hold what each letter was in text while line is laid out.
     glyphs: seq[uint16]  ## Hold glyphs of one run of it then.
-    opened: seq[tuple[closing: Rune, script: Script]]  ## Hold brackets that stand open then.
+    begun, reading: Reading  ## Hold what stands before line, and before letter that is read.
 
 func letters*(line: Line): lent seq[Letter] = line.letters
   ## Read letters that line draws, from its start.
@@ -89,22 +94,31 @@ when not defined(js):
     float(floor(style.sizeCut(scale) * 64) / 64)
 
 
-  func reach(face: FontFace, style: Style, scale: float): tuple[ascent, descent: float] =
+  func reach(face: FontFace, style: Style, scale: float): tuple[ascent, descent, gap: float] =
     ## Measure room that letters of font face take over and under line, in pixels of screen.
-    ##   Browser rounds both to whole ones, and counts in 32 bits up to there.
+    ##   Browser rounds each to whole ones, and counts in 32 bits up to there.
     ##     So 900 units of 1,000 at 75 pixels round down to 67, though they are 67.5.
     ##   Where room below rounds down, Chromium on Linux takes one pixel for it from room above.
     ##     It does so for letters that stand at fractions of pixel, as page asks for its own.
     let
       unit = style.sizeCut(scale) / float32(face.units)
-      (ascent, descent) = face.reach
+      (ascent, descent, gap) = face.reach
       below = float32(descent) * unit
 
     func rounded(room: float32): float = float(floor(room + 0.5))
       ## Round to whole pixel, and up from its half.
 
-    result = (rounded(float32(ascent) * unit), rounded(below))
-    if result.descent < below: result = (result.ascent - 1.0, result.descent + 1.0)
+    result = (rounded(float32(ascent) * unit), rounded(below), rounded(float32(gap) * unit))
+    if result.descent < below and result.ascent >= 1.0:
+      result = (result.ascent - 1.0, result.descent + 1.0, result.gap)
+
+
+  func unit(face: FontFace, size_drawn: float): float =
+    ## Measure one unit of font face in 1/65536 of pixel, to 1/64 of that.
+    floor(size_drawn * 64.0 * 65_536.0 / float(face.units) + 0.5) / 64.0
+
+  func half(room: float): float = floor(trunc(0.5 * room * PARTS_BOX) / PARTS_BOX)
+    ## Halve room between lines in whole pixels; less than 1/64 of one counts as none first.
 
 
 
@@ -116,67 +130,122 @@ when not defined(js):
   ]
     ## List brackets that belong together, each opening one first.
 
+  const  #  List signs that font face has no say in.
+    BLANKS = {' ', '\t', '\n', '\r'}  ## List bytes that page takes for one blank, however many.
+    DIVIDER = Rune(0x200c)  ## Name sign that keeps letters around it from joining.
+    EMS_BY_SPACE = {
+      0x2000: 1 / 2, 0x2001: 1.0, 0x2002: 1 / 2, 0x2003: 1.0, 0x2004: 1 / 3, 0x2005: 1 / 4,
+      0x2006: 1 / 6, 0x2009: 1 / 5, 0x200a: 1 / 16, 0x205f: 4 / 18, 0x3000: 1.0,
+    }  ## List spaces that are so many em squares wide, where font face has no glyph for them.
+
+
+  func isHidden(letter: Rune): bool =
+    ## Tell whether page shows nothing for letter, and gives it no room.
+    ##   Those are `Default_Ignorable_Code_Point` of Unicode, less four that HarfBuzz shows.
+    case int(letter)
+    of 0x7f, 0xad, 0x34f, 0x61c, 0x115f, 0x17b4..0x17b5, 0x180b..0x180f, 0x200b..0x200f,
+        0x202a..0x202e, 0x2060..0x206f, 0x3164, 0xfe00..0xfe0f, 0xfeff, 0xfff0..0xfff8,
+        0x1d173..0x1d17a, 0xe0000..0xe0fff: true
+    else: false
+
+
+  func isSpace(letter: Rune): bool =
+    ## Tell whether font face with blank needs no glyph for letter.
+    case int(letter)
+    of 0xa0, 0x2000..0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000: true
+    else: false
+
+
+  func widthSpace(face: FontFace; letter: Rune; size, width_blank: float): float =
+    ## Measure space that font face has no glyph for, as HarfBuzz does, in unit of `size`.
+    for (code, share) in EMS_BY_SPACE:
+      if code == int(letter): return size * share
+    let like = case int(letter)
+      of 0x2007: face.glyph(Rune('0'))  # Space as wide as digit, and as dot.
+      of 0x2008: face.glyph(Rune('.'))
+      else: none(uint16)
+    if like.isSome: float(face.advance(like.get)) * size / float(face.units)
+    elif int(letter) == 0x202f: width_blank / 2
+    else: width_blank
+
+
+  func read(reading: var Reading, sign: Rune, own: Option[Script]): Script =
+    ## Find script of next letter of text: its own, or that of letters before it.
+    ##   Closing bracket takes script of its opening one, and signs after it go on with that.
+    ##     Browser keeps that opening one, so one more closing bracket takes its script again.
+    if own.isSome: reading.script = own.unsafeGet
+    else:
+      for back in countdown(reading.opened.high, 0):
+        if reading.opened[back].closing != sign: continue
+        reading.script = reading.opened[back].script
+        reading.opened.setLen(back + 1)
+        break
+      for (opening, closing) in BRACKETS:
+        if opening == sign: reading.opened.add (closing, reading.script)
+    reading.script
+
+
+  func begin(reading: var Reading, text: openArray[char]) =
+    ## Give signs at start of text script of its first letter.
+    reading.opened.setLen(0)
+    reading.script = Script.Common
+    var at = 0
+    while at < text.len:
+      let
+        (letter, size) = text.letterAt(at)
+        own = letter.script
+      if own.isSome:
+        reading.script = own.unsafeGet
+        return
+      at += size
+
 
   func choose(line: var Line, faces: openArray[FontFace], style: Style, text: openArray[char]) =
     ## Choose font face, glyph and script of each letter, in first font face that has it.
     ##   Letter that none has is drawn by first one, as its box for what is missing.
+    ##   Blanks count as one, and as none at both ends of line, unless person types them.
     line.letters.setLen(0)
-    line.scripts.setLen(0)
+    line.signs.setLen(0)
+    line.reading = line.begun
     var
       at = 0
-      before = Rune(0)
+      is_after_blank = true
     while at < text.len:
-      let (letter, size) = text.letterAt(at)
-      var found = Letter(at: at)
+      var
+        (letter, size) = text.letterAt(at)
+        found = Letter(at: at)
+      if not style.is_typed:
+        let is_blank = text[at] in BLANKS
+        if is_blank: letter = Rune(' ')
+        if is_blank and is_after_blank:
+          at += size
+          continue
+        is_after_blank = is_blank
       at += size
-      if letter == Rune(' ') and before == letter and not style.is_typed: continue
-      before = letter
+      if letter.isHidden and letter != DIVIDER: continue
       for rank in 0..<faces.len:  # Font face has no name here, since loop would copy each one.
-        let glyph = faces[rank].glyph(letter)
+        var glyph = faces[rank].glyph(letter)
+        if glyph.isNone and letter.isSpace: glyph = faces[rank].glyph(Rune(' '))
         if glyph.isSome:
           (found.face, found.glyph) = (rank, glyph.unsafeGet)
           break
       line.letters.add found
-      line.scripts.add letter.script
+      line.signs.add (letter, line.reading.read(letter, letter.script))
+    if is_after_blank and not style.is_typed and line.letters.len > 0:
+      line.letters.setLen(line.letters.high)
 
 
-  func fillScripts(line: var Line, text: openArray[char]) =
-    ## Give signs script of letters before them, and of first ones at start.
-    ##   Closing bracket takes script of its opening one, and signs after it go on with that.
-    ##     Browser keeps that opening one, so one more closing bracket takes its script again.
-    var script = Script.Common
-    for one in line.scripts:
-      if one.isSome:
-        script = one.unsafeGet
-        break
-    line.opened.setLen(0)
-    for i, one in line.scripts.mpairs:
-      if one.isSome:
-        script = one.unsafeGet
-        continue
-      let sign = text.letterAt(line.letters[i].at).letter
-      for back in countdown(line.opened.high, 0):
-        if line.opened[back].closing != sign: continue
-        script = line.opened[back].script
-        line.opened.setLen(back + 1)
-        break
-      for (opening, closing) in BRACKETS:
-        if opening == sign: line.opened.add (closing, script)
-      one = some(script)
-
-
-  proc lay*(
+  proc layPart(
     line: var Line,
     faces: openArray[FontFace],
     style: Style,
     text: openArray[char],
-    scale = 1.0,
+    scale: float,
+    is_hyphened = false,
   ) =
-    ## Lay text out in one line, for screen of such scale.
+    ## Lay part of text out in one line, after what `begun` holds, and with hyphen where asked.
     ##   Longer than sixty lines: runs, letters in them and their places walk same lists.
-    doAssert faces.len > 0, "Text must have one font face at least."
     line.choose(faces, style, text)
-    line.fillScripts(text)
     let
       size_cut = float(style.sizeCut(scale))
       size_drawn = style.sizeDrawn(scale)
@@ -184,18 +253,23 @@ when not defined(js):
         float32(style.spacing) * float32(style.size) * float32(scale) * 65_536
       ) / 65_536  # Browser cuts room after letters to 1/65536 of pixel.
     var
-      (ascent, descent) = faces[0].reach(style, scale)
+      (ascent, descent, gap) = faces[0].reach(style, scale)
       along = 0.0  # Count in pixels of screen.
       kept, first = 0
+
+    # Share gap between lines out, over and under letters of each font face.
+    ascent += half(gap)
+    descent += gap - half(gap)
     while first < line.letters.len:
       # Take run of letters that one font face draws by rules of one script.
-      let (rank, script) = (line.letters[first].face, line.scripts[first].get)
+      let (rank, script) = (line.letters[first].face, line.signs[first].script)
       var last = first
       while last < line.letters.high and line.letters[last+1].face == rank and
-          line.scripts[last+1].get == script: inc last
+          line.signs[last+1].script == script: inc last
       if rank != 0:
-        let other = faces[rank].reach(style, scale)
-        (ascent, descent) = (max(ascent, other.ascent), max(descent, other.descent))
+        let (over, under, gap) = faces[rank].reach(style, scale)
+        ascent = max(ascent, over + half(gap))
+        descent = max(descent, under + gap - half(gap))
 
       # Join letters as `fi`, which browser leaves apart where it adds room between letters.
       let begun = kept
@@ -206,9 +280,11 @@ when not defined(js):
         var (glyph, count) = (line.glyphs[i], 1)
         if spacing == 0:
           (glyph, count) = faces[rank].join(script, line.glyphs.toOpenArray(i, line.glyphs.high))
-        line.letters[kept] = Letter(face: rank, glyph: glyph, at: line.letters[first+i].at)
-        line.glyphs[kept-begun] = glyph
-        inc kept
+        if line.signs[first+i].letter != DIVIDER:
+          line.letters[kept] = Letter(face: rank, glyph: glyph, at: line.letters[first+i].at)
+          line.signs[kept] = line.signs[first+i]
+          line.glyphs[kept-begun] = glyph
+          inc kept
         i += count
       line.glyphs.setLen(kept - begun)
       faces[rank].shape(line.glyphs, is_joining = not style.is_typed, is_spaced = spacing != 0)
@@ -216,35 +292,65 @@ when not defined(js):
       # Place each letter. Move towards next one is part of how far it moves line on.
       let
         units = float(faces[rank].units)
-        unit = floor(size_drawn * 64.0 * 65_536.0 / units + 0.5) / 64.0  # In 1/65536 of pixel.
+        unit = faces[rank].unit(size_drawn)
+        blank = faces[rank].glyph(Rune(' ')).get(0)
       for i, glyph in line.glyphs:
         line.letters[begun+i].glyph = glyph
         line.letters[begun+i].x = along / scale
+        let letter = line.signs[begun+i].letter
         var parts = floor(float(faces[rank].advance(glyph)) * unit + 0.5)
+        if glyph == blank and letter.isSpace and faces[rank].glyph(letter).isNone:
+          parts = floor(faces[rank].widthSpace(letter, size_cut * 65_536.0, parts) + 0.5)
         if i < line.glyphs.high:
           let moved = float(faces[rank].kern(script, glyph, line.glyphs[i+1]))
           parts += floor(moved * size_cut * 65_536.0 / units + 0.5)
         along += parts / 65_536.0 + float(spacing)
       first = last + 1
     line.letters.setLen(kept)
-    line.width = ceil(along * PARTS_BOX) / PARTS_BOX / scale
+
+    # Show hyphen of first font face, which moves with no letter before it.
+    if is_hyphened:
+      let
+        bent = faces[0].glyph(Rune(0x2010))
+        glyph = (if bent.isSome: bent else: faces[0].glyph(Rune('-'))).get(0)
+      line.letters.add Letter(glyph: glyph, at: text.high, x: along / scale)
+      along += floor(float(faces[0].advance(glyph)) * faces[0].unit(size_drawn) + 0.5) / 65_536.0 +
+          float(spacing)
+    line.width = max(0.0, ceil(along * PARTS_BOX) / PARTS_BOX / scale)
     line.width_fitting = floor(along * PARTS_BOX) / PARTS_BOX / scale
 
     # Stand letters in middle of height that style sets, or take height that they need.
-    if style.line == 0.0: (line.height, line.baseline) = (ascent + descent, ascent)
+    #   Browser turns multiple into percents, and cuts product to 1/64 of pixel.
+    if style.line == 0.0:
+      (line.height, line.baseline) = (ascent + descent, ascent)
     else:
-      (ascent, descent) = faces[0].reach(style, scale)
-      let size_boxed = round(float(float32(style.size) * float32(scale)) * PARTS_BOX)
-      line.height = floor(float(float32(style.line) * float32(size_boxed))) / PARTS_BOX
-      line.baseline = ascent + floor(0.5 * (line.height - ascent - descent) + 0.001)
+      (ascent, descent, gap) = faces[0].reach(style, scale)
+      let
+        size = float32(
+          round(float(float32(style.size) * float32(scale)) * PARTS_BOX) / PARTS_BOX
+        )
+        percent = float32(style.line * 100)
+      line.height = floor(float(size * percent / 100'f32) * PARTS_BOX) / PARTS_BOX
+      line.baseline = ascent + half(line.height - ascent - descent)
     line.height /= scale
     line.baseline /= scale
 
 
+  proc lay*(
+    line: var Line,
+    faces: openArray[FontFace],
+    style: Style,
+    text: openArray[char],
+    scale = 1.0,
+  ) =
+    ## Lay text out in one line, for screen of such scale.
+    doAssert faces.len > 0, "Text must have one font face at least."
+    line.begun.begin(text)
+    line.layPart(faces, style, text, scale)
+
+
 
   #[ Breaks ]#
-
-  const BLANKS = {' ', '\t', '\n', '\r'}  ## List bytes that page takes for one blank, however many.
 
   type Sign {.pure.} = enum  ## Define signs that line breaks at alike, each group by one of them.
     Plain,  ## Mark each sign that no other group holds, letters past ASCII among them.
@@ -453,10 +559,11 @@ when not defined(js):
     true
 
 
-  func stopAfter(text: string, at: int, is_cut: bool): int =
+  func stopAfter(text: string; at, most: int; is_cut: bool): int =
     ## Find next place past this one where line can end, or next letter where word is cut.
+    ##   Search gives up past `most`, since word can be as long as text.
     result = at + text.letterAt(at).size
-    while not is_cut and result < text.len and not text.isBreak(result):
+    while not is_cut and result <= most and result < text.len and not text.isBreak(result):
       result += text.letterAt(result).size
 
 
@@ -470,7 +577,7 @@ when not defined(js):
   func trimmed(text: string; first, last: int): int =
     ## Find end of text without blanks there.
     result = last
-    while result > first and text[result-1] == ' ': dec result
+    while result > first and text[result-1] in BLANKS: dec result
 
 
   iterator breakLines*(
@@ -484,10 +591,13 @@ when not defined(js):
   ): Slice[int] =
     ## Walk parts of text that page sets one under other in box of such width.
     ##   `line` holds each part, laid out. Blanks at its end, and at start of text, are in none.
+    ##     It ends with hyphen where part ends at soft one, i.e. U+00AD.
     ##   Word that no line holds stands past edge; `should_cut` cuts it after last letter that fits,
     ##       as `overflow-wrap: anywhere` does.
     ##   Window that person resizes breaks each text anew in each frame, so cost follows its length.
     ##     Line is laid out some four times, whatever it holds, and never once for each word.
+    ##     Word longer than line is read no further than line reaches, where it can be cut.
+    doAssert faces.len > 0, "Text must have one font face at least."
     var
       first = 0  # Begin each part here.
       last = 0
@@ -496,16 +606,24 @@ when not defined(js):
     template isHolding(until: int): bool =
       ## Lay out text from first byte to one before this, and tell whether it fits.
       ##   Line stands past edge by less than 1/64 of pixel, as in page.
-      line.lay(faces, style, text.toOpenArray(first, text.trimmed(first, until) - 1), scale)
+      ##   Part that ends at soft hyphen shows hyphen there, even where text ends too.
+      let final = text.trimmed(first, until)
+      line.layPart(
+        faces,
+        style,
+        text.toOpenArray(first, final - 1),
+        scale,
+        is_hyphened = final - first > 1 and text[final-2] == '\xC2' and text[final-1] == '\xAD',
+      )
       line.width_fitting <= width
 
     template seek(is_cut: bool) =
       ## Set `last` to furthest place where line can end and still fits, and lay it out so far.
+      ##   It stays at `first` where not one word fits, and word can be cut.
       # Lay out more than line holds, and take last place that its letters show within it.
       var until = first
       while true:
-        until = min(text.len, first + room)
-        while until < text.len and (ord(text[until]) and 0xc0) == 0x80: inc until
+        until = text.startFrom(min(text.len, first + room))
         if not isHolding(until) or until == text.len: break
         room *= 2
       if line.width_fitting <= width: last = until
@@ -518,25 +636,34 @@ when not defined(js):
 
       # Ask each place beside it, since letters at end of line have no pair after them.
       #   First word or letter stands in line anyway.
-      while last < text.len:
-        let next = text.stopAfter(last, is_cut)
-        if not isHolding(next): break
+      while last < until:
+        let next = text.stopAfter(last, until, is_cut)
+        if next > until or not isHolding(next): break
         last = next
       while last > first and not isHolding(last):
         last = text.stopBefore(first, text.startBefore(last), is_cut)
-      if last == first:
-        last = text.stopAfter(first, is_cut)
+      if last == first and (is_cut or not should_cut):
+        last = text.stopAfter(first, text.len, is_cut)
         discard isHolding(last)
 
+    template goOn(next: int) =
+      ## Begin next part there, past its blanks, and keep what text before it says.
+      last = next
+      while last < text.len and text[last] in BLANKS: inc last
+      while first < last:
+        let (letter, size) = text.letterAt(first)
+        discard line.begun.read(letter, letter.script)
+        first += size
+
     # Take one part after other from text, and leave blanks between them.
-    while first < text.len and text[first] == ' ': inc first
+    line.begun.begin(text)
+    goOn(0)
     while first < text.len:
       seek(is_cut = false)
-      if should_cut and line.width_fitting > width: seek(is_cut = true)
+      if last == first: seek(is_cut = true)
       yield first..<text.trimmed(first, last)
       room = max(16, (last - first) * 3 div 2)
-      first = last
-      while first < text.len and text[first] == ' ': inc first
+      goOn(last)
 
 else:
   const REFUSAL = "Page sets its own text; write it into element, and style it in style sheet."
