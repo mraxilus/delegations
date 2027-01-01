@@ -226,6 +226,20 @@ suite "Internal: Lines":
     check DESK_FIRST.said("write it’s late at 82").state.things[^1].text == "it’s late"
 
 
+  test "signals of one line that disagree run nothing, and are words where action takes words":
+    let waiting = DESK_FIRST.said("remove the pictura")
+    for line in ["yes no", "no, yes", "take it back", "ok next", "go'i na go'i"]:
+      var dialogue = waiting
+      dialogue.say(line, Modality.Voice)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.isReady
+      check dialogue.told == some(Message.OneAction.words) and dialogue.is_refused
+      dialogue.say("yes", Modality.Voice)
+      check dialogue.state.thing("picture").isNone
+    check DESK_FIRST.said("remove the pictura", "yes, done").state.thing("picture").isNone
+    check DESK_FIRST.said("write", "33", "yes no").state.things[^1].text == "yes no"
+
+
   test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
