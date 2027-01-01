@@ -190,7 +190,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
+import std/[algorithm, json, math, options, os, parseutils, sequtils, strutils, tables, times, uri]
 from ../../crier/src/crier import counted
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
@@ -1824,6 +1824,20 @@ func toRequestGh(words: openArray[Word], directory: string): Request =
     if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
 
 
+func isTitledCommit(title: string): bool =
+  ## Decide whether title of issue opens as commit does, as `fix(pga):`, or as `pga:` alone.
+  ##   Ledger reads same shape (`.github/workflows/ledger.yml`).
+  ##     It alone reads title of rename, and of issue that opens with no body.
+  const chars = {'a' .. 'z', '0' .. '9', '_'}  # As name of project reads.
+  var at = title.skipWhile(chars)
+  if at == 0: return false
+  if title.continuesWith("(", at):
+    at = title.find(')', at) + 1
+    if at == 0: return false
+  if title.continuesWith("!", at): inc at
+  title.continuesWith(": ", at)
+
+
 func checkTitlePull*(tool, title: string): seq[Finding] =
   ## Report title that call gives pull request, where merge commit cannot take it as subject.
   ##   Scope goes unread, since only create names branch it needs, and `check-role` reads it.
@@ -1854,12 +1868,13 @@ func checkBody*(
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
   result.add findingsEnglish("post", body, terms)
   if tool == "mcp__github__issue_write" and is_create:
-    if title.parseSubject.isSome:
+    if title.isTitledCommit:
       result.add finding(
         "",
         0,
         Check.TitleIssue,
-        "Issue title is claim, never `type(scope):` subject; got `" & title & "`.",
+        "Issue title is claim, with no prefix as `type(scope):` or `project:`; got `" & title &
+          "`.",
       )
     if COORDINATOR in labels or not labels.anyIt(it.isStringRole):
       result.add finding(
