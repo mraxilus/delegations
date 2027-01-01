@@ -131,5 +131,5 @@ None.
 
 ## Status
 
-The suites hold each rule of the header, the plan, the verdict and the report. No verb of koch
+The suites hold each rule of the header, the plan, the verdict and the report. No subcommand of koch
 calls assayer, and `PROVENANCE.md`, Callers, says when one will. Unreviewed by a human.

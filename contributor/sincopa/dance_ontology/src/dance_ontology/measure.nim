@@ -346,7 +346,7 @@ func `*`*(by: float, angle: Radians): Radians {.inline.} = Radians(by * float(an
   ## Scale angle by ratio or sign, since grip widens with depth and each side mirrors other.
 
 func `/`*(a, b: Radians): float {.inline.} = float(a) / float(b)
-  ## Read ratio of two angles, since strain and margin are fractions of ease.
+  ## Read ratio of two angles, since discomfort and margin are fractions of ease.
 
 func `<`*(a, b: Radians): bool {.borrow.}
   ## Order angles, since ends bound joint.

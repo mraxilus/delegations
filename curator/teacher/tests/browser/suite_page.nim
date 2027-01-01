@@ -14,6 +14,10 @@
 ##   |             | path of page stands above its heading                                      |
 ##   | `false`     | same, over page in false language: each shown word comes from table        |
 ##   | `languages` | page opens in language that serves person, and one press changes it all    |
+##   | `settings`  | text of settings and page never disagree, over five visits                 |
+##   | `lines…`    | typed line does what control does, and spoken one too, by browser, by host |
+##   |             | or by neither                                                              |
+##   | `views`     | page keeps views, over four visits, and gives and takes them as file       |
 ##   | `poster…`   | poster of picture reaches person by link, by host of page, or by no button |
 ##   | `measure`   | no law: time of frame for each work and fault, on real clock               |
 ##   |-------------|----------------------------------------------------------------------------|
@@ -26,6 +30,7 @@
 
 import std/[algorithm, jsffi, math, sequtils, strutils]
 
+import pkg/glazier/words as longer
 import pkg/tallier
 
 import ../../app/shown
@@ -34,9 +39,12 @@ import ./[
   acts,
   contrast_page,
   language_page,
+  lines_page,
   poster_page,
   report,
+  settings_page,
   undo_page,
+  views_page,
 ]
 
 
@@ -112,10 +120,6 @@ proc textLeaves(element: JsObject): bool {.importjs:
 
 proc scrollToMiddle(element: JsObject) {.importjs: "#.scrollIntoView({block: 'center'})".}
   ## Scroll page until element stands in middle of window.
-
-proc standsInWindow(element: JsObject): bool {.importjs:
-    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
-  ## Tell whether window shows whole height of element, where page stands now.
 
 proc isUnder(element, other: JsObject): bool {.importjs:
     "((e, o) => { const [a, b] = [e.getBoundingClientRect(), o.getBoundingClientRect()]; " &
@@ -711,12 +715,17 @@ proc checkCost() =
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
-  let controls = all("a, input, button, summary")
+  #   Page hides field for file, since button opens it, and button for text that nobody lost.
+  #   Browser scrolls field of whole text to its caret, so no window has to show all of that one.
+  for details in all("details"): details.open = true
+  let controls = all("a, input, button, summary").filterIt(not it.hidden.to(bool))
   for control in controls & controls.reversed:
     control.focus()
-    expectThat control.standsInWindow, "window shows control that has focus"
+    let name = $control.tagName.to(cstring) & " " & control.text
+    expectThat control.standsInWindow, "window shows control that has focus: `" & name & "`"
     if $control.id.to(cstring) == "log": continue  # Stands in panel itself.
-    expectThat not control.isUnder(byId("times")), "panel leaves control free that has focus"
+    expectThat not control.isUnder(byId("times")), "panel covers no control that has focus: `" &
+        name & "`"
   ended "Control that has focus is never under panel"
 
 
@@ -756,15 +765,23 @@ proc checkHearing() =
   ended "Person who hears page hears bars, rows and curve"
 
 
+func isMarked(text: string): bool =
+  ## Tell whether text holds no word, or stands between marks of false language.
+  not text.isWords or (text.startsWith(MARK_OPENING) and text.endsWith(MARK_CLOSING))
+
+
 proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
-  ##   Under false language, hold too that each shown word stands in brackets, as table gives it.
+  ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
   let widths = all(".path a, .path span, .keys dt").mapIt(
     it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
-  byId("census").open = true
+  for details in all("details"): details.open = true
+  breakText()  # So words on lines of settings show too.
+  askWhich()  # So question of lines_page shows too.
+  keepOne()  # So row of views_page shows too.
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
@@ -779,7 +796,7 @@ proc checkBoxes(is_false: bool) =
         if words.allCharsInSet({'0'..'9', '.', ','}): continue  # Bare number is no word.
         let
           is_inside = not element.textLeaves
-          is_held = not is_false or (words.startsWith("[") and words.endsWith("]"))
+          is_held = not is_false or words.isMarked
         if not (is_inside and is_held): seen.add words
         expectThat is_inside, "words stay in box: `" & words & "`"
         expectThat is_held, "table holds words `" & words & "`"
@@ -791,17 +808,17 @@ proc checkBoxes(is_false: bool) =
   stepPanel()
   for element in all(".heard"):
     let words = element.text
-    expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
-      "table holds words `" & words & "`"
+    expectThat not is_false or words.isMarked, "table holds words `" & words & "`"
   for element in all("[aria-label], [title], [placeholder], [alt]"):
     for name in ["aria-label", "title", "placeholder", "alt"]:
       let value = element.getAttribute(cstring(name))
       if value.isNull: continue
       let words = $value.to(cstring)
-      expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
-        "table holds name `" & words & "`"
-  let title = $DOCUMENT.title.to(cstring)
-  expectThat title == Message.Title.words(SPOKEN, is_false), "table holds title `" & title & "`"
+      expectThat not is_false or words.isMarked, "table holds name `" & words & "`"
+  let
+    title = $DOCUMENT.title.to(cstring)
+    named = Message.Title.words(SPOKEN)
+  expectThat title == (if is_false: named.lengthen else: named), "table holds title `" & title & "`"
   ended "Table holds each name that person hears"
 
 
@@ -934,6 +951,9 @@ proc runSuite(mode: string) =
       ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
   of "languages": checkLanguages(); return
+  of "settings": discard checkSettings(); return
+  of "lines", "lines_host", "lines_none": discard checkLines(mode); return
+  of "views": discard checkViews(); return
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
@@ -950,6 +970,9 @@ proc main() =
   if mode != "measure": holdClock()
   if mode == "still": askLessMotion()
   if mode == "languages": holdLanguages()
+  if mode == "settings": holdSettings()
+  if mode.startsWith("lines"): holdLines(mode)
+  if mode == "views": holdViews()
   if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 

@@ -1,6 +1,7 @@
 ## Do once what person waits on tallier for, so `koch check-costs` can count it.
 ##   Person waits on it in each frame of importer that stages its work, measured or not.
 ##     Person waits for figures of panel too, and for trace that `inspect` and `guard` read.
+##     Press that opens panel starts tally again, so that start is probe too.
 ##   `probes.nim.cfg` gives clock that probes move, so branch on time goes one way in each run.
 ##     Cost: read of real clock stays unseen here. It takes 0.02 us (`clocks.nim`).
 
@@ -60,6 +61,7 @@ let
 var  #  Hold what probes write, so compiler drops none; mutable since they write it.
   TALLY: Tally[Stage]  ## Hold tally that measures.
   TALLY_STOPPED: Tally[Stage]  ## Hold tally that nobody reads.
+  TALLY_AGAIN: Tally[Stage]  ## Hold tally that starts for second time.
   MS_SHOWN = 0.0  ## Hold sum of figures that panel shows.
   CODE_READ: seq[Instruction]
   SHARE_READ: Share
@@ -79,6 +81,11 @@ proc drawMeasured() {.apart.} = TALLY.drawFrame
 
 proc drawStopped() {.apart.} = TALLY_STOPPED.drawFrame
   ## Draw same frame while nobody reads, as each importer ships it.
+
+
+proc startAgain() {.apart.} = TALLY_AGAIN.start(is_counting = false)
+  ## Start tally that somebody read before, as press that opens panel again does.
+  ##   It makes no list. Read of what stage costs stays unseen, since clock stands still here.
 
 
 proc readPanel() {.apart.} =
@@ -112,6 +119,9 @@ proc main() =
   let ms_measured = MS_SIMULATED
   drawStopped()
   let ms_stopped = MS_SIMULATED - ms_measured
+  TALLY_AGAIN.start(is_counting = false)
+  TALLY_AGAIN.stop
+  startAgain()
   readPanel()
   readCode()
   readTrace()

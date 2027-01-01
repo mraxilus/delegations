@@ -67,10 +67,6 @@ suite "Internal: Words of tag page":
       check message.timesNamed > 0
 
 
-  test "tab of browser names page by its whole path, as `koch name-pages` prints it":
-    check Message.PageTitle.words(Language.English) == "Delegations › Bangu › rictadni"  # #2008
-
-
   test "words of each message are written as page shows them":
     for message in Message:  # exhaustive
       for language in Language:

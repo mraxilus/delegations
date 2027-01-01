@@ -23,8 +23,8 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
-  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, noticed, TREES_MOST, WORKER
-import ./[report, samples, structure]
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST, WORKER
+import ./[page, report, samples, structure]
 
 
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
@@ -212,11 +212,22 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo ju'agri poi simxu lo ka frica .e lo ka na mintu le ni clani
     ##   .i ki'u la'e di'u le papri cu na'e drani smadi le ni clani be ro ju'agri poi na pu se
     ##       pixra
+  NAME_BROAD = "krinkytcaditcaditcaditcan"
+    ## pa cmevla poi zmadu le stuzi pe le mlana ne'i pa fonxa lo ka ganra
+  TEXT_BROAD = "mi klama la ." & NAME_BROAD & "."
   TEXT_RESTING = textApart(6, [3]).strip
     ## lo ju'agri poi zmadu le se viska be le korbi lo ka clani gi'e jibni ri
     ##   .i ki'u la'e di'u le samtci cu pixra le romoi pagbu gi'e ka'e curmi lo nu ri surla
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
+  COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
+  ELEMENTS_WORD = 6
+    ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
+    ##   .i ro dacti be lo linji cu na se kancu
+  FRAMES_LOOKED = 60
+    ## le traji klani be lo pixra poi ro pagbu poi se viska cu cenba pu le fanmo be ke'a
+    ##   .i pa pagbu cu cenba ca pa pixra
+    ##   .i ji'a pa pagbu ka'e denpa pa drata pixra
   TEXT_LINE = "mi klama " & "le zarci .e ".repeat(6) & "le zdani"
     ## pa jufra poi klama le cnita be le mlana gi'e na se katna ne'i `WIDTH_HALF`
   TEXT_NAMED = "mi cusku lo se du'u do citka .i mi cuxna lo cukta gi'e cusku do"
@@ -779,15 +790,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
 
 
 let
-  DOCUMENT {.nodecl, importc: "document".}: JsObject
   SELF {.nodecl, importc: "self".}: JsObject
     ## le stuzi pe le papri ge'u zi'e poi le papri pe le korbi cu jarco re fancu ne'i ke'a
   LISTS_KNOWN = newSeqWith(COUNT_KNOWN, @[1, 2])  ## lo liste poi le cipra cu fukpi ke'a
 
 
-proc queryAll(selector: cstring): seq[JsObject]
-    {.importjs: "Array.from(document.querySelectorAll(#))".}
-  ## dunda ro dacti poi mapti `selector`
 proc worksBuilt(): seq[JsObject]
     {.importjs: "JSON.parse(document.getElementById('works').textContent)".}
   ## dunda ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
@@ -815,10 +822,6 @@ proc slicesWatched(least: int) {.importjs: "(function(n) { var f = Array.prototy
 proc slicesCounted(): int {.importjs:
   "(function() { Array.prototype.slice = window.slicesHeld[0]; return window.slicesHeld[1]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
-proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
-  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
-  "return window.indexesHeld(i, a, b); }; })()".}
-  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
 proc indexesCounted(): int {.importjs:
   "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cipra
@@ -1084,8 +1087,6 @@ proc scrolledDown(shift: float) {.importjs: "window.scrollBy(0, #)".}
   ## muvdu le papri lo nu le se viska cu klama `shift` fi le cnita
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
   ## le stuzi pe le gapru be le se viska
-proc heightShown(): float {.importjs: "(window.innerHeight)".}
-  ## le ni clani be le se viska
 proc unselected() {.importjs: "getSelection().removeAllRanges()".}
   ## vimcu le cuxna
 proc pointerLeft(node: JsObject) {.importjs:
@@ -1132,10 +1133,6 @@ proc linesSkipped(): int {.importjs:
 proc selectedText(node: JsObject): cstring {.importjs: "(function(n) { var s = getSelection(); " &
   "s.selectAllChildren(n); var t = s.toString(); s.removeAllRanges(); return t; })(#)".}
   ## le selci'a poi le samtci cu fukpi ke'a va'o lo nu le prenu cu cuxna ro panzi be `node`
-proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
-  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
-proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
-  ## le ni clani be le papri
 proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
   "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
   ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
@@ -1148,12 +1145,6 @@ proc blanksWatched(node: JsObject, selector: cstring) {.importjs: "(function(n, 
 proc blanksCounted(): int {.importjs:
   "(function() { var w = window.blanksHeld; w.observer.disconnect(); return w.count; })()".}
   ## sisti lo nu kancu gi'e dunda le se kancu
-proc nextFrame(): Future[void] {.importjs:
-  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
-  ## dunda pa nupre be le bavla'i nu pixra
-proc nextTask(): Future[void] {.importjs:
-  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
-  ## dunda pa nupre be le bavla'i gunka
 proc layoutsWatched() {.importjs: "(function() { var w = window.layoutsHeld; if (!w) { " &
   "w = window.layoutsHeld = { on: false, dirty: false, count: 0 }; " &
   "var mark = function(p, names) { names.forEach(function(n) { var f = p[n]; if (!f) return; " &
@@ -1411,10 +1402,6 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
-proc focused(node: JsObject) {.importjs: "#.focus()".}
-  ## punji le cuxna ne'i le dacti
-proc unfocused(node: JsObject) {.importjs: "#.blur()".}
-  ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
 proc formsCleared(selector: cstring) {.importjs:
   "document.querySelectorAll(#).forEach(function(i) { i.removeAttribute('data-x'); })".}
   ## vimcu `data-x` ro dacti poi mapti `selector` to `#1256` toi
@@ -1423,10 +1410,6 @@ proc drivenMarked(is_driven: bool) {.importjs:
   ## galfi `navigator.webdriver` lo du'u pa samtci cu jitro le papri mu'i le cipra
 proc drivenUnmarked() {.importjs: "(delete navigator.webdriver)".}
   ## vimcu le se galfi pe `drivenMarked`
-proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
-  "#.dispatchEvent(new InputEvent('beforeinput', " &
-  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
-  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc unitsCounted(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
 proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
@@ -1458,9 +1441,6 @@ proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout,
 proc unfaked() {.importjs: "(function() { var f = window.fakesHeld.pop(); " &
     "window.setTimeout = f[0]; window.clearTimeout = f[1]; })()".}
   ## xruti le temci poi le romoi nu basti cu basti ke'a
-proc composed(editor: JsObject, kind: cstring) {.importjs:
-  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
-  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc fired(pause = 0): int {.importjs: "(function(p) { var ids = " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return p === 0 || window.pausesMs[id] === p; }); " &
@@ -1582,13 +1562,14 @@ proc isSidewaysFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
 proc linesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, out = [0, 0], " &
     "right = d.querySelector('.editor .flow').getBoundingClientRect().right; " &
-    "d.querySelectorAll('.editor .unit:not(.off)').forEach(function(u) { var was = null; " &
+    "d.querySelectorAll('.editor .unit:not(.off, .rest)').forEach(function(u) { var was = null; " &
     "u.querySelectorAll('.tk').forEach(function(n) { var r = n.getBoundingClientRect(); " &
     "if (was && r.top > was.bottom - 1) { out[0]++; " &
     "if (was.right + r.width < right - 1) out[1]++; } " &
     "was = r; }); }); return out; })(#)".}
   ## le klani be lo linji poi se katna ne'i le korbi
   ##   .i le remoi namcu cu kancu ro linji poi le bavla'i valsi cu ka'e se vasru ke'a
+  ##   .i pa pagbu poi surla na se kancu ki'u lo nu le samtci cu ganra no se vasru be ri
 proc leftsFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
     "var h = f.contentWindow.innerHeight; " &
     "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).map(function(n) { " &
@@ -1719,19 +1700,58 @@ proc wordBesideFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "return Array.from(d.querySelectorAll('.editor .w')).filter(function(n) { " &
     "return right(n) < x; }).sort(function(a, b) { return right(b) - right(a); })[0]; })(#)".}
   ## le valsi poi traji lo ka jibni le mlana gi'e se viska
+proc partsMarkedFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "f.contentWindow.partsMarked = new Set(f.contentDocument.querySelectorAll(" &
+    "'.editor .unit:not(.off)')); })(#)".}
+  ## ralte ro dacti be lo pagbu poi se pixra pu lo nu cuxna to `partsAmissFramed` toi
 proc partsAmissFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var h = f.contentWindow.innerHeight, out = [0, 0, 0]; " &
+    "var was = f.contentWindow.partsMarked; " &
     "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(n) { " &
     "var r = n.getBoundingClientRect(), off = n.classList.contains('off'); " &
     "if (off && r.bottom > 0 && r.top < h) out[0]++; " &
-    "if (!off && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); " &
+    "if (!off && !was.has(n) && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); " &
     "f.contentDocument.querySelectorAll('.editor .chunk.far').forEach(function(n) { " &
     "var r = n.getBoundingClientRect(); if (r.bottom > -h && r.top < 2 * h) out[2]++; }); " &
     "return out; })(#)".}
   ## le klani be ro pagbu poi se viska gi'e na se pixra ku'o .e le klani be ro pagbu poi darno gi'e
   ##     se pixra ku'o .e le klani be ro girzu poi jibni gi'e se mipri
+  ##   .i pa dacti poi `partsMarkedFramed` pu ralte ke'a na se kancu fi le darno
+  ##   .i ki'u bo pa nu cuxna na pixra ri gi'e curmi lo nu ri stali
   ##   .i le ni darno cu zmadu `SCREENS_FIRST` gi'e cmalu `SCREENS_LOADED`
   ##   .i ki'u bo pa pagbu ka'e banro ca le cnino pixra
+proc looksFramed(frame: JsObject, class_name: cstring): seq[int] {.importjs:
+    "(function(f, name) { " &
+    "var w = f.contentWindow, h = w.innerHeight, out = [0, 0, 0, 0]; " &
+    "var n = w.getSelection().focusNode, held = n && n.parentElement.closest('.unit'); " &
+    "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(n) { " &
+    "var r = n.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= h) return; " &
+    "if (/\\b(off|rest)\\b/.test(n.className)) out[2]++; " &
+    "if (!w.partsMarked.has(n)) return; " &
+    "var has = n.classList.contains(name); out[has ? 0 : 1]++; " &
+    "if (n === held) out[3] = has ? 0 : 1; }); return out; })(#, #)".}
+  ## le klani be ro pagbu poi se viska gi'e mipri le se jarco pe `class_name` ku'o .e le klani be ro
+  ##     ri poi jarco ku'o .e le klani be ro ri poi kunti ku'o .e lo du'u xu kau le pagbu poi vasru
+  ##     le korbi cu jarco
+proc namesSeenFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, h = w.innerHeight, out = ['']; " &
+    "var n = w.getSelection().focusNode, held = n && n.parentElement.closest('.unit'); " &
+    "var name = function(n) { return Array.from(n.querySelectorAll('.cell i b')).map(" &
+    "function(b) { return Array.from(b.children).map(function(c) { return c.dataset.c; })" &
+    ".join(''); }).join('|'); }; " &
+    "w.partsMarked.forEach(function(n) { var r = n.getBoundingClientRect(); " &
+    "if (n === held) out[0] = name(n); " &
+    "else if (r.bottom > 0 && r.top < h) out.push(name(n)); }); return out; })(#)".}
+  ## ro cmene be ro linji pe ro pagbu poi se viska
+  ##   .i le pamoi cmima cu srana le pagbu poi vasru le korbi
+  ##   .i pa pagbu poi `partsMarkedFramed` na pu ralte ke'a na se kancu
+proc clockSteppedFramed(frame: JsObject, milliseconds: float) {.importjs: "(function(f, step) { " &
+    "var clock = f.contentWindow.performance, at = clock.now(); " &
+    "clock.now = function() { return at += step; }; })(#, #)".}
+  ## ro nu tcidu le junla pe le korbi cu muvdu ri `milliseconds` to `IX.12` toi
+  ##   .i se ki'u bo pa skami poi masno cu cpacu le mintu jalge
+proc clockFreedFramed(frame: JsObject) {.importjs: "(delete #.contentWindow.performance.now)".}
+  ## le junla pe le korbi cu xruti le samtci
 proc restSeen(frame: JsObject, name: cstring): seq[int] {.importjs: "(function(f, name) { " &
     "var d = f.contentDocument, units = d.querySelectorAll('.editor .unit'); " &
     "var last = units[units.length - 1], rests = last.classList.contains('rest'); " &
@@ -1862,12 +1882,26 @@ proc piecesLayered(): seq[int] {.importjs: "(function() { var n = 0, out = 0; " 
 proc rowsPositioned(): seq[int] {.importjs: "(function() { var editor = " &
   "document.getElementById('editor'), r = [0, 0, 0, 0, 0]; " &
   "var placed = function(e) { return getComputedStyle(e).position !== 'static'; }; " &
-  "editor.querySelectorAll('.ann > span').forEach(function(e) { r[0]++; if (placed(e)) r[1]++; " &
-  "}); editor.querySelectorAll('.cell i').forEach(function(e) { var is_host = " &
+  "editor.querySelectorAll('.ann').forEach(function(e) { r[0]++; " &
+  "if (Array.from(e.children).some(function(n) { return n.tagName !== 'I'; }) || " &
+  "['::before', '::after'].some(function(n) { var s = getComputedStyle(e, n); " &
+  "return s.content !== 'none' && s.position !== 'static'; })) r[1]++; }); " &
+  "editor.querySelectorAll('.cell i').forEach(function(e) { var is_host = " &
   "!!e.querySelector(':scope > .fill, :scope > .more, :scope > b'); if (is_host) r[2]++; " &
   "if (placed(e) !== is_host) r[3]++; if (is_host && placed(e)) r[4]++; }); return r; })()".}
-  ## le klani be ro linji be le pixra .e ro ri poi stuzi .e ro pagbu poi vasru lo cmene
+  ## le klani be ro valsi .e ro ri poi le selma'o .a le glico valsi be ke'a cu ponse pa dacti
+  ##     gi'a stuzi ku'o .e ro pagbu poi vasru lo cmene
   ##   .i ji'a le klani be ro pagbu poi stuzi ki'u no da .e ro pagbu poi vasru gi'e stuzi
+proc drawnBeside(node: JsObject, part: cstring): cstring
+    {.importjs: "getComputedStyle(#, #).content".}
+  ## le lerpoi poi `CSS` cu pixra ke'a ne'i `part` pe pa dacti to `none` va'o lo nu ri mipri toi
+  ##   .i lo datni pe pa dacti cu na jarco lo du'u `CSS` cu pixra ri
+proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
+  "document.querySelectorAll('[id=editor] .tk:has(> .col > .w)')).map(function(n) { " &
+  "return 1 + Array.from(n.querySelectorAll('*')).filter(function(e) { " &
+  "return !e.closest('[data-b]'); }).length; }))".}
+  ## le traji klani be lo dacti be pa valsi .e le kunti stuzi poi bavla'i ri
+  ##   .i lo dacti be lo linji cu na se kancu
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -2279,21 +2313,23 @@ func isPlace(label: string): bool =
 
 proc rowsAmiss(node: JsObject): cstring {.importjs:
     "(function(node) { var open = {}, named = {}; " &
-    "node.querySelectorAll('.cell[data-r]').forEach(function(c) { var r = " &
+    "node.querySelectorAll('.ann [data-r]').forEach(function(c) { var r = " &
     "c.getAttribute('data-r'); open[r] = (open[r] || false) || " &
-    "c.getBoundingClientRect().height >= 13; }); " &
+    "(parseFloat(c.style.top) - (14 - c.offsetHeight) / 2) % 7 === 0; }); " &
     "node.querySelectorAll('.cell i b').forEach(function(b) { if (Array.from(" &
     "b.querySelectorAll('span[data-c]')).some(function(s) { " &
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
-    "named[b.closest('.cell').getAttribute('data-r')] = true; }); var out = []; " &
+    "named[b.closest('[data-r]').getAttribute('data-r')] = true; }); var out = []; " &
     "for (var r in open) if (open[r] !== !!named[r]) " &
     "out.push(r + (open[r] ? ' open' : ' shut')); " &
     "return out.join(', '); })(#)".}
   ## facki ro pagbu be lo ni gapru ne'i `node` poi kalri gi'e vasru no cmene
   ##   .i ji'a facki ro pagbu be lo ni gapru poi ganlo gi'e vasru pa cmene
+  ##   .i pa ni gapru cu clani `7 px` .a `14 px` gi'e vasru pa linji bu'u le midju be vo'a
+  ##   .i se ki'u bo le gapru be le linji cu cusku lo du'u xu kau le ni gapru cu kalri
 proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.querySelectorAll(#))" &
-    ".map(function(n) { return n.matches('.cell') ? " &
-    "n.getBoundingClientRect().height.toFixed(1) : n.matches('.fill') ? n.style.left : " &
+    ".map(function(n) { return n.matches('[data-r]') ? " &
+    "n.style.top : n.matches('.fill') ? n.style.left : " &
     "getComputedStyle(n).opacity; }).join(' ')".}
   ## dunda lo ni gapru be ro pagbu be lo linji .e lo stuzi be ro tanxe .e lo ni klina be ro lerfu
 proc barsNamed(selector: cstring): cstring {.importjs:
@@ -2355,7 +2391,7 @@ proc englishAt(word: int): string =
   ## le glico selci'a be le valsi `word` poi le papri cu ciska ke'a to `#1256` toi
   let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).closest(
       cstring(".col"))
-  $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring)
+  $column.querySelector(".ann").getAttribute("data-english").to(cstring)
 proc barsWrapped(selector: cstring): cstring {.importjs:
     "(function(sel) { var tops = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
@@ -2552,7 +2588,7 @@ proc rowsStilled() {.async.} =
   var (last, same) = (cstring(""), 0)
   for k in 0..<WAIT_MOST:
     await nextFrame()
-    let state = stateBars("#editor .cell, #editor .cell i .fill, #editor .cell i b span[data-c]")
+    let state = stateBars("#editor [data-r], #editor .cell i .fill, #editor .cell i b span[data-c]")
     if state == last: inc same else: (last, same) = (state, 0)
     if same >= 5: return
 
@@ -3272,9 +3308,9 @@ proc runSuite() {.async.} =
       attributed("[data-reading=\"role\"]", "aria-pressed") == "false",
       "bars give meaning at first"
   expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
-      editor.classList.contains(cstring("no-gloss")).to(bool), "word classes are off at first"
+      cstring("no-gloss").isLayerHidden, "word classes are off at first"
   expectThat not DOCUMENT.getElementById("show-english").checked.to(bool) and
-      editor.classList.contains(cstring("no-english")).to(bool), "glosses are off at first"
+      cstring("no-english").isLayerHidden, "glosses are off at first"
   for action in Action:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
@@ -3422,7 +3458,7 @@ proc runSuite() {.async.} =
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) != was, "key flips switch: " & id
     if class_name.len > 0:
-      expectThat editor.classList.contains(cstring(class_name)).to(bool) == was,
+      expectThat cstring(class_name).isLayerHidden == was,
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
@@ -3522,13 +3558,17 @@ proc runSuite() {.async.} =
   discard DOCUMENT.querySelector("#lesson .close").click()
   expectThat chosenKey() == "" and not attributed(".page", "class").contains("carded"),
       "close button closes card"
-  discard DOCUMENT.getElementById("show-english").click()
-  let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
-      cstring(".col"))
-  expectThat not editor.classList.contains(cstring("no-english")).to(bool) and
-      $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == "market",
-      "switch of glosses shows English gloss under word"
-  discard DOCUMENT.getElementById("show-english").click()
+  let beside = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
+      cstring(".col")).querySelector(".ann")
+  for (switch, part, gloss) in [("show-english", "::after", "market"),
+      ("show-gloss", "::before", "BRIVLA")]:
+    expectThat beside.drawnBeside(cstring(part)) == "none", "page draws no text of `" & switch &
+        "` while it is off"
+    discard DOCUMENT.getElementById(cstring(switch)).click()
+    expectThat beside.drawnBeside(cstring(part)) == cstring("\"" & gloss & "\""),
+        "switch `" & switch & "` draws `" & gloss & "` under word; got `" &
+        $beside.drawnBeside(cstring(part)) & "`"
+    discard DOCUMENT.getElementById(cstring(switch)).click()
   ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
 
   expectThat not DOCUMENT.getElementById("show-structure").checked.to(bool) and
@@ -7625,7 +7665,7 @@ proc runSuite() {.async.} =
     await frame.stilled
     expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as window goes " &
         "to " & width & "; got `" & $topChosen() & "` for `" & $top_before & "`"
-  # pa drata bangu cu rapypixra ro pagbu gi'e ganlo no roi le mlana to `redrawn` toi
+  # pa drata bangu cu galfi ro cmene gi'e ganlo no roi le mlana to `renamed` toi
   for _ in 0..<2:
     frame.closesWatched
     page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
@@ -7770,6 +7810,7 @@ proc runSuite() {.async.} =
         let
           high = if is_careted: frame.wordHighFramed else: high_first
           top_was = if is_caret: top_caret elif is_careted: frame.wordHighTop(high) else: top_first
+        frame.partsMarkedFramed
         page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
         let parts = frame.partsAmissFramed
         expectThat action == Action.Structure or parts == @[0, 0, 0], $action & " draws each " &
@@ -7797,6 +7838,7 @@ proc runSuite() {.async.} =
       await frame.settledFramed
       frame.caretLastFramed
       frame.scrolledFramed(page.scrollingElement.scrollHeight.to(int))
+      frame.partsMarkedFramed
       page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
       let parts = frame.partsAmissFramed
       expectThat parts[0] == 0 and parts[1] <= PARTS_FAR_MOST and parts[2] == 0, $action &
@@ -7857,6 +7899,100 @@ proc runSuite() {.async.} =
   expectThat frame.piecesDrawn == pieces_kept, "option that is set back leaves each bar as it " &
       "was; got `" & $frame.piecesDrawn & "` for `" & $pieces_kept & "`"
   ended "Option keeps element of each word, and each line of bar is one element"
+
+  # pa nu cuxna cu galfi le pagbu poi vasru le linji poi se jgari ca le gunka be vo'a
+  #   .i ro drata pagbu poi se viska cu jarco le pu se jarco ze'a lo nu ri denpa to `relooked` toi
+  #   .i pa pagbu po'o cu cenba ca pa gunka ki'u lo nu le junla be le cipra cu muvdu
+  frame.drawnFramed(cstring((TEXT_RELATIVE & "\n\n").repeat(COUNT_ABOVE)))
+  for _ in 0..<3:
+    await frame.stilled
+    await frame.settledFramed
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+  await frame.stilled
+  await frame.settledFramed
+  frame.wordShownFramed.caretedFramed
+  for (action, class_name) in [(Action.Bars, "no-bars"), (Action.Glosses, "no-english"),
+      (Action.Classes, "no-gloss")]:
+    for is_first in [true, false]:
+      frame.partsMarkedFramed
+      let was = frame.looksFramed(cstring(class_name))
+      expectThat was[was[3]] >= COUNT_LOOKED_LEAST and was[1 - was[3]] == 0, "each part in view " &
+          "has one look before " & $action & "; got `" & $was & "`"
+      let top_was = frame.caretLineFramed
+      frame.clockSteppedFramed(MS_LOOKED_FRAME)
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      # pa bavla'i nu danre cu sisti lo nu jgari le linji pu lo nu ro pagbu cu cenba
+      page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+      var
+        seen = frame.looksFramed(cstring(class_name))
+        frames = 0
+      let now = 1 - was[3]
+      expectThat seen[3] == now and seen[now] == 1 and seen[was[3]] > 0 and seen[2] == 0,
+          $action & " changes part of caret alone in task of press, and empties no part; got `" &
+          $seen & "`"
+      while seen[was[3]] > 0 and frames < FRAMES_LOOKED:
+        await nextFrame()
+        seen = frame.looksFramed(cstring(class_name))
+        inc frames
+        expectThat seen[2] == 0, "part that waits for look of " & $action & " shows old one; " &
+            "got `" & $seen & "` in frame `" & $frames & "`"
+        expectThat abs(frame.caretLineFramed - top_was) <= 1.0, "line of caret stays as later " &
+            "part takes look of " & $action & "; got `" & $frame.caretLineFramed & "` for `" &
+            $top_was & "` in frame `" & $frames & "`"
+      expectThat seen[was[3]] == 0, "each part in view takes look of " & $action & " within `" &
+          $FRAMES_LOOKED & "` frames; got `" & $seen & "`"
+      frame.clockFreedFramed
+      await frame.stilled
+      await frame.settledFramed
+  ended "Option changes part of held line in task of its key, and each other part in view after it"
+
+  # pa cnino bangu .a pa cnino klesi be ro cmene cu galfi ro cmene po'o to `renamed` toi
+  #   .i ro valsi cu stali le dacti be vo'a
+  #   .i ro pagbu cu cenba ta'i le mintu porsi
+  frame.wordShownFramed.caretedFramed
+  for action in [Action.Meaning, Action.Labels]:
+    for is_first in [true, false]:
+      frame.partsMarkedFramed
+      let (words_was, names_was) = (frame.wordsDrawn, frame.namesSeenFramed)
+      frame.clockSteppedFramed(MS_LOOKED_FRAME)
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      let names_now = frame.namesSeenFramed
+      expectThat names_now[0] != names_was[0] and names_now.len > 1 and
+          names_now[1..^1].allIt(it in names_was), $action & " names part of caret alone in task " &
+          "of press; got `" & $names_now & "` for `" & $names_was & "`"
+      frame.clockFreedFramed
+      await frame.stilled
+      await frame.settledFramed
+      let names_after = frame.namesSeenFramed
+      expectThat names_after[1..^1].allIt(it notin names_was), "each part in view takes names " &
+          "of " & $action & "; got `" & $names_after & "` for `" & $names_was & "`"
+      let words_after = frame.wordsDrawn
+      expectThat words_was.countIt(it in words_after) == words_was.len, $action & " keeps " &
+          "element of each word; got `" & $words_was.countIt(it notin words_after) & "` gone of `" &
+          $words_was.len & "`"
+  ended "Change of names keeps element of each word, and names part of caret in task of its key"
+
+  # pa valsi poi zmadu le stuzi pe le se ciska lo ka ganra cu ka'e muvdu fi le se viska
+  #   .i se ki'u bo le mlana cu katna le tanxe be le se ciska gi'e na katna ro pagbu po'o
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_BROAD))
+  await frame.stilled
+  await frame.settledFramed
+  discard frame.wordShownFramed("klama").click()
+  await frame.stilled
+  await frame.settledFramed
+  let host_broad = page.getElementById("editor")
+  host_broad.scrollLeft = host_broad.widthScrolled
+  expectThat host_broad.widthScrolled > 0 and
+      frame.wordShownFramed(cstring(NAME_BROAD)).getBoundingClientRect().right.to(float) <=
+      page.querySelector(".side").getBoundingClientRect().left.to(float), "word wider than text " &
+      "beside sidebar scrolls whole into view; got `" & $host_broad.widthScrolled & "` px of scroll"
+  host_broad.scrollLeft = 0
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+  frame.style.width = cstring(WIDTH_BESIDE)
+  await frame.stilled
+  await frame.settledFramed
+  ended "Word wider than text beside sidebar scrolls into view"
 
   # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
   #   .i le papri cu fukpi gi'a katna le se cuxna po'o
@@ -8215,19 +8351,33 @@ proc runSuite() {.async.} =
       "background; got `" & $layered & "` of `" & $pieces & "` with positioned pseudo-element"
   ended "Each piece of bar draws its line as its own background, and adds no positioned layer"
 
-  # ro linji be le pixra cu zvati le porsi be le pixra to `#1489` toi
+  # le selma'o .e le glico valsi be pa valsi cu zvati le porsi be le pixra to `#1489` toi
   #   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi
   let
     counts_rows = rowsPositioned()
     (rows_drawn, rows_placed, hosts, pieces_amiss, hosts_placed) =
       (counts_rows[0], counts_rows[1], counts_rows[2], counts_rows[3], counts_rows[4])
-  expectThat rows_drawn > 0 and rows_placed == 0, "each row of glosses and bars lies in flow; " &
-      "got `" & $rows_placed & "` of `" & $rows_drawn & "` positioned"
+  expectThat rows_drawn > 0 and rows_placed == 0, "glosses of each word lie in flow and take no " &
+      "element; got `" & $rows_placed & "` of `" & $rows_drawn & "` amiss"
   expectThat hosts > 0 and hosts_placed == hosts and pieces_amiss == 0, "only a piece that " &
       "holds fill, dots or label is positioned; got `" & $pieces_amiss & "` amiss, `" &
       $hosts_placed & "` of `" & $hosts & "` holders positioned"
-  ended "Rows of glosses and bars lie in flow, and only a piece that holds fill, dots or label " &
-      "is positioned"
+  ended "Glosses lie in flow and take no element, and only a piece that holds fill, dots or " &
+      "label is positioned"
+
+  # pa pixra .e pa nu cuxna pa se jarco cu gunka ro dacti poi se viska to `#1489` toi
+  #   .i se ki'u bo pa valsi cu ponse le nitcu dacti po'o
+  let elements = elementsWord()
+  expectThat elements == ELEMENTS_WORD, "word and gap after it take `" & $ELEMENTS_WORD &
+      "` elements beside its bars; got `" & $elements & "`"
+  ended "Each word and gap after it take 6 elements beside its bars"
+
+  # pa namcu poi le dacti be pa pagbu cu ponse ke'a cu se cpacu ro dacti be ri to `rowsPlaced` toi
+  #   .i se ki'u bo pa nu cenba pa ni gapru da'i cu galfi le ka se viska be ro ri
+  let shared = queryAll("#editor .unit[style*=\"--\"]").len
+  expectThat shared == 0, "no part holds value that each of its elements inherits; got `" &
+      $shared & "` parts"
+  ended "Height of each row stands on its bars and words, and no part shares it with other elements"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   #   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`

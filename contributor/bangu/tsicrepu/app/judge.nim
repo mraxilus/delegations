@@ -18,6 +18,7 @@ when compileOption("profiler"):
 import std/[os, sequtils, strformat]
 
 import ../src/tsicrepu
+import ./saves
 import ./teaching/[marks, passage, phrases, repeats, reports, splices, texts]
 
 
@@ -65,7 +66,7 @@ proc main(): int =
       stdout.write splices.toReport(reading.span)
     let take = reading.scores.toTake(sentences[reading.span])
     stdout.write reading.toReport(take)
-    if has_best and take.isClear: writeFile(paramStr(5), reading.wave.amplify.toFile)
+    if has_best and take.isClear: paramStr(5).save reading.wave.amplify.toFile
     elif has_best: echo &"So `{paramStr(5)}` is not written."
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()

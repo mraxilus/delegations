@@ -8,15 +8,20 @@ matrix: "-d:teacher.modulus=5"
 ##     each one that holds times.
 ##   Suite of page compares what it shows with same routines, so wrong word there passes it.
 ##     So words stand here once more, as person should read them.
+##   Hold too that no source of page writes word itself (XIII.9), by check that projects share.
+##     Label that goes through variable passes it, and false language of page shows that one.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[strutils, unittest]
+import std/[os, strutils, unittest]
+
+import pkg/glazier/literals
 
 import ../app/shown
+import ../src/works/faults
 
 
 type Sentence = tuple  ## Define routine that counts, and what person reads at each of `COUNTS`.
@@ -24,6 +29,11 @@ type Sentence = tuple  ## Define routine that counts, and what person reads at e
   words: array[4, string]
 
 const
+  FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
+  CONVENTIONS = Conventions(calls_naming: @["make", "makeChoice"])
+    ## Say which helpers of page name things by text, as tag, class and value of control.
+    ##   Cost: `make` takes text too, so check sees sentence there, and no lone word.
+  SOURCES_LEAST = 20  ## Bound sources that check reads, so that wrong folder fails.
   COUNTS = [0, 1, 2, 1_234]  ## Hold counts that each sentence is read at.
   SENTENCES: seq[Sentence] = @[
     (proc (count: int): string = Language.English.plantedShown(count), [
@@ -61,6 +71,10 @@ const
     (proc (count: int): string = Language.English.imageShown(count), [
       "PNG of 0 by 0 pixels", "PNG of 1 by 1 pixels", "PNG of 2 by 2 pixels",
       "PNG of 1,234 by 1,234 pixels",
+    ]),
+    (proc (count: int): string = Language.English.viewShown(3, Work.Lace, 0.255, count), [
+      "View 3: Lace, colours at 25.5%", "View 3: Lace, colours at 25.5%, 1 fault",
+      "View 3: Lace, colours at 25.5%, 2 faults", "View 3: Lace, colours at 25.5%, 1,234 faults",
     ]),
     (proc (count: int): string = Language.Lojban.plantedShown(count), [
       "no cfila .i le samselpla cu pa roi zukte ro pagbu be le se gunka",
@@ -129,8 +143,34 @@ suite "Shown":
     check Language.Lojban.splitShown(PARTS, 2_000).plain == "2000.0 ms · a: 0.5 · b: 1234.0"
     check Language.Lojban.figuresShown(9.0, 2.5, 7.2).plain ==
         "snorai nu pixra: 9.0 ms · samselpla: 2.5 ms · pa nu pixra: 7.2 ms"
-    check Language.Lojban.budgetShown(8.3).plain == "samselpla: su'e 8.3 ms"
+    check Language.Lojban.budgetShown(8.3).plain == "samselpla · jimte: 8.3 ms"
     check Language.Lojban.axisShown(48).plain == "% · nu mleca ro temci · jimte: 48 ms"
+
+
+  test "no source of page writes word itself, which table then would lack":
+    const sources = block:
+      var found: seq[tuple[name, text: string]]
+      for kind, path in walkDir(FOLDER_PROJECT / "app"):
+        # Table itself holds words, and program of terminal speaks to person who works on code.
+        if path.endsWith("terminal.nim") or not path.endsWith(".nim") or
+            path.lastPathPart == "shown.nim": continue
+        found.add (path.lastPathPart, staticRead(path))
+      found
+    const page = staticRead(FOLDER_PROJECT / "pages/works.html")
+    check sources.len >= SOURCES_LEAST
+    for (name, text) in sources:
+      checkpoint "Source `" & name & "`."
+      check text.wordsNim(CONVENTIONS) == newSeq[Finding]()
+    check page.wordsMarkup(CONVENTIONS) == newSeq[Finding]()
+
+    # Hold that check sees word where person who changes page would leave one.
+    for line in [
+      "FIELD.title = cstring(\"close\")", "LINE.textContent = cstring(\"nothing\")",
+      "box.append(make(\"p\", \"\", \"Nothing stands there.\"))",
+      "answer(\"Nothing stands there.\")",
+    ]:
+      checkpoint "Line `" & line & "`."
+      check line.wordsNim(CONVENTIONS).len == 1
 
 
   test "each language writes figure of panel alike, and with decimal only where it holds one":

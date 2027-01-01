@@ -1,5 +1,6 @@
 ## Make program of settings out of one table, so that project describes each setting and codes none.
 ##   Setting is action that lasts and takes one parameter: value out of short list, amount or words.
+##     Row with no value is button, whose name alone runs it, as "clear each fault".
 ##
 ##   |-----------------------|--------------------------------------------------------|
 ##   | Program gives         | Module derives                                         |
@@ -7,6 +8,7 @@
 ##   | enum of settings      | actions, each by name that line and file hold          |
 ##   | `described(setting)`  | each routine that dialogue and reader of lines ask for |
 ##   | `sought`, if it wants | what words lead to that table lacks, as by tags        |
+##   | `pressed`, for button | nothing, since program alone knows what button does     |
 ##   |-----------------------|--------------------------------------------------------|
 ##
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
@@ -17,6 +19,12 @@
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
 ##     Amount can hold fraction and stand below zero, and its table says so by its bounds alone.
+##   Table is constant, so compiler makes list of its words once, and no line pays for it.
+##     Declare `described` as template that names row of constant, as `LUT[setting]`.
+##       Routine works too, and copies whole row at each call in browser.
+##     Cost: table that program builds as it runs does not compile; compiler then says that it
+##         "requires too many iterations", or that it cannot evaluate at compile time.
+##     Cost: list adds about 2 kB to script of page for each switch.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 
@@ -40,8 +48,10 @@ type  #  Define what table says of setting, and state of all of them.
   Stepping* = tuple[word: string, by: float]  ## Define word that steps amount, as "bigger".
 
   Described* = object  ## Define all that modalities need to know of one setting.
-    shown*, helps*: Words  ## Hold its name, and what it changes.
+    shown*: Words
+    helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
+    has_value*: bool = true  ## Tell whether it holds value; one without is button, as "clear".
     kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
     low*, high*: float  ## Bound amount; high one bounds letters of text.
@@ -123,9 +133,16 @@ func faults*(
     ## Name fault where row breaks rule.
     if not is_so: result.add fault
   expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such parameter")
-  let shown = @[about.shown, about.helps] & about.values.mapIt(it.shown)
+  let
+    is_helped = languages.anyIt(about.helps[it].len > 0)
+    shown = @[about.shown] & about.values.mapIt(it.shown) &
+        (if is_helped: @[about.helps] else: @[])
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
+  if not about.has_value:
+    let bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
+    expect(about == bare, "button holds value, or bound of one")
+    return
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
   expect(about.names.allIt(it.len > 0 and it != FLIP and it.allCharsInSet(Letters + Digits)),
@@ -161,9 +178,10 @@ func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
 
 func needs*[A: enum](action: A): Needs =
   ## Give one parameter that setting takes; action lasts, so that person steps value on.
+  ##   Button takes none, so its name alone runs it.
   mixin described
   let about = action.described
-  Needs(slots: @[about.toSlot], is_lasting: true)
+  if about.has_value: Needs(slots: @[about.toSlot], is_lasting: true) else: Needs()
 
 
 func offers*[A: enum](
@@ -181,12 +199,36 @@ func current*[A: enum](
   some(settings.parameter(action))
 
 
+func withFirst*[A: enum](settings: Settings[A], actions: set[A]): Settings[A] =
+  ## Give several settings their first value at once, as button that clears them does.
+  mixin described
+  result = settings
+  for action in actions: result.values[action] = action.described.first
+
+
+func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] {.error:
+  "Give `pressed(settings, action)`, since table holds button, and program alone knows its work."
+.}
+  ## Refuse build of program whose table holds button, and that does not say what button does.
+
+
+func isHoldingButton[A: enum](): bool =
+  ## Tell whether table holds row with no value.
+  mixin described
+  for action in A:
+    if not action.described.has_value: return true
+
+
 func ran*[A: enum](
   settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
-  ## Set one value.
-  mixin described
+  ## Set one value, or press button.
+  mixin described, pressed
   result.state = settings
+  when isHoldingButton[A]():
+    if not action.described.has_value:
+      result.state = settings.pressed(action)
+      return
   let read = action.described.toValue(settings.values[action], parameters[0])
   if read.value.isSome:
     result.state.values[action] = read.value.get
@@ -209,34 +251,32 @@ func beside*[A: enum](
 
 #[ Lines ]#
 
-func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
-  ## List words that name each setting and value, in both languages.
-  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+func phrasesDescribed[A: enum](): seq[Phrase[A]] =
+  ## List words that name each setting and value, in both languages, and words that step it.
   mixin described
   func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
     ## List each word that gives setting or value, once; language that program lacks gives none.
     (@[name] & shown.toSeq & said).filterIt(it.len > 0).mapIt(it.toLowerAscii).deduplicate
-  func spoken(value: Value): seq[string] = value.name.spoken(value.shown, value.said)
-    ## List each word that gives value.
-  var counts: seq[tuple[text: string, action: A]]
-  for action in A:
-    for value in action.described.values:
-      for text in value.spoken: counts.add (text, action)
-
-  # Name setting, then its values, and then words that step it.
   for action in A:
     let about = action.described
     for text in spoken($action, about.shown, about.said):
       result.add Phrase[A](words: text.toWords, action: some(action))
     for value in about.values:
-      for text in value.spoken:
-        let owner = if counts.countIt(it.text == text) == 1: some(action) else: none(A)
-        result.add Phrase[A](words: text.toWords, action: owner,
-          parameters: @[initThing(value.name)])
+      let parameters = @[initThing(value.name)]
+      for text in value.name.spoken(value.shown, value.said):
+        result.add Phrase[A](words: text.toWords, action: some(action), parameters: parameters)
     for (word, by) in about.steps:
       let parameters = @[initAmount(by, is_step = true)]
       result.add Phrase[A](words: word.toWords, action: some(action), parameters: parameters)
   for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parameters: @[initThing(FLIP)])
+
+
+func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
+  ## List words that name each setting and value.
+  ##   Value that one setting alone has names that setting too, so "dark" is whole action.
+  mixin described
+  const known = phrasesDescribed[A]()
+  known
 
 
 func sought*[A: enum](settings: Settings[A], action: Option[A], words: seq[string]): Sought[A] =
@@ -251,8 +291,10 @@ func toFile*[A: enum](
   settings: Settings[A], root: string, listed: openArray[A], keys: openArray[Key[A]] = []
 ): string =
   ## Write whole file of person who has none: each setting that menu lists, and then each key.
+  mixin described
   var lines: seq[string]
-  for action in listed: lines.add toText($action, [settings.parameter(action)])
+  for action in listed:
+    if action.described.has_value: lines.add toText($action, [settings.parameter(action)])
   for key in keys: lines.add key.toText
   root.toFile(lines)
 
@@ -274,12 +316,11 @@ func readSettings*[A: enum](
       result.settings.values[action] = action.described.first
       result.settings.chosen.excl action
 
-  # Take each value; step would give other state at each read.
+  # Take each value; step or button would give other state at each read.
   for told in read.actions:
-    let
-      parameter = told.parameters[0]
-      is_step = (parameter.kind == Kind.Amount and parameter.is_step) or
-          (parameter.kind == Kind.Thing and parameter.thing == FLIP)
+    let is_step = told.parameters.len == 0 or
+        (told.parameters[0].kind == Kind.Amount and told.parameters[0].is_step) or
+        (told.parameters[0].kind == Kind.Thing and told.parameters[0].thing == FLIP)
     if is_step:
       result.problems.add Problem(line: told.line, words: Message.StepInFile.words)
       continue

@@ -1,16 +1,16 @@
 ## Read and write numbers as Protocol Buffers have them on wire, on board and in page too.
 ##
-##   |-------------|-------------------------------------------------------------------|
-##   | Code        | Meaning                                                           |
-##   |-------------|-------------------------------------------------------------------|
-##   | sevens      | bytes of number, seven bits to byte, lowest first                  |
-##   | size        | how many bytes that takes                                          |
-##   | head        | number that opens field: which field it is, and in what form       |
-##   | Cursor      | how far bytes are read, and whether they went wrong                |
-##   | takeNumber  | next number                                                        |
-##   | takeLength  | next field that says its own length, and step over it              |
-##   | skip        | step over field in form that needs no reading                      |
-##   |-------------|-------------------------------------------------------------------|
+##   |------------|--------------------------------------------------------------|
+##   | Code       | Meaning                                                      |
+##   |------------|--------------------------------------------------------------|
+##   | sevens     | bytes of number, seven bits to byte, lowest first            |
+##   | size       | how many bytes that takes                                    |
+##   | head       | number that opens field: which field it is, and in what form |
+##   | Cursor     | how far bytes are read, and whether they went wrong          |
+##   | takeNumber | next number                                                  |
+##   | takeLength | next field that says its own length, and step over it        |
+##   | skip       | step over field in form that needs no reading                |
+##   |------------|--------------------------------------------------------------|
 ##
 ##   `protobuf_serialization` writes and reads files of sessions, and serves neither of two here.
 ##     Board has 256 KB for radio and all else, and that one allocates and raises.

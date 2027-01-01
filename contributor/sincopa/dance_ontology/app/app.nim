@@ -694,9 +694,9 @@ func renderMatrix(): string {.compileTime.} =
   ##     Pair no move joins carries how many moves apart two frames are.
   ##       That is question blank matrix cell would provoke.
   ##       Blank, half of chart would say nothing.
-  ##   Both axes run down tower, taking their order from drawing that owns it.
+  ##   Both axes run down Hasse diagram, taking their order from drawing that owns it.
   ##     So reading matrix top to bottom and reading map top to bottom are same reading.
-  ##     Down tower every collect runs from row to column *earlier* than it.
+  ##     Down Hasse diagram every collect runs from row to column *earlier* than it.
   ##       Every drop runs other way, so two moves fall either side of diagonal.
   ##       Compound moves change what is held without changing how much.
   ##         So they fall in blocks on diagonal.
@@ -706,8 +706,8 @@ func renderMatrix(): string {.compileTime.} =
   ##     Which cells its author has filled in is fact about document being written.
   ##       It is no fact about two bodies, and Explorer is ontology.
   ##       So `tools/audit.nim` prints it, in order, which is how it wants to be read.
-  let order = orderTower()
-  # Band opens wherever tower steps down row.
+  let order = orderHasse()
+  # Band opens wherever Hasse diagram steps down row.
   #   Gap that marks it has to fall in same place down rows as it does across columns.
   var opens: seq[bool] = @[]
   for index, target in order:
@@ -781,8 +781,8 @@ func renderMatrix(): string {.compileTime.} =
         "class=\"note\"",
         "A matrix cell is the move from its row to its " &
         "column, inked in the arm of the lead that dances it. The frames are " &
-        "ordered down the tower, the same way the map stacks them. So every " &
-        "collect falls below the diagonal, and every drop above it. The " &
+        "ordered down the Hasse diagram, the same way the map stacks them. So " &
+        "every collect falls below the diagonal, and every drop above it. The " &
         "compound moves fall in the blocks along it, because they change what is " &
         "held and not how much. A faded number is a pair that no single move " &
         "joins, and it says how far apart they are.",

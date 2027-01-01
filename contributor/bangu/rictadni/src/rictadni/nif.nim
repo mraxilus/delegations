@@ -1,4 +1,4 @@
-## Spell suggestions and entities in NIF, and read them back: one form for tools and page.
+## Spell suggestions and resources in NIF, and read them back: one form for tools and page.
 ##   Lojban projects share their trees in NIF, whose reader `ricysoho` exports.
 ##   So program that reads tree reads tags too, and page reads both, compiled to JavaScript.
 ##   NIF is text, so person reads index file too, as Architect ruled in #1673D2.
@@ -13,7 +13,7 @@
 ##   |--------------------------------------------|----------------------------------------------|
 ##   | `(stidi "cukta" "book" 80)`                | suggestion: gismu, its gloss, its confidence |
 ##   | `(stidi "cukta" "book")`                   | suggestion whose confidence model gave not   |
-##   | `(dacti "notes/plan.md" (tcita "notci"))`  | entity: its name, then each tag              |
+##   | `(dacti "notes/plan.md" (tcita "notci"))`  | resource: its name, then each tag            |
 ##   | `(tcita "cukta" 80)`                       | tag as tanru, and confidence it came with    |
 ##   | `(tcita "datni+vreji")`                    | tag with no confidence, as one person typed  |
 ##   |--------------------------------------------|----------------------------------------------|
@@ -56,21 +56,8 @@ const  #  Fix header and tag of form.
   HEADER_NIF* = VERSION & "\n(.lang \"" & LANGUAGE & "\")\n"
     ## Hold lines every text of this form opens with, index file among them.
   TAG_SUGGESTION = "stidi"  ## Hold tag of node of one suggestion.
-  TAG_ENTITY = "dacti"  ## Hold tag of node of one entity.
-  TAG_KEPT = "tcita"  ## Hold tag of node of one tag entity keeps.
-  CONTROLS_LITERAL = {'(', ')', '[', ']', '{', '}', '~', '\'', '"', '\\', '@'}
-    ## Hold characters no literal of NIF holds as they are, i.e. control characters of NIF but `#`
-    ##   and `:`; copy of what `escaped` of `ricysoho/nif.nim` escapes, which it exports not.
-
-
-func toLiteral(text: string): string =
-  ## Spell text as literal of NIF: each byte it cannot hold as `\` and two capital hex digits.
-  ##   Bytes from 128 stay, so UTF-8 stays readable.
-  result = "\""
-  for c in text:
-    if ord(c) < ord(' ') or ord(c) == 127 or c in CONTROLS_LITERAL: result.add "\\" & c.ord.toHex(2)
-    else: result.add c
-  result.add '"'
+  TAG_RESOURCE = "dacti"  ## Hold tag of node of one resource.
+  TAG_KEPT = "tcita"  ## Hold tag of node of one tag resource keeps.
 
 
 func toPercent(confidence: Option[int]): string =
@@ -146,27 +133,27 @@ func readSuggestions*(text: string): SuggestionsRead =
 
 
 
-#[ Entities ]#
+#[ Resources ]#
 
-func toNif*(entities: openArray[Entity]): string =
-  ## Spell entities as one text of NIF, one to line, in order; each tag as tanru.
+func toNif*(resources: openArray[Resource]): string =
+  ## Spell resources as one text of NIF, one to line, in order; each tag as tanru.
   result = HEADER_NIF
-  for entity in entities:
-    result.add "(" & TAG_ENTITY & " " & entity.name.toLiteral
-    for kept in entity.kept:
+  for resource in resources:
+    result.add "(" & TAG_RESOURCE & " " & resource.name.toLiteral
+    for kept in resource.kept:
       result.add " (" & TAG_KEPT & " " & kept.tag.toTanru.toLiteral & kept.confidence.toPercent &
           ")"
     result.add ")\n"
 
 
-func toNif*(index: Index): string = index.entities.toNif
+func toNif*(index: Index): string = index.resources.toNif
   ## Spell index as text of its file.
 
 
-func isEntity(module: ModuleNif, k: int): bool =
-  ## Test node at place has shape of entity: name, then nodes of tag, each with percent or none.
+func isResource(module: ModuleNif, k: int): bool =
+  ## Test node at place has shape of resource: name, then nodes of tag, each with percent or none.
   let parts = module.children(k)  # Only compound has any, so count tells its kind too.
-  if not module.isNamed(k, TAG_ENTITY) or parts.len == 0 or not module.isLiteral(parts[0]):
+  if not module.isNamed(k, TAG_RESOURCE) or parts.len == 0 or not module.isLiteral(parts[0]):
     return false
   for part in parts[1..^1]:
     let fields = module.children(part)
@@ -177,7 +164,7 @@ func isEntity(module: ModuleNif, k: int): bool =
 
 
 func readIndexNif(text: string): Loaded =
-  ## Read NIF as index; refuse whole text at first node that is no entity, or is out of order.
+  ## Read NIF as index; refuse whole text at first node that is no resource, or is out of order.
   func refuse(problem, offending: string): Loaded =
     ## Build outcome of text refused, naming what is at fault.
     Loaded(is_loaded: false, problem: problem & "; got `" & offending.toPrintable(RUNES_SHOWN) &
@@ -189,17 +176,17 @@ func readIndexNif(text: string): Loaded =
   template module: untyped = read.module
     ## Alias text and its nodes, since `let` copies each node in JS.
   for k, place in read.places:
-    if not module.isEntity(place):
-      return Loaded(is_loaded: false, problem: "Node should be `(" & TAG_ENTITY & " name (" &
+    if not module.isResource(place):
+      return Loaded(is_loaded: false, problem: "Node should be `(" & TAG_RESOURCE & " name (" &
           TAG_KEPT & " tanru percent))`, percent in 1..99 where given; got node `" & $(k + 1) &
           "`.")
     let
       parts = module.children(place)
       name = module.text(parts[0])
     if not name.isNameValid: return refuse("Name should hold text, and no tab or line break", name)
-    if index.entities.len > 0 and index.entities[^1].name >= name:
+    if index.resources.len > 0 and index.resources[^1].name >= name:
       return refuse("Names should be distinct and sorted", name)
-    if parts.len == 1: return refuse("Entity should hold at least one tag", name)
+    if parts.len == 1: return refuse("Resource should hold at least one tag", name)
     var kept: seq[TagKept]
     for part in parts[1..^1]:
       let

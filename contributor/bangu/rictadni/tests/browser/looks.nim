@@ -28,8 +28,9 @@ import ./report
 type Rect = tuple[left, top, right, bottom: float]  ## Define sides of box, in px of window.
 
 const  #  Fix marks of data, attributes read, and tolerance.
-  DATA = "[translate=\"no\"], [data-report], textarea, pre[hidden], script, style"
+  DATA = "[translate=\"no\"], [data-report], textarea, pre[hidden], script, style, title"
     ## Hold selector of each element whose text is no message.
+    ##   Title of page is path of names, and carries no mark, since koch reads `<title>` alone.
   ATTRIBUTES_READ = [
     "alt", "aria-description", "aria-label", "aria-placeholder", "aria-roledescription",
     "aria-valuetext", "label", "placeholder", "title",

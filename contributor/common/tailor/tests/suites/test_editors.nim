@@ -272,6 +272,9 @@ suite "Internal: Lines of editor":
     check "skari".said.between == @[Setting.Theme, Setting.Colours]
     check "lerfu".said.between == @[Setting.Typeface, Setting.Size]
     check "style".said.between.len == 5 and "text".said.between.len == 8
+
+    # Setting that stands in no menu is none that value can mean.
+    check "off".said.between.allIt(it in FIRST.listed) and "off".said.between.len > 1
     check "color".said.action == some(Setting.Colours)  # Name of setting wins over tag.
 
 
@@ -295,19 +298,47 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.keys.len == 8
+    check read.problems.len == 0 and read.keys.len == 10
     check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)
       check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
-  test "each key of new person runs its action":
-    for key in FIRST.toFile.readSettings(ROOT, FIRST.settings).keys:
+  test "each key of new person runs its action, or its signal":
+    let keys = FIRST.toFile.readSettings(ROOT, FIRST.settings).keys
+    for key in keys.filterIt(it.action.isSome):
       checkpoint key.toText
-      let dialogue = toText($key.action, key.parameters).said
-      check dialogue.last.get.action == key.action
+      let dialogue = key.toLine.said
+      check some(dialogue.last.get.action) == key.action
       check dialogue.state.settings.values != FIRST.settings.values
+    let signals = keys.filterIt(it.signal.isSome)
+    check signals.mapIt(it.signal.get) == @[Signal.Undo, Signal.Redo]
+    var dialogue = "dark".said
+    for (key, value) in zip(signals, ["auto", "dark"]):
+      dialogue.say(key.toLine, Modality.Keys)
+      check dialogue.value(Setting.Theme) == value
+
+
+  test "walk goes over settings in order of outline, and over none that stands in no menu":
+    for editor in [FIRST, Setting.Weight.added("weight of the letters")]:
+      var dialogue = initDialogue[Editor, Setting](editor)
+      let order = editor.curation.tree.order(editor.curation.placed)
+      check order.len == editor.listed.len
+      for setting in order:
+        dialogue.receive(Signal.Next, Modality.Keys)
+        check dialogue.is_choosing and dialogue.choices[dialogue.cursor].action == setting
+      dialogue.receive(Signal.Next, Modality.Keys)
+      check dialogue.cursor == 0
+      check dialogue.choices.len == order.len
+
+
+  test "next and take say that nothing stands there, where project placed no setting":
+    for (signal, message) in [(Signal.Next, Message.NothingHere),
+        (Signal.Previous, Message.NothingHere), (Signal.Take, Message.NothingToTake)]:
+      var dialogue = initDialogue[Editor, Setting](initEditor(""))
+      dialogue.receive(signal, Modality.Keys)
+      check dialogue.told == some(message.words) and not dialogue.is_choosing
 
 
   test "undo gives back value and place":
@@ -347,6 +378,14 @@ suite "Internal: Commands of page":
 
 
 suite "Internal: Words of counts":
+  test "row with no help says its name, and what it takes":
+    var about = Setting.Size.described
+    check about.takesShown[Language.English].startsWith(about.helps[Language.English] & ", from ")
+    about.helps = ["", ""]
+    for language in Language:
+      check about.takesShown[language].startsWith(about.shown[language])
+
+
   test "each count takes its plural, at none, one and two":
     func english(words: Words): string = words[Language.English]
       ## Read English alone.

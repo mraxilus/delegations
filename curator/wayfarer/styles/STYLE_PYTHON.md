@@ -39,17 +39,18 @@ that it spells, as (VI.9).
 
 ## Gate
 
-- The driver is `tools/build.py`. Run it as `uv run --locked --offline tools/build.py <verb>`.
-  `--locked` fails where `uv.lock` disagrees with the manifest, and `--offline` keeps uv off the
-  network. A task runner, such as tox, nox or poe, never holds its logic.
-- The driver runs each tool as `sys.executable -m <tool>`, so each tool comes from the
+- The build script is `tools/build.py`. Run it as
+  `uv run --locked --offline tools/build.py <subcommand>`. `--locked` fails where `uv.lock`
+  disagrees with the manifest, and `--offline` keeps uv off the network. A task runner, such as tox,
+  nox or poe, never holds its logic.
+- The build script runs each tool as `sys.executable -m <tool>`, so each tool comes from the
   environment that uv synced. The manifest of the worked example turns off three rules for
-  `tools/`, since the driver is a script that runs tools and prints its report.
+  `tools/`, since the build script runs tools and prints its report.
 - The step of the formatter runs `ruff format --check`.
-- The verb `test` runs `ruff check`, then `ty check`, then pytest once for each stub
+- The subcommand `test` runs `ruff check`, then `ty check`, then pytest once for each stub
   `tests/test_*.py`. ty takes the place of a compiler, so a type error fails `test` before any
   test runs. Each stub runs in its own process, so a configuration fails by name.
-- `ty check` reads each Python file of the project, so the driver needs no entry in its
+- `ty check` reads each Python file of the project, so the build script needs no entry in its
   configuration. `error-on-warning` of `[tool.ty.terminal]` makes each warning of ty fail the
   gate.
 
@@ -287,7 +288,7 @@ order-by-type = false  # Case does not count (X.10).
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]  # Stub names its configuration as literal.
-"tools/**" = ["INP001", "S603", "T201"]  # Driver is script that runs tools and prints report.
+"tools/**" = ["INP001", "S603", "T201"]  # Build script runs tools and prints report.
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"

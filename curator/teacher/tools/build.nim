@@ -1,4 +1,5 @@
-## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
+## Answer every subcommand of this project: `nim r tools/build.nim <command>`, from project
+##     directory.
 ##
 ##   |----------|---------------------------------------------------------------------------|
 ##   | Command  | Effect                                                                    |
@@ -11,13 +12,13 @@
 ##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
 ##   | measure  | build page, and print time of its frame for each work and fault           |
 ##   | recount  | build page, and write what its acts cost to `tests/costs_page.nim`        |
-##   | system   | print packages that verbs and suites need, one to line                    |
+##   | system   | print packages that subcommands and suites need, one to line              |
 ##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
-##   Verbs of page run as own program, so this driver imports nothing of project.
-##     `koch list-packages` compiles and runs driver before anything is restored.
-##   Cost: driver runs from project directory, since every path here is relative to it.
+##   Subcommands of page run as own program, so this build script imports nothing of project.
+##     `koch list-packages` compiles and runs build script before anything is restored.
+##   Cost: build script runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
 
@@ -46,13 +47,13 @@ const  #  Fix usage, options of builds, and system packages.
     ("valgrind", "`lackey`, under which inspection counts what each routine ran"),
     ("zlib1g-dev", "packs poster of terminal, through glazier, and unpacks it in its suite"),
   ]
-    ## Hold packages that verbs and suites need, each with reason (Article II.8).
+    ## Hold packages that subcommands and suites need, each with reason (Article II.8).
     ##   Inspection reads machine code of `gcc` too, and counts calls of script in `nodejs`.
     ##   `system` prints names alone.
 
 
 
-#[ Verbs ]#
+#[ Subcommands ]#
 
 proc compileTerminal(path: string, options = ""): int =
   ## Compile terminal program in release mode to path; exit code of compiler.

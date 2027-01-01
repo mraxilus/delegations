@@ -86,6 +86,11 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "laws", is_false: false, width: 1280, height: 900),
     (mode: "still", is_false: false, width: 1280, height: 900),
     (mode: "languages", is_false: false, width: 1280, height: 900),
+    (mode: "settings", is_false: false, width: 1280, height: 900),
+    (mode: "lines", is_false: false, width: 1280, height: 900),
+    (mode: "lines_host", is_false: false, width: 1280, height: 900),
+    (mode: "lines_none", is_false: false, width: 1280, height: 900),
+    (mode: "views", is_false: false, width: 1280, height: 900),
     (mode: "poster", is_false: false, width: 1280, height: 900),
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),
@@ -334,7 +339,7 @@ proc runGuard(chromium: string): int =
 proc recount(): int =
   ## Build page, and write what its acts cost, by command of tallier.
   ##   This tool imports no old counts, so it writes new ones also where those compile no more.
-  const command = "dependencies/tallier/curator/tallier/tools/guard.nim"
+  const command = "dependencies/tallier/contributor/common/tallier/tools/guard.nim"
   if writePage() != 0: return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1

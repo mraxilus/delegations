@@ -80,7 +80,7 @@ and the name of a tool does not say which one a call takes. The measurement is i
 - **A refusal on one call says nothing about another.** Try the call you need before you
   decide that GitHub is shut.
 - **On a refusal, wait and try again. Never hammer.** Where it will not clear before you
-  hand over, the item stays unticked on the carried list, with its reason.
+  hand over, the item stays unticked on the checklist, with its reason.
 - **Wait by backoff, never by drumbeat.** This holds for each read of GitHub that a refusal or a
   failure stops. Look once after 30 s, then double the wait each time, up to 2 weeks. A wait on a
   run, a merge or an answer is no such read, and The sign-off gives its gaps.
@@ -520,7 +520,7 @@ findings, 1.4M tokens, $1.30 and 14 min.
 - **You do the rest.** Read what each subagent did, and push its branch from its worktree, as
   `git -C <worktree> push -u origin <branch>`. The `pre-push` hook reads the check mark of the
   checkout that pushes. Open each pull request, drive it green, and answer on it. The sign-off
-  and the carried list stay yours.
+  and the checklist stay yours.
 
 ## Toolchain
 
@@ -562,7 +562,9 @@ its pages. Take such code as a copy that names its original (Article II.9).
 
 - Each project may import a project of `contributor/common/`, and a curator project may too, since
   that domain holds what the others import (#2000D1 a).
-- A curator project imports no contributor project outside that domain.
+- A curator project imports no contributor project outside that domain, save in a suite. Article
+  XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
+  `koch check` refuses the import in each other file of the project (#2153D1 a).
 
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
@@ -697,9 +699,10 @@ Some rules of the constitution read wider or narrower than they mean. Each line 
 
 ### How to build home pages
 
-**Each project that publishes pages has one home page, which links its other pages.** One page of
-the repository then links each home page, so the Architect searches for none (row 69 of #1525). The
-table of pages in the `README.md` of the project is the one source, and koch builds both from it.
+**Each project that publishes pages has one home page, which links its other pages.** The page of
+its domain links each home page, and so does the page of the repository. So the Architect searches
+for none (row 69 of #1525, #2008D7 a). The table of pages in the `README.md` of the project is the
+one source, and koch builds all three from it.
 
 1. **Write the table: one row for each active page, and the home page first.**
 
@@ -725,6 +728,9 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
    - koch reads no word of the table, so write it in the language of your records.
+   - The page of the repository and those of the domains are in English. So where your records keep
+     another language, write one row right below the first, as ``| `en` | home | `the text` |``. It
+     gives the text of the first row in English. `koch check-files` asks for it.
 2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
    the cards read as one set:
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
@@ -740,22 +746,28 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 
    | Domain | Ground | Deep | Middle | Light | Accent |
    | --- | --- | --- | --- | --- | --- |
-   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
+   | abstand | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
    | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
-   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
-   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
-   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | common | `#322d27` | `#231f1b` | `#998d7e` | `#fff0de` | `#f7b953` |
+   | ronri | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | sincopa | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
    | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
 
    One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
    hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
-   gets its row from a curator. A warm dark grey stays free for `comma_games`, if that domain comes
-   back.
+   gets its row from a curator. The blue `#264679` stays free for a later one.
 3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
+   - Where a person uses a page of yours as a program, as an editor, the card of your project shows
+     a screenshot of it. That card stands on the page of your domain. Each other card shows the
+     picture of step 2.
+   - Publish such a screenshot beside your home page, as `shot.png`. It is 1280 wide and 800 high,
+     and comes from the built page. Take it again where that page changes its look. Then write the
+     line `[shot]: shot.png` below your table, which GitHub does not show.
+   - A project of one page puts it beside that page. No screenshot goes into the repository.
 4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
    Explorer`. The list of pages and the tab of a browser show that title. So each page there says
    where it belongs.
@@ -778,12 +790,40 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    it. Nothing brings a deleted page back. So ask first about a page that the Architect pinned, and
    about one that waits on an answer. Never delete a page that another project may own. In the same
    change, take out its row and each link to it.
-9. **Read the list of all published pages each time you publish.** The tool that lists artifacts
-   gives it. Each page of your project stands in the table or in the file of step 5, or goes.
+9. **A root curator publishes the page of each domain, and the page of the repository.**
+   `nim r koch build-home contributor/<domain>` writes `<domain>.html` in `curator/overseer/build/`,
+   and `curator` gives the page of the curator projects. With no folder, koch writes
+   `repository.html` there.
+   - The first address in the `README.md` of a domain is that of its page. The path of each page
+     below it then links it, and the hook asks for that link.
+   - The page of the repository gives each domain one row, also where the domain holds no project
+     yet. Its picture and its name open the page of the domain, once that page stands. Each name in
+     its list opens the home page of that project.
+   - Each domain has one picture, `curator/overseer/pages/pictures/<domain>.svg`, which both pages
+     show. Draw it by step 2, from what the projects of the domain have in common.
+   - Where a project defines `shot`, copy its `shot.png` to `shots/<project>.png` beside the page of
+     the domain. The tool `copy_file` does so. Until then, that card shows bare ground.
+10. **Read the list of all published pages each time you publish.** The tool that lists artifacts
+    gives it. Each page of your project stands in the table or in the file of step 5, or goes.
 
 `koch check-files` reports a page that a record of the project links and no table names. It takes
 both forms of an address as one page. It also reports a row without one of its three cells, and a
 picture that the project lacks. Nothing finds a page that no record links.
+
+### How to keep a print file
+
+**A file for a 3D printer joins the repository, since a person prints it with no program of the
+repository at hand** (#2123). They print it on trust, so the file may never lag the program that
+writes it. Its format is `.3mf`, which ISO/IEC 25422 standardizes.
+
+1. **Write the file from a Nim program of your project that has its name.** So `housing.nim` writes
+   `housing.3mf`. koch refuses a file with no such program.
+2. **Write the same bytes at each run.** A `.3mf` is a ZIP archive, which stores a time for each of
+   its parts. So give each part one fixed time.
+3. **Hold those bytes in a suite.** It runs the program, and compares what it wrote with the file.
+   koch refuses a file that no suite names, and a curator reads the comparison.
+4. **Keep the file at 1 MB or less.** The history keeps each version for good, so koch refuses a
+   larger one.
 
 ### How to profile code
 
@@ -945,6 +985,34 @@ The check reads compiled programs alone, and no page. So a drive of the project 
 costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
 wait that such a file leaves out, so the delegate looks for each one.
 `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
+
+### How to run programs on Windows
+
+A project that gives a person a program for Windows runs it there at each change. The job
+`build-windows` of `check` builds it on Linux, and `drive-windows` then runs it on a Windows machine
+of GitHub. A project gains both jobs by three things in its `tools/build.nim`:
+
+1. **The subcommand `windows` builds the program** into `build/windows/<project>/`, the folder that
+   a person gets. That folder holds one `.exe`.
+2. **The same subcommand writes `build/windows/runs.txt`,** with one scripted run on each line. A
+   line gives settings as `NAME=value` first, and then the flags of the program. A blank always
+   parts two words, and a quote has no meaning. The name of a setting is in capitals. The program
+   ends with exit 0 where its run passed, and with exit 1 where it failed.
+3. **The subcommand `system-windows` prints the packages** that this build needs beside those of
+   `system`, one on each line. Koch finds the project by a line `of "system-windows":` of its own in
+   the dispatch of the build script, so write it last. `nim r koch list-projects --all --windows`
+   then names the project.
+
+- **The machine has no graphics card.** The software driver of Mesa stands beside the program there,
+  and gives OpenGL 4.6. So no run sees the driver of a real card.
+- **Its screen has 1024 by 768 pixels, at scale 1.** As many runs go at once as it has cores. Each
+  has a temporary folder of its own, and all start in the folder of the program. So no two runs
+  write one file there.
+- **Link each library of the compiler static, or lay it in the folder.** The job refuses a program
+  that asks for a library which neither its folder nor Windows holds.
+- **A run that waits for a person stops after 5 min, and fails.** So a scripted run shows no box.
+- **`koch check` runs neither job,** so read their result on the pull request.
+- **A project that pins a commit of Nim** has no such job yet. Ask `curator` for it.
 
 ## How to drive a page on a simulated clock
 
@@ -1258,7 +1326,7 @@ nothing.
 | ❌ | red | an error that this delegate fixes, as a red run | a row |
 | 🚫 | red | a claim that missed, in whole or in part | a claim |
 | ⬜ | white | to do, or not yet resolved, as a claim that no evidence decides | a row, a claim |
-| ➖ | grey | concerns nothing: a carried rule of no item, or an annulled claim | a row, a claim |
+| ➖ | grey | concerns nothing: a checklist rule of no item, or an annulled claim | a row, a claim |
 
 Rows of a sign-off sort in the order of this table. The `stop` hook refuses a marker in a row, a
 claim or a decision where this table does not place it.
@@ -1303,7 +1371,7 @@ The `stop` hook refuses a sign-off from a turn with no such read. Where it refus
 first what waits, and reply with one line that names it, and no diff.
 
 **Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
-sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
+sign-off whose done row of checklist rule 4 or 5 names a picture, where its turn sent no file. Where
 it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
@@ -1462,11 +1530,17 @@ as `Allow` and `Refuse`. A bare question shows one answer and no cost.
   release to publish. Nor does a question for a fact that only the Architect can see, or one on
   what the words of the Architect mean.
 - A proposed term takes the form too, at any chance, with each candidate name as an option.
-- A message can still close with a question on a decision that waits, where it names that decision,
-  as `#310D1`.
+- **Each message that asks for a ruling holds the whole card of that decision,** also where an
+  earlier message gave it (row 74 of #1525). A question that only names it, as `a or b for #310D1?`,
+  makes the Architect look for the options, their chances and their costs. Where nothing changed
+  since your last sign-off, ask nothing, since the card there still stands.
+- A tool of the harness can ask you for one question to show, as `WrapUp` does. Its box has no place
+  for a chance, a cost or a home. So give it no question on a decision, and put the card in your
+  message.
 
-The `stop` hook reports a message that closes with a question, holds no decision and names none.
-A question that opens with a word such as `What` or `Will` passes.
+The `stop` hook reports a message that closes with a question and holds no card. It also reports a
+closing question that names a decision whose card the message lacks. A question that names none, and
+opens with a word such as `What` or `Will`, passes.
 
 Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
 alone (#1433). Its options stand in the order of the chance that the Architect picks each.
@@ -1600,8 +1674,8 @@ Each explanation has five parts, in this order:
 2. **The problem.** What goes wrong, or what it costs, with the figures.
 3. **What is done already**, where earlier work bears on the decision.
 4. **The options.** For each one, what happens, what it costs and what it risks.
-5. **The recommendation, and why.** Then ask the question again, with the name of its decision, so
-   that one letter answers it.
+5. **The recommendation, and why.** Then give the whole card again, so that one letter answers it
+   and nobody looks for an earlier message.
 
 Say what a thing does before you give the name of its function or file. Add an aid where it
 helps: a diagram in a code block, a small table, a worked example or a picture. Where nothing
@@ -1674,7 +1748,7 @@ each state holds:
 - ⛔ `Architect`, the role string of a delegate, or `outside`, then what it waits on.
 - ❌ the failure.
 - ⬜ `this delegate`.
-- ➖ each carried rule that concerns no item, and one such row names them all.
+- ➖ each checklist rule that concerns no item, and one such row names them all.
 
 **Each row of an earlier sign-off since the last message of the Architect comes back.** Its
 words may change and its state may move on, but it never moves to another group. The group of a
@@ -1687,11 +1761,11 @@ The hook reads a merge from the subjects of `origin/main`. For a part that lande
 merge, it asks whether `origin/main` holds its head. So fetch `main` before you drop the group of a
 merged pull request.
 
-**A carried rule stands as a row beside the item that it concerns**, with its tag in the second
-cell, as `carried 5` or `carried 3 and 4`. A rule that concerns one pull request stands in its
+**A checklist rule stands as a row beside the item that it concerns**, with its tag in the second
+cell, as `checklist 5` or `checklist 3 and 4`. A rule that concerns one pull request stands in its
 group, and is not ➖ for another one. The one ➖ row names each rule that concerns no item, in
 words, with its tags and the reason. So each sign-off names all six rules (`CONTRIBUTOR.md`,
-Carry the unchecked list in the open).
+Carry the checklist in the open).
 
 **Twelve rows is the ceiling.** Past it, fold the done rows of one pull request into one row
 that names its first and last item, as `☑️ 1–5. The search, its record and its tests`. A fold
@@ -1721,18 +1795,18 @@ rafsi form.
 | ☑️ 1. The search reads lujvo by rafsi | `a1b2c3d`, run 1041 green |
 | ☑️ 2. The record covers the split | `c3d4e5f`, run 1041 green |
 | ✅ 3. A test covers each rafsi form | `e5f6a7b`, run 1052 green |
-| ✅ 4. The change is shown | carried 5, in the pull request body |
-| ⚠️ 5. A term for unlisted lujvo | carried 6, #913D1 |
+| ✅ 4. The change is shown | checklist 5, in the pull request body |
+| ⚠️ 5. A term for unlisted lujvo | checklist 6, #913D1 |
 | ⬜ 6. The ruled term, then ready | this delegate |
 
 **Outside a pull request.**
 
 | Item | Evidence, or who acts |
 | --- | --- |
-| ☑️ 7. The answered issue is closed | carried 1, #904 |
-| ✅ 8. The curator's request is answered | carried 2, #917 |
+| ☑️ 7. The answered issue is closed | checklist 1, #904 |
+| ✅ 8. The curator's request is answered | checklist 2, #917 |
 | ⛔ 9. The parser lacks some rafsi | contributor/bangu/ricysoho, on #915 |
-| ➖ 10. Not needed: draft rule, page link | carried 3 and 4: no push after ready, no page |
+| ➖ 10. Not needed: draft rule, page link | checklist 3 and 4: no push after ready, no page |
 
 **Summary:** The search, its record and the test that the curator asked for are done and green.
 The pull request waits only on #913D1. Row 9 belongs to ricyso'o and blocks nothing here.

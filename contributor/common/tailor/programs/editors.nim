@@ -156,8 +156,9 @@ const  #  Describe each setting; every menu, name, limit and file reads this tab
     ## Hold description that page offers for each setting which nobody placed yet.
 
 
-func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
-  ## Read row of table.
+template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
+  ## Name row of table.
+  ##   Routine would copy whole row at each call in browser, since Nim lends no part of constant.
 
 
 static:
@@ -193,9 +194,16 @@ func listed*(editor: Editor): seq[Setting] = editor.curation.listed
   ## List settings that stand in menu.
 
 
+func actionsOffered*(editor: Editor, actions: typedesc[Setting]): seq[Setting] =
+  ## List settings of menu in order of its outline, so steps go down as eyes do.
+  editor.curation.tree.order(editor.curation.placed)
+
+
 func toFile*(editor: Editor): string =
   ## Write whole file of new person, with its keys.
-  let keys = KEYS_FIRST.mapIt(Key[Setting](chord: it[0], action: it[1], parameters: @[it[2]]))
+  let keys = KEYS_FIRST.mapIt(initKey(it[0], it[1], [it[2]])) & @[
+    initKey[Setting]("Ctrl+Z", Signal.Undo), initKey[Setting]("Ctrl+Y", Signal.Redo)
+  ]
   editor.settings.toFile(ROOT, editor.listed, keys)
 
 

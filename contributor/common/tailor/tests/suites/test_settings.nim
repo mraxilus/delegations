@@ -31,6 +31,17 @@ func described(plain: Plain): Described =
   for value in result.values.mitems: value.shown[Language.Lojban] = ""
 
 
+type  #  Define tables of one button, whose name alone differs.
+  Whole {.pure.} = enum Reset = "reset_view"
+  Parted {.pure.} = enum Reset = "reset view"
+  Keyed {.pure.} = enum Reset = "key"
+
+
+func described(button: Whole | Parted | Keyed): Described =
+  ## Give button that sets lamp back.
+  Described(shown: ["set back", "krefu"], has_value: false)
+
+
 func valuesAll(setting: Setting): seq[string] =
   ## List every value of setting; text gives some.
   let about = setting.described
@@ -81,6 +92,21 @@ suite "Internal: Settings":
             dialogue.step(by, Modality.Keys)
           check dialogue.state.values[setting] == goal
           check dialogue.told.isNone and dialogue.action == some(setting)
+
+
+  test "next alone starts walk over settings, and take opens one that it stands on":
+    # Program of settings holds no things, so step has nothing else to go over.
+    for setting in Setting:
+      var dialogue = initDialogue[Lamp, Setting](initLamp())
+      checkpoint $setting
+      for at in 0..ord(setting):
+        dialogue.receive(Signal.Next, Modality.Keys)
+        check dialogue.told.isNone and dialogue.is_choosing and dialogue.cursor == at
+      dialogue.receive(Signal.Take, Modality.Keys)
+      check dialogue.action == some(setting)
+      if setting.described.kind == Kind.Text: continue  # Steps go over letters there.
+      dialogue.receive(Signal.Next, Modality.Keys)
+      check dialogue.state.values[setting] != initLamp().values[setting]
 
 
   test "value outside its limits is refused, and says which it takes":
@@ -155,6 +181,16 @@ suite "Internal: Settings":
       check row.faults.len == 1
 
 
+  test "row whose name says all needs no help, and one with help has it in each language":
+    var row = Setting.Light.described
+    row.helps = ["", ""]
+    check row.faults.len == 0
+    for language in Language:
+      row.helps = ["", ""]
+      row.helps[language] = "How bright"
+      check row.faults.len == 1 and row.faults({language}).len == 0
+
+
   test "program in one language leaves cells of other one empty, and its lines still read":
     for each in Plain:
       checkpoint $each
@@ -181,19 +217,95 @@ suite "Internal: Settings":
           check dialogue.told.isNone and dialogue.state.values[setting] == value.name
 
 
+suite "Internal: Button":
+  let faulty = initSettings[Bench]().ran(Bench.Leak, [initThing("on")]).state
+    .ran(Bench.Paint, [initThing("none")]).state
+
+
+  test "row with no value runs by each modality, and one undo takes it back":
+    proc touched(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.begin(Bench.Clear, Modality.Touch)
+    proc keyed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say(initKey("F2", Bench.Clear, []).toLine, Modality.Keys)
+    proc typed(dialogue: var Dialogue[Settings[Bench], Bench]) = dialogue.say("mend", Modality.Text)
+    proc spoken(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("please clear each fault", Modality.Voice)
+    proc walked(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.pick(dialogue.choices.filterIt(
+        it.kind == Choosing.Action and it.action == Bench.Clear)[0], Modality.Button)
+    proc pressed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.beginNear(Bench.Clear, Modality.Keys)
+    proc misheard(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("cleer", Modality.Voice)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.say("yes", Modality.Voice)
+    proc doubted(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.say("clear", Modality.Voice, is_unsure = true)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.take(Modality.Eyes)
+    proc pointed(dialogue: var Dialogue[Settings[Bench], Bench]) =
+      dialogue.begin(Bench.Clear, Modality.Eyes, is_activating = false)
+      check dialogue.state == faulty and dialogue.isReady
+      dialogue.activate(Modality.Eyes)
+    for i, run in [touched, keyed, typed, spoken, walked, pressed, misheard, doubted, pointed]:
+      var dialogue = initDialogue[Settings[Bench], Bench](faulty)
+      dialogue.run
+      checkpoint $i
+      check dialogue.last.isSome and dialogue.last.get.action == Bench.Clear
+      check dialogue.action.isNone and dialogue.told.isNone and dialogue.undone.len == 1
+      check dialogue.state.values[Bench.Leak] == "off"
+      check dialogue.state.values[Bench.Paint] == "none"
+      dialogue.turnBack
+      check dialogue.state == faulty
+
+
+  test "button takes no value, and line that gives one is refused":
+    for (line, message) in [("clear on", Message.ParameterUnfit), ("clear 5", Message.NumberUnfit),
+        ("clear harder", Message.ParameterUnfit)]:
+      var dialogue = initDialogue[Settings[Bench], Bench](faulty)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.state == faulty and dialogue.told == some(message.words)
+    for change in 0..5:
+      var row = Bench.Clear.described
+      case change
+      of 0: row.first = "on"
+      of 1: row.low = 3
+      of 2: row.high = 1
+      of 3: row.unit = "px"
+      of 4: row.is_smooth = true
+      else: row.values = VALUES_SWITCH
+      checkpoint $change
+      check row.faults.len == 1
+
+
+  test "file holds no button, and names one that stands there":
+    let text = faulty.toFile("bench", Bench.toSeq)
+    check "clear" notin text and text.readSettings("bench", faulty).settings.values == faulty.values
+    let read = text.replace("(paint none)", "(paint none)\n  (clear)")
+      .readSettings("bench", initSettings[Bench]())
+    check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
+    check read.settings.values == faulty.values
+
+    # Change that button makes goes to file, value by value.
+    let after = faulty.ran(Bench.Clear, []).state
+    check text.withSettings("bench", faulty, after) == text.replace("(leak on)", "(leak off)")
+
+
 suite "Internal: File of settings":
   test "every state goes out and comes back whole, with its keys":
     var generator = initRand(0)
     let keys = @[
-      Key[Setting](chord: "Alt+G", action: Setting.Glow, parameters: @[initThing(FLIP)]),
-      Key[Setting](
-        chord: "Alt+Up", action: Setting.Light, parameters: @[initAmount(5, is_step = true)])
-    ]
+      initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
+      initKey("Alt+Up", Setting.Light, [initAmount(5, is_step = true)])
+    ] & Signal.toSeq.mapIt(initKey[Setting]("F" & $(ord(it) + 1), it))
     for _ in 1..SAMPLES:
       let
         lamp = generator.lampAny
         back = lamp.toFile("lamp", Setting.toSeq, keys).read
-      check back.problems.len == 0 and back.settings == lamp and back.keys == keys
+      check back.problems.len == 0 and back.settings == lamp
+      check back.keys.mapIt(it.toText) == keys.mapIt(it.toText)
+      check back.keys.mapIt(it.line) == toSeq(10 .. 9 + keys.len)  # Root and settings go first.
 
 
   test "change rewrites its value alone":
@@ -363,3 +475,10 @@ suite "Internal: File of settings":
     ]:
       checkpoint text
       check text.read.problems.mapIt(it.words) == @[words]
+
+
+  test "action whose name file cannot hold stops build":
+    # Writer puts name bare, so name of two words would come back as action and its parameter.
+    check compiles(readActions[Whole]("", "lamp"))
+    check not compiles(readActions[Parted]("", "lamp"))
+    check not compiles(readActions[Keyed]("", "lamp"))

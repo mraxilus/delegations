@@ -4,7 +4,7 @@
 
 import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
 import ../../../knoller/src/knoller
-import ../../src/[domains, findings, overseer, prose_own, provenance, toolchain]
+import ../../src/[domains, findings, kinds, layout, overseer, prose_own, provenance, toolchain]
 import ./fixtures
 
 
@@ -13,7 +13,7 @@ const  #  Hold least that broken tree reports, so that law over it is no empty o
     "koch.cited-test",
     "koch.duplicate-paragraph",
     "koch.root-standard",
-    "koch.verb-mention",
+    "koch.subcommand-mention",
     "fixed-wait",
   ]
     ## List rules of checks that read other files, or that ask for file apart from main loop.
@@ -36,7 +36,7 @@ suite "Audit":
   test "pass for one file gives findings that whole pass gives at that file, for each file":
     # Domain: each file of good tree, once every file breaks its form.
     #   Each glossary defines `utilize` and lists `JSON`, which each other file then uses.
-    #   `koch.nim` dispatches one verb, and each file names other one and waits fixed time.
+    #   `koch.nim` dispatches one subcommand, and each file names other one and waits fixed time.
     #   Each record cites test that stands, and one that does not.
     #   So check of one file reports, and each check that reads other files reports too.
     const glossary = "# Fixture\n\nWords.\n\n## Standards\n\n- **ZQ**, own: `JSON`.\n\n" &
@@ -87,6 +87,14 @@ suite "Audit":
       check files.deduplicate.len > 1 and files.isSorted
       check places[0] > last  # each part stands after one before it
       last = places[^1]
+
+
+  test "print file meets its own terms alone, and no check of text (#2123)":
+    let
+      path = DIRECTORIES_GOOD[0] & "/prints/housing.3mf"
+      tree = treeGood() & @[Entry(path: path, kind: path.classify, size: 1)]
+    check tree.auditTree.mapIt((it.path, it.rule)) ==
+      @[(path, "koch.print-program"), (path, "koch.print-suite")]
 
 
   test "rules stamp derives from tree contents in RULES order":
@@ -175,7 +183,7 @@ suite "Audit":
       termed = good.replaced(glossary, TEXT_GLOSSARY & "\n**Mend**:\nA ruling on a card.\n")
       line = "# Project\n\nPurpose.\n\nEach card takes a mend.\n"
     for (tree, path, count) in [(termed, DIRECTORY_ALPHA & "/README.md", 0),
-        (good, DIRECTORY_ALPHA & "/README.md", 1), (termed, DIRECTORY_DRIVER & "/README.md", 1)]:
+        (good, DIRECTORY_ALPHA & "/README.md", 1), (termed, DIRECTORY_OVERSEER & "/README.md", 1)]:
       let found = tree.replaced(path, line).auditTree
       check found.countIt(it.rule == "koch.approved-word" and it.path == path) == count
       check found.allIt(it.rule == "koch.approved-word")
@@ -248,7 +256,7 @@ suite "Audit":
       @[(path, 3)]
 
 
-  test "import by path into other project, and package of driver, reach umbrella (D1 of #927)":
+  test "import by path into other project, and package of script, reach umbrella (D1 of #927)":
     let
       head = "## Read parser.\n\n" & STRICT_FUNCS & "\n\n"
       tree = treeGood().with(
@@ -261,7 +269,7 @@ suite "Audit":
       found = tree.auditTree
     check found.filterIt("stays inside its project" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/src/alpha.nim", 5)]
-    check found.filterIt("driver imports no package" in it.brief).mapIt((it.path, it.line)) ==
+    check found.filterIt("build script imports no package" in it.brief).mapIt((it.path, it.line)) ==
       @[(DIRECTORY_ALPHA & "/tools/build.nim", 5)]
 
 

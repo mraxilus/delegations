@@ -203,7 +203,7 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST.said(line).state
 
 
-  test "order heard with doubt runs nothing, and asks for it again":
+  test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
     for line in ["yes", "no", "undo", "xruti"]:
@@ -459,6 +459,143 @@ suite "Internal: Lines of settings":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("timer on", Modality.Voice)
     check dialogue.state.values[Setting.Timer] == "on"
+
+
+  test "signal in brackets does what its word does, and action of same name goes first":
+    for signal in Signal:
+      var (word, exact) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
+        initDialogue[Lamp, Setting](initSettings[Setting]()))
+      for line in ["glow off", "light 35", "timer"]:
+        word.say(line, Modality.Text)
+        exact.say(line, Modality.Text)
+      word.say($signal, Modality.Text)
+      exact.say("(" & $signal & ")", Modality.Text)
+      checkpoint $signal
+      check word == exact
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("glow off", Modality.Voice)
+    dialogue.say("(undo)", Modality.Voice, is_unsure = true)
+    check dialogue.state.values[Setting.Glow] == "off"
+    check dialogue.told == some(Message.SayAgain.words)
+    for line in ["(undo 5)", "(\"undo\")", "(undone)"]:
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.state.values[Setting.Glow] == "off" and dialogue.told.isSome
+    var turn = initDialogue[Settings[Turn], Turn](initSettings[Turn]())
+    turn.say("(take on)", Modality.Text)
+    check turn.state.values[Turn.Take] == "on"
+    turn.say("(take)", Modality.Text)
+    check turn.told == some(parametersUnfit(1, 0))
+    check Key[Setting](chord: "F2").toLine == ""
+
+
+  test "question that line left open ends with next line that names none of its settings":
+    for line in ["zzz", "undo", "light 35", "glow 6", "soft", "timer glow", "label"]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say("off", Modality.Text)
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.between.len == (if line == "soft": 2 else: 0) and dialogue.meant.len == 0
+
+      # Value that waited is gone too, so touch of setting changes nothing.
+      let before = dialogue.state
+      dialogue.begin(Setting.Glow, Modality.Touch)
+      check dialogue.state == before
+    for change in 0..3:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say("light 35", Modality.Text)
+      dialogue.say("off", Modality.Text)
+      check dialogue.meant.len == 2
+      case change
+      of 0: dialogue.leave
+      of 1: dialogue.turnBack
+      of 2: dialogue.replace(initSettings[Setting]())
+      else: dialogue.begin(Setting.Shade, Modality.Touch)
+      checkpoint $change
+      check dialogue.between.len == 0 and dialogue.meant.len == 0
+
+
+  test "line that names setting with value goes before value that waits":
+    for asked in ["off", "on", "jarco"]:
+      for (line, setting, value) in [("glow on", Setting.Glow, "on"),
+          ("(glow off)", Setting.Glow, "off"), ("timer on", Setting.Timer, "on"),
+          ("shade cloth", Setting.Shade, "cloth"), ("light 35", Setting.Light, "35")]:
+        for is_unsure in [false, true]:
+          var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+          dialogue.say(asked, Modality.Text)
+          dialogue.say(line, Modality.Text, is_unsure)
+          if is_unsure: dialogue.say("yes", Modality.Text)
+          checkpoint asked & ", " & line & ", " & $is_unsure
+          check dialogue.state.values[setting] == value and dialogue.undone.len == 1
+    for (asked, line, bench, value) in [("harder", "heat 30", Bench.Heat, "30"),
+        ("harder", "speeed 30", Bench.Speed, "30"), ("bare", "crack plant", Bench.Crack, "on"),
+        ("bare", "paint red", Bench.Paint, "red")]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(asked, Modality.Text)
+      dialogue.say(line, Modality.Text)
+      if dialogue.isReady: dialogue.say("yes", Modality.Text)
+      checkpoint asked & ", " & line
+      check dialogue.state.values[bench] == value and dialogue.undone.len == 1
+
+
+  test "word for value belongs to settings that hold it, and to no other one":
+    for (line, between) in [("plant", @[Bench.Crack, Bench.Leak]),
+        ("bare", @[Bench.Crack, Bench.Paint]), ("harder", @[Bench.Heat, Bench.Speed]),
+        ("harder by 5", @[Bench.Heat, Bench.Speed]), ("harder 5", @[Bench.Heat, Bench.Speed]),
+        ("on", @[Bench.Crack, Bench.Leak, Bench.Motion])]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.between == between
+    for (line, bench, value) in [("leak plant", Bench.Leak, "on"),
+        ("paint bare", Bench.Paint, "none"), ("crack bare", Bench.Crack, "off"),
+        ("heat harder", Bench.Heat, "22"), ("speed harder", Bench.Speed, "25")]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.last.isSome and dialogue.state.values[bench] == value
+
+    # Setting that lacks word refuses it, and says which values it takes, where it has list.
+    for (line, bench) in [("motion plant", Bench.Motion), ("leak bare", Bench.Leak),
+        ("motion harder", Bench.Motion), ("crack harder", Bench.Crack),
+        ("paint more", Bench.Paint), ("heat plant", Bench.Heat)]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      let values = bench.described.values.mapIt(it.shown)
+      check dialogue.is_refused and dialogue.told == some(
+        if values.len > 0: valueUnfit(values) else: Message.ParameterUnfit.words)
+      check dialogue.state == initSettings[Bench]()
+
+    # Two values that no one setting takes together are two actions.
+    for line in ["bare harder", "plant bare", "harder none", "red off", "red harder", "red more"]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say(line, Modality.Text)
+      checkpoint line
+      check dialogue.told == some(Message.OneAction.words) and dialogue.between.len == 0
+      check dialogue.state == initSettings[Bench]() and dialogue.action.isNone
+
+
+  test "line that fits several settings gives all of it to one that person names next":
+    for (line, bench, value) in [("bare", Bench.Crack, "off"), ("bare", Bench.Paint, "none"),
+        ("harder", Bench.Heat, "22"), ("harder", Bench.Speed, "25"),
+        ("harder by 5", Bench.Heat, "25"), ("harder 5", Bench.Speed, "5")]:
+      for modality in [Modality.Voice, Modality.Touch]:
+        var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+        dialogue.say(line, Modality.Voice)
+        if modality == Modality.Voice: dialogue.say($bench, modality)
+        else: dialogue.begin(bench, modality)
+        checkpoint line & ", " & $bench
+        check dialogue.last.isSome and dialogue.state.values[bench] == value
+        check dialogue.meant.len == 0
+
+    # Setting that line does not fit takes nothing of it.
+    for modality in [Modality.Voice, Modality.Touch]:
+      var dialogue = initDialogue[Settings[Bench], Bench](initSettings[Bench]())
+      dialogue.say("plant", Modality.Voice)
+      if modality == Modality.Voice: dialogue.say("motion", modality)
+      else: dialogue.begin(Bench.Motion, modality)
+      check dialogue.state == initSettings[Bench]() and dialogue.action == some(Bench.Motion)
 
 
   test "words that no phrase holds lead on by what program finds":

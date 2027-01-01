@@ -61,6 +61,10 @@ proc styleOf*(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
 proc styleBefore*(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
   ## Read computed style of what style sheet puts before element.
 
+proc styleExample*(element: JsObject): JsObject {.importjs:
+    "getComputedStyle(#, '::placeholder')".}
+  ## Read computed style of example that empty field shows.
+
 proc ownText*(element: JsObject): cstring {.importjs:
     "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
   ## Read text that element itself holds, without text of its children.
@@ -78,6 +82,11 @@ proc text*(element: JsObject): string = $element.textContent.to(cstring)
 
 proc isShown*(element: JsObject): bool = element.getClientRects().length.to(int) > 0
   ## Tell whether element takes place on page.
+
+
+proc standsInWindow*(element: JsObject): bool {.importjs:
+    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
+  ## Tell whether window shows whole height of element, where page stands now.
 
 
 

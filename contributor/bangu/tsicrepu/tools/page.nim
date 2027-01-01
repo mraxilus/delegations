@@ -33,7 +33,7 @@ import std/[base64, json, options, os, osproc, strutils, tables]
 import ricysoho/style
 
 import ../app/page/[files, words]
-import ./[build, drive, parts]
+import ./[build, drive, parts, writes]
 
 
 type Job = object  ## Define one module to compile to JavaScript.
@@ -222,12 +222,12 @@ proc writeBeside(): string =
   if code != 0:
     stderr.writeLine "Archive should hold licence of library; got `" & licence & "`."
     return
-  writeFile(DIRECTORY_PAGE / LICENCE, licence)
-  copyFile(paths[2], DIRECTORY_PAGE / LIBRARY)
+  if not writeWhole(DIRECTORY_PAGE / LICENCE, licence): return
+  if not writeWhole(DIRECTORY_PAGE / LIBRARY, files = [paths[2]]): return
   let model = readFile(whole.get)
   for part in PARTS:
     let bytes = model[part.first ..< part.first+part.bytes]
-    writeFile(DIRECTORY_PAGE / part.name, part.bytes.header & bytes)
+    if not writeWhole(DIRECTORY_PAGE / part.name, part.bytes.header & bytes): return
   paths[1].absolutePath
 
 
@@ -241,7 +241,7 @@ proc writePage(): string =
   let flag = "-d:tsicrepu.symbols=" & symbols
   if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED, flags: @[flag])]): return
   let page = builtPage(readFile(PATH_COMPILED))
-  writeFile(PATH_PAGE, page)
+  if not PATH_PAGE.writeWhole(page): return
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len
   flag
