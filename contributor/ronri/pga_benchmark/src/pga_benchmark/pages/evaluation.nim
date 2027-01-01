@@ -22,16 +22,16 @@
 ##   Time counts cycles at one clock, and change can lower clock that core runs its code at. So
 ##     note under figures names each function that did, with its ratio in wall time.
 ##   Spread is read from evaluations themselves, over each function that change left alone while
-##     it moved others. Change moves code beside such function too, and its time by up to few
-##     percent. So range of those ratios is what page can mark by mistake, and page states it
-##     beside figures it qualifies. Only evaluations over runs in use count, since fewer runs
+##     it moved others. Time of such function moves too, most likely since change moves code beside
+##     it. So range of those ratios is what page can mark by mistake, and page states it beside
+##     figures it qualifies. Only evaluations over runs in use count, since fewer runs
 ##     read wider range. Spread holds 99% of ratios, so about one time in hundred is marked as
 ##     moved by mistake.
 ##
 ##   Cost: measurand counts as touched where its library function moved. Measurand served by
 ##     composition of several functions is left out, as `pairTimes` leaves it out of median.
-##   Cost: function that calls one that moved, and keeps its own counts, counts as left alone. So
-##     real change of its time widens spread.
+##   Cost: function whose code changed and whose counts did not counts as left alone. So real
+##     change of its time widens spread.
 ##   Cost: diff takes table of common lengths over lines between shared head and tail.
 ##     So build of page holds about million counts where whole file of about thousand lines
 ##         changes.
@@ -100,7 +100,7 @@ func spread*(
   ## Read spread from each function that change left alone while it moved others.
   ##   Evaluation over other count of runs reads other range of machine, so it is left out.
   ##   Algebra where nothing moved is left out too, since both builds there place code alike.
-  ##     Its ratios read ×0.99 to ×1.01, where these read ×0.96 to ×1.04 (2027-01-01).
+  ##     Its ratios read ×0.99 to ×1.01, where these read ×0.95 to ×1.04 (2027-01-01).
   var ratios: seq[float]
   for evaluation in evaluations:
     if evaluation{"taken", "runs"}.getInt != RUNS_EVALUATION: continue

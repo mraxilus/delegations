@@ -41,8 +41,8 @@ type Results*[T] = object
   ##     Result and operand of one width then stay half page apart, as far as they can. Those of
   ##     two widths meet in low 12 bits, and at same indices in each run.
   ##   Results on stack stood at new distance in each run before. Of 182 timed loops at rga4d, 59
-  ##     then spread by more than 5% over 41 runs, and 13 do so here (2027-01-01). Distance from
-  ##     1 024 to 3 840 bytes serves alike, and one of 512 bytes or less spreads more.
+  ##     then spread by more than 5% over 41 runs, and 13 to 17 do so here (2027-01-01).
+  ##     Distance from 1 024 to 3 840 bytes serves alike, and 512 bytes or less spreads more.
   padding {.align(BYTES_PAGE).}: array[BYTES_PAGE div 2, byte]  ## Hold first half of page apart.
   elements*: array[OBJECTS, T]  ## Hold result of each object.
 
