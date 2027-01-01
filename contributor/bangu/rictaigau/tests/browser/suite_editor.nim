@@ -1738,6 +1738,9 @@ proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
   ## punji le korbi le krasi be `word` ta'i le samtci poi pa nu samcu'a cu rinka ke'a
+proc caretBackFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "f.contentWindow.getSelection().modify('move', 'backward', 'character'); })(#)".}
+  ## muvdu le korbi pa lerfu fi le prula'i
 proc readsWatchedFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "var w = f.contentWindow; if (!w.colReads) { var p = w.Element.prototype, " &
     "g = p.getBoundingClientRect; w.colReads = { on: false, words: new Set() }; " &
@@ -8615,6 +8618,23 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     expectThat frame.stepFramed == step, "step of indent fits width of text; got `" &
         $frame.stepFramed & "` for `" & $step & "` in " & width
     if is_open: host_indented.keyed("Escape", "Escape", false, false)
+  # pa lerfu poi se ciska pu pa kunti stuzi cu stali le krasi be le linji
+  #   .i ri go'i pu lo nu le gunka cu spuda
+  frame.drawnFramed("mi klama\n .i do sipna\n le zdani")
+  await frame.stilled
+  await frame.settledFramed
+  host_indented.focused
+  for line in [cstring("i"), "le"]:
+    let was = frame.indentsFramed
+    frame.wordFramed(line).caretedFramed
+    frame.caretBackFramed
+    host_indented.inputted("insertText", "d")
+    let indents = frame.indentsFramed
+    expectThat indents == was, "letter before space that starts line leaves line where it is; " &
+        "got `" & $indents & "` for `" & $was & "`"
+    host_indented.inputted("deleteContentBackward", "")
+    await frame.stilled
+    await frame.settledFramed
   ended "Each line starts at indent that its sentence and its paragraph give"
 
   # pa bridi poi fanmo ne'i le linji be lo selci'a cu jarco ji'a le cmene be ro kunti stuzi be vo'a
