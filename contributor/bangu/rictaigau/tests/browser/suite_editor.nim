@@ -624,6 +624,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa sumti poi lu se pi'o li'u cu lidne ke'a cu zvati le remoi stuzi be zo pilno
   TEXT_QUESTION = "xu do klama"  ## pa jufra poi zo xu cu preti ke'a pu le linji be le bridi
   TEXT_COMMAND = "ko klama"  ## pa jufra poi zo ko cu minde ke'a
+  MOODS_QUOTED = [("mi cusku lu ko klama li'u", "cusku", Mood.Claim),
+      ("mi cusku lu mi klama .i xu do klama li'u", "cusku", Mood.Claim),
+      ("mi cusku lo'u xu ko le'u", "cusku", Mood.Claim), ("mi cusku zo xu", "cusku", Mood.Claim),
+      ("xu do cusku lu mi klama li'u", "cusku", Mood.Question),
+      ("mi cusku lu do klama li'u xu", "cusku", Mood.Question),
+      ("mi cusku lu do klama .i ko cadzu li'u xu", "cusku", Mood.Question),
+      ("mi klama to xu do djuno toi", "klama", Mood.Claim),
+      ("mi klama .i to xu do djuno toi", "djuno", Mood.Question)]
+    ## lo selci'a .e pa valsi be ri .e le klesi be le jufra poi vasru le valsi
+    ##     to `D3 b` pe `#1256` toi
   TEXT_DOI = "doi djan. mi klama"  ## pa linji pe zo doi poi jarco no glico selci'a
   TEXT_RUN = "lo gerku cu sutra bajra"  ## pa bridi poi le selbri be ke'a cu tanru
   TEXT_LINKED = "xamgu be do zdani"
@@ -4252,6 +4262,18 @@ proc runSuite() {.async.} =
       "tag before se names number of converted selbri, and sumti each name in order"
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar text of its kind or its role"
+
+  # pa jufra cu cpacu le klesi be vo'a ro valsi be vo'a po'o to `D3 b` pe `#1256` toi
+  #   .i zo ko .a zo xu poi se sitna cu galfi le klesi be no jufra poi sitna
+  for (text, word, mood) in MOODS_QUOTED:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    let bar = barInnermost(Category.Bridi, wordAt(word))
+    expectThat bar >= 0 and meaningAt(bar).split(MARK_KIND)[0] == $mood, "sentence takes its kind " &
+        "from no word that it quotes; got `" & meaningAt(bar) & "` at `" & word & "` of `" & text &
+        "`"
+  ended "Sentence takes its kind from its own words, and from none that it quotes or that " &
+      "stands in parentheses"
 
   # ro linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
   #   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
