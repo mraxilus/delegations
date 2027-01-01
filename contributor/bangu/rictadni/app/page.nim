@@ -482,7 +482,9 @@ proc keyPressed(event: JsObject) =
   ##   Control with `z` takes last change of tags back, and with Shift, or with `y`, does it again.
   ##     Text area and field that holds text keep undo of browser (`isUndoing`).
   ##     Key that stays down takes one step, so it never goes on from letters of field to tags.
-  ##     Cost: person who emptied field of tags by hand brings back no word there, but tag.
+  ##     Elsewhere browser never gets key, also where page has no step to take.
+  ##       Chromium would take back letters of other field, as name, and so open other thing.
+  ##     Cost: person who emptied field of tags by hand brings back no word there.
   ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
@@ -502,9 +504,9 @@ proc keyPressed(event: JsObject) =
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
   elif is_control and (letter == "z" or (letter == "y" and not is_shift)):
     let direction = if letter == "z" and not is_shift: Direction.Back else: Direction.Again
-    if is_open or event.repeat.to(bool) or event.target.isUndoing: return
-    if not direction.isTurnable: return
-    timed(Work.Tag, event, proc() = turnChange(direction))
+    if is_open or event.target.isUndoing: return
+    if not event.repeat.to(bool) and direction.isTurnable:
+      timed(Work.Tag, event, proc() = turnChange(direction))
   elif is_control: return
   elif key == "Escape":
     let panel = byId("profile")
