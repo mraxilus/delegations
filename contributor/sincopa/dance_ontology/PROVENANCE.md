@@ -6000,7 +6000,8 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 - **The path says nothing where the phone may be off by more than 0.5 m.** That is some 7 s from a
   film that is joined to the others. On the first real recording, the chip alone was off by 1 cm
   after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7 s, each at the median.
-- A film that shares no mark with the others stands *loose*. So it has no path, and the others keep
+- A film that shares no mark with the others stands *loose*. The chip alone can carry the phone into
+  it, from a joined film that lies 8 s off or less. Further off it has no path, and the others keep
   theirs. Verified by the law "film of other room is joined to none, so nothing is said of its
   place".
 
@@ -6017,16 +6018,28 @@ say all of it (`isCarried` of `capture/rooms.nim`).
 - **A phone that lies still cannot tell how far off a mark stands.** So a first guess takes each
   mark to stand 2.5 m off, and lets go of that for the least sign of another distance. Without that,
   4 of 8 such films were joined to none, since their marks came out behind the phone.
-- Verified by the law "films minutes apart are laid beside each other, though chip wandered, and
-  phone lay still".
+- **A film that shares marks with no other one stands as the films of its own stretch,** since the
+  chip carried the phone between those. Where none of them shares a mark either, nothing tells how
+  it stands.
+- Three laws verify how films are laid:
+  - "films minutes apart are laid beside each other, though chip wandered, and phone lay
+    still";
+  - "film is turned as most marks of its pictures say, and one in no picture shares none";
+  - "films stand as first one, through other films that they share marks with".
+- **Across a gap of more than 8 s, the phone is carried from one side alone** (`walked` of
+  `capture/walks.nim`). That is the nearer film of those that tell the place. So that side alone
+  says how sure the path is there. A film that is loose carries the phone nowhere. Verified by the
+  law "phone stands no further off than path says, also where chip alone carries it between films".
+- A chip that falls silent in such a gap harms nothing, since nothing is carried over it. The first
+  of those laws drops a second of it there.
 - On 11 drawn hands, in seven settings each, every film was joined. The settings part films by 3 s
   to 20 min, and the phone moves or lies still. Each film was off by 0.4 cm at the median, and by
-  1.4 cm in the worst case. Before, the chip alone put a film 6.2 m off after 30 s. Each of 11 films
-  of another room stayed loose.
+  1.3 cm in the worst case. The chip alone puts a film 6.2 m off after 30 s. Each of 11 films of
+  another room stayed loose. A probe outside the tree took these, with the hands of seeds 11 to 21.
 - Rejected: to find how a film leans besides its heading. A chip that adds 0.3 m/s² leans a phone
   that lies still by 2.5 degrees. Such films came out the same without it, on three hands.
-- A drawn night of 4 h, with four films an hour or more apart, came out within 0.3 cm. It took 29 s
-  and 2.7 GB. Measured 2027-01-01.
+- Two drawn nights of 4 h, each with four films an hour or more apart, came out within 0.5 cm. One
+  took 24 s and 2.6 GB. Measured 2027-01-01.
 - Unresolved: a night with more than 6 minutes of film in all. One equation holds all of it, and
   time grows with the cube of its moments.
 - Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
@@ -6057,11 +6070,14 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
 - Unresolved: whether a thing of known size can say, once, where the lens of a phone sits. Each
   later recording of that phone would then have its true size.
 
-### What it costs, and what it leaves
+## What a room costs to solve
 
-- It takes 19 s for that recording, whose films last 14 s. Some 13 of them go to the decoder and to
-  following marks, and the decoder alone uses more than one core. The films are read at half their
-  size. The path came out the same within 0.5 cm at whole size, in four times the time.
+**The first real recording takes 19 s, and a drawn film of 4 minutes takes 4 minutes.** Each way in
+which that was cut is below, with what it gives up (A phone in a room).
+
+- The films of that recording last 14 s. Some 13 of its 19 s go to the decoder and to following
+  marks, and the decoder alone uses more than one core. The films are read at half their size. The
+  path came out the same within 0.5 cm at whole size, in four times the time.
 - **Marks are looked for once, and each in up to 32 pictures.** Looks at one mark miss alike, so
   many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
   path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
