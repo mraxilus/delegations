@@ -1048,9 +1048,10 @@ button stands beside the heard words, over the menu too, where a finger reaches 
   hearing. So a text can hold `close`. Each of them counts only alone, so `two three done` is text.
 - **Silence ends nothing that the person began.** Chromium ends a session by itself after some
   seconds of it, so the page starts the next one. It stops after 20 silent ones in a row, and says
-  so. That is some 3 minutes, by a length of 8 s for each (recalled). The host of a page starts one
-  by a press alone. So the page stops as the host does, and says so. A page out of sight hears
+  so. That is some 3 minutes, by a length of 8 s for each (recalled). A page out of sight hears
   nobody.
+- **The host of a page starts a session by a press alone.** So the page stops as the host does, and
+  says so.
 - **`clear` empties the text, and `restore` brings it back.** So a word that speech heard wrong
   loses nothing. A sample that takes the place of a text leaves it behind the same act. `restore`
   goes round all such texts, as the button of the settings does (`app/asides.nim`).
@@ -1074,10 +1075,11 @@ Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chrom
 another, and for neither in the rest. It gives its last words after the press that stops, and ends
 by itself, as a real one can.
 
-Verified by hand, 2027-01-01, with six breaks at once, and each failed a check of its own. They are
-a button that never shows that the page hears, a place that reaches no gismu, a link and a fold that
-no voice names, and an end and a refusal of the host that the page drops. Unverified: a real
-microphone, the real host, and what real speech makes of these words.
+Verified by hand, 2027-01-01, with six breaks at once, and each failed a check of its own. The
+first two are a button that never shows that the page hears, and a place that reaches no gismu. The
+next two are a link and a fold that no voice names. The last two are an end and a refusal of the
+host that the page drops. Unverified: a real microphone, the real host, and what real speech makes
+of these words.
 
 ## Undo on the tag page
 
