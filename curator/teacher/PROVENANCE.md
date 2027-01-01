@@ -383,10 +383,11 @@ the curator projects (#2008).
 
 - It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
   here names the works, so it does not give that name.
-- **The build asks `koch name-pages` for each address**, and gives it to the link whose words are
-  that name. So the shell holds no address, and no link opens the page of another name.
-- **The build stops at a title that koch gives otherwise**, and at a page above that no link names.
-  The drive then holds that the path reads as that title.
+- **The build asks `koch name-pages` for the title and for each address.** It gives an address to
+  the link whose words are that name. So nobody types a title or an address here, and no link opens
+  the page of another name.
+- **The build stops at a page above that no link names.** The drive then holds that the path reads
+  as the title.
 - Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
 
 **The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
@@ -455,7 +456,7 @@ language with a decimal comma, and a project that needs one adds its own branch.
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
-- **The title of the window stays English too,** and says so by its own `lang`. The build fills the
+- **The title of the page stays English too,** and says so by its own `lang`. The build fills the
   line for a search once, so only its English cell ever shows.
 - **Cost:** a press on a language writes each status line again. So a screen reader can speak each
   one, that of a file saved earlier among them.
