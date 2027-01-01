@@ -32,6 +32,9 @@ const
   BLOCK = 48  ## Take so many columns at once, so that they stay near processor.
   LEAST = 1e-6  ## Add so much to each unknown that is damped, so that none stands free there.
   LEAST_ALWAYS = 1e-12  ## Add so much to each unknown in any case, so that none stands free at all.
+  DAMPING_SPREAD = 1e-9
+    ## Damp sums so when they are asked how sure they are. Undamped, rounding alone broke one split
+    ##     of ten; from 1e-10 to 1e-8, spreads moved by less than 1%.
   LANES = 4  ## Add up so many sums side by side, which processor then takes at once.
   EASES_MOST = 30  ## Ease step so many times by split of earlier round, before sums are split anew.
   EASED_LEFT = 1e-3
@@ -381,7 +384,7 @@ func spread*(equations: sink Equations, slopes: Step): Option[float] =
     pull = if i < equations.shared: slopes.moments[i div EACH][i mod EACH]
            else: slopes.shared[i-equations.shared]
   for i, mark in equations.marks.mpairs: mark.push = slopes.marks[i]
-  let moved = equations.solved(0.0)
+  let moved = equations.solved(DAMPING_SPREAD)
   if moved.isNone: return
   var square = 0.0
   for i, own in moved.get.moments:
