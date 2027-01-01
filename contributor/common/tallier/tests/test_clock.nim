@@ -13,8 +13,9 @@ when defined(js): {.define: nodejs.}  # Lets `std/unittest` find Node; C build r
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, unittest]
-when not defined(js): import std/[os, times]
+import std/[options, unittest]
+when defined(js): import std/sequtils
+else: import std/[os, times]
 
 import ../src/tallier
 import ../src/tallier/clocks
