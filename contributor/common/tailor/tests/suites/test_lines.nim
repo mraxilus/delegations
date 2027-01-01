@@ -222,43 +222,78 @@ suite "Internal: Lines":
     for (typed, kept) in [("(draft) notes", "(draft) notes"), ("\"a\" b", "\"a\" b"),
         ("a \"b\"", "a \"b\""), ("\"a\" and \"b\"", "\"a\" and \"b\""), ("\"a b\"", "a b"),
         ("“a b”", "a b"), ("“a” b", "“a” b"), ("\"(a) b\"", "(a) b"), ("(a", "(a"),
-        ("?why, me!", "?why, me!"), ("\"half", "\"half"), ("(5 and 6)", "(5 and 6)")]:
+        ("?why, me!", "?why, me!"), ("\"half", "\"half"), ("(5 and 6)", "(5 and 6)"),
+        ("“a” b”", "“a” b”"), ("“a “b”", "“a “b”"), ("\" a b \"", "a b")]:
       checkpoint typed
       for dialogue in [DESK_FIRST.said("write " & typed & " at 33"),
           DESK_FIRST.said("write " & typed, "33"), DESK_FIRST.said("write", "33", typed),
           DESK_FIRST.said("write: " & typed & " (at 33)")]:
         let (note, read) = (dialogue.state.things[^1], dialogue.state.toFile.toDesk.desk)
         check note.text == kept and note.at.toDigits == "33"
+        check dialogue.last.get.given.anyIt(it.parameter == initText(kept))  # Before desk trims it.
         check read.things[^1].text == kept
 
 
-  test "mark between name and words that no space parts belongs to one of them":
-    for (line, kept) in [("write:milk at 33", "milk"), ("write(draft) at 33", "(draft)"),
-        ("write\"milk\" at 33", "milk"), ("write:“milk” at 33", "milk"),
-        ("write - milk at 33", "milk"), ("write milk, at 33", "milk,"),
-        ("write milk(at 33)", "milk"), ("write \" at 33", "")]:
+  test "mark between name, words and place belongs to one of them":
+    for (line, kept) in {
+      "write:milk at 33": "milk", "write(draft) at 33": "(draft)",
+      "write\"milk\" at 33": "milk", "write:“milk” at 33": "milk",
+      "write - milk at 33": "milk", "write - (draft) at 33": "(draft)",
+      "write : milk at 33": "milk", "write , milk at 33": "milk", "write; milk at 33": "milk",
+      "write milk, at 33": "milk,", "write milk(at 33)": "milk", "write milk?(at 33)": "milk?",
+      "write (milk)(at 33)": "(milk)", "write\t(a b)\tat 33": "(a b)",
+      "write a \"b\"\tat 33": "a \"b\"",
+      "write :) milk at 33": ":) milk", "write ? milk at 33": "? milk",
+      "write ... milk at 33": "... milk", "write % of it at 33": "% of it",
+      "write ( draft ) at 33": "( draft )", "write milk :) at 33": "milk :)",
+      "write !important at 33": "!important", "write −5 degrees at 33": "−5 degrees",
+    }:
       let dialogue = DESK_FIRST.said(line)
       checkpoint line
-      if kept.len == 0: check dialogue.state == DESK_FIRST
-      else: check dialogue.state.things[^1].text == kept
+      check dialogue.state.things.len == DESK_FIRST.things.len + 1
+      check dialogue.state.things[^1].text == kept
+    check DESK_FIRST.said("write \" at 33").state == DESK_FIRST
+
+
+  test "quote and bracket go where their partner stands outside words, and stay where it has none":
+    for (line, kept) in {
+      "write \"milk at 33\"": "milk", "\"write milk\" at 33": "milk",
+      "\"write\" milk at 33": "milk", "write “milk at 33”": "milk", "“write milk” at 33": "milk",
+      "write \"milk\"at 33": "milk", "write \" milk \" at 33": "milk",
+      "write “ milk ” at 33": "milk", "write (milk at 33)": "milk",
+      "write milk ( at 33 )": "milk", "write 5\" at 33": "5\"",
+      "write 5\" pipe at 33": "5\" pipe",
+      "write (a at 33": "(a", "write a) at 33": "a)", "write \"a\" b (at 33)": "\"a\" b",
+      "write (a) b) at 33": "(a) b)",
+    }:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state.things.len == DESK_FIRST.things.len + 1
+      check dialogue.state.things[^1].text == kept
+    check DESK_FIRST.said("\"write milk\"", "33").state.things[^1].text == "milk"
 
 
   test "line in brackets is exact form, and is words where action takes them and form is none":
     let waiting = DESK_FIRST.said("write", "33")
-    for (line, kept) in [("(draft)", "(draft)"), ("(move the", "(move the"), ("(a) b", "(a) b")]:
+    for line in ["(draft)", "(move the", "(remove cup", "(a) b", "(5)", "(take) the train",
+        "(remove cup) is on the list", "(leave) the door open", "(move clock 45) by Anna"]:
       var dialogue = waiting
       dialogue.say(line, Modality.Text, is_unsure = true)
       checkpoint line
       check dialogue.state == DESK_FIRST and dialogue.told == some(Message.SayYes.words)
       dialogue.say("yes", Modality.Text)
-      check dialogue.state.things[^1].text == kept
-      check DESK_FIRST.said(line).state == DESK_FIRST and DESK_FIRST.said(line).told.isSome
-    var dialogue = waiting
-    dialogue.say("(move clock 45)", Modality.Text)
-    check dialogue.at("clock") == "45" and dialogue.state.things.len == DESK_FIRST.things.len
-    dialogue = waiting
-    dialogue.say("(leave)", Modality.Text)
-    check dialogue.state == DESK_FIRST and dialogue.action.isNone
+      check dialogue.state.things[^1].text == line
+    for line in ["(no)", "(stop)", "(cancel)", "(yes)", "(Undo)", "(leave", "()", "(", "(!)"]:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.action == some(Action.Write)
+      check dialogue.told.isSome
+    for (line, count) in {"(move clock 45)": 0, "(remove cup)": -1}:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST.said(line).state
+      check dialogue.state.things.len == DESK_FIRST.things.len + count
+    check DESK_FIRST.said("write", "33", "(leave)").action.isNone
 
 
   test "typed apostrophe of phone reads as plain one":
