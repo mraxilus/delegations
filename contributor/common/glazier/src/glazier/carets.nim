@@ -103,6 +103,16 @@ func reveal*(caret: var Caret) =
   caret.slide = clamp(caret.slide, 0.0, max(0.0, floor(caret.slideMost)))
 
 
+func greet*(caret: var Caret) =
+  ## Slide text so caret that stands alone shows, as program gives field keyboard.
+  ##   Caret that was out of view comes to middle of its room, and not to edge as key brings it.
+  ##   Marks slide nothing then, wherever they stand. Page does both so.
+  if caret.typed.start != caret.typed.caret: return
+  let x = round(64 * caret.xAt(caret.typed.caret)) / 64
+  if x >= caret.slide and x - caret.slide < caret.room: return
+  caret.slide = clamp(floor(x - 0.5 * caret.room) + 1, 0.0, max(0.0, round(caret.slideMost)))
+
+
 func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
   ## Take places of letters as they stand now, and width of field that shows them.
   ##   Text that got shorter, or whose field got wider, leaves no room behind its end.

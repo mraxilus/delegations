@@ -172,7 +172,7 @@ when not defined(js):
       if not kept.is_on: kept.caret.dropMarks  # Marks of field without keyboard are gone on page.
     of Act.Enter: (field.is_entered, field.is_ended) = (true, kept.caret.tell)
     of Act.MarkByProgram:
-      if not kept.is_on: kept.caret.reveal  # Caret comes into view before marks do, as on page.
+      if not kept.is_on: kept.caret.greet  # Caret comes into view before marks do, as on page.
     of Act.Escape:
       kept.caret.giveBack
       fields.steps.drop kept.key
@@ -246,7 +246,7 @@ when not defined(js):
     if kept.caret.isStale: kept.layOut(faces)
 
     # Follow keyboard as it comes and goes.
-    if press.is_focused and not kept.is_on and not (is_acted or kept.is_brought): kept.caret.reveal
+    if press.is_focused and not kept.is_on and not (is_acted or kept.is_brought): kept.caret.greet
     if press.is_focused: kept.is_brought = false
     when defined(linux):
       # Give other windows what person marked, during drag too.
