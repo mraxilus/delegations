@@ -153,6 +153,13 @@ const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
   '--disable-accelerated-2d-canvas', '--default-tile-width=4096', '--default-tile-height=4096',
 ];
+/** Let browser begin its next frame as soon as last one is done.
+ *
+ *  Each simulated frame waits for one of browser's own (`clock.ts`), which otherwise comes 60 times
+ *    in second and no sooner.
+ *  For simulated clock alone: page on real clock is then not one that person meets.
+ */
+const ARGUMENT_UNPACED = '--disable-frame-rate-limit';
 /** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
  *
  *  Screen of coarse pixels often asks for that, and window never colours one. Page keeps its
@@ -578,7 +585,9 @@ async function main(): Promise<void> {
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
   };
-  const browser = await chromium.launch(options);
+  const browser = await chromium.launch({
+    ...options, args: [...options.args, ARGUMENT_UNPACED],
+  });
   // Person who works on look of either front end asks for this walk alone.
   if (is_alike) {
     await driveAlike(browser, `file://${PATH_PAGE}`, directory);
@@ -592,11 +601,13 @@ async function main(): Promise<void> {
 
   await driveSimulated(browser);
   await driveHosted(browser);
-  await driveMeasured(browser);
-  await driveServed(browser);
-  await driveCoarse(browser);
+  // Browser of its own, paced as person's is, for pages on real clock.
+  const browser_paced = await chromium.launch(options);
+  await driveMeasured(browser_paced);
+  await driveServed(browser_paced);
+  await driveCoarse(browser_paced);
   // Blank page of its own, since comparison panel's measure reads its arguments alone.
-  await driveMeasure(browser);
+  await driveMeasure(browser_paced);
   // Page of its own, since host it stands in has to be there before page's script runs.
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   for (const size of [SIZE_VIEW, SIZE_PHONE]) {
@@ -606,13 +617,14 @@ async function main(): Promise<void> {
   await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, at sizes of their own.
   await driveWords(
-    browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
+    browser_paced, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
   // Page of its own too, since limit it runs under has to be there before page's script runs.
   await driveBufferCovered(browser, `file://${PATH_PAGE}`);
   // Last, so control page is read once page itself was.
-  await writeFontFaces(browser);
+  await writeFontFaces(browser_paced);
 
   await browser.close();
+  await browser_paced.close();
   // Browser of its own, since engine flags it counts under are whole process's.
   await driveCounted(options, `file://${PATH_PAGE}`, SIZE_VIEW);
   console.log(`\n${countRun() - countFailed()} of ${countRun()} checks passed.`);

@@ -46,6 +46,10 @@ declare global {
   interface Window {
     /** Browser's own animation frame, kept before clock stands in for it. */
     __frame_real?: (callback: FrameRequestCallback) => number;
+    /** Canvas of one clear pixel, which `runSpan` clears again for each frame. */
+    __pixel_real?: CanvasRenderingContext2D | null;
+    /** Playwright's own clock inside page, which its `clock.runFor` moves too. */
+    __pwClock?: { controller: { runFor: (milliseconds: number) => Promise<void> } };
   }
 }
 
@@ -58,7 +62,8 @@ export async function simulateClock(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.__frame_real = window.requestAnimationFrame.bind(window);
   });
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  // Stop clock in one call, which installs it too. Playwright starts page at real milliseconds
+  //   that pass between two, so page then started later on slower machine.
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   // Idle period as browser grants it at longest, 50 ms, rather than none at all.
   //   Playwright's idle callback says no time remains and no timeout passed, so work that asks
@@ -92,23 +97,35 @@ export function isSimulated(page: Page): boolean {
   return pages_simulated.has(page);
 }
 
-/** Let browser's own rendering step run once, with simulated time held. */
-async function renderReal(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>((done) => {
-    const frame = window.__frame_real;
-    if (frame === undefined) done(); else frame(() => done());
-  }));
-}
-
-/** Move simulated time this far, one frame at time, each after real rendering step. */
+/** Move simulated time this far, one frame at time, each after real rendering step.
+ *
+ *  Page runs whole span in one call, and moves Playwright's clock from inside, as `clock.runFor`
+ *    does. That one asks browser twice for each frame, and has it keep one more script each time.
+ *  Cost: name of that clock belongs to Playwright, whose version is pinned. Page with frames of
+ *    its own would need clock of each moved, and none here has any.
+ *  One clear pixel is cleared again in each frame, so browser has something to draw: it holds
+ *    frame in which nothing changed until next one is due, 17 ms later.
+ */
 async function runSpan(page: Page, milliseconds: number): Promise<void> {
-  let left = milliseconds;
-  while (left > 0) {
-    const step = Math.min(left, MILLISECONDS_FRAME);
-    await renderReal(page);
-    await page.clock.runFor(step);
-    left -= step;
-  }
+  if (milliseconds <= 0) return;
+  await page.evaluate(async ([span, most]) => {
+    const [frame, clock] = [window.__frame_real, window.__pwClock?.controller];
+    if (frame === undefined || clock === undefined) {
+      throw new Error('Page on simulated clock holds no clock of Playwright.');
+    }
+    if (window.__pixel_real === undefined) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      canvas.style.cssText = 'position: fixed; top: 0; left: 0; pointer-events: none;';
+      document.documentElement.append(canvas);
+      window.__pixel_real = canvas.getContext('2d');
+    }
+    for (let left = span; left > 0; left -= most) {
+      window.__pixel_real?.clearRect(0, 0, 1, 1);
+      await new Promise<void>((done) => { frame(() => { done(); }); });
+      await clock.runFor(Math.min(left, most));
+    }
+  }, [milliseconds, MILLISECONDS_FRAME] as const);
 }
 
 /** Move simulated time on by this many milliseconds, firing every timer and frame inside it.

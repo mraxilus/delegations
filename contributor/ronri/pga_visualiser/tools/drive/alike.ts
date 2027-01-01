@@ -33,6 +33,17 @@ const FRAMES_TAB = 4;
 const FRAMES_BEFORE_PRESS = 2;
 /** Same for act that is one event: window draws frame of its own before it counts any. */
 const FRAMES_BEFORE_EVENT = -1;
+/** Simulated milliseconds before state is read in which page's scene is drawn: two of its frames,
+ *  so one at least is whole.
+ */
+const MILLISECONDS_SEEN = 2 * MILLISECONDS_FRAME;
+/** Real milliseconds that pass at least between press or tap and what follows it.
+ *
+ *  Browser keeps some times of its own by real clock, which no script moves: it starts drag of
+ *    marked text 150 ms after press and no sooner. Window has no such clock.
+ *  Two taps that stand nearer than act of script count as pair there, so those wait for whole act.
+ */
+const MILLISECONDS_PRESS_LEAST = 160;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
@@ -503,6 +514,35 @@ async function isNoticeFading(page: Page): Promise<boolean> {
   }, ATTRIBUTE_NOTICE);
 }
 
+/** Say whether anybody looks at scene that page draws from now on.
+ *
+ *  Where nobody does, page does all of its work but last step: calls that fill pixels do nothing.
+ *    Window leaves pixels out too (`renderer.beginFrame`), since walk reads few frames.
+ *  Rejected: driver that throws shapes away, as window's does. Browser counts scene as drawn anew
+ *    then, and puts whole page together again in software, for 3 ms of each frame.
+ */
+async function lookAtScene(page: Page, is_seen: boolean): Promise<void> {
+  await page.evaluate((given) => {
+    const gl = (document.getElementById('gl') as HTMLCanvasElement).getContext('webgl2');
+    if (gl === null) throw new Error('Walk needs page that draws through WebGL2.');
+    for (const call of ['clear', 'drawArraysInstanced'] as const) {
+      if (given) Reflect.deleteProperty(gl, call);
+      else gl[call] = (): void => { /* Nobody looks at this frame. */ };
+    }
+  }, is_seen);
+}
+
+/** Tell whether state is read right after this line of script, or so few frames later that none of
+ *  acts between draws scene whole.
+ */
+function isReadNext(lines: readonly string[], at: number): boolean {
+  const next = lines.slice(at + 1).find((line) => {
+    const [act, text] = line.split('\t');
+    return act !== 'rest' || Number(text) * MILLISECONDS_FRAME_WINDOW >= MILLISECONDS_SEEN;
+  });
+  return next?.startsWith('state\t') ?? false;
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it.
  *
  *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
@@ -547,6 +587,8 @@ export async function driveAlike(
   // Hold span of act that shows slide under way; none where each act runs past every slide.
   let milliseconds_paced: number | undefined;
   let milliseconds_owed = 0; // What whole milliseconds of page's clock left over.
+  let pressed = -Infinity; // Real moment of last press or tap.
+  let is_read = true; // Whether state is read after line of script under way.
   const pass = async (frames: number): Promise<void> => {
     if (milliseconds_paced !== undefined) {
       // Round up, as `alignFrame` reckons with.
@@ -556,7 +598,13 @@ export async function driveAlike(
     milliseconds_owed += frames * MILLISECONDS_FRAME_WINDOW;
     const whole = Math.floor(milliseconds_owed);
     milliseconds_owed -= whole;
-    await advance(page, whole);
+    const seen = is_read ? Math.min(whole, MILLISECONDS_SEEN) : 0;
+    if (whole > seen) {
+      await lookAtScene(page, false);
+      await advance(page, whole - seen);
+      await lookAtScene(page, true);
+    }
+    await advance(page, seen);
   };
 
   const missed: string[] = [];
@@ -578,8 +626,16 @@ export async function driveAlike(
     pointer = [x, y];
     await page.mouse.move(x, y);
   };
-  for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
+  const lines = readFileSync(join(directory, 'script.txt'), 'utf8').split('\n');
+  for (const [at, line] of lines.entries()) {
     const [act = '', text = '', index = '0'] = line.split('\t');
+    if (!['rest', 'lift'].includes(act)) {
+      const least = act === 'tap' ? MILLISECONDS_ACT : MILLISECONDS_PRESS_LEAST;
+      const left = pressed + least - performance.now();
+      if (left > 0) await new Promise((done) => { setTimeout(done, left); });
+    }
+    if (act === 'press' || act === 'tap') pressed = performance.now();
+    is_read = act === 'state' || isReadNext(lines, at);
     let frames_before = 0; // Frames of act that pass before last event of it.
     if (act === 'state') {
       if (milliseconds_paced === undefined) {
@@ -589,7 +645,10 @@ export async function driveAlike(
       const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
         await page.evaluate(logPointer, pointer);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
-      await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
+      // Ask browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
+      const { data } = await metrics.send(
+        'Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
+      writeFileSync(join(directory_page, `${text}.png`), Buffer.from(data, 'base64'));
       count_states += 1;
       // Browser marks and completes words on machines of people, and never in this one.
       for (const field of await page.evaluate(() =>
