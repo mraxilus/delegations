@@ -334,14 +334,18 @@ proc opacityDrawn(element: JsObject): float =
   ($WINDOW.getComputedStyle(element).opacity.to(cstring)).parseFloat
 
 
-proc checkNotice(message: Option[Message]) =
+proc checkNotice(message: Option[Message], told = "") =
   ## Check line of last act shows message, then fades; none where last act did nothing.
+  ##   What it tells screen reader alone stands after message, and nobody sees it.
   ##   Check moves time of animation itself, and leaves it at its start, so each look sees line.
   let
     notice = byId("notice")
     animations = notice.getAnimations().toArray.to(seq[JsObject])
-  expectThat notice.text == (if message.isSome: message.get.words(LANGUAGE_PAGE) else: ""),
+  let words = if message.isSome: message.get.words(LANGUAGE_PAGE) else: ""
+  expectThat notice.text == (if told.len > 0: words & " " & told else: words),
     "notice names last act; got `" & notice.text & "`"
+  expectThat texts("#notice .hidden-text") == (if told.len > 0: @[told] else: @[]),
+    "notice shows message alone"
   expectThat animations.len == (if message.isSome: 1 else: 0), "notice moves where it names act"
   if animations.len == 0:
     expectThat notice.opacityDrawn == 0.0, "notice with no act shows nothing"
@@ -1539,7 +1543,8 @@ proc checkUndo() =
     checkTags(NAME_TAGGED)
     expectThat all("#tags .remove")[0].isFocused, "focus stays on first tag, where person left it"
     if is_changed:
-      checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone))
+      checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone),
+          LANGUAGE_PAGE.noticeTags(texts("#tags .chip").join(" ")).bare)
   ended "`Ctrl+Z` takes each change of tags back, and `Ctrl+Shift+Z` and `Ctrl+Y` do it again"
 
   # Take change back from word of tag, which then keeps focus, and never its button `×`.
@@ -1613,6 +1618,7 @@ proc checkUndo() =
   tagTyped("cukta")
   byId("entry").press("z", Held.Control)
   checkTags(name)
+  checkNotice(some(Message.NoticeUndone), LANGUAGE_PAGE.noticeTags(""))
   typeInto("name", NAME_TAGGED)
   ended "Each thing keeps changes of its own, so step changes thing in front alone"
 
