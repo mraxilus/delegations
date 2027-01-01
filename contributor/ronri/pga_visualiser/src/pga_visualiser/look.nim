@@ -259,14 +259,15 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
   )
     # Browsers hand room between letters down as length, so both have that of their heading.
   result[Control.FieldName] = Look(size: 10.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
-  result[Control.Field] = Look(
-    face: Face.Mono, size: 12.5, ink: Tone.Body,
+  result[Control.Field] = Look(  # Line of 14 pixels, which basis of other font face leaves so.
+    face: Face.Mono, size: 12.5, line: 14.0 / 12.5, ink: Tone.Body,
     fill: Tone.SurfaceSolid, border: Tone.Border, pad_x: 8, pad_y: 7, radius: 8,
   )
   result[Control.Reading] = Look(face: Face.Mono, size: 12.5, ink: Tone.Muted, pad_y: 8)
   result[Control.CellName] = Look(size: 8.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
   result[Control.Cell] = result[Control.Field]
   result[Control.Cell].size = 10.5
+  result[Control.Cell].line = 0.0  # Number holds no letter of other font face.
   result[Control.Cell].pad_x = 5
   result[Control.Cell].pad_y = 5
   result[Control.Note] = Look(size: 11, line: 1.4, ink: Tone.Faint)
