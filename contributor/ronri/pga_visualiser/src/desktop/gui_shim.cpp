@@ -53,6 +53,12 @@ static float outlined(float offset) {
   return (float)(int)(offset * density) / density;
 }
 
+// Hold foot of heading, or of search, that stays while rows pass under it.
+//   Pointer over that meets none of them. Dear ImGui says that it is over such row even so, since
+//     its test of hover asks box of item alone.
+static float foot_pinned = -FLT_MAX;
+extern "C" void guiPinFoot(float y) { foot_pinned = y; }
+
 // Tell whether point meets box with round corners, as browsers have it.
 //   They ask whether pixel of screen that holds point touches box, and pixel that edge cuts does.
 //   Corners stand on whole pixels, and radius is at most half of shorter side.
@@ -60,6 +66,7 @@ static bool isMet(ImVec2 at, float x, float y, float width, float height, float 
   const float density = ImGui::GetCurrentContext()->CurrentPixelDensity, pixel = 1.0f / density;
   const float left = ImFloor(at.x * density) * pixel, top = ImFloor(at.y * density) * pixel;
   if (left >= x + width || left + pixel <= x || top >= y + height || top + pixel <= y) return false;
+  if (top < foot_pinned) return false;
   const ImVec2 from = onPixels(ImVec2(x, y)), until = onPixels(ImVec2(x + width, y + height));
   const float round = ImMin(radius, 0.5f * ImMin(until.x - from.x, until.y - from.y));
   const float across = ImMax(from.x + round - left - pixel, left - (until.x - round));
@@ -2039,15 +2046,6 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
          (is_under ? 128 : 0);
 }
 
-static ImGuiID id_covered = 0;  // Cover that pointer is over, which is no control.
-
-// Take pointer over box, so what lies under it takes none; for heading that rows pass under.
-void guiCover(const char* id, float x, float y, float width, float height) {
-  ImGui::SetCursorScreenPos(ImVec2(x, y));
-  ImGui::InvisibleButton(id, ImVec2(width, height));
-  if (ImGui::GetCurrentContext()->HoveredId == ImGui::GetItemID()) id_covered = ImGui::GetItemID();
-}
-
 // Count presses that follow each other, in frame that hears last of them.
 int guiCountPresses() {
   return ImGui::IsMouseClicked(0) && !guiIsTouched() ? ImGui::GetIO().MouseClickedCount[0] : 0;
@@ -2060,7 +2058,7 @@ bool guiIsShiftHeld() { return ImGui::GetIO().KeyShift; }
 int guiSheetPressed(bool is_control_free) {
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   if (!ImGui::IsMouseClicked(0) || is_list_open || g.HoveredWindow == nullptr) return -1;
-  if (g.HoveredId != 0 && g.HoveredId != id_covered && !is_control_free) return -1;
+  if (g.HoveredId != 0 && !is_control_free) return -1;
   for (int rank = 0; rank < SHEETS_MOST; ++rank)
     if (sheets_round[rank].window == g.HoveredWindow->RootWindow) return rank;
   return -1;

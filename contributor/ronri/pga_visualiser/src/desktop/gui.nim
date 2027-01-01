@@ -398,8 +398,8 @@ proc sheetPressed*(is_control_free: bool): cint {.importc: "guiSheetPressed", si
   ## Rank sheet that press of this frame fell on; -1 where none did, or where control took it.
   ##   `is_control_free` says that control under press lets go of it. Ask once all are laid out.
 
-proc cover*(id: cstring; x, y, width, height: cfloat) {.importc: "guiCover", sideEffect.}
-  ## Take pointer over box, so what lies under it takes none.
+proc pinFoot*(y: cfloat) {.importc: "guiPinFoot", sideEffect.}
+  ## Say where heading or search ends that rows pass under: pointer above that meets none of them.
 
 proc isPressedOutside*(
   x, y, width, height, radius: cfloat

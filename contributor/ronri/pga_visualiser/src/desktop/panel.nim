@@ -1234,10 +1234,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
       panel.selection.addAll picked.toOpenArray(0, panel.count_shown - 1)
       panel.showSelectionMenu()  # Picking from list is picking.
   gui.pinEnd()
-  gui.cover(
-    "##under_search", cfloat(column.x - PAD_SECTION), cfloat(top),
-    cfloat(column.width + 2.0 * PAD_SECTION), heightSearch(),
-  )
+  gui.pinFoot(cfloat(top + heightSearch()))
 
 
 proc removeRow*(
@@ -3635,6 +3632,7 @@ proc layoutPanel*(
     if panel.layoutHeading(section, scene, column, top, now):
       let top_body = bottom + PAD_SECTION
       enterPart(lut_part_by_section[section])
+      gui.pinFoot(panel.boxes_heading[section][1] + panel.boxes_heading[section][3])
       bottom = case section
         of Section.Apply:
           layoutApply(panel, scene, camera, history, column, top_body, now)
@@ -3642,6 +3640,7 @@ proc layoutPanel*(
         of Section.Objects:
           layoutObjects(panel, scene, camera, history, column, top_body, now)
         of Section.View: layoutView(panel, camera, column, top_body, speed)
+      gui.pinFoot(-Inf)
       panel.anchoring.note(
         Piece.Body, ord(section),
         bottom + panel.anchoring.shift - shift_section - top - heightHeading(),
