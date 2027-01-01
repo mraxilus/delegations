@@ -311,7 +311,7 @@ suite "Lines: Breaks":
           inc count
           if text.isBreak(1 + before.size) != ($after in row.starts):
             check text == "text that breaks as in page"
-    check count == 198 * 198
+    check count == 212 * 212
 
 
   test "each rule that looks further than two signs holds as in the page":
