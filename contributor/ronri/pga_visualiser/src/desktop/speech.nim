@@ -431,12 +431,17 @@ when IS_SPEAKING:
     )
 
 
-  template sayLines*(x, top, width, height: float; text: cstring; lines: untyped) =
-    ## Say text of several lines as one, and write them.
-    sayText(x, top, width, height, text, -1)
+  template hushLines*(lines: untyped) =
+    ## Write text that page hides from screen reader too, and say none of it.
     IS_IN_LINES = true
     lines
     IS_IN_LINES = false
+
+
+  template sayLines*(x, top, width, height: float; text: cstring; lines: untyped) =
+    ## Say text of several lines as one, and write them.
+    sayText(x, top, width, height, text, -1)
+    hushLines(lines)
 
 
   proc forget() =
@@ -554,6 +559,7 @@ else:
   proc askRehearsed*(id: uint64; ask: Ask; text = cstring"") = discard
   proc tell*(window: Window, caption: string) = discard
   proc sayText*(x, top, width, height: float; text: cstring; count: int) = discard
+  template hushLines*(lines: untyped) = lines
   template sayLines*(x, top, width, height: float; text: cstring; lines: untyped) = lines
 
 

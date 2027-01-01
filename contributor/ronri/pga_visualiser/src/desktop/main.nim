@@ -3322,12 +3322,12 @@ proc driveTouch(
     if step in 0..lut_key_by_step.high and frame in 0..1:
       let (scancode, keycode, modifiers) = lut_key_by_step[step]
       if frame == 0:
-        if step == 0: drive.is_asked_tapped = panel.is_repository_asked
-        if step == 3: drive.is_asked_spaced = panel.is_repository_asked
-        panel.is_repository_asked = false
+        if step == 0: drive.is_asked_tapped = panel.place_asked.isSome
+        if step == 3: drive.is_asked_spaced = panel.place_asked.isSome
+        panel.place_asked = none(int)
       window.pushKey(scancode, keycode, modifiers, is_down = frame == 0)
     if step > lut_key_by_step.high:
-      drive.is_asked_entered = panel.is_repository_asked
+      drive.is_asked_entered = panel.place_asked.isSome
       is_over = true
   of TouchStage.Done: discard
 
@@ -6083,9 +6083,10 @@ proc runInteractive(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
     # Leave request standing in run that nobody attends, so it opens no browser there.
-    if panel.is_repository_asked and not (options.is_hidden or options.isDriven):
-      panel.is_repository_asked = false
-      if not openAddress(ADDRESS_REPOSITORY): panel.say($words(NoteAddressUnopened), now)
+    if panel.place_asked.isSome and not (options.is_hidden or options.isDriven):
+      let address = PLACES_PATH[panel.place_asked.get].address
+      panel.place_asked = none(int)
+      if not openAddress(cstring(address)): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
       keepAlike(alike_drive, panel, options.directory_alike, count_drawn)

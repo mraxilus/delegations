@@ -35,7 +35,8 @@ func textsShown*(): seq[string] =
     result.add [notationSymbolic(operation), notationSubstituted(operation, "a", "b")]
   for basis in Basis: result.add LUT_NAME_BY_BASIS[basis]
   for choice in DragChoice: result.add label(choice)
-  result.add [NAME_REPOSITORY, MARK_PATH, NAME_DOMAIN]
+  for place in PLACES_PATH: result.add place.name
+  result.add MARK_PATH
   for language in Language:
     var
       units: array[64, char]

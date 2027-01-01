@@ -346,7 +346,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ## Locate what scrolls in drawer, and thumb that says where it stands, last frame.
     box_bar_help: array[4, cfloat]  ## Locate thumb of help's rows, likewise.
     box_brand*: array[4, cfloat]  ## Locate chip that opens drawer, last frame.
-    box_path*: array[4, cfloat]  ## Locate link to page of repository, last frame.
+    box_path*: array[4, cfloat]  ## Locate first link of path above name, last frame.
     boxes_heading*: array[Section, array[4, cfloat]]  ## Locate heading of each section, likewise.
     is_objects_open*: bool  ## Tell whether list of objects was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
@@ -422,8 +422,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
-    is_repository_asked*: bool
-      ## Tell whether page of repository is asked for, until frame loop opens it.
+    place_asked*: Option[int]
+      ## Name place of `PLACES_PATH` whose page is asked for, until frame loop opens it.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
     is_overlay_shown*: bool  ## Tell whether marks and names are drawn over scene, as experiment.
     count_vertices*: int  ## Count vertices that GPU shaded, last frame.
@@ -3251,37 +3251,49 @@ proc writeMark(key: Wording; x, y: float; is_on: bool) =
   )
 
 
+const IDS_PATH = block:  ## Name each link of path for Dear ImGui.
+  var ids: array[len(PLACES_PATH), string]
+  for i, id in ids.mpairs: id = "##path_" & $i
+  ids
+
+
 proc layoutPath(panel: var Panel) =
-  ## Lay out path above name of application, whose first name opens page of repository.
+  ## Lay out path above name of application, whose names open page of repository and of domain.
   ##   It fills margin over row of chips, so no chip moves for it.
-  ##   Call it after chip of name, since ring of its link stands over that chip.
+  ##   Call it after chip of name, since ring of its links stands over that chip.
   let
     look = LUT_LOOK_BY_CONTROL[Control.Path]
     height = look.heightLine
     y = MARGIN - height
     width_blank = Control.Path.widthLine(" ")
-    width_link = Control.Path.widthLine(NAME_REPOSITORY)
-    x_mark = MARGIN + width_link + width_blank
-    x_domain = x_mark + Control.Path.widthLine(MARK_PATH) + width_blank
-    width = x_domain + Control.Path.widthLine(NAME_DOMAIN) - MARGIN
-  panel.box_path = toBox(MARGIN, y, width_link, height)
-  gui.sheetBegin(Sheet.Path, MARGIN, cfloat(y), cfloat(width), cfloat(height))
-  Spoken.Navigation.say(MARGIN, y, width, height, words(SayPath))
-  let
-    state = press("##path", MARGIN, y, width_link, height, offset = 0.0)
-    is_lit = state.is_over or state.is_focused
-  if state.is_pressed and not state.is_spaced: panel.is_repository_asked = true
+    width_parting = 2.0 * width_blank + Control.Path.widthLine(MARK_PATH)
+  var
+    boxes: array[len(PLACES_PATH), array[4, cfloat]]
+    x = MARGIN
+  for i, box in boxes.mpairs:
+    if i > 0: x += width_parting
+    let width = Control.Path.widthLine(cstring(PLACES_PATH[i].name))
+    box = toBox(x, y, width, height)
+    x += width
+  panel.box_path = boxes[0]
+  gui.sheetBegin(Sheet.Path, MARGIN, cfloat(y), cfloat(x - MARGIN), cfloat(height))
+  Spoken.Navigation.say(MARGIN, y, x - MARGIN, height, words(SayPath))
   proc write(x: float; text: cstring; tone: Tone) =
     ## Write one part over shadow, since it stands over scene as words of scale bar do.
     Control.Path.writeShadowed(
       x, y + look.leading, text, Ink.Backdrop.colour, LUT_RGBA_BY_TONE[tone]
     )
-  Spoken.Link.say(MARGIN, y, width_link, height, NAME_REPOSITORY)
-  write(MARGIN, NAME_REPOSITORY, if is_lit: Tone.Body else: look.ink)
-  # Say domain alone, since page hides mark before it from screen reader too.
-  sayLines(x_domain, y, width - x_domain + MARGIN, height, NAME_DOMAIN):
-    write(x_mark, MARK_PATH, look.ink)
-    write(x_domain, NAME_DOMAIN, look.ink)
+  for i, box in boxes:
+    let
+      (x_link, width) = (float(box[0]), float(box[2]))
+      name = cstring(PLACES_PATH[i].name)
+      state = press(cstring(IDS_PATH[i]), x_link, y, width, height, offset = 0.0)
+      is_lit = state.is_over or state.is_focused
+    if state.is_pressed and not state.is_spaced: panel.place_asked = some(int(i))
+    if i > 0:
+      hushLines: write(x_link - width_parting + width_blank, MARK_PATH, look.ink)
+    Spoken.Link.say(x_link, y, width, height, name)
+    write(x_link, name, if is_lit: Tone.Body else: look.ink)
   gui.sheetEnd()
 
 

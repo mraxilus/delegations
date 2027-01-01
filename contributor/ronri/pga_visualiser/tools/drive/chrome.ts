@@ -142,32 +142,36 @@ const MILLISECONDS_TAB_MOST = 5000;
  */
 export async function drivePathFollowed(page: Page): Promise<void> {
   const count_before = await page.evaluate(() => nimSceneHandles().length);
-  const address = await page.getAttribute('.path a', 'href');
   // Answer address here, so check asks no server for it.
   const every = 'https://claude.ai/**';
   await page.context().route(every, (route) => route.fulfill({ body: '' }));
-  const [opened] = await Promise.all([
-    page.context().waitForEvent('page', { timeout: MILLISECONDS_TAB_MOST }).catch(() => null),
-    page.click('.path a'),
-  ]);
-  await opened?.waitForLoadState();
-  const reached = opened?.url() ?? 'no tab';
-  await opened?.close();
+  for (const link of await page.locator('.path a').all()) {
+    const [name, address] = [await link.textContent(), await link.getAttribute('href')];
+    const [opened] = await Promise.all([
+      page.context().waitForEvent('page', { timeout: MILLISECONDS_TAB_MOST }).catch(() => null),
+      link.click(),
+    ]);
+    await opened?.waitForLoadState();
+    const reached = opened?.url() ?? 'no tab';
+    await opened?.close();
+    const count_after = page.url().startsWith('file:')
+      ? await page.evaluate(() => nimSceneHandles().length) : 0;
+    report(
+      `the name ${name} above the page opens in a tab of its own, and the scene stays`,
+      reached === address && count_after === count_before,
+      `${reached}, ${count_before} objects, then ${count_after}`,
+    );
+  }
   await page.context().unroute(every);
-  const count_after = page.url().startsWith('file:')
-    ? await page.evaluate(() => nimSceneHandles().length) : 0;
-  report(
-    'the path above the name opens in a tab of its own, and the scene stays',
-    reached === address && count_after === count_before,
-    `${reached}, ${count_before} objects, then ${count_after}`,
-  );
 }
 
 /** Hold that page leaves that link to host, whose viewer lets no page open tab. */
 export async function drivePathHosted(page: Page): Promise<void> {
-  const target = await page.getAttribute('.path a', 'target');
-  report('the path above the name is a plain link, for the host to open', target === null,
-    `target ${target}`);
+  const targets = await page.locator('.path a').evaluateAll(
+    (links) => links.map((link) => link.getAttribute('target')));
+  report('each name above the page is a plain link, for the host to open',
+    targets.length > 0 && targets.every((target) => target === null),
+    `targets ${targets.map(String).join(', ')}`);
 }
 
 /** Widths chip row is swept at, either side of where its toggles move into menu.

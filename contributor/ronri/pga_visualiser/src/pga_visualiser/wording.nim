@@ -920,11 +920,11 @@ const NAME_AUTHORITY* = "Projective Geometric Algebra Illuminated"
 const  #  Spell path that stands above name of application, as `koch name-pages` prints it.
   #   No catalogue row either: names of folders, which no translator renames.
   #   `pages/shell.html` holds same parts in its markup, and suite holds both equal.
-  NAME_REPOSITORY* = "Delegations"
-  NAME_DOMAIN* = "Ronri"
+  PLACES_PATH*: array[2, tuple[name, address: string]] = [
+    ("Delegations", "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"),
+    ("Ronri", "https://claude.ai/artifact/1L8RmVJu8Aua2FbFCFyt3U"),
+  ]  ## Name page of repository, then page of domain, and where each opens.
   MARK_PATH* = "›"  ## Separate names of path, with blank on each side.
-  ADDRESS_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    ## Open page of repository, which links home page of each project.
 
 
 func captionWindow*(language: Language): string =

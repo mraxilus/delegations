@@ -366,11 +366,16 @@ state | open
 over | Delegations | 0
 rest | 60
 state | path-over
+over | Ronri | 0
+rest | 60
+state | path-over-domain
 move | 1200 120
 travel | 1
 state | travel-view
 travel | 1
 state | travel-path
+travel | 1
+state | travel-path-domain
 travel | 1
 state | travel-brand
 travel | 6
