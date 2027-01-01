@@ -480,7 +480,8 @@ and what it does land so too.
 
 A row that is open for edit gives the words of its form only within one screen of the view. Past
 that the page writes none of it, and the window lays it out all the same. So the window leaves those
-words out there (`texts.enterRow`). A nameless object shows no name, so no side counts one.
+words out there (`texts.enterRow`). A nameless object shows no name, so no side counts one. A
+drawer that is shut gives no row at all, as the state `marks-drawer-shut` holds.
 
 **A drag at the edge of a panel scrolls it.** It goes as far as the pointer is past a line 20 pixels
 inside, and does so 60 times a second. Chromium 161 does it at each of its frames, read at 15 places
@@ -507,7 +508,7 @@ These differences stay:
 - the names in the 3D scene and the notice at the foot stay out of marks on both sides.
 
 *Checked.* Verified on 2027-01-01 by the suite of `marking`, on both backends. Each of 38 faults put
-into the module fails it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
+into the module fails it. The 18 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
 front-ends against each other. Two of them drag through the whole list of 60 objects.
 
 The 16 states of `SCRIPT_MARKS_KEPT` hold what becomes of marks. Texts under them change, go, come
@@ -524,11 +525,12 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-Five more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+Six more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
 travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
 typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
 `SCRIPT_MARKS` holds the text that the mouse marks outside fields, and its copy.
-`SCRIPT_MARKS_KEPT` holds what becomes of those marks. Cost: each opens a page and a window more.
+`SCRIPT_MARKS_KEPT` holds what becomes of those marks, and `SCRIPT_HELD` a panel that keys scroll.
+Cost: each opens a page and a window more.
 
 **Neither side fills pixels in a frame that nobody reads.** A walk reads one frame of each state,
 and passes some 20,000 others. Each of those does all of its work but the last step. The window has
@@ -608,9 +610,9 @@ The states `picked` and `picker` keep a wider limit for a run beside two corners
 corners stand at one place of the layout in each scale, and 12 pixels round each take the limit. The
 rest of the picture keeps the limit of every other state.
 
-The browser seems to round each corner to a quarter of a pixel. That cause is inferred. Rejected:
-rounding each end to 1/256 pixel first, as Skia is recalled to do. That left those pixels, and moved
-others at 1.5.
+The browser seems to round each corner to a quarter of a pixel. That cause is inferred, and the
+steps of a level outline speak for it (Walks that chance writes). Rejected: rounding each end to
+1/256 pixel first, as Skia is recalled to do. That left those pixels, and moved others at 1.5.
 
 How the browser draws those corners also depends on the strips that it drew anew before. A picture
 of the overlay drawn whole again equals that of a walk, pixel for pixel (2027-01-01).
@@ -677,6 +679,14 @@ pointer touches the box, with its round corners. The rule was read in the source
 - the heading of a section takes its corners too. It is square on the page, and only the line that
   is drawn on it is round.
 
+**A row that passes under a pinned heading, or under the pinned search, meets no pointer there.** On
+the page, what lies on top takes it. Dear ImGui asks the box of each control alone, so it would give
+the hand and the tooltip of a button that nobody sees. `gui.pinFoot` names the line that pinned
+things end at, and `isMet` refuses each place above it.
+
+A press on that ground is a press on the panel, so the page keys scroll it then. The states
+`pinned-…` hold both.
+
 Dear ImGui knows boxes with square corners alone. So the shim moves its pointer for each control
 (`Met`), and opens a hole in a sheet whose corner is met (`holeCorners`).
 
@@ -697,24 +707,23 @@ states of `tools/alike.nim` hold what somebody expected to part. `nim r tools/bu
 letters, turns of the wheel, moves and drags. One seed always gives one script, so a fault shows
 again until it is repaired.
 
-- **No check runs it.** A seed takes about four minutes, and a green one says little about the next.
+- **No check runs it.** A seed takes about one minute, and a green one says little about the next.
   So each fault that a seed finds becomes a state of `tools/alike.nim`, which the check does walk.
 - **An act that finds nothing is no fault there.** The script does not know what stands on the
   screen, so both sides log what they missed, and the logs are compared.
 - **A few acts are left out**, and the header of the module says why each one is.
 
-*Checked.* Seeds 101 to 105 agree in the log of each of their 150 states, on 2027-01-01. They mark
-text too. Seeds 81, 84 and 87 to 90 did so over 180 states before scripts marked any. Each ran
-after the repairs that it had asked for.
+*Checked.* On 2027-01-01, 16 seeds between 91 and 227 were walked over one build. The logs of all
+480 states agree, marked text among them. Each fault that an earlier seed found was repaired first.
 
-The pictures part in 15 of those 330 states. There an outline lies a quarter of a pixel off, or the
-light round a picked object stands one frame further.
+The pictures part in 28 of those states. One held a mark that began a pixel late, which the state
+`marks-from-half` now holds. Each other one holds the outline of a picked plane where it lies nearly
+level. There the tone of the page goes by steps of a quarter, and that of the window by a ramp. They
+part by up to 52 of 255. The browser seems to look at four heights in each pixel, which is inferred.
 
-**Unresolved**: seeds 91 and 92 were walked once, and each still parts:
-
-- after a click on the name of a row, a page key scrolls the drawer of the page alone (seed 91);
-- the page cuts the right end of a focus ring on a heading, where its drawer scrolls (seed 91);
-- the browser tells no text of a number that holds `-` alone, and the window tells it (seed 92).
+Rejected: those steps in the window. A browser that draws by the graphics card follows other rules,
+and the ramp is nearer to the true shape. The light that runs round an outline can also stand one
+frame further in the window, and a picture gives it that room.
 
 
 ## Travel of the keyboard
@@ -735,6 +744,11 @@ Enter on the control in focus, and each key while a reader types or a list stand
 the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
 the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
 shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+
+**The ring of a heading covers the edge of its pill**, where that of each other button stands 2
+pixels clear of it. A heading reaches into the margin of the scroll bar, and a pinned one stands at
+the top of what scrolls. There a browser cuts all that stands outside, so a ring clear of the pill
+would lose three of its four sides. The state `heading-ringed-scrolled` holds it.
 
 A control that is gone leaves the keys to the view too, as the button of a row that `Enter` deleted.
 The button that a hand holds down keeps them until it lifts. Each state of each walk says what takes
@@ -962,6 +976,10 @@ jump. `anchoring.nim` gives the window the rule of Chromium 161, whose source wa
   (`NotifyFocusedElementChanged` of `document.cc`). Each press on a control does so too, but a press
   on `undo` over the panel does not. The shim tells of it (`tellFocus`). Otherwise a section that is
   opened again brings back a scroll from before it was shut. The state `objects-reopened` holds it.
+- **A list that ends sooner cuts the scroll, and a reader who leaves its end does not.** Both can
+  come to one pixel above the last end. So the rule asks whether the end itself came nearer. Without
+  that question, the first step of a glide reads as such a cut, and the panel is pushed back twice.
+  The state `panel-end-left` holds it.
 - **A row that shows something else is another block**, since the page builds it anew then. So the
   row that is saved never holds the list, and the next one does. One number says what a row shows
   (`stampShown`), and it costs 82 ns for each row near the view. That is the median of 31 batches of
@@ -977,7 +995,7 @@ Safari has no scroll anchoring that this record knows of, so a page there can st
 view. So the window took the view itself for the end of its rows, and kept a scroll past the last
 one. A form that shut left an empty list on the screen.
 
-*Checked.* `test_anchoring.nim` holds the rule over 2,000 changes of a list. Each of 24 faults put
+*Checked.* `test_anchoring.nim` holds the rule over 2,000 changes of a list. Each of 25 faults put
 into the module on 2027-01-01 fails it. The states `form-shut`, `form-saved`, `row-undone`,
 `row-redone` and `row-back-under` hold it against the page itself.
 
@@ -1194,7 +1212,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 390 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 406 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1232,7 +1250,8 @@ those pixels at each scale. Picks, markers and the ruler count in pixels of layo
 
 **The window rounds each length as Chromium does at that scale.** Scale 1 hides most of these rules,
 because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5 and 2, on
-2026-12-27, and the source of Chromium was only recalled:
+2026-12-27, and the source of Chromium was only recalled. That of marked text was read in the source
+on 2027-01-01 (`FromFloatEncompassRound` of `layout_unit.h`):
 
 | Length | How it is rounded | Where |
 |--------|-------------------|-------|
@@ -1245,6 +1264,7 @@ because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5
 | Reach of letters over and under the line | Each to a whole pixel | `look.reach` |
 | Room over letters in a line of set height | Down to a whole pixel | `look.leading` |
 | Width of a text | Up to 1/64 pixel | `guiLineWidth` |
+| Marked text | Its start down to 1/64 pixel, and its end up | `texts.drawMarked` |
 | Place of the mouse | Down to whole pixels of layout | `controls.drawTip` |
 | Tick box | Its corner alone | `guiTick` |
 | Focus ring | Its width down, and its distance from the box towards zero | `ringFocus` |
@@ -6991,10 +7011,20 @@ Three faults put in on purpose, 2026-12-25, each fail it. One lays out no row be
 focus, and one neither end of the list. One keeps no height for a row while it stands open. No check
 drives the scroll that moves with a taller row above the view.
 
-The page keeps its rows near the view alone, so it brings a row back before Tab lands there. A
-control that had the focus as its row went, or was built again, takes it back (`restoreFocus`).
-Verified by `driveListTabbed` at 5,038 objects. Tab enters at the first row and at the last one, and
-walks on from a row out of view. Space on the box of a row leaves the focus there.
+The page keeps the rows near the view. As the window does, it also keeps the row that holds the
+keyboard, with one row on either side (`runsStanding`). A browser forgets the focus of an element
+that goes. The arrows would then turn the view, where the window goes on through the list. A button
+that the mouse pressed takes no keys, so its row goes on both sides.
+
+The first row and the last one stand near the view alone, so the page brings one back before Tab
+lands there. A control whose row was built again takes the focus back (`restoreFocus`).
+
+*Checked.* Verified by `driveListTabbed` at 5,038 objects. Tab enters at the first row and at the
+last one, and walks on from a row out of view. Space on the box of a row leaves the focus there.
+
+The eight states `row-held…` of `SCRIPT_HELD` scroll by keys, press and Tab on from a row two views
+away. Without this rule, seven of them part. The state `marks-form-far` holds a row that the mouse
+pressed.
 
 ## Hold feedback, help and keys
 
