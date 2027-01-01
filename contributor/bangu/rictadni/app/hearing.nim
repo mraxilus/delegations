@@ -7,7 +7,9 @@
 ##   |-----------------------|-----------------------------------------------------------|
 ##   | `write …`             | adds words to text, and each later line until `done`      |
 ##   | `next`, `previous`    | chooses other row of menu, which opens for it             |
-##   | `take`, `take two`    | presses row chosen, or that one of list in front          |
+##   | `take`                | presses row that menu has chosen                          |
+##   | `take two`            | presses that one of list in front                         |
+##   | `keep it`, `drop it`  | keeps tag that card reads on thing, or drops it           |
 ##   | `close`               | closes what stands on top                                 |
 ##   | `stop`                | stops to hear                                             |
 ##   |-----------------------|-----------------------------------------------------------|
@@ -26,7 +28,7 @@ from std/unicode import Rune, `==`, isAlpha, runes, toLower, toUTF8
 
 type
   Asked* {.pure.} = enum  ## Define what words ask of page.
-    Line, Write, Done, Next, Previous, Take, Close, Stop
+    Line, Write, Done, Next, Previous, Take, Keep, Drop, Close, Stop
 
   Heard* = object  ## Define what person said.
     asked*: Asked
@@ -37,12 +39,14 @@ const
   MARKS_CLOSING = {'.', ',', '?', '!', ';', ':'}  ## Hold marks that speech writes at end of line.
   LUT_ASKED_BY_WORDS = {
     "done": Asked.Done, "finish": Asked.Done, "stop writing": Asked.Done,
-    "next": Asked.Next, "previous": Asked.Previous, "back": Asked.Previous,
+    "next": Asked.Next, "previous": Asked.Previous,
     "take": Asked.Take, "take it": Asked.Take, "okay": Asked.Take, "ok": Asked.Take,
+    "keep it": Asked.Keep, "tag it": Asked.Keep, "drop it": Asked.Drop, "remove it": Asked.Drop,
     "close": Asked.Close, "cancel": Asked.Close, "leave": Asked.Close, "never mind": Asked.Close,
     "stop": Asked.Stop, "stop listening": Asked.Stop,
   }
     ## Hold words that work page, those of signals of `tailor` where both have one.
+    ##   Word that person says by chance, as `okay`, does something only where page asks.
   NAMES_TAKING = ["take", "number", "pick"]  ## Hold words that open place in list.
   NAMES_PLACE = [
     @["1", "one", "won", "first"], @["2", "two", "to", "too", "second"], @["3", "three", "third"],

@@ -49,7 +49,7 @@ import tallier
 
 import ../src/rictadni/[index, suggestions]
 import ./[
-  browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page, shown,
+  asides, browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page, shown,
   tagging, trial, voice_page, words,
 ]
 
@@ -97,8 +97,7 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   VISITS_PAGE = 0
     ## Count times that page reset ask, so answer to ask before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
-  WRITTEN_BEFORE: cstring = ""
-    ## Hold text of person that act emptied, or that sample took place of; empty where none did.
+  WRITTEN_BEFORE: Asides  ## Hold each text of field that act emptied, or that sample took place of.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -375,12 +374,21 @@ proc samplesOffered(): seq[Sample] =
         source: work.source.toText)
 
 
-proc replaceWritten(text: cstring) =
+proc replaceWritten(text: string) =
   ## Put text into field in place of that of person, which act `restore` then brings back.
+  let
+    field = field("text")
+    written = field.input.value.toText
+  if written == text: return
+  WRITTEN_BEFORE.setAside(written, next = text)
+  field.input.value = cstring(text)
+  field.accept
+
+
+proc restoreWritten() =
+  ## Bring last text back into field, where that of now goes behind each other one.
   let field = field("text")
-  if field.input.value.to(cstring) == text: return
-  if field.input.value.to(cstring).len > 0: WRITTEN_BEFORE = field.input.value.to(cstring)
-  field.input.value = text
+  field.input.value = cstring(WRITTEN_BEFORE.takeBack(field.input.value.toText))
   field.accept
 
 
@@ -407,7 +415,7 @@ proc openSample(sample: Sample) =
   openThing(sample.name)
   suggest([])
   resetAsk()
-  replaceWritten(sample.text)
+  replaceWritten($sample.text)
 
 
 proc wired(element: JsObject, sample: Sample): JsObject =
@@ -536,7 +544,7 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
   of Action.Open: timed(Work.Find, event, proc() = openThing(words))
   of Action.Read: timed(Work.Read, event, proc() = read(words.strip))
   of Action.Report: readReport(is_asked = true)
-  of Action.Restore: replaceWritten(WRITTEN_BEFORE)
+  of Action.Restore: restoreWritten()
   of Action.Sample:
     let samples = samplesNamed(words)
     timed(Work.Find, event, proc() =
@@ -849,13 +857,14 @@ proc press(control: JsObject) =
 
 proc takeAt(at: Option[int]) =
   ## Press row of menu that person named by its place, or chosen one; else button of list in front.
-  ##   Card of English lists meanings, and card of word has its acts; gismu suggested come last.
-  var lists = @["#card .meanings button", "#card .actions button", "#tiles .tile"]
-  if not byId("palette-back").hidden.to(bool): lists = @["#found .row"]
-  for list in lists:
+  ##   Card of English lists meanings, and gismu suggested come after them.
+  ##   With no place and no menu, page asks for nothing, so word said by chance does nothing.
+  let is_open = not byId("palette-back").hidden.to(bool)
+  if at.isNone and not is_open: return
+  for list in (if is_open: @["#found .row"] else: @["#card .meanings button", "#tiles .tile"]):
     let found = DOCUMENT.querySelectorAll(cstring(list)).toArray.to(seq[JsObject])
     if found.len == 0: continue
-    let place = at.get(if list == "#found .row": selected().get(0) else: 0)
+    let place = if at.isSome: at.get else: selected().get(0)
     if place < found.len: press(found[place])
     return
 
@@ -908,6 +917,8 @@ proc hear(text: string, is_whole: bool) =
   of Asked.Next: (if is_open: stepRow(1) else: openMenu(""))
   of Asked.Previous: (if is_open: stepRow(-1) else: openMenu(""))
   of Asked.Take: takeAt(heard.at)
+  of Asked.Keep: keepRead(is_kept = true)
+  of Asked.Drop: keepRead(is_kept = false)
   of Asked.Close: discard closeTop()
   of Asked.Stop: turnVoice()
 

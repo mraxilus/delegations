@@ -28,7 +28,7 @@ suite "Internal: Hearing":
     for (text, asked) in [
       ("Next.", Asked.Next), ("previous", Asked.Previous), ("Take it", Asked.Take),
       ("close", Asked.Close), ("Never mind.", Asked.Close), ("stop listening", Asked.Stop),
-      ("done", Asked.Done),
+      ("done", Asked.Done), ("Keep it.", Asked.Keep), ("remove it", Asked.Drop),
     ]:
       checkpoint text
       check text.toHeard(is_writing = false) == Heard(asked: asked)

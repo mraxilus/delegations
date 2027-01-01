@@ -411,6 +411,14 @@ proc untagWith*(words: openArray[string]) =
   outcome.changed
 
 
+proc keepRead*(is_kept: bool) =
+  ## Keep tag that open card reads on thing in front, or drop it, and say where it is so already.
+  let word = TAGGING_PAGE.preferred
+  if word.len == 0 or TAGGING_PAGE.hosts.card.hidden.to(bool): return
+  if word.isKept != is_kept: toggle(word)
+  else: showNotice(some(if is_kept: Message.NoticeHeld else: Message.NoticeAbsent))
+
+
 proc isTurnable*(direction: Direction): bool =
   ## Tell whether thing in front has change that step can go to.
   TAGGING_PAGE.changes.isPossible(TAGGING_PAGE.name, direction)

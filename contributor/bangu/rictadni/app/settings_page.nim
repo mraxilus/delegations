@@ -21,7 +21,7 @@ import std/[algorithm, jsffi, options, sequtils]
 from tailor/words as spoken import nil
 from tailor/texts import Problem
 
-import ./[browser, chords, files_page, settings, tagging, words]
+import ./[asides, browser, chords, files_page, settings, tagging, words]
 
 
 type Keeping* {.pure.} = enum  ## Define what came of change of setting.
@@ -37,7 +37,7 @@ const
 
 var  #  Hold text of person, what it says, and elements of card while it is open.
   TEXT = TEXT_FIRST
-  TEXTS_BEFORE: seq[string]  ## Hold each text that other one took place of, last one at end.
+  TEXTS_BEFORE: Asides  ## Hold each text that other one took place of.
   CHOSEN*: Chosen  ## Hold settings as text gives them.
   KEYS: seq[Key[Action]]
   PROBLEMS: seq[string]  ## Say what is wrong with each line and key that page passes over.
@@ -109,12 +109,6 @@ proc show(text: string) =
   APPLY(chosen, is_rekeyed = keys != KEYS.mapIt((it.chord, it.action, it.signal)))
 
 
-proc setAside(text: string) =
-  ## Hold text that other one takes place of, once, so button brings it back.
-  TEXTS_BEFORE.keepItIf(it != text)
-  TEXTS_BEFORE.add text
-
-
 proc textUnheard(): string =
   ## Read text that other page kept with no event heard here; empty where none did.
   ##   Browser that refused last write holds older text of this page, which is no such one.
@@ -131,7 +125,7 @@ proc keep(text: string) =
 proc follow(text: string) =
   ## Keep text that person wrote or chose; text that other page kept unheard goes aside for it.
   let unheard = textUnheard()
-  if unheard.len > 0: setAside(unheard)
+  if unheard.len > 0: TEXTS_BEFORE.setAside(unheard, next = text)
   keep(text)
 
 
@@ -156,18 +150,14 @@ proc change*(action: Action, value: Parameter): Keeping =
 proc replaceText(text: string) =
   ## Put whole other text in place of that of person, and say so, since field is not where they are.
   if text == TEXT: return
-  setAside(TEXT)
-  TEXTS_BEFORE.keepItIf(it != text)
+  TEXTS_BEFORE.setAside(TEXT, next = text)
   follow(text)
   say(Message.SettingsReplaced.words(LANGUAGE_PAGE))
 
 
 proc bringBack() =
   ## Put last text of before in place of that of now, which goes behind each other one.
-  ##   So each press gives next older text, and none is lost.
-  let text = TEXTS_BEFORE.pop
-  TEXTS_BEFORE.insert(TEXT, 0)
-  follow(text)
+  follow(TEXTS_BEFORE.takeBack(TEXT))
   say(Message.SettingsReplaced.words(LANGUAGE_PAGE))
 
 
