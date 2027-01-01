@@ -530,6 +530,13 @@ suite "Internal: Fields of Numbers":
     discard page.controls.takeButtonUp(ButtonMouse.Left, 80, 34, page.now)
     page.frame
     check page.told[0].is_ended and not page.told[0].is_dragged and page.told[0].number == 8.2
+    # Move that text hides changes none.
+    page.act "give f 1234"
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    for (x, is_dragged) in [(70.0, false), (90.0, false), (110.0, true)]:
+      discard page.controls.takeMotion(x, 34, page.now)
+      page.frame
+      check (x, page.told[0].is_dragged) == (x, is_dragged)
     # Number that nobody changed is given to nobody.
     page = initPage()
     (page.is_waiting, page.numbers[0]) = (true, 1 / 3)
