@@ -23,6 +23,7 @@
 ##   |---------------------------------|---------------------------------------------------------|
 ##
 ##   Line says one action: second one, parameter past those that action takes, or "no" stops line.
+##     So do two signals that disagree, as "yes no", also where action takes words.
 ##     Cost: line of two actions runs neither, and person says each one alone.
 ##   Cost: grammar beyond parameters is not read, as `all but the clock`.
 ##   Cost: phrases are matched word by word at each line, which holds for hundreds of them.
@@ -85,6 +86,9 @@ type  #  Define what words give.
 
 const  #  List marks between words, and words that every program shares.
   MARKS = Whitespace + {',', '(', ')', '"', '!', '?', ';', ':', '%'}
+  MARKS_CLOSING = {',', ')', '!', '?', ';', ':', '%'}
+    ## List marks that belong to word before them, where no space parts it from next one.
+  MARKS_PARTING = {',', ';', ':'}  ## List marks that part name of action and its words.
   FILLERS = [
     "+", "-", "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu",
     "fa'a", "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "li",
@@ -139,6 +143,9 @@ const  #  List marks between words, and words that every program shares.
     ("take", Signal.Take), ("take it", Signal.Take), ("undo", Signal.Undo),
     ("xruti", Signal.Undo), ("yes", Signal.Take),
   ]
+  ANSWERS = [("go'i", Signal.Take), ("na go'i", Signal.Leave), ("nago'i", Signal.Leave)]
+    ## List answers of lojban that count only where action waits for yes or no.
+    ##   Elsewhere `go'i` repeats last sentence, so it stays word that nobody knows.
   SIGNALS_AGREEING = {Signal.Take, Signal.Finish}
     ## List signals that line of action can hold, since they ask for what line says anyhow.
   LETTERS_NEAR = 5
@@ -201,6 +208,7 @@ func numberAt(line: string, first: int): Token =
 func toTokens(line: string): seq[Token] =
   ## Split line into words, and write numbers in digits, so that "forty five" is `45`.
   ##   Each mark of other form gives way to as many bytes, so that places of words hold in line.
+  ##     Curved apostrophe changes in word alone, once its place is taken.
   let lowered = line.multiReplace(("“", "\"\"\""), ("”", "\"\"\""), ("−", "  -")).toLowerAscii
   var at = 0
   while at < lowered.len:
@@ -221,8 +229,9 @@ func toTokens(line: string): seq[Token] =
     # Read up to next mark; hyphen between letters parts two words, and before digit it is sign.
     var stop = at + 1
     while stop < lowered.len and lowered[stop] notin MARKS + {'-', '+'}: inc stop
+    var bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
+    if '\xE2' in bare: bare = bare.multiReplace(("’", "'"), ("‘", "'"))  # Few words hold such byte.
     let
-      bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
       said = bare.numberSaid
       is_joined = said.len == 1 and said != "0" and result.len > 0 and result[^1].word.len == 2 and
           result[^1].word[1] == '0' and result[^1].word[0] in {'2'..'9'}
@@ -238,6 +247,68 @@ func toTokens(line: string): seq[Token] =
 
 func toWords*(line: string): seq[string] = line.toTokens.mapIt(it.word)
   ## Split phrase as reader splits line, so that words of phrase meet words of line.
+
+
+func wordsStart(line: string, tokens: openArray[Token], at: Positive): int =
+  ## Find where words of action start, before word there and past name of action.
+  ##   Mark that closes belongs to name where it touches name, as in `note:milk`.
+  ##   Colon or comma that stands alone parts name and words; every other mark is of words.
+  result = tokens[at-1].stop
+  while result < tokens[at].first and line[result] in MARKS_CLOSING: inc result
+  while result < tokens[at].first and (line[result] in Whitespace or
+      (line[result] in MARKS_PARTING and line[result+1] in Whitespace)): inc result
+
+
+func wordsStop(line: string, tokens: openArray[Token], at: Positive): int =
+  ## Find where words of action stop, before place that word there opens.
+  ##   They stop at last space; without one, mark that closes is of words, as in `milk?(at 33)`.
+  let gap = line.rfind(Whitespace, tokens[at-1].stop, tokens[at].first - 1)
+  if gap >= 0: return gap
+  result = tokens[at-1].stop
+  while result < tokens[at].first and line[result] in MARKS_CLOSING: inc result
+
+
+func opened(text: string, pair: tuple[opening, closing: string]): int =
+  ## Count marks that open in text and do not close there; below zero where more of them close.
+  ##   Quote that opens as it closes counts one where its number is odd.
+  if pair.opening == pair.closing: text.count(pair.opening) mod 2
+  else: text.count(pair.opening) - text.count(pair.closing)
+
+
+func words(line: string, first, stop: int): string =
+  ## Read words that stand there in line, with marks of person.
+  ##   Quote or bracket at their edge goes where its partner stands outside, as in `"write milk"`.
+  ##   Pair of quotes around all of them goes too, since it tells where they stand.
+  const
+    quotes = [(opening: "\"", closing: "\""), ("“", "”")]
+    pairs = [quotes[0], quotes[1], ("(", ")")]
+  result = line[first ..< stop].strip
+
+  # Drop mark at edge whose partner stands outside, and is not taken by mark that stands there too.
+  #   Most words hold none at edge, and nothing counts marks for them.
+  for pair in pairs:
+    if not [pair.opening, pair.closing].anyIt(result.startsWith(it) or result.endsWith(it)):
+      continue
+    let within = result.opened(pair)
+    if within == 0: continue
+    let
+      (before, after) = (line[0 ..< first], line[stop .. ^1])
+      is_partnered =
+        if pair.opening == pair.closing: before.opened(pair) != after.opened(pair)
+        elif within > 0: after.opened(pair) < 0
+        else: before.opened(pair) > 0
+      mark = if within > 0: pair.opening else: pair.closing
+    if not is_partnered: continue
+    if result.startsWith(mark): result.removePrefix(mark)
+    else: result.removeSuffix(mark)
+    result = result.strip
+
+  # Drop one pair of quotes around all words, and keep every other one.
+  for (opening, closing) in quotes:
+    if result.len < opening.len + closing.len or
+        not (result.startsWith(opening) and result.endsWith(closing)): continue
+    let inner = result[opening.len ..< result.len - closing.len]
+    if opening notin inner and closing notin inner: return inner.strip
 
 
 func isNear(a, b: string): bool =
@@ -258,8 +329,8 @@ func countPointing*(line: string): int =
 
 #[ Items ]#
 
-func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
-  ## List each phrase that every program shares.
+func initShared[A](is_asked: bool): seq[tuple[words: seq[string], item: Item[A]]] =
+  ## List each phrase that every program shares, and answers where question waits.
   template add(text: string, given: Item[A]) =
     ## Add phrase, split at its spaces.
     result.add (text.splitWhitespace, given)
@@ -276,6 +347,8 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for text in WORDS_THIS: add(text, Item[A](sign: Sign.This))
   for text in WORDS_HERE: add(text, Item[A](sign: Sign.Here))
   for (text, signal) in SIGNALS: add(text, Item[A](sign: Sign.Signal, signal: signal))
+  if is_asked:
+    for (text, signal) in ANSWERS: add(text, Item[A](sign: Sign.Signal, signal: signal))
 
 
 func toItems[A](phrases: seq[Phrase[A]], at: int, modality: Modality): seq[Item[A]] =
@@ -322,7 +395,7 @@ func toScan[S, A](
   dialogue: Dialogue[S, A], tokens: seq[Token], phrases: seq[Phrase[A]], modality: Modality
 ): Scan[A] =
   ## Read each word by longest phrase that holds it; phrase of program goes before shared one.
-  let shared = initShared[A]()
+  let shared = initShared[A](is_asked = dialogue.isReady)
   func isAt(words: seq[string], at: int): bool =
     ## Tell whether words stand in line from there on.
     if at + words.len > tokens.len: return false
@@ -361,6 +434,12 @@ func toScan[S, A](
       result.items.add Item[A](sign: Sign.Number, number: word, leads: leads, by: modality)
     elif word notin FILLERS and not tokens.isLead(at): result.unknown.add word
     at += max(1, most)
+
+
+func signals[A](scan: Scan[A]): set[Signal] =
+  ## List signals of line that holds nothing else; empty where it holds more than signals.
+  if scan.unknown.len > 0 or scan.items.anyIt(it.sign != Sign.Signal): return
+  for item in scan.items: result.incl item.signal
 
 
 func nearest[A](phrases: seq[Phrase[A]], word: string, modality: Modality): seq[Item[A]] =
@@ -697,7 +776,7 @@ func gave[S, A](
   ##   Copy leaves out states for undo, since each one can hold whole desk or file.
   let before = (
     action: dialogue.action, by_action: dialogue.by_action, given: dialogue.given,
-    traced: dialogue.traced, typed: dialogue.typed, amount: dialogue.amount
+    traced: dialogue.traced, typed: dialogue.typed, amount: dialogue.amount, board: dialogue.board
   )
   if action.isSome:
     if given.anyIt(it.parameter.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
@@ -727,7 +806,7 @@ func gave[S, A](
   if is_activating: dialogue.activate(modality)
   if dialogue.told.isSome and dialogue.action.isNone and before.action.isSome:
     (dialogue.action, dialogue.by_action, dialogue.given, dialogue.traced, dialogue.typed,
-        dialogue.amount) = before
+        dialogue.amount, dialogue.board) = before
 
 
 func toPlace[S, A](
@@ -750,59 +829,132 @@ func toPlace[S, A](
   if read.value.get[0].parameter.kind == Kind.Place: some(read.value.get[0]) else: none(Given)
 
 
-func isWritten[S, A](
-  dialogue: var Dialogue[S, A], line: string, tokens: seq[Token], phrases: seq[Phrase[A]],
-  modality: Modality, is_activating: bool
-): bool =
-  ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
+func isOpening(tokens: openArray[Token], words: seq[string]): bool =
+  ## Tell whether line opens with words, and copy none of them.
+  if words.len > tokens.len: return false
+  for i, word in words:
+    if tokens[i].word != word: return false
+  true
+
+
+func named[A](phrases: seq[Phrase[A]], tokens: openArray[Token]): tuple[
+  actions: seq[A], count: int
+] =
+  ## Name actions of words that tokens open with, by longest name that fits, and count its words.
+  ##   So shown name `find a book` starts search, and no search for `a book`.
+  ##   Words go first, since few phrases fit and each question for needs builds list of slots.
+  mixin needs
+  for phrase in phrases:
+    let count = phrase.words.len
+    if count < result.count or phrase.action.isNone or
+        phrase.parameters.len > 0 or not tokens.isOpening(phrase.words): continue
+    if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
+    if count > result.count: result = (@[], count)
+    if phrase.action.get notin result.actions: result.actions.add phrase.action.get
+
+
+func toWritten[S, A](
+  dialogue: Dialogue[S, A],
+  action: A,
+  line: string,
+  tokens: seq[Token],
+  at: int,
+  phrases: seq[Phrase[A]],
+  modality: Modality,
+): seq[Given] =
+  ## Read line past name of action as words, and as place that can follow them.
+  ##   Place is longest tail that reads whole as one.
+  ##   Dash between name of action and its words is none of them.
+  ##   Stands outside `isWritten`: nested there, it copied each phrase of table for each line.
   mixin needs
   const openers = [
     "above", "at", "below", "beside", "bu'u", "here", "in", "left", "next", "on", "over", "right",
     "there", "under",
   ]
+  var (first, stop) = (at, tokens.len)
+  while first < tokens.high and tokens[first].word in ["-", "+"]: inc first
+  if action.needs.slots.anyIt(it.kind == Kind.Place):
+    for i in first ..< tokens.len:
+      if tokens[i].word notin openers: continue
+      let place = dialogue.toPlace(action, tokens[i .. ^1], phrases, modality)
+      if place.isNone: continue
+      result.add place.get
+      stop = i
+      break
+  elif action.needs.is_lasting and first < tokens.high and tokens[first].word == "to":
+    inc first  # `set title to` gives value, and `find to do` gives words.
 
-  # Find phrase that names action of words, past fillers alone.
+  # Words keep case and marks of person.
+  if stop > first:
+    let
+      past = if stop == tokens.len: line.len else: line.wordsStop(tokens, stop)
+      words = line.words(line.wordsStart(tokens, first), past)
+    result.add Given(parameter: initText(words), by: modality)
+
+
+func isWritten[S, A](
+  dialogue: var Dialogue[S, A],
+  line: string,
+  tokens: seq[Token],
+  phrases: seq[Phrase[A]],
+  waiting: seq[tuple[action: A, given: seq[Given]]],
+  modality: Modality,
+  is_activating: bool,
+): bool =
+  ## Take line whose action wants words, since they can hold anything; tell whether it was such one.
+  ##   Longer name of any other row goes first, as button `Find again` beside row `find`.
+  ##   Name that is one letter off waits for yes, once program itself knows no such word.
+  ##   Name that several rows share asks which.
+  mixin needs, sought
+  # Find name of action of words, past fillers alone.
   var
     at = 0
-    action = none(A)
-  while at < tokens.len and action.isNone:
-    for phrase in phrases:
-      if phrase.action.isNone or phrase.parameters.len > 0 or
-          at + phrase.words.len > tokens.len: continue
-      if not phrase.action.get.needs.slots.anyIt(it.kind == Kind.Text): continue
-      if tokens[at ..< at + phrase.words.len].mapIt(it.word) != phrase.words: continue
-      action = phrase.action
-      at += phrase.words.len
-      break
-    if action.isNone:
-      if tokens[at].word notin FILLERS: return false
-      inc at
-  if action.isNone: return false
+    found = phrases.named(tokens)
+  while found.count == 0 and at < tokens.high and tokens[at].word in FILLERS:
+    inc at
+    found = phrases.named(tokens[at .. ^1])
+  let
+    is_near = found.count == 0
+    rest = tokens[at .. ^1]
+  if not is_near and phrases.anyIt(it.words.len > found.count and rest.isOpening(it.words)):
+    return false
+  if is_near:
+    if phrases.anyIt(tokens[at].word in it.words): return false
+    for item in phrases.nearest(tokens[at].word, modality):
+      if item.action.isSome and item.action.get.needs.slots.anyIt(it.kind == Kind.Text):
+        found.actions.add item.action.get
+    found.actions = found.actions.deduplicate
+    if found.actions.len == 0: return false
+    if dialogue.state.sought(dialogue.action, @[tokens[at].word]).missed.len == 0: return false
+    found.count = 1
+  at += found.count
 
-  # Pass dash between name of action and its words, and part those from place that can follow them.
-  #   Place is longest tail that reads whole as one.
-  while at < tokens.high and tokens[at].word in ["-", "+"]: inc at
-  let has_place = action.get.needs.slots.anyIt(it.kind == Kind.Place)
-  var
-    stop = tokens.len
-    place = none(Given)
-  if has_place:
-    for i in at ..< tokens.len:
-      if tokens[i].word notin openers: continue
-      place = dialogue.toPlace(action.get, tokens[i .. ^1], phrases, modality)
-      if place.isSome:
-        stop = i
-        break
-  elif at < tokens.high and tokens[at].word == "to": inc at  # `set title to` gives value.
+  # Ask which one is meant, where several share name.
+  if found.actions.len > 1:
+    let meant = found.actions.mapIt(
+      (action: it, given: dialogue.toWritten(it, line, tokens, at, phrases, modality)))
+    dialogue.leave
+    (dialogue.between, dialogue.meant) = (found.actions, meant)
+    dialogue.answer(Message.SayWhich)
+    return true
 
-  # Give what line holds; words keep case and marks of person.
-  dialogue.begin(action.get, modality)
-  if place.isSome: dialogue.give(place.get.parameter, place.get.by, is_activating = false)
-  if stop > at:
-    let text = line[tokens[at].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
-    dialogue.give(initText(text.strip(chars = Whitespace + {'"'})), modality, is_activating = false)
-  if is_activating: dialogue.activate(modality)
+  # Give what line holds, or what line before it gave to action that this one names alone.
+  let
+    action = found.actions[0]
+    parameters = dialogue.toWritten(action, line, tokens, at, phrases, modality)
+  if parameters.len == 0: dialogue.meant = waiting
+  dialogue.begin(action, modality)
+  for each in parameters: dialogue.give(each.parameter, each.by, is_activating = false)
+  if is_activating and not is_near: dialogue.activate(modality)
   true
+
+
+func isWords[S, A](dialogue: Dialogue[S, A], line: string, modality: Modality): bool =
+  ## Tell whether line holds words, and not signals alone.
+  mixin phrases
+  let tokens = line.toTokens
+  tokens.len > 0 and
+      card(dialogue.toScan(tokens, dialogue.state.phrases, modality).signals) == 0
 
 
 func say*[S, A](
@@ -821,14 +973,20 @@ func say*[S, A](
   dialogue.meant = @[]
   dialogue.is_refused = false
 
-  # Read exact form, as file holds it.
+  # Read exact form, as file holds it; other line in brackets is words where action takes them.
+  #   Signal in brackets is never words, as `(no)`, so person who means it loses no step.
   if text[0] == '(':
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
       read = readAction[A](spans, 0)
       signal = spans.toSignal(0, A)
-    if problems.len > 0: dialogue.told = some(problems[0].words)
+      is_exact = problems.len == 0 and spans[0].stop == text.len and
+          (signal.isSome or read.value.isSome)
+    if not is_exact and dialogue.isWanting({Kind.Text}) and dialogue.isWords(text, modality):
+      dialogue.give(initText(text), modality, is_activating = not is_unsure)
+      ask()
+    elif problems.len > 0: dialogue.told = some(problems[0].words)
     elif signal.isSome:
       if is_unsure: dialogue.answer(Message.SayAgain)
       else: dialogue.receive(signal.get, modality)
@@ -841,29 +999,39 @@ func say*[S, A](
       ask()
     return
 
-  # Take whole line as words, where action waits for them; one word can still signal dialogue.
+  # Read what each word of line gives.
   #   Local named `phrases` as routine of program is crashes Nim 2.4.4, and no test can hold that.
   let
     known = dialogue.state.phrases
     tokens = text.toTokens
     scan = dialogue.toScan(tokens, known, modality)
-    is_signal = scan.items.len > 0 and scan.unknown.len == 0 and
-        scan.items.allIt(it.sign == Sign.Signal)
   if tokens.len == 0: return
-  if is_signal:
+
+  # Do what signals ask; "done" counts past "okay", and ones that disagree, as "yes no", ask again.
+  let signals = scan.signals
+  if card(signals) > 0:
     if is_unsure: dialogue.answer(Message.SayAgain)
-    else: dialogue.receive(scan.items[0].signal, modality)
+    elif signals == SIGNALS_AGREEING: dialogue.receive(Signal.Finish, modality)
+    elif card(signals) == 1: dialogue.receive(scan.items[0].signal, modality)
+    elif dialogue.isReady: dialogue.answer(Message.SayYes)
+    else:
+      dialogue.answer(Message.OneAction)
+      dialogue.is_refused = true
     return
-  let
-    others = scan.items.filterIt(it.sign != Sign.Signal)
-    is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
-        scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
-  if dialogue.isWanting({Kind.Text}) and not is_other:
-    dialogue.give(
-      initText(text.strip(chars = {'"'} + Whitespace)), modality, is_activating = not is_unsure)
-    ask()
-    return
-  if dialogue.isWritten(text, tokens, known, modality, is_activating = not is_unsure):
+
+  # Take whole line as words, where action waits for them; signals alone are never words.
+  #   Line that holds whole other action runs it, where action in making lasts, as drawing does.
+  if dialogue.isWanting({Kind.Text}):
+    let is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
+        scan.unknown.len == 0 and
+        dialogue.state.toAction(scan.items.filterIt(it.sign != Sign.Signal)).isSome
+    if not is_other:
+      dialogue.give(initText(text.words(0, text.len)), modality, is_activating = not is_unsure)
+      ask()
+      return
+  if dialogue.isWritten(
+    text, tokens, known, waiting, modality, is_activating = not is_unsure
+  ):
     ask()
     return
 

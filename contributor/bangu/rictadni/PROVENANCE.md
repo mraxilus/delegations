@@ -64,7 +64,7 @@ finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost
 moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c` of
+  `contributor/bangu/ricysoho`. The commit is `f6560169cd2a285cd2d35590d42c9709dbb74f94` of
   `main`, dated 2027-01-01. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
@@ -973,8 +973,8 @@ reads the same table, so one file serves both programs.
 - **The name of a setting alone gives the value that stands first.** So `Enter` at once changes
   nothing, where another order could raise what a run costs.
 - **The words of a line keep each mark that stands against them,** as the brackets of `(draft)
-  notes`. `tailor` drops the first and the last one, so `app/lines.nim` takes the words from the
-  line again.
+  notes`. Cost: one pair of quotes around all the words goes, straight or curved. A second pair, or
+  a word beside the pair, keeps both marks.
 - **The row of a typed line says what its setting does.** The row of the list says what its click
   changes now, as *Wrap text beside card*. The key of a setting works over the open menu, and that
   row follows it.
@@ -2090,6 +2090,8 @@ asked for that on each project with settings (#1935). `tailor` reads the file by
 - **One line that nobody can read stops the run** with exit 2, and each such line is named. The page
   of `curator/teacher` passes over such a line, since a person corrects it there. A run here can
   cost money with the wrong model.
+- **A line that counts for nothing stops the run too.** One is a setting given twice, a line that a
+  comment took in, or words with no brackets. `tailor` names each since its version 0.6.0.
 - The variable `RICTADNI_SETTINGS` names another file. A file named there that is absent stops the
   run too, and the usual one can be absent. All else that stands at the path stops the run, as a
   folder, a device or a file past 65,536 bytes.

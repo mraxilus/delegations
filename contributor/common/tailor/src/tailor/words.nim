@@ -26,15 +26,18 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction, ParameterUnfit,
+    LineGoesOn, WordsMissing, GiveDirection, SayParameter, SayWhich, SayYes, SayAgain, OneAction,
+    ParameterUnfit,
     NumberUnfit, PlaceNumber,
     # What file lacks.
-    CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
-    AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
+    CommentOpen, CommentLong, WordBare, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested,
+    DirectionUnfit, AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
     # What page asks next.
     WhichThing, Where, WhichWay, HowMuch, WhatWords, FromWhere, ThenWhere, Ready,
     # What buttons do.
-    Here, Leave, Finish, Back, Undo, Redo, Speak, StopSpeaking
+    Here, Leave, Finish, Back, Undo, Redo, Speak, StopSpeaking,
+    # What boards of letters hold.
+    BoardSmall, BoardCapitals, BoardSigns
 
 
 const  #  Hold words of each message, in order of `Message`.
@@ -47,6 +50,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NothingToTake: ["Nothing to take stands there.", "no da se cuxna"],
     Message.LineNeedsPlaces: ["A line needs two places.", "lo linji cu nitcu re stuzi"],
     Message.LineGoesOn: ["Now choose where the line goes.", "ko cuxna lo stuzi be lo linji"],
+    Message.WordsMissing: ["This takes words, and got none.", "lo minde cu nitcu lo valsi"],
     Message.GiveDirection: ["Give a direction: left, right, up or down.", "ko cuxna lo farna"],
     Message.SayParameter: ["Say what the action still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
@@ -58,6 +62,14 @@ const  #  Hold words of each message, in order of `Message`.
     Message.PlaceNumber:
       ["A place takes digits from 1 to 9, as 45.", "ko cusku lo judri mu'u li 45"],
     Message.CommentOpen: ["This comment has no closing `#`.", "lo pinka cu claxu lo fanmo"],
+    Message.CommentLong: [
+      "This comment ends on a later line, and hides what stands between.",
+      "lo pinka cu mipri lo liste"
+    ],
+    Message.WordBare: [
+      "This stands in no brackets, so it counts for nothing. A comment takes a `#` at each end.",
+      "lo valsi cu claxu lo smuni .i lo pinka cu nitcu re sinxa"
+    ],
     Message.ListClosed: ["This `)` closes nothing.", "lo fanmo cu claxu lo krasi"],
     Message.ListOpen: ["This `(` has no `)`.", "lo krasi cu claxu lo fanmo"],
     Message.LiteralOpen: ["This text has no closing `\"`.", "lo lerpoi cu claxu lo fanmo"],
@@ -91,6 +103,9 @@ const  #  Hold words of each message, in order of `Message`.
     Message.Redo: ["Redo", "krefu"],
     Message.Speak: ["Speak", "tavla"],
     Message.StopSpeaking: ["Stop listening", "tirna sisti"],
+    Message.BoardSmall: ["Small letters", "cmalu lerfu"],
+    Message.BoardCapitals: ["Capitals", "barda lerfu"],
+    Message.BoardSigns: ["Digits and signs", "namcu ja sinxa lerfu"],
   ]
   LUT_NAME_BY_DIRECTION*: array[Direction, Words] = [
     Direction.Left: ["left", "zunle"],
@@ -147,6 +162,12 @@ func keyTwice*(chord: string): Words =
       &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
+func settingTwice*(name: string): Words =
+  ## Name setting that file gives more than once.
+  [&"`{name}` stands more than once, and this one counts.",
+      &"zoi gy. {name} .gy. cu se ciska za'u re'u .i ti po'o cu se pilno"]
+
+
 func wordUnknown*(word: string): Words =
   ## Name word that nothing here reads.
   [&"I know no “{word}” here.", &"mi na jimpe zoi gy. {word} .gy."]
@@ -172,6 +193,12 @@ func parametersUnfit*(needed, given: int): Words =
   let parameters = if needed == 1: "1 parameter" else: &"{needed} parameters"
   [&"This action takes {parameters}; got {given}.",
       &"lo minde cu nitcu {needed} pagbu .i do dunda {given} pagbu"]
+
+
+func nodeOutside*(root: string): Words =
+  ## Say that part of file stands where no program reads it.
+  [&"This stands outside the list of `{root}`.",
+      &"lo lerpoi cu na nenri lo liste be zoi gy. {root} .gy."]
 
 
 func rootMissing*(root: string): Words =
