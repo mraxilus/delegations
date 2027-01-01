@@ -235,7 +235,8 @@ proc wordNth(i: int): JsObject = nodeWhole(cstring(".w:not(.sign)[data-w=\"" & $
 
 
 proc spanAmissOwn(word: JsObject, bar: int): cstring {.importjs: "(function(w, b) { " &
-    "var c = w.closest('.col'), r = c.getBoundingClientRect(), foot = r.top + " &
+    "var c = w.closest('.col'), at = c.getBoundingClientRect(), r = { left: at.left, " &
+    "right: w.getBoundingClientRect().right, top: at.top, bottom: at.bottom }, foot = r.top + " &
     "1.3 * parseFloat(getComputedStyle(c).fontSize) + parseFloat(getComputedStyle(c)" &
     ".paddingBottom), pieces = Array.from(w.closest('.unit')" &
     ".querySelectorAll('.cell i[data-b=\"' + b + '\"]')).map(function(i) { " &
@@ -249,6 +250,8 @@ proc spanAmissOwn(word: JsObject, bar: int): cstring {.importjs: "(function(w, b
   ##   .i `bar` cu kancu ro linji ne'i le ju'agri po'o
   ##   .i pa valsi poi ponse no lerfu cu tordu lo drata gi'e ponse le mintu ni gapru
   ##   .i se ki'u bo `foot` cu se kanji
+  ##   .i le tanxe cu vasru ji'a le kunti stuzi poi bavla'i le valsi
+  ##   .i se ki'u bo le pritu be le valsi cu se pilno
 
 
 proc spanAmiss(word: JsObject, bar: int): string =
@@ -259,7 +262,7 @@ proc spanAmiss(word: JsObject, bar: int): string =
 
 
 proc isWide(word: JsObject): bool {.importjs:
-    "(#.closest('.col').getBoundingClientRect().width > 0)".}
+    "(#.getBoundingClientRect().width > 0)".}
   ## jdice lo du'u le valsi cu ganra
   ##   .i pa valsi poi pa sinxa po'o cu sinxa ke'a cu ka'e ganra li 0
 
