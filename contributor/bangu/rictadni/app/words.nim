@@ -292,9 +292,9 @@ const  #  Fix words of each message without value, language page shows, and mark
         "of it shares them."],
     Message.NoteVoice: [Language.English: "Your voice goes to whoever hears for this page, as " &
         "the maker of this browser. They hear English alone."],
-    Message.NoteWalk: [Language.English: "Three keys can reach all of this page. In Settings, " &
-        "give them to `next`, `take` and `leave`, as in `(key \"F2\" (next))`. In a field, " &
-        "`take` opens letters to choose from."],
+    Message.NoteWalk: [Language.English: "Three keys can reach all of this page, once somebody " &
+        "writes them in Settings: `(key \"F2\" (next))`, and two more for `take` and `leave`. " &
+        "In a field, `take` opens letters to choose from."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
