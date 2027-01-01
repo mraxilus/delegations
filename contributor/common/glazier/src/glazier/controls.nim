@@ -211,7 +211,9 @@ type  #  Define what frame declared.
     last: tuple[x, y, at: float, count: int]  ## Hold last press on field, and its rank in row.
     moment: float  ## Hold time up to which window waited for next event.
     acted_at: float  ## Hold when last act on field was answered, from which its caret blinks.
-    frames: int  ## Count frames, so `fields.nim` knows which fields last one declared.
+    frames: int  ## Count frames that began, so `fields.nim` knows which fields each one declared.
+    framed: tuple[prev, last: int]
+      ## Hold number of last frame that reached `finish`, and of one before it.
     scale: float  ## Hold pixels of screen for one of layout.
     area: FrameLaid  ## Hold line of caret in field, so window of system stands by it.
     area_owner: Option[Id]  ## Name that field.
@@ -1203,7 +1205,9 @@ func place*(controls: Controls): Option[tuple[x, y: float]] = controls.place
 func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   ## Begin frame of window of this height; frame that error ended half way is forgotten.
   ##   Press that such frame answered stays answered, so nothing is done twice by it.
+  ##     What person typed waits on, where its field did not answer it yet.
   ##   `scale` counts pixels of screen for one of layout; text of fields is laid out for it.
+  let is_cut = controls.is_laying
   controls.laid.setLen(0)
   controls.names.clear
   controls.around = -1
@@ -1219,6 +1223,7 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   if controls.acts.len > 0 or controls.focus != controls.focus_answered: controls.acted_at = now
   controls.focus_answered = controls.focus
   controls.looks_drawn = controls.looks
+  if is_cut: controls.acts = controls.acts_answered & controls.acts
   swap(controls.acts_answered, controls.acts)
   controls.acts.setLen(0)
   (controls.is_left, controls.is_pulling) = (false, false)
@@ -1264,9 +1269,15 @@ func field(
 
 iterator actsOn(controls: Controls, field: Id): ActField {.used.} =  # Used in `fields.nim`.
   ## Walk what person did to this field since last frame, in order.
-  ##   Internal of glazier: `fields.nim` answers each.
+  ##   Internal of glazier: `fields.nim` answers each, and calls `dropActs` then.
   for (id, act) in controls.acts_answered:
     if id == field: yield act
+
+func dropActs(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
+  ## Forget what field answered, so frame that error ends later has nothing done twice.
+  ##   Internal of glazier.
+  for i in countdown(controls.acts_answered.high, 0):
+    if controls.acts_answered[i].field == field: controls.acts_answered.delete i
 
 
 func giveTo(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
@@ -1297,6 +1308,10 @@ func scale(controls: Controls): float {.used.} = controls.scale  # Used in `fiel
 
 func frames(controls: Controls): int {.used.} = controls.frames  # Used in `fields.nim`.
   ## Count frames that began, so one that is under way has number of its own.
+
+func framed(controls: Controls): tuple[prev, last: int] {.used.} =  # Used in `fields.nim`.
+  ## Read numbers of last two frames that reached `finish`; error ended each other one.
+  controls.framed
 
 func area(controls: Controls): FrameLaid {.used.} = controls.area  # Used in `acts.nim`.
   ## Read where caret of field stands.
@@ -1456,6 +1471,7 @@ func finish*(controls: var Controls) =
   ## End frame, whose boxes answer acts from here on.
   doAssert controls.is_laying and controls.around < 0, "Each sheet and part must be closed."
   controls.is_laying = false
+  controls.framed = (controls.framed.last, controls.frames)
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
   controls.has_answered = controls.answered.isSome or controls.moved_answered.len > 0
   controls.sent.setLen(0)

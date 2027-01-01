@@ -75,9 +75,10 @@ when not defined(js):
   func begin(fields: var Fields, controls: Controls) =
     ## Forget fields that last frame did not declare, as first one of this frame is declared.
     ##   Page forgets element that left so too, with its caret and its steps of undo.
+    ##   Frame that error ended says nothing of fields that it did not reach.
     if fields.frame == controls.frames: return
     for i in countdown(fields.kept.high, 0):
-      if fields.kept[i].frame_last >= controls.frames - 1: continue
+      if fields.kept[i].frame_last >= controls.framed.last: continue
       fields.steps.drop fields.kept[i].key
       fields.kept.delete i
     (fields.frame, fields.next) = (controls.frames, 0)
@@ -253,6 +254,7 @@ when not defined(js):
       fields.answer(controls, rank, act, result.frame, bytes_most, result)
       is_acted = true
       is_marked = is_marked or act.act notin {Act.MarkByProgram, Act.PressOther}
+    controls.dropActs kept.id
     if kept.caret.isStale: kept.layOut(faces)
 
     # Follow keyboard as it comes and goes.
