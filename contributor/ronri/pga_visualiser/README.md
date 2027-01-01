@@ -264,6 +264,7 @@ pull request, and in the message that says the work is ready.
 
 [home]: https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf
 [home.svg]: pages/pictures/pga_visualiser.svg
+[shot]: shot.png
 
 The URL lives here, so that a reader of this repository finds where the page is published. The first
 row is the home page of the project, and this is its one page. `koch build-home` shows its picture

@@ -1,12 +1,12 @@
 <!-- Scene of page: plane, three axes and points. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<ellipse cx="160" cy="118" rx="122" ry="50" fill="#895412"/>
-<ellipse cx="160" cy="118" rx="122" ry="50" fill="none" stroke="#632300" stroke-width="3"/>
-<path d="M160 0V200M0 136L320 58M50 36L320 176" stroke="#e4a969" stroke-width="1.8"
+<rect width="320" height="200" fill="#a43e41"/>
+<ellipse cx="160" cy="118" rx="122" ry="50" fill="#7c2a2e"/>
+<ellipse cx="160" cy="118" rx="122" ry="50" fill="none" stroke="#f7b953" stroke-width="3"/>
+<path d="M160 0V200M0 136L320 58M50 36L320 176" stroke="#e28f86" stroke-width="1.8"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<circle cx="160" cy="97" r="5.5" fill="#fff0dd"/>
-<circle cx="208" cy="46" r="7" fill="#fff0dd"/>
-<circle cx="110" cy="67" r="7" fill="#632300"/>
-<circle cx="196" cy="82" r="7" fill="#e4a969"/>
+<circle cx="160" cy="97" r="5.5" fill="#ffefe3"/>
+<circle cx="208" cy="46" r="7" fill="#ffefe3"/>
+<circle cx="110" cy="67" r="7" fill="#f7b953"/>
+<circle cx="196" cy="82" r="7" fill="#e28f86"/>
 </svg>
