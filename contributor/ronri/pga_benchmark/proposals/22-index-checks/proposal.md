@@ -6,7 +6,7 @@ no line of that module checks an index as it runs. Every signature and every res
 **What it is for.** `nim js` keeps the check of each index, also where the index is a constant. So a
 geometric product at rga4d calls a check hundreds of times on a page. Without the checks, it takes
 0.61 µs in Chromium in place of 2.27, and at cga5d 1.01 in place of 10.22. In C, some operators
-built from others gain too: a support at rga4d takes ×0.55 to ×0.59 of pin.
+built from others gain too: a support at rga4d takes ×0.55 to ×0.60 of pin.
 
 **What it costs.** An index of this module that missed its array would no longer stop the program.
 On a page, its result would be `NaN`. In C, it would read or write other memory. None can miss
@@ -136,12 +136,12 @@ operand:
 
 | Operator | rga3d | rga4d | cga4d | cga5d |
 |----------|------:|------:|------:|------:|
-| support `∩`, `∪` | ×0.92 to ×0.96 | ×0.55 to ×0.59 | | |
-| cocarrier `⊞` | | | ×0.56 | ×0.66 |
-| center `⊙` | | | ×0.53 to ×0.58 | ×0.77 to ×0.82 |
-| container `⊡` | | | ×0.45 to ×0.49 | ×0.99 to ×1.00 |
-| partner `⊛` | | | ×0.76 to ×0.83 | ×0.95 to ×0.98 |
-| four projections | ×0.99 to ×1.01 | ×0.94 to ×1.01 | ×1.00 | ×0.98 to ×1.05 |
+| support `∩`, `∪` | ×0.92 to ×0.96 | ×0.55 to ×0.60 | | |
+| cocarrier `⊞` | | | ×0.56 | ×0.65 to ×0.66 |
+| center `⊙` | | | ×0.53 to ×0.54 | ×0.77 to ×0.82 |
+| container `⊡` | | | ×0.45 to ×0.48 | ×0.99 to ×1.00 |
+| partner `⊛` | | | ×0.76 to ×0.82 | ×0.95 to ×0.98 |
+| four projections | ×0.99 to ×1.01 | ×0.91 to ×1.01 | ×1.00 | ×0.98 to ×1.05 |
 
 The other measurands read ×0.92 to ×1.08 of pin. Much of that range is likely the clock of the
 processor, which this evaluation did not read. It can step by 8% while the bench runs, as [the clock
