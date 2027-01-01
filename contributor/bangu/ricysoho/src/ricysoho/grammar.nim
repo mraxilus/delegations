@@ -4065,11 +4065,15 @@ func buildPart(
   # le tricu be le sruri be lo srera cu se tcidu no da
   #   .i ku'i le sruri cu ka'e vasru pa srera poi lidne
   if charts.is_bare and marks.refused.isSome:
-    let place = charts.placeKept(outer.terminals)  # `judge` ka'e pu tcidu le sruri
+    # `judge` .a pa purci selci'a ka'e pu tcidu le sruri
+    #   .i `refusalWhole` cu cusku no da lo nu lo gensu'a poi selvau lo gensu'a cu dukse
+    let place = charts.placeKept(outer.terminals)
+    template kept: untyped = charts.parts.parts[place.get].reading
+      ## datcme le jalge pe le sruri
     var refusal =
       if place.isNone: charts.nested.refusalWhole(outer.terminals)
-      elif charts.isRead(place.get): none(ReadingGrammar)
-      else: some(charts.parts.parts[place.get].reading)
+      elif kept.is_read or kept.is_deep: none(ReadingGrammar)
+      else: some(kept)
     if refusal.isSome:
       refusal.get.at = outer.places.placeAt(refusal.get.at, marks.finish + 1)
       refusal.get.opened = outer.places.placeAt(refusal.get.opened, marks.finish + 1)
