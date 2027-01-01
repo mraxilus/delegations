@@ -298,12 +298,17 @@ proc refuseWords(report, words: string) =
   TAGGING_PAGE.hosts.entry.refuse(lines)
 
 
-proc showNotice*(message: Option[Message]) =
+proc showNotice*(message: Option[Message], told = "") =
   ## Name last act in line of notice, which then fades; none where act was refused, since line
   ##   under field says why.
+  ##   Words told go to screen reader alone, which sees no tag come or go.
   ##   Same message fades anew: class goes, browser lays page out, and class comes back.
   let notice = TAGGING_PAGE.hosts.notice
   notice.write(if message.isSome: message.get.words(LANGUAGE_PAGE) else: "")
+  if told.len > 0:
+    let more = make("span", "hidden-text")
+    more.write(told)
+    discard notice.append(textNode(cstring" "), more)
   discard notice.classList.remove(cstring("shown"))
   if message.isNone: return
   discard notice.offsetWidth.to(int)
@@ -394,9 +399,10 @@ proc turnChange*(direction: Direction) =
   catchUp()
   if not TAGGING_PAGE.changes.turn(TAGGING_PAGE.index, TAGGING_PAGE.name, direction): return
   keep()
-  showNotice(some(
-    if direction == Direction.Back: Message.NoticeUndone else: Message.NoticeRedone
-  ))
+  showNotice(
+    some(if direction == Direction.Back: Message.NoticeUndone else: Message.NoticeRedone),
+    LANGUAGE_PAGE.noticeTags(tagsInFront().mapIt($it).join(" "))
+  )
   renderFront()
 
 

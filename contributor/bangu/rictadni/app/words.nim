@@ -363,6 +363,12 @@ func cardSure*(language: Language, value: int): string =
   of Language.English: given("suggested at " & language.percent(value))
 
 
+func noticeTags*(language: Language, tags: string): string =
+  ## Say what tags thing has after step of undo, for screen reader; tags are empty where none is.
+  case language
+  of Language.English: given(if tags.len > 0: "Tags now: " & tags.lojban else: "No tag now")
+
+
 func cardTag*(language: Language, tanru: string): string =
   ## Show tag as its tanru, on card.
   case language
