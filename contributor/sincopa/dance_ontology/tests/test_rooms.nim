@@ -8,6 +8,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 ##     Its films part, its lens changes, its zoom grows and light doubles (`chambers.nim`).
 ##   Path whose chip lies is refused, with nobody to look at picture.
 ##   One room is drawn for each seed, and followed once, so each law reads what stands already.
+##     First one is told of its lenses. Other one lacks end of first film, and camera told nothing
+##         of one picture in second.
 ##   Not covered: real phone. Record gives figures of first real recording.
 
 {.experimental: "strictFuncs".}
@@ -28,6 +30,8 @@ const  #  Set what is drawn, and how near path has to come.
   SIZE_MOST = 0.03  ## Let size of path be off by such share.
   HEIGHT_MOST = 0.04  ## Let height over floor be off by so many metres at median.
   LATE = 80_000'u64  ## Let chip that lies tell its readings so many microseconds late.
+  LACKING = 6  ## Let first film of second room end so many pictures early.
+  UNTOLD = 20  ## Let camera tell nothing of this picture of its second film.
 
 
 type Outcome = object  #  Define what survey made of one drawn recording.
@@ -38,12 +42,23 @@ type Outcome = object  #  Define what survey made of one drawn recording.
   verdict: Verdict
 
 
-proc surveyed(chamber: Chamber, recording: Recording): Outcome =
+func count(chamber: Chamber, film: int): int =
+  ## Count pictures of film that were drawn.
+  chamber.recording.pictures.countIt(it.film == film)
+
+
+proc surveyed(chamber: Chamber; recording: Recording; lacking = 0; is_black = false): Outcome =
   ## Give each picture to survey of recording, and solve it.
+  ##   First film may lack so many pictures at its end, and each picture may be black.
   result.chamber = chamber
   result.survey = recording.initSurvey(SIZE)
-  for picture in chamber.pictures:
-    if not result.survey.isDone: result.survey.add picture
+  var black = chamber.pictures[0]
+  for cell in black.cells.mitems: cell = 0
+  for i, picture in chamber.pictures:
+    let film = chamber.recording.pictures[i].film
+    if film == 0 and i >= chamber.count(0) - lacking: continue
+    result.survey.add(film, if is_black: black else: picture)
+  result.survey.finish
   let solved = result.survey.solved
   (result.room, result.looks, result.verdict) = (solved.room, solved.looks, solved.verdict)
 
@@ -79,12 +94,14 @@ func laid(room: Room, sway: Sway): tuple[off, size, height: float] =
 
 
 suite "Internal: Rooms":
-  #  Draw each room, and solve it once; first one is told of its lenses, and other one is not.
+  #  Draw each room, and solve it once; first one tells everything, and other one lacks some.
   var outcomes: seq[Outcome]
   for i, seed in SEEDS:
     var rng = initRand(seed)
     let chamber = rng.filmed(rng.swayed, is_telling = i == 0)
-    outcomes.add surveyed(chamber, chamber.recording)
+    var recording = chamber.recording
+    if i == 1: recording.shots.delete chamber.count(0) + UNTOLD
+    outcomes.add surveyed(chamber, recording, lacking = if i == 1: LACKING else: 0)
 
 
   test "path of phone is one that was drawn, through both films, each lens and each zoom":
@@ -95,6 +112,19 @@ suite "Internal: Rooms":
       check laid.off < APART_MOST
       check abs(laid.size - 1.0) < SIZE_MOST
       check abs(laid.height) < HEIGHT_MOST
+
+
+  test "picture that film lacks, or that camera told nothing of, costs itself alone":
+    let (chamber, takes) = (outcomes[1].chamber, outcomes[1].survey.takes)
+    check takes.len == chamber.pictures.len - LACKING - 1
+    check takes.countIt(it.film == 0) == chamber.count(0) - LACKING
+    check takes.allIt(it.picture != chamber.count(0) + UNTOLD)
+
+
+  test "black film gives no path, and says so":
+    let outcome = surveyed(outcomes[1].chamber, outcomes[1].chamber.recording, is_black = true)
+    check outcome.room.moments.len > 0
+    check not outcome.verdict.isHeld
 
 
   test "no film stands loose, and bend of main lens comes out as it was drawn":

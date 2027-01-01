@@ -4,13 +4,15 @@
 ##   | Code    | Meaning                                                                  |
 ##   |---------|--------------------------------------------------------------------------|
 ##   | Survey  | all that is kept of films while their pictures come                      |
-##   | wants   | next picture that survey waits for: its film, and its place there        |
-##   | add     | next picture, whose marks are followed and which is kept where it counts |
+##   | add     | next picture of film, whose marks are followed, kept where it counts     |
+##   | finish  | end of films, so picture that never came is left out                     |
 ##   | solved  | room and path that all pictures and chip tell together, and its verdict  |
 ##   | pathed  | path of camera as stream, for file of session                            |
 ##   |---------|--------------------------------------------------------------------------|
 ##
 ##   Caller hands pictures over in order, so program reads file and page reads its own film.
+##     It gives each picture that film holds, and survey knows which one camera told nothing of.
+##     Film that ends early, or never comes, costs its own pictures alone.
 ##   Room is solved in three steps, each off one before:
 ##     - marks that were followed give path of each film, and chip lays films beside each other;
 ##     - films are joined by marks that they share, and solved anew;
@@ -18,7 +20,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, tables]
+import std/[math, options, sequtils, tables]
 
 import ./[returns, rooms, transcripts, verdicts, walks]
 from ../src/dance_ontology/measure import cos, sin
@@ -29,6 +31,8 @@ export rooms, transcripts, verdicts
 type  #  Define what is kept of films, and what they tell.
   Survey* = object  ## Define all that is kept of films while their pictures come.
     size: Size
+    places_by_film: seq[seq[int]]  ## Hold place in recording of each picture of film.
+    film, came: int  ## Hold film that comes now, and how many of its pictures came.
     takes*: seq[Take]
     felt*: Felt
     told: array[Lens, Told]
@@ -56,25 +60,56 @@ func initSurvey*(recording: Recording; size: Size; apart = APART): Survey =
   ## Open survey of films, whose pictures come at such size.
   result = Survey(
     size: size, takes: recording.takes(size), felt: recording.motion.initFelt)
+  result.places_by_film.setLen recording.films.len
+  for i, picture in recording.pictures: result.places_by_film[picture.film].add i
   result.told = recording.told(result.takes)
   result.chosen = result.takes.moments(apart)
 
 
-func isDone*(survey: Survey): bool = survey.next > survey.takes.high
-  ## Say whether each picture has come.
-
-func wants*(survey: Survey): Take = survey.takes[survey.next]
-  ## Name picture that comes next, by its film and its place in recording.
+func isDone(survey: Survey): bool = survey.next > survey.takes.high
+  ## Say whether each picture came, or was left out.
 
 
-func add*(survey: var Survey, grey: sink Grey) =
-  ## Take picture that survey wants.
+func skip(survey: var Survey, count: int) =
+  ## Leave out so many pictures that come next, since film does not hold them.
+  if count == 0: return
+  let first = survey.next
+  survey.takes.delete first ..< first + count
+  var chosen: seq[int]
+  for i in survey.chosen:
+    if i < first: chosen.add i
+    elif i >= first + count: chosen.add i - count
+  survey.chosen = chosen
+
+
+func add*(survey: var Survey; film: int; grey: sink Grey) =
+  ## Take next picture of film; films come in order of recording.
+  ##   Picture that camera told no lens of is passed over, and so is one that recorder never noted.
+  if film != survey.film: (survey.film, survey.came) = (film, 0)
+  let k = survey.came
+  inc survey.came
+  if k > survey.places_by_film[film].high: return
+
+  # Leave out pictures that stand before this one and never came.
+  let place = survey.places_by_film[film][k]
+  var count = 0
+  while survey.next + count < survey.takes.len and
+      survey.takes[survey.next+count].picture < place: inc count
+  survey.skip count
+  if survey.isDone or survey.takes[survey.next].picture != place: return
+
+  # Follow marks into it, and keep it where room is solved for it.
   let i = survey.next
   if i == 0 or survey.takes[i].film != survey.takes[i-1].film: survey.trailing.break
   if survey.pictures.len < survey.chosen.len and survey.chosen[survey.pictures.len] == i:
     survey.pictures.add halvings(grey, SIZES)
   survey.glimpses.add survey.trailing.follow(survey.takes, i, grey, survey.felt)
   inc survey.next
+
+
+func finish*(survey: var Survey) =
+  ## End films, so each picture that never came is left out.
+  survey.skip survey.takes.len - survey.next
 
 
 func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
@@ -112,14 +147,26 @@ func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
   result = result.floored.settled(looks, survey.felt)
 
 
+func isBare(room: Room, looks: openArray[Look]): bool =
+  ## Say whether looks tell fewer numbers than room and phone hold, as in film that is black.
+  ##   Look tells two; mark holds three, and phone six at each moment.
+  2 * looks.len < 3 * room.marks.len + 6 * room.moments.len or looks.len == 0
+
+
 func solved*(survey: Survey): Solution =
   ## Solve room and path from all pictures, and judge them.
+  ##   Film that shows too little gets no verdict, so its path is refused.
   ##   Room is turned so that its edges run along its axes, and its floor lies at nought.
+  doAssert survey.isDone, "Survey must be finished before it is solved."
   var looks: seq[Look]
   result.room = survey.rough(survey.glimpses, looks)
+  if result.room.isBare(looks): return
   let glimpses = survey.joined(result.room, looks)
   result.room = survey.rough(glimpses, looks)
-  for _ in 1..RETURNS: result.room = survey.returned(result.room, looks)
+  for _ in 1..RETURNS:
+    if result.room.isBare(looks): return
+    result.room = survey.returned(result.room, looks)
+  if result.room.isBare(looks): return
   result.room = result.room.tied(looks, survey.takes)
   let edges = result.room.edges(survey.takes, survey.pictures, survey.felt)
   result.verdict = result.room.judged(
