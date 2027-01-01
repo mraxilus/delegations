@@ -2623,6 +2623,21 @@ suiteInProc "Internal: Changes":
     check applyChange(files, nowhere, record).len == 1  # stale quote
 
 
+  test "quote that is part of line is finding, so it leaves no rest of line behind":
+    const held = "export a\nexport b except c\n"
+    for (quote, line) in [("export b", "export b except c"), ("b except c", "export b except c")]:
+      var files = {"pga.nim": held}.toTable
+      let
+        change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "d", line: 5)])
+        why = applyChange(files, change, record)
+      check why.len == 1 and why[0].render ==
+          record & ":5: Quote must hold whole lines of `pga.nim`; got part of `" & line & "`."
+      check files["pga.nim"] == held  # left as it stood
+    var files = {"pga.nim": held}.toTable
+    let whole = Change(edits: @[Edit(path: "pga.nim", quote: "export a", replacement: "d")])
+    check applyChange(files, whole, record).len == 0 and files["pga.nim"].startsWith("d\n")
+
+
   test "whole-file replacement holds to digest of file at pin":
     var files = {"pga/a.nim": library}.toTable
     let
