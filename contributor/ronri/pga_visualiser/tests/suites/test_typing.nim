@@ -1,4 +1,4 @@
-## Hold what text fields of window answer as browser does (`src/desktop/typing.nim`).
+## Hold what text fields of window answer as browser does (`src/pga_visualiser/typing.nim`).
 ##
 ## Authority is Chromium 161 on Linux: each row of both tables is what its field did, run on
 ##     2026-12-28 by presses of its keys and its mouse.
@@ -13,7 +13,7 @@
 import std/[options, random, sequtils, strutils, unittest]
 
 when not defined(js):
-  import ../../src/desktop/typing
+  import ../../src/pga_visualiser/typing
 
 
   const

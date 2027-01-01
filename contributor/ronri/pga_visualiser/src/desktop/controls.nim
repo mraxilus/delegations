@@ -15,8 +15,8 @@
 
 import std/[hashes, math, options]
 
-import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./[choosing, glide, gui, speech, typing]
+import ../pga_visualiser/[interaction, look, mesh, picking, typing, wording]
+import ./[choosing, glide, gui, speech]
 
 
 
