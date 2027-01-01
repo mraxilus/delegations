@@ -1280,6 +1280,27 @@ suite "Internal: Fields":
       page.rest
       check (name, page.state) == (name, state)
       check page.told[NAMES.find(name)].press.is_ringed
+    # Caret that stands alone comes to middle of field, and marks slide nothing.
+    #   Page did so at each of 191 places in four texts, 2027-01-01.
+    const text = "Point a, b and Point a, b and the end"
+    for (shown, start, caret, is_marking, slide) in [
+      (TEXTS[1], 23, 23, false, 0), (TEXTS[1], 24, 24, false, 98), (TEXTS[1], 30, 30, false, 148),
+      (TEXTS[1], 34, 34, false, 177), (TEXTS[1], 35, 35, false, 181),
+      (TEXTS[1], 47, 47, false, 181), (text, 26, 26, false, 0), (text, 27, 27, false, 89),
+      (text, 37, 37, false, 89), (TEXTS[1], 0, 47, false, 0), (TEXTS[1], 30, 20, false, 0),
+      (TEXTS[1], 10, 47, false, 0), (TEXTS[1], 47, 25, false, 0), (TEXTS[1], 30, 30, true, 148),
+      (TEXTS[1], 47, 47, true, 181), (TEXTS[1], 0, 47, true, 0), (TEXTS[1], 20, 30, true, 0),
+    ]:
+      page = initPage()
+      page.texts[1] = shown
+      page.rest
+      page.place(1, start, caret)
+      page.act "focus f"
+      page.controls.focus("g", is_marking = is_marking)
+      page.rest
+      let marks = if is_marking: "0,47" else: $start & "," & $caret
+      check (start, caret, is_marking, page.state) ==
+        (start, caret, is_marking, "g " & marks & " 0 " & $slide & " -")
     # Field shows its ring after press too, where button does not.
     page.act "press 50 34 1"
     check page.told[0].press.is_ringed
