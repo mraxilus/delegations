@@ -23,11 +23,12 @@ import ../../src/rickuhi/repairs
 const  #  Bound texts and samples.
   SEED = 0
   TEXTS_DAMAGED = 12  ## Count damaged sentences for each kind of damage.
-  TEXTS_QUOTING = 5  ## Count those that hold quotation of `zoi` too.
+  TEXTS_QUOTING = 5  ## Count those that hold each quotation too.
   TEXTS_PARTED = 20  ## Count texts of two damaged sentences.
   COUNT_PARTED_LEAST = 10
     ## Require as many of those in parts, with fault past first sentence; 24 seeds gave 18 to 20.
-  QUOTATION = "la'o gy a B gy"  ## Give quotation that takes place of word in those.
+  QUOTATIONS = ["la'o gy a B gy", "lu do klama li'u", "lu do klama"]
+    ## List quotations that take place of word in those; text never closes last one.
   LENGTH_DAMAGED = 7  ## Bound words of sentence to damage, since search grows with them.
   CLASSES_ERASING = ["FAhO", "SA", "SI", "SU"]  ## List classes that hide fault, so none repairs it.
   WORDS_CUTTING = ["i", "ni'o"]
@@ -650,12 +651,11 @@ suite "Internal: Repairs inside Quotation":
       check fault.repairs.allIt(it.span.a >= fault.span.a or it.span.a in start..start + 40)
 
     # Sentence that opens quotation and one that closes it can change `.i` between them.
-    #   Grammar stops there before sentence that closes one, though words before that read alone.
     let
       text_joined = "cusku lu pai .i je to i toi je vasxu ki tavla"
       faults_joined = text_joined.faultsText
       repairs = faults_joined[0].repairs
-    check faults_joined.mapIt(text_joined[it.span]) == ["cusku lu pai .i je to"]
+    check faults_joined.mapIt(text_joined[it.span]) == ["i toi je vasxu ki tavla"]
     check repairs.len > 0
     check repairs.deduplicate == repairs
 
@@ -760,6 +760,42 @@ suite "Internal: Repairs inside Quotation":
       faults = text.faultsText
     check faults.mapIt(text[it.span]) == ["i mi nelci le do"]
     check "le nu lu do klama .i do cadzu cu sipna .i mi nelci do" in text.textsRepaired(faults[0])
+
+
+  test "Change past word where parser stops repairs quotation, which can end before that word":
+    for text in [
+      "le nu lu do klama cu melbi noi",
+      "lo nu do cusku lu mi klama kei cu melbi le",
+      "lu re cu nanmu li'u prami do soi vo'a",  # Change can open quotation that writer closed.
+      "mi nelci be to lu do klama bei ti ge",  # Two stand open, and both can end.
+      "mi nelci be to to lu do klama cu melbi le",
+      "lu le lu ta finpe cu melbi li'u cu",  # Inner one can end, so `li'u` ends outer one.
+    ]:
+      checkpoint text
+      check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Sentence with quotation that ends before word where parser stops takes no fault of other one":
+    for (text, sentence, repaired) in [
+      ("mi cusku lu le nu lu do klama cu melbi .i mi nelci le do li'u", "i mi nelci le do li'u",
+        "mi cusku lu le nu lu do klama cu melbi .i mi nelci do li'u"),
+      ("mi cusku lu mi nelci be lu do klama bei do .i mi nelci le do", "i mi nelci le do",
+        "mi cusku lu mi nelci be lu do klama bei do .i mi nelci do"),
+      ("mi cusku lu do klama .i lo nu do cusku lu mi klama kei cu melbi le li'u .i ti melbi",
+        "i lo nu do cusku lu mi klama kei cu melbi le li'u",
+        "mi cusku lu do klama .i lo nu do cusku lu mi klama kei cu melbi li'u .i ti melbi"),
+      ("mi cusku lu le nu lu mi nelci le mlatu .i ti melbi cu melbi li'u goi cadzu",
+        "i ti melbi cu melbi li'u goi cadzu",
+        "mi cusku lu le nu lu mi nelci le mlatu .i ti melbi cu melbi li'u doi cadzu"),
+    ]:
+      let faults = text.faultsText
+      checkpoint text
+      check faults.mapIt(text[it.span]) == [sentence]
+      check repaired in text.textsRepaired(faults[0])
+
+    # Two names alone read in quotation of `lu`, and not in group of `tu'e`.
+    let text = "tu'e djan braun .i do klama le tu'u"
+    check text.faultsText.mapIt(text[it.span]) == ["tu'e djan braun", "i do klama le tu'u"]
 
 
   test "Bridi that waits for word after quotation has fault, though text ends inside quotation":
@@ -1067,20 +1103,22 @@ suite "Internal: Laws of Repairs":
 
 
   test "Repairs are each change of one word that reads, over damaged sentences with quotation":
-    let
-      sentences = sentencesShort()
-      quoting = sentences.filterIt("mi" in it.splitWhitespace and it.splitWhitespace.len < 6)
-        .mapIt(it.splitWhitespace.mapIt(if it == "mi": QUOTATION else: it).join(" "))
+    let sentences = sentencesShort()
+    for quotation in QUOTATIONS:
+      let quoting = sentences
+        .filterIt("mi" in it.splitWhitespace and it.splitWhitespace.len < 6)
+        .mapIt(it.splitWhitespace.mapIt(if it == "mi": quotation else: it).join(" "))
         .filterIt(it.isReading)
-    for damage in Damage:
-      var count = 0
-      while count < TEXTS_QUOTING:
-        let text = quoting.sample.damaged(quoting.sample, damage)
-        # Drawn word can cut sentence in two there too.
-        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1 or it.isOpening): continue
-        inc count
-        checkpoint text
-        check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+      for damage in Damage:
+        var count = 0
+        while count < TEXTS_QUOTING:
+          let text = quoting.sample.damaged(quoting.sample, damage)
+          # Drawn word can cut sentence in two there too, or hide fault.
+          if text.isReading: continue
+          if text.splitWhitespace.anyIt(it.words.len != 1 or it.isOpening or it.isErasing): continue
+          inc count
+          checkpoint text
+          check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
 
 
   test "Parts of live text hold faults of whole text, over pairs of damaged sentences":
