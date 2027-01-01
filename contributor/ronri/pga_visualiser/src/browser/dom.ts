@@ -74,9 +74,9 @@ function flatAt(flat: ArrayLike<number>, index: number): number {
 }
 
 
-// Read one point of marker's flattened outline, where walk's own bound guarantees it
+// Read one point of outline's flattened path, where walk's own bound guarantees it
 // stands.
-//   Same reasoning as `flatAt`, one dimension up: markers arrive as pairs and every walk
+//   Same reasoning as `flatAt`, one dimension up: outlines arrive as pairs and every walk
 //   here is bounded by their count, so origin is what unwritten pair would mean.
 function pointAt(points: Array<[number, number]>, index: number): [number, number] {
   return points[index] ?? [0, 0];

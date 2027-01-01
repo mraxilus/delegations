@@ -23,7 +23,7 @@
 ##   pga -> objects -> mesh -> scene -> panel ------------> main
 ##                       |       ^--------^                  ^
 ##   camera -> picking --+-> interaction ---------------------
-##                       +-> marker ---------------------------
+##                       +-> outline ---------------------------
 ##   sdl3 -> gui ----------------------------------------------
 ##   opengl -> renderer -----------------------------------------
 ##   scene -> storyboard -------------------------------------------
@@ -33,7 +33,7 @@
 ##   `mesh` tessellates those quantities into vertices, into fixed storage.
 ##   `camera` orbits, and assembles transforms from its RGA-derived frame.
 ##   `picking` hit-tests scene objects in screen space, against same transforms.
-##   `marker` shapes selection or hover outline to object it marks, in same space.
+##   `outline` shapes what surrounds picked or hovered object, in same space.
 ##   `renderer` owns OpenGL names and draws meshes.
 ##   `scene` holds objects and catalogue of operations that derive new ones.
 ##   `selection` holds which objects are picked, in order naming operation's operands.
@@ -138,8 +138,8 @@ from std/unicode import runeLen, runeStrAtPos
 import pga
 import tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, marker,
-  orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
+  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, orrery,
+  outline, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
   arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
@@ -533,7 +533,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
     picked: Option[int]  ## Name object keyboard picked, once its ease arrived.
     hovered_eased: Option[int]  ## Hover then, under pointer that never moved.
-    markers_eased: int  ## Count markers that hover and focus wore then, over picked object.
+    outlines_eased: int  ## Count outlines that hover and focus wore then, over picked object.
     frame_held: Option[int]  ## Mark frame arrow key went down.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
@@ -1115,113 +1115,113 @@ proc assembleMeshes(
   panel.count_vertices = MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
 
 
-proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =
-  ## Fill orientation pulse travelling along marker's outline, if it has one.
-  ##   Over outline rather than instead of it.
-  ##     Pulse is outline swelling along stretch of itself.
-  ##     It tapers back to outline's width so only its head is edge.
-  ##   Kind of what pulses is `marker.nim`'s business; every run arrives closed and in
+proc drawOutlinePulse(outline: Outline, tint: Rgba, alpha: float32) =
+  ## Fill orientation pulse travelling along outline's path, if it has one.
+  ##   Over path rather than instead of it.
+  ##     Pulse is path swelling along stretch of itself.
+  ##     It tapers back to path's width so only its head is edge.
+  ##   Kind of what pulses is `outline.nim`'s business; every run arrives closed and in
   ##   screen space.
-  for run in 0..<marker.count_run_pulse:
-    var points: array[2*POINTS_MARKER_PULSE, cfloat]
-    for i in 0..<marker.counts_pulse[run]:
-      points[2*i] = cfloat(marker.pulses[run][i].x)
-      points[2*i+1] = cfloat(marker.pulses[run][i].y)
-    gui.ribbon(addr points[0], cint(marker.counts_pulse[run]), tint.channels, alpha)
+  for run in 0..<outline.count_run_pulse:
+    var points: array[2*POINTS_OUTLINE_PULSE, cfloat]
+    for i in 0..<outline.counts_pulse[run]:
+      points[2*i] = cfloat(outline.pulses[run][i].x)
+      points[2*i+1] = cfloat(outline.pulses[run][i].y)
+    gui.ribbon(addr points[0], cint(outline.counts_pulse[run]), tint.channels, alpha)
 
 
 proc drawLine(source, destination: ScreenPosition; tint: Rgba; alpha: float32) =
-  ## Stroke one line of marker's own width.
+  ## Stroke one line of outline's own width.
   var points = [
     cfloat(source.x), cfloat(source.y), cfloat(destination.x), cfloat(destination.y),
   ]
-  gui.stroke(addr points[0], 2, false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha)
+  gui.stroke(addr points[0], 2, false, WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha)
 
 
-proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
-  ## Stroke one marker onto foreground layer, in whichever outline its kind asked for.
+proc drawOutline(outline: Outline, tint: Rgba, alpha: float32) =
+  ## Stroke one outline onto foreground layer, in whichever shape its kind asked for.
   ##   Alpha separate from `tint`.
   ##     So selection and hover reach this through identical call and differ only in weight.
-  drawMarkerPulse(marker, tint, alpha)
-  case marker.kind
-  of MarkerKind.Ring:
-    let count = marker.countArc
+  drawOutlinePulse(outline, tint, alpha)
+  case outline.kind
+  of OutlineKind.Ring:
+    let count = outline.countArc
     if count > 0:
-      var points: array[2*(SEGMENTS_MARKER_ARC+1), cfloat]
+      var points: array[2*(SEGMENTS_OUTLINE_ARC+1), cfloat]
       for i in 0..<count:
-        let point = marker.pointArc(i)
+        let point = outline.pointArc(i)
         (points[2*i], points[2*i+1]) = (cfloat(point.x), cfloat(point.y))
       gui.stroke(
-        addr points[0], cint(count), false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
+        addr points[0], cint(count), false, WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha,
       )
-    elif marker.fraction > 0.0:
+    elif outline.fraction > 0.0:
       gui.ring(
-        cfloat(marker.centre.x), cfloat(marker.centre.y), cfloat(marker.radius), WIDTH_MARKER,
+        cfloat(outline.centre.x), cfloat(outline.centre.y), cfloat(outline.radius), WIDTH_OUTLINE,
         tint.channels, alpha,
       )
-  of MarkerKind.Rails:
-    for i in 0..<marker.count_segment:
-      let piece = marker.segments[i]
+  of OutlineKind.Rails:
+    for i in 0..<outline.count_segment:
+      let piece = outline.segments[i]
       drawLine(piece[0], piece[1], tint, alpha)
-  of MarkerKind.Loop:
+  of OutlineKind.Loop:
     # Flatten to x/y pairs shim's path call takes.
     #   Stack storage, bound is compile-time.
-    var points: array[2*SEGMENTS_MARKER_LOOP, cfloat]
-    for i in 0..<marker.count_point:
-      points[2*i] = cfloat(marker.points[i].x)
-      points[2*i+1] = cfloat(marker.points[i].y)
+    var points: array[2*SEGMENTS_OUTLINE_LOOP, cfloat]
+    for i in 0..<outline.count_point:
+      points[2*i] = cfloat(outline.points[i].x)
+      points[2*i+1] = cfloat(outline.points[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_point), marker.is_closed, WIDTH_MARKER, MITER_DRAWING,
+      addr points[0], cint(outline.count_point), outline.is_closed, WIDTH_OUTLINE, MITER_DRAWING,
       tint.channels, alpha,
     )
-  of MarkerKind.Bands:
+  of OutlineKind.Bands:
     # Stroke two independent runs.
     #   Each band is cut by eye on its own, so one may be closed ring while other is arc.
     for side in 0..1:
-      if marker.counts_band[side] == 0: continue
-      var points: array[2*SEGMENTS_MARKER_BANDS, cfloat]
-      for i in 0..<marker.counts_band[side]:
-        points[2*i] = cfloat(marker.points_band[side][i].x)
-        points[2*i+1] = cfloat(marker.points_band[side][i].y)
+      if outline.counts_band[side] == 0: continue
+      var points: array[2*SEGMENTS_OUTLINE_BANDS, cfloat]
+      for i in 0..<outline.counts_band[side]:
+        points[2*i] = cfloat(outline.points_band[side][i].x)
+        points[2*i+1] = cfloat(outline.points_band[side][i].y)
       gui.stroke(
-        addr points[0], cint(marker.counts_band[side]), marker.are_closed_band[side],
-        WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
+        addr points[0], cint(outline.counts_band[side]), outline.are_closed_band[side],
+        WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha,
       )
-  of MarkerKind.Frame:
+  of OutlineKind.Frame:
     # Close unconditionally: built in screen space, no eye to cut it.
-    var points: array[2*(SEGMENTS_MARKER_FRAME+CORNERS_MARKER_FRAME), cfloat]
-    for i in 0..<marker.count_frame:
-      points[2*i] = cfloat(marker.points_frame[i].x)
-      points[2*i+1] = cfloat(marker.points_frame[i].y)
+    var points: array[2*(SEGMENTS_OUTLINE_FRAME+CORNERS_OUTLINE_FRAME), cfloat]
+    for i in 0..<outline.count_frame:
+      points[2*i] = cfloat(outline.points_frame[i].x)
+      points[2*i+1] = cfloat(outline.points_frame[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_frame), true, WIDTH_MARKER, MITER_DRAWING,
+      addr points[0], cint(outline.count_frame), true, WIDTH_OUTLINE, MITER_DRAWING,
       tint.channels, alpha,
     )
 
 
-proc drawMarkerLabel(marker: Marker, one: Object, width, height: int) =
-  ## Name object above its marker, in one's own ink haloed in backdrop's colour.
+proc drawOutlineLabel(outline: Outline, one: Object, width, height: int) =
+  ## Name object above its outline, in one's own ink haloed in backdrop's colour.
   ##   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
-  if not marker.has_label: return
+  if not outline.has_label: return
   let fill = one.ink.colour
   var halo = Ink.Backdrop.colour
-  halo.alpha = ALPHA_MARKER_LABEL_HALO
+  halo.alpha = ALPHA_OUTLINE_LABEL_HALO
   # Push line's label off its anchor by its own measured box; see `is_label_beside`.
   #   Then hold every label wholly inside window; see `labelInView`.
-  var at = marker.label_at
+  var at = outline.label_at
   let half_width = 0.5 * Control.LabelObject.widthLine(one.label.toCstring)
-  if marker.is_label_beside:
-    let clearance = clearanceBeside(marker.label_away_x, marker.label_away_y, half_width)
-    at.x += clearance * marker.label_away_x
-    at.y += clearance * marker.label_away_y
+  if outline.is_label_beside:
+    let clearance = clearanceBeside(outline.label_away_x, outline.label_away_y, half_width)
+    at.x += clearance * outline.label_away_x
+    at.y += clearance * outline.label_away_y
   let held = labelInView(at.x, at.y, half_width, float(width), float(height))
   Control.LabelObject.writeHaloed(
     held[0] - half_width, held[1] - 0.5 * LUT_LOOK_BY_CONTROL[Control.LabelObject].height,
-    one.label.toCstring, fill, halo, 0.5 * WIDTH_MARKER_LABEL_HALO,
+    one.label.toCstring, fill, halo, 0.5 * WIDTH_OUTLINE_LABEL_HALO,
   )
 
 
-proc drawSelectionMarker(
+proc drawSelectionOutline(
   scene: Scene;
   selection: Selection;
   clock: var PulseClock;
@@ -1232,15 +1232,15 @@ proc drawSelectionMarker(
   seconds_step: float;
   held = none(int);
 ): int {.discardable.} =
-  ## Draw one marker per selected object onto foreground layer; report how many were drawn.
-  ##   Shaped by `marker.markerFor` from frame's placement, and tinted `Ink.Outline`.
-  ##     Placement holds kind and anchor, so marker classifies nothing again.
+  ## Draw one outline per selected object onto foreground layer; report how many were drawn.
+  ##   Shaped by `outline.outlineFor` from frame's placement, and tinted `Ink.Outline`.
+  ##     Placement holds kind and anchor, so outline classifies nothing again.
   ##   One per selected handle: operation reads two operands.
   ##     Selection that cannot be seen is not worth much.
   ##     Count lets test assert what was drawn without reading pixels.
   ##   Unconditional, unlike hover/drag.
-  ##     Storyboard step uses this marker to show what it built, with interaction disabled.
-  ##   `held` names object under finger, whose own swollen marker `drawHoldMarker` draws.
+  ##     Storyboard step uses this outline to show what it built, with interaction disabled.
+  ##   `held` names object under finger, whose own swollen outline `drawHoldOutline` draws.
   let tint = Ink.Outline.colour
   for position in 0..<selection.len:
     let handle = selection.at(position)
@@ -1249,8 +1249,8 @@ proc drawSelectionMarker(
     let one = scene[handle]
     # Pass phase, which says "this one is selected".
     #   Places orientation pulse; hover and focus pass none, so motion means selected.
-    var marker: Marker
-    if not markerFor(
+    var outline: Outline
+    if not outlineFor(
       placements[handle],
       one.radius,
       scale,
@@ -1258,19 +1258,19 @@ proc drawSelectionMarker(
       view_projection,
       width,
       height,
-      marker,
+      outline,
       travel = some(clock.travelAt(handle)),
     ): continue
-    # Advance against lap this marker came out with.
+    # Advance against lap this outline came out with.
     #   Orbiting then changes where comet wraps and never how fast it travels; see
     #   `PulseClock`.
-    clock.advance(handle, marker, seconds_step)
-    drawMarker(marker, tint, ALPHA_MARKER_SELECTED)
-    drawMarkerLabel(marker, one, width, height)
+    clock.advance(handle, outline, seconds_step)
+    drawOutline(outline, tint, ALPHA_OUTLINE_SELECTED)
+    drawOutlineLabel(outline, one, width, height)
     result.inc
 
 
-proc drawHoldMarker(
+proc drawHoldOutline(
   interaction: Interaction;
   scene: Scene;
   selection: Selection;
@@ -1280,15 +1280,15 @@ proc drawHoldMarker(
   scale: DrawExtent;
   now: float;
 ) =
-  ## Fill pressed object's own marker as press matures, swollen clear of finger that fills it.
+  ## Fill pressed object's own outline as press matures, swollen clear of finger that fills it.
   ##   Wait then reads as filling rather than as nothing happening.
-  ##   Drawn even once object is selected: marker stays swollen until finger lifts, then settles.
+  ##   Drawn even once object is selected: outline stays swollen until finger lifts, then settles.
   ##     Name rides up with it from there.
-  ##   Finger alone holds, so marker always stands clear of one; see `fingers.press`.
+  ##   Finger alone holds, so outline always stands clear of one; see `fingers.press`.
   if interaction.hold.isNone or not scene.isAlive(interaction.hold.get.handle): return
   let handle = interaction.hold.get.handle
-  var marker: Marker
-  if not markerFor(
+  var outline: Outline
+  if not outlineFor(
     placements[handle],
     scene.radiusAt(handle),
     scale,
@@ -1296,13 +1296,13 @@ proc drawHoldMarker(
     view_projection,
     width,
     height,
-    marker,
+    outline,
     progress = interaction.progressHold(now),
     is_touch = true,
     swell = interaction.swellHold(now),
   ): return
-  drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_SELECTED)
-  if handle in selection: drawMarkerLabel(marker, scene[handle], width, height)
+  drawOutline(outline, Ink.Outline.colour, ALPHA_OUTLINE_SELECTED)
+  if handle in selection: drawOutlineLabel(outline, scene[handle], width, height)
 
 
 proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
@@ -1358,7 +1358,7 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
     )
   # Middle is where nothing is chosen, and way out of menu that opened unasked.
   gui.ring(
-    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, WIDTH_MARKER,
+    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, WIDTH_OUTLINE,
     LUT_RGBA_BY_TONE[Tone.Border].channels, 1.0,
   )
 
@@ -1400,20 +1400,20 @@ proc drawInteractionOverlay(
   width, height: int;
   scale: DrawExtent;
 ): int =
-  ## Draw drag's rubber-band and hover's marker onto foreground layer; report how many markers.
+  ## Draw drag's rubber-band and hover's outline onto foreground layer; report how many outlines.
   ##   Off entirely during storyboard capture, where interaction is never enabled.
   if not interaction.is_enabled: return
 
-  # Draw hover in selection's marker at lower opacity.
+  # Draw hover in selection's outline at lower opacity.
   #   Hovering line then previews rails selecting it draws.
-  #   Keyboard focus wears same marker.
+  #   Keyboard focus wears same outline.
   #     Focus indicator WCAG 2.4.7 asks for is machinery already built and tested.
   #   Picked object wears selection's own, and fainter one over it would only brighten that.
   for index in [interaction.index_hover, interaction.index_focus]:
     if index.isNone or not scene.isAlive(index.get) or index.get in selection: continue
     if interaction.hold.isSome and interaction.hold.get.handle == index.get: continue
-    var marker: Marker
-    if markerFor(
+    var outline: Outline
+    if outlineFor(
       placements[index.get],
       scene.radiusAt(index.get),
       scale,
@@ -1421,9 +1421,9 @@ proc drawInteractionOverlay(
       view_projection,
       width,
       height,
-      marker,
+      outline,
     ):
-      drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_HOVER)
+      drawOutline(outline, Ink.Outline.colour, ALPHA_OUTLINE_HOVER)
       result.inc
 
   if interaction.is_dragging:
@@ -1441,11 +1441,11 @@ proc drawInteractionOverlay(
         #   None while cursor rests on own source.
         let comet = cometFor(screen, interaction.cursor)
         if comet.isSome:
-          var points: array[2*POINTS_MARKER_PULSE, cfloat]
+          var points: array[2*POINTS_OUTLINE_PULSE, cfloat]
           for i, point in comet.get:
             points[2*i] = cfloat(point.x)
             points[2*i+1] = cfloat(point.y)
-          gui.ribbon(addr points[0], POINTS_MARKER_PULSE, tint.channels, ALPHA_BAND)
+          gui.ribbon(addr points[0], POINTS_OUTLINE_PULSE, tint.channels, ALPHA_BAND)
   if interaction.menu.isSome:
     drawChoiceMenu(interaction, scene)
 
@@ -1461,11 +1461,11 @@ func anchorOfSelection(
   ## Say where most recently picked object sits on screen, for selection menu to follow.
   ##   Most recent rather than middle of them all, which would jump as membership changes.
   ##   Through same anchor-aware `mesh.anchorFor` rubber-band and browser's `nimAnchorScreen` use.
-  ##     So menu, marker and drag line agree on where object is.
+  ##     So menu, outline and drag line agree on where object is.
   ##   None where nothing is picked, object has no representative point, or stands behind
   ##   camera; see `layoutSelectionMenu`.
   ##   Plane at horizon goes to middle of view: it has no place in scene.
-  ##     So its menu goes to centre of frame `marker.markerFrame` draws around it.
+  ##     So its menu goes to centre of frame `outline.outlineFrame` draws around it.
   ##   Duplicated by constraint in `browser_bridge.nimAnchorScreen`; fix both or neither.
   ##   `placed` is frame's placements, which hold kind and anchor: nothing is classified again.
   if panel.selection.len == 0: return none(tuple[x, y: cfloat])
@@ -1644,7 +1644,7 @@ proc renderFrame(
       SIZE_DRAWN.height,
       are_dimmed,
     )
-  # GPU takes same transform hover, menu and markers read: all about view origin.
+  # GPU takes same transform hover, menu and outlines read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
     renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_seen)
     renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale_drawn, width / height)
@@ -1657,7 +1657,7 @@ proc renderFrame(
   CLOCK_PULSE.tick(now)
   TALLY_FRAME.stage(Stage.Overlay):
     gui.drawOn(Layer.Scene)
-    if panel.is_overlay_shown: drawSelectionMarker(
+    if panel.is_overlay_shown: drawSelectionOutline(
       scene,
       panel.selection,
       CLOCK_PULSE,
@@ -1669,7 +1669,7 @@ proc renderFrame(
       seconds_step,
       if interaction.hold.isSome: some(interaction.hold.get.handle) else: none(int),
     )
-    if panel.is_overlay_shown: drawHoldMarker(
+    if panel.is_overlay_shown: drawHoldOutline(
       interaction,
       scene,
       panel.selection,
@@ -1680,7 +1680,7 @@ proc renderFrame(
       scale,
       now,
     )
-    panel.count_markers_hover =
+    panel.count_outlines_hover =
       if not panel.is_overlay_shown: 0
       else: drawInteractionOverlay(
         interaction, scene, panel.selection, camera, view_projection, int(width), int(height),
@@ -2942,7 +2942,7 @@ proc driveHover(
       return
     drive.picked = some(panel.selection.at(0))
     drive.hovered_eased = interaction.index_hover
-    drive.markers_eased = panel.count_markers_hover
+    drive.outlines_eased = panel.count_outlines_hover
     drive.frame_held = some(count_drawn)
     pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
     return
@@ -5392,9 +5392,9 @@ proc verdictDriven(
       &"picked {hover_drive.picked}, hovered {hover_drive.hovered_eased} once settled",
     )
     report(
-      "and an object that is picked wears no second marker for it, as on the page",
-      hover_drive.picked.isSome and hover_drive.markers_eased == 0,
-      &"{hover_drive.markers_eased} markers of hover and focus",
+      "and an object that is picked wears no second outline for it, as on the page",
+      hover_drive.picked.isSome and hover_drive.outlines_eased == 0,
+      &"{hover_drive.outlines_eased} outlines of hover and focus",
     )
     report(
       "a held key hides hover for its whole move, and it comes back once the move ends",
@@ -5418,7 +5418,7 @@ proc verdictDriven(
       &"reached {drive.stage}",
     )
     report(
-      "a finger held on an object fills its marker, then selects it and shows its menu",
+      "a finger held on an object fills its outline, then selects it and shows its menu",
       drive.progress_half > 0.1 and drive.progress_half < 0.9 and drive.count_half == 0 and
           drive.count_held == 1 and drive.swell_held == 1.0 and drive.is_menu_held,
       &"half way {drive.progress_half:.2f} full with {drive.count_half} selected, then " &

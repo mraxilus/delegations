@@ -1376,17 +1376,17 @@ void guiStroke(const float* points, int count, bool is_closed, float thickness, 
   drawPath(listDrawn(), points, count, is_closed, thickness, miter, rgba, alpha);
 }
 
-// Draw circle; ring that fills under press is line of points, as `marker.pointArc` places them.
+// Draw circle; ring that fills under press is line of points, as `outline.pointArc` places them.
 void guiRing(float x, float y, float radius, float thickness, const float* rgba, float alpha) {
   const float reach = radius + 0.5f * thickness;
   drawBoxFree(listDrawn(), x - reach, y - reach, 2.0f * reach, 2.0f * reach, reach, thickness,
               rgba, alpha);
 }
 
-// Fill marker's own closed outline, for shape whose width varies along its length.
+// Fill outline's own closed path, for shape whose width varies along its length.
 //   Cannot be stroke: orientation pulse tapering down its tail, and drag band's head.
 //   `points` addresses `count` pairs of floats, x then y, already closed.
-//     Caller shapes ribbon (`marker.ribbonAlong`), this only fills it.
+//     Caller shapes ribbon (`outline.ribbonAlong`), this only fills it.
 void guiRibbon(const float* points, int count, const float* rgba, float alpha) {
   if (count >= 3) drawPath(listDrawn(), points, count, true, 0.0f, 0.0f, rgba, alpha);
 }

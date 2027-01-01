@@ -82,7 +82,7 @@ func renderDeclaration*(signature: string): string =
       #   Nim applies it to Nim caller alone.
       #   JS call omitting argument passes `undefined`, which proc then compares and computes with.
       #   So every parameter is required on page.
-      #     Omission fails type check rather than at run time; see `bridge.MARKER_SHAPED`.
+      #     Omission fails type check rather than at run time; see `bridge.OUTLINE_SHAPED`.
       #   Literal default states no type, since it fixes one (Article X.12), so type is read
       #   from literal.
       let nim_type =

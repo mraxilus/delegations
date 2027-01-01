@@ -270,7 +270,7 @@ func drop*(fingers: var Fingers, interaction: var Interaction, now: float) =
 #[ Selection ]#
 
 func mature*(fingers: var Fingers, interaction: var Interaction, now: float): Option[int] =
-  ## Say which object press selects, once and in frame its marker fills, and retire spent hold.
+  ## Say which object press selects, once and in frame its outline fills, and retire spent hold.
   result = interaction.takeHold(now)
   if result.isSome and fingers.pressing.isSome: fingers.pressing.get.has_selected = true
   if interaction.isHoldSpent(now): interaction.cancelHold()

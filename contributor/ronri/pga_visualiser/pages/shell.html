@@ -208,8 +208,8 @@
     height: 100%;
     pointer-events: none;
   }
-  /* Selected object's name above its marker; placed by `overlay`'s appendLabel.
-     Size is set there from marker.HEIGHT_MARKER_LABEL, box label is centred in. */
+  /* Selected object's name above its outline; placed by `overlay`'s appendLabel.
+     Size is set there from outline.HEIGHT_OUTLINE_LABEL, box label is centred in. */
   svg#overlay text {
     font-family: var(--sans);
     font-weight: 600;
@@ -597,7 +597,7 @@
     align-content: start;
   }
   /* `display: contents` so each row's two cells become objects of grid above rather
-     than of box of their own. Safe for `touch` marker, which hangs off action
+     than of box of their own. Safe for word `touch`, which hangs off action
      cell and so keeps box to hang from. */
   .help-row { display: contents; }
   /* Author `display` beats UA stylesheet's own `[hidden] { display: none }`, so
@@ -1821,7 +1821,7 @@
              call reading 0.00 in every state but one, and overlay's own recording sat
              inside its bracket, so it had been charging this row's bookkeeping to itself. -->
         <div class="diagnostic-line"><span>@WORD:NamePhaseOverlay@<span
-          class="diagnostic-where" translate="no">marker, bridge</span></span
+          class="diagnostic-where" translate="no">outline, bridge</span></span
           ><b id="diagnostic-overlay">&mdash;</b></div>
         <div class="diagnostic-line"><span>@WORD:NamePhaseUi@<span
           class="diagnostic-where" translate="no">sections</span></span

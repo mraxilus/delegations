@@ -30,7 +30,7 @@ const STARTS_ORBIT: Array<[number, number]> = [
 /** Pixels pointer travels across for each frame of orbit. */
 const PIXELS_STEP_ORBIT = 40;
 
-/** One state's classifications for each frame counted, beside markers its overlay shaped. */
+/** One state's classifications for each frame counted, beside outlines its overlay shaped. */
 interface Counted {
   state: string;
   kinds: number[];
@@ -45,7 +45,7 @@ declare global {
   interface Window {
     /** Classifications each counted frame made, from its build to its menu's placing. */
     __kinds_frame?: number[];
-    /** Markers each counted frame shaped, over same window. */
+    /** Outlines each counted frame shaped, over same window. */
     __shaped_frame?: number[];
     /** Objects each counted frame built or left outside view, picks among them. */
     __built_frame?: number[];
@@ -93,7 +93,7 @@ async function countFrames(
 /** Assert one frame classifies each live object once, overlay included, in every state.
  *
  *  As found (repository issue 556): page's overlay asked bridge for each selected object's
- *  marker, label and anchor from its multivector, and each call classified it and found its
+ *  outline, label and anchor from its multivector, and each call classified it and found its
  *  anchor again, though frame's placement held both. Aim and lattice of frame walked selection
  *  same way, so every object selected cost frame several classifications more for each.
  *  Domain: largest demo with nothing selected, one object of each kind selected alone, and
@@ -102,7 +102,7 @@ async function countFrames(
  *  classifies nothing; desktop runs it in every frame.
  *  Window opens as frame build starts, and closes as overlay places selection menu, last of
  *  what frame loop draws: one frame's build, its overlay, and menu that follows selection.
- *  Markers shaped in same window are counted beside it, so overlay that drew nothing cannot
+ *  Outlines shaped in same window are counted beside it, so overlay that drew nothing cannot
  *  pass for one that drew once.
  *  Objects built are counted there too: stores of `mesh` are sized for each object once, so
  *  picked one that is built again overflows them in full scene, and ends page.
@@ -163,8 +163,8 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     counted.push(await countFrames(page, devtools, `one ${kind} selected`, 1));
   }
 
-  // Every object at once, each with marker, pulse and label of its own.
-  // Drawable is one of kinds: each other word, as zero or scalar, names value with no marker.
+  // Every object at once, each with outline, pulse and label of its own.
+  // Drawable is one of kinds: each other word, as zero or scalar, names value with no outline.
   const drawable = await page.evaluate((words) => {
     nimSelectClear();
     nimSelectAddAll(nimSceneHandles());

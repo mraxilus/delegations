@@ -40,7 +40,7 @@ static:
 
 when SUITES_RUN in ["every", "aim"]: import ./suites/test_camera_aim
 
-when SUITES_RUN in ["every", "view"]: import ./suites/[test_camera, test_marker]
+when SUITES_RUN in ["every", "view"]: import ./suites/[test_camera, test_outline]
 
 when SUITES_RUN in ["every", "shapes"]:
   import ./suites/[

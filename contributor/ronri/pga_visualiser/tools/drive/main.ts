@@ -68,7 +68,7 @@ import {
   drivePerFrame, driveReconcile, driveSlowPassLate, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
-import { driveMarkerShapedOnce } from './marker';
+import { driveOutlineShapedOnce } from './outline';
 import { driveClassifiedOnce } from './classified';
 import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
@@ -83,7 +83,7 @@ import {
   driveTint, openEveryBranch,
 } from './ramp';
 import {
-  drivePinAnchor, drivePinGrid, drivePinMarker, drivePinPick, drivePinPool,
+  drivePinAnchor, drivePinGrid, drivePinOutline, drivePinPick, drivePinPool,
   MILLISECONDS_PICK_HOVER_LOADED,
 } from './pins';
 import { driveRings, driveRingsTimed } from './rings';
@@ -310,7 +310,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await readFontFaces(page, basename(PATH_PAGE, '.html'), true);
   await driveShadedFromAbove(page);
   await driveVeilCovers(page);
-  await driveMarkerShapedOnce(page);
+  await driveOutlineShapedOnce(page);
   await driveComet(page);
   // Before ground, which clears selection and sends camera home again, so no check after it
   //   inherits drag this one makes.
@@ -506,7 +506,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveMoving(page, SIZE_VIEW.width);
   await drivePinPick(page);
   await drivePinAnchor(page);
-  await drivePinMarker(page);
+  await drivePinOutline(page);
   await drivePinGrid(page);
   // Loads smallest demo, so it comes after every check of opening scene.
   await driveActs(page);

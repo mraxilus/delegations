@@ -254,7 +254,7 @@ func anchorFor*(
   ## Resolve one point standing for `m` as it is drawn.
   ##   For anything meeting object on screen.
   ##     Rubber-band leaving it, comet aimed from it, menu hanging off it.
-  ##   Reads `anchor_override` as `addPlane` and `marker.markerFor` do, so plane's disc has
+  ##   Reads `anchor_override` as `addPlane` and `outline.outlineFor` do, so plane's disc has
   ##   one centre.
   ##     Stored creation anchor can stand units from support.
   ##       So band from support left from point nowhere on visible circle.
@@ -755,7 +755,7 @@ proc tessellateObject*(
   ##     No call copies it: JS passes object as it is, and C passes its 128 bytes by pointer.
   ##       Read in emitted JS and C of 2.4.4.
   ##   Two steps are still charged to placing side, deliberately.
-  ##     Horizon marker's stand-off and line's two vanishing points are multivector arithmetic.
+  ##     Horizon point's stand-off and line's two vanishing points are multivector arithmetic.
   ##       That arithmetic is about where eye is: placing work that depends on camera.
   ##     Cut is by *kind of work*, not by which proc it sits in.
   ##   Placement is world's; its place is read about view origin as it enters frame, once.
@@ -765,7 +765,7 @@ proc tessellateObject*(
 
   of Case.PointAt:
     TALLY_SIDE.stage(Side.Emitting):
-      meshes.addMarker(placed.at.toView(scale.origin), radius, tint, tint.alpha * progress)
+      meshes.addPoint(placed.at.toView(scale.origin), radius, tint, tint.alpha * progress)
     Outcome.Finite
 
   of Case.PointToward:
@@ -776,14 +776,14 @@ proc tessellateObject*(
       star = pointFrom(add(scale.eye_point,
         wedge(progress * scale.radiusHorizon, placed.toward.toMultivector)))
     TALLY_SIDE.stage(Side.Emitting):
-      meshes.addMarker(star, radius, tint, tint.alpha * progress)
+      meshes.addPoint(star, radius, tint, tint.alpha * progress)
     Outcome.Horizon
 
   of Case.LineThrough:
     # Draw two segments meeting at line's point nearest eye.
     #   Each runs to one of line's vanishing points.
     #   Vanishing point is `scale.eye` plus or minus `scale.radiusHorizon` along attitude.
-    #     That is exactly where horizon marker draws attitude, so line reaches it with no gap.
+    #     That is exactly where horizon point draws attitude, so line reaches it with no gap.
     #   Two because vanishing point is property of *eye*.
     #     End anchored fixed reach from support stops short.
     #     It stops short by eye-to-line separation over that reach.

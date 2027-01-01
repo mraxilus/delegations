@@ -31,7 +31,7 @@ import ./opengl as gl
 #[ Renderer Configuration ]#
 
 # Read `DIAMETER_POINT_LEAST`, `WIDTH_LINE_FURNITURE` and `WIDTH_LINE_OBJECT` from `mesh`.
-#   `marker` derives selection marker's clearance from them.
+#   `outline` derives selection outline's clearance from them.
 #     It cannot import module binding straight to OpenGL.
 #   One home, read by both render paths.
 const LOG_MAX = 1024  ## Bound how much of driver's compile log is reported.

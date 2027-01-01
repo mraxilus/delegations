@@ -24,7 +24,7 @@
 ##   Pointer, keys, marked text, missed act and entry on page have no place, so their four figures
 ##       are zero. Marked text writes `⏎` for new line and `⇥` for tab.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
-##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
+##   Cost: curves, outlines and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
 ##   Pure, so suite reaches it on both backends.
 
@@ -1723,7 +1723,7 @@ state | text-undone-picked
     ## Hold script of what is typed into fields of text, and of what mouse marks there.
     ##   It undoes over fields, names object by most letters and by none, and overfills search.
     ##   It pastes into search that has room for text only until its count comes.
-    ##   Last state undoes beside picked object, whose marker moves in each frame.
+    ##   Last state undoes beside picked object, whose outline moves in each frame.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 1

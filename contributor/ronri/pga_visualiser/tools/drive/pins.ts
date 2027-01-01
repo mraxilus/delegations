@@ -1,6 +1,6 @@
 // Pins for every repaired performance fault; not Nim because crossing forfeits check compiler
 //   makes over bodies timing bridge calls by name -- `nimUpdateHover`, `nimAnchorScreen`,
-//   `nimSelectionMarker` -- each checked against signature `declare` derived.
+//   `nimSelectionOutline` -- each checked against signature `declare` derived.
 //   Speed checks, and only kind that reads real clock. Each bound is 1.5 times slowest reading
 //   delegate container gave, rounded up: runner and delegate meet it, and fault it pins, every
 //   one large multiplier while it was alive, does not. Readings each bound is set from, and
@@ -9,8 +9,8 @@
 //   it is set from, never adjusted to quiet failure unexamined. Failure just past bound on slow
 //   run says re-measure against previous commit first; failure at multiples of it is fault
 //   this exists for.
-//   Marker's and moving grid's bounds are budgets, and pin no fault: each fault reads inside
-//   spread of unchanged code, so counts pin it, in marker suite and `counted.ts` (Article VII.10,
+//   Outline's and moving grid's bounds are budgets, and pin no fault: each fault reads inside
+//   spread of unchanged code, so counts pin it, in outline suite and `counted.ts` (Article VII.10,
 //   VII.12).
 //   Figure is median of batches, frame apart, wherever one call is too short to time alone:
 //   single mean of few hundred calls moves with one collection or one preemption.
@@ -31,20 +31,20 @@ import { pixelOf } from './wheel';
 export const MILLISECONDS_PICK_HOVER = 2.6; // Fault: scene copied for each handle.
 export const MILLISECONDS_PICK_HOVER_LOADED = 7.2; // Same pick, at 5,038 objects.
 const MICROSECONDS_ANCHOR = 15; // Fault: extent tuple and object copied for each lookup.
-const MILLISECONDS_MARKER_PAIR = 2.5; // Budget; counts pin outline summed by sample.
+const MILLISECONDS_OUTLINE_PAIR = 2.5; // Budget; counts pin path summed by sample.
 const MILLISECONDS_GRID_MOVING_P90 = 40; // Budget, as one under it.
 const MILLISECONDS_GRID_MOVING = 26; // Budget; `counted.ts` pins fade sampled at boundary.
 const MILLISECONDS_EMITTING_MOVING = 2; // Fault: ribbon expanded on CPU.
 
 /** Batches each pin times, frame apart; odd, so median is one batch's figure. */
 const BATCHES_ANCHOR = 15;
-const BATCHES_MARKER = 9;
+const BATCHES_OUTLINE = 9;
 /** Frames of moving grid timed; odd, so median is one frame's figure, and two stand past p90. */
 const FRAMES_GRID = 21;
 
 /** Calls in one timed batch: enough to span many ticks of page's coarsened clock. */
 const CALLS_ANCHOR = 200;
-const PAIRS_MARKER = 5;
+const PAIRS_OUTLINE = 5;
 
 /** Time hover pick, which must stay off copy paths.
  *
@@ -103,20 +103,20 @@ export async function drivePinAnchor(page: Page): Promise<void> {
   );
 }
 
-/** Time marker and its pulse, which must shape into caller storage.
+/** Time outline and its pulse, which must shape into caller storage.
  *
- *  Worst live kind, never first handle: point's marker is ring of four floats and line's or
- *  plane's is sampled outline order of magnitude dearer, so pin that happened to time point
+ *  Worst live kind, never first handle: point's outline is ring of four floats and line's or
+ *  plane's is sampled path order of magnitude dearer, so pin that happened to time point
  *  would pass while selected plane cost multiples of it -- which is exactly how this cost
  *  stayed hidden until it was decomposed.
  */
-export async function drivePinMarker(page: Page): Promise<void> {
+export async function drivePinOutline(page: Page): Promise<void> {
   const worst = await page.evaluate(async (given) => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const meanOf = (handle: number): number => {
       const started = performance.now();
       for (let i = 0; i < given.pairs; i += 1) {
-        nimSelectionMarker(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
+        nimSelectionOutline(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
         nimSelectionPulse(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
       }
       return (performance.now() - started) / given.pairs;
@@ -135,10 +135,10 @@ export async function drivePinMarker(page: Page): Promise<void> {
       }
     }
     return worst_at;
-  }, { batches: BATCHES_MARKER, pairs: PAIRS_MARKER });
+  }, { batches: BATCHES_OUTLINE, pairs: PAIRS_OUTLINE });
   reportWithin(
-    `a marker and its pulse shape inside their time budget (worst: ${worst.word})`,
-    worst.milliseconds, 0, MILLISECONDS_MARKER_PAIR, 'ms, median of batch means',
+    `an outline and its pulse shape inside their time budget (worst: ${worst.word})`,
+    worst.milliseconds, 0, MILLISECONDS_OUTLINE_PAIR, 'ms, median of batch means',
   );
 }
 

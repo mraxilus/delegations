@@ -34,9 +34,9 @@ import std/[options, strformat, strutils]
 
 import pga, tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, fingers, format, framing, help, history,
-  interaction, marker, marking, message, orrery, picking, ramp, scene, selection, share, shown,
-  storyboard, tessellate, timings, wording,
+  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, marking,
+  message, orrery, outline, picking, ramp, scene, selection, share, shown, storyboard, tessellate,
+  timings, wording,
 ]
 import ../pga_visualiser/shaders except Stage
 from ../pga_visualiser/look import WIDTH_VIEW_SWITCHES
@@ -91,8 +91,8 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, frame'
     distance, degrees_field_of_view, reach_near, reach_scene: float
     width, height: int
 
-  ShapedMarker = tuple
-    ## Define one shaped marker beside everything it was shaped from; see `MARKER_SHAPED`.
+  ShapedOutline = tuple
+    ## Define one shaped outline beside everything it was shaped from; see `OUTLINE_SHAPED`.
     handle: int
     width, height: int
     progress: float
@@ -100,10 +100,10 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, frame'
     swell: float
     travel: float
     settings: SettingsOverlay
-    marker: ref Marker  ## Box marker, and box is point.
-      ##   `Marker` is wide variant object (two pulse runs, loop, both bands).
+    outline: ref Outline  ## Box outline, and box is point.
+      ##   `Outline` is wide variant object (two pulse runs, loop, both bands).
       ##   JS backend deep-copies every value assignment through `nimCopy`.
-      ##   Stored by value, memo's store-and-read copies marker twice.
+      ##   Stored by value, memo's store-and-read copies outline twice.
       ##     It costs as much as shaping it replaces.
       ##   Behind ref, one copy at store, none at read.
 
@@ -288,20 +288,20 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Overlay reading same camera in same frame takes that extent at its own height.
     ##     It does not read stance and derive algebra twins again; see `ensureViewOverlay`.
     ##   Viewport fields name framebuffer and are never compared; see `isSameSight`.
-  BOX_MARKER: ref Marker = new(Marker)  ## Hold one box every shaping fills.
+  BOX_OUTLINE: ref Outline = new(Outline)  ## Hold one box every shaping fills.
     ##   Allocated once.
-    ##     `Marker` reserves every marker kind's fixed arrays.
+    ##     `Outline` reserves every outline kind's fixed arrays.
     ##       So `new` per shaping is kilobytes allocated and zeroed per selected object per frame.
-    ##   `markerFor` fills caller storage, so one box serves every call.
-    ##     `nimSelectionPulse` reads back what `nimSelectionMarker` filled.
-  MARKER_SHAPED = none(ShapedMarker)  ## Remember marker `nimSelectionMarker` last shaped in this
-    ##   frame, with everything it was shaped from.
+    ##   `outlineFor` fills caller storage, so one box serves every call.
+    ##     `nimSelectionPulse` reads back what `nimSelectionOutline` filled.
+  OUTLINE_SHAPED = none(ShapedOutline)
+    ## Remember outline `nimSelectionOutline` last shaped in this frame, and what shaped it.
     ##   Dropped by each frame build, as `SETTINGS_OVERLAY_FRAME` is.
     ##   `nimSelectionPulse` asked same question in same frame reads answer instead of shaping
     ##     again.
-    ##   Sound because overlay draws each handle marker-then-pulse back to back.
+    ##   Sound because overlay draws each handle outline-then-pulse back to back.
     ##     It does so in one synchronous pass.
-    ##     Marker call always shapes fresh and overwrites this.
+    ##     Outline call always shapes fresh and overwrites this.
     ##     Key carries every non-scene input, so pulse asked at other settings shapes for
     ##       itself.
     ##     Page passes every input: Nim default never reaches JS call, and `undefined` matches
@@ -397,7 +397,7 @@ var  #  Hold one flat buffer per primitive, and culling and reach of frame.
   #   Fresh sequence per call was allocation per frame of every drag and open menu.
   FLAT_ANCHOR = initFlatFloats(3)
   FLAT_TINT = initFlatFloats(3)
-  FLAT_COMET = initFlatFloats(2 * POINTS_MARKER_PULSE)
+  FLAT_COMET = initFlatFloats(2 * POINTS_OUTLINE_PULSE)
   FLAT_RULER = initFlatFloats(2)
   FLAT_PIVOT = initFlatFloats(3)
   FLAT_EYE = initFlatFloats(3)
@@ -1563,17 +1563,17 @@ proc nimOverlayMetrics(): seq[float32] {.exportc.} =
   ## Report overlay's weights: line width, two alphas, label height, halo width and alpha.
   ##   In that order, as `[overlay_line_width, selected_alpha, hover_alpha, label_height,
   ##   halo_width, halo_alpha]`.
-  ##   Browser's SVG overlay then strokes markers and drag rubber-band at desktop's weights.
-  ##     Desktop strokes at them in `main.drawMarker`.
-  ##   It sizes name label's font face to `marker.HEIGHT_MARKER_LABEL`.
-  ##   It sizes label's halo to `WIDTH_MARKER_LABEL_HALO` at `ALPHA_MARKER_LABEL_HALO`.
-  ##   Marker's size is not here: depends on shape marked, and comes back from
-  ##   `nimSelectionMarker`.
-  ##   Neither is orientation pulse's, shaped into outline `nimSelectionPulse` reports and
+  ##   Browser's SVG overlay then strokes outlines and drag rubber-band at desktop's weights.
+  ##     Desktop strokes at them in `main.drawOutline`.
+  ##   It sizes name label's font face to `outline.HEIGHT_OUTLINE_LABEL`.
+  ##   It sizes label's halo to `WIDTH_OUTLINE_LABEL_HALO` at `ALPHA_OUTLINE_LABEL_HALO`.
+  ##   Outline's size is not here: depends on shape marked, and comes back from
+  ##   `nimSelectionOutline`.
+  ##   Neither is orientation pulse's, shaped into path `nimSelectionPulse` reports and
   ##   filled rather than stroked.
   @[
-    WIDTH_MARKER, ALPHA_MARKER_SELECTED, ALPHA_MARKER_HOVER, float32(HEIGHT_MARKER_LABEL),
-    float32(WIDTH_MARKER_LABEL_HALO), ALPHA_MARKER_LABEL_HALO,
+    WIDTH_OUTLINE, ALPHA_OUTLINE_SELECTED, ALPHA_OUTLINE_HOVER, float32(HEIGHT_OUTLINE_LABEL),
+    float32(WIDTH_OUTLINE_LABEL_HALO), ALPHA_OUTLINE_LABEL_HALO,
   ]
 
 
@@ -1628,7 +1628,7 @@ proc ensureViewOverlay(width, height: int) =
   ##     Derived anew where camera or viewport moved within frame.
   ##     Derived too by first reader of each frame.
   ##   Every overlay call would otherwise derive both for itself.
-  ##     Such calls are anchor, each marker, each pulse and hover ring.
+  ##     Such calls are anchor, each outline, each pulse and hover ring.
   ##     Each derivation runs `camera.frame`'s joins twice.
   ##     Within one frame all are same answer: functions of placement and viewport alone.
   ##       That is what key holds.
@@ -2228,7 +2228,7 @@ proc nimInsetMenuPointer(): cfloat {.exportc.} = cfloat(PIXELS_INSET_MENU_POINTE
 proc nimHelpEntries(): seq[cstring] {.exportc.} =
   ## Report every help entry flat, four strings each.
   ##   Tab, action, outcome, and `"1"` where touch does it, else `""`.
-  ##   Flat rather than array of records, as `nimSelectionMarker` is.
+  ##   Flat rather than array of records, as `nimSelectionOutline` is.
   ##     Object crossing this boundary is second shape to keep in step.
   ##   Entries are `help.LUT_ENTRIES_BY_LANGUAGE`, which desktop panel renders too.
   for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_PAGE]:
@@ -2458,10 +2458,10 @@ proc nimDragTint(): FlatBuffer {.exportc.} =
 
 
 proc nimDragComet(width, height: cint): FlatBuffer {.exportc.} =
-  ## Report drag band's head flat, `[x0, y0, x1, y1, ...]`, as one closed outline.
+  ## Report drag band's head flat, `[x0, y0, x1, y1, ...]`, as one closed path.
   ##   For overlay to fill over band.
   ##   View over `FLAT_COMET`, refilled per frame of drag.
-  ##   Shaped by `marker.cometFor`, aimed from where drag source is drawn.
+  ##   Shaped by `outline.cometFor`, aimed from where drag source is drawn.
   ##     Source drawn includes plane's creation anchor.
   ##     It aims at this module's cursor rather than presentation layer's.
   ##     Geometry belongs on side owning gesture.
@@ -2490,7 +2490,7 @@ proc nimMenuMetrics(): seq[float32] {.exportc.} =
   ## Report sizes choice menu is drawn at.
   ##   Wedge height, label padding, corner rounding, border thickness, centre-dot radius.
   ##   Opacity of offered wedge then unoffered one follows.
-  ##   Same arrangement `nimOverlayMetrics` uses for marker's sizes.
+  ##   Same arrangement `nimOverlayMetrics` uses for outline's sizes.
   @[
     float32(HEIGHT_MENU_WEDGE), float32(PADDING_MENU_WEDGE),
     float32(ROUNDING_MENU_WEDGE), float32(WIDTH_MENU_WEDGE_BORDER),
@@ -2517,7 +2517,7 @@ proc nimDragMenuLabels(): seq[cstring] {.exportc.} =
 proc nimDragMenuLayout(): FlatBuffer {.exportc.} =
   ## Lay open menu out, three floats per wedge in `DragChoice` order.
   ##   Centre x and y in canvas pixels, then offered as 1 or 0.
-  ##   Flat as `nimSelectionMarker` is, view over `FLAT_MENU` refilled per frame menu is
+  ##   Flat as `nimSelectionOutline` is, view over `FLAT_MENU` refilled per frame menu is
   ##   open.
   ##   No hue: label wears `--ink`; `interaction.ink` answers for rubber-band and
   ##   drawer's legend.
@@ -2625,7 +2625,7 @@ proc nimAnchorScreen(handle, width, height: cint): FlatBuffer {.exportc.} =
   ##       Every caller reads handle carried across frames.
   ##       That handle can go stale when object is removed.
   ##   Horizon plane reports middle of view: it has no place in scene.
-  ##     So menu goes to centre of frame `marker.markerFrame` draws around it.
+  ##     So menu goes to centre of frame `outline.outlineFrame` draws around it.
   ##   Duplicated by constraint in `main.anchorOfSelection`; fix both or neither.
   ##   Reads frame's placement, classified and anchored once in frame; see `placements`.
   if not SCENE_PAGE.isAlive(int(handle)): return FLAT_ANCHOR.fill3(0.0'f32, 0.0'f32, 0.0'f32)
@@ -2658,12 +2658,12 @@ proc nimAnchorWorld(handle: cint): FlatBuffer {.exportc.} =
   FLAT_ANCHOR_WORLD.fill3(float32(world.x), float32(world.y), float32(world.z))
 
 
-proc nimSelectionMarker(
+proc nimSelectionOutline(
   handle, width, height: cint; progress: cfloat; is_touch: bool; swell: cfloat = 0.0
 ): seq[float32] {.exportc.} =
-  ## Form this object's selection/hover marker and report it flat, for SVG overlay to stroke.
+  ## Form this object's selection/hover outline and report it flat, for SVG overlay to stroke.
   ##   `[kind, first, second, third, x0, y0, x1, y1, ...]`.
-  ##   `kind` is `marker.MarkerKind`'s ordinal.
+  ##   `kind` is `outline.OutlineKind`'s ordinal.
   ##   Three header handles after it mean whatever that kind needs.
   ##   So overlay reads fixed prefix then points:
   ##
@@ -2677,26 +2677,26 @@ proc nimSelectionMarker(
   ##
   ##   Point count is whatever is left, except `Bands`, which carries two runs and says
   ##   where first ends.
-  ##   `is_touch` says finger is holding and `swell` how far clear of it outline stands.
+  ##   `is_touch` says finger is holding and `swell` how far clear of it path stands.
   ##     `nimSwellHold`'s answer, on its own clock; see `interaction.swellHold`.
-  ##   `progress` draws marker part-built for press maturing into selection; pass 1 for
+  ##   `progress` draws outline part-built for press maturing into selection; pass 1 for
   ##   finished one.
-  ##     What partial marker looks like is `marker.markerFor`'s decision.
+  ##     What partial outline looks like is `outline.outlineFor`'s decision.
   ##   Empty where nothing to draw: dead handle, or geometry with no shape.
   ##     Callers read handle carried across frames, so any can go stale when object is removed.
   ##   Shaped from frame's placement, classified and anchored once in frame; see `placements`.
   if not SCENE_PAGE.isAlive(int(handle)): return
-  # Place edit landing since frame, so marker shapes scene as it stands.
+  # Place edit landing since frame, so outline shapes scene as it stands.
   placeEdited()
   ensureViewOverlay(int(width), int(height))
   # Kind with handle's current travel, though this call reports no pulse.
-  #   Outline is identical either way, and shaping whole marker once lets
+  #   Path is identical either way, and shaping whole outline once lets
   #   `nimSelectionPulse` reuse it.
   #   Clock is not advanced here; that stays pulse call's job.
   let travel = CLOCK_PULSE.travelAt(int(handle))
   # Kind straight into shared box pulse call reads back.
-  #   Nothing allocates or copies `Marker`.
-  if not markerFor(
+  #   Nothing allocates or copies `Outline`.
+  if not outlineFor(
     placements[int(handle)],
     SCENE_PAGE.radiusAt(int(handle)),
     SCALE_OVERLAY,
@@ -2704,58 +2704,58 @@ proc nimSelectionMarker(
     VIEW_PROJECTION_OVERLAY,
     int(width),
     int(height),
-    BOX_MARKER[],
+    BOX_OUTLINE[],
     float(progress),
     is_touch,
     travel = some(travel),
     swell = float(swell),
   ):
-    MARKER_SHAPED = none(ShapedMarker)
+    OUTLINE_SHAPED = none(ShapedOutline)
     return
 
-  template marker: Marker = BOX_MARKER[]
+  template outline: Outline = BOX_OUTLINE[]
     ## Read box every shaping fills, in place.
 
   # Keep this shaping beside what it read, so later call in same frame reads it again.
-  MARKER_SHAPED = some(
+  OUTLINE_SHAPED = some(
     (
       int(handle), int(width), int(height), float(progress), is_touch, float(swell),
-      travel, SETTINGS_OVERLAY_FRAME.get, BOX_MARKER,
+      travel, SETTINGS_OVERLAY_FRAME.get, BOX_OUTLINE,
     ),
   )
-  result = @[cfloat(ord(marker.kind)), 0.0'f32, 0.0'f32, 0.0'f32]
-  case marker.kind
-  of MarkerKind.Ring:
-    result[2] = cfloat(marker.radius)
-    result[3] = cfloat(marker.fraction)
-    result.add([cfloat(marker.centre.x), cfloat(marker.centre.y)])
-    if marker.fraction >= 1.0: return  # Whole ring is circle, and has no points to count.
-    for i in 0..<marker.countArc:
-      let point = marker.pointArc(i)
+  result = @[cfloat(ord(outline.kind)), 0.0'f32, 0.0'f32, 0.0'f32]
+  case outline.kind
+  of OutlineKind.Ring:
+    result[2] = cfloat(outline.radius)
+    result[3] = cfloat(outline.fraction)
+    result.add([cfloat(outline.centre.x), cfloat(outline.centre.y)])
+    if outline.fraction >= 1.0: return  # Whole ring is circle, and has no points to count.
+    for i in 0..<outline.countArc:
+      let point = outline.pointArc(i)
       result.add([cfloat(point.x), cfloat(point.y)])
-  of MarkerKind.Rails:
-    for i in 0..<marker.count_segment:
-      for point in marker.segments[i]:
+  of OutlineKind.Rails:
+    for i in 0..<outline.count_segment:
+      for point in outline.segments[i]:
         result.add([cfloat(point.x), cfloat(point.y)])
-  of MarkerKind.Loop:
-    result[1] = (if marker.is_closed: 1.0'f32 else: 0.0'f32)
-    for i in 0..<marker.count_point:
-      result.add([cfloat(marker.points[i].x), cfloat(marker.points[i].y)])
-  of MarkerKind.Bands:
-    result[1] = (if marker.are_closed_band[0]: 1.0'f32 else: 0.0'f32)
-    result[2] = cfloat(marker.counts_band[0])
-    result[3] = (if marker.are_closed_band[1]: 1.0'f32 else: 0.0'f32)
+  of OutlineKind.Loop:
+    result[1] = (if outline.is_closed: 1.0'f32 else: 0.0'f32)
+    for i in 0..<outline.count_point:
+      result.add([cfloat(outline.points[i].x), cfloat(outline.points[i].y)])
+  of OutlineKind.Bands:
+    result[1] = (if outline.are_closed_band[0]: 1.0'f32 else: 0.0'f32)
+    result[2] = cfloat(outline.counts_band[0])
+    result[3] = (if outline.are_closed_band[1]: 1.0'f32 else: 0.0'f32)
     for side in 0..1:
-      for i in 0..<marker.counts_band[side]:
+      for i in 0..<outline.counts_band[side]:
         result.add(
           [
-            cfloat(marker.points_band[side][i].x), cfloat(marker.points_band[side][i].y)
+            cfloat(outline.points_band[side][i].x), cfloat(outline.points_band[side][i].y)
           ],
         )
-  of MarkerKind.Frame:
+  of OutlineKind.Frame:
     result[1] = 1.0'f32  # Always closed: frame is screen space, never cut by eye.
-    for i in 0..<marker.count_frame:
-      result.add([cfloat(marker.points_frame[i].x), cfloat(marker.points_frame[i].y)])
+    for i in 0..<outline.count_frame:
+      result.add([cfloat(outline.points_frame[i].x), cfloat(outline.points_frame[i].y)])
 
 
 proc nimTickPulse(now: cfloat) {.exportc.} =
@@ -2770,29 +2770,29 @@ proc nimTickPulse(now: cfloat) {.exportc.} =
 proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
   ## Report where this object's name label goes, over `FLAT_LABEL`.
   ##   Six floats: `[x, y, is_shown, is_beside, away_x, away_y]`.
-  ##   Place is marker's own (`marker.Marker.label_at`), so label sits above outline
+  ##   Place is outline's own (`outline.Outline.label_at`), so label sits above path
   ##       actually drawn, swollen or not.
-  ##   Reads marker `nimSelectionMarker` just shaped for this handle.
-  ##     It reads it wherever it stands in `MARKER_SHAPED`, and shapes plain one otherwise.
-  ##   `is_shown` 0 for dead handle, no marker, or outline with no top to sit above.
+  ##   Reads outline `nimSelectionOutline` just shaped for this handle.
+  ##     It reads it wherever it stands in `OUTLINE_SHAPED`, and shapes plain one otherwise.
+  ##   `is_shown` 0 for dead handle, no outline, or path with no top to sit above.
   ##   `is_beside` 1 where `x, y` is anchor on line and glue pushes label off it.
   ##     Glue pushes it along `away` by `nimLabelClearance`, measured with its own text.
-  ##     See `marker.Marker.is_label_beside`.
+  ##     See `outline.Outline.is_label_beside`.
   if not SCENE_PAGE.isAlive(int(handle)):
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   placeEdited()
   ensureViewOverlay(int(width), int(height))
   let at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
-  var held = (ref Marker)(nil)
-  if MARKER_SHAPED.isSome:
-    let stored = MARKER_SHAPED.get
+  var held = (ref Outline)(nil)
+  if OUTLINE_SHAPED.isSome:
+    let stored = OUTLINE_SHAPED.get
     if stored.handle == at and stored.width == int(width) and
         stored.height == int(height):
-      held = stored.marker
+      held = stored.outline
   if held == nil:
-    MARKER_SHAPED = none(ShapedMarker)
-    held = BOX_MARKER
-    if not markerFor(
+    OUTLINE_SHAPED = none(ShapedOutline)
+    held = BOX_OUTLINE
+    if not outlineFor(
       placements[at],
       SCENE_PAGE.radiusAt(at),
       SCALE_OVERLAY,
@@ -2803,31 +2803,31 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
       held[],
     ): return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
 
-  template marker: Marker = held[]
-    ## Read marker held for this handle, in place.
+  template outline: Outline = held[]
+    ## Read outline held for this handle, in place.
 
-  # Report nothing where marker carries no label.
-  if not marker.has_label:
+  # Report nothing where outline carries no label.
+  if not outline.has_label:
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   FLAT_LABEL.fill6(
-    float32(marker.label_at.x),
-    float32(marker.label_at.y),
+    float32(outline.label_at.x),
+    float32(outline.label_at.y),
     1.0'f32,
-    float32(ord(marker.is_label_beside)),
-    float32(marker.label_away_x),
-    float32(marker.label_away_y),
+    float32(ord(outline.is_label_beside)),
+    float32(outline.label_away_x),
+    float32(outline.label_away_y),
   )
 
 
 proc nimLabelClearance(away_x, away_y, half_width: cfloat): cfloat {.exportc.} =
-  ## Report how far label centre stands off line along `away`; see `marker.clearanceBeside`.
+  ## Report how far label centre stands off line along `away`; see `outline.clearanceBeside`.
   ##   `half_width` is glue's measured text, half.
   cfloat(clearanceBeside(float(away_x), float(away_y), float(half_width)))
 
 
 proc nimLabelInView(x, y, half_width, width, height: cfloat): FlatBuffer {.exportc.} =
   ## Report where label centred at `x, y` stands with its box wholly inside `width` x `height` view.
-  ##   Reports it over `FLAT_LABEL_HELD`; see `marker.labelInView`.
+  ##   Reports it over `FLAT_LABEL_HELD`; see `outline.labelInView`.
   ##   Two floats, `[x, y]`. `half_width` is glue's measured text, half.
   let held = labelInView(float(x), float(y), float(half_width), float(width), float(height))
   FLAT_LABEL_HELD.fill2(float32(held[0]), float32(held[1]))
@@ -2836,43 +2836,43 @@ proc nimLabelInView(x, y, half_width, width, height: cfloat): FlatBuffer {.expor
 proc nimSelectionPulse(
   handle, width, height: cint; progress: cfloat; is_touch: bool; swell: cfloat = 0.0
 ): seq[float32] {.exportc.} =
-  ## Report orientation pulse travelling along this object's marker, flat.
+  ## Report orientation pulse travelling along this object's outline, flat.
   ##   Run count then each run's point count followed by its points: `[runs, count0, x,
   ##   y, ..., count1, x, y, ...]`.
-  ##   Each run is closed outline to fill: run tapers, stroke has one width.
-  ##   Own call rather than tail on `nimSelectionMarker`, whose format promises points are
+  ##   Each run is closed path to fill: run tapers, stroke has one width.
+  ##   Own call rather than tail on `nimSelectionOutline`, whose format promises points are
   ##   "whatever is left".
-  ##     Marker is still shaped once: that call leaves result in `MARKER_SHAPED`.
+  ##     Outline is still shaped once: that call leaves result in `OUTLINE_SHAPED`.
   ##       This reuses it wherever every input matches.
-  ##   Takes same `progress`, `is_touch` and `swell` marker was asked for.
-  ##     So pulse lies on outline actually drawn; swollen marker's pulse swells with it.
+  ##   Takes same `progress`, `is_touch` and `swell` outline was asked for.
+  ##     So pulse lies on path actually drawn; swollen outline's pulse swells with it.
   ##   Empty for anything with no orientation: point, horizon plane, dead handle, no
-  ##   shape; see `marker.markerFor`.
+  ##   shape; see `outline.outlineFor`.
   ##   Clock is advanced whether or not run came out.
   ##     Returning early on empty run deadlocks line.
-  ##       Every phase starts at 0; `samplePulse` clamps on open outline.
+  ##       Every phase starts at 0; `samplePulse` clamps on open path.
   ##       So rail at phase 0 yields nothing, which would skip advance, for ever.
   ##     Plane's loop is closed and wraps, so only lines would stall.
-  ##   Mirrors `main.drawSelectionMarker`.
+  ##   Mirrors `main.drawSelectionOutline`.
   if not SCENE_PAGE.isAlive(int(handle)): return
   placeEdited()
   ensureViewOverlay(int(width), int(height))
   let
     travel = CLOCK_PULSE.travelAt(int(handle))
     at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
-  var held = (ref Marker)(nil)
-  if MARKER_SHAPED.isSome:
-    let stored = MARKER_SHAPED.get
+  var held = (ref Outline)(nil)
+  if OUTLINE_SHAPED.isSome:
+    let stored = OUTLINE_SHAPED.get
     if stored.handle == at and stored.width == int(width) and
         stored.height == int(height) and stored.progress == float(progress) and
         stored.is_touch == is_touch and stored.swell == float(swell) and
         stored.travel == travel and stored.settings == SETTINGS_OVERLAY_FRAME.get:
-      held = stored.marker
+      held = stored.outline
   if held == nil:
     # Reuse shared box, dropping its entry: stale key must not outlive overwrite.
-    MARKER_SHAPED = none(ShapedMarker)
-    held = BOX_MARKER
-    if not markerFor(
+    OUTLINE_SHAPED = none(ShapedOutline)
+    held = BOX_OUTLINE
+    if not outlineFor(
       placements[at],
       SCENE_PAGE.radiusAt(at),
       SCALE_OVERLAY,
@@ -2887,25 +2887,25 @@ proc nimSelectionPulse(
       swell = float(swell),
     ): return
 
-  template marker: Marker = held[]
-    ## Read marker held for this handle, in place.
+  template outline: Outline = held[]
+    ## Read outline held for this handle, in place.
 
-  # Advance against length this marker came out at; see `selection.PulseClock`.
+  # Advance against length this outline came out at; see `selection.PulseClock`.
   #   Orbiting then changes where comet wraps and never how fast it travels.
-  CLOCK_PULSE.advance(int(handle), marker, SECONDS_STEP_PULSE)
-  if marker.count_run_pulse == 0: return
-  result = @[cfloat(marker.count_run_pulse)]
-  for run in 0..<marker.count_run_pulse:
-    result.add cfloat(marker.counts_pulse[run])
-    for i in 0..<marker.counts_pulse[run]:
-      result.add([cfloat(marker.pulses[run][i].x), cfloat(marker.pulses[run][i].y)])
+  CLOCK_PULSE.advance(int(handle), outline, SECONDS_STEP_PULSE)
+  if outline.count_run_pulse == 0: return
+  result = @[cfloat(outline.count_run_pulse)]
+  for run in 0..<outline.count_run_pulse:
+    result.add cfloat(outline.counts_pulse[run])
+    for i in 0..<outline.counts_pulse[run]:
+      result.add([cfloat(outline.pulses[run][i].x), cfloat(outline.pulses[run][i].y)])
 
 
 proc nimSetCountingShaped(is_counting: bool) {.exportc.} = setCountingShaped(is_counting)
-  ## Open or close tally of markers shaped, for driven checks; see `marker.setCountingShaped`.
+  ## Open or close tally of outlines shaped, for driven checks; see `outline.setCountingShaped`.
 
 proc nimCountShaped(): cint {.exportc.} = cint(countShaped())
-  ## Report how many markers were shaped since tally last opened; see `marker.countShaped`.
+  ## Report how many outlines were shaped since tally last opened; see `outline.countShaped`.
 
 proc nimSetCountingKinds(is_counting: bool) {.exportc.} = setCountingKinds(is_counting)
   ## Open or close tally of classifications, for driven checks; see `objects.setCountingKinds`.
@@ -3010,7 +3010,7 @@ proc nimTakeMaturedHold(now: cfloat): cint {.exportc.} =
 proc nimSceneHandlesMatching(query: cstring, kept: seq[cint]): seq[cint] {.exportc.} =
   ## Report how many objects `query` matches, then every handle objects list shows for it.
   ##   Handles come oldest creation first.
-  ##   Flat, as `nimSelectionMarker` is: first entry counts matches, and handles follow it.
+  ##   Flat, as `nimSelectionOutline` is: first entry counts matches, and handles follow it.
   ##   List shows what `query` matches, every pick, and `kept`, whatever query says.
   ##     `kept` holds handle of row open for edit, where one is open.
   ##     List rather than sentinel, so page carries no copy of `SLOT_NONE`.
@@ -3426,7 +3426,7 @@ proc nimBuildFrame(
   INTERACTION_PAGE.pruneFocus(SCENE_PAGE)
   # Open frame: what last frame derived for its overlay is not this frame's.
   SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)
-  MARKER_SHAPED = none(ShapedMarker)
+  OUTLINE_SHAPED = none(ShapedOutline)
 
   # Carry camera one frame further toward whatever is being worked on, then aim it again.
   #   From what this frame holds, same rule `main.assembleMeshes` applies.

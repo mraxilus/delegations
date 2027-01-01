@@ -306,7 +306,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Its `Preview.operands` has camera frame result beside its objects.
       ##     See `framing.watched`.
     selection*: Selection  ## List objects picked right now, in pick order.
-      ##   Each marked by `main.drawSelectionMarker`.
+      ##   Each marked by `main.drawSelectionOutline`.
       ##   Picked through row's checkbox (toggles) or name (picks alone), replaced by every
       ##     construction path.
       ##   Cleared by successful undo or redo, since restored snapshot's handle numbers may not
@@ -339,8 +339,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
     is_row_focused: bool  ## Tell whether any row held it last frame, and took keys.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
-    count_markers_hover*: int
-      ## Count markers that hover and focus wore, last frame, for scripted run.
+    count_outlines_hover*: int
+      ## Count outlines that hover and focus wore, last frame, for scripted run.
     box_help*: array[4, cfloat]  ## Locate help panel, last frame that showed it, likewise.
     box_rows_help: array[4, cfloat]  ## Locate part of it that scrolls.
     box_drawer*: array[4, cfloat]  ## Locate drawer, last frame, as left, top, width and height.
@@ -1852,10 +1852,10 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
       let label = buildChars(labels[index][at]):
         appendFixed(labels[index][at], cursor, value, digits)
       widths[index] = max(widths[index], Control.Plot.widthLine(label))
-  curve.marks = {}
+  curve.lines = {}
   for index, placed in place(widths, width, curve.axis.milliseconds, width_rules):
     if not placed.is_shown: continue
-    curve.marks.incl index
+    curve.lines.incl index
     let x = left + placed.x
     for dash in 0 .. int(height / 5.0):
       let y = top + 5.0 * float(dash)
