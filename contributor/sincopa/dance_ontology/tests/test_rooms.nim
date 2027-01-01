@@ -127,6 +127,24 @@ suite "Internal: Rooms":
     check not outcome.verdict.isHeld
 
 
+  test "long film is solved at pictures further apart, and never past bound":
+    # Expect some fewer than bound allows, since gap ends at first picture past it.
+    for (seconds, moments) in [(30, 150), (90, 300), (240, 600)]:
+      var recording = outcomes[0].chamber.recording
+      let (shot, picture) = (recording.shots[0], recording.pictures[0])
+      (recording.shots.setLen 0; recording.pictures.setLen 0)
+      for i in 0 .. seconds * 20:
+        let later = uint64(i) * 50_000
+        recording.shots.add shot
+        recording.shots[^1].at += later
+        recording.pictures.add picture
+        recording.pictures[^1].at += later
+      let chosen = recording.initSurvey(SIZE).chosen
+      checkpoint $seconds & " s: " & $chosen.len
+      check chosen.len <= moments + 2  # Both ends of film are always among them.
+      check chosen.len >= 8 * moments div 10
+
+
   test "no film stands loose, and bend of main lens comes out as it was drawn":
     for outcome in outcomes:
       check outcome.room.loose.count(true) == 0

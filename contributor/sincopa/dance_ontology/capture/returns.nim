@@ -17,7 +17,7 @@
 ##     So films are joined by how marks look, and not by where they should fall.
 ##     Look is told by slopes round mark, in sixteen squares and eight ways (Lowe's SIFT).
 ##       It is read upright, since chip says which way is up, and at one size of angle.
-##   Planks and louvres look alike, so likeness of two marks joins nothing by itself.
+##   Pattern of floor or door repeats, so likeness of two marks joins nothing by itself.
 ##     Picture is placed among marks of other film first, by marks that agree on one place.
 ##     Turn of phone is known, so two marks give place, and rest vote on it.
 ##     Pair joins once two pictures or more voted for it.
@@ -57,6 +57,7 @@ const  #  Set how picture is placed among marks of other film.
   SHARE_LEAST = 0.3  ## Ask such share of all marks that looked alike to agree.
   AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
+  PICTURES_MOST = 32  ## Place up to twice so many pictures of each film, spread over it.
 
 const  #  Set how marks are looked for in pictures.
   FAR = 25.0 / 1920.0  ## Look no further than this from where mark should fall.
@@ -64,6 +65,9 @@ const  #  Set how marks are looked for in pictures.
   ALIKE_LEAST = 0.85'f32  ## Ask patch to look so much like its own first picture.
   FIT_MOST = 6.0 / 1920.0  ## Take as first picture only one whose look misses by less.
   SIZES = 3  ## Slide through so many sizes: guess is near by now.
+  LOOKS_MOST = 64
+    ## Look for mark in up to twice so many pictures, spread over films: cost of each round grows
+    ##     with square of looks at one mark.
 
 
 
@@ -215,9 +219,14 @@ func joined*(
   var
     random = initRand(1)
     votes: CountTable[(int, int)]
+    (shown, came) = (newSeq[int](films), newSeq[int](films))  # Count pictures of each film.
+  for moment, list in seen:
+    if list.len > 0: inc shown[takes[room.moments[moment].take].reel]
   for moment, list in seen:
     if list.len == 0: continue
     let own = takes[room.moments[moment].take].reel
+    inc came[own]
+    if came[own] mod max(shown[own] div PICTURES_MOST, 1) != 0: continue
     for film in 0..<films:
       if film == own: continue
       var
@@ -300,9 +309,16 @@ func refound*(
     if spots_should[first.moment][mark].isNone: continue
     let off = first.spot - spots_should[first.moment][mark].get
     result.add first
+    var count, passed = 0
+    for spots in spots_should:
+      if spots[mark].isSome: inc count
+    let every = max(count div LOOKS_MOST, 1)
     for moment in 0..room.moments.high:
       let should = spots_should[moment][mark]
       if moment == first.moment or should.isNone: continue
+      # Pass over pictures in turn, from another one for each mark, so that each picture has some.
+      inc passed
+      if (passed + mark) mod every != 0: continue
       template take: untyped = takes[room.moments[moment].take]
         ## Alias take of picture that is searched.
       let

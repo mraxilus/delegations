@@ -49,6 +49,9 @@ type  #  Define what is kept of films, and what they tell.
 
 const
   APART = 0.2  ## Solve for pictures so many seconds apart.
+  APART_MOST = 0.4
+    ## Solve for them so far apart at most, where film is long: at 0.8 first real path broke.
+  MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
   SIZES = 3  ## Keep picture at so many sizes.
   PACE = 30.0  ## Say so many times each second where camera was.
   RETURNS = 3  ## Look for marks again so many times: each finds what last one put right.
@@ -56,14 +59,22 @@ const
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
 
 
-func initSurvey*(recording: Recording; size: Size; apart = APART): Survey =
+func apart(takes: openArray[Take]): float =
+  ## Say how many seconds apart to solve for pictures: more where films are long.
+  var filmed = 0.0
+  for i in 1..takes.high:
+    if takes[i].film == takes[i-1].film: filmed += takes[i].at - takes[i-1].at
+  clamp(filmed / MOMENTS_FINE, APART, APART_MOST)
+
+
+func initSurvey*(recording: Recording; size: Size): Survey =
   ## Open survey of films, whose pictures come at such size.
   result = Survey(
     size: size, takes: recording.takes(size), felt: recording.motion.initFelt)
   result.places_by_film.setLen recording.films.len
   for i, picture in recording.pictures: result.places_by_film[picture.film].add i
   result.told = recording.told(result.takes)
-  result.chosen = result.takes.moments(apart)
+  result.chosen = result.takes.moments(result.takes.apart)
 
 
 func isDone(survey: Survey): bool = survey.next > survey.takes.high
