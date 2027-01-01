@@ -115,6 +115,23 @@ a type of its own in `sdl3.nim`.
 - **Its frame buffer has depth and no samples.** A program can draw solid things straight into it.
   One that smooths edges draws on a canvas of its own, as `contributor/ronri/pga_visualiser` does.
 
+**`present` keeps the pace of the screen, also where no driver does.** A driver in software waits
+for none, as that of a machine with no card. A loop then drew 3,500 frames in a second under Xvfb,
+with Mesa 25.2.8. Now it draws 60, and the processor rests for the other time (2027-01-01).
+
+- It waits for the rest of one frame, by the rate that the screen tells, or by 60 in a second.
+- It waits so too where nobody sees a window that was shown before. SDL3 does not promise that a
+  driver waits there, and nobody here tried a minimised window on a real screen.
+- A window that was never shown waits for none, since its run reads its pictures back.
+- Rejected: a line in `README.md` that each loop has to read the answer of `waitScreen`. The loop of
+  that file itself did not.
+- Cost: a program that shows its window on such a machine, and wants more frames than the screen
+  has, calls `waitScreen(false)`.
+
+**`isSeen` says what the system tells of a window, and no more.** SDL3 marks one that is covered
+whole on X11, Wayland and macOS, and never on Windows (read in the source of 3.4.22). A screen with
+no manager of windows minimises none, so the suite stands in for that answer.
+
 **Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
 hints turn that off. A finger comes as a share of the window, so no scale touches it.
 
@@ -533,10 +550,11 @@ read off SDL3.
   SDL3.
 - **A script stands in for Zenity.** It keeps what it was asked, and answers in each way that SDL3
   names. On Windows the suite types into the real dialog.
-- **The suite answers five calls in place of SDL3.** Three are of the screen: its scale, the
-  density of its pixels, and the wait for it. Two are of the window: its size in pixels and its
-  flags. No screen here changes its scale while a program runs, counts in points, or lets a window
-  fill it. The driver here has no screen to wait for.
+- **The suite answers eight calls in place of SDL3.** Four are of the screen: its scale, the density
+  of its pixels, its frames in a second, and the wait for it. Two are of the window: its size in
+  pixels and its flags. Two are the clock and a pause, so no test of the pace waits itself. No
+  screen here changes its scale while a program runs, counts in points, or lets a window fill it.
+  The driver here has no screen to wait for.
   - The linker takes the routine of the suite first. Windows has no such stand-in, since the program
     holds the library whole.
 - **The suite of dialogs stands in for the queue in the same way.** It takes the answer in the
@@ -553,6 +571,8 @@ read off SDL3.
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
   - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
+  - 17 more were planted on 2027-01-01, in the title, the pace and what `isSeen` says. Each of them
+    fails a test.
 - **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
   the subcommand `windows` builds. The suites move one pointer, so they go one after the other. Each
   one passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.

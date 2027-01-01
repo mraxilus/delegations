@@ -234,8 +234,15 @@ proc saveScene(path: string, scene: Scene) =
   looks at never calls `show`, and reads its picture back.
 - **`present` waits for the screen**, unless `waitScreen(false)` says otherwise. A driver that
   queues frames can wait in the first call that draws the next one instead (recalled, not measured).
+  - Where no driver waits, `present` counts the time of one frame itself. So your loop needs no
+    pause of its own. A window that was never shown waits for nothing.
+  - Read a picture back before `present`. What stands behind the window afterwards is the choice of
+    the driver.
 - **A window that stands still calls `awaitEvent`** in place of `takeEvent`. It then draws nothing
   until something happens.
+  - So does one that nobody sees: ask `isSeen` once in each frame. It is `false` where the window is
+    hidden, minimised or covered whole. Windows tells nothing of a covered one.
+- **`rename` changes the title** of a window that stands open.
 - **Set `kind` of an event last** where a script makes one. Each other field begins with the same
   number, so a write to that field clears it.
 - **`event.key.scancode.toScancode.toCode` gives the name of a key as a page does**, such as `KeyP`
