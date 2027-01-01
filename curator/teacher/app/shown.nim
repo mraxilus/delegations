@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strformat, strutils]
+import std/[math, options, strformat, strutils]
 
 when not defined(js) or defined(works.is_false_language):  # Page that ships reads none of it.
   import pkg/glazier/words as longer
@@ -929,6 +929,29 @@ func plantedShown*(language: Language, faults: int): string =
           "be ro cfila",
       IS_FALSE,
     )
+
+
+func windowShown*(
+  language: Language; work: Work.Attractor..Work.Lace; faults: int; milliseconds: Option[float]
+): string =
+  ## Say in title of window which picture it shows, its faults, and what each frame costs.
+  ##   Paused window gives no time, since it draws no frame.
+  let
+    picture = LUT_NAME_BY_WORK[work].words(language, is_false = false)
+    time = language.numberShown(milliseconds.get(0)) & SPACE_UNIT & "ms"
+  case language
+  of Language.English:
+    let
+      counted =
+        case faults
+        of 0: ""
+        of 1: ", 1 fault"
+        else: &", {language.countShown(faults)} faults"
+      timed = (if milliseconds.isSome: &": {time} in each frame" else: "")
+    dressed(&"{picture}{counted}{timed}", IS_FALSE)
+  of Language.Lojban:
+    let timed = (if milliseconds.isSome: &" · pa nu pixra: {time}" else: "")
+    dressed(&"{picture} · cfila: {language.countShown(faults)}{timed}", IS_FALSE)
 
 
 func figuresShown*(language: Language; slowest, code, interval: float): string =

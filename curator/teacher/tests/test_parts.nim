@@ -50,14 +50,17 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
     (path: "app/page.nim", backend: "js", options: ""),
     (path: "app/poster_terminal.nim", backend: "c", options: ""),
     (path: "app/terminal.nim", backend: "c", options: ""),
+    (path: "app/window.nim", backend: "c", options: ""),
     (path: "tests/browser/guard_page.nim", backend: "c", options: ""),
     (path: "tests/browser/suite_page.nim", backend: "js", options: "-d:teacher.modulus=5"),
     (path: "tests/probes.nim", backend: "c", options: ""),
     (path: "tests/probes_page.nim", backend: "js", options: "-d:tallier.is_page_guarded=true"),
     (path: "tests/programs/frame.nim", backend: "c", options: OPTIONS_INSPECTED),
+    (path: "tests/window/suite_window.nim", backend: "c", options: "-d:teacher.modulus=5"),
     (path: "tools/build.nim", backend: "c", options: ""),
     (path: "tools/drive/collector.nim", backend: "js", options: ""),
     (path: "tools/page.nim", backend: "c", options: ""),
+    (path: "tools/window.nim", backend: "c", options: ""),
   ]
     ## List programs beside stubs of suites, each of which says its own options.
 
