@@ -9,6 +9,7 @@
 {.experimental: "strictFuncs".}
 
 import glazier/[textures, windows]
+import glazier/opengl as gl
 import glazier/sdl3 except Event
 
 import ../../app/window as program {.all.}
@@ -95,10 +96,37 @@ proc await*(bench: Bench, milliseconds: int) =
 
 proc colour*(bench: Bench, is_let: bool) =
   ## Let card write colours into frame, or keep it from that, as card that fails does.
-  proc colorMask(red, green, blue, alpha: bool)
+  proc colorMask(is_red, is_green, is_blue, is_alpha: bool)
     {.header: "<SDL3/SDL_opengl.h>", importc: "glColorMask", sideEffect.}
     ## Say which lights card writes; glazier leaves this call out.
   colorMask(is_let, is_let, is_let, is_let)
+
+
+proc hide*(bench: Bench) =
+  ## Take window from screen, as person does who minimises it; `show` of glazier brings it back.
+  ##   No window manager runs beside suite, and only one of those minimises window.
+  proc hideWindow(window: HandleWindow): bool
+    {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_HideWindow", sideEffect.}
+    ## Hide window; glazier leaves this call out.
+  bench.window.handle.hideWindow
+
+
+proc loseFocus*(bench: Bench) = bench.window.postEvent(initEvent(EventKind.WindowFocusLost))
+  ## Give keyboard to other window, which then hears of each key that person lets go.
+
+
+proc closeAfter*(milliseconds: int) =
+  ## Close window after so long by clock of SDL3, as person does while loop of program runs.
+  type Answer = proc (user: pointer; timer, milliseconds: uint32): uint32 {.cdecl.}
+    ## Define what SDL3 calls once time is over, from thread of its own.
+  proc addTimer(milliseconds: uint32, answer: Answer, user: pointer): uint32
+    {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_AddTimer", sideEffect.}
+    ## Ask SDL3 to call routine later; glazier leaves this call out.
+  proc close(user: pointer; timer, milliseconds: uint32): uint32 {.cdecl.} =
+    ## Put end of program on queue, which takes events from any thread; 0 ends timer.
+    var event = initEvent(EventKind.Quit)
+    discard pushEvent(addr event)
+  addTimer(uint32(milliseconds), close, nil)
 
 
 proc resize*(bench: var Bench; width, height: int) =
@@ -109,6 +137,20 @@ proc resize*(bench: var Bench; width, height: int) =
 
 
 #[ Reading ]#
+
+proc wipe*(bench: Bench) =
+  ## Clear frame that stands behind window, so that `isWiped` tells whether program drew again.
+  gl.clearColor(1, 0, 1, 1)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+
+proc isWiped*(bench: Bench): bool =
+  ## Tell whether nobody drew frame since `wipe`, by pixel in middle of window.
+  let (width, height) = bench.window.sizeDrawn
+  var pixel: uint32
+  gl.readPixels(
+    int32(width div 2), int32(height div 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, addr pixel)
+  pixel == 0xffff00ff'u32
+
 
 proc title*(bench: Bench): string =
   ## Read title that system shows.

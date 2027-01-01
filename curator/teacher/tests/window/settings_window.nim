@@ -103,6 +103,11 @@ proc testKeys(bench: var Bench) =
     bench.press(Scancode.KeyR)
     bench.step
     check PICKED.now.isShown(Work.Lace, {}, before.turns[Work.Lace] + 0.2)
+    bench.hold(Scancode.Period)
+    bench.loseFocus  # Other window hears that key is let go, so next one begins step of its own.
+    for key in [Scancode.Period, Scancode.KeyU]: bench.press(key)
+    bench.step
+    check PICKED.now.isShown(Work.Lace, {}, before.turns[Work.Lace] + 0.25)
     for is_repeated in [false, true]: bench.hold(Scancode.KeyP, 0, is_repeated)
     bench.letGo(Scancode.KeyP)
     bench.step

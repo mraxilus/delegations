@@ -10,7 +10,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, osproc, strutils, tempfiles, unittest]
+import std/[importutils, monotimes, options, os, osproc, strutils, tempfiles, unittest]
+from std/times import inMilliseconds
+
+import pkg/tallier
 
 import glazier/sdl3 except Event
 
@@ -22,9 +25,12 @@ import ./[
   undo_window,
 ]
 
+privateAccess(program.View)  # Suite opens window again, once loop of program ended.
+
 
 const  #  Fix window under test, and waits for other program.
   MS_WAITED = 60_000  ## Bound wait for program, which answers within second.
+  MS_PLAYED = 300  ## Give time that loop of program runs, which holds some 18 frames.
   SIZES = [(SIDE, SIDE), (640, 400), (300, 500)]
     ## Hold sizes of window in pixels of layout: picture itself, one that lies, and one that stands.
 
@@ -117,15 +123,45 @@ proc testTitle(bench: var Bench) =
       check bench.title.startsWith(words & ": ") and bench.title.endsWith("ms in each frame")
 
 
-  test "paused window gives no time in its title, and draws nothing until next event":
+  test "paused window gives no time in its title":
     program.switchMotion(is_paused = true)
-    bench.movePointer
+    bench.loseFocus
     bench.step
     check bench.title == "Lace, 2 faults"
-    check not SEEN.isDue  # Nothing is drawn until next event.
     program.switchMotion(is_paused = false)
-    check SEEN.isDue
     program.restore(Picks())
+
+
+proc testPace(bench: var Bench) =
+  ## Hold when window draws, and that it waits meanwhile; each bound here is one that wait keeps.
+  ##   Slow machine waits longer, so none of them fails there.
+  test "window that nobody sees or that is paused waits for event, and draws nothing meanwhile":
+    for is_paused in [true, false]:
+      if is_paused: program.switchMotion(is_paused = true) else: bench.hide
+      bench.step(frames = 3)  # Frame that change asked for is drawn, and each event is taken.
+      bench.wipe
+      bench.movePointer  # Window shows nothing of pointer.
+      bench.step
+      let time = getMonoTime()
+      bench.step
+      check (getMonoTime() - time).inMilliseconds >= program.MS_IDLE div 2
+      check bench.isWiped
+      bench.loseFocus  # Any other event asks for frame.
+      bench.step
+      check not bench.isWiped
+      if is_paused: program.switchMotion(is_paused = false) else: bench.window.show
+      bench.step(frames = 2)
+      check SEEN.isDue
+
+
+  test "window that plays draws one frame in each sixtieth of second, where driver waits for none":
+    check not bench.window.waitScreen(true)  # Driver in software has no screen to wait for.
+    let time = getMonoTime()
+    closeAfter(MS_PLAYED)
+    program.run(bench.window)
+    check TALLY_WINDOW.len(Unit.Run) in
+      2..(getMonoTime() - time).inMilliseconds div program.MS_FRAME + 1
+    SEEN.is_open = true
 
 
 proc wait(command: string): string =
@@ -191,6 +227,7 @@ proc main() =
     var bench = open()
     testPicture(bench)
     testTitle(bench)
+    testPace(bench)
     testSettings(bench)
     testUndo(bench)
     bench = Bench()  # Program below opens window of its own.
