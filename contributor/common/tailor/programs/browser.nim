@@ -150,6 +150,12 @@ proc usable*(name: cstring, handler: proc (found: JsObject)) {.importjs:
   ## Ask host for capability; null where page stands alone or host refuses.
 proc isFramed*(): bool {.importjs: "(window.parent !== window)".}
   ## Tell whether page stands inside another one.
+proc isPressed*(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
+  ## Tell whether person pressed something just now; browser that cannot tell says so.
+  ##   Original: `isPressed` of `curator/teacher/app/lines_page.nim` (Article II.9).
+proc leadTo*(node: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Move focus to node with its ring, which browser leaves out once person used mouse.
+  ##   Original: `leadTo` of same file.
 proc readText*(file: JsObject, handler: proc (text, name: cstring)) {.importjs:
   "((f, h) => f.text().then((t) => h(t, f.name)))(#, #)".}
   ## Read whole file that person picked.
