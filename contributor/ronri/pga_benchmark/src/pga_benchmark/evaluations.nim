@@ -92,7 +92,7 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
   PAIRS_STEADY = 19
     ## Count least pairs of one clock that median of ratios reads alone; under it, each pair counts.
     ##   So many still outvote odd pairs (`Internal: Evaluations`). Of 322 loops that P12 leaves
-    ##     alone at rga4d and cga5d, each kept 22 of 41 or more (2027-01-01).
+    ##     alone at rga4d and cga5d, each kept 20 of 41 or more (2027-01-01).
   ENTRY_BENCH = "src/pga_benchmark/bench.nim"  ## Locate entry reaching every measurand.
   ENTRY_LIBRARY* = "import pga\n"
     ## Hold text of entry build claim compiles: library alone, so no module of harness sets peak.

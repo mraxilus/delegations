@@ -67,7 +67,7 @@ type  # Define spread of time ratios, and lines of diff page shows.
 const  # Assume spread where few functions are left alone, and fix context of diff.
   SPREAD_ASSUMED = Spread(low: 0.92, high: 1.08, count: 0)
     ## Set spread assumed where evaluations time too few functions that change left alone.
-    ##   About twice as wide each way as such functions gave on 2027-01-01, ×0.96 to ×1.04,
+    ##   About twice as wide each way as such functions gave on 2027-01-01, ×0.95 to ×1.04,
     ##     since few ratios can miss tails. Page states it as assumed.
   CONTEXT = 3
     ## Count unchanged lines diff keeps beside each change; longer run folds.
