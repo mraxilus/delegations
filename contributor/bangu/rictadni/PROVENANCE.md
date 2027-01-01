@@ -1210,6 +1210,26 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
 Measured by hand in Chromium 158 on the same machine, 2026-12-28.
 
+**An arrow key in the menu changes two rows, and reads the count of rows from the last one.** It
+marks the row chosen before as not, and the next one as chosen. The list gives each row its id once,
+so no key walks the rows, in the script or inside the browser. These are the times of an arrow key
+in ms, from its event to the new layout:
+
+| Things | A walk over each row | A count by selector | The last row |
+| ---: | ---: | ---: | ---: |
+| 200 | 1.6, 0.4 | 0.7, 0.2 | 0.9, 0.2 |
+| 2,000 | 4.3, 2.4 | 1.0, 0.3 | 1.0, 0.3 |
+| 10,000 | 28.6, 11.1 | 8.4, 0.9 | 3.3, 0.6 |
+
+Each cell holds the slowest of 120 keys, then the middle one, and the worst of its runs. The middle
+column has four such runs, and each other one two. In each run, two builds of the page took turns.
+Measured by hand in Chromium 153 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
+script, against 8,856 with a count by selector.
+
+**The guard fails where a key walks the rows again in the script, or an act writes a hidden card.**
+Its counts of `stepMenu` and `typeName` hold that. It counts words of script alone, so it cannot see
+a walk that the browser does for a selector.
+
 **The first tag of a load takes more script than the later ones.** At 1,000 things of two tags each,
 it takes 19 ms and 22 ms, against 8 ms. It runs no more of the script than a later one. At 200
 things, `tools/guard.nim` counts 2,257,280 words for it, against 2,501,196 for the middle one. A
@@ -1406,7 +1426,8 @@ The shell keeps the empty box of text and one `</main>`, since the server writes
 
 **The page is the home page of the project, since the project has no other one (#2008).** So
 `README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
-as its title. The same path stands over the name in the bar, and links the page of the repository.
+as its title. The same path stands over the name in the bar, and links the page of the repository
+and that of the domain.
 
 `koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
 new page above this one enters the path with no edit here. The page adds `translate="no"` to the
@@ -1415,25 +1436,31 @@ path, since names stand in no table of words.
 - The path has the look of the shared style, and the bar keeps its height of 44 pixels with it.
   Measured by hand in Chromium at 320, 360, 390 and 1280 pixels, 2026-12-31.
 - Two rules of the page differ from the shared look. The path stays on one line, since a notice
-  stands beside it here. The link has room for a finger above it and none under it,
-  where that room would leave the box of the path. Verified by `browser/suite_page.nim`.
+  stands beside it here. Each link has room for a finger above it and none under it, where that room
+  would leave the box of the path. Verified by `browser/suite_page.nim`.
 - Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
   The bar then stays 12 pixels higher until the next act changes the notice. A second language can
   bring such words.
 - Cost: each build of the page runs koch once more, and needs the whole repository around it, as the
   font faces do.
-- Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
+- Cost: only the Architect can open those links, also where `suggester --serve` shows the page.
 - Two other forms lost, each tried on the page at 390 and at 1280 pixels:
   - The path before the name on one line takes the place of a notice on a phone.
   - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
     of the bar.
+- **The card on the page of the domain shows the page at work,** since a person uses it as a
+  program. `nim r tools/build.nim shot` takes that screenshot from the built page, 1280 wide and 800
+  high. `tools/drive/shot.nim` holds what it shows: the worked example with its three likeliest
+  gismu kept, and the card of the last one. The page names who answers it as the live one does.
+- The picture stands beside the live page as `shot.png`, and git ignores it here. Take it again
+  where the page changes its look. No check runs `shot` or judges its picture, so look at it.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
 Verified by `suites/test_page.nim`, which holds where the build writes both. Verified in Chromium by
 `browser/suite_page.nim`, at 1280 pixels, and with long words at 390. The title is the path and the
-name in the bar. The bar keeps its height, and the path its one line. A finger reaches the link from
-the edge of the page, and the ring of its focus stays in the window.
+name in the bar. The bar keeps its height, and the path its one line. A finger reaches each link
+from the edge of the page, and the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the

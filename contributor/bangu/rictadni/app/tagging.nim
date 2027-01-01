@@ -218,7 +218,8 @@ proc line(class_name, text: string): JsObject =
 proc renderAct() =
   ## Name what button of card does to thing in front: keep tag card reads, or drop it.
   ##   Name confidence tag came with too, where thing in front keeps it with one.
-  if TAGGING_PAGE.preferred.len == 0: return
+  ##   Card that is hidden is written by nobody, since next one that opens is made anew.
+  if TAGGING_PAGE.preferred.len == 0 or TAGGING_PAGE.hosts.card.hidden.to(bool): return
   let
     kept = TAGGING_PAGE.preferred.kept
     confidence = if kept.isSome: kept.get.confidence else: none(int)

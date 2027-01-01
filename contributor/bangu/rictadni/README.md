@@ -58,6 +58,7 @@ nim r tools/build.nim page                        # build tag page into build/pa
 nim r tools/build.nim translations                # fetch text of Alice, for menu of tag page
 nim r tools/build.nim drive                       # build tag page, run its suite and its guard
 nim r tools/build.nim recount                     # write what the acts of the tag page cost
+nim r tools/build.nim shot                        # take a screenshot of the tag page at work
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
@@ -258,6 +259,7 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 [home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
 [home.svg]: pages/pictures/rictadni.svg
+[shot]: shot.png
 
 The project has one page, so this page is its home page too. The tag page tries each function of the
 project. It tags a thing, reads each tag, and finds tagged things by a gismu, a lujvo or an English

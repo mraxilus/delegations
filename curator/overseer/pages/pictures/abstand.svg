@@ -1,0 +1,12 @@
+<!-- One string that swings whole, in halves and in thirds, whose steps are first intervals. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#2a5d60"/>
+<path d="M28 52H292M28 108H292M28 156H292" stroke="#1a4448" stroke-width="5"
+stroke-linecap="round"/>
+<path d="M40 52Q160 -12 280 52Q160 116 40 52Z" fill="#f3f3e3"/>
+<path d="M40 108Q100 62 160 108Q100 154 40 108Z" fill="#61afb4"/>
+<path d="M160 108Q220 62 280 108Q220 154 160 108Z" fill="#61afb4"/>
+<path d="M40 156Q80 122 120 156Q80 190 40 156Z" fill="#61afb4"/>
+<path d="M120 156Q160 122 200 156Q160 190 120 156Z" fill="#f7b953"/>
+<path d="M200 156Q240 122 280 156Q240 190 200 156Z" fill="#61afb4"/>
+</svg>
