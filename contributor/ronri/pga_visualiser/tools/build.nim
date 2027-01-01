@@ -1203,37 +1203,37 @@ proc runsDriven(): seq[RunDriven] =
   ##   Runs every scripted mode rather than one, since each drives different wiring.
   ##     No caller should have to know list.
   ##   Help is driven once for each tab that its source declares, so run needs no window to ask.
-  proc runs(flags: openArray[string]; told = ""; settings: seq[string] = @[]): RunDriven =
+  func composeRun(flags: openArray[string]; told = ""; settings: seq[string] = @[]): RunDriven =
     ## Compose run of these flags, whose name adds what else is told of it.
     (name: flags[0] & told, settings: settings, flags: @["--hidden"] & @flags)
 
-  for drive in DRIVES: result.add runs(["--drive-" & drive])
+  for drive in DRIVES: result.add composeRun(["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
-  result.add runs(["--drive-touch", "--frames:1100"])
+  result.add composeRun(["--drive-touch", "--frames:1100"])
   # Diagnostics settle for 220 frames in it, after drawer has glided twice.
-  result.add runs(["--drive-diagnostics", "--frames:500"])
+  result.add composeRun(["--drive-diagnostics", "--frames:500"])
   # Drawer takes twelve asks, and has to come to rest after each.
-  result.add runs(["--drive-glide", "--frames:620"])
+  result.add composeRun(["--drive-glide", "--frames:620"])
   for tab in readFile(PATH_HELP_NIM).keysEnum("HelpPath"):
-    result.add runs(["--drive-help:" & tab.toLowerAscii])
+    result.add composeRun(["--drive-help:" & tab.toLowerAscii])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
   #     So verdict about what fits under it has run to fire in.
   #   Keys drive is carrier: it asks nothing of list.
   #     So anything it reports about one is layout's doing rather than its.
   const told_full = ", with the scene filled to capacity"
-  result.add runs(["--drive-keys", "--fill"], told_full)
+  result.add composeRun(["--drive-keys", "--fill"], told_full)
   # List itself is driven there too, since rows left out are its whole question.
-  result.add runs(["--drive-list", "--fill", "--frames:1040"], told_full)
+  result.add composeRun(["--drive-list", "--fill", "--frames:1040"], told_full)
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
-    result.add runs([flag, "--fill", "--frames:700"], told_full)
+    result.add composeRun([flag, "--fill", "--frames:700"], told_full)
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
   #     So run asks same question everywhere.
   #   Interface font face alone is hidden: it is one Dear ImGui asserted on.
   #     Other three are reached through same code.
-  result.add runs(
+  result.add composeRun(
     ["--drive-keys"], ", with no font face to load", @[ENV_FONT & "=" & PATH_FONT_ABSENT]
   )
 
