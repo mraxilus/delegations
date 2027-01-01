@@ -49,7 +49,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 
 /* le se ciska cu ganra le mulno se viska to `#1431` toi
    .i pa linji cu se katna bu'u le korbi be le papri po'o */
-.work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 30vh
+.work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) calc(30vh - 54px)
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .text { position: relative; font-size: 23px; }
@@ -186,6 +186,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .bar .find { padding-left: 4px; }
 }
 .page:not(.carded) #lesson { display: none; }
+/* le selci'a poi ctuca lo nu cuxna cu ralte le canlu be vo'a ba lo nu mipri ri
+   .i ki'u bo da'i le papri cu tordu binxo gi'e muvdu le valsi poi se cuxna bu'u le fanmo be ri
+   .i le kunti stuzi pe le dizlo be `.work` cu vasru le canlu
+   .i ri clani `54 px` va'o pa linji gi'e clani `77 px` va'o re linji ne'i pa fonxa */
+.page.met .start { display: block; visibility: hidden; }
 /* le karda cu clani le selci'a be vo'a gi'e na zmadu le xadba be le mlana
    .i le tricu cu cpacu ro drata canlu */
 .page.structured #lesson { flex: none; max-height: 50%; border-bottom: 1px solid var(--edge); }
@@ -245,7 +250,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .find kbd { display: none; }
   /* pa jbobatke cu gapru le dizlo be le papri gi'e na galfi le ni clani be ri
      .i se ki'u bo le romoi linji ka'e klama lo gapru be ri */
-  .work { padding-bottom: 60vh; }
+  .work { padding-bottom: calc(60vh - 77px); }
 }
 
 /* le tricu: lo tanxe .e le pixra to `draw.nim` toi .e le selci'a be fi `NIF` */

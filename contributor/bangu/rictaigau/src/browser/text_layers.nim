@@ -4232,6 +4232,13 @@ proc formsRest(view: View, bridi: int): seq[string] =
     if form notin result and form != spelling.compact: result.add form
 
 
+func unitsRenamed(view: View, key: Option[Key]): seq[bool] =
+  ## ro pagbu poi pa cmene cu klama ja cliva ke'a ca lo nu `key` cu basti le pu se cuxna
+  result = newSeq[bool](view.units.len)
+  for reached in [view.unitsReached(view.key_named), view.unitsReached(key)]:
+    for u in reached: result[u] = true
+
+
 proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: float): bool =
   ## cmene ro linji pe ro pagbu pe `is_unit_asked` poi le cuxna cu vasru ke'a gi'e vimcu ro drata
   ##     cmene pe ri
@@ -4466,10 +4473,7 @@ proc namedReached(flow: Flow, key: Option[Key]): bool =
   views.built
   for view in views:
     let key_view = key.within(view)
-    var is_unit_asked = newSeq[bool](view.units.len)
-    for reached in [view.unitsReached(view.key_named), view.unitsReached(key_view)]:
-      for u in reached: is_unit_asked[u] = true
-    if view.namedUnits(key_view, is_unit_asked, edge): result = true
+    if view.namedUnits(key_view, view.unitsRenamed(key_view), edge): result = true
 
 
 proc namedLate(flow: Flow): bool =
@@ -4520,11 +4524,15 @@ proc shownUnits(
   let key = if flow.hovered.isSome: flow.hovered else: flow.clicked
   for (view, u) in slots: flow.markedIn(key, view, u)
   if not is_named: return
+  # le drata pagbu cu ka'e ralte le cmene be le pu se cuxna va'o lo nu `namedLate` ba jdice
+  #   .i ki'u bo le ju'agri cu morji pa cuxna po'o to `key_named` toi
   for view in views:
-    var is_unit_asked = newSeq[bool](view.units.len)
+    let key_view = flow.clicked.within(view)
+    var is_unit_asked = if flow.is_named_late: view.unitsRenamed(key_view)
+      else: newSeq[bool](view.units.len)
     for (other, u) in slots:
       if other == view: is_unit_asked[u] = true
-    discard view.namedUnits(flow.clicked.within(view), is_unit_asked, edge)
+    discard view.namedUnits(key_view, is_unit_asked, edge)
 
 
 proc toKey(node: JsObject): Key =
@@ -8534,7 +8542,7 @@ proc returned(should_show = true) =
   ##   .i se ki'u bo le batke pe lo nu ciska cu zukte bu'u le stuzi poi le prenu cu catlu ke'a
   ##   .i ku'i le korbi poi zvati ne'i le se cuxna cu na muvdu
   ##   .i va'o lo nu `should_show` na jetnu kei le papri cu na muvdu ki'u lo nu le prenu cu catlu
-  ##       le tricu
+  ##       le tricu .a le se cuxna
   ##   .i pa nu pencu cu rinka no da to `IS_TOUCHED` toi
   ##   .i `revealed` cu muvdu le papri ne'i lo cmalu skami va'o lo nu pa karda cu kalri
   ##   .i se ki'u bo le vi nu xruti cu na sisti le nu muvdu
@@ -9845,9 +9853,12 @@ proc acted(action: Action) =
   of Action.Find: paletted(byId("palette-back").hidden.to(bool))
   of Action.Keep: keptSaid()
   of Action.Close:
+    # le prenu cu catlu le se cuxna pe le karda poi ba ganlo to `#1948` toi
+    #   .i ku'i le korbi cu ka'e darno ri .a stali le krasi be le selci'a
+    let is_carded = not DRAWING.isNil and (DRAWING.clicked.isSome or IS_LOOKED_UP)
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
-    returned()
+    returned(should_show = not is_carded)
   of Action.Frames: framesFlipped()
 
 
