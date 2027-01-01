@@ -1658,7 +1658,10 @@ key | Backspace
 rest | 60
 state | search-again
 move | 228 221
+rest | 60
 press | left
+rest | 30
+state | search-clear-held
 lift | left
 rest | 60
 state | search-cleared
