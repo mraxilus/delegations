@@ -13,7 +13,7 @@ import std/math
 from std/random import gauss, rand, Rand
 
 import ../capture/transcripts except Limb
-import ../capture/[axes, greys, lenses, motions]
+import ../capture/[axes, greys, lenses, motions, trails]
 
 
 type
@@ -46,6 +46,7 @@ const
   AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
+  SPOTS = 500  ## Cast so many spots of room where no picture is drawn; each shows some fifty.
 
 
 func swayed*(rng: var Rand): Sway =
@@ -171,9 +172,10 @@ func drawn(sway: Sway; at, exposure: float): Grey =
 
 proc filmed*(
   rng: var Rand; sway: Sway; is_telling = false; films: openArray[(float, float)] = FILMS;
-  pace = PACE
+  pace = PACE; is_drawn = true
 ): Chamber =
   ## Draw films of room by phone that hand holds so, and write down what phone would.
+  ##   Long films take minutes to draw, so caller can have recording alone, and no picture.
   ##   Phone may tell how its lenses bend and where they sit, as app of version 13 asks it to.
   let
     bias_turn: Vector = (rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004))
@@ -227,4 +229,62 @@ proc filmed*(
         zoom: if t.isWished: 1'f32 else: float32(zoom(t) * [1.0, 0.5][k]),
         lens: @[float32(FOCALS[k]), float32(FOCALS[k]), float32(0.5 * chip.width + slide.x),
           float32(0.5 * chip.height + slide.y), 0'f32])
-      result.pictures.add sway.drawn(t, exposure)
+      if is_drawn: result.pictures.add sway.drawn(t, exposure)
+
+
+proc glimpsed*(
+  rng: var Rand; chamber: Chamber; takes: openArray[Take]; chosen: openArray[int]
+): seq[Glimpse] =
+  ## Say where spots of walls fall in chosen pictures, as follower of marks would, and draw none.
+  ##   Spot that leaves picture gets new number once it is back, since follower knows it no more.
+  ##   Glimpse is off by third of point, which is more than follower misses by.
+  # Scatter spots over walls, floor and ceiling.
+  var spots: seq[Vector]
+  for _ in 1..SPOTS:
+    var spot: Vector = (rng.rand(0.0..ROOM.x), rng.rand(0.0..ROOM.y), rng.rand(0.0..ROOM.z))
+    case rng.rand(2)
+    of 0: spot.x = if rng.rand(1) == 0: 0.0 else: ROOM.x
+    of 1: spot.y = if rng.rand(1) == 0: 0.0 else: ROOM.y
+    else: spot.z = if rng.rand(1) == 0: 0.0 else: ROOM.z
+    spots.add spot
+
+  # Cast each into each picture, by row that saw it, and bend it as lens does.
+  var
+    numbers = newSeq[int](spots.len)  # Nought where last picture did not show spot.
+    count = 0
+  for i in chosen:
+    let
+      at = float(chamber.recording.shots[takes[i].picture].at - NOW) / 1e6
+      k = lens(at)
+      chip = if k == 0: CHIP else: CHIP_WIDE
+      scale = float(SIZE.width) / chip.width * zoom(at)
+      exposure = if at >= BRIGHTER: 2.0 * EXPOSURE else: EXPOSURE
+    for n, spot in spots:
+      var
+        (x, y) = (0.5 * float(SIZE.width), 0.5 * float(SIZE.height))
+        is_seen = true
+      for _ in 1..3:
+        let
+          t = at + 0.5 * exposure + SKEW * (0.5 + (y - 0.5 * float(SIZE.height)) /
+            (chip.height * scale))
+          phone = chamber.sway.at(t)
+          way = phone.axes.inward(spot - phone.at - phone.axes.outward(LENS))
+          slide = slid(t)
+        is_seen = -way.z > 0.1
+        if not is_seen: break
+        let
+          (u, v) = (way.y / way.z, way.x / way.z)  # Chip stands turned by quarter in phone.
+          square = u * u + v * v
+          share = 1.0 + square * (BENDS[k][0] + square * BENDS[k][1])
+        x = 0.5 * float(SIZE.width) + (slide.x + FOCALS[k] * u * share) * scale
+        y = 0.5 * float(SIZE.height) + (slide.y + FOCALS[k] * v * share) * scale
+        if max(abs(u), abs(v)) > 1.5: is_seen = false
+      is_seen = is_seen and x > 4.0 and y > 4.0 and x < float(SIZE.width) - 4.0 and
+        y < float(SIZE.height) - 4.0
+      if not is_seen: numbers[n] = 0
+      elif numbers[n] == 0:
+        inc count
+        numbers[n] = count
+      if is_seen:
+        result.add Glimpse(take: i, mark: numbers[n], spot: Spot(
+          x: float32(x + rng.gauss(0.0, 0.33)), y: float32(y + rng.gauss(0.0, 0.33))))

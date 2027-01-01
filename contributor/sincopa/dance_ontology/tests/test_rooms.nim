@@ -29,6 +29,8 @@ const  #  Set what is drawn.
   LACKING = 6  ## Let first film of second room end so many pictures early.
   LOST = [0, 12]  ## Let decoder drop these pictures of its second film.
   UNTOLD = 20  ## Let camera tell nothing of this one.
+  SEEDS_LONG = [11, 15]  ## Draw hands for which guess off chip alone ended hundreds of metres off.
+  LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
   FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
 
 
@@ -93,6 +95,22 @@ suite "Internal: Rooms":
         if at < film[0] or at > film[1]: continue
         let moment = outcome.room.moments.findIt(abs(it.at - at) < 0.2)
         check moment >= 0 and not outcome.room.loose[moment]
+
+
+  test "long film is begun near its path, though chip turns phone by some of its own":
+    # Cast spots instead of drawing pictures, since those take minutes.
+    for seed in SEEDS_LONG:
+      var rng = initRand(seed)
+      let
+        chamber = rng.filmed(rng.swayed, films = LONG, is_drawn = false)
+        survey = chamber.recording.initSurvey(SIZE)
+      var looks: seq[Look]
+      let
+        room = survey.rough(rng.glimpsed(chamber, survey.takes, survey.chosen), looks)
+        laid = room.laid(chamber.sway)
+      checkpoint $seed & ": " & $laid
+      check laid.off < APART_MOST
+      check abs(laid.size - 1.0) < SIZE_MOST
 
 
   test "long film is solved at pictures further apart, and never past bound":
