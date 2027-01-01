@@ -71,6 +71,16 @@ suite "Internal: Hearing":
     check ["ci'a"].isNaming("ci'a", is_whole = true)
     check ["selci'a", "éa", "2"].isNaming("Selci’a · “Éa” × 2", is_whole = true)
     check not ["rab"].isNaming("rabbit she follows", is_whole = false)
+    check ["the", "menu"].isNaming("Menu", is_whole = true)
+    check not ["the"].isNaming("The menu", is_whole = false)
     for is_whole in [true, false]:
       check not newSeq[string]().isNaming("Keep all", is_whole)
       check not ["keep", "all", "of"].isNaming("Keep all", is_whole)
+
+
+  test "word that opens stands before name, and never alone":
+    for (said, named) in [
+      (@["open", "the", "menu"], @["menu"]), (@["press", "keep", "all"], @["keep", "all"]),
+      (@["open"], @[]), (@["menu", "open"], @[]), (@[], @[]),
+    ]:
+      check said.toOpened == named
