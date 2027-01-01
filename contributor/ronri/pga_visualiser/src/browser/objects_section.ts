@@ -194,11 +194,30 @@ function buildRowFor(key: string) {
     const p = document.createElement('div');
     p.className = 'help-text';
     p.style.margin = '8px 0 0';
-    p.textContent =
-      nimWording(key === KEY_ROW_EMPTY ? Wording.NoteListEmpty : Wording.NoteListUnmatched);
+    p.textContent = textsOfRow(key).join('');
     return p;
   }
   return buildObjectRow(key === KEY_ROW_PENDING ? null : parseInt(key, 10));
+}
+
+/** Read name that row of object shows: staged one while its form is open. */
+function labelOfRow(handle: number | null, is_open: boolean): string {
+  return handle === null || is_open ? openSession().label : nimObjectLabel(handle);
+}
+
+/** Read line under that name, likewise. */
+function lineOfRow(handle: number | null, is_open: boolean): string {
+  return handle === null || is_open
+    ? nimDescribeCoefficients(openSession().coefficients) : geometryTextFor(handle);
+}
+
+/** Read each text of row that is no word of control, in order; see `textOfMarks`. */
+function textsOfRow(key: string): string[] {
+  if (key === KEY_ROW_EMPTY) return [nimWording(Wording.NoteListEmpty)];
+  if (key === KEY_ROW_UNMATCHED) return [nimWording(Wording.NoteListUnmatched)];
+  const handle = key === KEY_ROW_PENDING ? null : parseInt(key, 10);
+  const is_open = handle === null || isEditing(handle);
+  return [labelOfRow(handle, is_open), lineOfRow(handle, is_open)];
 }
 
 // **Only rows near viewport exist.** List is window over its keys: two spacers stand in.
@@ -517,6 +536,7 @@ function renderObjectWindow() {
   if (spacer_top.style.height !== above) spacer_top.style.height = above;
   if (spacer_bottom.style.height !== below) spacer_bottom.style.height = below;
   restoreFocus();
+  restoreMarks();
 }
 
 // **Tab walks whole list, though rows out of view do not stand.** Row that holds focus goes with
@@ -651,7 +671,7 @@ function buildObjectRow(handle: number | null) {
   // While session is open its staged values drive row, so swatch, label and.
   //   coefficient line preview edit without scene having changed.
   const inkOf = () => (is_open ? openSession().ink : nimObjectInk(handle));
-  const labelOf = () => (is_open ? openSession().label : nimObjectLabel(handle));
+  const labelOf = () => labelOfRow(handle, is_open);
 
   // Selection checkbox:
   //   mirrors/toggles membership in `handles_selection`, exactly same helper
@@ -681,6 +701,7 @@ function buildObjectRow(handle: number | null) {
   //   Checkbox before it is what keyboard reaches, and it says same thing to screen reader.
   if (!is_pending) {
     label.addEventListener('click', () => {
+      if (nimIsMarked()) return; // Drag over name marks it, and picks nothing.
       const is_only = handles_selection.length === 1 && handles_selection[0] === handle;
       if (is_only) clearSelection(); else selectOnly(handle, null);
     });
@@ -797,9 +818,7 @@ function buildObjectRow(handle: number | null) {
 
   const line_coefficient = document.createElement('div');
   line_coefficient.className = 'object-coefficient';
-  const describeStaged = () =>
-    is_open ? nimDescribeCoefficients(openSession().coefficients)
-           : geometryTextFor(handle);
+  const describeStaged = () => lineOfRow(handle, is_open);
   line_coefficient.textContent = describeStaged();
   row.appendChild(line_coefficient);
 

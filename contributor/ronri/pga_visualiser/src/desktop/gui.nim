@@ -21,7 +21,7 @@ import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
-from ./typing import BYTES_TYPED
+from ../pga_visualiser/typing import BYTES_TYPED
 
 
 
@@ -371,6 +371,26 @@ proc pressOf*(
 ): cint {.importc: "guiPress", sideEffect.}
   ## Take pointer over box, and keyboard where Tab stops at it.
   ##   `controls.press` reads bits of answer.
+
+proc countPresses*(): cint {.importc: "guiCountPresses", sideEffect.}
+  ## Count presses of first button that follow each other, in frame that hears last; zero in others.
+  ##   Finger counts none, since person marks text by mouse alone.
+
+proc isPressHeld*(): bool {.importc: "guiIsPressHeld", sideEffect.}
+  ## Tell whether first button of mouse is down.
+
+proc isShiftHeld*(): bool {.importc: "guiIsShiftHeld", sideEffect.}
+  ## Tell whether shift is down.
+
+proc markGrab*() {.importc: "guiMarkGrab", sideEffect.}
+  ## Take part that scrolls under press that begins mark, which `markScroll` moves from there on.
+
+proc markScroll*(down: cint) {.importc: "guiMarkScroll", sideEffect.}
+  ## Scroll that part by so many pixels; nothing where press fell on none.
+
+proc sheetPressed*(is_control_free: bool): cint {.importc: "guiSheetPressed", sideEffect.}
+  ## Rank sheet that press of this frame fell on; -1 where none did, or where control took it.
+  ##   `is_control_free` says that control under press lets go of it. Ask once all are laid out.
 
 proc cover*(id: cstring; x, y, width, height: cfloat) {.importc: "guiCover", sideEffect.}
   ## Take pointer over box, so what lies under it takes none.

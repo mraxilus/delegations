@@ -189,6 +189,11 @@
   .section-header:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Selected text wears wash of accent, as in fields of window. */
   ::selection { background: rgb(0 167 165 / 0.43); }
+  /* Leave words of controls out of what person marks, so copy holds values and notes alone.
+     Browser starts no mark on button either way; this keeps marks that pass one from taking it. */
+  a, button, nav, select, .ruler, .tip, .toast, .top-menu, ::placeholder { user-select: none; }
+  /* Field shows its own marks alone, and none of those that pass over it. */
+  input:not(:focus)::selection { background: transparent; }
   canvas#gl:focus { outline: none; }
   canvas#gl:focus-visible {
     outline: 3px solid var(--accent);

@@ -405,6 +405,17 @@ function logPointer([x, y]: readonly [number, number]): string {
   return ['pointer', 0, 0, 0, 0, shape].join('\t') + '\n';
 }
 
+declare global {
+  function textOfMarks(): string; // Of `marking.ts`.
+}
+
+/** Write what mouse marked outside fields, as copy has it; nothing where nothing is marked. */
+function logMarked(): string {
+  const text = textOfMarks();
+  if (text === '') return '';
+  return ['marked', 0, 0, 0, 0, text.replace(/\n/g, '⏎').replace(/\t/g, '⇥')].join('\t') + '\n';
+}
+
 /** Find middle of control that act names, among what page draws, from top left on. */
 async function placeOf(
   page: Page, act: string, text: string, index: number,
@@ -587,7 +598,7 @@ export async function driveAlike(
         await settleTransitions(page);
       }
       const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
-        await page.evaluate(logPointer, pointer);
+        await page.evaluate(logPointer, pointer) + await page.evaluate(logMarked);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
       await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
       count_states += 1;
@@ -658,8 +669,10 @@ export async function driveAlike(
       await page.keyboard.type(text);
     } else if (act === 'key') {
       // Keep key that turns view from it, where chance presses one: window holds it for one frame.
+      //   Control turns nothing while text is marked.
       if (is_chance && KEYS_TURNING.test(text) && await page.evaluate(
-        () => ['BODY', 'CANVAS'].includes(document.activeElement?.tagName ?? 'BODY'))) {
+        (is_control) => ['BODY', 'CANVAS'].includes(document.activeElement?.tagName ?? 'BODY')
+          && !(is_control && nimIsMarked()), text.startsWith('Control'))) {
         await miss(act, text, index);
         continue;
       }

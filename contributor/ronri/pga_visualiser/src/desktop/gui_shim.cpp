@@ -2024,9 +2024,48 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
 }
 
 // Take pointer over box, so what lies under it takes none; for heading that rows pass under.
+static ImGuiID id_covered = 0;  // Cover that pointer is over, which is no control.
 void guiCover(const char* id, float x, float y, float width, float height) {
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   ImGui::InvisibleButton(id, ImVec2(width, height));
+  if (ImGui::GetCurrentContext()->HoveredId == ImGui::GetItemID()) id_covered = ImGui::GetItemID();
+}
+
+// Count presses that follow each other, in frame that hears last of them.
+int guiCountPresses() {
+  return ImGui::IsMouseClicked(0) && !guiIsTouched() ? ImGui::GetIO().MouseClickedCount[0] : 0;
+}
+
+bool guiIsPressHeld() { return ImGui::IsMouseDown(0); }
+bool guiIsShiftHeld() { return ImGui::GetIO().KeyShift; }
+
+// Rank sheet that press fell on, or give -1 where it fell on none or control took it.
+int guiSheetPressed(bool is_control_free) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  if (!ImGui::IsMouseClicked(0) || is_list_open || g.HoveredWindow == nullptr) return -1;
+  if (g.HoveredId != 0 && g.HoveredId != id_covered && !is_control_free) return -1;
+  for (int rank = 0; rank < SHEETS_MOST; ++rank)
+    if (sheets_round[rank].window == g.HoveredWindow->RootWindow) return rank;
+  return -1;
+}
+
+// Hold part that scrolls under press that began mark, for drag that goes on at its edge.
+static ImGuiID id_marked = 0;
+
+// Take part that scrolls under press of this frame, nearest first; none of those that stand still.
+void guiMarkGrab() {
+  ImGuiWindow* window = ImGui::GetCurrentContext()->HoveredWindow;
+  while (window != nullptr && window->ScrollMax.y <= 0.0f)
+    window = (window->Flags & ImGuiWindowFlags_ChildWindow) != 0 ? window->ParentWindow : nullptr;
+  id_marked = window == nullptr ? 0 : window->ID;
+}
+
+// Scroll that part by so many pixels down.
+void guiMarkScroll(int down) {
+  ImGuiWindow* window = id_marked == 0 ? nullptr : ImGui::FindWindowByID(id_marked);
+  if (window == nullptr) return;
+  stopGlide(window);
+  moveBy(window, (float)down);
 }
 
 // Tell whether pointer was pressed this frame, and outside box with round corners.

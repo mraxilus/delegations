@@ -73,6 +73,7 @@ let controls_left: Dropped[] = []; // Every control as press found it, in order 
 let index_left = 0; // Which of them was pressed.
 let is_beside = false; // Whether last press fell beside each control, and beside view.
 let is_view_left = false; // Whether view was left last, in place of control.
+let is_passed = false; // Whether control takes focus only for Tab to set out from it.
 
 function keepLeft(target: EventTarget | null) {
   // Press beside controls leaves place of Tab where it was, as in window.
@@ -98,7 +99,9 @@ function resumeLeft(is_back: boolean): boolean {
     ? controls_left.slice(index_left) : controls_left.slice(0, index_left + 1).reverse();
   for (const left of among) {
     const control = left.control.isConnected ? left.control : rebuilt(left);
+    is_passed = true;
     control?.focus({ preventScroll: true });
+    is_passed = false;
     if (control === undefined || document.activeElement !== control) continue;
     controls_left = []; // Used up: from here browser knows where it is.
     return false;
@@ -147,9 +150,11 @@ document.addEventListener('keydown', (e) => {
     if (!is_typed && !e.repeat) askImage();
     return;
   }
-  // Mark nothing outside field: browser would mark every word of page, and window marks none.
+  // Mark each text of panels outside field, as window does; browser would take in what hides too.
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
-    if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox') e.preventDefault();
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') return;
+    e.preventDefault();
+    markAll();
     return;
   }
   // Typing in field is not shortcut: coefficient or label is edited with very.
@@ -199,8 +204,9 @@ document.addEventListener('keydown', (e) => {
   //   Which key does what is `interaction.actionFor`'s to say; only DOM's own naming
   //   of keys is translated across, exactly as SDL scancodes are on desktop side.
   //   Control's own press carries modifier it is, and alone it descends, as desktop's does.
+  //     Not while text is marked: control then opens `ctrl+c`, and view would sink at each copy.
   const is_control_own = e.code === 'ControlLeft' || e.code === 'ControlRight';
-  if (isViewKeyed() &&
+  if (isViewKeyed() && !(is_control_own && nimIsMarked()) &&
       !((e.ctrlKey && !is_control_own) || e.metaKey || e.altKey)) {
     // `e.code`, physical key, which is what desktop's scancodes name -- see.
     //   `bridge.keyFor`. Key that moves view is held from here until its

@@ -35,7 +35,7 @@ import std/[options, strformat, strutils]
 import pga, tallier
 import ../pga_visualiser/[
   boundary, camera, exceedance, fingers, format, framing, help, history,
-  interaction, marker, message, orrery, picking, ramp, scene, selection, share, shown,
+  interaction, marker, marking, message, orrery, picking, ramp, scene, selection, share, shown,
   storyboard, tessellate, timings, wording,
 ]
 import ../pga_visualiser/shaders except Stage
@@ -311,6 +311,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
   INTERACTION_PAGE = Interaction(is_enabled: true)  ## Keep picking and drag always live here.
     ##   No storyboard-capture mode to switch them off for.
   FINGERS_PAGE: Fingers  ## Follow fingers that stand on view.
+  MARKING_PAGE: Marking  ## Follow what mouse marks outside fields.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
     ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
   PLACEMENTS_FRAME: array[2, PlacementsWhole]
@@ -1055,6 +1056,103 @@ proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
 #     Same removal named whole selection instead there.
 #   Sentence page alone can reach -- its download routes, its zips -- crosses here too, since
 #   catalogue holds each word that reader meets.
+
+proc nimMarkLine(boxes: seq[float]; x, y: cfloat): cint {.exportc.} =
+  ## Find line that pointer means, by four numbers of each box; see `marking.nearest`.
+  var lines = newSeq[Line](boxes.len div 4)
+  for index, line in lines.mpairs:
+    let at = 4 * index
+    line = Line(
+      left: boxes[at], top: boxes[at+1], width: boxes[at+2], height: boxes[at+3]
+    )
+  cint(lines.nearest(float(x), float(y)))
+
+
+proc nimMarkGrown(text: cstring; at, grain: cint; as_windows: bool): seq[cint] {.exportc.} =
+  ## Find both ends of what mark takes at once around place, in units of page's text.
+  ##   Page counts letters in UTF-16, and core in bytes; each other export passes page's through.
+  let
+    units = ($text).toUnits
+    (first, last) = grown($text, units.find(int(at)), Grain(grain), as_windows)
+  @[cint(units[first]), cint(units[last])]
+
+
+func toEnds(part, handle, row, index, first, last: cint): Ends =
+  ## Read both ends that page took within one text.
+  for side, at in [first, last]:
+    result[side] = Place(
+      part: int(part), handle: int(handle), row: int(row), index: int(index), at: int(at)
+    )
+
+
+proc nimMarkPress(
+  part, handle, row, index, first, last, grain: cint; is_stretching: bool
+) {.exportc.} =
+  ## Begin mark with what press took in one text, or stretch one that stands; see `marking.press`.
+  MARKING_PAGE.press(toEnds(part, handle, row, index, first, last), Grain(grain), is_stretching)
+
+
+proc nimMarkStretch(part, handle, row, index, first, last: cint) {.exportc.} =
+  ## Move other end of mark to what pointer took; see `marking.stretch`.
+  MARKING_PAGE.stretch(toEnds(part, handle, row, index, first, last))
+
+
+proc nimMarkWithin(part, handle, row, index, length: cint): seq[cint] {.exportc.} =
+  ## Find what marks take of text; see `marking.within`.
+  let (first, last) =
+    MARKING_PAGE.ends.within(toEnds(part, handle, row, index, 0, 0)[0], int(length))
+  @[cint(first), cint(last)]
+
+
+proc nimMarkHandles(): seq[cint] {.exportc.} =
+  ## Name each object whose row holds end of marks.
+  for handle in MARKING_PAGE.handles: result.add cint(handle)
+
+
+proc nimMarkFollow(handle, row: cint) {.exportc.} = MARKING_PAGE.follow(int(handle), int(row))
+  ## Take rank that row of object has now; see `marking.follow`.
+
+
+proc nimMarkLeave(part: cint) {.exportc.} = MARKING_PAGE.leave(int(part))
+  ## Drop marks that end in part whose texts are counted anew.
+
+
+proc nimMarkDrop() {.exportc.} = MARKING_PAGE.drop()
+  ## Mark nothing.
+
+
+proc nimIsMarked(): bool {.exportc.} = MARKING_PAGE.isStanding
+  ## Tell whether anything is marked outside fields.
+
+
+proc nimMarkAll() {.exportc.} = MARKING_PAGE.takeAll()
+  ## Mark each text of panels; see `marking.takeAll`.
+
+
+proc nimMarkScrolled(y, top, height, seconds: cfloat): cint {.exportc.} =
+  ## Say how many pixels panel goes on by while drag stands at its edge; see `marking.scrolled`.
+  cint(MARKING_PAGE.scrolled(float(y), float(top), float(height), float(seconds)))
+
+
+proc nimMarkCopy(places: seq[cint]; texts: seq[cstring]; lines: seq[float]): cstring {.exportc.} =
+  ## Join what marks take of texts; see `marking.copied`.
+  ##   Takes part, object, row and index of each text, then top and height of its first line and
+  ##       of its last one.
+  if not MARKING_PAGE.isStanding: return ""
+  var (ends, texts_copied) = (MARKING_PAGE.ends, newSeq[Copied](texts.len))
+  for index, text in texts_copied.mpairs:
+    let at = 4 * index
+    text = Copied(
+      place: toEnds(places[at], places[at+1], places[at+2], places[at+3], 0, 0)[0],
+      text: $texts[index],
+      first: Line(top: lines[at], height: lines[at+1]),
+      last: Line(top: lines[at+2], height: lines[at+3]),
+    )
+    # Count letters of text that holds end in bytes, as core slices it.
+    for place in ends.mitems:
+      if place.isSame(text.place): place.at = text.text.toUnits.find(place.at)
+  cstring(ends.copied(texts_copied))
+
 
 proc nimMessageSeconds(): seq[float32] {.exportc.} =
   ## Report `[seconds_standing, seconds_fading]` outcome is shown for.

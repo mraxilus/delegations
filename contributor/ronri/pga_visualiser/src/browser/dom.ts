@@ -35,8 +35,13 @@ function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null
 function rewriteText(element: Element, text: string): void {
   const held = element.firstChild;
   if (!(held instanceof Text)) element.textContent = text;
-  else if (held.data !== text) held.data = text;  // Same text would be laid out anew.
+  else if (held.data !== text) {  // Same text would be laid out anew.
+    held.data = text;
+    are_marks_cut = true;
+  }
 }
+// Tell that text was written since marks were shown last: browser moves end of mark in it to start.
+let are_marks_cut = false;
 
 
 /** Hold namespace Claude's artifact host gives page, i.e. `window.claude`, or `undefined` off host.

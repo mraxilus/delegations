@@ -12,6 +12,7 @@
 ##     | ring    | colour                                  |
 ##     | stop    | which press of Tab brought ring here    |
 ##     | pointer | shape, as style sheets name it          |
+##     | marked  | text that mouse marked, as copy has it  |
 ##     | missed  | act of chance that found nothing        |
 ##     | said    | role, name, value, states, description  |
 ##     | list    | rank of lit entry, count of entries     |
@@ -19,7 +20,8 @@
 ##     | field   | rank of entry that it shows             |
 ##     |---------|-----------------------------------------|
 ##   Last three tell of list that stands open, and its field; window alone has first and last one.
-##   Pointer, missed act and entry on page have no place, so their four figures are zero.
+##   Pointer, marked text, missed act and entry on page have no place, so their four figures are
+##       zero. Marked text writes `⏎` for new line and `⇥` for tab.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
 ##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
@@ -40,6 +42,7 @@ type
     Field = "field"
     List = "list"
     Mark = "mark"
+    Marked = "marked"
     Missed = "missed"
     Pointer = "pointer"
     Ring = "ring"
@@ -68,8 +71,9 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.List: 2, Kind.Mark: 2, Kind.Missed: 1,
-    Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1,
+    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.List: 2, Kind.Mark: 2, Kind.Marked: 1,
+    Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4,
+    Kind.Tick: 1,
   ]
 
 
@@ -120,7 +124,7 @@ func apart(a, b: Drawn): seq[string] =
     if isColourApart(a.cells[2], b.cells[2]): result.add &"fill {b.cells[2]} for {a.cells[2]}"
     if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
       result.add &"border {b.cells[3]} for {a.cells[3]}"
-  of Kind.Entry, Kind.Field, Kind.List: discard  # See `compareListed`.
+  of Kind.Entry, Kind.Field, Kind.List, Kind.Marked: discard  # See `compareListed` and next one.
   of Kind.Mark:
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
@@ -2025,9 +2029,117 @@ state | number-pasted-none
 """.replace(" | ", "\t")
     ## Hold script of lists that fields open, by press, by keys and by letters, and of keys that
     ##     scroll panel after press in it.
-  WALKS_ALIKE*: array[6, WalkAlike] = [
+  SCRIPT_MARKS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 40 287
+press | left
+move | 90 287
+state | marks-held
+lift | left
+rest | 30
+state | marks-value
+move | 90 348
+press | left
+move | 50 287
+lift | left
+rest | 30
+state | marks-upward
+click | hide | 0
+rest | 60
+state | marks-beside-button
+click | show | 0
+move | 60 287
+clicks | 2
+rest | 30
+state | marks-word
+clicks | 3
+rest | 30
+state | marks-text
+move | 90 348
+press | left shift
+lift | left
+rest | 30
+state | marks-stretched
+move | 64 265
+press | left
+move | 300 265
+lift | left
+rest | 30
+state | marks-name
+move | 200 560
+press | left
+lift | left
+rest | 30
+state | marks-dropped
+move | 300 310
+press | left
+move | 300 470
+lift | left
+rest | 30
+state | marks-beside-lines
+click | view | 0
+rest | 60
+key | Control+a
+rest | 30
+state | marks-all
+key | Control+c
+click | search | 0
+rest | 60
+key | Control+v
+rest | 30
+state | marks-pasted
+key | Control+a
+key | Backspace
+rest | 60
+click | ? | 0
+rest | 60
+move | 1000 595
+press | left
+move | 1250 720
+lift | left
+rest | 30
+state | marks-help
+click | objects | 0
+rest | 60
+click | objects | 0
+rest | 60
+state | marks-help-kept
+click | edit | 0
+rest | 60
+click | apply | 0
+rest | 60
+key | Control+a
+rest | 30
+state | marks-all-open
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | ☰ | 0
+click | ? | 0
+rest | 60
+move | 90 424
+press | left
+move | 90 899
+rest | 600
+state | marks-foot
+lift | left
+rest | 30
+move | 90 700
+press | left
+move | 90 63
+rest | 600
+lift | left
+rest | 30
+state | marks-top
+""".replace(" | ", "\t")
+    ## Hold script of text that mouse marks outside fields, and of its copy.
+    ##   Log of each state holds what copy would take. Last two states scroll list to either end,
+    ##       since drag under way stands at another pixel by when its frames fall.
+  WALKS_ALIKE*: array[7, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
-    ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS),
+    ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
     ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
@@ -2091,11 +2203,23 @@ func compareListed(page, window: seq[Drawn]): seq[string] =
     else: discard
 
 
+func compareMarked(page, window: seq[Drawn]; is_moving: bool): seq[string] =
+  ## Compare what mouse marked outside fields, as copy of it has it.
+  let texts = [page, window].mapIt(
+    it.filterIt(it.kind == Kind.Marked).mapIt(
+      if is_moving: it.cells[0].masked else: it.cells[0]
+    ).join
+  )
+  if texts[0] != texts[1]: result.add &"marked `{texts[1]}` for `{texts[0]}`"
+
+
 func withoutListed(drawn, window: seq[Drawn]): seq[Drawn] =
   ## Leave out lines of open list, and what is written on it and on its field; see `compareListed`.
+  ##   Marked text goes too, since `compareMarked` holds it.
   let boxes = window.filterIt(it.kind in {Kind.Field, Kind.List})  # Window alone can tell where.
   for one in drawn:
-    if one.kind in KINDS_LISTED or (one.kind == Kind.Text and boxes.anyIt(one.isOn(it))): continue
+    if one.kind in KINDS_LISTED + {Kind.Marked}: continue
+    if one.kind == Kind.Text and boxes.anyIt(one.isOn(it)): continue
     result.add one
 
 
@@ -2108,6 +2232,7 @@ func compareState*(
     page_drawn = page_whole.withoutListed(window_whole)
     window_drawn = window_whole.withoutListed(window_whole)
   result = compareListed(page_whole, window_whole)
+  result.add compareMarked(page_whole, window_whole, is_moving)
   result.add:
     if is_moving:
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)

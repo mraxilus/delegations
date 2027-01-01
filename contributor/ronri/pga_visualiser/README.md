@@ -223,6 +223,7 @@ src/desktop/speech.nim        what each control says, to a screen reader and to 
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
+src/desktop/texts.nim         each text that a panel writes, and what the mouse marks of it
 src/desktop/outside.nim       the mouse of Windows, for the one run that moves it
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend

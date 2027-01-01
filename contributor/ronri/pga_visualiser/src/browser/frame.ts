@@ -298,6 +298,9 @@ function frame() {
     nimLeaveStage(StageFrame.Ui);
   }
 
+  scrollMarks(seconds_frame);
+  if (are_marks_cut) restoreMarks();
+
   requestAnimationFrame(frame);
   measureShown();
 }

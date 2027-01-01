@@ -288,7 +288,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "FramesShared"]
     ## List object types crossing boundary, whose fields page reads by name.
   SCRIPTS = [
-    "dom", "gl", "state", "download", "drawer", "keyboard", "view_section",
+    "dom", "gl", "state", "download", "drawer", "marking", "keyboard", "view_section",
     "construct_section", "objects_section", "scene_file", "sizes", "diagnostics", "overlay",
     "pointer", "tooltip", "number", "resize", "frame",
   ]

@@ -143,7 +143,7 @@ import ../pga_visualiser/[
 ]
 import ./[
   arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
-  screen, sdl3, speech, touch,
+  screen, sdl3, speech, texts, touch,
 ]
 when defined(windows): import ./outside
 
@@ -1543,6 +1543,7 @@ proc renderFrame(
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
       panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
+  panel.openMarks()
   # Lay sheets out from lowest to topmost, since each stands over those before it.
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   layoutMessage(panel, now)
@@ -1690,6 +1691,9 @@ proc renderFrame(
 
   TALLY_FRAME.stage(Stage.Ui):
     drawTip()
+    let (copied, chosen) = panel.settleMarks(scene, now)
+    if copied.len > 0: sdl3.setClipboardText(cstring(copied))
+    if chosen.len > 0: sdl3.setPrimarySelectionText(cstring(chosen))
     gui.frameEnd()
     speech.tell(window, TITLE)
   (int(width), int(height))
@@ -2103,6 +2107,10 @@ proc handleEvent(
       #   S slides view back, and movement key cannot also write PNG.
       # Write once for key held down, as page does.
       if not event.key.is_repeated: panel.is_export_requested = true
+    elif is_accelerator and event.key.keycode.isPrinted('a') and not is_shifted and not is_alted:
+      askAll()
+    elif is_accelerator and event.key.keycode.isPrinted('c') and not is_shifted and not is_alted:
+      askCopy()
     elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
       is_running = false
     elif is_accelerator and event.key.keycode.isPrinted('z') and not is_shifted:
@@ -2120,10 +2128,11 @@ proc handleEvent(
     elif gui.isFocused():
       # Leave keys of view to control that Tab reached, as page's canvas does without focus.
       if not is_accelerator: gui.key(cast[cint](event.key.keycode), is_alted)
-    elif not is_accelerator and not is_alted:
+    elif not is_accelerator and not is_alted and not (is_control_own and isMarked()):
       # Answer keys 3D view binds, what makes canvas reachable without pointer.
       #   Chord that missed every branch above falls through rather than orbiting by
       #   accident.
+      #   So does control while text is marked, since it opens `ctrl+c` then.
       let key = keyFor(event.key.scancode)
       if key.isNone: gui.key(cast[cint](event.key.keycode), is_alted = false)
       if key.isSome:
@@ -4399,10 +4408,14 @@ func miss(drive: var AlikeDrive, step: StepAlike) =
   else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
 
 
-func isTurning(step: StepAlike): bool =
+proc isTurning(step: StepAlike): bool =
   ## Tell whether step presses key that turns or slows view while it is held.
-  const openings = ["Arrow", "Control", "Shift+Arrow", "Shift+Home"]
-  step.act == ActAlike.Key and openings.anyIt(step.text.startsWith(it))
+  ##   Control does neither while text is marked.
+  const openings = ["Arrow", "Shift+Arrow", "Shift+Home"]
+  step.act == ActAlike.Key and (
+    openings.anyIt(step.text.startsWith(it)) or
+    (step.text.startsWith("Control") and not isMarked())
+  )
 
 
 proc pushAway(window: Window) =
@@ -4564,7 +4577,7 @@ proc driveAlike(
 
 
 proc keepAlike(
-  drive: var AlikeDrive; panel: Panel; directory: string; count_drawn: int
+  drive: var AlikeDrive; panel: Panel; scene: Scene; directory: string; count_drawn: int
 ) =
   ## Write log and picture of frame where script names state, and move on once step has ended.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
@@ -4585,7 +4598,9 @@ proc keepAlike(
   if step.act == ActAlike.State:
     writeFile(
       directory / "window" / step.text & ".txt",
-      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
+      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" &
+      (if isMarked(): &"marked\t0\t0\t0\t0\t{panel.textMarked(scene).toLogged}\n" else: "") &
+      drive.stops.join,
     )
     when speech.IS_SPEAKING:
       for said in speech.treeRehearsed().saidApart: drive.apart.add &"{step.text}: {said}"
@@ -6210,7 +6225,7 @@ proc runInteractive(
       if not openAddress(cstring(address)): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
-      keepAlike(alike_drive, panel, options.directory_alike, count_drawn)
+      keepAlike(alike_drive, panel, scene, options.directory_alike, count_drawn)
       if alike_drive.index > alike_drive.steps.high: is_running = false
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:

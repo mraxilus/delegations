@@ -16,7 +16,8 @@
 import std/[hashes, math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, typing, wording]
-import ./[choosing, glide, gui, speech]
+import ./[choosing, glide, gui, speech, texts]
+export texts.widthLine
 
 
 
@@ -114,17 +115,13 @@ func initSlide*(is_open: bool): Slide =
 
 #[ Text ]#
 
-proc widthLine*(control: Control; text: cstring; count = -1): float =
-  ## Measure one line of text, or its first `count` bytes.
-  let look = LUT_LOOK_BY_CONTROL[control]
-  float(gui.lineWidth(
-    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, text, cint(count)
-  ))
-
-
-proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha = 1.0; count = -1) =
+proc writeAt*(
+  control: Control; x, top: float; text: cstring; ink: Rgba; alpha = 1.0; count = -1; first = 0
+) =
   ## Write one line with its letters' box at `x` and `top`, in colour given.
+  ##   `first` counts bytes of its text before it, where that runs over several lines.
   let look = LUT_LOOK_BY_CONTROL[control]
+  control.tellLine(x, top, text, count, first)
   gui.lineWrite(
     look.face,
     cfloat(look.size),
@@ -141,9 +138,13 @@ proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha =
     sayText(x, top, control.widthLine(text, count), look.height, text, count)
 
 
-proc writeAt*(control: Control; x, top: float; text: cstring; alpha = 1.0; count = -1) =
+proc writeAt*(
+  control: Control; x, top: float; text: cstring; alpha = 1.0; count = -1; first = 0
+) =
   ## Write one line in colour of its kind.
-  control.writeAt(x, top, text, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink], alpha, count)
+  control.writeAt(
+    x, top, text, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink], alpha, count, first
+  )
 
 
 proc writeEndingAt*(control: Control; x_end, top: float; text: cstring; ink: Rgba) =
@@ -165,8 +166,10 @@ proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba)
     while (uint8(text[after]) and 0xc0'u8) == 0x80'u8: inc after
     if control.widthLine(text, after) > width_kept: break
     count = after
-  control.writeAt(x, top, text, ink, count = count)
-  control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink)
+  control.tellLine(x, top, text, text.len, count_shown = count)
+  hideTexts(true):
+    control.writeAt(x, top, text, ink, count = count)
+    control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink)
 
 
 proc writeAround(
@@ -247,6 +250,7 @@ proc writeLines*(
   sayLines(x, top, width, look.heightLine, text):
     for first, count in control.lines(text, width, tail):
       let y = top + float(count_lines) * look.heightLine + look.leading
+      if tail > 0.0 and text[first+count] == '\0': joinLine()
       control.writeAt(
         x,
         if slid > 0.0: slid + roundScreen(y + look.ascent) - look.ascent else: y,
@@ -254,6 +258,7 @@ proc writeLines*(
         ink,
         alpha,
         count,
+        first,
       )
       inc count_lines
   count_lines
