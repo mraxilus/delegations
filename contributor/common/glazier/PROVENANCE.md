@@ -776,6 +776,9 @@ each control.
 - **A program that gives a field the keyboard brings a lone caret to the middle of the field**,
   where it was out of view. A key brings it to the edge. Marks slide nothing then. The page was
   asked at 191 places of four texts, and every one of them stands so here.
+- **A pointer over the line of a text counts as at its start, and one under it as at its end.** So
+  does one on the room that a high field has over and under its line. A finger counts by its place
+  across alone. The page was asked in seven pairs of size and height, and for a finger in one.
 - **The right Alt key writes signs, so a field takes each key that prints with it.** In a German
   layout it writes `@`. SDL3 names that key apart on X11 alone, so on Windows a program would get a
   plain letter with Alt.
@@ -806,13 +809,19 @@ The suite leaves these out of the comparison, each by name.
   something else by it takes that key itself, before the controls do.
 - **A press inside what is marked drops the marks.** A page waits, since the person could carry the
   text away. Here nobody can.
+- **`Shift` and a press in another field go to that field**, and mark from its own caret. A page
+  leaves the keyboard where it is, and marks there to the start or to the end.
+- **A finger or a wheel that goes along a field slides nothing.** A page slides the text by both.
+  The arrows and a drag of the mouse reach all of a text here.
+- **A drag whose first move already leaves the field slides its text.** On a page it slides nothing
+  then, and does where the pointer moved inside first, as a person's pointer does.
 - **`Tab` in the last field goes to the first control**, as for each control (Controls).
 - **The first key that marks on to the end after `Control` and `a` slides nothing.** On a page the
   text then slides to its end, though the same text stays marked.
 - **A blank typed over marks can leave the text one blank further on.** A page lays out the text
   once without the marks then, and not for any other letter.
 - **Text that slides under the pointer goes by the time since the last frame.** A page goes by its
-  own timer, which the recording does not hold. The suite holds the speed of six places apart.
+  own timer, which the recording does not hold. The suite holds the speed of nine places apart.
 - **Marks are drawn only while the field has the keyboard**, as on a page. One case parts: a script
   takes the keyboard away, and the right button then goes down on the marks. A page keeps them.
 - **A letter of an input method joins the run of typing around it.** A page ends the run after each
