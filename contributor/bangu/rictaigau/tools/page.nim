@@ -51,7 +51,7 @@ when compileOption("profiler"):
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 from ricysoho/samples import TEXT_TALE
-from ricysoho/style import STYLE_SHARED, STYLE_TREE
+from ricysoho/style import STYLE_SHARED, STYLE_SIDE, STYLE_TREE
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 from ../src/browser/opening import plain
@@ -141,7 +141,7 @@ proc shellStyled(): string =
       raise newException(ValueError, "Shell should name token `" & token & "` " & $count &
           " times; got `" & $result.count(token) & "`.")
   let (faces, rest) = facesParted(STYLE_SHARED)
-  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE), (TOKEN_FACES, faces))
+  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE & STYLE_SIDE), (TOKEN_FACES, faces))
 
 
 func mediaType(name: string): string =

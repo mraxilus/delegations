@@ -122,34 +122,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
    .i ji'a ri jarco pa karda poi le liste cu kalri ke'a
-   .i ri clani le mulno se viska gi'e pencu le pritu
-   .i se ki'u bo ri stali ca lo nu le papri cu muvdu
-   .i ri ponse pa sirji korbi po'o ki'u lo nu pa mlana poi simsa pa tanxe cu simsa pa preti
+   .i `STYLE_SIDE` pe `ricysoho/style` cu jdice le tarmi be ri .e le tarmi be le karda
    .i `--view-top` .e `--view-foot` cu klama `viewFitted`
-   .i ki'u bo le jbobatke pe pa fonxa cu ka'e gapru le dizlo be le papri
-   .i le re namcu cu galfi le se vasru po'o
-   .i ki'u bo pa nu srera smadi cu katna no mlana
-   .i le linji poi gapru le selci'a cu cpacu lo kunti stuzi le pritu
-   .i ji'a le se ciska cu go'i va'o lo nu `.cut` na se cuxna
-   .i le re ni ganra cu cenba no roi
-   .i ki'u bo ro nu cenba pa namcu poi le papri cu dunda ke'a cu rinka lo nu ro dacti be ri cu se
-       jarco za'u re'u */
-.page { --side: clamp(196px, 42vw, 400px); --side-structure: clamp(196px, 46vw, 640px); }
-.side { position: fixed; inset: 0 0 0 auto; z-index: 20; width: var(--side); display: none;
-  flex-direction: column; padding: var(--view-top, 0px) 0 var(--view-foot, 0px);
-  container-type: inline-size; background: var(--surface); border-left: 1px solid var(--edge); }
-.page.sided .side { display: flex; animation: slid .18s ease-out; }
-@keyframes slid { from { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .page.sided .side { animation: none; } }
-.page.structured .side { width: var(--side-structure); }
-.page.sided .bar { padding-right: calc(var(--side) + 16px); }
-.page.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
-/* pa cmalu linji cu se korbi `8 px` po'o ze'a lo nu le mlana cu kalri
-   .i `480 px` cu zmadu le ni ganra be ro fonxa poi le cipra cu pilno ke'a */
-@media (max-width: 480px) {
-  .page.sided .bar { padding-left: 8px; padding-right: calc(var(--side) + 8px); }
-  .page.structured .bar { padding-right: calc(var(--side-structure) + 8px); }
-}
+   .i le linji poi gapru le selci'a cu stali pa linji ze'a lo nu le mlana cu kalri
+   .i ki'u bo da'i pa nu kalri cu muvdu le se ciska */
+.page.sided .bar, .page.sided .tools { flex-wrap: nowrap; }
 /* le linji cu merli le ni ganra be vo'a
    .i se ki'u bo pa javni cu banzu re tcini be le mlana
    .i le ni clani be le linji cu stali
@@ -208,22 +185,10 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .tools, .problems, .count { gap: 4px; }
   .bar .find { padding-left: 4px; }
 }
-/* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` toi */
-.page.cut .work { padding-right: calc(var(--side) + 20px); }
-.page.cut.deep .work { padding-right: calc(var(--side-structure) + 20px); }
-#lesson { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 14px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
 .page:not(.carded) #lesson { display: none; }
 /* le karda cu clani le selci'a be vo'a gi'e na zmadu le xadba be le mlana
    .i le tricu cu cpacu ro drata canlu */
 .page.structured #lesson { flex: none; max-height: 50%; border-bottom: 1px solid var(--edge); }
-/* le liste be lo temci cu zvati le zunle be le mlana gi'e mipri no karda
-   .i ku'i pa cmalu korbi na banzu le re mei */
-@media (min-width: 761px) {
-  .page.sided .frames { right: calc(var(--side) + 16px); }
-  .page.structured .frames { right: calc(var(--side-structure) + 16px); }
-}
-
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
@@ -266,125 +231,17 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor .tx[data-s], .editor .early { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
 
-/* le selci'a poi cusku lo du'u ta'i ma kau le prenu cu kalri le ctuca
-   .i ri stali le dizlo be le se viska ze'a lo nu no da pu se cuxna to `#1561` toi */
-.start { position: sticky; bottom: 0; margin: 16px 0 0; padding: 8px 0; background: var(--bg);
-  font-size: 14px; color: var(--muted); line-height: 1.6; }
-.page.met .start { display: none; }
-
-/* le ctuca */
-.side .card { display: flex; flex-direction: column; gap: 14px; }
-.side .card .top { display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 12px; }
-.side .card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.side .card .title { font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; quotes: none;
-  background: none; }
-.side .card .title.long { font-size: 21px; }
-.side .card .kind { font-size: 13px; color: var(--muted); }
-.side .card .close { flex: none; display: inline-flex; align-items: center;
-  justify-content: center; gap: 8px; min-width: 36px; height: 36px; padding: 0 8px;
-  margin-right: -8px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
-.side .card .close:hover { background: var(--wash); }
-.side .card .key { margin: 0; font: 19px/1.4 var(--serif); }
-.side .card .key.none { color: var(--muted); font-size: 16px; }
-.side .card .parts { display: flex; flex-direction: column; gap: 2px; }
-.side .card .part { margin: 0; font-size: 14px; color: var(--muted); }
-.side .card .part b { font-weight: 600; }
-.side .card .heading { font-size: 12px; font-weight: 600; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--muted); }
-.side .card table.places { width: 100%; border-collapse: collapse; font-size: 14px; }
-.side .card .places caption { text-align: left; padding-bottom: 6px; }
-.side .card .places th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
-  font: 12px/1.4 var(--mono); color: var(--muted); vertical-align: baseline;
-  border-top: 1px solid var(--line); }
-.side .card .places td { padding: 4px 8px 4px 0; vertical-align: baseline;
-  border-top: 1px solid var(--line); }
-.side .card .places td.name { color: var(--ink-soft); width: 108px; }
-.side .card .places td.none { color: var(--muted); font-style: italic; }
-.side .card .places td.filler { font-weight: 600; color: var(--c-sumti); overflow-wrap: anywhere; }
-.side .card .places td.filler button { font: inherit; color: inherit; background: none; border: 0;
-  padding: 0; cursor: pointer; text-align: left; }
-.side .card .places td.filler button:hover { text-decoration: underline; }
-.side .card .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
-  border-radius: 8px; padding: 10px 12px; }
-.side .card .note p { margin: 0; }
-.side .card .note p + p { margin-top: 6px; }
-.side .card ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.side .card li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px;
-  align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px;
-  line-height: 1.45; cursor: pointer; }
-.side .card li:hover .kind, .card li:hover b { text-decoration: underline; }
-.side .card li .sw { align-self: center; }
-.side .card li .sw.dotted { width: 5px; height: 5px; border-radius: 50%; background: var(--rule);
-  justify-self: center; }
-.side .card li .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.side .card li .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
-.side .card li q { font: 12.5px/1.4 var(--mono); quotes: none; overflow-wrap: anywhere; }
-.side .card li .sel { font: 12px/1 var(--mono); color: var(--muted); }
-.side .card li .en, .card li .what { display: block; color: var(--muted); }
-.side .card li .top .en { display: inline; }
-.side .card .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px;
-  color: var(--muted); }
-.side .card .path button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--edge);
-  border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 12px;
-  cursor: pointer; }
-.side .card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.side .card .actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
-  padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px;
-  background: var(--surface); font-size: 13px; cursor: pointer; }
-.side .card .actions button:hover { border-color: var(--accent); }
-.side .card.problem { gap: 12px; border-color: var(--fail-edge); }
-.side .card.problem .top { align-items: baseline; gap: 10px; }
-.side .card.problem .title { font-size: 22px; color: var(--fail); }
-.side .card.problem .meaning { margin: 0; font-size: 15px; line-height: 1.55; }
-.side .card .waited { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
-.side .card .waited .heading { display: block; margin-bottom: 4px; }
-.side .card .waited p { margin: 0; }
-.side .card.problem .actions button { padding: 8px 14px; font-size: 14px; }
-.side .card .actions .danger { border-color: var(--fail); background: var(--fail);
-  color: var(--on-fail); }
-.side .card .actions .danger kbd { border-color: currentColor; background: none; color: inherit; }
-.side .card .actions .danger:hover { border-color: var(--fail); filter: brightness(1.08); }
-.side .card .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted);
-  overflow-wrap: anywhere; }
-.side .card .entry { font-size: 13px; color: var(--muted); }
-.side .card .entry summary { cursor: pointer; min-height: 28px; }
-.side .card .entry p { margin: 6px 0 0; line-height: 1.5; }
-.side .card .entry .credit { font-size: 11px; }
-
 .editor.only-new .col:has(.w.seen) .ann::after { visibility: hidden; }
 
-/* le cmalu mlana: pa stuzi cu ponse re linji to `#1920` toi
-   .i le ni ganra be le mlana cu jdice .i se ki'u bo pa fonxa .e pa cmalu korbi cu mintu */
-@container (max-width: 300px) {
-  #lesson { padding: 12px 12px 16px; }
-  .side .card { gap: 10px; }
-  .side .card .title { font-size: 22px; }
-  .side .card .title.long { font-size: 18px; }
-  .side .card .key { font-size: 17px; }
-  /* le pamoi kamju cu ganra le traji cmene be lo stuzi mu'u `cus1` */
-  .side .card table.places { display: grid; column-gap: 6px;
-    grid-template-columns: minmax(20px, max-content) minmax(0, 1fr); }
-  .side .card .places tbody { display: contents; }
-  .side .card .places caption { display: block; grid-column: 1 / -1; }
-  .side .card .places tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
-    border-top: 1px solid var(--line); padding: 4px 0; }
-  .side .card .places th, .side .card .places td { border: 0; padding: 0; width: auto; }
-  .side .card .places td.name { width: auto; }
-  .side .card .places td + td { grid-column: 2; }
-  .side .structure { padding: 10px 10px 12px; }
-}
+/* pa cmalu mlana cu dunda lo cmalu kunti stuzi le tricu ji'a to `ricysoho/style` toi */
+@container (max-width: 300px) { .side .structure { padding: 10px 10px 12px; } }
 /* pa cmalu mlana cu se muvdu ta'i pa pagbu
    .i ki'u bo le xadba be le mlana cu cmalu le tricu
    .i ji'a pa karda cu ka'e klama ro stuzi be le mlana va'o lo nu pa jbobatke cu kalri */
 @media (max-width: 760px) {
-  .side { overflow-y: auto; overscroll-behavior: contain; }
-  #lesson { flex: none; overflow: visible; }
   .page.structured #lesson { max-height: none; }
   .side .structure { flex: none; height: 100%; }
   .side .structure .hint { display: none; }
-  .side .card .close { min-width: 44px; height: 44px; }
   .find kbd { display: none; }
   /* pa jbobatke cu gapru le dizlo be le papri gi'e na galfi le ni clani be ri
      .i se ki'u bo le romoi linji ka'e klama lo gapru be ri */
@@ -446,11 +303,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i le ni clani be le batke cu stali */
 #texts .chip { display: block; }
 
-/* lo skami poi lo degji cu jitro ke'a cu ponse no batke
-   .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
-@media (hover: none) and (pointer: coarse) {
-  .start .hint, .side .card kbd { display: none; }
-}
 </style>
 <div class="page opening" lang="en">
   <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
@@ -511,7 +363,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   <p class="hidden-text" id="card-said" aria-live="polite"></p>
 
   <aside class="side" id="side" data-label="Lesson" aria-label="Lesson">
-    <div id="lesson"></div>
+    <div class="side-body" id="lesson"></div>
     <section class="structure" id="structure" data-label="Structure" aria-label="Structure" hidden>
       <div class="structure-top">
         <div class="tabs" role="tablist" data-label="View" aria-label="View">
