@@ -49,7 +49,8 @@ proc frame(shown: var Shown) =
 
 
 proc openShown(): Shown =
-  ## Open window, show it whole, give it keyboard, and draw it once.
+  ## Open window away from pointer, show it whole, give it keyboard, and draw it once.
+  restPointer()
   var opened = openWindow(TITLE, SIZE)
   doAssert opened.isSome, "Window must open; got `" & failure() & "`."
   result = Shown(window: move opened.get)
@@ -96,6 +97,35 @@ proc post(shown: Shown; kind: EventKind; x, y: float; seconds: float) =
   event.common.timestamp = uint64(seconds * NANOSECONDS)
   event.kind = uint32(ord(kind))
   shown.window.postEvent event
+
+
+proc compare(shown, twin: var Shown; events: openArray[Event]; name: string) =
+  ## Post events to one of them, and hold both alike until they stand.
+  var event: Event
+  for posted in events:
+    event = posted
+    if event.common.timestamp == 0: event.common.timestamp = uint64(shown.now * NANOSECONDS)
+    shown.window.postEvent event
+  twin.now = shown.now
+  for _ in 1..90:
+    while shown.controls.takeEvent(shown.window, event):  # Press leaves rest for next frame.
+      discard shown.controls.take(shown.window, event)
+    shown.frame
+    twin.frame
+    check abs(shown.one.rested - twin.one.rested) < 1e-6  # Event counts whole nanoseconds.
+    (shown.one.rested, twin.one.rested) = (0.0, 0.0)
+    (shown.two.rested, twin.two.rested) = (0.0, 0.0)
+    checkpoint name
+    check shown.one == twin.one
+    check shown.two == twin.two
+    check abs(shown.top - twin.top) < 0.001  # Finger tells its place in single precision.
+
+
+template act(shown, twin: var Shown; name: string; events: openArray[Event]; body: untyped) =
+  ## Do same to both: to twin by body, and to other one by events.
+  ##   It stands outside its test, since template within test that names window keeps it open.
+  body
+  shown.compare(twin, events, name)
 
 
 
@@ -201,38 +231,6 @@ suite "Internal: Acts":
     var
       shown = openShown()
       twin: Shown
-      moment = shown.now
-
-    proc compare(shown, twin: var Shown; events: openArray[Event]; name: string) =
-      ## Post events to one of them, and hold both alike until they stand.
-      var event: Event
-      for posted in events:
-        event = posted
-        if event.common.timestamp == 0: event.common.timestamp = uint64(moment * NANOSECONDS)
-        shown.window.postEvent event
-      shown.now = moment
-      twin.now = moment
-      for _ in 1..90:
-        while shown.controls.takeEvent(shown.window, event):  # Press leaves rest for next frame.
-          discard shown.controls.take(shown.window, event)
-        shown.frame
-        twin.frame
-        check abs(shown.one.rested - twin.one.rested) < 1e-6  # Event counts whole nanoseconds.
-        (shown.one.rested, twin.one.rested) = (0.0, 0.0)
-        (shown.two.rested, twin.two.rested) = (0.0, 0.0)
-        checkpoint name
-        check shown.one == twin.one
-        check shown.two == twin.two
-        check abs(shown.top - twin.top) < 0.001  # Finger tells its place in single precision.
-      moment = shown.now
-
-    template act(name: string, events: openArray[Event], body: untyped) =
-      ## Do same to both: by events, and by body.
-      block:
-        template controls: untyped {.inject.} = twin.controls
-          ## Name rules of twin, which body tells each act.
-        body
-        shown.compare(twin, events, name)
 
     func key(scancode: Scancode, is_down = true, flags = 0'u16, is_repeated = false): Event =
       ## Make event of key.
@@ -260,7 +258,7 @@ suite "Internal: Acts":
       ## Make event that tells its kind alone.
 
     # Begin both at one moment, with no key down.
-    twin.now = moment
+    twin.now = shown.now
     twin.frame
     setModState(0)
 
@@ -269,13 +267,17 @@ suite "Internal: Acts":
       MouseButton.Right: ButtonMouse.Right, MouseButton.Middle: ButtonMouse.Middle,
       MouseButton.Unknown: ButtonMouse.Other, MouseButton.Left: ButtonMouse.Left,
     }:
-      act $pressed, [button(pressed, 80, 40), button(pressed, 80, 40, is_down = false)]:
-        discard controls.takeButtonDown(told, 80, 40, moment)
-        discard controls.takeButtonUp(told, 80, 40, moment)
+      shown.act twin, $pressed, [
+        button(pressed, 80, 40), button(pressed, 80, 40, is_down = false)
+      ]:
+        discard twin.controls.takeButtonDown(told, 80, 40, shown.now)
+        discard twin.controls.takeButtonUp(told, 80, 40, shown.now)
       check shown.one.is_focused
-    act "part", [button(MouseButton.Left, 300, 100), button(MouseButton.Left, 300, 100, false)]:
-      discard controls.takeButtonDown(ButtonMouse.Left, 300, 100, moment)
-      discard controls.takeButtonUp(ButtonMouse.Left, 300, 100, moment)
+    shown.act twin, "part", [
+      button(MouseButton.Left, 300, 100), button(MouseButton.Left, 300, 100, is_down = false)
+    ]:
+      discard twin.controls.takeButtonDown(ButtonMouse.Left, 300, 100, shown.now)
+      discard twin.controls.takeButtonUp(ButtonMouse.Left, 300, 100, shown.now)
 
     # Each key, of which last ones scroll.
     for (scancode, told) in {
@@ -287,9 +289,9 @@ suite "Internal: Acts":
       Scancode.KeyA: KeyControl.Other,
     }:
       let top_last = shown.top
-      act $scancode, [key(scancode), key(scancode, is_down = false)]:
-        discard controls.takeKeyDown(told)
-        discard controls.takeKeyUp(told)
+      shown.act twin, $scancode, [key(scancode), key(scancode, is_down = false)]:
+        discard twin.controls.takeKeyDown(told)
+        discard twin.controls.takeKeyUp(told)
       check (shown.top != top_last) ==
           (told notin {KeyControl.Tab, KeyControl.Enter, KeyControl.Other})
 
@@ -299,44 +301,56 @@ suite "Internal: Acts":
       MODIFIER_ALT: Modifier.Alt, MODIFIER_COMMAND: Modifier.Command,
     }:
       for flag in [flags and 0x5555, flags and 0xAAAA]:
-        act $modifier, [key(Scancode.Tab, flags = flag), key(Scancode.Tab, is_down = false)]:
-          discard controls.takeKeyDown(KeyControl.Tab, {modifier})
-          discard controls.takeKeyUp(KeyControl.Tab)
+        shown.act twin, $modifier, [
+          key(Scancode.Tab, flags = flag), key(Scancode.Tab, is_down = false)
+        ]:
+          discard twin.controls.takeKeyDown(KeyControl.Tab, {modifier})
+          discard twin.controls.takeKeyUp(KeyControl.Tab)
     setModState(MODIFIER_CONTROL)
     var wheel: Event
     wheel.wheel = MouseWheelEvent(y: -1, mouse_x: 300, mouse_y: 100)
     wheel.kind = uint32(ord(EventKind.MouseWheel))
-    act "wheel with Control", [wheel]:
-      discard controls.takeTurn(300, 100, -1, moment, {Modifier.Control}, linesWheel())
+    shown.act twin, "wheel with Control", [wheel]:
+      discard twin.controls.takeTurn(300, 100, -1, shown.now, {Modifier.Control}, linesWheel())
     setModState(0)
-    act "wheel", [wheel]:
-      discard controls.takeTurn(300, 100, -1, moment, {}, linesWheel())
+    shown.act twin, "wheel", [wheel]:
+      discard twin.controls.takeTurn(300, 100, -1, shown.now, {}, linesWheel())
 
     # Key that goes on, that first went to scene.
-    act "repeat", [key(Scancode.Space, is_repeated = true), key(Scancode.Space, is_down = false)]:
-      discard controls.takeKeyDown(KeyControl.Space, is_repeated = true)
-      discard controls.takeKeyUp(KeyControl.Space)
-    act "motion and leave", [button(MouseButton.Right, 80, 100), bare(EventKind.WindowMouseLeave)]:
-      discard controls.takeButtonDown(ButtonMouse.Right, 80, 100, moment)
-      controls.takeLeave(moment)
+    shown.act twin, "repeat", [
+      key(Scancode.Space, is_repeated = true), key(Scancode.Space, is_down = false)
+    ]:
+      discard twin.controls.takeKeyDown(KeyControl.Space, is_repeated = true)
+      discard twin.controls.takeKeyUp(KeyControl.Space)
+    shown.act twin, "motion and leave", [
+      button(MouseButton.Right, 80, 100), bare(EventKind.WindowMouseLeave)
+    ]:
+      discard twin.controls.takeButtonDown(ButtonMouse.Right, 80, 100, shown.now)
+      twin.controls.takeLeave(shown.now)
 
     # Finger that system takes back, and one that sends part on.
-    act "cancelled", [
-      finger(EventKind.FingerDown, 80, 100, moment),
-      finger(EventKind.FingerCanceled, 80, 100, moment + 0.1),
+    shown.act twin, "cancelled", [
+      finger(EventKind.FingerDown, 80, 100, shown.now),
+      finger(EventKind.FingerCanceled, 80, 100, shown.now + 0.1),
     ]:
-      discard controls.takeFingerDown(3, 80, 100, moment)
-      discard controls.takeFingerUp(3, 80, 100, moment + 0.1, is_cancelled = true)
-    var fling = @[finger(EventKind.FingerDown, 300, 200, moment)]
+      discard twin.controls.takeFingerDown(3, 80, 100, shown.now)
+      discard twin.controls.takeFingerUp(3, 80, 100, shown.now + 0.1, is_cancelled = true)
+    var fling = @[finger(EventKind.FingerDown, 300, 200, shown.now)]
     for i in 1..8:
-      fling.add finger(EventKind.FingerMotion, 300, 200 - 15 * float(i), moment + 0.008 * float(i))
-    fling.add finger(EventKind.FingerUp, 300, 80, moment + 0.07)
-    let (begun, top_last) = (moment, shown.top)
-    act "fling", fling:
-      discard controls.takeFingerDown(3, 300, 200, begun)
+      let moment = shown.now + 0.008 * float(i)
+      fling.add finger(EventKind.FingerMotion, 300, 200 - 15 * float(i), moment)
+    fling.add finger(EventKind.FingerUp, 300, 80, shown.now + 0.07)
+    let (begun, top_last) = (shown.now, shown.top)
+    shown.act twin, "fling", fling:
+      discard twin.controls.takeFingerDown(3, 300, 200, begun)
       for i in 1..8:
-        discard controls.takeFingerMotion(3, 300, 200 - 15 * float(i), begun + 0.008 * float(i))
-      discard controls.takeFingerUp(3, 300, 80, begun + 0.07)
+        discard twin.controls.takeFingerMotion(
+          3,
+          300,
+          200 - 15 * float(i),
+          begun + 0.008 * float(i)
+        )
+      discard twin.controls.takeFingerUp(3, 300, 80, begun + 0.07)
     check shown.top > top_last + 150
 
 
@@ -398,3 +412,7 @@ suite "Internal: Acts":
         EventKind.WindowFocusLost in shown.passed)
       letGo(Hand.Space)
       check shown.one.is_focused and not shown.one.is_held
+
+
+  test "each window of this suite is closed, as next suite needs":
+    check not isStarted(INIT_VIDEO)

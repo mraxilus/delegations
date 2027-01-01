@@ -139,6 +139,10 @@ else:
   proc turnWheel*() = act("click 4")
     ## Turn wheel by one notch, away from person.
 
+proc restPointer*() = movePointer(0, 0)
+  ## Move pointer to corner of screen, where no window of suite opens.
+  ##   System tells window of pointer that stands over it, and at moment that no suite knows.
+
 
 proc pointAt*(window: Window; x, y: int) =
   ## Move pointer to pixel of screen at that place inside window.

@@ -152,7 +152,8 @@ proc open(is_scaled = true): Window =
 
 
 proc openShown(): Window =
-  ## Open window, show it whole on its screen, and give it keyboard.
+  ## Open window away from pointer, show it whole on its screen, and give it keyboard.
+  restPointer()
   result = open()
   result.show
   result.fit(SIZE)
