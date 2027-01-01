@@ -10,6 +10,7 @@
 ##   Host keeps index through `on_change`, which part calls after each change of index.
 ##   Host gives index that other page of browser kept through `on_act`, which part calls before
 ##       each act that can change index.
+##   Host gives card its place through `on_card`, which part calls once card opened or closed.
 ##   Host opens and closes its own menu, where it lists things found, through `on_find` and
 ##       `on_open`.
 ##     It empties its own text there where thing is other than last one.
@@ -64,7 +65,6 @@ type  #  Define elements part draws into, and what part holds.
     suggested*: JsObject  ## Hold list of gismu suggested for text.
     keep*: JsObject  ## Hold button keeping each gismu suggested as tag.
     card*: JsObject  ## Hold card of word chosen, or of text host page puts there.
-    blank*: JsObject  ## Hold line that stands in place of card while none is open.
     terms*: JsObject  ## Hold list of how each term of query read.
     found*: JsObject  ## Hold list of things query found.
     notice*: JsObject  ## Hold line naming last act.
@@ -80,10 +80,13 @@ type  #  Define elements part draws into, and what part holds.
     raw: proc(): string
       ## Hold call that gives text of command line card shows, as it is now; nil where card shows
       ##   word.
-    opener: JsObject  ## Hold element with focus when card opened, which takes it back.
+    opener*: JsObject
+      ## Hold element with focus when card opened, which takes it back; person reads page there.
     hosts: Hosts  ## Hold elements part draws into.
     on_act: proc()
       ## Hold call before each act that can change index, so host gives one that other page kept.
+    on_card: proc()
+      ## Hold call after card opens or closes, so host gives it place beside text or takes that.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens menu on query.
     on_open: proc(is_other: bool)
@@ -192,6 +195,9 @@ proc itemTag(tag: Tag, at: int): JsObject =
 proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
   ##   It stands as word of editor does: word, bar of its colour, and small label under both.
+  ##   It keeps its height in window as tags over it fill one row more, or one row less.
+  ##     Line that asks for name of thing comes into view instead, where thing has none.
+  ##     Cost: where row of gismu itself breaks, it stands further left or right than before.
   ##   Bar is filled as far as confidence goes, and label names it.
   ##     Where model gave none, bar stays empty and label holds gloss alone.
   result = make("li")
@@ -199,8 +205,10 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
     gismu = $suggestion.gismu
     tile = button("tile", "", proc(event: JsObject) =
       timed(Work.Tag, event, proc() =
+        let top = event.currentTarget.topDrawn
         toggle(gismu)
-        read(gismu)))
+        read(gismu)
+        if TAGGING_PAGE.hosts.name.problem.hidden.to(bool): event.currentTarget.holdAt(top)))
   let (line, fill, label) = (make("span", "line"), make("i"), make("span", "label"))
   fill.style.width = cstring($suggestion.confidence.get(0) & "%")
   discard line.append(fill)
@@ -408,13 +416,14 @@ proc turnChange*(direction: Direction) =
 
 proc closeCard*() =
   ## Hide card; where it holds focus, give focus back to what opened it, else to field of tags.
+  ##   Page scrolls to neither one, since person may read elsewhere by then.
   let
     (card, opener) = (TAGGING_PAGE.hosts.card, TAGGING_PAGE.opener)
     is_focused = card.contains(DOCUMENT.activeElement).to(bool)
   card.hidden = true
-  TAGGING_PAGE.hosts.blank.hidden = false
+  if not TAGGING_PAGE.on_card.isNil: TAGGING_PAGE.on_card()
   if not is_focused: return
-  discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry.input).focus()
+  focusInPlace(if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry.input)
 
 
 proc openCard*(title: JsObject; kind: string; is_problem = false) =
@@ -435,10 +444,10 @@ proc openCard*(title: JsObject; kind: string; is_problem = false) =
   discard key.setAttribute(cstring("aria-hidden"), cstring("true"))
   discard close.named(Message.CardClose.words(LANGUAGE_PAGE)).prepend(key)
   discard top.append(titles, close)
-  discard card.replaceChildren(make("span", "handle"), top)
+  discard card.replaceChildren(top)
   card.className = cstring(if is_problem: "card problem" else: "card")
   card.hidden = false
-  TAGGING_PAGE.hosts.blank.hidden = true
+  if not TAGGING_PAGE.on_card.isNil: TAGGING_PAGE.on_card()
   if is_within: discard title.focus()
 
 
@@ -594,13 +603,13 @@ proc suggest*(suggestions: openArray[Suggestion]) =
 #[ Wiring ]#
 
 proc initTagging*(
-  hosts: Hosts; index: Index; name: string; on_act: proc(); on_change: proc(index: Index);
-  on_find: proc(query: string); on_open: proc(is_other: bool)
+  hosts: Hosts; index: Index; name: string; on_act, on_card: proc();
+  on_change: proc(index: Index); on_find: proc(query: string); on_open: proc(is_other: bool)
 ) =
   ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
   ##   What is wrong with field is said of what it holds, so line goes once person changes that.
   TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_act: on_act,
-      on_change: on_change, on_find: on_find, on_open: on_open)
+      on_card: on_card, on_change: on_change, on_find: on_find, on_open: on_open)
   hosts.name.input.value = cstring(name)
   hosts.name.input.listen("input", proc(event: JsObject) =
     TAGGING_PAGE.name = $hosts.name.input.value.to(cstring)

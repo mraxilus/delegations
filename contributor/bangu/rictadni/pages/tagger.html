@@ -1,10 +1,10 @@
 <!-- Tag page of rictadni: tag thing, read each tag, find tagged things, and ask for gismu.
-       Style is that of Lojban editor (#1765): text stands bare in front, card of word chosen
-       beside it, and each other act behind one menu; card is sheet at bottom on small screen.
-       First style is `ricysoho/style`, which each lojban page shares, whole and unchanged.
+       Style is that of Lojban editor (#1765): text stands bare in front, and each other act behind
+       one menu; card of word chosen stands in sidebar that hides once it closes (#1920).
+       First style is `ricysoho/style`, which each lojban page shares, whole and unchanged: that of
+         every page, then that of sidebar and of card in it.
          Second holds rules of this page alone, and wins where both set one property.
-         Its rules of card copy `pages/editor.html` of `rictaigau`, since shared style has no card.
-         Rule that differs from that original says so in comment over it (II.9).
+         Rule that differs from shared one says so in comment over it.
        Shell holds no words: `data-word` names message of `app/words.nim` whose words element
        shows, and `data-word-<attribute>` that of its attribute; build writes them (XIII.1).
        Text that is no message, as lojban and key of keyboard, takes `translate="no"`, and report
@@ -37,12 +37,10 @@
 .bar .place a { margin-bottom: 0; padding-bottom: 0; }
 
 /* Text in front, and card of word chosen beside it. */
-.work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
-  gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
+.work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { flex: 999 1 560px; max-width: 100ch; min-width: 0; font-size: 23px; }
-.side { flex: 1 1 320px; max-width: 390px; min-width: 0; }
+.text { font-size: 23px; }
 
 /* Field whose words, while it is empty, are text over it: so they wrap, and field grows.
    Rule of this page: editor has one field on page, and writes words of it by its style.
@@ -81,7 +79,7 @@
    Its line doubles while it has focus, since red of problem goes over accent of focus. */
 .field:has([aria-invalid="true"]) { border-color: var(--fail); color: var(--fail); }
 .field:has([aria-invalid="true"]):focus-within { box-shadow: 0 1px var(--fail); }
-.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1.5;
+p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1.5;
   white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Text to ask gismu for: bare on page, as text of editor is.
@@ -116,40 +114,24 @@
 .tile .chance { font-variant-numeric: tabular-nums; color: var(--muted); }
 .example { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 
-/* Card of word chosen, of command or of report; it stays in view while page scrolls. */
-.start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
-@media (min-width: 761px) { .side .card { position: sticky; top: 56px; } }
-.card { display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 72px);
-  overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px;
-  border: 1px solid var(--edge); border-radius: 12px; background: var(--surface);
-  box-shadow: 0 6px 24px var(--shadow); }
-.card.problem { margin: 0; border-color: var(--fail-edge); color: var(--ink); font-size: 15px;
-  white-space: normal; }
-.card .handle { display: none; }
-.card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.card .title { margin: 0; font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; }
-.card .title[lang="jbo"] { color: var(--c-pred); }
-.card.problem .title { font-size: 22px; color: var(--fail); }
-.card .kind { font-size: 13px; color: var(--muted); }
-.card .close { flex: none; display: inline-flex; align-items: center; justify-content: center;
-  gap: 8px; min-width: 36px; height: 36px; padding: 0 8px; margin-right: -8px; border: 0;
-  border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
-  cursor: pointer; }
-.card .close:hover { background: var(--wash); }
-.card .key { margin: 0; font: 400 19px/1.4 var(--serif); }
-.card .parts { display: flex; flex-direction: column; gap: 2px; }
-.card .part { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-.card .meaning { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
-.card .heading { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--muted); }
-/* First column holds words, in type and colour of word, where editor holds short place names. */
-.places { width: 100%; border-collapse: collapse; font-size: 14px; }
-.places th { width: 64px; padding: 4px 8px 4px 0; text-align: left; vertical-align: baseline;
-  border-top: 1px solid var(--line); font-weight: 400; color: var(--c-pred); }
-.places td { padding: 4px 0; vertical-align: baseline; border-top: 1px solid var(--line);
-  color: var(--ink-soft); }
-.meanings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Card of word chosen, of command or of report, in shared sidebar (#1920).
+   First column of its table holds words, in type and colour of word; that of editor holds place. */
+.card:not(.problem) .title[lang="jbo"], .places th[lang="jbo"] { color: var(--c-pred); }
+.places th[lang="jbo"] { font: inherit; overflow-wrap: normal; }
+/* Line that says what click on gismu does stands under gismu, where that of editor sticks to foot
+   of window, since it would cover them there on small phone. */
+.start { position: static; }
+/* What shared sidebar lacks yet: `ricysoho` takes these three rules (#1920), and its pin that holds
+   them drops them here.
+   Text that wraps beside sidebar is longer, so page needs room under it to scroll by as much.
+     Without that room, gismu that person pressed moves down, and Suggest stands under finger.
+     Room is there with sidebar, and not with wrap, since tags can fill one row more before it.
+   Line that says what click does keeps its room once it goes, so page gets no shorter.
+   Bar of phone has two rows beside sidebar, and three with longest notice: 162 px at 320 px.
+     So page scrolls to field, problem or button under that height, or under near half of window. */
+.page.sided .text { margin-bottom: 100vh; }
+.page.met .start { display: block; visibility: hidden; }
+@media (max-width: 480px) { html { scroll-padding-top: min(170px, 45vh); } }
 .meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
   border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.45;
   cursor: pointer; }
@@ -163,8 +145,7 @@
   cursor: pointer; }
 .actions button:hover { border-color: var(--accent); }
 .actions button:disabled { opacity: .55; cursor: progress; }
-.raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
-  overflow-wrap: anywhere; }
+.raw { white-space: pre-wrap; }
 
 /* Menu: rows of shared style, with things, acts and samples in one list, and words of query over
      it. Field of menu holds its words as each field of this page does.
@@ -186,9 +167,8 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
 
 /* Panel of times: acts, each split by what took it, and sizes once person asks for them.
    Wait for model has no bar, since page does no work in it.
-   Panel stands at left, where editor has it at right, since card of this page stands there.
-     Page scrolls further by its greatest height while it is open, so nothing stays under it. */
-.frames { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; max-height: 60vh; }
+   Page scrolls further by its greatest height while it is open, so nothing stays under it. */
+.frames { max-height: 60vh; }
 .frames-top { gap: 8px; }
 .frames-top .chip { font-family: var(--sans); }
 .frames p { margin: 4px 0; }
@@ -207,23 +187,15 @@ html:has(.frames:not([hidden])) { scroll-padding-bottom: calc(60vh + 32px); }
 .frames-top button[aria-disabled="true"] { opacity: .55; cursor: progress; }
 /* Elements of trial: laid out as those of page are, and out of sight. */
 .trial { position: absolute; left: -10000px; top: 0; width: 800px; }
+.trial .side { position: static; display: block; }
 
 /* Data of script, never shown: in font of page all the same, since drive reveals it. */
 main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
-/* Small screen: card is sheet at bottom. */
+/* Small screen: text of command line needs more width than sidebar has there.
+   Text behind stays as it is beside narrower one, so nothing moves as such card opens. */
 @media (max-width: 760px) {
-  .side .card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 55vh;
-    border-radius: 16px 16px 0 0; border-bottom: 0; gap: 12px;
-    padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
-  .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
-    border-radius: 3px; background: var(--edge); }
-  .card .close { min-width: 44px; height: 44px; }
-  .page:has(.card:not([hidden])) .work { padding-bottom: 58vh; }
-  html:has(.frames:not([hidden])) { scroll-padding: 45vh 0 96px; }
-  .frames { left: auto; right: 16px; top: 52px; bottom: auto; max-height: calc(45vh - 60px); }
-  .page:has(.frames:not([hidden])) .work { padding-top: 45vh; }
+  .side:has(.raw) { width: min(100%, 400px); }
   .find kbd { display: none; }
 }
 /* Screen that finger drives has no keys, so list of keys goes with them. */
@@ -297,11 +269,13 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
       </form>
       <ul id="tiles" class="tiles" data-word-aria-label="SuggestedRegion"></ul>
       <p id="example" class="example" data-word="SuggestedExample"></p>
+      <p class="start" id="start" data-word="CardStart"></p>
     </article>
 
-    <aside class="side" data-word-aria-label="CardRegion">
-      <p id="card-blank" class="start" data-word="CardBlank"></p>
-      <section id="card" class="card" aria-live="polite" hidden></section>
+    <aside class="side" id="side" data-word-aria-label="CardRegion">
+      <div class="side-body">
+        <section id="card" class="card" aria-live="polite" hidden></section>
+      </div>
     </aside>
     <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
     <pre id="example-answer" hidden>@EXAMPLE_ANSWER@</pre>

@@ -11,13 +11,13 @@ when compileOption("profiler"):
 
 import std/[json, options, os, strutils, tempfiles, unittest]
 
-import ricysoho/[samples, style]
+import ricysoho/samples
 
 import ../../tools/examples
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
   TRANSLATIONS, readTranslation
 from ../../tools/page {.all.} import
-  filledTokens, filledWords, NAMES_WORKS, Place, refused, toJson, Work, works
+  filledTokens, filledWords, NAMES_WORKS, Place, refused, STYLE_PAGE, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
@@ -121,11 +121,11 @@ suite "Internal: Build of tag page":
     let
       page = readFile(PATH_SHELL).filledTokens("", "[]", PLACE_SAMPLE)
       own = page[page.rfind("<style>")..<page.rfind("</style>")]
-    check page.count(STYLE_SHARED) == 1
-    check page.find(STYLE_SHARED) < page.rfind("<style>")  # so its own rule wins where both stand
+    check page.count(STYLE_PAGE) == 1
+    check page.find(STYLE_PAGE) < page.rfind("<style>")  # so its own rule wins where both stand
     check rules("a { b: c; }  @media x { d\n{ e: f; } /* g */ h { i: j; } }") ==
         ["a { b: c; }", "d { e: f; }", "h { i: j; }"]  # reader finds each rule
-    let shared = STYLE_SHARED.rules
+    let shared = STYLE_PAGE.rules
     check shared.len >= RULES_SHARED_LEAST and own.rules.len >= RULES_OWN_LEAST
     for rule in own.rules:  # each rule of page, exhaustive
       checkpoint rule
