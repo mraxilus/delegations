@@ -1615,6 +1615,15 @@ proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function
     "'[data-w]')).find(" &
     "function(n) { return n.textContent === t; }) || null; })(#, #)".}
   ## le valsi pe le papri pe le korbi poi du `text`
+proc pieceFarFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight; " &
+    "var at = function(n) { return n.getBoundingClientRect(); }; " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .cell i')).find(function(n) { " &
+    "var first = Array.from(n.closest('.unit').querySelectorAll('.cell i')).find(function(m) { " &
+    "return m.dataset.b === n.dataset.b; }); " &
+    "return at(n).top > 0.3 * h && at(n).bottom < 0.6 * h && at(first).bottom < 0; }) || null; " &
+    "})(#)".}
+  ## pa pagbu be pa linji be'o poi se viska ca lo nu le pamoi pagbu be le linji cu gapru le se viska
 proc isSeen(node: JsObject): bool {.importjs: "#.checkVisibility({ visibilityProperty: true })".}
   ## jdice lo du'u le prenu cu ka'e viska le dacti
 proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scrollTo(0, #)".}
@@ -7948,6 +7957,34 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         "card opens and closes; got `" & $tops & "`"
     fresh.remove()
   ended "First card of fresh page moves no word at foot of page, as it opens or as it closes"
+
+  # pa pagbu be pa clani linji cu se viska
+  #   .i ku'i le pamoi valsi be le linji cu darno
+  #   .i da'i le papri cu muvdu fi le pamoi valsi gi'e cliva le stuzi poi le prenu cu pencu ke'a
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_WIDE))
+  await frame.settledFramed
+  for _ in 0..<2:
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+  let piece = frame.pieceFarFramed
+  expectThat not piece.isNull, "phone shows piece of bar whose first word is out of view"
+  if not piece.isNull:
+    let word = piece.closest(".col").querySelector(".w")
+    var tops = @[word.getBoundingClientRect().top.to(float)]
+    for is_open in [true, false]:
+      if is_open: discard piece.click()
+      else: page.getElementById("editor").keyed("Escape", "Escape", false, false)
+      await frame.stilled
+      await frame.settledFramed
+      tops.add word.getBoundingClientRect().top.to(float)
+      expectThat (page.querySelector(".side").offsetWidth.to(int) > 0) == is_open,
+          "press on piece of long bar opens its card, and Esc closes it"
+    expectThat abs(tops[1] - tops[0]) <= 1.0 and abs(tops[2] - tops[0]) <= 1.0,
+        "pressed piece of long bar keeps its place as card opens and closes; got `" & $tops & "`"
+  frame.style.width = width_was
+  ended "Press on far piece of long bar leaves that piece under finger, and never shows first word"
 
   # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra
   #   .i pa valsi poi le prenu cu cliva ke'a cu xruti no le se viska
