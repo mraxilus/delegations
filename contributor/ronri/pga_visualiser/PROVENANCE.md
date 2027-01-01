@@ -2454,11 +2454,6 @@ It opens the drawer and `view` by clicks. Then one notch over the drawer must gl
 200 ms. One notch over the number in use must step that by one. Another window holds the keyboard
 as the run begins, so the first click comes from outside, as from another program.
 
-**A click that brings the window forward acts at once.** Chromium keeps such a click: its
-`hwnd_message_handler.cc` answers `MA_ACTIVATE`, read on 2027-01-01. SDL3 drops it unless
-`HINT_CLICK_FOCUS` asks for it. **Unverified**: no run showed the dropped click. The source of SDL3
-drops it on each system, and under Wine the run passes without the hint too.
-
 - It waits for what each act changes, and for rest after it. Windows carries an act between two
   frames, so no script can say in which one it arrives.
 - It shows its window on top of each other one, 900 by 640 pixels, because Windows gives the mouse
@@ -2466,8 +2461,16 @@ drops it on each system, and under Wine the run passes without the hint too.
 - Rejected: the same run on Linux, by `XTest` of X11. It asks for one more library, and X11 has no
   setting of lines for one notch, which Windows has.
 
-*Checked.* Verified on 2027-01-01 under Wine 9.0, and **unverified** on Windows itself. The notch
-gave 100 px in 22 frames of 8.3 ms.
+**A click that brings the window forward acts at once.** Chromium keeps such a click: its
+`hwnd_message_handler.cc` answers `MA_ACTIVATE`, read on 2027-01-01. SDL3 drops it unless
+`HINT_CLICK_FOCUS` asks for it. **Unverified**: no run showed the dropped click. The source of SDL3
+drops it on each system. Under Wine the run passes without the hint too, and no run on Windows went
+without it.
+
+*Checked.* Verified on 2027-01-01 under Wine 9.0, and on Windows Server 2025 by `drive-windows`. On
+both, the notch gave 100 px in 22 frames of 8.3 ms, and the first click acted from behind another
+window. All 36 runs passed there.
+
 The first and the last frame of a glide move less than a pixel, so they show none. With five lines
 for one notch in the registry it gave 167 px, and the run failed. At three lines it passed again.
 
