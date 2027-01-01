@@ -187,8 +187,10 @@ proc saveScene(path: string, scene: Scene) =
   or `ArrowLeft`. One file of settings then binds the keys of both.
 - **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
   alone until then.
-- **A texture shows pixels as the canvas of a page does**, on the same pixels of the screen. Give
-  one number for each pixel, with red in its lowest byte and the first row at the top.
+- **A texture shows pixels as an opaque canvas of a page does**, on the same pixels of the screen.
+  Give one number for each pixel, with red in its lowest byte and the first row at the top.
+  - Ask that canvas for its context with `{alpha: false}`. One with an alpha is smoothed in coarser
+    steps, and parts from the window by up to 10 of 255.
   - Its box is in pixels of layout. `initTexture(is_smooth = false)` keeps each pixel a square, as
     `image-rendering: pixelated` does.
   - `fill` of the same size takes no new room, so one texture shows a film.
