@@ -951,6 +951,38 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Undo on the tag page
+
+**A person takes each change of tags back, and does it again, for the thing in front.** `Ctrl+Z`
+does the first, and `Ctrl+Shift+Z` or `Ctrl+Y` the second, as in `curator/teacher` and `rictaigau`.
+The menu offers each step where there is one, so a finger and a screen reader reach both. `Keep all`
+is one change. A tag that comes back has its old place and its old confidence.
+
+- **Each thing has changes of its own,** as each file of an editor has. So a person sees what a step
+  changes, and the text that they wrote for that thing stays. Rejected: one order over all things. A
+  step could then change a thing that stands nowhere on the page.
+- **`app/changes.nim` holds a thing before and after each change,** and no copy of the index. So a
+  step costs less than the act that it takes back. Rejected: the undo of `tailor`, which keeps a
+  copy of the whole state for each step. At 10,000 things, 200 steps would hold two million things.
+- **A change that another tab made to a thing drops the changes held of that thing.** A step would
+  else write over what the person did in the other tab.
+- **A field that holds text keeps the undo of the browser.** The field of tags is empty after each
+  tag, so `Ctrl+Z` there takes the tag back. Cost: a person who empties a field by hand, then
+  presses it, takes back a tag and not the letters.
+- Cost: the changes go once the page closes, and 200 of them wait at most.
+- Cost: a key goes by what it types, so `Ctrl+Z` does nothing on a keyboard of Cyrillic letters.
+
+At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
+took 42 ms, and the slowest tag 79 ms, the worse of two runs. A tag took the same time before undo
+came. Measured by hand in Chromium 153 on the same machine, 2027-01-01, from the key to the new
+layout.
+
+Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
+whole. Verified in Chromium by `browser/suite_page.nim`, by key and from the menu, with a second tab
+that changes the same thing. Verified by hand, 2027-01-01: three breaks each fail there. They are a
+step that writes over another tab, a step taken from a field that holds text, and a focus that is
+lost.
+
 ## Fields of the tag page
 
 **Each field says what is wrong with it in one form, under that field.** A line in red stands under
@@ -1305,7 +1337,7 @@ Cost: no check repeats those breaks, so a later act of the page can lack a test.
 took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
 10 to 12 s of them, by three runs there.
 
-**The drive holds 21 acts of the page, and its load, to what they cost before.**
+**The drive holds 23 acts of the page, and its load, to what they cost before.**
 `tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
 guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
 counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The
