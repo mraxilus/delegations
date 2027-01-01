@@ -143,6 +143,11 @@ also holds the panel (Panel). It moves the clock of the page by hand, so no verd
 speed of a machine. Its reference is the library itself, so a law of a picture stands in
 `suites_works.nim` alone.
 
+- **The clock moves by 10⁻⁶ ms once code read it 64 times in a row**, and no frame of the page holds
+  that. Tallier reads a clock until it moves, up to 200,000 times at each pick, and a stopped clock
+  never does. Those reads took 14 of the 68 s of the mode `laws`, and 9 of the 25 s of each mode
+  `words`. Measured by the profiler of Chromium 153, 2026-12-31.
+
 **The drive asks Chromium for the true width of each glyph,** by `--font-render-hinting=none`. The
 headless browser of the store else rounds each one to whole pixels. A line then breaks in the drive
 and not for a viewer, or the other way round. The suite fails where each width that it reads is a
@@ -390,6 +395,18 @@ claude.ai and in no commit (#2008).
 
 **Build and drive.** `tools/build.nim` names each subcommand and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
+
+**The drive runs as many pages at once as the machine has cores** (#2245). Each page has a Chromium,
+a server and a profile of its own, and one thread of Nim answers them all.
+
+- **The longest modes start first**, so no core waits for a long one at the end. The mode `names`
+  stands apart from `laws` for that reason too.
+- **The log keeps the order of the table**, and the lines of one mode together. Cost: a mode that
+  ended waits there for each mode before it.
+- **The costs of the page run alone after them**, and so does `measure`, which reads the real clock.
+- **What it gives:** 88 to 111 s over ten runs in a row, in place of 286 s, on 4 cores. All ten gave
+  the same log. Verified by hand, 2027-01-01.
+- **Cost:** each page with its suite stands in memory from the start, which takes 112 MB.
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
 are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
