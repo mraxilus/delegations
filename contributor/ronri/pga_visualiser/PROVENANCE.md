@@ -542,8 +542,8 @@ each transition at once, so its notice would never show half gone.
 Each side then writes three things for each state, and all are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
-  It also names the shape of the pointer. `compareState` allows half a pixel, because each side
-  tells where it laid a thing, before that goes to whole pixels.
+  It also names the shape of the pointer, and what takes the keys. `compareState` allows half a
+  pixel, because each side tells where it laid a thing, before that goes to whole pixels.
 - **What each control says**: role, name, value, states and description. The page asks the browser
   itself for them (`sayControls`), because the rules for a name are the browser's. The window says
   them where it lays a control out (`controls.say`). A control that says no name fails too, on
@@ -709,6 +709,10 @@ Enter on the control in focus, and each key while a reader types or a list stand
 the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
 the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
 shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+
+A control that is gone leaves the keys to the view too, as the button of a row that `Enter` deleted.
+The button that a hand holds down keeps them until it lifts. Each state of each walk says what takes
+the keys, so both sides are held to this.
 
 **Tab goes on from the control that was pressed last, or from where it stood, on both.** Tab sets
 out from the nearest control before it that still stands, and Shift+Tab from the nearest one after
