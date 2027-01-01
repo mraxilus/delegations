@@ -84,11 +84,11 @@ func emitWrites(r: NimNode, values: seq[(Basis, NimNode)]): NimNode {.compileTim
   ##   Build checked each index, so bounds checks are off here. Nim 2.4.4 keeps them in JS, where
   ##     V8 stops inlining past its budget. In C they leave no test, but mark routine as one that
   ##     can raise, so each caller tests error flag.
-  ##   Cost: Nim 2 gives routine pointer to its result, which can overlap operand for all gcc knows.
-  ##     So sum that nothing inlines adds one number at a time, and inlined one adds two.
+  ##   Cost: Nim 2 gives routine pointer to result of more than 24 bytes, which can overlap operand
+  ##     for all gcc knows. So such sum adds one number at a time where nothing inlines it.
   let lines = newStmtList()
   for (basis, value) in values:
-    let at = newCall(ident"Basis", newLit(ord(basis)))
+    let at = newLit(basis)
     lines.add quote do:
       `r`[`at`] = `value`
   quote do:
@@ -99,11 +99,12 @@ func emitWrites(r: NimNode, values: seq[(Basis, NimNode)]): NimNode {.compileTim
 
 macro combineByBasis(A, B: static Bases, r, m, n: untyped, op: static string): untyped =
   ## Combine `m` and `n` into `r`, at each basis of union of `A` and `B`.
-  ##   Basis absent from one operand reads that operand as zero.
+  ##   Basis absent from one operand copies other one, and negates it where `-` lacks left one.
+  ##     So zero there gives −0, where 0 − 0 gives +0. Both compare as equal.
   var values: seq[(Basis, NimNode)]
   for basis in A + B:
     let
-      at = newCall(ident"Basis", newLit(ord(basis)))
+      at = newLit(basis)
       left = quote do: `m`[`at`]
       right = quote do: `n`[`at`]
     values.add (basis,
@@ -119,7 +120,7 @@ macro negateByBasis(B: static Bases, r, m: untyped): untyped =
   ## Negate `m` into `r`, at each basis of `B`.
   var values: seq[(Basis, NimNode)]
   for basis in B:
-    let at = newCall(ident"Basis", newLit(ord(basis)))
+    let at = newLit(basis)
     values.add (basis, prefix(quote do: `m`[`at`], "-"))
   emitWrites(r, values)
 

@@ -39,6 +39,7 @@
       "kind": "program",
       "path": "timing.nim",
       "algebras": [
+        "rga3d",
         "rga4d",
         "cga5d"
       ]
@@ -47,6 +48,7 @@
       "kind": "program",
       "path": "timing.nim",
       "algebras": [
+        "rga3d",
         "rga4d",
         "cga5d"
       ],
@@ -56,6 +58,7 @@
       "kind": "program",
       "path": "timing.nim",
       "algebras": [
+        "rga3d",
         "rga4d",
         "cga5d"
       ],
