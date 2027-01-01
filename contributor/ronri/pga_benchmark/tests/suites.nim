@@ -3451,14 +3451,29 @@ suiteInProc "Internal: Evaluations":
       let (before, after) = sides(steady, apart)
       checkpoint $steady & " pairs at one clock, " & $apart & " at two"
       check pairTimes(before, after)["a"][2].getFloat == ratio
-      check clocksApart(before, after) == (if is_apart: %*["a"] else: newJArray())
+      check clocksApart(before, after) ==
+          (if is_apart: %*{"a": [3.88, 3.58, 3.2514]} else: newJObject())  # 3 * 3.88 / 3.58
     let old = @[run([("a", 10.0, 0.0)])]  # run that names no clock
     check clocksApart(old, old).len == 0 and pairTimes(old, old)["a"][2].getFloat == 1.0
 
 
+  test "loop that meets both clocks by chance in each build is not apart":
+    func timed(is_low: bool): JsonNode =
+      ## Build document of one run of measurand `a`, whose cycles no clock moves.
+      let clock = if is_low: 3.58 else: 3.88
+      %*{"measurands": {"a": {"library": {"ns_median": 10.0, "clock": clock, "share_nan": 0.0}}}}
+
+    var before, after: seq[JsonNode]
+    for run in 0..<RUNS_EVALUATION:  # Each build is low in half of its runs, and half of pairs agree.
+      before.add timed(run mod 2 == 0)
+      after.add timed(run mod 4 < 2)
+    check clocksApart(before, after).len == 0
+    check pairTimes(before, after)["a"][2].getFloat == 1.0
+
+
   test "fewest pairs of one clock outvote odd pairs, at share measured 2027-01-01":
     const
-      share_odd = 0.11
+      share_odd = 0.157
         ## Hold share of pairs past 2% of code that did not change: 211 loops over 41 pairs at
         ##   cga5d, on `linux amd64, 4 cores`, 2027-01-01.
       bound = 2.5e-4  ## Bound chance per measurand, as for whole runs below.
@@ -4030,6 +4045,32 @@ suiteInProc "Internal: Edits":
         quote: "func b(): int = 0\n", replacement: "func b(): int = 1\n")]),
         {"pga/q.nim": text}.toTable)
       check "finds its quote " & $count & " times" in html  # count of quote reaches page
+
+
+  test "function that change runs at other clock says so, with its ratio in wall time":
+    let
+      baselines = {"rga4d": %*{"measurands": {
+        "a": {"library": "f(M)"}, "b": {"library": "f(M)"}, "c": {"library": "f(M)"},
+        "d": {"library": "g(M)"}, "e": {"library": "h(M)"}}}}.toTable
+      counts = %*{"multiplies": 10, "bytes_moved": 100}
+      moved = %*{"before": counts, "after": {"multiplies": 5, "bytes_moved": 50}}
+      times = %*{"a": [10.0, 4.6, 0.46], "b": [10.0, 5.0, 0.5], "c": [10.0, 7.0, 0.7],
+          "d": [10.0, 5.0, 0.5], "e": [10.0, 10.0, 1.0]}
+      evaluation = %*{"pin_suites": {}, "algebras": {"rga4d": {
+        "suites": {"ok": 3, "failed": 0}, "functions": {"f(M)": moved, "g(M)": moved},
+        "times": times,
+        "clocks_apart": {
+          "a": [3.88, 3.58, 0.5], "b": [3.88, 3.58, 0.54], "c": [3.88, 3.58, 0.76],
+          "d": [3.88, 3.58, 0.5],  # each build met both clocks, so wall time agrees with cycles
+          "e": [3.88, 3.58, 1.08],  # change left `h(M)` alone
+        }}}}
+      spread = Spread(low: 0.9, high: 1.1, count: 30)
+      said = "In most runs, <code>f(M)</code> ran at 3.58 GHz with the change and at 3.88 GHz at " &
+          "pin. So it took ×0.54 of the wall time of pin there."  # median of its three rows
+    for html in [htmlEvidence(evaluation, baselines, spread),
+        tableTimes(evaluation, baselines, spread)]:
+      check said in html
+      check html.count("GHz with the change") == 1  # `g` kept its clock, and `h` its code
 
 
   test "evidence shows one row per function that moved, gains first, and counts rest":
