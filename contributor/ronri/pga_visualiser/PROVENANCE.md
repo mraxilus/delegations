@@ -451,7 +451,7 @@ typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lis
 Cost: each opens a page and a window more.
 
 Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 159 states came since.
+first two scripts apart, and 410 s with both in one. One run each, and 163 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -815,8 +815,11 @@ with less to follow. Browsers other than Chromium lack it, and it answers other 
 
 *Checked.* `test_choosing.nim` holds each rule of keys, pointer and place, and 20 faults put into
 the module each fail it. The states of the script `lists` hold keys, letters and look against the
-page. The log of a state leaves out what is written on an open list, since the page cannot tell it.
-The pictures judge that box by the mean of each small square, and by long runs of pixels.
+page.
+
+The page cannot tell where an entry stands, or which one is lit. So the logs hold the words of each
+entry and of the field by their rank (`compareListed`). The pictures hold the places, by the mean of
+each small square and by long runs of pixels. A short word can pass there for another.
 
 **Unverified by a run:** the pointer over the entries, on the page. No driver of the browser reaches
 into its list. So it was tried once in the full browser, by the keys and mouse of a virtual screen
@@ -902,6 +905,8 @@ included. The window ended the search 18 pixels sooner, so a press there reached
 
 **A letter that a field of number refuses still erases what is marked**, as in Chromium. The window
 kept the marks, as Dear ImGui does. The states `number-refused` and `number-refused-undone` hold it.
+A paste of `1,000` leaves `1000`, and one of `abc` leaves nothing. The two states
+`number-pasted-…` hold those.
 
 **A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
 gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
@@ -1033,8 +1038,8 @@ that `title` away while the tooltip shows, so it writes the words as `aria-descr
   demo. So a coefficient alone says its basis element.
 - A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
   on a `<label>` moves the focus to its field, and the window has no such press.
-- The path above the name says that it is navigation, by the name `breadcrumb`. Then come a link,
-  `Delegations`, and its domain. The mark between the two is said on neither side.
+- The path above the name says that it is navigation, by the name `breadcrumb`. Then come its two
+  links, `Delegations` and `Ronri`. The mark between the two is said on neither side.
 
 *Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
 suite holds the comparison to a role, a name, a state and a description that part.
@@ -1068,7 +1073,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 346 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 350 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1945,17 +1950,17 @@ Verified by driven check against a stand-in host: a scene saves as a zip and loa
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
 
-**A path above the name leads to the page of the repository.** It reads `Delegations › Ronri`, and
-its first name is a link. Each published page has such a path above its heading (`GUIDE.md`, How to
-build home pages). The heading of this one is the chip that opens the drawer. The path fills the
-margin of 14 pixels over the row of chips, so no control moves for it.
+**A path above the name leads to the page of the repository, and to that of the domain.** It reads
+`Delegations › Ronri`, and each name is a link. Each published page has such a path above its
+heading (`GUIDE.md`, How to build home pages). The heading of this one is the chip that opens the
+drawer. The path fills the margin of 14 pixels over the row of chips, so no control moves for it.
 
 - The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where the system
   refuses the address, a message says so. On Linux, that is only where `xdg-open` is absent: SDL
   starts it and never reads how it ended.
-- On the page, a copy opened from a file takes a tab of its own for the link, so it keeps its scene.
-  The host opens a link outside the page, and refuses a tab that a page opens itself. So the link is
-  a plain one there.
+- On the page, a copy opened from a file takes a tab of its own for each link, so it keeps its
+  scene. The host opens a link outside the page, and refuses a tab that a page opens itself. So each
+  is a plain link there.
 - Space presses a button and no link in a browser, so the window opens nothing on it either.
 - `koch name-pages` prints the line. `shell.html` spells it out, the window takes its parts from
   `wording.nim`, and the suite holds both equal.
