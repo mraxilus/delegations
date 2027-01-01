@@ -6067,7 +6067,7 @@ say all of it (`isCarried` of `capture/rooms.nim`).
   of those laws drops a second of it there.
 - On 11 drawn hands, in seven settings each, every film was joined. The settings part films by 3 s
   to 20 min, and the phone moves or lies still. Each film was off by 0.4 cm at the median, and by
-  1.3 cm in the worst case. The chip alone puts a film 6.2 m off after 30 s. Each of 11 films of
+  1.4 cm in the worst case. The chip alone puts a film 6.2 m off after 30 s. Each of 11 films of
   another room stayed loose. A probe outside the tree took these, with the hands of seeds 11 to 21.
 - Rejected: to find how a film leans besides its heading. A chip that adds 0.3 m/s² leans a phone
   that lies still by 2.5 degrees. Such films came out the same without it, on three hands.
@@ -6075,8 +6075,8 @@ say all of it (`isCarried` of `capture/rooms.nim`).
   took 24 s and 2.6 GB. Measured 2027-01-01.
 - **A drawn night of 4 h with 36 minutes of film came out within 0.1 cm.** It held twelve films of 3
   minutes each. A hand moved the phone for the first two seconds of each film, and then laid it
-  down. Two people danced before it. It took 11 minutes on one core, near half of them to follow
-  marks, and 6.2 GB with the pictures that were drawn. Measured 2027-01-01, on one hand.
+  down. Two people danced before it. It took 4 minutes on one core, near half of them to follow
+  marks. Measured 2027-01-01, on one hand.
 - Unresolved: a night with more than 20 minutes of film from a hand that moves. The command leaves
   out what comes after.
 - Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
@@ -6145,27 +6145,41 @@ to 22.
   - "number is said to be off by as much as it strays once each claim is off by one".
 - Cost: the chip is taken to measure pull at its true scale. A chip that reads 1% too much makes the
   room 1% too large, and only Weight shows it.
-- Cost: to find the doubt splits the equation once more, as one round of the solver does. It is
+- Cost: to find the doubt solves the equation once more, as one round of the solver does. It is
   damped a little for that. Undamped, rounding alone left one film of ten with no doubt, and so with
-  no floor.
+  no floor. A solve that was cut short says no doubt either (`is_near` of `capture/equations.nim`).
 
 ## What a room costs to solve
 
-**The first real recording takes 20 s, and a drawn film from a hand takes less time than it lasts.**
-Each way in which that was cut is below, with what it gives up (A phone in a room).
+**The first real recording takes some 20 s, and a drawn film from a hand takes about as long as it
+lasts.** Each way in which that was cut is below, with what it gives up (A phone in a room). Each
+figure was measured on 2027-01-01, by probes outside the tree, on one core of a cloud machine.
 
-- The films of that recording last 14 s. Some 13 of its 19 s go to the decoder and to following
+- The films of that recording last 14 s. Two thirds of the time go to the decoder and to following
   marks, and the decoder alone uses more than one core. The films are read at half their size. The
   path came out the same within 0.5 cm at whole size, in four times the time.
 - **Marks are looked for once, and each in up to 32 pictures.** Looks at one mark miss alike, so
   many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
   path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
   looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
+  - **They are looked for again where that moved the path by more than 3 cm on average.** A mark 2 m
+    away then lay past the edge of the search, so many marks were missed. Verified by the law "path
+    that is bent comes straight, since marks are found again where it moved far".
+  - The rough path of the drawn film of 20 minutes was 26 cm off. Its marks, found once, left it 1.4
+    cm off, and its own measures refused it. Found twice, they left it 0.3 cm off.
+  - Films of up to 7 minutes move by 0.3 to 2.6 cm, and need no second time.
 - **A picture that got fewer than 60 looks so is asked for more, by marks that it still lacks.** A
   phone that lies still sees the same few marks in all of a film. With the limit for each mark
   alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
   the law "film of phone that lies still holds, though few marks are in view".
-  - Cost: such a mark has as many looks as it has pictures, and time grows with the square of that.
+  - Cost: such a mark has as many looks as it has pictures, and time grows with them.
+- **A long film keeps fewer looks in each picture** (`thinned` of `capture/rooms.nim`), since time
+  grows with looks. All of a film of a minute stay, and each picture keeps 150 at least, of the
+  marks that most pictures show. Verified by the law "long film keeps some looks of each picture,
+  and short one keeps all".
+  - The drawn film of 20 minutes then took 16 minutes to solve. With 500 looks in each picture it
+    took 28 minutes, and came out 0.2 cm off where it is 0.3 cm off.
+  - Cost: its rough path is further off with fewer looks, so its marks are looked for twice.
 - **The big equation is never written down,** since it grows with the square of a film, and its
   split with the cube. Each mark says by itself what it does to a step. The solver goes down one way
   after another, and none undoes those before it (`descend` of `capture/equations.nim`). So time and
@@ -6173,21 +6187,27 @@ Each way in which that was cut is below, with what it gives up (A phone in a roo
 - **Two guesses tell each way together** (`Guide`). Each piece of 6 moments is solved by itself.
   Then the whole film is solved as if it bent at joints alone, smoothly between them, as a beam
   does.
-  - **Each joint moves as one body,** as a film that slides, turns or grows costs next to nothing.
-    Such soft ways are what a solver of this kind finds last. So `capture/rooms.nim` says how the
-    film goes so (`swing`).
-  - A step of a film of one minute takes 11 to 23 ways, and 0.2 to 0.6 s. Joints that only shift
-    took 19 to 65 ways, and 0.5 to 1.0 s. Measured 2027-01-01 on six saved equations of one hand.
+  - **Each joint moves as one body,** as a film that slides or turns costs next to nothing. Such
+    soft ways are what a solver of this kind finds last. So `capture/rooms.nim` says how each moment
+    goes as the film moves so (`standing`). A step of a drawn room then asks for 33 ways. It asks
+    for 69 where the joints cannot slide, and for 57 where they cannot turn. Verified by the law
+    "step of room asks for few ways, since its claims say how film moves as one body".
+  - Rejected: joints that grow too. A film that grows costs little as well, but to name that saved
+    no way. Where a phone stands still, to grow is to slide, and rounding then broke the split.
   - One guide serves later rounds, until it asks for 30 ways more than it first did.
-  - The laws of `tests/suites/test_equations.nim` verify the step and its guide. Each of 18 faults
-    planted in the solver broke one. Verified in a room by the law "step of room asks for few ways,
-    since its claims say how film moves as one body".
+  - A long film has 200 joints at most, since the split of the whole grows with their cube. Verified
+    by the law "film has so many joints at most, however long it is".
+  - The laws of `tests/suites/test_equations.nim` verify the step, its guide and its doubt.
   - Rejected: to split the sums whole, as one square. It took as long for one minute of film, and 20
     minutes would ask for a square of 6 GB.
-- **A step is done once its last way makes one hundredth of it, and no unknown alone could gain
+- **A step is done once its last way makes one thousandth of it, and no unknown alone could gain
   more.** The second part stands because a guide that left some unknown nearly free calls a step
   done that is not begun. Verified by the law "step gains what best one does by guide that left some
   unknowns nearly free".
+  - What is left of a step is then up to 9 times as much as its last way, on 18 drawn films. The
+    next round goes on from there. At one hundredth, one of 13 long films that show few marks came
+    out twice as far off.
+  - A step that is cut short says so, and no round ends by it.
   - Rejected: to stop where the rest gains little of the whole cost. It saved two fifths of the
     time, and left out the soft ways. They gain next to nothing, and they move the path most. A
     phone that lay in the dark came out 1.7 cm off, where it comes out 0.1 cm off.
@@ -6195,15 +6215,15 @@ Each way in which that was cut is below, with what it gives up (A phone in a roo
     of 13 long films that show few marks came out at twice their size or more.
 - **Rounds end where the claims promise next to nothing** (`settled` of `capture/rooms.nim`). Each
   step says by how much it should ease the claims. One step can go too far and gain little, where
-  much is left to gain. To end there left the same phone in the dark 2 cm off. Verified by the laws
-  "step says by how much it eases claims" and "light that goes out over phone that lies still does
-  no harm".
+  much is left to gain. To end there left the same phone in the dark 2 cm off. Two laws verify this:
+  - "step says by how much it eases claims, also where it is damped or guide is made anew";
+  - "light that goes out over phone that lies still does no harm".
 - **The cost that accepts a step weighs each claim as the equations do.** Where the two differ, the
   solver finds steps that its own cost refuses, and creeps. Verified by the law "claims pull each
   unknown just as cost of room falls".
   - Rejected: to move each mark to its best place after each step. It saved a tenth of the tries on
     two films of a phone that lay still, and next to none once both weighed alike.
-- Rejected: to follow marks in every second picture alone. It saves 3 of those 19 s.
+- Rejected: to follow marks in every second picture alone. It saves a sixth of the time.
 - **A mark is compared whole only where 16 numbers leave it open.** They are how far its look goes
   along 15 directions, and what is left. Two marks are never more alike than those allow. Two laws
   verify this:
@@ -6211,7 +6231,10 @@ Each way in which that was cut is below, with what it gives up (A phone in a roo
   - "mark that looks most like one asked is same one that plain search finds".
 - **Each film is placed among the others by 8 to 15 of its pictures,** spread over it, however long
   it is (`PICTURES_MOST`). That work grows with the square of the films. With 32 to 63 pictures, a
-  drawn night of 12 films took half as long again. The path was the same within 0.1 cm.
+  drawn night of 12 films took 288 s in place of 221 s. The path was the same within 0.1 cm.
+  - Cost: films then share fewer marks. The same mark stands twice in the room more often, and the
+    next stage took 36 s in place of 19 s. All 77 drawn sets of films on 11 hands were joined as
+    before, 0.4 cm off at the median and 1.4 cm at worst.
 - **A long film is solved at fewer pictures.** Time grows with their count. So up to 300 moments
   stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths, the
   first real recording was refused. Verified by the law "long film is solved at pictures further
@@ -6240,11 +6263,13 @@ Each way in which that was cut is below, with what it gives up (A phone in a roo
 
 | Film | Moments | Time to follow and solve | Off at the median | Size off | Verdict |
 | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 min | 246 | 54 s | 0.2 cm | 0.1% | holds |
-| 2.5 min | 359 | 114 s | 0.3 cm | 0.2% | holds |
-| 7 min | 988 | 334 s | 0.3 cm | 0.1% | holds |
+| 1 min | 246 | 68 s | 0.2 cm | 0.2% | holds |
+| 2.5 min | 359 | 133 s | 0.3 cm | 0.2% | holds |
+| 7 min | 988 | 232 s | 0.4 cm | 0.2% | holds |
+| 20 min | 2,816 | 1,305 s | 0.3 cm | 0.2% | holds |
 
-- Cost: one or two other jobs ran beside them, so each alone may be faster.
+- Cost: one or two other jobs ran beside them, on a machine that others share. A second run of the
+  same film took up to twice as long.
 - Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
   No long real film exists yet.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
