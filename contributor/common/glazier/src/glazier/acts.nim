@@ -105,14 +105,18 @@ when not defined(js):
 
   func toModifiers(flags: uint16): set[Modifier] =
     ## Name keys that change others, off flags of SDL3.
-    ##   Right Alt is left out, since it writes signs in many layouts, as `@` in German one.
-    ##     SDL3 names it apart there on X11 alone, so Windows tells no such layout from other ones.
-    ##     Cost: it changes nothing where layout gives it no sign, though browser takes it as Alt.
     for (flag, modifier) in [
       (MODIFIER_SHIFT, Modifier.Shift), (MODIFIER_CONTROL, Modifier.Control),
-      (MODIFIER_ALT_LEFT, Modifier.Alt), (MODIFIER_COMMAND, Modifier.Command),
+      (MODIFIER_ALT, Modifier.Alt), (MODIFIER_COMMAND, Modifier.Command),
     ]:
       if (flags and flag) != 0: result.incl modifier
+
+
+  func isSign(key: KeyboardEvent): bool =
+    ## Tell whether key can write sign by right Alt, as `@` in German layout.
+    ##   SDL3 names that Alt apart on X11 alone, so Windows tells no such layout from other ones.
+    ##     Cost: field keeps such key where layout has no sign for it, and it writes nothing then.
+    (key.modifiers and MODIFIER_ALT) == MODIFIER_ALT_RIGHT and key.toKeyControl in KEYS_PRINTING
 
 
   proc listen(controls: var Controls, window: Window) =
@@ -178,9 +182,9 @@ when not defined(js):
         getModState().toModifiers, linesWheel()
       )
     of EventKind.KeyDown:
-      result = controls.takeKeyDown(
-        event.key.toKeyControl, event.key.modifiers.toModifiers, event.key.is_repeated
-      )
+      var modifiers = event.key.modifiers.toModifiers
+      if controls.isTyping and event.key.isSign: modifiers.excl Modifier.Alt
+      result = controls.takeKeyDown(event.key.toKeyControl, modifiers, event.key.is_repeated)
     of EventKind.KeyUp:
       # Press nothing by key that SDL3 lets go as window loses keyboard; loss itself comes after.
       if (window.handle.getWindowFlags and WINDOW_INPUT_FOCUS) == 0: controls.takeKeysLost

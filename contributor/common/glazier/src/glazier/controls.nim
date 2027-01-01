@@ -952,6 +952,14 @@ func scrollBy(controls: var Controls, key: KeyControl, is_back: bool): bool =
   true
 
 
+const KEYS_PRINTING = {
+  KeyControl.Space, KeyControl.A, KeyControl.C, KeyControl.V, KeyControl.X, KeyControl.Y,
+  KeyControl.Z, KeyControl.Letter
+}
+  ## List keys that write in field where no other key changes them.
+  ##   Internal of glazier: `acts.nim` reads it too.
+
+
 func toAct(key: KeyControl, modifiers: set[Modifier]): Option[ActField] =
   ## Say what key does to field; none where it does nothing there.
   ##   Table is that of `editing_behavior.cc` in Chromium 159 for Linux and Windows.
@@ -1003,12 +1011,8 @@ func takeKeyField(
 ): bool =
   ## Take key that field in focus answers, and tell whether it did.
   ##   Key that prints is its too: text that it makes comes to `takeLetters`.
-  const keys_printing = {
-    KeyControl.Space, KeyControl.A, KeyControl.C, KeyControl.V, KeyControl.X, KeyControl.Y,
-    KeyControl.Z, KeyControl.Letter
-  }
   let act = key.toAct(modifiers)
-  if act.isNone: return key in keys_printing and modifiers <= {Modifier.Shift}
+  if act.isNone: return key in KEYS_PRINTING and modifiers <= {Modifier.Shift}
   result = true
   if is_repeated and act.get.act in {Act.Enter, Act.Escape}: return
   controls.actOn(at, act.get)
