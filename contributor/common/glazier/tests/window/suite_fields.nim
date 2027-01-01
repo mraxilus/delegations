@@ -490,7 +490,7 @@ suite "Internal: Fields":
       var page = initPage()
       page.texts[1] = text
       page.rest
-      page.controls.focus("g")
+      page.place(1, 0)
       page.act "key End"
       check (text, 28 - page.told[1].x) == (text, float(slide))
 
@@ -739,6 +739,18 @@ suite "Internal: Fields":
     page.give page.controls.takeButtonUp(ButtonMouse.Left, 100, 34, page.now)
     page.rest
     check page.state == "g 0,47 0 0 -"
+    # Field that leaves takes its drag along, so other one marks nothing by it.
+    page = initPage()
+    page.rest
+    page.give page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    page.rest
+    page.is_standing = false
+    page.rest
+    page.controls.focus("g")
+    page.rest
+    page.give page.controls.takeMotion(100, 94, page.now)
+    page.rest
+    check page.state == "g 47,47 0 181 -"
     # Tab that comes back to field which stands alone marks nothing.
     page = initPage()
     page.now = 1
@@ -826,8 +838,11 @@ suite "Internal: Fields":
       page.now = start + seconds - SECONDS_FRAME
       page.frame
       check (seconds, page.told[0].caret.width) == (seconds, width)
-    page.now = start
+    page.now = start + 0.7
+    page.frame
+    check page.told[0].caret.width == 0
     page.act "key ArrowLeft"  # Each act shows it anew.
+    check page.told[0].caret.width == 1
     let rest = page.controls.secondsRest(page.now)
     check rest.isSome and rest.get > 0.4 and rest.get <= 0.5
     check abs(page.controls.secondsRest(page.now + 0.2).get - rest.get + 0.2) < 1e-9
@@ -1038,6 +1053,12 @@ suite "Internal: Fields":
     check page.texts[0] == "a much longer text than that"
     page.act "key Backspace"
     check page.texts[0] == "a much longer text than tha"
+    # Program that allows more than build holds gets what that holds.
+    page.bytes_most = 10 * BYTES_TYPED
+    page.texts[0] = "a".repeat(BYTES_TYPED - 2)
+    page.act "key End"
+    page.act "type bcd"
+    check page.texts[0] == "a".repeat(BYTES_TYPED - 2) & "b"
 
 
   test "a text longer than any field holds is shown cut, and kept until somebody edits it":
@@ -1259,6 +1280,9 @@ suite "Internal: Fields":
       page.rest
       check (name, page.state) == (name, state)
       check page.told[NAMES.find(name)].press.is_ringed
+    # Field shows its ring after press too, where button does not.
+    page.act "press 50 34 1"
+    check page.told[0].press.is_ringed
 
 
 
@@ -1305,6 +1329,22 @@ suite "Internal: Keys of Fields":
     press(Hand.Escape)
     check shown.await(proc(page: Page): bool = page.focused == -1)
     check not shown.window.handle.isTextInputActive and shown.page.texts == TEXTS
+    # System hears of field at once: as button goes down on it, and where program gives it keyboard.
+    var event: Event
+    event.button = MouseButtonEvent(button: uint8(ord(MouseButton.Left)), x: 50, y: 34)
+    event.kind = uint32(ord(EventKind.MouseButtonDown))
+    check shown.page.controls.take(shown.window, event)
+    check shown.window.handle.isTextInputActive
+    shown.page.controls.blur
+    shown.settle
+    check not shown.window.handle.isTextInputActive
+    shown.page.controls.focus("g")
+    shown.settle
+    shown.draw
+    check shown.window.handle.isTextInputActive
+    shown.page.controls.blur
+    shown.settle
+    shown.draw
     shown.passed.setLen(0)
     press(Hand.A)
     check shown.await(proc(page: Page): bool = true, EventKind.KeyUp)
@@ -1406,18 +1446,25 @@ suite "Internal: Keys of Fields":
     var shown = openShown()
     press(Hand.Tab)
     check shown.await(proc(page: Page): bool = page.focused == 0)
-    press(Hand.Right)
-    check shown.await(proc(page: Page): bool = page.marked == "")
-    shown.settle
     var
       area: Rect
       caret: cint
-    check shown.window.handle.getTextInputArea(addr area, addr caret)
-    # SDL3 counts area in units of its own, which are pixels of screen on both systems here.
-    let
-      told = shown.page.told[0].caret
-      (left, right) = (round(SCALE * told.x), round(SCALE * (told.x + told.width)))
-      (top, bottom) = (round(SCALE * told.y), round(SCALE * (told.y + told.height)))
-    check right > left
-    check area ==
-      Rect(x: cint(left), y: cint(top), w: cint(right - left), h: cint(bottom - top))
+      lefts: seq[cint]
+    for key in [Hand.Left, Hand.Right]:
+      let before = shown.page.state
+      press(key)
+      check shown.await(proc(page: Page): bool = page.state != before)
+      shown.settle
+      shown.draw  # System hears in next frame.
+      check shown.window.handle.getTextInputArea(addr area, addr caret)
+      # SDL3 counts area in units of its own, which are pixels of screen on both systems here.
+      #   Width is that of caret as it shows, since it can be dark by now.
+      let
+        told = shown.page.told[0].caret
+        (top, bottom) = (round(SCALE * told.y), round(SCALE * (told.y + told.height)))
+      check area == Rect(
+        x: cint(round(SCALE * told.x)), y: cint(top), w: cint(floor(SCALE + 0.5)),
+        h: cint(bottom - top)
+      )
+      lefts.add area.x
+    check lefts[1] > lefts[0]
