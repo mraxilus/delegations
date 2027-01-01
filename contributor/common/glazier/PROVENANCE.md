@@ -861,6 +861,10 @@ The suite leaves these out of the comparison, each by name.
   how far a text slides, and what the middle and the right button do to marks.
 - **60 drags of several stops stand there too**, of 1,400 that were recorded. In 61 of those the
   pointer stood where the text slides, which goes by time. The other 1,339 all end as on the page.
+- **A script planted 801 faults in the new lines, one at a time** (2027-01-01). Tests catch 715 of
+  them, and 45 do not build. After the last repairs, 35 stand.
+  - Ten of those change which of two equal numbers wins. Nine cost time alone. In the other 16,
+    another piece of the code gives the same answer.
 - **Unverified:** an input method, a layout of keys other than that of the United States on a real
   keyboard, and a screen keyboard.
 
