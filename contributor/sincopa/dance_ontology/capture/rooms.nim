@@ -49,6 +49,11 @@ type  #  Define room, and what tells of it.
     spin*: Vector  ## Hold how fast it turned then.
     lens*: Lens
 
+  Kept* = object  ## Define what one round of solver leaves to those that follow.
+    half: Triangle  ## Hold split of sums of some round before.
+    slopes: seq[Slopes]
+    bias: Bias  ## Hold bias at which slopes were read.
+
   Room* = object  ## Define what film and chip tell of room and of phone in it.
     moments*: seq[Moment]
     marks*: seq[Vector]
@@ -87,9 +92,12 @@ const  #  Set how far each thing may be off. Each is one spread.
 const  #  Set how solver goes.
   AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
   ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
-  ROUNDS_SLOPE = 4  ## Read anew how carry moves with bias in so many rounds, and keep it then.
+  TURN_KEPT = 0.0005
+    ## Read anew how carry moves with bias once its turn moved by more, in radians per second.
   DAMPING_MOST = 1e8  ## Give up on round once it is damped by this.
-  GAIN_LEAST = 1e-4  ## Stop where round gains less than this share.
+  GAIN_LEAST = 1e-4
+    ## Stop where round gains less than this share. Size of long film that shows few marks comes out
+    ##     by small gains: at 1e-3, one of them stopped 4.5 cm off, and comes within 1.1 cm here.
   LOOKS_LEAST = 3  ## Ask mark for so many looks.
   LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
   GROUND = (thick: 0.02, share: 0.08, count: 30)
@@ -179,7 +187,12 @@ func looks*(
     result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
 
 
-func shown(room: Room, look: Look): Vector {.inline.} =
+func leans(room: Room): array[Lens, Axes] =
+  ## Read how each camera leans, once for all looks.
+  for lens, glass in room.glasses: result[lens] = toAxes(glass.lean)
+
+
+func shown(room: Room; look: Look; leans: array[Lens, Axes]): Vector {.inline.} =
   ## Get place of mark in axes of camera at moment of its row.
   template moment: untyped = room.moments[look.moment]
     ## Alias moment.
@@ -188,8 +201,7 @@ func shown(room: Room, look: Look): Vector {.inline.} =
     off = room.marks[look.mark] - moment.place - moment.speed * after
     own = look.turned.inward(moment.axes.inward(off)) - cross(look.spin, look.turned.inward(
       moment.axes.inward(off))) * room.late
-  toAxes(room.glasses[look.lens].lean).inward(
-    look.camera.inward(own - room.glasses[look.lens].place))
+  leans[look.lens].inward(look.camera.inward(own - room.glasses[look.lens].place))
 
 
 func fallen(room: Room; lens: Lens; x, y: float): tuple[x, y: float] {.inline.} =
@@ -211,13 +223,19 @@ func straightened*(room: Room; lens: Lens; ray: Vector): Vector =
     result = (result.x + ray.x - fallen.x, result.y + ray.y - fallen.y, 1.0)
 
 
-func missed*(room: Room, look: Look): Option[tuple[across, down: float]] =
+func missed(
+  room: Room; look: Look; leans: array[Lens, Axes]
+): Option[tuple[across, down: float]] {.inline.} =
   ## Say how far mark falls from where look saw it, in points; none where it is behind camera.
-  let shown = room.shown(look)
+  let shown = room.shown(look, leans)
   if shown.z < AHEAD_LEAST: return
   let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
   some((look.focal * (fallen.x - look.ray.x), look.focal * (fallen.y - look.ray.y)))
 
+
+func missed*(room: Room, look: Look): Option[tuple[across, down: float]] =
+  ## Say so for one look alone.
+  room.missed(look, room.leans)
 
 
 func spotted*(
@@ -233,8 +251,9 @@ func spotted*(
       moment: moment, mark: mark, focal: takes[i].focal, turned: AXES_ROOM,
       spin: felt.read(Instrument.Turn, at), lens: takes[i].lens, camera: takes[i].camera)
     middle = takes[i].middle
+  let leans = room.leans
   for turn in 0..2:
-    let shown = room.shown(look)
+    let shown = room.shown(look, leans)
     if shown.z < AHEAD_LEAST: return
     let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
     result = some(Spot(
@@ -293,9 +312,11 @@ iterator priors(room: Room): tuple[at: int, value, spread: float] =
 
 func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: float): float =
   ## Weigh how far all claims are from nought.
-  let spread = SPREAD_LOOK * room.width
+  let
+    spread = SPREAD_LOOK * room.width
+    leans = room.leans
   for look in looks:
-    let miss = room.missed(look)
+    let miss = room.missed(look, leans)
     if miss.isNone: continue
     let square = (miss.get.across * miss.get.across + miss.get.down * miss.get.down) /
       (spread * spread * stray * stray)
@@ -314,9 +335,12 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
       result += STRAY_FLOOR * STRAY_FLOOR * ln(1.0 + off * off)
 
 
-func claim(equations: var Equations; room: Room; look: Look; spread, stray: float) =
+func claim(
+  equations: var Equations; room: Room; look: Look; leans: array[Lens, Axes];
+  spread, stray: float
+) =
   ## Add both claims of look, weighed by how far it strays.
-  let shown = room.shown(look)
+  let shown = room.shown(look, leans)
   if shown.z < AHEAD_LEAST: return
   template moment: untyped = room.moments[look.moment]
     ## Alias moment.
@@ -334,15 +358,18 @@ func claim(equations: var Equations; room: Room; look: Look; spread, stray: floa
     weight = 1.0 / (1.0 + (across * across + down * down) / (stray * stray))
     share = sqrt(weight)
     after = look.after + room.late
-    lean = toAxes(room.glasses[look.lens].lean)
+    lean = leans[look.lens]
     off = moment.axes.inward(room.marks[look.mark] - moment.place - moment.speed * after)
     phone_own = look.turned.inward(off)
     drift = -cross(look.spin, phone_own) - look.turned.inward(moment.axes.inward(moment.speed))
   var
     values: array[2, float] = [across * share, down * share]
     moved: array[2, Own]
-    shared: array[2, Common]
+    touches: Touches
+    shared: array[2, Touched]
     marked: array[2, Vector]
+  touches[0] = AT_LATE
+  for k in 0..<EACH_GLASS: touches[k+1] = AT_GLASS + EACH_GLASS * look.lens + k
   for axis in 0..1:
     # Read how picture moves with place of mark in axes of camera, then of phone, then of room.
     let
@@ -361,15 +388,16 @@ func claim(equations: var Equations; room: Room; look: Look; spread, stray: floa
       moved[axis][AT_PLACE+k] = value
       moved[axis][AT_SPEED+k] = value * after
     for k, value in turn.parts: moved[axis][AT_TURN+k] = value
-    shared[axis][AT_LATE] = dot(phone, drift)
-    let at = AT_GLASS + EACH_GLASS * look.lens
-    for k, value in (-phone).parts: shared[axis][at+IN_PLACE+k] = value
-    for k, value in leaned.parts: shared[axis][at+IN_LEAN+k] = value
-    shared[axis][at+IN_LONGER] = scale * share * own
-    shared[axis][at+IN_BENDS] = scale * share * own * square
-    shared[axis][at+IN_BENDS+1] = scale * share * own * square * square
-    shared[axis][at+IN_BENDS+2] = scale * share * own * square * square * square
-  equations.claim look.mark, look.moment, values, moved, shared, marked
+    shared[axis][0] = dot(phone, drift)
+    template glass(k: int): float = shared[axis][k+1]
+      ## Alias how picture moves with unknown of lens.
+    for k, value in (-phone).parts: glass(IN_PLACE + k) = value
+    for k, value in leaned.parts: glass(IN_LEAN + k) = value
+    glass(IN_LONGER) = scale * share * own
+    glass(IN_BENDS) = scale * share * own * square
+    glass(IN_BENDS + 1) = scale * share * own * square * square
+    glass(IN_BENDS + 2) = scale * share * own * square * square * square
+  equations.claim look.mark, look.moment, values, moved, touches, shared, marked
 
 
 func claim(
@@ -431,8 +459,10 @@ func claims(
 ): Equations =
   ## Add up all claims about room.
   result = initEquations(room.moments.len, room.marks.len)
-  let spread = SPREAD_LOOK * room.width
-  for look in looks: result.claim room, look, spread, stray
+  let
+    spread = SPREAD_LOOK * room.width
+    leans = room.leans
+  for look in looks: result.claim room, look, leans, spread, stray
   for i, carry in carries:
     result.claim i, room.moments[i], room.moments[i+1], carry, slopes[i]
   for prior in room.priors:
@@ -486,27 +516,31 @@ func carries(room: Room, felt: Felt): seq[Carry] =
 
 
 func settled*(
-  room: Room; looks: openArray[Look]; felt: Felt; rounds: int = ROUNDS_MOST; stray: float = STRAY
+  room: Room; looks: openArray[Look]; felt: Felt; kept: var Kept; rounds: int = ROUNDS_MOST;
+  stray: float = STRAY
 ): Room =
   ## Move room to where looks and chip agree best, in so many rounds at most.
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
+  ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
   result = room
   var
     carries = result.carries(felt)
-    slopes = newSeq[Slopes](carries.len)
     damping = 1e-4
     cost = result.cost(looks, carries, stray)
-  for round in 0..<rounds:
-    if round < ROUNDS_SLOPE:
+  for _ in 0..<rounds:
+    if kept.slopes.len != carries.len or
+        norm(result.bias[Instrument.Turn] - kept.bias[Instrument.Turn]) > TURN_KEPT:
+      kept.slopes.setLen carries.len
       for i, carry in carries:
-        slopes[i] =
+        kept.slopes[i] =
           felt.slopes(result.moments[i].at, result.moments[i+1].at, result.bias, carry)
-    let equations = result.claims(looks, carries, slopes, stray)
+      kept.bias = result.bias
+    let equations = result.claims(looks, carries, kept.slopes, stray)
     var gain = 0.0
     while damping < DAMPING_MOST:
-      let step = equations.solved(damping)
+      let step = equations.solved(damping, kept.half)
       if step.isSome:
         let
           next = result.moved(step.get)
@@ -575,7 +609,8 @@ func begun*(
     for axis, way in [side, other]:
       marked[axis] = way * LOOSE
       for k, value in (way * -LOOSE).parts: own[axis][AT_PLACE+k] = value
-    equations.claim look.mark, look.moment, [0.0, 0.0], own, default(array[2, Common]), marked
+    equations.claim(
+      look.mark, look.moment, [0.0, 0.0], own, default(Touches), default(array[2, Touched]), marked)
   for i, carry in carries:
     let
       step = result.moments[i+1].at - result.moments[i].at

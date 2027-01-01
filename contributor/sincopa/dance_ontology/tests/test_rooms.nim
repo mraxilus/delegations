@@ -29,7 +29,9 @@ const  #  Set what is drawn.
   LACKING = 6  ## Let first film of second room end so many pictures early.
   LOST = [0, 12]  ## Let decoder drop these pictures of its second film.
   UNTOLD = 20  ## Let camera tell nothing of this one.
-  SEEDS_LONG = [11, 15]  ## Draw hands for which guess off chip alone ended hundreds of metres off.
+  SEEDS_LONG = [11, 15, 17]
+    ## Draw hands for which guess off chip alone ended hundreds of metres off, and one whose size
+    ##     comes out by small gains alone.
   LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
   FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
 

@@ -6,13 +6,16 @@
 ##   | Equations | sums of all claims, for moments, for what they share, and for marks   |
 ##   | claim     | one number that should be nought, and how each unknown moves it       |
 ##   | solved    | step of each unknown that brings all claims nearest to nought         |
+##   | Triangle  | sums of one round, or lower half that they split into                 |
 ##   |-----------|-----------------------------------------------------------------------|
 ##
 ##   Claim about mark names one moment at most, so marks hang on moments alone and never on
 ##       each other. Each mark is then solved away first, which leaves moments (Schur).
 ##     Room of 1,400 marks and 71 moments is then 650 unknowns, and not 4,850.
 ##   What is left is dense, since marks that are seen again tie moments that lie far apart.
-##     Cost: time grows with cube of moments (`split`).
+##     To split it takes time that grows with cube of moments (`split`).
+##     So it is split once in some rounds, and split of earlier round eases step of those that
+##         follow (`eased`). Cost: both are held, which doubles memory.
 
 {.experimental: "strictFuncs".}
 
@@ -24,17 +27,26 @@ import ../simulation/vector
 const
   EACH* = 9  ## Count unknowns of each moment: place, speed and turn.
   SHARED* = 48  ## Count unknowns that all moments share.
+  EACH_SIGHT* = 11  ## Count those of them that one sight moves: one lens, and clock.
   BLOCK = 48  ## Take so many columns at once, so that they stay near processor.
   LEAST = 1e-6  ## Add so much to each unknown that is damped, so that none stands free.
+  LANES = 4  ## Add up so many sums side by side, which processor then takes at once.
+  EASES_MOST = 30  ## Ease step so many times by split of earlier round, before sums are split anew.
+  EASED_LEFT = 1e-4
+    ## Take step as solved once such share of its pull is left. At 1e-7, none of 13 long films came
+    ##     out more than 0.05 cm nearer.
 
 
 type  #  Define claims, and their sums.
   Own* = array[EACH, float]  ## Define how each unknown of one moment moves claim.
-  Common* = array[SHARED, float]  ## Define how each unknown that is shared moves claim.
+  Common* = array[SHARED, float]  ## Define step of each unknown that is shared.
+  Touches* = array[EACH_SIGHT, int]
+    ## Define which shared unknowns one sight moves, each once, and lesser place first.
+  Touched* = array[EACH_SIGHT, float]  ## Define how each of those moves claim.
 
   Tie = object  ## Define how claim ties one moment to one mark.
     moment: int
-    gives: array[EACH, Vector]
+    gives: array[3, Own]  ## Hold how each unknown of moment pulls at mark, by each way of room.
 
   Mark = object  ## Define sums of claims about one mark.
     push: Vector
@@ -47,6 +59,10 @@ type  #  Define claims, and their sums.
     gives: seq[float]  ## Hold how those give under each other, row by row, up to its middle.
     push: seq[float]
     marks: seq[Mark]
+
+  Triangle* = object  ## Define numbers on and below middle of square; empty before first round.
+    gives: seq[float]  ## Hold them row by row, in place for whole square.
+    starts: seq[int]  ## Hold first column of each row that holds anything.
 
   Step* = object  ## Define step of each unknown.
     moments*: seq[Own]
@@ -86,10 +102,10 @@ func atShared*(equations: Equations, unknown: int): int = equations.shared + unk
 
 func claim*(
   equations: var Equations; mark, moment: int; values: array[2, float]; own: array[2, Own];
-  shared: array[2, Common]; marked: array[2, Vector]
+  touches: Touches; shared: array[2, Touched]; marked: array[2, Vector]
 ) =
   ## Add both claims of one sight: across and down of mark in picture of moment.
-  ##   Hot path: runs once for each sight in each round, some 20,000 times.
+  ##   Hot path: runs once for each sight in each round, 500,000 times for 4 min of film.
   ##     Allocates only where mark meets moment for first time in round.
   let (row, count, base) = (EACH * moment, equations.count, equations.shared)
   template sums: untyped = equations.marks[mark]
@@ -101,13 +117,14 @@ func claim*(
       let slope = own[axis][a]
       equations.push[row+a] -= slope * value
       for b in 0..a: equations.gives[(row+a)*count+row+b] += slope * own[axis][b]
-      tie.gives[a] = tie.gives[a] + marked[axis] * slope
-    for a in 0..<SHARED:
-      let slope = shared[axis][a]
-      if slope == 0.0: continue
+      tie.gives[0][a] += marked[axis].x * slope
+      tie.gives[1][a] += marked[axis].y * slope
+      tie.gives[2][a] += marked[axis].z * slope
+    for k, a in touches:
+      let slope = shared[axis][k]
       equations.push[base+a] -= slope * value
       for b in 0..<EACH: equations.gives[(base+a)*count+row+b] += slope * own[axis][b]
-      for b in 0..a: equations.gives[(base+a)*count+base+b] += slope * shared[axis][b]
+      for l in 0..k: equations.gives[(base+a)*count+base+touches[l]] += slope * shared[axis][l]
       sums.shared[a] = sums.shared[a] + marked[axis] * slope
     sums.push = sums.push - marked[axis] * value
     sums.gives[0] = sums.gives[0] + marked[axis] * marked[axis].x
@@ -145,17 +162,35 @@ func `*`(rows: array[3, Vector], v: Vector): Vector {.inline.} =
   (dot(rows[0], v), dot(rows[1], v), dot(rows[2], v))
 
 
-func split(gives: var seq[float]; count: int): bool =
+func product(a, b: openArray[float]): float {.inline.} =
+  ## Add up products of numbers that stand side by side, `LANES` at once.
+  var sums: array[LANES, float]
+  let whole = a.len - a.len mod LANES
+  for i in countup(0, whole - 1, LANES):
+    for k in 0..<LANES: sums[k] += a[i+k] * b[i+k]
+  for sum in sums: result += sum
+  for i in whole..a.high: result += a[i] * b[i]
+
+
+func starts(gives: openArray[float], count: int): seq[int] =
+  ## Find first column of each row that holds anything.
+  result.setLen count
+  for i, start in result.mpairs:
+    while start < i and gives[i*count+start] == 0.0: inc start
+
+
+func split(sums: var Triangle): bool =
   ## Split sums into lower half times itself, in place (Cholesky); false where they do not hold.
   ##   Takes `BLOCK` columns at once, and as many rows, so that both tiles stay near processor.
   ##     2,748 unknowns took 0.9 s. Going over all rows for each column took 2.7 s, 2027-01-01.
   ##   Row stays empty up to its first number, so blocks before that are passed over.
   ##     Moment shares marks with its neighbours alone until films are joined, so most are.
-  var
-    tile: array[BLOCK * BLOCK, float]  # Hold rows of this block, turned, so inner loop is straight.
-    starts = newSeq[int](count)  # Hold first column of each row that holds anything.
-  for i, start in starts.mpairs:
-    while start < i and gives[i*count+start] == 0.0: inc start
+  template gives: untyped = sums.gives
+    ## Alias numbers that are split.
+  template starts: untyped = sums.starts
+    ## Alias first column of each row.
+  let count = starts.len
+  var tile: array[BLOCK * BLOCK, float]  # Hold rows of block, turned, so inner loop is straight.
   for first in countup(0, count - 1, BLOCK):
     let last = min(first + BLOCK, count) - 1
 
@@ -166,11 +201,11 @@ func split(gives: var seq[float]; count: int): bool =
         for j in first..last: tile[k*BLOCK+j-first] = gives[j*count+done+k]
       for i in first..<count:
         if starts[i] >= done + BLOCK: continue
-        var sums: array[BLOCK, float]
+        var less: array[BLOCK, float]
         for k in 0..<BLOCK:
           let share = gives[i*count+done+k]
-          for j in 0..<BLOCK: sums[j] += share * tile[k*BLOCK+j]
-        for j in first..min(last, i): gives[i*count+j] -= sums[j-first]
+          for j in 0..<BLOCK: less[j] += share * tile[k*BLOCK+j]
+        for j in first..min(last, i): gives[i*count+j] -= less[j-first]
 
     # Split what is left of this block, then scale each row below it.
     for i in first..<count:
@@ -183,17 +218,75 @@ func split(gives: var seq[float]; count: int): bool =
   true
 
 
-func solved*(equations: Equations, damping: float): Option[Step] =
+func solved(half: Triangle, push: seq[float]): seq[float] =
+  ## Solve sums that were split: once down through lower half, and once up through it turned.
+  let count = push.len
+  result = push
+  for i in 0..<count:
+    let (row, start) = (i * count, half.starts[i])
+    if start < i:
+      result[i] -= product(
+        half.gives.toOpenArray(row + start, row + i - 1), result.toOpenArray(start, i - 1))
+    result[i] = result[i] / half.gives[row+i]
+  for i in countdown(count - 1, 0):
+    let row = i * count
+    result[i] = result[i] / half.gives[row+i]
+    let share = result[i]
+    for j in half.starts[i]..<i: result[j] -= half.gives[row+j] * share
+
+
+func multiplied(sums: Triangle, way: seq[float]): seq[float] =
+  ## Say how sums pull at each unknown once all move so. They are even about their middle.
+  let count = way.len
+  result.setLen count
+  for i in 0..<count:
+    let (row, start, share) = (i * count, sums.starts[i], way[i])
+    result[i] += sums.gives[row+i] * share
+    if start == i: continue
+    result[i] += product(
+      sums.gives.toOpenArray(row + start, row + i - 1), way.toOpenArray(start, i - 1))
+    for j in start..<i: result[j] += sums.gives[row+j] * share
+
+
+func eased(sums, half: Triangle; push: seq[float]): Option[seq[float]] =
+  ## Solve sums by split of earlier round, which is nearly theirs (conjugate gradients).
+  ##   None where it is too far from theirs, so that they are better split anew.
+  var
+    step = newSeq[float](push.len)
+    left = push
+    way = half.solved(left)
+    pull = product(left, way)
+  let pull_most = EASED_LEFT * EASED_LEFT * pull
+  for _ in 1..EASES_MOST:
+    let
+      moved = sums.multiplied(way)
+      share = pull / product(way, moved)
+    for i, value in step.mpairs: value += share * way[i]
+    for i, value in left.mpairs: value -= share * moved[i]
+    let
+      next = half.solved(left)
+      pull_next = product(left, next)
+    if pull_next <= pull_most: return some(step)
+    for i, value in way.mpairs: value = next[i] + pull_next / pull * value
+    pull = pull_next
+
+
+func solved*(equations: Equations; damping: float; half: var Triangle): Option[Step] =
   ## Find step that brings all claims nearest to nought, each shorter by so much of its own give.
   ##   None where claims leave some unknown free, or say nothing sound of it.
+  ##   `half` is split of earlier round, and is made anew only where it serves no more.
   let (count, base) = (equations.count, equations.shared)
   var
-    gives = equations.gives
+    sums = Triangle(gives: equations.gives)
     push = equations.push
     inverses = newSeq[array[3, Vector]](equations.marks.len)
+    touched = newSeqOfCap[int](SHARED)
+  template gives: untyped = sums.gives
+    ## Alias sums that are left once marks are solved away.
   for i in 0..<count: gives[i*count+i] += damping * gives[i*count+i] + damping * LEAST + 1e-12
 
   # Solve each mark away, and leave what that does to moments that see it.
+  #   Hot path: linear in marks, and for each of them in square of its looks. Allocates nothing.
   for m in 0..equations.marks.high:
     template mark: untyped = equations.marks[m]
       ## Alias sums of mark.
@@ -202,41 +295,61 @@ func solved*(equations: Equations, damping: float): Option[Step] =
     rows[1].y += damping * (rows[1].y + LEAST) + 1e-12
     rows[2].z += damping * (rows[2].z + LEAST) + 1e-12
     inverses[m] = rows.inverse
-    var shared_own: array[SHARED, Vector]
+    # Most marks are seen through one lens, so most of what is shared leaves them alone.
+    touched.setLen 0
     for a in 0..<SHARED:
-      shared_own[a] = inverses[m] * mark.shared[a]
-      push[base+a] -= dot(shared_own[a], mark.push)
-      for b in 0..a: gives[(base+a)*count+base+b] -= dot(shared_own[a], mark.shared[b])
+      if mark.shared[a] != default(Vector): touched.add a
+    for a in touched:
+      let own = inverses[m] * mark.shared[a]
+      push[base+a] -= dot(own, mark.push)
+      for b in touched:
+        if b <= a: gives[(base+a)*count+base+b] -= dot(own, mark.shared[b])
+      for tie in mark.ties:
+        let row = (base + a) * count + EACH * tie.moment
+        for b in 0..<EACH:
+          gives[row+b] -=
+            own.x * tie.gives[0][b] + own.y * tie.gives[1][b] + own.z * tie.gives[2][b]
     for tie in mark.ties:
-      var own: array[EACH, Vector]
-      let row = EACH * tie.moment
       for a in 0..<EACH:
-        own[a] = inverses[m] * tie.gives[a]
-        push[row+a] -= dot(own[a], mark.push)
-      for a in 0..<SHARED:
-        for b in 0..<EACH: gives[(base+a)*count+row+b] -= dot(shared_own[a], tie.gives[b])
-      for other in mark.ties:
-        if other.moment > tie.moment: continue
-        let column = EACH * other.moment
-        for a in 0..<EACH:
-          for b in 0..<EACH: gives[(row+a)*count+column+b] -= dot(own[a], other.gives[b])
+        let
+          own = inverses[m] * (tie.gives[0][a], tie.gives[1][a], tie.gives[2][a])
+          row = (EACH * tie.moment + a) * count
+        push[EACH*tie.moment+a] -= dot(own, mark.push)
+        for other in mark.ties:
+          if other.moment > tie.moment: continue
+          let column = row + EACH * other.moment
+          for b in 0..<EACH:
+            gives[column+b] -=
+              own.x * other.gives[0][b] + own.y * other.gives[1][b] + own.z * other.gives[2][b]
 
-  # Solve moments, then each mark off them.
-  if not gives.split(count): return
-  for i in 0..<count:
-    for j in 0..<i: push[i] -= gives[i*count+j] * push[j]
-    push[i] = push[i] / gives[i*count+i]
-  for i in countdown(count - 1, 0):
-    push[i] = push[i] / gives[i*count+i]
-    for j in 0..<i: push[j] -= gives[i*count+j] * push[i]
+  # Solve moments, by split that is at hand where it serves.
+  sums.starts = gives.starts(count)
+  var solution = none(seq[float])
+  if half.starts.len == count: solution = sums.eased(half, push)
+  if solution.isNone:
+    if not sums.split: return
+    half = move(sums)
+    solution = some(half.solved(push))
+
+  # Solve each mark off them.
+  let moved = solution.get
   var step = Step(
     moments: newSeq[Own](base div EACH), marks: newSeq[Vector](equations.marks.len))
-  for i in 0..<base: step.moments[i div EACH][i mod EACH] = push[i]
-  for a in 0..<SHARED: step.shared[a] = push[base+a]
+  for i in 0..<base: step.moments[i div EACH][i mod EACH] = moved[i]
+  for a in 0..<SHARED: step.shared[a] = moved[base+a]
   for m in 0..equations.marks.high:
     var left = equations.marks[m].push
     for a in 0..<SHARED: left = left - equations.marks[m].shared[a] * step.shared[a]
     for tie in equations.marks[m].ties:
-      for a in 0..<EACH: left = left - tie.gives[a] * step.moments[tie.moment][a]
+      template own: untyped = step.moments[tie.moment]
+        ## Alias step of moment.
+      for a in 0..<EACH:
+        left = left - (tie.gives[0][a], tie.gives[1][a], tie.gives[2][a]) * own[a]
     step.marks[m] = inverses[m] * left
   some(step)
+
+
+func solved*(equations: Equations, damping: float): Option[Step] =
+  ## Find same step, with no split at hand.
+  var half: Triangle
+  equations.solved(damping, half)

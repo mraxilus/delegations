@@ -200,13 +200,14 @@ func finish*(survey: var Survey) =
 
 func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
   ## Settle room from rough guess: strays go first, then floor is held level, then all settles.
-  result = room.settled(looks, survey.felt, ROUNDS_ROUGH, STRAY_ROUGH)
-  result = result.settled(looks, survey.felt, ROUNDS_ROUGH)
+  var kept: Kept
+  result = room.settled(looks, survey.felt, kept, ROUNDS_ROUGH, STRAY_ROUGH)
+  result = result.settled(looks, survey.felt, kept, ROUNDS_ROUGH)
   looks = result.trimmed(looks, LOOSE)
-  result = result.settled(looks, survey.felt, ROUNDS_ROUGH)
+  result = result.settled(looks, survey.felt, kept, ROUNDS_ROUGH)
   looks = result.trimmed(looks, TIGHT)
-  for _ in 1..3: result = result.settled(looks, survey.felt, 5).floored
-  result = result.settled(looks, survey.felt)
+  for _ in 1..3: result = result.settled(looks, survey.felt, kept, 5).floored
+  result = result.settled(looks, survey.felt, kept)
 
 
 func isBare(room: Room, looks: openArray[Look]): bool =
@@ -228,17 +229,19 @@ func piece(
     all[^1].moment -= moments.a
 
   # Keep turn that each round learned, and nothing else of it.
-  var learned = bias
+  var
+    learned = bias
+    kept: Kept
   for _ in 1..BEGUN_MOST:
     var
       near = all
       room = near.begun(survey.takes, survey.chosen[moments], survey.felt, survey.told,
         float(survey.size.width), learned)
     if room.isBare(near): return
-    room = room.settled(near, survey.felt, ROUNDS_ROUGH)
+    room = room.settled(near, survey.felt, kept, ROUNDS_ROUGH)
     near = room.trimmed(near, LOOSE)
     if room.isBare(near): return
-    room = room.settled(near, survey.felt, ROUNDS_ROUGH)
+    room = room.settled(near, survey.felt, kept, ROUNDS_ROUGH)
     let more = room.bias[Instrument.Turn] - learned[Instrument.Turn]
     learned[Instrument.Turn] = room.bias[Instrument.Turn]
     result = some(room)
@@ -276,13 +279,19 @@ func turned(survey: Survey, looks: openArray[Look]): tuple[axes: seq[Axes], bias
     result.bias[Instrument.Turn] = room.bias[Instrument.Turn]
 
 
-func rough*(survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]): Room =
+func rough*(
+  survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]; before = Room()
+): Room =
   ## Solve room from marks that were followed alone.
-  ##   It is begun by turns that pieces of film tell. Pull that chip adds is left to guess, since
-  ##       that is where weight shows whether size is right.
+  ##   It is begun by turns of room that was solved before, or else by those that pieces of film
+  ##       tell. Pull that chip adds is left to guess, since that is where weight shows whether size
+  ##       is right.
   looks = glimpses.looks(survey.takes, survey.chosen, survey.felt, float(survey.size.height))
   let
-    (turns, bias) = survey.turned(looks)
+    (turns, bias) =
+      if before.moments.len == 0: survey.turned(looks)
+      else: (before.moments.mapIt(it.axes),
+        [Instrument.Pull: default(Vector), Instrument.Turn: before.bias[Instrument.Turn]])
     begun = looks.begun(survey.takes, survey.chosen, survey.felt, survey.told,
       float(survey.size.width), bias, turns)
   survey.settledInSteps(begun, looks)
@@ -300,9 +309,10 @@ func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
   looks = room.refound(looks, survey.takes, survey.pictures, survey.felt)
   result = room
   looks = result.trimmed(looks, LOOSE)
-  result = result.settled(looks, survey.felt, 5)
+  var kept: Kept
+  result = result.settled(looks, survey.felt, kept, 5)
   looks = result.trimmed(looks, TIGHT)
-  result = result.floored.settled(looks, survey.felt)
+  result = result.floored.settled(looks, survey.felt, kept)
 
 
 func solved*(survey: Survey): Solution =
@@ -315,7 +325,7 @@ func solved*(survey: Survey): Solution =
   result.room = survey.rough(survey.glimpses, looks)
   if result.room.isBare(looks): return
   let glimpses = survey.joined(result.room, looks)
-  result.room = survey.rough(glimpses, looks)
+  result.room = survey.rough(glimpses, looks, result.room)
   for _ in 1..RETURNS:
     if result.room.isBare(looks): return
     result.room = survey.returned(result.room, looks)
