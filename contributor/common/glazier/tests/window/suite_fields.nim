@@ -1461,6 +1461,19 @@ suite "Internal: Keys of Fields":
           (flags, letter, is_sign)
         shown.page.rest
         check shown.page.texts == TEXTS
+    # Key that prints nothing goes with right Alt as with left one, so field leaves it alone.
+    for scancode in [Scancode.ArrowRight, Scancode.Backspace, Scancode.Tab]:
+      var shown = openShown()
+      shown.page.act "focus f"
+      var event: Event
+      event.key = KeyboardEvent(
+        scancode: uint32(ord(scancode)), keycode: 0x4000_0000'u32, is_down: true,
+        modifiers: 0x0200'u16
+      )
+      event.kind = uint32(ord(EventKind.KeyDown))
+      check (scancode, shown.page.controls.take(shown.window, event)) == (scancode, false)
+      shown.page.rest
+      check shown.page.state == "f 16,16 0 0 -"
 
 
   test "letters under way stand in a window of the system beside the caret":
