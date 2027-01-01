@@ -730,8 +730,8 @@ The suite leaves these out of the comparison, each by name.
   not build. 389 were made by a script, as each `<` turned to `<=` and each line left out. None of
   the 14 that pass can show, as -2 in place of -1 where a search finds nothing.
   - One of them fails on Windows alone, which is the only system that says how far a wheel goes.
-- **Verified by 197 more in the lines of groups and sliders, by the same script and on the same
-  day.** Tests catch 182 of them, and one does not build. Of the 14 that pass, one only makes `Tab`
+- **Verified by 200 more in the lines of groups and sliders, by the same script and on the same
+  day.** Tests catch 186 of them, and one does not build. Of the 13 that pass, one only makes `Tab`
   slower, and one counts for a finger that went exactly 15.05 px. The others can change nothing.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 

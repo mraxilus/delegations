@@ -442,8 +442,8 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
 - **A `group` holds choices of which one is chosen**, as radio buttons of a page. `Tab` stops at it
   once, and each arrow chooses the next one or the one before. Say which one is chosen, and choose
   the one that was pressed.
-- **A slider gives back the value that you go on with.** Draw its handle with its middle at that
-  value, `thumb` pixels wide. The handle then stands under the pointer that drags it.
+- **A slider gives back the value that you go on with**, and where the `middle` of its handle stands
+  then. Draw the handle there, `thumb` pixels wide, and it stands under the pointer that drags it.
 
   ```nim
   controls.group("pictures"):
