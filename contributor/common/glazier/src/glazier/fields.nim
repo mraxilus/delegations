@@ -246,9 +246,11 @@ when not defined(js):
     # Answer what person did, each act on text that one before it left.
     var (is_acted, is_marked) = (false, false)
     if fields.brought.isSome and fields.brought.get[0] == kept.key:
-      kept.caret.edit fields.brought.get[1]
+      # Grey field keeps its text, and step is used up, as on page.
+      if is_enabled:
+        kept.caret.edit fields.brought.get[1]
+        (kept.is_brought, is_acted, is_marked) = (true, true, true)
       fields.brought = none((uint32, Typed))
-      (kept.is_brought, is_acted, is_marked) = (true, true, true)
     for act in controls.actsOn(kept.id):
       if kept.caret.isStale: kept.layOut(faces)
       fields.answer(controls, rank, act, result.frame, bytes_most, result)
