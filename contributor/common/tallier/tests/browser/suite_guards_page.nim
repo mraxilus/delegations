@@ -931,7 +931,7 @@ suite "Internal: Guards of Page":
     discard run("mkfifo " & quoteShell(pipe))
     writeFile(stubborn, """#!/bin/sh
 mkdir -p "$TMPDIR/profile/Default"
-work() { n=0; while [ $((n += 1)) -lt 3000000 ]; do : > "$TMPDIR/profile/$1"; done; }
+work() { n=0; while [ $((n += 1)) -lt 3000000 ]; do true > "$TMPDIR/profile/$1"; done; }
 work child &
 work parent
 """)
