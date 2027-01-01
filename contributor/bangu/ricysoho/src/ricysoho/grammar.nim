@@ -3468,6 +3468,9 @@ func refusalAfter(
 ): Option[ReadingGrammar] =
   ## dunda le nu to'e curmi pe le pagbu ge'u ki'u le selci'a poi lidne
   ##   .i dunda no da va'o lo nu le gerna cu curmi
+  ##   .i ji'a go'i va'o lo nu lo gensu'a poi selvau lo gensu'a cu dukse po'o
+  ##   .i ki'u bo le gerna cu curmi la'e di'u
+  ##   .i da'i `joinedPart` cu dunda le srera po'o va'o lo nu no da pu ralte le jalge
   ##   .i le gerna cu ka'e curmi le genvla secau ro nenri selci'a
   ##   .i se ki'u bo lo srera poi nenri pa kravla na se dunda
   ##   .i le pagbu cu krasi bu'u `first`
@@ -3479,7 +3482,7 @@ func refusalAfter(
     run = marks.run.toSurrounded(before)
     count = run.len - marks.run.len - ord(before == Joint.Inner)
     place = charts.readKept(run)
-  if charts.isRead(place): return
+  if charts.isRead(place) or charts.parts.parts[place].reading.is_deep: return
   result = some(charts.parts.parts[place].reading)
   result.get.at = marks.places.placeAt(max(result.get.at - count, 0), marks.finish + 1)
   result.get.opened = marks.places.placeAt(max(result.get.opened - count, 0), marks.finish + 1)
