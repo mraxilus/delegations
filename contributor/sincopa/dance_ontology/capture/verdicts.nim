@@ -292,7 +292,7 @@ func gap(room: Room, felt: Felt): Option[float] =
     let
       (before, after) = (room.moments[i], room.moments[i+1])
       step = after.at - before.at
-    if step < GAP_LEAST: continue
+    if step < GAP_LEAST or step > CARRIED_MOST: continue
     let
       carry = felt.carry(before.at, after.at, room.bias)
       way = before.axes.inward(after.place - before.place - before.speed * step -

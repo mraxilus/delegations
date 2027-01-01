@@ -14,8 +14,9 @@
 ##     It gives each picture that film holds with its time there, since decoder can drop one.
 ##     Film that ends early, never comes or is black costs its own pictures alone.
 ##   Room is solved in three steps, each off one before:
-##     - marks that were followed give path of each film, and chip lays films beside each other;
-##     - films are joined by marks that they share, and solved anew;
+##     - marks that were followed give path of each stretch of films, through which chip carries
+##         phone;
+##     - films are joined by marks that they share, however far apart, and solved anew at once;
 ##     - each mark is found again in every picture, and room is solved once more.
 ##       Three times over, path was 0.1 cm further off on mean of 24 drawn rooms.
 
@@ -217,7 +218,7 @@ func isBare(room: Room, looks: openArray[Look]): bool =
 
 
 func piece(
-  survey: Survey; looks: openArray[Look]; moments: Slice[int]; bias: Bias
+  survey: Survey; chosen: openArray[int]; looks: openArray[Look]; moments: Slice[int]; bias: Bias
 ): Option[Room] =
   ## Solve piece of film as film of its own, roughly, since its turns alone are wanted.
   ##   It is begun anew until turn that chip adds stays, since guess bends by rest of it.
@@ -235,7 +236,7 @@ func piece(
   for _ in 1..BEGUN_MOST:
     var
       near = all
-      room = near.begun(survey.takes, survey.chosen[moments], survey.felt, survey.told,
+      room = near.begun(survey.takes, chosen[moments], survey.felt, survey.told,
         float(survey.size.width), learned)
     if room.isBare(near): return
     room = room.settled(near, survey.felt, kept, ROUNDS_ROUGH)
@@ -248,22 +249,24 @@ func piece(
     if norm(more) < TURN_LEAST: return
 
 
-func turned(survey: Survey, looks: openArray[Look]): tuple[axes: seq[Axes], bias: Bias] =
+func turned(
+  survey: Survey; chosen: openArray[int]; looks: openArray[Look]
+): tuple[axes: seq[Axes], bias: Bias] =
   ## Say which way phone pointed at each moment, piece of film by piece, and what chip adds.
   ##   Each piece begins by turn that chip was found to add in one before, and learns it anew.
   ##   Piece that shows too little is turned by chip alone.
-  let count = survey.chosen.len
+  let count = chosen.len
   template done: int = result.axes.len
     ## Count moments that are turned.
   while done < count:
     let
       first = clamp(done - MOMENTS_SHARED, 0, max(count - MOMENTS_PIECE, 0))
       moments = first ..< min(first + MOMENTS_PIECE, count)
-      piece = survey.piece(looks, moments, result.bias)
+      piece = survey.piece(chosen, looks, moments, result.bias)
     if piece.isNone:
       if done == 0: result.axes.add AXES_ROOM
       for i in done..moments.b:
-        let (before, after) = (survey.takes[survey.chosen[i-1]], survey.takes[survey.chosen[i]])
+        let (before, after) = (survey.takes[chosen[i-1]], survey.takes[chosen[i]])
         result.axes.add result.axes[^1] *
           survey.felt.carry(before.seenAtMiddle, after.seenAtMiddle, result.bias).axes
       continue
@@ -279,6 +282,54 @@ func turned(survey: Survey, looks: openArray[Look]): tuple[axes: seq[Axes], bias
     result.bias[Instrument.Turn] = room.bias[Instrument.Turn]
 
 
+func stretches(survey: Survey): seq[Slice[int]] =
+  ## List moments that chip carries into each other, group by group.
+  template at(k: int): float = survey.takes[survey.chosen[k]].seenAtMiddle
+    ## Read when picture of moment was taken.
+  for k in 0..survey.chosen.high:
+    if k == 0 or at(k) - at(k - 1) > CARRIED_MOST: result.add k..k
+    else: result[^1].b = k
+
+
+func roughAlone(survey: Survey; looks: var seq[Look]): Room =
+  ## Solve each stretch of films as if there were no other one.
+  ##   Each stands upright by its own weight, and where it began: nothing says yet how they lie.
+  ##   What all share, as how lens bends, comes from stretch that shows most.
+  let all = looks
+  looks.setLen 0
+  var most = -1  # Hold count of looks that widest stretch left.
+  for stretch in survey.stretches:
+    var own: seq[Look]
+    for look in all:
+      if look.moment notin stretch: continue
+      own.add look
+      own[^1].moment -= stretch.a
+    let
+      chosen = survey.chosen[stretch]
+      (turns, bias) = survey.turned(chosen, own)
+    var room = own.begun(survey.takes, chosen, survey.felt, survey.told, float(survey.size.width),
+      bias, turns)
+    if room.isBare(own):
+      # It shows too little, so its moments are kept and nothing else.
+      own.setLen 0
+      room = Room(width: float(survey.size.width), told: survey.told)
+      for i in chosen:
+        room.moments.add Moment(take: i, at: survey.takes[i].seenAtMiddle, axes: AXES_ROOM)
+    else: room = survey.settledInSteps(room, own)
+
+    # Put it behind ones before it.
+    for look in own:
+      looks.add look
+      looks[^1].moment += stretch.a
+      looks[^1].mark += result.marks.len
+    let (moments, marks, names) =
+      (result.moments & room.moments, result.marks & room.marks, result.names & room.names)
+    if own.len > most: (result, most) = (room, own.len)
+    (result.moments, result.marks, result.names) = (moments, marks, names)
+  result.floor = none(float)
+  result.on_floor.setLen 0
+
+
 func rough*(
   survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]; before = Room()
 ): Room =
@@ -287,21 +338,21 @@ func rough*(
   ##       tell. Pull that chip adds is left to guess, since that is where weight shows whether size
   ##       is right.
   looks = glimpses.looks(survey.takes, survey.chosen, survey.felt, float(survey.size.height))
+  if before.moments.len == 0: return survey.roughAlone(looks)
   let
-    (turns, bias) =
-      if before.moments.len == 0: survey.turned(looks)
-      else: (before.moments.mapIt(it.axes),
-        [Instrument.Pull: default(Vector), Instrument.Turn: before.bias[Instrument.Turn]])
+    bias: Bias = [Instrument.Pull: default(Vector), Instrument.Turn: before.bias[Instrument.Turn]]
     begun = looks.begun(survey.takes, survey.chosen, survey.felt, survey.told,
-      float(survey.size.width), bias, turns)
+      float(survey.size.width), bias, before.moments.mapIt(it.axes))
   survey.settledInSteps(begun, looks)
 
 
-func joined*(survey: Survey; room: Room; looks: seq[Look]): seq[Glimpse] =
-  ## Give one number to marks that are one in several films.
-  let names = room.joined(looks, survey.takes, survey.pictures)
+func joined*(survey: Survey; room: var Room; looks: seq[Look]): seq[Glimpse] =
+  ## Give one number to marks that are one in several films, and turn films as those tell.
+  let joints = room.joined(looks, survey.takes, survey.pictures)
+  for moment in room.moments.mitems:
+    moment.axes = joints.turns[survey.takes[moment.take].reel] * moment.axes
   result = survey.glimpses
-  for glimpse in result.mitems: glimpse.mark = names.getOrDefault(glimpse.mark, glimpse.mark)
+  for glimpse in result.mitems: glimpse.mark = joints.names.getOrDefault(glimpse.mark, glimpse.mark)
 
 
 func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =

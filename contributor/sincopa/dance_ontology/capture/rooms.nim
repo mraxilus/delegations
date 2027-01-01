@@ -90,6 +90,11 @@ const  #  Set how far each thing may be off. Each is one spread.
   BIAS_TURN = 0.01  ## Let it add so much turn, in radians per second.
   LEAN = 0.02  ## Let camera lean by so many radians.
   LATE = 0.005  ## Let clocks of film and chip part by so many seconds.
+  CARRIED_MOST* = 8.0
+    ## Let chip alone carry phone for so many seconds, and no longer. By then it may be half metre
+    ##     off, and what it adds of its own has moved some: so it would say less than marks do.
+  APART = (place: 5.0, speed: 1.0)
+    ## Let phone go so many metres, and change its speed by so many m/s, where nothing carried it.
   FLOOR = 0.004  ## Let mark of floor lie so far off it, in metres.
   STRAY_FLOOR = 3.0  ## Count mark that is off floor by so many spreads for half.
   HELD = 1e4  ## Hold first place, and first heading, so firmly: nothing tells either.
@@ -106,6 +111,10 @@ const  #  Set how solver goes.
     ##     by small gains: at 1e-3, one of them stopped 4.5 cm off, and comes within 1.1 cm here.
   LOOKS_LEAST = 3  ## Ask mark for so many looks.
   LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
+  LOOSE_APART = 0.01  ## Weigh ties of moments that nothing carried into each other by so much.
+  AWAY = (far: 2.5, loose: 0.005)
+    ## Take mark to stand so many metres off in first guess, and weigh each metre by so little.
+    ##   Phone that stands still tells nothing of that, and then put marks behind itself.
   GROUND = (thick: 0.02, share: 0.08, count: 30)
     ## Take as floor most marks within so many metres of one height, where so many stand there.
 
@@ -316,6 +325,10 @@ func missed(before, after: Moment; carry: Carry): tuple[way, speed, turn: Vector
     (carry.axes.flipped * (before.axes.flipped * after.axes)).toTurn)
 
 
+func isCarried*(before, after: Moment): bool {.inline.} = after.at - before.at <= CARRIED_MOST
+  ## Say whether chip says how phone came from one moment to next.
+
+
 iterator priors(room: Room): tuple[at: int, value, spread: float] =
   ## Give what is expected of each unknown that is shared: its place, how far it is off, and spread.
   for instrument in Instrument:
@@ -350,6 +363,15 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
       (spread * spread * stray * stray)
     result += 0.5 * stray * stray * ln(1.0 + square)
   for i, carry in carries:
+    template before: untyped = room.moments[i]
+      ## Alias moment.
+    template after: untyped = room.moments[i+1]
+      ## Alias next one.
+    if not isCarried(before, after):
+      let (place, speed) = (after.place - before.place, after.speed - before.speed)
+      result += dot(place, place) / (APART.place * APART.place) +
+        dot(speed, speed) / (APART.speed * APART.speed)
+      continue
     let
       miss = missed(room.moments[i], room.moments[i+1], carry)
       spread = spreads(room.moments[i+1].at - room.moments[i].at)
@@ -481,6 +503,20 @@ func claim(
     equations.claim miss.turn.parts[k] * share, unknowns
 
 
+func tie(equations: var Equations; i: int; before, after: Moment; loose = 1.0) =
+  ## Hold moments near each other that nothing carried into each other, and turn of later one.
+  ##   Film that no mark joins to others then stands somewhere, as it has to.
+  for k in 0..2:
+    for (first, parted, spread) in [
+      (AT_PLACE, after.place - before.place, APART.place),
+      (AT_SPEED, after.speed - before.speed, APART.speed)
+    ]:
+      let share = loose / spread
+      equations.claim parted.parts[k] * share, [
+        (equations.at(i + 1, first + k), share), (equations.at(i, first + k), -share)]
+    equations.claim 0.0, [(equations.at(i + 1, AT_TURN + k), loose)]
+
+
 func claims(
   room: Room; looks: openArray[Look]; carries: openArray[Carry]; slopes: openArray[Slopes];
   stray: float
@@ -492,7 +528,9 @@ func claims(
     leans = room.leans
   for look in looks: result.claim room, look, leans, spread, stray
   for i, carry in carries:
-    result.claim i, room.moments[i], room.moments[i+1], carry, slopes[i]
+    let (before, after) = (room.moments[i], room.moments[i+1])
+    if isCarried(before, after): result.claim i, before, after, carry, slopes[i]
+    else: result.tie i, before, after
   for prior in room.priors:
     result.claim prior.value / prior.spread, [(result.atShared(prior.at), 1.0 / prior.spread)]
   if room.floor.isSome:
@@ -538,9 +576,11 @@ func moved(room: Room, step: Step): Room =
 
 
 func carries(room: Room, felt: Felt): seq[Carry] =
-  ## Carry phone from each moment to next, by its chip alone.
+  ## Carry phone from each moment to next, by its chip alone, where that says anything.
   for i in 0..<room.moments.high:
-    result.add felt.carry(room.moments[i].at, room.moments[i+1].at, room.bias)
+    let (before, after) = (room.moments[i], room.moments[i+1])
+    result.add if isCarried(before, after): felt.carry(before.at, after.at, room.bias)
+               else: Carry(axes: AXES_ROOM)
 
 
 func settled*(
@@ -562,8 +602,9 @@ func settled*(
         norm(result.bias[Instrument.Turn] - kept.bias[Instrument.Turn]) > TURN_KEPT:
       kept.slopes.setLen carries.len
       for i, carry in carries:
-        kept.slopes[i] =
-          felt.slopes(result.moments[i].at, result.moments[i+1].at, result.bias, carry)
+        let (before, after) = (result.moments[i], result.moments[i+1])
+        if isCarried(before, after):
+          kept.slopes[i] = felt.slopes(before.at, after.at, result.bias, carry)
       kept.bias = result.bias
     let equations = result.claims(looks, carries, kept.slopes, stray)
     var gain = 0.0
@@ -623,7 +664,9 @@ func begun*(
   for i, axes in turns: result.moments[i].axes = axes
 
   # Claim that each mark lies on line of each look, and that phone went as chip felt.
-  var equations = initEquations(result.moments.len, result.marks.len)
+  var
+    equations = initEquations(result.moments.len, result.marks.len)
+    is_away = newSeq[bool](result.marks.len)
   for look in looks:
     let ray = result.moments[look.moment].axes.outward(
       look.turned.outward(look.camera.outward(look.ray))).unit.get  # Guarded: it is one ahead.
@@ -639,7 +682,19 @@ func begun*(
       for k, value in (way * -LOOSE).parts: own[axis][AT_PLACE+k] = value
     equations.claim(
       look.mark, look.moment, [0.0, 0.0], own, default(Touches), default(array[2, Touched]), marked)
+
+    # Hold it some way off along first ray.
+    if is_away[look.mark]: continue
+    is_away[look.mark] = true
+    own = default(array[2, Own])
+    for k, value in (ray * -AWAY.loose).parts: own[0][AT_PLACE+k] = value
+    equations.claim(
+      look.mark, look.moment, [-AWAY.far * AWAY.loose, 0.0], own, default(Touches),
+      default(array[2, Touched]), [ray * AWAY.loose, default(Vector)])
   for i, carry in carries:
+    if not isCarried(result.moments[i], result.moments[i+1]):
+      equations.tie i, result.moments[i], result.moments[i+1], LOOSE_APART
+      continue
     let
       step = result.moments[i+1].at - result.moments[i].at
       # Bias of chip is unknown yet, so chip may be off by 25 times what it is allowed later.

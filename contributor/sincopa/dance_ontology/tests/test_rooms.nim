@@ -33,7 +33,11 @@ const  #  Set what is drawn.
     ## Draw hands for which guess off chip alone ended hundreds of metres off, and one whose size
     ##     comes out by small gains alone.
   LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
-  FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
+  FAR = [(0.6, 4.6), (124.6, 127.6)]
+    ## Let films part so far that chip knows neither place nor turn any more.
+  LAID = 5.0  ## Lay phone down at this second, so that second film shows all from one place.
+  NEAR = 3.0  ## Ask for path so many seconds from film.
+  BEYOND = 9.0  ## Ask for none from so many seconds on.
 
 
 suite "Internal: Rooms":
@@ -84,19 +88,44 @@ suite "Internal: Rooms":
     check none.survey.takes.len == 0 and not none.verdict.isHeld
 
 
-  test "film that nothing joins says nothing of its place, since chip alone carried it there":
+  test "films minutes apart are laid beside each other, though chip wandered, and phone lay still":
+    for rests in [0.0, LAID]:
+      var
+        rng = initRand(SEEDS[0])
+        sway = rng.swayed
+      sway.rests = rests
+      let
+        chamber = rng.filmed(sway, films = FAR, wander = WANDER)
+        outcome = surveyed(chamber, chamber.recording)
+        laid = outcome.room.laid(sway)
+        path = outcome.survey.pathed(outcome.room)
+      checkpoint $rests & ": " & $laid & " " & $outcome.verdict
+      check outcome.verdict.isHeld
+      check outcome.room.loose.allIt(not it)
+      check laid.off < APART_MOST
+
+      # Chip carries phone some seconds from each film, and nobody knows it in between.
+      for i in 0..<path.len:
+        let at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
+        if at in FAR[0][0]..FAR[0][1] + NEAR or at in FAR[1][0] - NEAR..FAR[1][1]:
+          check path[i].row[Stand.At].isSome
+        if at in FAR[0][1] + BEYOND..FAR[1][0] - BEYOND: check path[i].row[Stand.At].isNone
+
+
+  test "film of other room is joined to none, so nothing is said of its place":
     var rng = initRand(SEEDS[0])
     let
-      chamber = rng.filmed(rng.swayed, is_telling = true, films = FAR)
+      chamber = rng.filmed(rng.swayed, films = FAR, rooms = [0, 1])
       outcome = surveyed(chamber, chamber.recording)
       path = outcome.survey.pathed(outcome.room)
-    check outcome.room.loose.count(true) > 0
+    checkpoint $outcome.verdict
+    check outcome.verdict.isHeld
+    for moment, loose in outcome.room.loose:
+      check loose == (outcome.room.moments[moment].at > FAR[1][0] - 0.1)
     for i in 0..<path.len:
       let at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
-      for k, film in FAR:
-        if at < film[0] or at > film[1]: continue
-        let moment = outcome.room.moments.findIt(abs(it.at - at) < 0.2)
-        check moment >= 0 and not outcome.room.loose[moment]
+      if at > FAR[1][0]: check path[i].row[Stand.At].isNone
+      if at in FAR[0][0]..FAR[0][1]: check path[i].row[Stand.At].isSome
 
 
   test "long film is begun near its path, though chip turns phone by some of its own":

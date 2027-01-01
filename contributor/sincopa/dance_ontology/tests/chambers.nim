@@ -5,6 +5,7 @@
 ##   Room is box with patterned walls. Phone sways in hand, looks round, and films twice.
 ##     In midst of second film hand turns to wide lens, zooms, and light grows.
 ##   Phone reads rows one after other, slides its lens, bends its picture and adds to its chips.
+##   Phone can come to rest, chip can add turn that grows, and film can show other room.
 ##   Not covered: blur, people who walk through picture, and walls with nothing on them.
 
 {.experimental: "strictFuncs".}
@@ -20,6 +21,7 @@ type
   Sway* = object  ## Define hand that holds phone: slow waves in place and in turn.
     middle*: Vector
     sizes, rates, starts: array[6, float]
+    rests*: float  ## Hold second from which on phone is laid down; nought where it never is.
 
   Chamber* = object  ## Define what was drawn, and what phone wrote of it.
     sway*: Sway
@@ -46,6 +48,10 @@ const
   AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
+  LAYING = 1.5  ## Let phone take so many seconds to be laid down.
+  WANDER*: Vector = (1e-6, -0.7e-6, 1.3e-6)
+    ## Let turn that chip adds grow by so much each second, where caller asks for it: after 10 min,
+    ##     that has turned phone by fifth of radian, and off upright by as much.
   SPOTS = 500  ## Cast so many spots of room where no picture is drawn; each shows some fifty.
 
 
@@ -62,7 +68,10 @@ func at*(sway: Sway, t: float): Limb =
   ## Say where phone is after so many seconds, and how it stands.
   ##   It is held upright, and its camera looks at far corner and floor before it.
   var waves: array[6, float]
-  for k in 0..5: waves[k] = sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
+  let
+    laid = if sway.rests > 0.0: clamp((t - sway.rests) / LAYING, 0.0, 1.0) else: 0.0
+    left = 1.0 - laid * laid * laid * (laid * (6.0 * laid - 15.0) + 10.0)  # No jerk at either end.
+  for k in 0..5: waves[k] = left * sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
   let
     (heading, dip) = (0.95 + 1.3 * waves[3], -0.45 + 0.5 * waves[4])
     ahead: Vector = (cos(dip) * cos(heading), cos(dip) * sin(heading), sin(dip))
@@ -96,8 +105,9 @@ func pattern(u, v: float; seed: uint32): float32 =
       (noise(left, top + 1, seed_own) * (1'f32 - a) + noise(left + 1, top + 1, seed_own) * a) * b)
 
 
-func shaded(eye, way: Vector): float32 =
+func shaded(eye, way: Vector; room: int): float32 =
   ## Read shade of wall that is hit from place within room, looking such way.
+  ##   Each room has other patterns on its walls.
   var
     near = Inf
     side = 0
@@ -108,11 +118,13 @@ func shaded(eye, way: Vector): float32 =
     if abs(ways[k]) < 1e-9: continue
     let far = ((if ways[k] > 0.0: walls[k] else: 0.0) - eyes[k]) / ways[k]
     if far < near: (near, side) = (far, 2 * k + int(ways[k] > 0.0))
-  let hit = eye + way * near
+  let
+    hit = eye + way * near
+    seed = uint32(6 * room + side)
   case side div 2
-  of 0: pattern(hit.y, hit.z, uint32(side))
-  of 1: pattern(hit.x, hit.z, uint32(side))
-  else: pattern(hit.x, hit.y, uint32(side))
+  of 0: pattern(hit.y, hit.z, seed)
+  of 1: pattern(hit.x, hit.z, seed)
+  else: pattern(hit.x, hit.y, seed)
 
 
 func lens(t: float): int = int(t >= WIDE[0] and t < WIDE[1])
@@ -134,7 +146,7 @@ func slid(t: float): tuple[x, y: float] =
   (40.0 * sin(7.0 * t), 30.0 * cos(5.0 * t))
 
 
-func drawn(sway: Sway; at, exposure: float): Grey =
+func drawn(sway: Sway; at, exposure: float; room: int): Grey =
   ## Draw picture whose first row begins to see at such second.
   let
     k = lens(at)
@@ -166,17 +178,18 @@ func drawn(sway: Sway; at, exposure: float): Grey =
           square = u * u + v * v
           share = 1.0 + square * (BENDS[k][0] + square * BENDS[k][1])
         (u, v) = (a / share, b / share)
-      let shade = eye.shaded(ahead + right * u + down * v)
+      let shade = eye.shaded(ahead + right * u + down * v, room)
       result.cells[y*SIZE.width+x] = uint8(clamp(20'f32 + float32(light) * 110'f32 * shade, 0, 255))
 
 
 proc filmed*(
   rng: var Rand; sway: Sway; is_telling = false; films: openArray[(float, float)] = FILMS;
-  pace = PACE; is_drawn = true
+  pace = PACE; is_drawn = true; wander = default(Vector); rooms: openArray[int] = []
 ): Chamber =
   ## Draw films of room by phone that hand holds so, and write down what phone would.
   ##   Long films take minutes to draw, so caller can have recording alone, and no picture.
   ##   Phone may tell how its lenses bend and where they sit, as app of version 13 asks it to.
+  ##   Caller may name room of each film, and give turn that chip adds more each second.
   let
     bias_turn: Vector = (rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004), rng.gauss(0.0, 0.004))
     bias_pull: Vector = (rng.gauss(0.0, 0.1), rng.gauss(0.0, 0.1), rng.gauss(0.0, 0.1))
@@ -202,7 +215,7 @@ proc filmed*(
         step = 0.002
         reads = read(sway.at(t - step), sway.at(t), sway.at(t + step), step)
         value =
-          if gauge == Gauge.Turn: reads[Instrument.Turn] + bias_turn +
+          if gauge == Gauge.Turn: reads[Instrument.Turn] + bias_turn + wander * t +
             (rng.gauss(0.0, 0.002), rng.gauss(0.0, 0.002), rng.gauss(0.0, 0.002))
           else: reads[Instrument.Pull] + bias_pull +
             (rng.gauss(0.0, 0.03), rng.gauss(0.0, 0.03), rng.gauss(0.0, 0.03))
@@ -229,7 +242,8 @@ proc filmed*(
         zoom: if t.isWished: 1'f32 else: float32(zoom(t) * [1.0, 0.5][k]),
         lens: @[float32(FOCALS[k]), float32(FOCALS[k]), float32(0.5 * chip.width + slide.x),
           float32(0.5 * chip.height + slide.y), 0'f32])
-      if is_drawn: result.pictures.add sway.drawn(t, exposure)
+      if is_drawn:
+        result.pictures.add sway.drawn(t, exposure, if film < rooms.len: rooms[film] else: 0)
 
 
 proc glimpsed*(

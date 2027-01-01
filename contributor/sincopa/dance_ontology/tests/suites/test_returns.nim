@@ -7,8 +7,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, math, random, unittest]
+import std/[importutils, math, options, random, sequtils, unittest]
 
+import ../../capture/[axes, rooms]
 import ../../capture/returns {.all.}
 
 
@@ -19,6 +20,12 @@ const
   SPREADS = [0.02, 0.2, 2.0]
     ## Let faces of one mark part by so much: nearly one, as in film, and like any other one.
 
+  PLACES = 200  ## Take so many pictures among marks.
+  SHOWN = 40  ## Let each show so many of them.
+  TURN_MOST = 0.05  ## Let guess have picture turned so many radians off.
+  OFF_MOST = 1e-6  ## Let place and turn come out so far off, in metres and in radians.
+
+privateAccess(Pair)
 privateAccess(Seen)
 
 
@@ -37,6 +44,27 @@ proc faces(rng: var Rand; count: int; spread: float): seq[Seen] =
     let long = sqrt(product(seen.face, seen.face))
     for value in seen.face.mitems: value = value / long
     result.add seen
+
+
+proc place(rng: var Rand): Vector =
+  ## Draw place in room some metres wide.
+  (rng.rand(-2.0..2.0), rng.rand(-2.0..2.0), rng.rand(-1.2..1.2))
+
+
+proc shown(rng: var Rand; stance: Stance; count: int): tuple[room: Room, pairs: seq[Pair]] =
+  ## Draw marks of other film, and ray at which picture from stance shows each.
+  while result.pairs.len < count:
+    let
+      mark = rng.place
+      way = (mark - stance.place).unit
+    if way.isNone or distance(mark, stance.place) < 0.5: continue
+    result.pairs.add Pair(ray: stance.turn.inward(way.get), mark: result.room.marks.len)
+    result.room.marks.add mark
+
+
+func apart(a, b: Stance): float =
+  ## Say how far two stances lie apart, by place or by turn, whichever is more.
+  max(distance(a.place, b.place), norm((a.turn.flipped * b.turn).toTurn))
 
 
 func nearestPlain(one: Seen, faces: seq[Seen]): tuple[mark: int, best, next: float32] =
@@ -76,3 +104,32 @@ suite "Internal: Returns":
       for i, found in asked.nearest(faces, gists, directions):
         checkpoint $spread & ", " & $i
         check found == asked[i].nearestPlain(faces)
+
+
+  test "two rays tell place and heading of picture, where upright alone is known":
+    var
+      rng = initRand(9)
+      count = 0
+    for _ in 1..PLACES:
+      let
+        stance: Stance = (rng.place, toAxes((0.0, 0.0, rng.rand(-3.0..3.0))))
+        (room, pairs) = rng.shown(stance, 2)
+        found = room.stances(pairs[0], pairs[1])
+      if max(abs(pairs[0].ray.z), abs(pairs[1].ray.z)) < RISE_LEAST: continue
+      inc count
+      checkpoint $stance & " " & $found
+      check found.anyIt(it.apart(stance) < OFF_MOST)
+    check count > PLACES div 2
+
+
+  test "picture that was guessed some off is settled among marks":
+    var rng = initRand(10)
+    for _ in 1..PLACES:
+      let
+        (heading, off) = (rng.rand(-3.0..3.0), rng.rand(-TURN_MOST..TURN_MOST))
+        stance: Stance = (rng.place, toAxes((0.0, 0.0, heading)))
+        (room, pairs) = rng.shown(stance, SHOWN)
+        guess: Stance = (stance.place + (0.05, -0.04, 0.03), toAxes((0.0, 0.0, heading + off)))
+        found = room.settled(pairs, toSeq(0..<SHOWN), guess)
+      checkpoint $stance & " " & $found
+      check found.apart(stance) < OFF_MOST

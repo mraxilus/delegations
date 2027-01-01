@@ -83,8 +83,12 @@ func walked*(room: Room; felt: Felt; ats: openArray[float]): seq[Option[Moment]]
     let
       after = room.moments[i+1]
       span = after.at - before.at
-    if span > 2.0 * REACH:
-      result.add none(Moment)
+    if span > CARRIED_MOST:
+      # No film says what chip is off by here, so nearer one carries phone for as long as it may.
+      let (since, until) = (at - before.at, after.at - at)
+      result.add if min(since, until) > REACH: none(Moment)
+                 elif since <= until: some(before.carried(felt.carry(before.at, at, bias), at))
+                 else: some(after.carriedBack(felt.carry(at, after.at, bias), at))
       continue
     let
       here = felt.carry(before.at, at, bias)

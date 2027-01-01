@@ -3,7 +3,8 @@
 ##   |----------|------------------------------------------------------------------------|
 ##   | Code     | Meaning                                                                |
 ##   |----------|------------------------------------------------------------------------|
-##   | joined   | marks of one film that are marks of other film, by how they look       |
+##   | joined   | marks of one film that are marks of other film, by how they look, and  |
+##   |          |   how films are turned to each other                                   |
 ##   | refound  | each mark in each picture that should show it                          |
 ##   | tied     | which moments chip alone ties to rest                                  |
 ##   |----------|------------------------------------------------------------------------|
@@ -13,20 +14,21 @@
 ##   Follower loses mark as soon as something hides it, and numbers it anew when it is back.
 ##     So each mark is held for short time, by looks from nearly one place, and its depth is poor.
 ##     Path that is known says where each mark falls in every picture, so it is looked for there.
-##   Between two films chip alone carries phone, and may put it half metre off.
+##   Between two films chip alone carries phone, and may put it half metre off within seconds.
 ##     So films are joined by how marks look, and not by where they should fall.
 ##     Look is told by slopes round mark, in sixteen squares and eight ways (Lowe's SIFT).
 ##       It is read upright, since chip says which way is up, and at one size of angle.
 ##   Pattern of floor or door repeats, so likeness of two marks joins nothing by itself.
 ##     Picture is placed among marks of other film first, by marks that agree on one place.
-##     Turn of phone is known, so two marks give place, and rest vote on it.
+##     Chip tells turn of phone for some seconds. Two marks then give place, and rest vote on it.
+##     Past that it tells upright alone, so two marks give place and heading (`stances`).
 ##     Pair joins once two pictures or more voted for it.
 
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, options, random, sequtils, tables]
 
-import ./[axes, greys, rooms]
+import ./[axes, equations, greys, rooms]
 
 
 type  #  Define how mark looks.
@@ -43,6 +45,18 @@ type  #  Define how mark looks.
   Pair = object  ## Define ray of one picture, and mark of other film that looks like what it hits.
     ray: Vector  ## Hold way in room, one long.
     mark: int
+
+  Stance = tuple[place: Vector, turn: Axes]
+    ## Define from where picture of one film was taken among marks of other one, and how far it is
+    ##     turned from what its own film says.
+
+  Ballot = object  ## Define what one picture says of one other film.
+    turn: Axes  ## Hold how far its own film is turned from that one.
+    pairs: seq[(int, int)]  ## Hold marks that are one, lesser number first.
+
+  Joints* = object  ## Define how films are joined.
+    names*: Table[int, int]  ## Hold number of mark in later film, and of same one in earlier film.
+    turns*: seq[Axes]  ## Hold how each film is to be turned, so that all stand as first one.
 
 const  #  Set how looks are compared.
   SQUARES = 4  ## Split what lies round mark into so many squares each way.
@@ -68,6 +82,10 @@ const  #  Set how picture is placed among marks of other film.
   AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
   PICTURES_MOST = 32  ## Place up to twice so many pictures of each film, spread over it.
+const  #  Set how picture is placed that chip did not carry from other film.
+  RISE_LEAST = 0.05  ## Ask one of two rays to rise or fall by so much: height alone ties them.
+  STEPS_STANCE = 5  ## Move place and heading so many times towards best ones.
+  TURN_SAME = 0.02  ## Let pictures part by so many radians in how they have film turned.
 
 const  #  Set how marks are looked for in pictures.
   FAR = 25.0 / 1920.0  ## Look no further than this from where mark should fall.
@@ -215,40 +233,149 @@ func crossing(room: Room; pairs: openArray[Pair]; held: openArray[int]): Option[
     cross(rows[0], rows[1]) * right.z) * (1.0 / whole))
 
 
-func agreeing(room: Room; pairs: openArray[Pair]; place: Vector): seq[int] =
-  ## List pairs whose ray passes mark near enough from place.
+func agreeing(room: Room; pairs: openArray[Pair]; stance: Stance): seq[int] =
+  ## List pairs whose ray passes mark near enough, once picture is taken from there.
   for i, pair in pairs:
     let
-      off = room.marks[pair.mark] - place
-      far = dot(off, pair.ray)
-    if far > NEAR_LEAST and norm(off - pair.ray * far) < MISS_MOST * far: result.add i
+      off = room.marks[pair.mark] - stance.place
+      ray = stance.turn.outward(pair.ray)
+      far = dot(off, ray)
+    if far > NEAR_LEAST and norm(off - ray * far) < MISS_MOST * far: result.add i
 
 
-func placed(room: Room; moment: int; pairs: openArray[Pair]; random: var Rand): seq[int] =
+func stances(room: Room; a, b: Pair): seq[Stance] =
+  ## Find places and headings from which two rays hit their marks; upright of phone is known.
+  ##   Rays and marks give two triangles, whose third side has one length and one rise.
+  if abs(a.ray.z) < abs(b.ray.z): return room.stances(b, a)
+  if abs(a.ray.z) < RISE_LEAST: return
+  let
+    side = room.marks[a.mark] - room.marks[b.mark]
+    # Ray that rises or falls most is so long, by length of other one.
+    (first, more) = (side.z / a.ray.z, b.ray.z / a.ray.z)
+    along = dot(a.ray, b.ray)
+    square = more * more + 1.0 - 2.0 * along * more
+    half = first * more - along * first
+    root = half * half - square * (first * first - dot(side, side))
+  if square < 1e-9 or root < 0.0: return
+  for sign in [-1.0, 1.0]:
+    let
+      far_b = (-half + sign * sqrt(root)) / square
+      far_a = first + more * far_b
+    if far_a < NEAR_LEAST or far_b < NEAR_LEAST: continue
+    let
+      own = a.ray * far_a - b.ray * far_b
+      heading = arctan2(own.x * side.y - own.y * side.x, own.x * side.x + own.y * side.y)
+      turn = toAxes((0.0, 0.0, heading))
+    result.add (room.marks[a.mark] - turn.outward(a.ray * far_a), turn)
+
+
+func settled(
+  room: Room; pairs: openArray[Pair]; held: openArray[int]; stance: Stance
+): Stance =
+  ## Move place and heading to where rays pass marks most nearly.
+  result = stance
+  for _ in 1..STEPS_STANCE:
+    var equations = initEquations(1, 0)
+    for i in held:
+      let
+        ray = result.turn.outward(pairs[i].ray)
+        off = room.marks[pairs[i].mark] - result.place
+        share = 1.0 / max(dot(off, ray), NEAR_LEAST)
+        miss = cross(ray, off) * share
+        by_heading = cross(cross(AXES_ROOM[2], ray), off) * share
+      for way in AXES_ROOM:
+        var slopes: array[4, tuple[at: int, slope: float]]
+        for k in 0..2: slopes[k] = (k, dot(way, cross(AXES_ROOM[k], ray)) * share)
+        slopes[3] = (3, dot(way, by_heading))
+        equations.claim dot(way, miss), slopes
+    for k in 4..<EACH + SHARED: equations.claim 0.0, [(k, 1.0)]  # Nothing else moves here.
+    let step = equations.solved(0.0)
+    if step.isNone: return
+    template own: untyped = step.get.moments[0]
+      ## Alias step that was found.
+    result.place = result.place + (own[0], own[1], own[2])
+    result.turn = toAxes((0.0, 0.0, own[3])) * result.turn
+
+
+func placed(
+  room: Room; moment: int; pairs: openArray[Pair]; is_carried: bool; random: var Rand
+): tuple[votes: seq[int], stance: Stance] =
   ## Find place on which most pairs agree, and list those; none where too few do.
-  ##   Turn of phone is taken as chip gives it, so two pairs give place.
-  if pairs.len < VOTES_LEAST: return
+  ##   Where chip carried phone from other film, it says how phone is turned, and where within some
+  ##       metres. Else it says alone which way is up.
   let eye = room.moments[moment].place
+  result.stance = (eye, AXES_ROOM)
+  if pairs.len < VOTES_LEAST: return
   for _ in 1..TRIES:
     let (a, b) = (random.rand(pairs.high), random.rand(pairs.high))
     if pairs[a].mark == pairs[b].mark: continue
-    let place = room.crossing(pairs, [a, b])
-    if place.isNone or distance(place.get, eye) > AWAY_MOST: continue
-    let votes = room.agreeing(pairs, place.get)
-    if votes.len > result.len: result = votes
-  if result.len < VOTES_LEAST: return @[]
+    var stances: seq[Stance]
+    if is_carried:
+      let place = room.crossing(pairs, [a, b])
+      if place.isSome and distance(place.get, eye) <= AWAY_MOST: stances.add (place.get, AXES_ROOM)
+    else: stances = room.stances(pairs[a], pairs[b])
+    for stance in stances:
+      let votes = room.agreeing(pairs, stance)
+      if votes.len > result.votes.len: result = (votes, stance)
+  if result.votes.len < VOTES_LEAST: return (@[], result.stance)
 
-  # Settle place on all that agree, and ask again.
-  let place = room.crossing(pairs, result)
-  if place.isNone or distance(place.get, eye) > AWAY_MOST: return @[]
-  result = room.agreeing(pairs, place.get)
-  if result.len < VOTES_LEAST or float(result.len) < SHARE_LEAST * float(pairs.len): return @[]
+  # Settle on all that agree, and ask again.
+  if is_carried:
+    let place = room.crossing(pairs, result.votes)
+    if place.isNone or distance(place.get, eye) > AWAY_MOST: return (@[], result.stance)
+    result.stance.place = place.get
+  else: result.stance = room.settled(pairs, result.votes, result.stance)
+  result.votes = room.agreeing(pairs, result.stance)
+  if result.votes.len < VOTES_LEAST or float(result.votes.len) < SHARE_LEAST * float(pairs.len):
+    result.votes.setLen 0
+
+
+func stretches(room: Room, takes: openArray[Take]): seq[int] =
+  ## Say of each film in which stretch it lies, through all of which chip carries phone.
+  var count = 0
+  for i, moment in room.moments:
+    if i > 0 and not isCarried(room.moments[i-1], moment): inc count
+    let film = takes[moment.take].reel
+    while result.len <= film: result.add count
+
+
+func elected(ballots: seq[Ballot]): tuple[turn: Axes, held: seq[int], count: int] =
+  ## Find turn on which pictures of one film agree most, list those, and count their pairs.
+  for a in ballots:
+    var (held, count) = (newSeq[int](), 0)
+    for i, b in ballots:
+      if norm((a.turn.flipped * b.turn).toTurn) > TURN_SAME: continue
+      held.add i
+      count += b.pairs.len
+    if count > result.count: result = (a.turn, held, count)
+
+
+func turned(counts: seq[int]; turns: seq[Axes]; films: int): seq[Axes] =
+  ## Turn each film as one that it shares most with, from first one on.
+  ##   Both lists hold each film in each other one, film by film.
+  ##   Film that shares nothing stands as one before it, as chip has it.
+  for _ in 1..films: result.add AXES_ROOM
+  var is_turned = newSeq[bool](films)
+  is_turned[0] = true
+  for _ in 1..<films:
+    var (most, last, next) = (0, -1, -1)
+    for a in 0..<films:
+      for b in 0..<films:
+        if not is_turned[a] or is_turned[b]: continue
+        let count = max(counts[a*films+b], counts[b*films+a])
+        if count > most: (most, last, next) = (count, a, b)
+    if next < 0:
+      next = is_turned.find(false)
+      result[next] = result[next-1]
+    elif counts[next*films+last] == most: result[next] = result[last] * turns[next*films+last]
+    else: result[next] = result[last] * turns[last*films+next].flipped
+    is_turned[next] = true
 
 
 func joined*(
   room: Room; looks: openArray[Look]; takes: openArray[Take]; pictures: openArray[Halvings]
-): Table[int, int] =
-  ## Say which marks of films are one, by number that each has in film: later one to earlier.
+): Joints =
+  ## Say which marks of films are one, and how films are turned to each other.
   ##   Each moment has its picture beside it.
   # Read face of each mark in each picture that shows it.
   var
@@ -273,7 +400,9 @@ func joined*(
     film_by_mark[look.mark] = takes[room.moments[look.moment].take].reel
 
   # Keep few faces of each mark, from pictures that lie apart.
-  let films = max(film_by_mark) + 1
+  let
+    stretches = room.stretches(takes)
+    films = stretches.len
   var
     faces = newSeq[seq[Seen]](films)
     counts = newSeq[int](room.marks.len)
@@ -294,7 +423,7 @@ func joined*(
     for one in list: gists[film].add one.face.gist(directions[film])
   var
     random = initRand(1)
-    votes: CountTable[(int, int)]
+    ballots = newSeq[seq[Ballot]](films * films)  # Hold each film in each other one.
     (shown, came) = (newSeq[int](films), newSeq[int](films))  # Count pictures of each film.
   for moment, list in seen:
     if list.len > 0: inc shown[takes[room.moments[moment].take].reel]
@@ -314,8 +443,25 @@ func joined*(
             float32(CLEAR) * sqrt(max(1'f32 - found.next, 0'f32)):
           pairs.add Pair(ray: rays[moment][i], mark: found.mark)
           marks.add list[i].mark
-      for i in room.placed(moment, pairs, random):
-        votes.inc (min(marks[i], pairs[i].mark), max(marks[i], pairs[i].mark))
+      let (held, stance) = room.placed(moment, pairs, stretches[own] == stretches[film], random)
+      if held.len == 0: continue
+      var ballot = Ballot(turn: stance.turn)
+      for i in held: ballot.pairs.add (min(marks[i], pairs[i].mark), max(marks[i], pairs[i].mark))
+      ballots[own*films+film].add ballot
+
+  # Count votes of pictures that have film turned alike, where that agrees with all other films.
+  var
+    votes: CountTable[(int, int)]
+    shared = newSeq[int](films * films)
+    turns = newSeq[Axes](films * films)
+    held = newSeq[seq[int]](films * films)
+  for i, list in ballots: (turns[i], held[i], shared[i]) = list.elected
+  result.turns = turned(shared, turns, films)
+  for i, list in ballots:
+    let turn = result.turns[i mod films].flipped * result.turns[i div films]
+    if norm((turn.flipped * turns[i]).toTurn) > TURN_SAME: continue
+    for k in held[i]:
+      for pair in list[k].pairs: votes.inc pair
 
   # Join pairs with most votes first. No mark is two marks of one film.
   var
@@ -340,7 +486,7 @@ func joined*(
     members[first].add members[last]
   for i in 0..heads.high:
     let first = heads.head(i)
-    if first != i: result[room.names[i]] = room.names[first]
+    if first != i: result.names[room.names[i]] = room.names[first]
 
 
 
