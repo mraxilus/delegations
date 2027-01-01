@@ -196,6 +196,9 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
   .side:has(.raw) { width: min(100%, 400px); }
   .find kbd { display: none; }
 }
+/* Beside sidebar of phone, bar has two rows, and three with longest notice: 162 px at 320 px.
+   So page scrolls to field, problem or button under that height, or under near half of window. */
+@media (max-width: 480px) { html { scroll-padding-top: min(170px, 45vh); } }
 /* Screen that finger drives has no keys, so list of keys goes with them. */
 @media (hover: none) and (pointer: coarse) { kbd, .about dl { display: none; } }
 </style>
