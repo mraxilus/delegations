@@ -102,6 +102,15 @@ export class Seat {
   /** Let simulated time pass. */
   async pass(milliseconds: number): Promise<void> { await this.page.clock.runFor(milliseconds); }
 
+  /** Tell page that nobody pressed, as while voice or eyes act; else let browser say it. */
+  async unpressed(is_so: boolean): Promise<void> {
+    await this.page.evaluate((is_so) => {
+      if (is_so) Object.defineProperty(navigator, 'userActivation',
+        { configurable: true, value: { isActive: false } });
+      else Reflect.deleteProperty(navigator, 'userActivation');
+    }, is_so);
+  }
+
   /** Press at place. */
   async tap(spot: Spot): Promise<void> { await this.page.mouse.click(...spot); }
 
@@ -201,11 +210,30 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
       const range = document.createRange();
       range.selectNodeContents(node);
       const [words, box] = [range.getBoundingClientRect(), parent.getBoundingClientRect()];
-      if (parent.closest('.unseen') === null &&
-          (words.right > box.right + 1.5 || words.right > innerWidth + 1))
+      // Words in middle of box leave it by half on each side, so their width counts too.
+      const is_wide = words.width > box.width + 1 || words.right > box.right + 1.5;
+      if (parent.closest('.unseen') === null && (is_wide || words.right > innerWidth + 1))
         loose.push(`leaves its box: “${text.slice(0, 40)}”`);
     }
     if (document.documentElement.scrollWidth > innerWidth) loose.push('page scrolls sideways');
+
+    // Button grows with its words, so its own box says nothing of board under it.
+    const edge = document.querySelector('#letters')?.getBoundingClientRect().right ?? innerWidth;
+    for (const button of document.querySelectorAll('#letters button'))
+      if (button.getBoundingClientRect().right > edge + 0.5)
+        loose.push(`leaves board: “${button.textContent ?? ''}”`);
+
+    // Word that breaks inside itself stands in its box, and still nobody reads it.
+    for (const node of document.querySelectorAll('#letters button')) {
+      const text = node.firstChild;
+      if (text === null) continue;
+      for (const found of (text.textContent ?? '').matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, found.index);
+        range.setEnd(text, found.index + found[0].length);
+        if (range.getClientRects().length > 1) loose.push(`breaks inside: “${found[0]}”`);
+      }
+    }
 
     // Browser cuts placeholder in silence and never wraps it, so none holds words.
     for (const box of document.querySelectorAll<HTMLInputElement>('input[placeholder]'))
