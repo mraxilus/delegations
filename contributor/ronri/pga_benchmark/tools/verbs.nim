@@ -1499,14 +1499,14 @@ proc showFunction(symbol, algebra: string) =
       echo "   counts, callees folded in"
       echo "     multiplies    ", counts.multiplies
       echo "     divides       ", counts.divides
-      echo "     zero fills    ", counts.fills_zero, "   × ", size, " bytes"
+      echo "     zero fills    ", counts.fills_zero, "   of ", counts.bytes_zeroed, " bytes in all"
       echo "     intermediates ", counts.intermediates, "   × ", size, " bytes"
       echo "     copies        ", counts.copies, "   × ", size, " bytes"
       echo "     error checks  ", counts.checks
       echo "     lines of C    ", counts.lines
       echo ""
       echo "   bytes moved = operands read + result written"
-      echo "               + (zero fills + intermediates + copies) × width"
+      echo "               + zero fills + (intermediates + copies) × width"
       echo "     operands read     ", moved.bytes_read
       echo "     result written    ", moved.bytes_written
       echo "     zero fills        ", moved.bytes_zeroed

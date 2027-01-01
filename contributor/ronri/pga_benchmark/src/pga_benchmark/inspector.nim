@@ -15,13 +15,15 @@
 ##   Library chains (norm calls both norms; support calls three products) spend what their
 ##     callees spend. So counts are own body's, then total with callees found in same reading,
 ##     recursively.
+##   Fill names type it fills, as `sizeof(tySet_...)`, and type reads as its bytes from definitions
+##     of same C. So fill of two bytes counts two, and never width of result.
 ##
 ##   Cost: text reading is by substring, so pattern compiler changes would silently miss.
 ##     Suite `Internal: Inspector` holds reader to fixture and to this project's own nimcache.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, strutils, tables]
+import std/[algorithm, math, os, strutils, tables]
 
 
 type  # Define function read from emitted C, and what its text spends.
@@ -37,11 +39,17 @@ type  # Define function read from emitted C, and what its text spends.
     stem_result*: string
       ## Give stem of type call writes: `Result` parameter's, else return type's; `void` if none.
     is_inline*: bool  ## Mark function inline: true for `static N_INLINE`, false for `N_NIMCALL`.
-    body*: string  ## Hold text between function's braces.
+    body*: string
+      ## Hold text between function's braces, where each fill names bytes in place of its type.
   Counts* = object  ## Define what one function's text spends.
     multiplies*, adds*, subtractions*, divides*: int
       ## Count floating operations spelled as terms; divisions cost several multiplies each.
-    fills_zero*: int  ## Count `nimZeroMem` calls, i.e. whole-object zero fills.
+    fills_zero*: int
+      ## Count `nimZeroMem` calls wider than one word, i.e. whole-object zero fills.
+      ##   Fill of word or less is one store of zero, as set of bases at every algebra here is.
+    bytes_zeroed*: int  ## Count bytes that every `nimZeroMem` call fills, of word or less too.
+    fills_unsized*: int
+      ## Count `nimZeroMem` calls whose type no definition sizes, which model refuses.
     intermediates*: int  ## Count local multivector objects declared.
     copies*: int  ## Count whole-object assignments and memory copies.
     checks*: int  ## Count error-flag branches after calls.
@@ -71,6 +79,15 @@ const  # Spell names compiler gives operators, types and modules in emitted C.
   MODULE_DENSE = "dense"
     ## Name module suffix of dense form module, as bench entry beside it names it.
     ##   Build from elsewhere spells path before it, ending `Zdense`.
+  OPENING_FILL = "nimZeroMem("  ## Spell opening of every zero fill, whose last argument is bytes.
+  OPENING_SIZE = ", sizeof("  ## Spell argument of fill that names type, up to name.
+  BYTES_WORD = 8  ## Count bytes one store of zero covers, i.e. of 64-bit register.
+  SIZES_SCALAR = [
+    ("NF", 8), ("NF32", 4), ("NF64", 8), ("NI", 8), ("NI8", 1), ("NI16", 2), ("NI32", 4),
+    ("NI64", 8), ("NU", 8), ("NU8", 1), ("NU16", 2), ("NU32", 4), ("NU64", 8), ("NIM_BOOL", 1),
+    ("NIM_CHAR", 1),
+  ]
+    ## Give bytes of each scalar that `nimbase.h` defines, on 64-bit host; alignment is same.
   MODULE_TIMED = "measurements"
     ## Name module suffix of timed calls, where library generic instantiates first unless
     ##   library does.
@@ -191,6 +208,79 @@ func named(source: string, stems: openArray[(int, string)]): string =
   source.multiReplace(renames)
 
 
+func toMultiple(bytes, alignment: int): int =
+  ## Raise bytes to next multiple of alignment, as C pads field and object.
+  ceilDiv(bytes, alignment) * alignment
+
+
+func sized(source: string): string =
+  ## Write bytes of each zero fill in place of type that its `sizeof` names.
+  ##   C defines type before it uses it: `typedef NU16 <set>;`, `typedef NF <array>[<n>];` or
+  ##     `struct <object> {` with one field per line. So one pass in order sizes each type.
+  ##   Field or type that reader cannot size leaves its object unsized, and `sizeof` stands.
+  var sizes: Table[string, tuple[bytes, alignment: int]]
+  for (name, bytes) in SIZES_SCALAR: sizes[name] = (bytes, bytes)
+
+  func extent(declaration: string): tuple[bytes, alignment: int] =
+    ## Read bytes and alignment of declaration, as `NF x` or `NIM_ALIGN(16) tyArray__a elements`.
+    ##   Zero bytes mark what no definition sizes; C gives no type of zero bytes here.
+    var
+      text = declaration.strip
+      alignment = 1
+    if text.startsWith("NIM_ALIGN("):
+      let stop = text.find(')')
+      alignment = parseInt(text["NIM_ALIGN(".len..<stop])
+      text = text[stop+1..^1].strip
+    let words = text.split(' ')
+    if words.len != 2: return
+    var (bytes, alignment_type) = sizes.getOrDefault(words[0], (0, 1))
+    if words[0].endsWith("*") or words[1].startsWith("*"): (bytes, alignment_type) = (8, 8)
+    let bracket = words[1].find('[')
+    if bracket >= 0:
+      let digits = words[1][bracket+1..^2]
+      bytes *= (if digits.len > 0 and digits.allCharsInSet(Digits): parseInt(digits) else: 0)
+    (bytes, max(alignment, alignment_type))
+
+  # Size each definition in order.
+  let lines = source.splitLines
+  for index, line in lines:
+    if line.startsWith("typedef ") and line.endsWith(";"):
+      let
+        declaration = line["typedef ".len..^2]
+        size = extent(declaration)
+        name = declaration.split(' ')[^1].split('[')[0]
+      if size.bytes > 0: sizes[name] = size
+    elif line.startsWith("struct ") and line.endsWith(" {"):
+      var
+        bytes = 0
+        alignment = 1
+        is_sized = true
+      for field in lines.toOpenArray(index + 1, lines.high):
+        if field.startsWith("}"): break
+        let size = extent(field.strip(chars = {';', ' ', '\t'}))
+        if size.bytes == 0:
+          is_sized = false
+          break
+        bytes = bytes.toMultiple(size.alignment) + size.bytes
+        alignment = max(alignment, size.alignment)
+      if is_sized and bytes > 0:
+        sizes[line["struct ".len..^3]] = (bytes.toMultiple(alignment), alignment)
+
+  # Write bytes of each fill.
+  var position = 0
+  while true:
+    let
+      opening = source.find(OPENING_FILL, position)
+      at = if opening < 0: -1 else: source.find(OPENING_SIZE, opening)
+      stop = if at < 0: -1 else: source.find("));", at)
+    if stop < 0: break
+    let size = sizes.getOrDefault(source[at+OPENING_SIZE.len..<stop])
+    result.add source[position..<at]
+    result.add if size.bytes > 0: ", " & $size.bytes & ");" else: source[at..stop+2]
+    position = stop + 3
+  result.add source[position..^1]
+
+
 func functionsIn*(emitted: string, stems: openArray[(int, string)] = []): seq[FunctionC] =
   ## Read every function definition of C source, with its parameter stems and body.
   ##   Instances of `MultivectorOf` are named first, after library type of their element count,
@@ -200,7 +290,7 @@ func functionsIn*(emitted: string, stems: openArray[(int, string)] = []): seq[Fu
   ##     - `N_NOINLINE(<type>, <name>)(<params>) {`;
   ##     - `static N_INLINE(<type>, <name>)(<params>) {`.
   ##   Declarations end in `;` and are skipped. Body runs to brace closing that line's.
-  let source = emitted.named(stems)
+  let source = emitted.named(stems).sized
   var position = 0
   while position < source.len:
     let
@@ -321,14 +411,34 @@ func trips(inner, context: string): int =
   max(1, bound - startCounter(context, counter))
 
 
+func countFills(body: string): tuple[fills, bytes, unsized: int] =
+  ## Count fills wider than one word, bytes of every fill, and fills of no known bytes.
+  ##   Fill of unknown bytes counts as fill, since it names object that reader met nowhere else.
+  var at = body.find(OPENING_FILL)
+  while at >= 0:
+    let
+      stop = body.find(";", at) - 1
+      bytes = body[body.rfind(", ", at, stop)+2..<stop]
+    if bytes.allCharsInSet(Digits):
+      result.bytes += parseInt(bytes)
+      if parseInt(bytes) > BYTES_WORD: inc result.fills
+    else:
+      inc result.fills
+      inc result.unsized
+    at = body.find(OPENING_FILL, stop)
+
+
 func plain(body: string): Counts =
   ## Count spent terms of text holding no loop, i.e. once each.
+  let (fills, bytes_zeroed, fills_unsized) = body.countFills
   Counts(
     multiplies: body.count(") * ("),
     adds: body.count(") + ("),
     subtractions: body.count(") - ("),
     divides: body.count(") / ("),
-    fills_zero: body.count("nimZeroMem("),
+    fills_zero: fills,
+    bytes_zeroed: bytes_zeroed,
+    fills_unsized: fills_unsized,
     copies: body.count("(*Result) = ") + body.count("nimCopyMem(") + body.count("memcpy("),
     checks: body.count("NIM_UNLIKELY((*nimErr_))"),
     calls: body.sitesPlain.len,
@@ -344,6 +454,8 @@ func `+`*(a, b: Counts): Counts =
     subtractions: a.subtractions + b.subtractions,
     divides: a.divides + b.divides,
     fills_zero: a.fills_zero + b.fills_zero,
+    bytes_zeroed: a.bytes_zeroed + b.bytes_zeroed,
+    fills_unsized: a.fills_unsized + b.fills_unsized,
     intermediates: a.intermediates + b.intermediates,
     copies: a.copies + b.copies,
     checks: a.checks + b.checks,
@@ -361,6 +473,8 @@ func `*`(c: Counts, trips: int): Counts =
     subtractions: c.subtractions * trips,
     divides: c.divides * trips,
     fills_zero: c.fills_zero * trips,
+    bytes_zeroed: c.bytes_zeroed * trips,
+    fills_unsized: c.fills_unsized * trips,
     intermediates: c.intermediates,
     copies: c.copies * trips,
     checks: c.checks * trips,

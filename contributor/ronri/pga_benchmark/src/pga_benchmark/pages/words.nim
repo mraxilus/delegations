@@ -429,12 +429,12 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   Message.Method: [Language.English: """W = sizeof(Multivector) = 2^D × 8 bytes
 
 multiplies    = terms `) * (` in emitted C, callees folded, loops by trip
-zero fills    = `nimZeroMem` calls
+zero fills    = `nimZeroMem` calls that fill more than 8 bytes
 intermediates = local full-width multivectors declared
 copies        = whole-object assignments
 
 bytes moved   = operands read + result written
-              + (zero fills + intermediates + copies) × W
+              + bytes that `nimZeroMem` fills + (intermediates + copies) × W
 
 multivector lower bound, derived from axioms:
 bytes         = operands × W + result width        no fill, no intermediate, no copy

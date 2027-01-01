@@ -82,7 +82,7 @@ const CAUSES* = [
     id: "D03",
     rule: Rule.FillsZero,
     title: "Operators zero-fill their full-width result before they write it.",
-    closes_when: "no library function calls `nimZeroMem`.",
+    closes_when: "no library function fills more than 8 bytes by `nimZeroMem`.",
   ),
   Cause(
     id: "D04",
