@@ -8,6 +8,8 @@
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
+##   Host gives index that other page of browser kept through `on_act`, which part calls before
+##       each act that can change index.
 ##   Host opens and closes its own menu, where it lists things found, through `on_find` and
 ##       `on_open`.
 ##     It empties its own text there where thing is other than last one.
@@ -79,6 +81,8 @@ type  #  Define elements part draws into, and what part holds.
       ##   word.
     opener: JsObject  ## Hold element with focus when card opened, which takes it back.
     hosts: Hosts  ## Hold elements part draws into.
+    on_act: proc()
+      ## Hold call before each act that can change index, so host gives one that other page kept.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens menu on query.
     on_open: proc(is_other: bool)
@@ -301,6 +305,12 @@ proc commandFront*(): string =
 
 #[ Acts ]#
 
+proc catchUp() =
+  ## Let host give index that other page kept, before act goes on from index held here.
+  if TAGGING_PAGE.on_act.isNil: return
+  TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_act()
+
+
 proc keep() =
   ## Tell host that index changed, so it keeps index.
   if TAGGING_PAGE.on_change.isNil: return
@@ -337,6 +347,7 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
 proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
   outcome.tagged(words)
@@ -345,6 +356,7 @@ proc tagWith*(words: openArray[string]) =
 proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
@@ -352,6 +364,7 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
   if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
@@ -367,6 +380,7 @@ proc turnChange*(direction: Direction) =
   ## Take last change of tags of thing in front back, or do last one taken back again.
   ##   Tag that held focus can go, so its neighbour takes focus then, as where person removes it.
   let at = focusedTag()
+  catchUp()
   if not TAGGING_PAGE.changes.turn(TAGGING_PAGE.index, TAGGING_PAGE.name, direction): return
   keep()
   showNotice(some(
@@ -564,13 +578,13 @@ proc suggest*(suggestions: openArray[Suggestion]) =
 #[ Wiring ]#
 
 proc initTagging*(
-  hosts: Hosts; index: Index; name: string; on_change: proc(index: Index);
+  hosts: Hosts; index: Index; name: string; on_act: proc(); on_change: proc(index: Index);
   on_find: proc(query: string); on_open: proc(is_other: bool)
 ) =
   ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
   ##   What is wrong with field is said of what it holds, so line goes once person changes that.
-  TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_change: on_change,
-      on_find: on_find, on_open: on_open)
+  TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_act: on_act,
+      on_change: on_change, on_find: on_find, on_open: on_open)
   hosts.name.input.value = cstring(name)
   hosts.name.input.listen("input", proc(event: JsObject) =
     TAGGING_PAGE.name = $hosts.name.input.value.to(cstring)

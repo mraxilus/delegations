@@ -423,15 +423,25 @@ proc listFound() =
   if is_found: select(if rows.len > offered.len: offered.len else: 0)
 
 
-proc storageChanged(event: JsObject) =
-  ## Take index other page of browser kept, so next act here goes on from it and writes over none.
-  ##   Browser gives this event to each page of same storage but one that wrote.
-  ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
-  ##     Next act there writes over that change.
-  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
-  let (index, warning) = readKept()
+proc take(index: Index, warning: Warning) =
+  ## Take index that other page of browser kept, or say why page cannot read it.
   if warning.message.isNone: takeIndex(index)
   warn(warning)
+
+
+proc takeOther() =
+  ## Take index that other page kept with no event heard here, so act goes on from it.
+  let other = readOther()
+  if other.isSome: take(other.get.index, other.get.warning)
+
+
+proc storageChanged(event: JsObject) =
+  ## Take index other page of browser kept, so page shows it at once.
+  ##   Browser gives this event to each page of same storage but one that wrote.
+  ##     Page that browser brings back by its button Back heard none, and takes it at next act.
+  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
+  let (index, warning) = readKept()
+  take(index, warning)
   if not byId("palette-back").hidden.to(bool): listFound()
 
 
@@ -540,7 +550,7 @@ proc load() =
       suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
       terms: byId("terms"), found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
-      on_change = proc(index: Index) = warn(index.keep),
+      on_act = takeOther, on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: resetAsk()
