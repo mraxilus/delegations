@@ -18,7 +18,6 @@
 import std/[math, options]
 
 import ./rooms
-from ./motions import WEIGHT
 
 export rooms
 
@@ -27,6 +26,8 @@ const
   REACH* = 8.0  ## Let chip alone carry phone for so many seconds, and no longer.
   DRIFT = (share: 0.012, power: 1.85)
     ## Take chip alone as off by `share * seconds^power` metres at median.
+    ##   Median of distance is 1.5 spreads of each axis, so what counts it as one spread of axis
+    ##       errs to unsure side.
     ##   Measured 2026-12-31 on first real recording: 1 cm after 1 s, 24 after 4 s, 43 after 7 s.
   SURE = 0.01  ## Take place that film tells as off by so many metres.
 
@@ -37,14 +38,12 @@ func drift*(seconds: float): float = DRIFT.share * pow(max(seconds, 0.0), DRIFT.
 
 func carried(moment: Moment; carry: Carry; at: float): Moment =
   ## Go on from moment as chip felt.
-  let
-    step = at - moment.at
-    down: Vector = (0.0, 0.0, -WEIGHT)
+  let step = at - moment.at
   Moment(
     take: moment.take, at: at,
-    place: moment.place + moment.speed * step + down * (0.5 * step * step) +
+    place: moment.place + moment.speed * step + DOWN * (0.5 * step * step) +
       moment.axes.outward(carry.way),
-    speed: moment.speed + down * step + moment.axes.outward(carry.speed),
+    speed: moment.speed + DOWN * step + moment.axes.outward(carry.speed),
     axes: moment.axes * carry.axes)
 
 
@@ -52,12 +51,11 @@ func carriedBack(moment: Moment; carry: Carry; at: float): Moment =
   ## Go back from moment to earlier one, from which chip carried phone so.
   let
     step = moment.at - at
-    down: Vector = (0.0, 0.0, -WEIGHT)
     axes = moment.axes * carry.axes.flipped
-    speed = moment.speed - down * step - axes.outward(carry.speed)
+    speed = moment.speed - DOWN * step - axes.outward(carry.speed)
   Moment(
     take: moment.take, at: at, axes: axes, speed: speed,
-    place: moment.place - speed * step - down * (0.5 * step * step) - axes.outward(carry.way))
+    place: moment.place - speed * step - DOWN * (0.5 * step * step) - axes.outward(carry.way))
 
 
 func walked*(room: Room; felt: Felt; ats: openArray[float]): seq[Option[Moment]] =

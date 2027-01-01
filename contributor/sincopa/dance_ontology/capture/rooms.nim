@@ -70,6 +70,7 @@ const  #  Set how far each thing may be off. Each is one spread.
   PULLED = 0.002
     ## Let speed that chip adds up stray so fast, in m/s for root of each second.
     ##   At 0.005, drawn rooms came out up to 4% too small, since pictures then outweigh chip.
+  GUESSED = 0.05  ## Let pull stray so in first guess, which knows no bias yet.
   TURNED = 0.001  ## Let turn stray so, in radians for root of each second.
   BIAS_PULL = 0.5  ## Let chip add so much pull of its own, in m/s²: phone calibrates none of it.
   BIAS_TURN = 0.01  ## Let it add so much turn, in radians per second.
@@ -99,7 +100,8 @@ const  #  Name place of each unknown among those that are shared, and of each mo
   (IN_PLACE, IN_LEAN, IN_LONGER, IN_BENDS) = (0, 3, 6, 7)  ## Name each within its lens.
   (AT_PLACE, AT_SPEED, AT_TURN) = (0, 3, 6)
 
-const DOWN: Vector = (0.0, 0.0, -WEIGHT)  ## Hold pull of ground in room.
+const DOWN*: Vector = (0.0, 0.0, -WEIGHT)
+  ## Hold pull of ground in room; `walks` and `verdicts` reach it too.
 
 
 func hat(v: Vector): array[3, Vector] =
@@ -173,7 +175,7 @@ func looks*(
     result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
 
 
-func isShown(room: Room, look: Look): Vector {.inline.} =
+func shown(room: Room, look: Look): Vector {.inline.} =
   ## Get place of mark in axes of camera at moment of its row.
   template moment: untyped = room.moments[look.moment]
     ## Alias moment.
@@ -207,7 +209,7 @@ func straightened*(room: Room; lens: Lens; ray: Vector): Vector =
 
 func missed*(room: Room, look: Look): Option[tuple[across, down: float]] =
   ## Say how far mark falls from where look saw it, in points; none where it is behind camera.
-  let shown = room.isShown(look)
+  let shown = room.shown(look)
   if shown.z < AHEAD_LEAST: return
   let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
   some((look.focal * (fallen.x - look.ray.x), look.focal * (fallen.y - look.ray.y)))
@@ -228,7 +230,7 @@ func spotted*(
       spin: felt.read(Instrument.Turn, at), lens: takes[i].lens, camera: takes[i].camera)
     middle = takes[i].middle
   for turn in 0..2:
-    let shown = room.isShown(look)
+    let shown = room.shown(look)
     if shown.z < AHEAD_LEAST: return
     let fallen = room.fallen(look.lens, shown.x / shown.z, shown.y / shown.z)
     result = some(Spot(
@@ -248,9 +250,10 @@ func spotted*(
 
 func spreads(step: float): tuple[way, speed, turn: float] =
   ## Say how far carry may be off after so many seconds.
-  ##   Second term of each is what steps of chip round off.
-  (PULLED * step * sqrt(step) + PULLED / 15.0, PULLED * sqrt(step) + PULLED / 10.0,
-    TURNED * sqrt(step) + TURNED / 8.0)
+  ##   Second term of each keeps claim of short step finite. It counts for less than first one
+  ##       from sixth of second on, and moments stand further apart.
+  (PULLED * (step * sqrt(step) + 0.067), PULLED * (sqrt(step) + 0.1),
+    TURNED * (sqrt(step) + 0.125))
 
 
 func missed(before, after: Moment; carry: Carry): tuple[way, speed, turn: Vector] =
@@ -309,7 +312,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]): float 
 
 func claim(equations: var Equations; room: Room; look: Look; spread: float) =
   ## Add both claims of look, weighed by how far it strays.
-  let shown = room.isShown(look)
+  let shown = room.shown(look)
   if shown.z < AHEAD_LEAST: return
   template moment: untyped = room.moments[look.moment]
     ## Alias moment.
@@ -516,6 +519,7 @@ func begun*(
 ): Room =
   ## Guess room: turns off chip alone, then places, speeds, marks and weight by one linear solve.
   ##   Turn that chip adds of its own grows with time, so caller gives `bias` where film is long.
+  ##   Gives room with no moment where claims do not hold together, as where phone told no number.
   ##   Names marks by their place in room, and drops looks at marks that too few pictures show.
   # Give place to each mark that enough looks hold.
   var
@@ -564,8 +568,9 @@ func begun*(
   for i, carry in carries:
     let
       step = result.moments[i+1].at - result.moments[i].at
+      # Bias of chip is unknown yet, so chip may be off by 25 times what it is allowed later.
       (share_way, share_speed) =
-        (1.0 / (0.05 * step * sqrt(step) + 0.002), 1.0 / (0.05 * sqrt(step) + 0.002))
+        (1.0 / (GUESSED * step * sqrt(step) + PULLED), 1.0 / (GUESSED * sqrt(step) + PULLED))
       way = result.moments[i].axes.outward(carry.way).parts
       speed = result.moments[i].axes.outward(carry.speed).parts
     for k in 0..2:
@@ -581,7 +586,9 @@ func begun*(
   for k in 0..2: equations.claim 0.0, [(equations.at(0, AT_PLACE + k), 100.0)]
   for k in 3..<SHARED: equations.claim 0.0, [(equations.atShared(k), 1.0)]
   let step = equations.solved(1e-12)
-  doAssert step.isSome, "First guess must hold; got moments that nothing ties together."
+  if step.isNone:
+    looks.setLen 0
+    return Room()
 
   # Stand room upright by weight that this found.
   let

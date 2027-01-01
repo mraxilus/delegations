@@ -29,6 +29,7 @@ type  #  Define what phone felt, and where that carries it.
   Felt* = object  ## Define what phone felt at even steps. Moments are seconds of session.
     start: float
     reads: seq[array[Instrument, Vector]]
+    waits: seq[Slice[float]]  ## Hold each time through which chip said nothing for `WAIT` or more.
 
   Carry* = object  ## Define how phone moved between two moments, in axes that it had at first.
     axes*: Axes
@@ -42,6 +43,7 @@ type  #  Define what phone felt, and where that carries it.
 
 const
   STEP = 0.001  ## Read chips so many seconds apart: phone gives 500 readings in second at most.
+  WAIT = 0.05  ## Keep silence of chip from so many seconds on: phone reads it every 0.01 at least.
   NUDGE = 1e-4  ## Move bias by so much to read slope.
 
 
@@ -64,6 +66,12 @@ func initFelt*(motion: Stream[Instrument, 3]): Felt =
     (first, last) = (max(first, ats[instrument][0]), min(last, ats[instrument][^1]))
   if last <= first: return
 
+  # Keep each silence, since it is filled with straight line below.
+  for instrument in Instrument:
+    for i in 1..ats[instrument].high:
+      let wait = ats[instrument][i-1]..ats[instrument][i]
+      if wait.b - wait.a >= WAIT: result.waits.add wait
+
   # Walk both lists once, beside steps.
   result.start = first
   result.reads = newSeq[array[Instrument, Vector]](int((last - first) / STEP) + 1)
@@ -84,6 +92,11 @@ func isEmpty*(felt: Felt): bool = felt.reads.len == 0
 
 func span*(felt: Felt): Slice[float] = felt.start .. felt.start + float(felt.reads.high) * STEP
   ## Read moments between which phone felt something.
+
+
+func silence*(felt: Felt, span: Slice[float]): float =
+  ## Get longest time within span through which chip said nothing; nought where none was long.
+  for wait in felt.waits: result = max(result, min(wait.b, span.b) - max(wait.a, span.a))
 
 
 func index(felt: Felt, at: float): int =

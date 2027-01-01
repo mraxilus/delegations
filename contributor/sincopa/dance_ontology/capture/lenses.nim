@@ -33,7 +33,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, parseutils, strutils]
+import std/[algorithm, math, options, parseutils, sequtils, strutils]
 
 import ./[axes, greys, transcripts]
 from ../src/dance_ontology/measure import Radians
@@ -85,6 +85,7 @@ const
     ##   One short film cannot tell it either: drawn rooms gave it back 3 cm off.
     ##     Cost: size of room is off by some 7% on first real recording, and path by 1 cm.
   ZOOM_MOST* = 0.2  ## Take pictures as of one lens where focal differs by less than this.
+  NUMBERS_NONE = {fcNan, fcInf, fcNegInf}  ## Name what stands in place of number.
   APART_FOCAL = 0.05  ## Take focal lengths within so many millimetres as one lens.
 
 
@@ -141,9 +142,10 @@ func told*(recording: Recording; takes: openArray[Take]): array[Lens, Told] =
         (lens.off_bends, lens.off_bend_last) = (0.005, 0.005)
       elif name == FACT_PLACE and numbers.len == 4:
         let place: Vector = (numbers[1], numbers[2], numbers[3])
-        # Phone counts place from its gyroscope, from its main camera, or from nothing.
+        # Phone counts place from its main camera, from its gyroscope, or from nothing.
+        #   Nobody knows where main camera sits, so place off it is no surer than that.
         case int(numbers[0])
-        of 0: (lens.glass.place, lens.off_place) = (LENS_PLACE + place, 0.002)
+        of 0: lens.glass.place = LENS_PLACE + place
         of 1: (lens.glass.place, lens.off_place) = (place, 0.002)
         else: discard
       break
@@ -172,7 +174,7 @@ func mounted*(film: Film): Axes =
 func takes*(recording: Recording; size: Size): seq[Take] =
   ## Say how camera took each picture of films, which are all of one size.
   ##   Picture that camera told no lens of is left out, as last one of film can be.
-  ##     So is one whose zoom nobody knows.
+  ##     So is one whose zoom nobody knows, and one whose lens is told in what is no number.
   let
     start = recording.start
     chip = recording.chip
@@ -186,7 +188,9 @@ func takes*(recording: Recording; size: Size): seq[Take] =
     if shots[i].isNone: continue
     template shot: untyped = recording.shots[shots[i].get]
       ## Alias shot of picture.
-    if shot.lens.len < 4 or shot.lens[0] <= 0: continue
+    if shot.lens.len < 4 or not (shot.lens[0] > 0): continue
+    if shot.zoom.classify in NUMBERS_NONE or shot.focal.classify in NUMBERS_NONE or
+        shot.lens.anyIt(it.classify in NUMBERS_NONE): continue
     result.add Take(
       picture: i, film: picture.film, at: picture.at.toSeconds,
       exposure: float(shot.exposure) / 1e9, skew: float(shot.skew) / 1e9,
@@ -210,9 +214,11 @@ func takes*(recording: Recording; size: Size): seq[Take] =
   for film in recording.films: cameras.add film.mounted
   for first in 0..result.high:
     if done[first]: continue
+    func isOther(i: int): bool = done[i] or abs(focals[i] - focals[first]) > APART_FOCAL
+      ## Say whether take belongs to other lens, or to one that is laid already.
     var (across, down, zoom_least) = (newSeq[float](), newSeq[float](), Inf)
     for i in first..result.high:
-      if abs(focals[i] - focals[first]) > APART_FOCAL: continue
+      if i.isOther: continue
       across.add result[i].middle.x
       down.add result[i].middle.y
       zoom_least = min(zoom_least, zooms[i])
@@ -223,7 +229,7 @@ func takes*(recording: Recording; size: Size): seq[Take] =
       native = if is_main: 1.0 else: zoom_least
       scale = max(float(size.width) / width, float(size.height) / height)
     for i in first..result.high:
-      if abs(focals[i] - focals[first]) > APART_FOCAL: continue
+      if i.isOther: continue
       let zoomed = scale * max(zooms[i] / native, 1.0)
       template take: untyped = result[i]
         ## Alias take, which this lays on film.

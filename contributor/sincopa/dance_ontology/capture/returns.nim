@@ -53,7 +53,8 @@ const  #  Set how picture is placed among marks of other film.
   MISS_MOST = 0.012
     ## Count mark as agreeing within so many radians: chip may have phone half degree off.
   NEAR_LEAST = 0.05  ## Take no mark nearer than so many metres, or behind camera.
-  VOTES_LEAST = 15  ## Ask so many marks to agree on place of picture.
+  VOTES_LEAST = 15
+    ## Ask so many marks to agree on place of picture, and two reels to share as many (`tied`).
   SHARE_LEAST = 0.3  ## Ask such share of all marks that looked alike to agree.
   AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.

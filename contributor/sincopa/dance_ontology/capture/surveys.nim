@@ -11,8 +11,8 @@
 ##   |---------|--------------------------------------------------------------------------|
 ##
 ##   Caller hands pictures over in order, so program reads file and page reads its own film.
-##     It gives each picture that film holds, and survey knows which one camera told nothing of.
-##     Film that ends early, or never comes, costs its own pictures alone.
+##     It gives each picture that film holds with its time there, since decoder can drop one.
+##     Film that ends early, never comes or is black costs its own pictures alone.
 ##   Room is solved in three steps, each off one before:
 ##     - marks that were followed give path of each film, and chip lays films beside each other;
 ##     - films are joined by marks that they share, and solved anew;
@@ -31,8 +31,11 @@ export rooms, transcripts, verdicts
 type  #  Define what is kept of films, and what they tell.
   Survey* = object  ## Define all that is kept of films while their pictures come.
     size: Size
+    recorded: seq[Picture]  ## Hold each picture that recorder noted.
     places_by_film: seq[seq[int]]  ## Hold place in recording of each picture of film.
-    film, came: int  ## Hold film that comes now, and how many of its pictures came.
+    film, came: int  ## Hold film that comes now, and place of its next picture there.
+    left: seq[int]  ## List films that caller leaves out.
+    passed*: int  ## Count pictures past `FILMED_MOST`, which are left out.
     takes*: seq[Take]
     felt*: Felt
     told: array[Lens, Told]
@@ -56,6 +59,14 @@ const
     ##     quarter degree each second, which bends guess of longer film past mending.
   MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
   SIZES = 3  ## Keep picture at so many sizes.
+  FILMED_MOST = 360.0
+    ## Solve for so many seconds of film at most: 900 moments hold 0.5 GB in each copy of sums.
+  ALONG_MOST = 0.004
+    ## Take picture of decoder for one that phone noted, where their times in film part by less:
+    ##     pictures come 0.008 apart or more, and first real phone noted them within 0.0003.
+  DARK_MOST = 0.5  ## Leave film out where larger share of its pictures holds fewer.
+  UNSURE_MOST = 0.5
+    ## Say nothing of camera where it may be off by more metres: room is some few metres wide.
   PACE = 30.0  ## Say so many times each second where camera was.
   RETURNS = 3  ## Look for marks again so many times: each finds what last one put right.
   LOOSE = 12.0 / 1920.0  ## Drop look that misses by more than this once room is rough.
@@ -74,6 +85,17 @@ func initSurvey*(recording: Recording; size: Size): Survey =
   ## Open survey of films, whose pictures come at such size.
   result = Survey(
     size: size, takes: recording.takes(size), felt: recording.motion.initFelt)
+  # Leave out what would take hours and more memory than computer has.
+  var filmed = 0.0
+  for i in 1..result.takes.high:
+    if result.takes[i].film == result.takes[i-1].film:
+      filmed += result.takes[i].at - result.takes[i-1].at
+    if filmed <= FILMED_MOST: continue
+    result.passed = result.takes.len - i
+    result.takes.setLen i
+    break
+
+  result.recorded = recording.pictures
   result.places_by_film.setLen recording.films.len
   for i, picture in recording.pictures: result.places_by_film[picture.film].add i
   result.told = recording.told(result.takes)
@@ -96,16 +118,20 @@ func skip(survey: var Survey, count: int) =
   survey.chosen = chosen
 
 
-func add*(survey: var Survey; film: int; grey: sink Grey) =
-  ## Take next picture of film; films come in order of recording.
+func add*(survey: var Survey; film: int; along: float; grey: sink Grey) =
+  ## Take next picture of film, which stands so many seconds after its first one.
+  ##   Films come in order of recording.
   ##   Picture that camera told no lens of is passed over, and so is one that recorder never noted.
   if film != survey.film: (survey.film, survey.came) = (film, 0)
-  let k = survey.came
-  inc survey.came
-  if k > survey.places_by_film[film].high: return
+  template noted(k: int): float = float(survey.recorded[survey.places_by_film[film][k]].along) / 1e6
+    ## Read seconds in film that recorder noted for picture.
+  while survey.came < survey.places_by_film[film].len and
+      noted(survey.came) < along - ALONG_MOST: inc survey.came
+  if survey.came == survey.places_by_film[film].len or
+      noted(survey.came) > along + ALONG_MOST: return
 
   # Leave out pictures that stand before this one and never came.
-  let place = survey.places_by_film[film][k]
+  let place = survey.places_by_film[film][survey.came]
   var count = 0
   while survey.next + count < survey.takes.len and
       survey.takes[survey.next+count].picture < place: inc count
@@ -121,9 +147,45 @@ func add*(survey: var Survey; film: int; grey: sink Grey) =
   inc survey.next
 
 
+func leave*(survey: var Survey, film: int) = survey.left.add film
+  ## Leave film out, since caller cannot say when its pictures were taken.
+
+
 func finish*(survey: var Survey) =
   ## End films, so each picture that never came is left out.
+  ##   So is each film that caller left, and each one most of whose pictures show too few marks, as
+  ##       one that is black.
   survey.skip survey.takes.len - survey.next
+  var
+    counts = newSeq[int](survey.takes.len)
+    dark, all = newSeq[int](survey.places_by_film.len)
+  for glimpse in survey.glimpses: inc counts[glimpse.take]
+  for i, take in survey.takes:
+    inc all[take.film]
+    if counts[i] < MARKS_LEAST: inc dark[take.film]
+  for film in survey.left: dark[film] = all[film]
+  func isDark(film: int): bool = float(dark[film]) > DARK_MOST * float(all[film])
+    ## Say whether film shows too little to hold phone, or is left.
+
+  # Give each take that is left its new place, and lay all that names takes on that.
+  var
+    takes: seq[Take]
+    chosen, place_by_take: seq[int]
+    pictures: seq[Halvings]
+    glimpses: seq[Glimpse]
+  for take in survey.takes:
+    place_by_take.add takes.len
+    if not take.film.isDark: takes.add take
+  for k, i in survey.chosen:
+    if survey.takes[i].film.isDark: continue
+    chosen.add place_by_take[i]
+    pictures.add survey.pictures[k]
+  for glimpse in survey.glimpses:
+    if survey.takes[glimpse.take].film.isDark: continue
+    glimpses.add glimpse
+    glimpses[^1].take = place_by_take[glimpse.take]
+  (survey.takes, survey.next) = (takes, takes.len)
+  (survey.chosen, survey.pictures, survey.glimpses) = (chosen, pictures, glimpses)
 
 
 func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
@@ -138,7 +200,8 @@ func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
 
 func rough*(survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]): Room =
   ## Solve room from marks that were followed alone.
-  ##   Long film is begun by what chip was found to add in its first part.
+  ##   Long film is begun by turn that chip was found to add in its first part.
+  ##     Pull that it adds is left to guess, since that is where weight shows whether size is right.
   looks = glimpses.looks(survey.takes, survey.chosen, survey.felt, float(survey.size.height))
   let width = float(survey.size.width)
   var bias: Bias
@@ -146,7 +209,7 @@ func rough*(survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]):
     var near = looks.filterIt(it.moment < MOMENTS_FIRST)
     let begun = near.begun(
       survey.takes, survey.chosen[0..<MOMENTS_FIRST], survey.felt, survey.told, width)
-    bias = survey.settledInSteps(begun, near).bias
+    bias[Instrument.Turn] = survey.settledInSteps(begun, near).bias[Instrument.Turn]
   let begun = looks.begun(
     survey.takes, survey.chosen, survey.felt, survey.told, width, bias)
   survey.settledInSteps(begun, looks)
@@ -180,6 +243,7 @@ func solved*(survey: Survey): Solution =
   ##   Film that shows too little gets no verdict, so its path is refused.
   ##   Room is turned so that its edges run along its axes, and its floor lies at nought.
   doAssert survey.isDone, "Survey must be finished before it is solved."
+  if survey.takes.len == 0: return
   var looks: seq[Look]
   result.room = survey.rough(survey.glimpses, looks)
   if result.room.isBare(looks): return
@@ -200,7 +264,8 @@ func solved*(survey: Survey): Solution =
 func pathed*(survey: Survey, room: Room): Stream[Stand, 3] =
   ## Say where camera was, and which ways it looked, all through recording.
   ##   Camera is that of picture that stands upright, as phone was held when last film began.
-  ##   Moment that nothing tells says nothing, and trust falls where chip alone carries phone.
+  ##   Trust falls where chip alone carries phone.
+  ##     Nothing is said of moment past `UNSURE_MOST`, as in film that is joined to no other one.
   let span = survey.felt.span
   var ats: seq[float]
   for i in 0..int((span.b - span.a) * PACE): ats.add span.a + float(i) / PACE
@@ -208,7 +273,8 @@ func pathed*(survey: Survey, room: Room): Stream[Stand, 3] =
   result = initStream[Stand, 3](ats.len, toSpan(2.0 / PACE))
   var i = 0  # Hold take of picture that came last.
   for k, at in ats:
-    if walk[k].isNone: continue
+    let unsure = room.unsure(at)
+    if walk[k].isNone or unsure > UNSURE_MOST: continue
     while i < survey.takes.high and survey.takes[i+1].seenAtMiddle <= at: inc i
     let
       take = survey.takes[i]
@@ -216,7 +282,7 @@ func pathed*(survey: Survey, room: Room): Stream[Stand, 3] =
       phone = walk[k].get
       camera = phone.axes * take.camera * toAxes(glass.lean)
       (c, s) = (cos(take.turned), sin(take.turned))
-      trust = float32(room.unsure(at)).toTrust
+      trust = float32(unsure).toTrust
     var sample = Sample[Stand, 3](at: Tick(0) + toSpan(at))
     for stand, way in [
       Stand.At: phone.place + phone.axes.outward(glass.place),

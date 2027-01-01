@@ -11,7 +11,7 @@
 ##
 ##   Chip that feels turn says where each mark falls next, but for step of phone.
 ##     So follower looks there, and hand may shake as fast as it likes.
-##   Mark that is lost is never given its number again here: `rooms` finds it once path is known.
+##   Mark that is lost is never given its number again here: `returns` finds it once path is known.
 
 {.experimental: "strictFuncs".}
 

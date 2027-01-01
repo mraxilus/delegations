@@ -11,17 +11,21 @@
 ##   | Blind    | longest time in film for which too few marks were held, in seconds      |
 ##   | judged   | each of these, with bound that it has to keep                           |
 ##   | Late     | how far clocks of film and chip part, in seconds                        |
+##   | Silent   | longest time between pictures for which chip said nothing, in seconds   |
 ##   | headed   | room turned so that most level edges run along its axes                 |
 ##   |----------|-------------------------------------------------------------------------|
 ##
 ##   Path is refused where one of them breaks its bound, or where `Unseen` cannot be read.
 ##     Nobody then has to look at pictures to know that path is wrong.
-##   Each of these is told by something else than what solver made small.
-##     Weight is told to nobody, and shows whether size of room is right.
-##     Pictures between solved ones show whether phone went there as path says.
-##     Edges of doors and walls show whether room stands upright, and whether lens is right.
+##   Solver was never told four of them, and made none of them small:
+##     - weight, which shows whether size of room is right;
+##     - pictures between solved ones, which show whether phone went there as path says;
+##     - edges of doors and walls, which show whether room stands upright, and lens is right;
+##     - how long film or chip said nothing.
+##   Solver does make `Gap` and `Late` small, so they only show where it could not.
 ##     Clocks of one phone agree within few milliseconds, so more says that chip or film lies.
 ##   Measure that recording cannot give is none, as edges in field with no wall.
+##     Measure that comes out as no number is broken, and never none.
 
 {.experimental: "strictFuncs".}
 
@@ -33,7 +37,7 @@ from ./motions import WEIGHT
 
 type  #  Define what path is judged by.
   Measure* {.pure.} = enum  ## Define what is measured of path.
-    Weight, Unseen, Gap, Upright, Blind, Late
+    Weight, Unseen, Gap, Upright, Blind, Late, Silent
 
   Verdict* = array[Measure, Option[float]]  ## Define what was measured, and none for what was not.
 
@@ -44,8 +48,10 @@ type  #  Define what path is judged by.
 const
   BOUNDS*: array[Measure, float] = [
     Measure.Weight: 0.03, Measure.Unseen: 6.0 / 1920.0, Measure.Gap: 3.0, Measure.Upright: 1.0,
-    Measure.Blind: 1.5, Measure.Late: 0.012]
-    ## Set most that each may be.
+    Measure.Blind: 1.5, Measure.Late: 0.012, Measure.Silent: 0.2]
+    ## Set most that each may be: between first real recording and ones that were broken on purpose.
+    ##   `PROVENANCE.md`, section on phone in room, gives both.
+    ##   Silence is bound by time between moments.
 
 const  #  Set how edges are read.
   SIZE_EDGES = 1  ## Read edges in picture of so many halvings.
@@ -66,14 +72,8 @@ const  #  Set how edges are read.
 const  #  Set what counts as gap, and as blind.
   GAP_LEAST = 1.0  ## Take time between pictures as gap from so many seconds on.
   UNSEEN_LEAST = 100  ## Ask reel for so many marks before it says anything.
-  MARKS_LEAST = 12  ## Ask picture for so many marks, or it holds phone by nothing.
-
-
-func median(numbers: var seq[float]): Option[float] =
-  ## Get middle of numbers, or none where there are none.
-  if numbers.len == 0: return
-  numbers.sort
-  some(numbers[numbers.len div 2])
+  MARKS_LEAST* = 12
+    ## Ask picture for so many marks, or it holds phone by nothing; `surveys` reaches it too.
 
 
 
@@ -238,6 +238,10 @@ func headed*(room: Room, edges: openArray[Edge]): Room =
 
 #[ Verdict ]#
 
+func orBroken(value: float): float = (if value.isNaN: Inf else: value)
+  ## Get measure, or one past each bound where it is no number: `max` passes such one over.
+
+
 func unseen(
   room: Room; glimpses: openArray[Glimpse]; takes: openArray[Take]; chosen: openArray[int];
   felt: Felt; height: float
@@ -278,8 +282,8 @@ func unseen(
     let reel = takes[glimpse.take].reel
     if reel >= misses.len: misses.setLen reel + 1
     misses[reel].add hypot(miss.get.across, miss.get.down) / room.width
-  for reel in misses.mitems:
-    if reel.len >= UNSEEN_LEAST: result = some(max(result.get(0.0), reel.median.get))
+  for reel in misses:
+    if reel.len >= UNSEEN_LEAST: result = some(max(result.get(0.0), reel.median.orBroken))
 
 
 func gap(room: Room, felt: Felt): Option[float] =
@@ -292,8 +296,8 @@ func gap(room: Room, felt: Felt): Option[float] =
     let
       carry = felt.carry(before.at, after.at, room.bias)
       way = before.axes.inward(after.place - before.place - before.speed * step -
-        (0.0, 0.0, -0.5 * WEIGHT * step * step))
-      parted = norm(way - carry.way) / drift(step)
+        DOWN * (0.5 * step * step))
+      parted = (norm(way - carry.way) / drift(step)).orBroken
     result = some(max(result.get(0.0), parted))
 
 
@@ -312,14 +316,15 @@ func judged*(
   room: Room; looks: openArray[Look]; glimpses: openArray[Glimpse]; takes: openArray[Take];
   chosen: openArray[int]; edges: openArray[Edge]; felt: Felt; height: float
 ): Verdict =
-  ## Measure path by each thing that solver was never told.
-  result[Measure.Weight] = some(abs(room.weight / WEIGHT - 1.0))
+  ## Measure path by each thing that shows it wrong.
+  result[Measure.Weight] = some(abs(room.weight / WEIGHT - 1.0).orBroken)
   result[Measure.Unseen] = room.unseen(glimpses, takes, chosen, felt, height)
   result[Measure.Gap] = room.gap(felt)
   let leaning = edges.leaning(edges.heading)
   if leaning.isSome: result[Measure.Upright] = some(radToDeg(leaning.get))
   result[Measure.Blind] = some(room.blind(looks, takes))
-  result[Measure.Late] = some(abs(room.late))
+  result[Measure.Late] = some(abs(room.late).orBroken)
+  result[Measure.Silent] = some(felt.silence(room.moments[0].at..room.moments[^1].at))
 
 
 func isHeld*(verdict: Verdict, measure: Measure): bool =
