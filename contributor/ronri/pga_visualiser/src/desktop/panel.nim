@@ -3513,7 +3513,8 @@ proc layoutPanel*(
     )
   panel.is_search_held = false
   panel.anchoring.begin(
-    scroll, foot - place.top, is_free = panel.frames_row_wanted > 0
+    scroll, foot - place.top, is_free = panel.frames_row_wanted > 0,
+    is_anew = gui.isRefocused(), is_typing = gui.isTypedWithin(),
   )
   var top = place.top - scroll
   for section in Section:

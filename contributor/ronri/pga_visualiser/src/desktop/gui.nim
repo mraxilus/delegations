@@ -383,6 +383,12 @@ proc isPressedOutside*(
 proc isFocusWithin*(top, bottom: cfloat): bool {.importc: "guiIsFocusWithin", sideEffect.}
   ## Tell whether what holds keyboard stands between two heights of window.
 
+proc isRefocused*(): bool {.importc: "guiIsRefocused", sideEffect.}
+  ## Tell whether control of part being laid out gained or lost focus since this was asked last.
+
+proc isTypedWithin*(): bool {.importc: "guiIsTypedWithin", sideEffect.}
+  ## Tell whether field of part being laid out was typed into as last frame ended.
+
 proc focusNext*() {.importc: "guiFocusNext", sideEffect.}
   ## Give keyboard to next field drawn.
 

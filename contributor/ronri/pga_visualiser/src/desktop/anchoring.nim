@@ -1,7 +1,8 @@
 ## Hold what reader sees in its place while something above it grows, shrinks, comes or goes.
 ##
 ## Browser gives page this under name of scroll anchoring, and Dear ImGui keeps scroll alone.
-##   Rule is that of `third_party/blink/renderer/core/layout/scroll_anchor.cc` of Chromium 161:
+##   Rule is that of `third_party/blink/renderer/core/layout/scroll_anchor.cc` of Chromium 161,
+##     and `NotifyFocusedElementChanged` of `document.cc` there gives row `Focus`:
 ##
 ##   | Part   | What browser does                                                             |
 ##   |--------|-------------------------------------------------------------------------------|
@@ -9,6 +10,7 @@
 ##   | Within | Block that view cuts hands over to first block in it that shows               |
 ##   | Typed  | Block whose field is typed into goes before every other one                   |
 ##   | Hold   | Anchor stays same one until reader scrolls, though blocks above it show again |
+##   | Focus  | Control inside part that gains or loses keyboard has anchor chosen again      |
 ##   | Loss   | Block built anew is another one, and next that shows takes its place          |
 ##   | Top    | Nothing is held while part stands at its very top                             |
 ##   | Way    | Scroll moves by whole pixels, and never past either end                       |
@@ -123,12 +125,13 @@ func isLookedInto(anchoring: Anchoring, one: Block): bool =
   one.piece in {Piece.Section, Piece.Body, Piece.List, Piece.Open} and not anchoring.isWhole(one)
 
 
-func choose(anchoring: Anchoring): Option[int] =
+func choose(anchoring: Anchoring, is_typing: bool): Option[int] =
   ## Choose anchor from blocks as they stood: one that is typed into, or first by rule above.
+  ##   `is_typing` says whether field still takes text, since block tells of frame before.
   var cut = none(int)
   for index in 0..<anchoring.last.count:
     let one = anchoring.last.items[index]
-    if one.is_typed and anchoring.isShown(one): return some(index)
+    if is_typing and one.is_typed and anchoring.isShown(one): return some(index)
     if result.isSome: continue
     if cut.isSome and one.depth <= anchoring.last.items[cut.get].depth: result = cut
     elif not anchoring.isShown(one): continue
@@ -147,8 +150,12 @@ func place(anchoring: Anchoring, one: Block): Spot =
 
 #[ Frame ]#
 
-func begin*(anchoring: var Anchoring; scroll, height_view: float; is_free: bool) =
-  ## Begin frame at scroll that part has now; reader who scrolled, or `is_free`, drops anchor.
+func begin*(
+  anchoring: var Anchoring; scroll, height_view: float; is_free: bool;
+  is_anew = false; is_typing = false,
+) =
+  ## Begin frame at scroll that part has now; `is_free` holds nothing in it.
+  ##   Reader who scrolled, or `is_anew`, has anchor chosen again; see `choose` for `is_typing`.
   ##   Part whose rows went stands nearer its top without reader, and keeps its anchor.
   let
     end_last = max(0.0, anchoring.height_last - height_view)
@@ -164,8 +171,8 @@ func begin*(anchoring: var Anchoring; scroll, height_view: float; is_free: bool)
   anchoring.held_next = none(int)
   anchoring.is_settled = is_free or scroll <= 0
   if anchoring.is_settled: return
-  if is_scrolled or anchoring.held.isNone:
-    anchoring.held = anchoring.choose
+  if is_scrolled or is_anew or anchoring.held.isNone:
+    anchoring.held = anchoring.choose(is_typing)
     if anchoring.held.isSome:
       anchoring.spot = anchoring.place(anchoring.last.items[anchoring.held.get])
   if anchoring.held.isNone: anchoring.is_settled = true

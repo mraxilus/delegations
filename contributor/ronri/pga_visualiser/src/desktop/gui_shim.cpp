@@ -1638,6 +1638,35 @@ static void keepStops() {
   std::memcpy(stops_kept.Data, stops.Data, (size_t)stops.size_in_bytes());
 }
 
+// Hold control that browser would call focused, and in which window one gained or lost that.
+//   Press on button counts until it lifts, since page lets go of button once it was clicked.
+static struct { ImGuiID id; ImGuiWindow* window; bool is_pressed, is_typed; } focus_told =
+  {0, nullptr, false, false};
+static ImVector<ImGuiWindow*> windows_refocused;
+static void tellFocus() {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  int place = placeOfId(stops, g.ActiveId);
+  if (place < 0 && g.NavCursorVisible) place = placeOfId(stops, g.NavId);
+  const Stop* stop = place < 0 ? nullptr : &stops[place % 0x10000];
+  const ImGuiID id = stop == nullptr ? 0 : stop->id;
+  ImGuiWindow* window = stop == nullptr ? nullptr : stop->window;
+  if (id != focus_told.id && !(id == 0 && focus_told.is_pressed))
+    for (ImGuiWindow* one : {focus_told.window, window})
+      if (one != nullptr && !windows_refocused.contains(one)) windows_refocused.push_back(one);
+  const bool is_typed = stop != nullptr && stop->is_typed && g.ActiveId == id;
+  focus_told = {id, window, id != 0 && g.ActiveId == id && !is_typed, is_typed};
+}
+
+// Tell whether control of window being laid out gained or lost focus since this was asked last.
+bool guiIsRefocused() {
+  return windows_refocused.find_erase_unsorted(ImGui::GetCurrentWindowRead());
+}
+
+// Tell whether field of window being laid out was typed into as last frame ended.
+bool guiIsTypedWithin() {
+  return focus_told.is_typed && focus_told.window == ImGui::GetCurrentWindowRead();
+}
+
 // Find place that Tab sets out from once keyboard is on no stop, as after row was removed.
 //   Browser goes on from where focused control stands, or stood. So one that still stands serves
 //     itself, and nearest one behind it that can take keyboard now serves where it is gone.
@@ -1835,6 +1864,7 @@ void guiFrameEnd() {
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
   keepStops();
+  tellFocus();
   // Finger that tapped control is no pointer over it, and mouse still lies where it was.
   if (guiIsTouched()) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
   // Dear ImGui goes back to control that sheet held last, where press meets none of them.
