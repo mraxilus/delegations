@@ -1028,13 +1028,15 @@ that saves the file. A second page in a frame changes the text too.
 - **The words of a button press it,** and so does the gloss of a gismu suggested. That meets what
   criterion 2.5.3 of WCAG 2.2 asks a label for. The part of the page that stands on top goes first.
   Where the words open the names of several buttons, the page asks which one.
-- **Few words name no act, and work the page:** `next`, `previous`, `take`, `close` and `stop`.
-  `app/hearing.nim` holds them, and reads each way that speech writes a number, as `take to`.
+- **Few words name no act, and work the page:** `next`, `previous`, `take`, `keep it`, `drop it`,
+  `close` and `stop`. `app/hearing.nim` holds them, and reads each way that speech writes a number,
+  as `take to`. A word that a person says by chance, as `okay`, acts only where the menu is open.
 - **`write` puts words into the text, and each later line too, until `done`.** No word acts
   meanwhile, since a text can hold `close`. Rejected: an end after silence, since a person who
   thinks would lose the next line.
 - **`clear` empties the text, and `restore` brings it back.** So a word that speech heard wrong
-  loses nothing. A sample that takes the place of a text leaves it behind the same act.
+  loses nothing. A sample that takes the place of a text leaves it behind the same act. `restore`
+  goes round all such texts, as the button of the settings does (`app/asides.nim`).
 - **The page shows what it heard, over the menu and the card.** A guess shows while it comes, and
   acts only once it is whole. The hint on what to say goes once the page heard something, since it
   covers buttons of a phone.
@@ -1049,7 +1051,7 @@ copy from `curator/teacher`). Where neither hears, the page shows no button, and
 - **Cost:** a voice opens no file, which is the exception of #1935D4. A browser lists files only
   after a press, so the page moves the focus to that button and asks for `Enter`.
 
-Verified by `suites/test_hearing.nim`, and in Chromium by `browser/suite_page.nim`. There a stand-in
+Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chromium by `browser/suite_page.nim`. There a stand-in
 hears for the browser in one mode, for the host in another, and for neither in the rest.
 Unverified: a real microphone, the real host, and what real speech makes of these words.
 
