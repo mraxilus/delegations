@@ -2577,6 +2577,16 @@ proc typeText(window: Window, text: cstring) =
   postEvent(event)
 
 
+proc typeKeyed(window: Window, text: cstring) =
+  ## Write text by key that goes down before it and up after it, as hand does.
+  ##   Key of letter does things of its own: it takes words beside pointer away.
+  ##   Names no place of key, since field reads text alone and view hears no key meanwhile.
+  let keycode = if text.len == 1: uint32(ord(text[0])) else: 0'u32
+  pushKey(window, default(Scancode), keycode, 0, is_down = true)
+  window.typeText(text)
+  pushKey(window, default(Scancode), keycode, 0, is_down = false)
+
+
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
   ## Pick object search will not match, press `/`, then type label, one step per frame,
   ##   for `--drive-search`.
@@ -4554,10 +4564,10 @@ proc driveAlike(
         let (_, scancode, keycode) = KEYS_ALIKE[rank]
         for is_down in [true, false]: pushKey(window, scancode, keycode, 0, is_down = is_down)
     elif count > drive.frames_act:
-      if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
+      if phase == 0: window.typeKeyed(cstring(drive.steps[drive.index].text))
     elif phase < count:
       drive.letter = step.text.runeStrAtPos(phase)
-      window.typeText(cstring(drive.letter))
+      window.typeKeyed(cstring(drive.letter))
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])

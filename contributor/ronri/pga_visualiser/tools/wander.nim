@@ -8,7 +8,7 @@
 ##     | keys that turn view         | window holds key for one frame, and driver of browser    |
 ##     |                             | for no time; both skip those that no control would take  |
 ##     | pointer over open list      | browser draws it itself, and gives driver no way into it |
-##     | letter `e` in number        | page tells no text of number that is none                |
+##     | `e` and `-` in number       | page tells no text of number that is none                |
 ##     | section of diagnostics      | its figures are readings, which no two runs share        |
 ##     | files, pictures, links      | browser and system show dialog of their own              |
 ##     | drag at edge of drawer      | it scrolls on, and frames of both fall at other times    |
@@ -57,7 +57,7 @@ const  #  List what person does, in words of `alike.nim`; weights are guesses at
   ]  ## Press these where control may hold keyboard; drivers skip those that view would take.
   KEYS_LIST = ["ArrowDown", "ArrowDown", "ArrowUp", "End", "Home", "PageDown", "PageUp"]
     ## Press these where list may stand open; first one twice, since person does so most.
-  TYPED = ["7", "42", "0.5", "x", "-", "o"]  ## Write these there.
+  TYPED = ["7", "42", "0.5", "x", "o"]  ## Write these there.
   VIEW = (left: 420, top: 60, right: 1430, foot: 890)  ## Move pointer inside 3D view.
   DRAWER = (left: 10, top: 60, right: 390, foot: 890)  ## Move it inside drawer.
   WORDS = (left: 30, top: 90, right: 380, foot: 870)
@@ -71,6 +71,8 @@ const  #  List what person does, in words of `alike.nim`; weights are guesses at
     ## Let so many frames pass after act that something fades or slides on.
     ##   Each act takes half second by itself, on both sides.
   REST_KEY = 2
+  REST_STATE = 30
+    ## Let so many frames pass before state, so panel that key sent on stands. Glide takes less.
 
 
 
@@ -211,5 +213,6 @@ proc wander*(seed, states: Positive): string =
       walk.shut()
       walk.add("click", walk.random.sample(LISTS), REST_CLICK)
       walk.choose()
+    walk.add("rest", $REST_STATE)
     walk.add("state", &"wander-{state:02}")
   walk.lines.join("\n") & "\n"
