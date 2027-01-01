@@ -11,9 +11,11 @@
 import std/[options, random, sequtils, strutils, unittest]
 
 import ../../src/glazier/typing
+import ./broken_texts
 
 
 const  #  Hold what field of browser did with each text and each run of keys.
+  BROKEN = 3_000  ## Count random texts that hold bytes of no letter.
   MARK = "¦"  ## Split text of table at this, which no text of it holds.
   WORDS: seq[(string, string, string)] = @[  #!fix off
     # Pieces that second press marks, then stops of control with left, then of it with right.
@@ -484,3 +486,28 @@ suite "Internal: Typing":
     # Text that ends just there is whole.
     let whole = "é".repeat((BYTES_TYPED - 1) div 2) & 'a'.repeat((BYTES_TYPED - 1) mod 2)
     check whole.toTyped(0, 0).toText == whole
+
+
+  test "a byte that is no letter counts as one sign, and no key puts the caret past the text":
+    # Pasted text, or name of file, can hold any byte. Page shows each wrong one as U+FFFD.
+    for _ in 1..BROKEN:
+      let broken = drawBroken()
+      checkpoint escape(broken.bytes)
+      for (place, shown) in broken.starts:
+        check broken.toClean(broken.bytes.stopBefore(place)) == broken.clean.stopBefore(shown)
+        for as_windows in [false, true]:
+          check broken.toClean(broken.bytes.stopAfter(place, as_windows)) ==
+              broken.clean.stopAfter(shown, as_windows)
+          let (first, last) = broken.bytes.pieceAround(place, as_windows)
+          check (broken.toClean(first), broken.toClean(last)) == broken.clean.pieceAround(
+            shown,
+            as_windows
+          )
+      for stroke in Stroke:
+        let typed = broken.bytes.toTyped(0, broken.bytes.len).struck(stroke, is_marking = true)
+        check typed.caret in 0..typed.len
+
+
+  test "a longer text of such bytes alone is cut where the field is full":
+    for byte in ["\x80", "\xff", "\xe2"]:
+      check byte.repeat(BYTES_TYPED + 9).toTyped(0, 0).len == BYTES_TYPED - 1
