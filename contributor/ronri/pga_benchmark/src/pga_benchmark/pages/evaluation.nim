@@ -20,7 +20,7 @@
 ##     of proposal over pin on one log axis. Operations within spread and helpers moved are
 ##     counted.
 ##   Time counts cycles at one clock, and change can lower clock that core runs its code at. So
-##     note under figures names each function that did, with its ratio in wall time.
+##     note under figures names each function most of whose rows did, with its ratio in wall time.
 ##   Spread is read from evaluations themselves, over each function that change left alone while
 ##     it moved others. Time of such function moves too, most likely since change moves code beside
 ##     it. So range of those ratios is what page can mark by mistake, and page states it beside
@@ -29,7 +29,8 @@
 ##     moved by mistake.
 ##
 ##   Cost: measurand counts as touched where its library function moved. Measurand served by
-##     composition of several functions is left out, as `pairTimes` leaves it out of median.
+##     composition of several functions is left out, as `pairTimes` leaves it out of median. So
+##     note on clock leaves it out too, and text of P13 gives clock of its transforms by hand.
 ##   Cost: function whose code changed and whose counts did not counts as left alone. So real
 ##     change of its time widens spread.
 ##   Cost: diff takes table of common lengths over lines between shared head and tail.
@@ -192,17 +193,29 @@ func notesClock(
   ## Say of each function that moved where change ran it at other clock than pin in most runs.
   ##   Loop whose code stands near step of clock can meet both clocks in each build. Then its
   ##     ratios in cycles and in wall time agree, and nothing is said.
-  var measured_by_function: OrderedTable[string, seq[(float, float, float)]]
+  ##   Function speaks only where more than half of its rows did so, since one row can do so by
+  ##     place of its loop alone.
+  ##   Cost: step of host between builds can pass too, since it is 2.5% or more. So note gives both
+  ##     clocks, and never why they differ.
+  var
+    measured_by_function: OrderedTable[string, seq[(float, float, float)]]
+    rows_by_function: CountTable[string]
   let
     measured = evaluation{"algebras", algebra}
     measurands = baselines.getOrDefault(algebra){"measurands"}
   for id in touched(evaluation, baselines, algebra):
-    let (clocks, timing) = (measured{"clocks_apart", id}, measured{"times", id})
-    if clocks.isNil or timing.isNil: continue
+    let
+      (clocks, timing) = (measured{"clocks_apart", id}, measured{"times", id})
+      function = measurands{id, "library"}.getStr
+    if timing.isNil: continue
+    rows_by_function.inc function
+    if clocks.isNil: continue
     let (before, after, ratio) = (clocks[0].getFloat, clocks[1].getFloat, clocks[2].getFloat)
+    if abs(after / before - 1.0) <= CLOCK_APART: continue
     if abs(ratio / timing[2].getFloat - 1.0) <= CLOCK_APART: continue
-    measured_by_function.mgetOrPut(measurands{id}{"library"}.getStr, @[]).add (before, after, ratio)
+    measured_by_function.mgetOrPut(function, @[]).add (before, after, ratio)
   for function, rows in measured_by_function.pairs:
+    if 2 * rows.len <= rows_by_function[function]: continue
     let (before, after, ratio) = rows.sortedByIt(it[2])[rows.len div 2]  # Median of its rows.
     result.add textClock(code(function), before, after, ratio)
 
