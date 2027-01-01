@@ -34,6 +34,7 @@ var  #  Hold text of person, what it says, and elements of card while it is open
   KEYS: seq[Key[Action]]
   PROBLEMS: seq[string]  ## Say what is wrong with each line and key that page passes over.
   APPLY: proc(before: Chosen)  ## Hold routine of page that shows settings as they stand now.
+  IS_KEPT = true  ## Tell whether storage holds text, and did not refuse last write of it.
   FIELD, LIST, SAYING, BEFORE: JsObject  ## Hold parts of card; nil until person opens it.
 
 
@@ -73,15 +74,30 @@ proc follow(text: string) =
   ## Take text of person, keep it, and have page show what it says.
   let before = CHOSEN
   take(text)
-  discard store(KEY_SETTINGS, cstring(TEXT))
+  IS_KEPT = store(KEY_SETTINGS, cstring(TEXT))
+  draw()
+  APPLY(before)
+
+
+proc joinSettings*() =
+  ## Take text that other page of browser wrote, and show what it says.
+  let (kept, before) = (stored(KEY_SETTINGS), CHOSEN)
+  take(if kept.len > 0: kept else: TEXT_FIRST)
   draw()
   APPLY(before)
 
 
 proc change*(action: Action, value: Parameter) =
   ## Give setting value, as person asked by menu, key or panel, and write it where text holds it.
+  ##   Value follows from what person sees, as flip does.
+  ##   Text that other page kept with no event heard here comes first, so it stays.
   let outcome = CHOSEN.ran(action, [value])
-  if outcome.problem.isNone: follow(TEXT.withSettings(ROOT, CHOSEN, outcome.state))
+  if outcome.problem.isSome: return
+  let
+    wanted = action.described.toParameter(outcome.state.values[action])
+    kept = stored(KEY_SETTINGS)
+  if IS_KEPT and kept.len > 0 and kept != TEXT: joinSettings()
+  follow(TEXT.withSettings(ROOT, CHOSEN, CHOSEN.ran(action, [wanted]).state))
 
 
 proc replaceText(text: string) =
@@ -179,12 +195,4 @@ proc loadSettings*(apply: proc(before: Chosen)) =
   CHOSEN = initSettings[Action]()
   let (kept, before) = (stored(KEY_SETTINGS), CHOSEN)
   take(if kept.len > 0: kept else: TEXT_FIRST)
-  APPLY(before)
-
-
-proc joinSettings*() =
-  ## Take text that other page of browser wrote, and show what it says.
-  let (kept, before) = (stored(KEY_SETTINGS), CHOSEN)
-  take(if kept.len > 0: kept else: TEXT_FIRST)
-  draw()
   APPLY(before)

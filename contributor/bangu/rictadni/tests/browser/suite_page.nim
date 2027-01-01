@@ -1981,7 +1981,7 @@ proc checkCostsFinding() =
   ## Count what each act that finds or opens thing asks of index that storage keeps: nothing.
   const
     quiet: Costs = (0, 0, 0)
-    written: Costs = (0, 0, 1)  # act that changes setting, whose text is not index
+    written: Costs = (1, 0, 1)  # act that changes setting, in text of its own
   costs("menu opened", quiet): DOCUMENT.body.press("/")
   costs("query typed", quiet): typeInto("query", TAG_STORED)
   costs("thing opened", quiet): byId("query").press("Enter")
