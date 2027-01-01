@@ -1051,9 +1051,10 @@ copy from `curator/teacher`). Where neither hears, the page shows no button, and
 - **Cost:** a voice opens no file, which is the exception of #1935D4. A browser lists files only
   after a press, so the page moves the focus to that button and asks for `Enter`.
 
-Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chromium by `browser/suite_page.nim`. There a stand-in
-hears for the browser in one mode, for the host in another, and for neither in the rest.
-Unverified: a real microphone, the real host, and what real speech makes of these words.
+Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chromium by
+`browser/suite_page.nim`. There a stand-in hears for the browser in one mode, for the host in
+another, and for neither in the rest. Unverified: a real microphone, the real host, and what real
+speech makes of these words.
 
 ## Undo on the tag page
 
