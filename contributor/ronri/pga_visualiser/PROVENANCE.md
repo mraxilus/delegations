@@ -2390,6 +2390,12 @@ The zip holds the font faces, the licence of this project and the licence of eac
 Each font face names its own licence. A text for the person says how to start the program, and which
 commit it comes from.
 
+SDL3 holds two parts of others under a licence of their own, HIDAPI and `yuv2rgb`, and the zip holds
+the text of both. The build reads each file named `LICENSE` in the sources of SDL3, and refuses one
+whose folder `LICENCES_WINDOWS` does not name. So a new pin of SDL3 cannot add a part whose licence
+the zip lacks. Cost: a licence that stands only at the top of a source file passes unseen. OpenVR
+has such a one, and SDL3 leaves OpenVR out by default.
+
 **Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
 `opengl.nim` declares each call once, by one pragma, `entry`. On Linux the linker binds it, and the
 C compiler checks it against the header. On Windows it is a pointer, and `loadEntries` asks the
