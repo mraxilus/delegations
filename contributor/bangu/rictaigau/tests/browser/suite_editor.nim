@@ -471,6 +471,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       "zdani le dargu le karce"
     ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
     ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
+  TEXT_TIED = "mi cusku lu co'o .i mi tavla do ti ta tu .i mi tavla do ti ta tu .i co'o li'u"
+    ## pa selci'a poi pa se sitna ne'i ke'a cu ponse re jufra poi mintu to `#1186` toi
+  LENGTH_TIED = TEXT_TIED.find(" ti ta tu .i co'o")
+    ## le stuzi ne'i `TEXT_TIED` poi le cipra cu cfari lo nu ciska bu'u ke'a
   PUSHES_LEAST = 3
     ## jdice lo traji cmalu klani be lo cmene poi muvdu fi lo pritu bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
@@ -865,6 +869,11 @@ proc unitsDifferingFirst(a, b: JsObject): cstring {.importjs: "(function(a, b) {
   "k = 0; while (k < x.length && x[k] === y[k]) k++; " &
   "return 'unit ' + u + ', part ' + k + ': ' + x[k] + ' against ' + y[k]; } return ''; })(#, #)".}
   ## le pamoi pagbu .e le pamoi pagbu be ri poi `a` .e `b` cu ponse lo drata be ke'a
+proc unitsNaming(bar: int): seq[int] {.importjs: "(function(b) { return " &
+  "Array.from(document.querySelectorAll('.editor .unit')).map(function(u, k) { " &
+  "return u.querySelector('i[data-b=\"' + b + '\"] > b.auto') ? k : -1; })" &
+  ".filter(function(k) { return k >= 0; }); })(#)".}
+  ## le stuna'u be ro pagbu poi pa cmene be le linji `bar` cu zvati ke'a
 proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; " &
   "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
   ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
@@ -6330,6 +6339,33 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no word in its own task and none in next frame, builds only words that " &
         "changed in frame after, and each unit keeps its element"
+
+  # le linji be pa se sitna cu ponse pa pagbu ne'i ro jufra be ri to `#1186` toi
+  #   .i re pagbu cu mintu le ni ganra gi'e zmadu ro drata
+  #   .i le cmene cu zvati le pamoi be le re pagbu
+  #   .i ro lerfu poi se ciska cu ka'e galfi le porsi be lo nu pixra le jufra
+  block:
+    drawn(cstring(TEXT_TIED).toModel(true), none((int, int, bool)))
+    editor.focused
+    await settled()
+    await loadsStilled()
+    var bar_quoted = -1
+    for k, bar in current().bars:
+      if bar_quoted < 0 and $current().words[bar.first].text == "lu": bar_quoted = k
+    expectThat unitsNaming(bar_quoted) == @[1], "whole draw names quotation on first of its " &
+        "widest lines; got units `" & $unitsNaming(bar_quoted) & "`"
+    drawn(cstring(TEXT_TIED[0..<LENGTH_TIED]).toModel(true), none((int, int, bool)))
+    selected(LENGTH_TIED, LENGTH_TIED)
+    await settled()
+    await loadsStilled()
+    for letter in TEXT_TIED[LENGTH_TIED..^1] & " ":
+      editor.inputted("insertText", cstring($letter))
+      await settled()
+    await loadsStilled()
+    expectThat $current().text == TEXT_TIED & " " and unitsNaming(bar_quoted) == @[1],
+        "typed text names quotation on first of its widest lines; got units `" &
+        $unitsNaming(bar_quoted) & "` for `" & $current().text & "`"
+  ended "Name of quotation stands on first of two equal lines, in typed text as in text drawn whole"
 
   # le pixra ba ro nu cenba cu mintu pa mulno pixra be le mintu selci'a to `patched` .e `#1489` toi
   #   .i le papri cu cenba lo valsi poi cenba po'o ne'i le pu dacti be le pagbu
