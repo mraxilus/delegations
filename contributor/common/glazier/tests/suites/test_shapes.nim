@@ -582,10 +582,14 @@ suite "Internal: Shapes":
         foot: float(rand(top + 4 .. 70)),
         radius: float(rand(0..2)),
       )
-      let soft = ROOM.ink(one, WHOLE).mapIt(float(it)).sum
+      let
+        soft = ROOM.ink(one, WHOLE).mapIt(float(it)).sum
+        sides = 2 * (one.box.right - one.box.left + one.box.foot - one.box.top)
+        # Under blur of 1 px at most, formula of sharp box adds edge outside, and takes none inside.
+        edge = if one.box.radius == 0 and one.amount <= 1: 44 * sides else: 0.0
       one.amount = 0
       let sharp = ROOM.ink(one, WHOLE)
-      check abs(soft - sharp.mapIt(float(it)).sum) <= 0.03 * soft + 400
+      check abs(soft - sharp.mapIt(float(it)).sum) <= 0.01 * soft + 120 + edge
       one.kind = KindShape.Box
       check sharp == ROOM.ink(one, WHOLE)
 
