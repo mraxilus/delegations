@@ -1434,7 +1434,9 @@ proc saidState(): string = byId("heard-state").text
 
 proc isHearing(): bool =
   ## Test button says that page listens.
-  byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
+  result = byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
+  expectThat byId("voice").classList.contains(cstring"on").to(bool) == result,
+    "button shows what it says"
 
 
 proc checkVoice() =
@@ -1573,14 +1575,57 @@ proc checkVoice() =
   endHearing()
   expectThat isHearing() and startsHeard() == 3, "next session starts once last one ended"
   slowHearing(false)
+
+  # Keep silent: page goes on to hear, and still writes; after long silence it stops, and says so.
+  let written_before = $byId("text").value.to(cstring)
+  say("write one")
+  let state = byId("heard-state").firstChild
+  failHearing("no-speech")
   endHearing()
-  expectThat not isHearing() and saidState().len == 0, "silence ends session"
-  for error in ["no-speech", "not-allowed"]:
-    discard byId("voice").click()
-    failHearing(cstring(error))
-    expectThat isHearing() == (error == "no-speech"), "page goes on after silence alone"
-    endHearing()
-  expectThat saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE), "page says nothing hears"
+  expectThat isHearing() and startsHeard() == 4, "page hears on after silence"
+  say("two")
+  expectThat ($byId("text").value.to(cstring)).endsWith(" one two"), "page writes on after silence"
+  expectThat state.isConnected.to(bool), "state that stays is said once"
+
+  # End session while page writes: words that come late still go into text, and do nothing else.
+  lateHearing("close the door")
+  discard byId("voice").click()
+  expectThat ($byId("text").value.to(cstring)).endsWith(" one two close the door"),
+    "late words go into text; got `" & $byId("text").value.to(cstring) & "`"
+  expectThat not isHearing() and saidState().len == 0 and not isShown("palette-back"),
+    "page that hears nobody says nothing; got `" & saidState() & "`"
+  byId("text").value = cstring(written_before)
+  discard byId("voice").click()
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "next session writes nothing"
+  lateHearing("next")
+  say("stop")
+  expectThat isShown("palette-back") and saidState().len == 0, "late line acts, and page hears nobody"
+  byId("query").press("Escape")
+
+  # Stop by bar of heard words, which stands over menu, and as page goes out of sight.
+  discard byId("voice").click()
+  say("menu")
+  expectThat byId("heard-stop").isHeld, "person by hand reaches it over menu"
+  discard byId("heard-stop").click()
+  expectThat not isHearing() and isShown("palette-back"), "button of bar stops hearing alone"
+  byId("query").press("Escape")
+  discard byId("voice").click()
+  hidePage(true)
+  hidePage(false)
+  expectThat not isHearing(), "page out of sight hears nobody"
+
+  # Keep silent for long, then have browser refuse.
+  discard byId("voice").click()
+  for _ in 1..100: endHearing()
+  expectThat not isHearing() and saidState().len > 0, "long silence ends session, and page says so"
+  let ended_state = saidState()
+  discard byId("heard-stop").click()
+  expectThat saidState().len == 0, "person by hand takes that away"
+  discard byId("voice").click()
+  failHearing("not-allowed")
+  endHearing()
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE) and
+      saidState() != ended_state, "page says nothing hears"
   look("with voice refused")
   DOCUMENT.body.press("Escape")
   expectThat saidState().len == 0, "Escape takes that away"
@@ -1619,7 +1664,7 @@ proc checkVoiceOpening() =
   ended "Voice finds things, and opens one by its place or by its name"
 
 
-proc checkVoiceHost() =
+proc checkVoiceHost() {.async.} =
   ## Listen to person through host of page, which has form of its own.
   expectThat isShown("voice"), "page offers voice of host"
   discard byId("voice").click()
@@ -1631,6 +1676,18 @@ proc checkVoiceHost() =
   say("close")
   discard byId("voice").click()
   expectThat not isHearing() and stopsHeard() == 1, "press ends session"
+
+  # End session from host, which starts next one by press alone, and refuse one.
+  discard byId("voice").click()
+  endHearing()
+  expectThat not isHearing() and startsHeard() == 2 and saidState().len > 0,
+    "page says that host stopped"
+  refuseHearing(true)
+  discard byId("voice").click()
+  for _ in 1..3: await nextFrame()
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE),
+    "page says that host refused"
+  DOCUMENT.body.press("Escape")
   ended "Page hears through its host"
 
 
@@ -2910,7 +2967,7 @@ proc runSuite(mode: string) {.async.} =
   of MODE_RUNTIME:
     await checkRefusals()
     await checkRuntime()
-    checkVoiceHost()
+    await checkVoiceHost()
   of MODE_ANSWERED: checkAnswered()
   of MODE_NONE: checkKeptNone(Message.StatusRunNone)
   of MODE_UNREAD: checkKeptNone(Message.StatusRunUnread)

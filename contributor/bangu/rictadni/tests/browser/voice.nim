@@ -13,7 +13,10 @@ proc standBrowser*() {.importjs:
         "window.SpeechRecognition = class { constructor() { held.hearer = this; } " &
         "start() { if (held.is_refused) throw new Error('refused'); held.language = this.lang; " &
         "held.starts += 1; } " &
-        "stop() { held.stops += 1; if (!held.is_slow) this.onend({}); } }; })()".}
+        "stop() { held.stops += 1; if (held.late) hearWhole(held.late); held.late = ''; " &
+        "if (!held.is_slow) this.onend({}); } }; " &
+        "const hearWhole = (text) => held.hearer.onresult({resultIndex: 0, " &
+        "results: [Object.assign([{transcript: text}], {isFinal: true})]}); })()".}
   ## Stand for browser that hears.
 
 proc standNothing*() {.importjs:
@@ -27,7 +30,8 @@ proc makeDictation*(): JsObject {.importjs:
         "onState(f) { this.state = f; }, async start({language}) { " &
         "if (held.is_refused) throw {code: 'not_granted'}; held.language = language; " &
         "held.starts += 1; }, " &
-        "async stop() { held.stops += 1; this.state({state: 'idle'}); }}; })()".}
+        "async stop() { held.stops += 1; if (held.late) this.final({text: held.late}); " &
+        "held.late = ''; this.state({state: 'idle'}); }}; })()".}
   ## Make `dictation` of host that hears.
 
 proc hear*(text: cstring, is_whole: bool) {.importjs:
@@ -45,6 +49,14 @@ proc endHearing*() {.importjs:
 
 proc slowHearing*(is_slow: bool) {.importjs: "(HEARD.is_slow = #)".}
   ## Let session end moment after page asks, as real one does, once suite says so.
+
+proc lateHearing*(text: cstring) {.importjs: "(HEARD.late = #)".}
+  ## Hold words that come whole after page asks session to end, as last ones of real one do.
+
+proc hidePage*(is_hidden: bool) {.importjs:
+    "((hidden) => { Object.defineProperty(document, 'hidden', {value: hidden, " &
+        "configurable: true}); document.dispatchEvent(new Event('visibilitychange')); })(#)".}
+  ## Put page out of sight, as other tab over it does, or back.
 
 proc refuseHearing*(is_refused: bool) {.importjs: "(HEARD.is_refused = #)".}
   ## Make next start fail, as where person refuses microphone.
