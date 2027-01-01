@@ -63,6 +63,21 @@ proc stepDesk() {.apart.} =
   FOUND += int(dialogue.last.isSome)
 
 
+proc sayWords() {.apart.} =
+  ## Write note by line whose words hold no mark, as most notes do.
+  ##   Reader that looks for partner of each mark anyhow shows here, and more so in page.
+  var dialogue = initDialogue[Desk, Action](TEXT_FIRST.toDesk.desk)
+  dialogue.say("write milk at 33", Modality.Text)
+  FOUND += int(dialogue.last.isSome)
+
+
+proc sayExact() {.apart.} =
+  ## Run action in form of file, which needs no word of line read by phrases.
+  var dialogue = initDialogue[Desk, Action](TEXT_FIRST.toDesk.desk)
+  dialogue.say("(move clock 45)", Modality.Text)
+  FOUND += int(dialogue.last.isSome)
+
+
 proc sayEditor() {.apart.} =
   ## Run line whose word leads by its tag alone, which is slowest one that person can type.
   var dialogue = initDialogue[Editor, Setting](initEditor())
@@ -100,7 +115,8 @@ proc placeSettings() {.apart.} =
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
-    readBroken, sayDesk, stepDesk, sayEditor, sayTable, searchEditor, rewriteFile, placeSettings
+    readBroken, sayDesk, sayWords, sayExact, stepDesk, sayEditor, sayTable, searchEditor,
+    rewriteFile, placeSettings
   ]:
     let before = FOUND
     probe()
