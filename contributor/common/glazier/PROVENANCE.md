@@ -593,8 +593,9 @@ read off SDL3.
 - **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
   the subcommand `windows` builds. The suites move one pointer, so they go one after the other. Each
   one passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.
-  - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
-    the dialog goes, as a person does. Wine never showed that.
+  - The dialog of Windows lost the first `Escape` while it still opened, and once the last twelve
+    letters of a path. So the suite presses and writes again until the dialog has it, as a person
+    does. Wine never showed that.
   - So each suite closes every window that it opened, and opens each one away from the pointer. A
     window under the pointer hears of it at a moment that no suite knows. One that stays open keeps
     SDL3 from its end, which the next suite looks for.
