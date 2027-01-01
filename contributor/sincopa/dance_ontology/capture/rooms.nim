@@ -730,9 +730,7 @@ func settled*(
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
   ##     Next round starts longer only where this one led to better at once. Else each second try of
   ##         phone that lies still would fail.
-  ##   Rounds end where claims promise next to nothing of step that nothing cut short. One that went
-  ##       too far gains little, and so does one that was damped more. Phone that lay in dark came
-  ##       out 2 cm off where such step ended them.
+  ##   Rounds end where one gains next to nothing.
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
@@ -749,7 +747,7 @@ func settled*(
       (kept.slopes, kept.bias) = (result.slopes(felt, carries), result.bias)
     let equations = result.claims(looks, carries, kept.slopes, stray)
     var
-      most = 0.0  # Hold what last step gained, or what claims promised of it, if that is more.
+      gain = 0.0
       is_first = true
     while damping < DAMPING_MOST:
       let step = equations.solved(damping, kept.guide)
@@ -759,8 +757,7 @@ func settled*(
           carries_next = next.carries(felt, rests)
           cost_next = next.cost(looks, carries_next, stray)
         if cost_next < cost:
-          let gain = cost - cost_next
-          most = max(gain, step.get.gain)
+          gain = cost - cost_next
           result = next
           (carries, cost) = (carries_next, cost_next)
           if is_first: damping = max(0.2 * damping, 1e-7)
@@ -774,7 +771,7 @@ func settled*(
       rests = rests_next
       carries = result.carries(felt, rests)
       cost = result.cost(looks, carries, stray)
-    elif is_first and most < GAIN_LEAST * cost: return
+    elif gain < GAIN_LEAST * cost: return
 
 
 func begun*(
