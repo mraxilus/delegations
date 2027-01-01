@@ -32,6 +32,8 @@ suite "Internal: Chords":
     check chord("-", "Slash") == "Minus"  # German key at place of `/`
     check chord("7", "Numpad7") == "7"
     check chord(" ", "Space") == "Space"
+    check chord("\\", "Backslash") == "Backslash"
+    check chord("\\", "Minus", {Held.Control, Held.Alt}) == "Ctrl+Alt+Backslash"  # German
 
 
   test "key that types no letter of list goes by its place":
@@ -44,13 +46,22 @@ suite "Internal: Chords":
     check chord("Enter", "", {Held.Control}) == "Ctrl+Enter"  # keyboard on screen gives no place
 
 
+  test "key of numeric pad that types nothing counts as its twin":
+    check chord("Enter", "NumpadEnter", {Held.Control}) == "Ctrl+Enter"
+    check chord("ArrowUp", "Numpad8", {Held.Alt}) == "Alt+Up"
+    check chord("Delete", "NumpadDecimal") == "Delete"
+
+
   test "keyboard has each key that first text names, and no key of other form":
     for key in TEXT_FIRST.readSettings(ROOT, initSettings[Action]()).keys:
       checkpoint key.chord
       check key.chord.isOnBoard
     for name in ["A", "0", "F1", "F12", "Ctrl+Alt+Shift+Left", "Comma", "Space", "PageUp"]:
       check name.isOnBoard
-    for name in ["", "a", "F0", "F13", "Foo", "Alt+Ctrl+K", "Ctrl+", "ctrl+K", "/", "Meta+K"]:
+    for name in [
+      "", "a", "F0", "F13", "Foo", "Alt+Ctrl+K", "Ctrl+", "ctrl+K", "/", "Meta+K", "Shift+Slash",
+      "Ctrl+Shift+Space",
+    ]:
       checkpoint name
       check not name.isOnBoard
 
@@ -58,8 +69,8 @@ suite "Internal: Chords":
   test "page shows key by sign that keyboard prints, and names it to screen reader by its form":
     for (chord, shown, shortcut) in [
       ("Slash", "/", "/"), ("Ctrl+K", "Ctrl+K", "Control+K"),
-      ("Ctrl+Enter", "Ctrl+⏎", "Control+Enter"), ("Alt+Left", "Alt+←", "Alt+Left"),
-      ("Escape", "Esc", "Escape"), ("Space", "Space", "Space"),
+      ("Ctrl+Enter", "Ctrl+⏎", "Control+Enter"), ("Alt+Left", "Alt+←", "Alt+ArrowLeft"),
+      ("Escape", "Esc", "Escape"), ("Space", "Space", "Space"), ("Backslash", "\\", "\\"),
     ]:
       check chord.toShown == shown
       check chord.toShortcut == shortcut
