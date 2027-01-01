@@ -553,7 +553,7 @@ ni'o **le papri cu pixra ro canlu poi lidne pa linji gi'e na galfi le se ciska t
   .i ki'u bo ro nu cenba be ri cu muvdu ro jufra
   .i da'i va'o lo nu `vw` cu jdice ri kei ro cmalu nu cenba le ni ganra cu muvdu ro jufra
   .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi
-  .i de'i `2027-01-01` ne'i `Chromium` le selci'a pe la .alis. cu clani `52696 px` va'o lo nu le
+  .i de'i `2027-01-01` ne'i `Chromium` le selci'a pe `Wikipedia` cu clani `52696 px` va'o lo nu le
       papri cu ganra `390 px`
   .i ri pu clani `48886 px`
   .i va'o lo nu le papri cu ganra `1280 px` kei ri cu clani `17810 px` gi'e pu clani `17630 px`
