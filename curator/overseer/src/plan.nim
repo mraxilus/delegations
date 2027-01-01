@@ -82,8 +82,9 @@ const  #  List files whose change selects projects, and form of stamp that plan 
   }  ## Give project whose suite reads files of folder as it runs, for each folder in no project.
      ##   Literal names file and no folder, so reader of `staticRead` finds none of these.
   SIGNS_PATH = ["name-pages", DIRECTORY_OVERSEER & "/src/homes.nim"]
-    ## List words that stand in source of project which shows path of its page: subcommand of koch
-    ##     that prints it, and module whose rule copy names (Article II.9).
+    ## List words that stand in source or page of project which shows path of page.
+    ##   One is subcommand of koch that prints it, and one is module whose rule copy names
+    ##       (Article II.9).
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
@@ -208,12 +209,12 @@ func readersPath(
   ## Map `README.md` of each domain to those of directories that show path which koch gives page.
   ##   Path links page of domain, by address that `README.md` names (`homes.nim`).
   ##     So change of that file changes page whose build asks koch for path, and none of its source.
-  ##   One of `SIGNS_PATH` in Nim source tells of it, in comment too.
+  ##   One of `SIGNS_PATH` in Nim source or page tells of it, in comment too.
   ##     Project that spells path by hand says there what it copies, and same change breaks it.
   ##   Cost: change to `homes.nim` selects none of them, though path takes its form there.
   ##     Every change of home pages would else drive seven projects, while suite there holds form.
   for e in tree:
-    if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
+    if not [EXTENSIONS[Dialect.Module], ".html"].anyIt(e.path.endsWith(it)): continue
     let directory = e.path.split('/').directoryProject
     if directory notin directories or directory == DIRECTORY_OVERSEER: continue
     if SIGNS_PATH.anyIt(it in e.content):
