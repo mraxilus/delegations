@@ -4171,32 +4171,41 @@ suiteInProc "Internal: Pages":
         check font_face.endsWith(".ttf")  # Article X.8: Noto font face whole, never subset
 
 
-  test "spread is assumed until quiet evaluations give enough ratios":
-    let quiet = %*{"taken": {"runs": RUNS_EVALUATION},
-        "algebras": {"rga4d": {"functions": {}, "times": {"a": [1.0, 1.0, 1.0]}}}}
-    check spread([quiet]).count == 0  # too few ratios: spread assumed
-    check spread([quiet]).low < 1.0 and spread([quiet]).high > 1.0  # around no change
-
-
-  test "spread reads evaluations over runs in use alone, and holds 99% of their ratios":
+  test "spread reads functions left alone where others moved, over runs in use, and holds 99%":
     var
+      measurands = newJObject()
       times = newJObject()  # 400 ratios, evenly from ×0.90 to ×1.10
       times_few = newJObject()  # 100 ratios, each ×1.00
-    for i in 0 ..< 400: times["m" & $i] = %*[1.0, 1.0, 0.9 + 0.2 * float(i) / 399.0]
+    for i in 0 ..< 400:
+      measurands["m" & $i] = %*{"library": "f" & $i}
+      times["m" & $i] = %*[1.0, 1.0, 0.9 + 0.2 * float(i) / 399.0]
     for i in 0 ..< 100: times_few["m" & $i] = %*[1.0, 1.0, 1.0]
+    measurands["sum"] = %*{"library": "+"}
+    measurands["chain"] = %*{"library": ""}  # composition, which no function names
     let
-      current = %*{"taken": {"runs": RUNS_EVALUATION},
-          "algebras": {"rga4d": {"functions": {}, "times": times}}}
-      older = %*{"taken": {"runs": 5}, "algebras": {"cga5d": {"functions": {},
-          "times": {"a": [1.0, 1.0, 0.5], "b": [1.0, 1.0, 2.0]}}}}
+      baselines = {"rga4d": %*{"measurands": measurands},
+          "cga5d": %*{"measurands": measurands}}.toTable
+      moved = %*{"+": {"before": {"adds": 2}, "after": {"adds": 1}}}
+      current = %*{"taken": {"runs": RUNS_EVALUATION}, "algebras": {
+        "rga4d": {"functions": moved, "times": times},
+        "cga5d": {"functions": {}, "times": {"m0": [1.0, 1.0, 0.1], "m1": [1.0, 1.0, 9.0]}},
+      }}
+      older = %*{"taken": {"runs": 5}, "algebras": {"cga5d": {"functions": moved,
+          "times": {"m0": [1.0, 1.0, 0.5], "m1": [1.0, 1.0, 2.0]}}}}
       few = %*{"taken": {"runs": RUNS_EVALUATION},
-          "algebras": {"rga4d": {"functions": {}, "times": times_few}}}
-      read = spread([current, older])
-    check read.count == 400  # evaluation over five runs left out
+          "algebras": {"rga4d": {"functions": moved, "times": times_few}}}
+      quiet = %*{"taken": {"runs": RUNS_EVALUATION},
+          "algebras": {"rga4d": {"functions": {}, "times": times}}}
+    times["sum"] = %*[1.0, 1.0, 0.2]  # function that change moved
+    times["chain"] = %*[1.0, 1.0, 0.3]
+    let read = spread([current, older], baselines)
+    check read.count == 400  # moved, chain, quiet algebra and evaluation over five runs left out
     check read.low == times["m2"][2].getFloat and read.high == times["m397"][2].getFloat
       # 99%: two ratios of 400 cut from each end
     check "99% of 400 time ratios" in textSpread(read.low, read.high, read.count, 1)
-    check spread([few]).count == 0  # 100 ratios cut none from each end: spread assumed
+    for document in [few, quiet]:  # 100 ratios cut none from each end, and quiet one gives none
+      let assumed = spread([document], baselines)
+      check assumed.count == 0 and assumed.low < 1.0 and assumed.high > 1.0
 
 
   test "every grid in shell and docket bounds its columns, so wide content scrolls in place":
@@ -4830,12 +4839,13 @@ suiteInProc "Internal: Shown words":
         @["places", "place", "places"]]
     check textFact(Fact.BoxesTabled, 1) == "box the library builds from a table of its own"
     check [0, 1, 2].mapIt(textSpread(0.9, 1.1, it, it)) == [
-      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since too few " &
-          "evaluations here change nothing.",
-      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio in " &
-          "evaluations over 1 run that change no library function.",
-      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios in " &
-          "evaluations over 2 runs that change no library function."]
+      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since the " &
+          "evaluations here time too few functions that a change left alone.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio, over " &
+          "1 run. Each one times a function that a change left alone, while it moved others.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios, " &
+          "over 2 runs. Each one times a function that a change left alone, while it moved " &
+          "others."]
     check [0, 1, 2].mapIt(textListed(["a", "b", "c"][0..it])) == ["a", "a and b", "a, b and c"]
 
 
