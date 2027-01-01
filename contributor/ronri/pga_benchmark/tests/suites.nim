@@ -33,7 +33,7 @@ from ../src/pga_benchmark/batches {.all.} import
   SUM_ROUND, TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/clock {.all.} import
-  CYCLES_MULTIPLY, READINGS_LEAST, READINGS_MOST, rest, STEPS_CHAIN
+  CLOCK_RESTED, CYCLES_MULTIPLY, READINGS_LEAST, READINGS_MOST, rest, STEPS_CHAIN
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOST
@@ -596,19 +596,23 @@ suiteInProc "Internal: Measurements":
     var clock_rested = Inf
     check rest(scripted(@[high]), clock_rested) == READINGS_MOST  # first rest finds clock of host
     check clock_rested == high
-    for (clocks, count) in [
-      (@[high], READINGS_LEAST),  # light loop came before
-      (low.repeat(50) & high, 50 + READINGS_LEAST),  # heavy loop came before
-      (high.repeat(40) & @[0.9, high], READINGS_LEAST),  # one low reading is interrupt
-      (high.repeat(40) & @[low, low, high], 42 + READINGS_LEAST),  # loop lowered clock late
-      (@[high + 0.1], READINGS_LEAST),  # host raised clock
+    for (clocks, count, clock) in [
+      (@[high], READINGS_LEAST, high),  # light loop came before
+      (low.repeat(50) & high, 50 + READINGS_LEAST, high),  # heavy loop came before
+      (high.repeat(40) & @[0.9, high], READINGS_LEAST, high),  # one low reading is interrupt
+      (high.repeat(40) & @[low, low, high], 42 + READINGS_LEAST, high),  # clock fell late
+      (@[high * 0.99], READINGS_LEAST, high),  # clock moved within bound, and no rest follows it
+      (@[high + 0.1], READINGS_LEAST, high + 0.1),  # host raised clock
+      (@[high], READINGS_MOST, high),  # and lowered it again
     ]:
       checkpoint $clocks.len & " readings given"
       check rest(scripted(clocks), clock_rested) == count
-      check clock_rested == high
+      check clock_rested == clock
     check rest(scripted(3.7.repeat(READINGS_LEAST) & low), clock_rested) == READINGS_MOST
-    check clock_rested == low  # host lowered clock for good, and last readings give it
+    check clock_rested == low  # host lowered clock for long, and last readings give it
     check rest(scripted(@[low]), clock_rested) == READINGS_LEAST
+    check rest(scripted(@[high]), clock_rested) == READINGS_LEAST
+    check clock_rested == high  # clock came back, so next rest waits for it again
 
 
   test "longest rest outlasts low clock, and least one shows that none is on its way":
@@ -618,7 +622,9 @@ suiteInProc "Internal: Measurements":
       (ms_window, ms_lowering) = (4.2, 0.11)
     check float(READINGS_MOST - READINGS_LEAST) * ms_reading > ms_window
     check float(READINGS_LEAST) * ms_reading > 2.0 * ms_lowering
+    CLOCK_RESTED = Inf
     restClock()  # real one ends, whatever clock it meets
+    check CLOCK_RESTED < Inf  # and it read clock of this core
 
 
   test "clock of round is higher of readings beside it, so interrupt of one shortens no round":
