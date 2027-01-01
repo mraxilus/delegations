@@ -1082,6 +1082,21 @@ suite "Internal: Sliders":
     check window.said(0) == (false, true)
 
 
+  test "a slider that leaves in mid of its drag has the window tell of it, once":
+    for (way, is_cut) in [(@[0.8], true), (@[0.5], false), (@[0.5, 0.7, 0.5], false)]:
+      var window = open()
+      discard window.controls.takeButtonDown(ButtonMouse.Left, x(way[0]), 30, window.now)
+      for value in way:
+        window.controls.takeMotion(x(value), 30, window.now)
+        window.frame
+        check not window.controls.isDragCut
+      window.is_standing = false
+      window.frame
+      check window.controls.isDragCut == is_cut and not window.controls.isAnswering
+      window.frame
+      check not window.controls.isDragCut
+
+
   test "a finger whose slider turns grey or leaves presses nothing as it lifts":
     for is_leaving in [false, true]:
       for has_moved in [false, true]:

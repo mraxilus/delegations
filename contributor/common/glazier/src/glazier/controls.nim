@@ -177,6 +177,7 @@ type  #  Define what frame declared.
     moved_answered: seq[Moved]  ## Hold what frame under way answers of that.
     has_answered: bool  ## Tell whether last frame answered press or slider.
     drags: seq[Drag]  ## Hold each drag under way: that of mouse, and one for each finger.
+    is_drag_cut: bool  ## Tell whether slider left in last frame, in mid of drag that changed it.
     tapped: Option[Id]  ## Name control that finger pressed last, while that shows.
     tapped_until: float
     fingers: seq[int]  ## Name fingers that came down on controls.
@@ -935,6 +936,11 @@ func isMoving*(controls: Controls): bool =
       controls.sent.len > 0 or controls.wanted.isSome or controls.tapped.isSome or
       controls.moved_sliders.len > 0 or (controls.part.isSome and controls.scroll.isMoving)
 
+func isDragCut*(controls: Controls): bool = controls.is_drag_cut
+  ## Tell whether slider left in last frame, while person dragged it and had changed its value.
+  ##   No frame declares it then, so none can tell its end. Ask this after `finish`, and keep step.
+
+
 func isPointerTaken*(controls: Controls): bool =
   ## Tell whether pointer is for controls now, so scene shows nothing under it.
   controls.side == Side.Controls or
@@ -1138,12 +1144,16 @@ func finish*(controls: var Controls) =
   let held = controls.shown.find(controls.held)
   if held < 0: controls.held = none(Id)
   elif not controls.shown[held].is_enabled: controls.is_held_shown = false
+  controls.is_drag_cut = false
   for i in countdown(controls.drags.high, 0):
     let
       drag = controls.drags[i]
-      at = controls.shown.find(some(drag.id))
+      (at, before) = (controls.shown.find(some(drag.id)), controls.laid.find(some(drag.id)))
     if controls.isSlider(at): continue
-    controls.tellEnd i
+    # Tell end to slider that stands there still, and keep for program that one which left had any.
+    if at >= 0 and controls.shown[at].layer == Layer.Slider: controls.tellEnd i
+    elif before >= 0 and drag.isChanged(controls.laid[before], controls.laid[before].track.value):
+      controls.is_drag_cut = true
     controls.drags.delete i
     # Finger that went across never told scroll so, and its lift would pass for tap.
     if drag.finger.isSome:
