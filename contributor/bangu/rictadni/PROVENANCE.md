@@ -1020,7 +1020,7 @@ that saves the file. A second page in a frame changes the text too.
 ## Voice of the tag page
 
 **A person reaches each act and each button by voice alone (#1935D4).** A button in the bar, or
-`Alt+L`, starts to hear, and the same press stops. One press is thus what a voice needs from a hand.
+`Alt+L`, starts to hear, and the same press stops. So a voice needs one press of a hand.
 
 - **A line that a person says does what the same line of the menu does.** So voice has no list of
   acts of its own. A line that names nothing stands in the menu as a query, and `take two` opens the
