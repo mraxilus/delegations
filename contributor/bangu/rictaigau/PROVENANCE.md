@@ -66,6 +66,20 @@ ni'o **le mintu bakfu cu vasru `tallier` ji'a noi kancu le nu gunka be pa cipra 
   .i le judri be ri cu zvati `nim.cfg` ki'u lo nu le judri be `crier` cu go'i
   .i le crujva cu du `Prosperity Public License 3.0.0` to `tallier.nimble` toi
 
+ni'o **le ca stodi cu sutra zmadu le prula'i stodi gi'e fukpi zmadu ri to `tests/probes.nim` toi**
+  .i le prula'i stodi cu du `6fb60d1040600f1dbc34401b5813ee4ba82f866d`
+  .i ro namcu cu klani lo minde be le skami .a lo bivjetka poi se fukpi de'i `2027-01-01`
+
+  | Cipra | Minde, prula'i | Minde, ca | Bivjetka, prula'i | Bivjetka, ca |
+  | --- | --- | --- | --- | --- |
+  | `typeLetter` | 6328074 | 5707996 | 193649 | 810624 |
+  | `deleteLetterLong` | 4448890 | 2793407 | 132144 | 326653 |
+  | `typeLetterLong` | 1151846 | 1139571 | 43131 | 114304 |
+  | `openTree` | 1331126 | 1355943 | 101247 | 163039 |
+
+ni'o le vi selgu'a cu mintu fi le re cipra
+  .i se ki'u bo ro cenba be lo namcu cu krasi le genturfa'i
+
 ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
   .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
   .i `ricysoho/style` cu vasru lo javni pe `CSS` ge'u .e le skari be ro klesi be lo linji
