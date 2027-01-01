@@ -164,6 +164,8 @@ The Architect ruled D48 a, D49 f and D50 a on
 - **P04, `basis-set-forms`.** This proposal builds on it. Its operator stands beside the forms of
   P04, reads their helpers, and names its result through `zeroNamed` of P14. Every edit quotes
   text of pin as P04 leaves it.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There the plugin writes the sum of each pair of types, in the order that spends fewer operations.
 - **P01, `cayley-derivation`.** It replaces `pga/cayleys.nim` whole, and keeps
   `CAYLEYS_WEDGE_DOT`, `CAYLEYS_REVERSE` and the fields of each term. This proposal edits no line
   of that file, so either order applies.
