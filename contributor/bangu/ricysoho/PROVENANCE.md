@@ -1704,12 +1704,18 @@ ni'o le jimte cu zmadu ro selci'a poi lo prenu pu ciska ke'a gi'e mleca lo klani
   .i lo cnino cilta ne'i `Chromium` cu spofu bu'u ji'i 780 jvasni
   .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 nu pilno to `nimCallDepthLimit` toi
 
-ni'o ro samtci cu to'e curmi bu'u pa stuzi
+ni'o so'a selci'a cu ponse pa stuzi be le srera ne'i ro samtci
   .i se ki'u bo lo papri .e lo jbezba cu dunda pa mintu `NIF`
+  .i ku'i va'o lo nu zo tu'e .a zo ni'o cu lidne pa jufra poi dukse kei `readText` ce'o
+      `StreamReader` ka'e cusku re stuzi
+  .i mupli fa lo'u tu'e lo klama cusku do le'u noi vasru 28 me zo nu
   .i lo selcu'a pe lo purci nu tcidu cu galfi no nu to'e curmi Verified by `suites/test_live.nim`.
   .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
   .i le stuzi cu du le krasi be le jvasni poi dukse gi'e na du le krasi be le jufra
       Verified by `suites/test_prose.nim`.
+  .i ku'i va'o lo nu le selcu'a pu selfa'i kei le stuzi cu du le krasi be le selcu'a
+  .i ki'u bo le selcu'a na cusku lo du'u ma kau ne'i ri cu dukse
+  .i mupli fa lo'u coi klama le'u noi vasru 28 me zo nu gi'e se srera le pamoi be ri
   .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
 
 ni'o **`NESTS_MOST` pe `grammar.nim` cu jimte lo te kancu be lo kravla poi ca'o kalri ne'i pa
@@ -2309,7 +2315,7 @@ ni'o **`TextsKept` cu ralte lo valsi .e lo pagbu pe so'i simsa selci'a** to `#22
   .i ki'u bo ca la'e di'u le temci be lo nu tcidu dau jufra cu du `77 µs` gi'e na du `190 µs` de'i
       `2027-01-01`
   .i `readText` poi no `TextsKept` cu kansa ke'a na ralte pa pagbu poi go'i
-  .i ki'u bo ca la'e di'u le temci be lo nu tcidu pa jufra cu zmadu fo `6%`
+  .i ki'u bo da'i lo nu ralte ji'a ro le pagbu cu jmina `6%` le temci be lo nu tcidu pa jufra
   .i se to'e cuxna fa lo nu le tcidu cu zbasu no tricu
   .i ji'a se to'e cuxna fa lo nu le tcidu cu ralte le jalge pe ro mulselci'a
   .i ki'u bo le temci na cenba ja'i re nu merli
