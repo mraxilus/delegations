@@ -16,8 +16,10 @@
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`); check         |
 ##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
-##   |               | page, run its suite and collect what it draws in Chromium            |
-##   |               | (`tools/page.nim`)                                                   |
+##   |               | page, run its suite, hold what its acts cost, and collect what it    |
+##   |               | draws in Chromium (`tools/page.nim`)                                 |
+##   | recount       | build page, and write what its acts cost to `tests/costs_page.nim`,  |
+##   |               | where change of cost is meant (`tools/page.nim`)                     |
 ##   | passage       | print passage to read aloud, with place and meaning of each sentence |
 ##   |               | (`app/print_passage.nim`)                                            |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
@@ -46,7 +48,7 @@
 ##       Folder with no package of library that teaches leaves these to store.
 ##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Build script imports no package, since `koch list-packages` runs it before Atlas restores any.
-##     So `page` and part of `drive` run as own program.
+##     So `page`, `recount` and part of `drive` run as own program.
 ##   Cost: it runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
@@ -66,7 +68,7 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of subcommands.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|" &
+      "<listen <file>|live [<file>]|page|pack|drive|recount|passage|score <file>|" &
       "judge <file> [<best> [<words>...]]|stress|teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH* = "../../../koch.nim"
@@ -400,6 +402,10 @@ proc main(): int =
     2
   of "drive":
     if paramCount() == 1: return drive()
+    stderr.write USAGE
+    2
+  of "recount":
+    if paramCount() == 1: return execCmd(COMMAND_PAGE & "recount")
     stderr.write USAGE
     2
   of "passage":

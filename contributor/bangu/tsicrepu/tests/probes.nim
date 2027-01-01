@@ -8,6 +8,7 @@
 ##     Unprobed: isConsonant, isVowel: they make sentences of synthetic voice, before teaching.
 ##     Unprobed: readWord: one run reads each word of passage three times at most.
 ##     Unprobed: add, finish, initSave: one run saves its file once, at its end.
+##     Unprobed: toggleSide: page alone calls it, and `probes_page.nim` counts five acts that do.
 
 {.experimental: "strictFuncs".}
 
