@@ -47,8 +47,10 @@ const
   LOOKS = 8  ## Let each mark be seen so many times.
   LEFT_LITTLE = 1e-10  ## Ask for step until such share of it is left.
   LEFT_MOST = 1e-6  ## Let claims still pull at unknown by so much then, where slopes are about one.
-  LEFT_EASED = 1e-3
-    ## Let step of one round miss such share of what best one gains, where guide hides what is free.
+  LEFT_EASED: array[bool, float] = [1e-3, 3e-3]
+    ## Let step of one round miss such share of what best one gains, where guide hides what is free,
+    ##     and more where claims are those of film: 0.0016 when set. Of 60 other films, one missed
+    ##     0.019, and nine in ten missed 0.003 at most.
   DAMPINGS = [0.0, 0.1, 10.0]
   NUDGE = 0.1  ## Weigh each look by so much more or less from one round to next.
   DRAWS = 2000  ## Draw claims so many times: their spread is then known within 2%, one spread.
@@ -56,9 +58,11 @@ const
 
 const  #  Set how film is drawn.
   LENGTHS = [60, 240, 1500]  ## Draw films of so many moments: 12 seconds to five minutes.
-  WAYS_MOST = [33, 59, 76]
-    ## Let step of each ask for so many ways at most: 30, 54 and 70 when set. Without any one part
-    ##     of guide, first one asked for 38 to 400.
+  LENGTHS_STALE = [30, 60, 120, 240]
+  WAYS_MOST: array[bool, array[3, int]] = [[31, 57, 74], [31, 57, 74]]
+    ## Let step of each ask for so many ways at most, where moments stand even and where film
+    ##     pauses: 28, 53 and 70 when set, and one more with pauses. Without any one part of guide,
+    ##     first one asked for 38 to 400.
   LENGTH_LONGEST = 3000
   LENGTH_CUT = 600
     ## Draw film so long that its step is cut short where nothing says how it moves as one body: at
@@ -68,6 +72,7 @@ const  #  Set how film is drawn.
   SPREAD_OFF = 0.005
   LEFT_LONG = 1e-5  ## Ask for so much that step takes more ways than tire guide by themselves.
   APART = 0.2  ## Let moments be so many seconds apart.
+  PAUSE = (each: 40, seconds: 8.0)  ## Let film pause for so long after each so many moments.
   START: Vector = (2.9, 1.1, 1.7)  ## Let phone begin there.
   STEP = 0.1  ## Let phone move by about so many metres from one to next.
   FAR = 3.0  ## Let marks stand about so many metres off.
@@ -119,16 +124,20 @@ func standing(at: float; place, speed: Vector): Standing =
       axis.x, axis.y, axis.z]
 
 
-proc filmed(rng: var Rand, moments: int): Claims =
+proc filmed(rng: var Rand; moments: int; is_paused = false): Claims =
   ## Draw claims as film and chip make them, so that film bends, turns and grows at little cost.
   ##   Mark is seen across line of sight alone, by moments that stand close together.
+  ##   Moments stand even, or film pauses now and then, as solver sees phone that lies still.
   result = rng.drawn(moments)
   for i in 0..<EACH * moments: result.ties[i] = FREE
 
   # Let phone wander, and put marks round it.
   var
+    ats: seq[float]
     path: seq[Vector]
     marks: seq[Vector]
+  for i in 0..<moments:
+    ats.add APART * float(i) + (if is_paused: PAUSE.seconds * float(i div PAUSE.each) else: 0.0)
   for i in 0..<moments: path.add (if i > 0: path[^1] else: START) + rng.vector * STEP
   for mark in 0..<result.marks:
     marks.add path[clamp(mark - 5, 0, moments - 1)] + rng.vector.unit.get * FAR
@@ -150,13 +159,13 @@ proc filmed(rng: var Rand, moments: int): Claims =
     for a in 0..<EACH:
       let (now, before) = (EACH * moment + a, EACH * (moment - 1) + a)
       var bond = Bond(value: rng.gauss, slopes: @[(now, FIRMNESS), (before, -FIRMNESS)])
-      if a < 3: bond.slopes.add (before + 3, -FIRMNESS * APART)
+      if a < 3: bond.slopes.add (before + 3, -FIRMNESS * (ats[moment] - ats[moment-1]))
       result.bonds.add bond
 
   for i, place in path:
-    result.standings[i] = standing(
-      APART * float(i), place,
-      (if i < path.high: path[i+1] - place else: default(Vector)) * (1.0 / APART))
+    let speed = if i == path.high: default(Vector)
+                else: (path[i+1] - place) * (1.0 / (ats[i+1] - ats[i]))
+    result.standings[i] = standing(ats[i], place, speed)
 
 
 func weigh(sight: var Sight, weight: float) =
@@ -308,30 +317,47 @@ suite "Internal: Equations":
 
 
   test "step gains what best one does by guide that left some unknowns nearly free":
-    for moments in MOMENTS:
+    for is_film in [false, true]:
+      for moments in (if is_film: @LENGTHS_STALE else: @MOMENTS):
+        var
+          rng = initRand(moments)
+          guide: Guide
+        let
+          claims = if is_film: rng.filmed(moments) else: rng.drawn(moments)
+          best = claims.left(claims.toEquations.solved(0.0, LEFT_LITTLE).get).cost
+        check claims.loosened.toEquations.solved(0.0, guide).isSome
+        let
+          step = claims.toEquations.solved(0.0, guide)
+          missed = (claims.left(step.get).cost - best) / (claims.left(claims.still).cost - best)
+        checkpoint $moments & " moments, film " & $is_film & ": misses " & $missed
+        check missed < LEFT_EASED[is_film]
+
+
+  test "guide that tires gives way to new one, which asks for no more ways than one that is first":
+    for moments in LENGTHS_ROUND:
       var
         rng = initRand(moments)
-        guide: Guide
-      let
-        claims = rng.drawn(moments)
-        best = claims.toEquations.solved(0.0, LEFT_LITTLE).get
-      checkpoint $moments & " moments"
+        guide, fresh: Guide
+      let claims = rng.filmed(moments)
       check claims.loosened.toEquations.solved(0.0, guide).isSome
-      let step = claims.toEquations.solved(0.0, guide)
-      check step.isSome
-      check claims.left(step.get).cost - claims.left(best).cost <
-        LEFT_EASED * (claims.left(claims.still).cost - claims.left(best).cost)
+      let before = guide.pieces
+      check claims.toEquations.solved(0.0, guide).isSome
+      check claims.toEquations.solved(0.0, fresh).isSome
+      checkpoint $moments & " moments, " & $guide.ways & " ways, and first " & $fresh.ways
+      check (guide.pieces != before)  # Parentheses keep numbers of both out of report.
+      check guide.ways <= fresh.ways
 
 
-  test "step of film asks for few ways, however long it is":
-    for i, moments in LENGTHS:
-      var
-        rng = initRand(moments)
-        guide: Guide
-      let step = rng.filmed(moments).toEquations.solved(0.0, guide)
-      checkpoint $moments & " moments, " & $guide.ways & " ways"
-      check step.isSome
-      check guide.ways <= WAYS_MOST[i]
+  test "step of film asks for few ways, however long it is, and also where it pauses":
+    for is_paused in [false, true]:
+      for i, moments in LENGTHS:
+        var
+          rng = initRand(moments)
+          guide: Guide
+        let step = rng.filmed(moments, is_paused).toEquations.solved(0.0, guide)
+        checkpoint $moments & " moments, paused " & $is_paused & ": " & $guide.ways & " ways"
+        check step.isSome
+        check guide.ways <= WAYS_MOST[is_paused][i]
 
 
   test "picture that shows mark twice weighs in piece as both looks together":
