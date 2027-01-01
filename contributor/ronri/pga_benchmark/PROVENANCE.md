@@ -2491,8 +2491,10 @@ table takes. Verified by `test_rga4d.nim`, suite `Internal: Pages`.
 the list of published pages and the tab of a browser say where each page belongs. A bar on top of
 each page holds the path, then the views, and marks the view that the page belongs to. The path
 links the page of the repository, that of `ronri` and the home page. It leaves out the page itself,
-since the heading names it. `titlePath` in `shell.nim` gives the title. A hook of koch refuses a
-call that publishes a page under another title, or with no link to `ronri`.
+since the heading names it.
+
+`titlePath` in `shell.nim` gives the title. A hook of koch refuses a call that publishes a page
+under another title, or with no link to `ronri`.
 
 **Each page has one picture, `pages/pictures/<page>.svg`,** in the five colours of `ronri` that
 `GUIDE.md` gives. Each one draws one idea of its page, in a few large shapes:
@@ -3132,10 +3134,13 @@ micro-optimisation.
 Each function that a Cayley table can express moves to generation, and so gets its zeros
 unrolled at no cost. At the pin `681633c` the library works this way, and its attitude and
 carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
-fills nothing. Its `+` of two multivectors carries `noinit` too, and its C fills no result either.
-It zeroes the set of the bases that its loop reads, which takes 2 bytes at rga4d. The inspector
-counts that call as a fill of the whole result, so the static baselines read 128 bytes there
-([the size of each zero fill (#2238)](https://github.com/mraxilus/delegations/issues/2238)).
+fills nothing.
+
+Its `+` of two multivectors carries `noinit` too, and its C fills no result either. It zeroes the
+set of the bases that its loop reads, which takes 2 bytes at rga4d. The inspector counts that call
+as a fill of the whole result, so the static baselines read 128 bytes there.
+[The size of each zero fill (#2238)](https://github.com/mraxilus/delegations/issues/2238) holds that
+fault.
 
 The cost that stays is the fill of the other hand-written functions, as `fills_zero` in the static
 baselines reads. At rga4d the norms, the normalizations, the four projections, the grade
