@@ -183,6 +183,11 @@ func gist(face: Face, directions: seq[Face]): Gist =
   result[^1] = sqrt(max(left, 0'f32))
 
 
+func isOpen(asked, other: Gist; next: float32): bool {.inline.} =
+  ## Say whether face could look more alike than next best one does, by its gist.
+  product(asked, other) + ROUNDED > next
+
+
 func nearest(
   asked: openArray[Seen]; faces: openArray[Seen]; gists: openArray[Gist]; directions: seq[Face]
 ): seq[tuple[mark: int, best, next: float32]] =
@@ -196,7 +201,7 @@ func nearest(
   for first in countup(0, faces.high, AT_ONCE):
     for i, found in result.mpairs:
       for k in first..min(first + AT_ONCE - 1, faces.high):
-        if product(gists_asked[i], gists[k]) + ROUNDED <= found.next: continue
+        if not isOpen(gists_asked[i], gists[k], found.next): continue
         let likeness = product(asked[i].face, faces[k].face)
         if likeness > found.best:
           if faces[k].mark != found.mark: found.next = found.best
