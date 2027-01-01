@@ -66,6 +66,7 @@ type  #  Define acts of person on field, and what they leave.
       ##     program wrote last, which Escape gives back.
     grain: Grain
     held: tuple[first, last: int]  ## Hold piece that press marked, from which drag goes on.
+    x_press: float  ## Hold where that press was, from start of room.
 
 
 
@@ -145,10 +146,14 @@ func follow(caret: var Caret, place: int) =
 func press(caret: var Caret, act: ActField) =
   ## Put caret at pointer. Second press marks word, and third one all.
   ##   With Shift, marks go on to pointer, by words where second press marked first one.
-  let place = caret.stopNear(act.x + caret.slide)
-  caret.is_held = true
-  if act.is_marking and caret.grain == Grain.Word: caret.follow(place)
-  elif act.is_marking and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
+  let
+    place = caret.stopNear(act.x + caret.slide)
+    is_going_on = act.is_marking and act.count <= 1
+  (caret.is_held, caret.x_press) = (true, act.x)
+  if is_going_on and caret.grain == Grain.Word: caret.follow(place)
+  elif is_going_on and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
+  elif act.is_marking and act.count == 2 and caret.typed.start != caret.typed.caret:
+    discard  # First press of row marked up to here.
   elif act.count <= 1:
     caret.grain = Grain.Letter
     caret.typed.caret = place
@@ -165,7 +170,12 @@ func drag(caret: var Caret, x: float) =
   ## Mark on to pointer, by letters or by words, as press before it did.
   let place = caret.stopNear(x + caret.slide)
   case caret.grain
-  of Grain.Letter: caret.typed.caret = place
+  of Grain.Letter:
+    # Carry caret along where key left no marks, unless it stands where press would put it now.
+    if caret.typed.start == caret.typed.caret and
+        caret.typed.caret != caret.stopNear(caret.x_press + caret.slide):
+      caret.typed.start = place
+    caret.typed.caret = place
   of Grain.Word: caret.follow(place)
   of Grain.Text: discard
 
