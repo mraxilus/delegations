@@ -46,14 +46,17 @@ const  #  Fix projects that one run counts side by side, and place of each that 
   BROKEN = 17  ## Place project whose probes fail.
 
 
-func cost(name: string; instructions: int; allocations = 0; library = (0, 0)): Cost =
+func cost(
+  name: string; instructions: int; allocations = 0; library = (0, 0); written = 0
+): Cost =
   ## Write cost of probe that runs so many instructions, and asks allocator so often.
-  ##   Pair gives calls into shared libraries, and bytes read there.
+  ##   Pair gives calls into shared libraries, and bytes read there; last one gives bytes written.
   result.name = name
   result.counts[Count.Calls] = 1
   result.counts[Count.Instructions] = instructions
   result.counts[Count.CallsAllocator] = allocations
   (result.counts[Count.CallsLibrary], result.counts[Count.BytesReadLibrary]) = library
+  result.counts[Count.BytesWrittenLibrary] = written
 
 
 func text(costs: varargs[Cost]): string =
@@ -145,11 +148,26 @@ suite "Costs beside base":
     check checkCosts(PROJECT, before, after, ["read"]).len == 0
 
 
-  test "bytes in shared library may move by two for each call, and by no more":
-    let before = [cost("read of probes", 27, library = (100, 5_000))]
-    for (bytes, count) in [(5_200, 0), (5_201, 1), (20_000, 1)]:
-      let after = [cost("read of probes", 27, library = (100, bytes))]
-      check checkCosts(PROJECT, before, after, []).len == count
+  test "each call into shared library may move two bytes written and eight read, and no more":
+    # Case as found: order of imports alone moved 5.1 bytes read for each call (#2218).
+    let before = [cost("read of probes", 27, library = (100, 5_000), written = 3_000)]
+    for (read, written, rises) in [
+      (5_510, 3_000, @[]),
+      (5_800, 3_200, @[]),
+      (5_801, 3_000, @["`5801` for `5000` in BytesReadLibrary"]),
+      (5_000, 3_201, @["`3201` for `3000` in BytesWrittenLibrary"]),
+      (5_800, 3_800, @["`3800` for `3000` in BytesWrittenLibrary"]),
+      (20_000, 9_000, @[
+        "`20000` for `5000` in BytesReadLibrary", "`9000` for `3000` in BytesWrittenLibrary",
+      ]),
+    ]:
+      checkpoint $(read, written)
+      let
+        after = [cost("read of probes", 27, library = (100, read), written = written)]
+        found = checkCosts(PROJECT, before, after, [])
+      check found.len == min(rises.len, 1)
+      for rise in rises: check rise in found[0].render
+      if rises.len == 1: check found[0].render.count(" for `") == 2  # one count, then probe
 
 
   test "trailer explains probes that it names, and only with reason":
