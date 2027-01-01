@@ -14,7 +14,7 @@
 ##   |---------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
-##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
+##   Runs as own program, so `tools/build.nim` imports no package (its header says why).
 ##   Sibling: `rictadni/tools/page.nim`, whose steps of build and collection this file takes (II.9).
 ##     Each project drives its own pages, as D1 on #1058 ruled.
 ##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and

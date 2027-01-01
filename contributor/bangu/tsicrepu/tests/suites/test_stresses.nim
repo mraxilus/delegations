@@ -1,6 +1,6 @@
 ## Hold that part which tells stress is fitted to its vowels, and that its text gives it back.
 ##   Vowels here are random numbers that follow known curve, so no model is needed.
-##   Verb `drive` runs real part behind real model, and counts stress of recordings by people.
+##   Subcommand `drive` runs real part behind real model, and counts stress of recordings by people.
 
 {.experimental: "strictFuncs".}
 

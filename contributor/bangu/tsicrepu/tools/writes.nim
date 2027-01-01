@@ -1,8 +1,9 @@
-## Write each file that driver makes whole, or leave none and say why.
+## Write each file that build script makes whole, or leave none and say why.
 ##   `writeFile` and `close` drop last answer of system, so full disk could cut end of file with no
 ##       word of it (STYLE.md §7).
 ##     `fclose` of C gives that answer.
-##   Driver imports no package, so it cannot save through `glazier/saves`, as `app/saves.nim` does.
+##   Build script imports no package, so it cannot save through `glazier/saves`.
+##     `app/saves.nim` does so for programs that restore packages.
 ##     Cost: file that stood at path is gone where disk refuses new one, so caller that keeps old
 ##         one writes beside it, then moves file.
 

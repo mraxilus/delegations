@@ -1,4 +1,4 @@
-## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
+## Answer every subcommand of project: `nim r tools/build.nim <command>`, from its directory.
 ##
 ##   |---------------|----------------------------------------------------------------------|
 ##   | Command       | Effect                                                               |
@@ -33,11 +33,11 @@
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
 ##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
 ##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
-##   | system        | print packages verbs need, one per line                              |
+##   | system        | print packages subcommands need, one per line                        |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
-##   Taught model hears and judges, i.e. published one that verb `teach` taught (#919D16).
+##   Taught model hears and judges, i.e. published one that subcommand `teach` taught (#919D16).
 ##     Published one stays pinned: `score` compares readings by it, and `teach` starts there.
 ##     Each one hears with part behind it that tells stress (`tools/parts.nim`).
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
@@ -45,9 +45,9 @@
 ##       So machine with no network can hear, and model can be tried before store has it.
 ##       Folder with no package of library that teaches leaves these to store.
 ##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
-##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
+##   Build script imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##     So `page` and part of `drive` run as own program.
-##   Cost: driver runs from project directory, since every path here is relative to it.
+##   Cost: it runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
 
@@ -60,11 +60,11 @@ import ./[parts, recordings, speech]
 
 
 type Model* {.pure.} = enum  ## Define models that hear.
-  Taught  ## Hold published one that verb `teach` taught, which hears best.
+  Taught  ## Hold published one that subcommand `teach` taught, which hears best.
   Published  ## Hold one that never changes, so readings scored by same code compare.
 
 
-const  #  Fix usage, files that recogniser needs, and packages of verbs.
+const  #  Fix usage, files that recogniser needs, and packages of subcommands.
   USAGE = "Usage: nim r tools/build.nim " &
       "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|" &
       "judge <file> [<best> [<words>...]]|stress|teach <steps> <file> [<reading>...]|system>\n"
@@ -100,7 +100,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     "ffmpeg", "-nostdin", "-v", "error", "-y", "-format_whitelist", FORMATS, "-protocol_whitelist",
     "file",
   ]
-    ## Hold how `ffmpeg` reads recording, which each verb takes before name of file.
+    ## Hold how `ffmpeg` reads recording, which each subcommand takes before name of file.
   SYSTEM = [
     ("bash", "tells whether `ffmpeg` failed or was stopped, where its audio goes to listener; " &
         "tells whether `protoc` failed, where its bytes go to `cat`"),
@@ -116,7 +116,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
     ("zstd", "`tar` reads files of each such package through it"),
   ]
-    ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
+    ## Hold packages subcommands need, each with reason (Article II.8); `system` prints names alone.
 
 
 proc findFiles*(files: openArray[string]; should_fall_back = false): seq[string] =
@@ -143,7 +143,7 @@ proc findFiles*(files: openArray[string]; should_fall_back = false): seq[string]
     stderr.writeLine "Store should serve each file; got exit `" & $code & "`: `" & output.strip &
         "`."
     return @[]
-  # Driver may say more beside paths, so only lines that name files count.
+  # Koch may say more beside paths, so only lines that name files count.
   for line in output.splitLines:
     if line.fileExists: result.add line
   if result.len != files.len:

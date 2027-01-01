@@ -1,4 +1,4 @@
-// Schema of prepared speech: file that verb `prepare` writes, and verb `teach` reads.
+// Schema of prepared speech: file that subcommand `prepare` writes, and `teach` reads.
 //   One file holds speech of one language, or of one round of synthetic voices.
 //   Both stand under `build/`, so no person keeps one, and none is committed.
 

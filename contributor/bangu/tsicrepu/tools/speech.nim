@@ -240,7 +240,7 @@ proc prepareVoices(
   library: string; voices: openArray[(string, string)]; seed, sentences: int; file: string;
   kind = "voices"
 ): bool =
-  ## Say random sentences with voices, and keep what teaches; kind names verb of `prepare`.
+  ## Say random sentences with voices, and keep what teaches; kind names subcommand of `prepare`.
   if file.fileExists: return true
   let model = DIRECTORY_SPEECH / "kokoro.onnx"
   if not fetch(KOKORO & "onnx/model.onnx", DIGEST_KOKORO, model): return false
