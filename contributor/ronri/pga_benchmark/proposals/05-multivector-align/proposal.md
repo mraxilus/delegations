@@ -55,8 +55,9 @@ into a line, so each element touches one line more than it holds:
   this repository, keeps no multivector in raw memory.
 - **Other memory managers.** Under `--mm:refc`, `--mm:markAndSweep` or `-d:useMalloc`, a large `seq`
   starts inside a line, at pin and with this change. So the change gains nothing there.
-- **Small sequences.** A `seq` of 2 to 4 KiB starts 16 bytes into a line, and 8 bytes at pin, so it
-  gains no line. A smaller one starts at any multiple of 16 bytes, so only some start on a line.
+- **Small sequences.** A `seq` of 2 to 4 KiB starts 16 bytes into a line, and 8 bytes at pin. One of
+  1 to 2 KiB starts 16, 32 or 48 bytes in. So none of them gains a line. Of the smaller ones, only
+  some start on a line. A probe on 2027-01-01 made 300 of each of 18 sizes, under Nim 2.4.4.
 - **Slower at cga5d.** On the Xeon of model 167 under SSE2, `/ m` at cga5d reads ×1.06 of pin and
   `★ m` ×1.10. Under AVX2 there, `-m` at rga3d reads ×1.15 and `★ m` ×1.07. An alignment of 64
   bytes reads within ×0.06 of each one, so the width does not cause it. The cause is not isolated.

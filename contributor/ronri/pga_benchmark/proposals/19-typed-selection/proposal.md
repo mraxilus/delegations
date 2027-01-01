@@ -170,7 +170,7 @@ of this change over that of the route. They ran on a Xeon of family 6 model 207,
 ### Evaluation
 
 The evaluation of 2027-01-01 times grade 1 and antigrade 1 of a whole multivector, on C at 64 bits.
-The first reads ×0.81 of pin at rga4d and ×0.83 at cga5d, and the second ×0.78 at both. Negation
-at cga5d reads ×1.14, as P14 gives, and the other rows ×0.92 to ×1.07. The gain is smaller than the
+The first reads ×0.81 of pin at rga4d and ×0.83 at cga5d, and the second ×0.78 at both. Negation at
+cga5d reads ×1.14, as P14 explains, and the other rows ×0.92 to ×1.07. The gain is smaller than the
 ×0.49 to ×0.51 of `timing.nim`. The bench writes each result into an array of 128 to 256 bytes a
 slot, and both sides pay that (expected).

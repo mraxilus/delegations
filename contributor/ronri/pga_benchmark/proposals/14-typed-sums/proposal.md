@@ -44,7 +44,7 @@ pga_visualiser traced to this `+` the growth of the copies of its lattice at `3d
   [the sums of this proposal (#2222)](https://github.com/mraxilus/delegations/issues/2222).
 - **Index checks.** The lines stand between `{.push boundChecks: off.}` and `{.pop.}`, since the
   build has checked each index. Nim 2.4.4 keeps such a check on the JS backend. With it, a whole
-  difference at cga5d takes 584 ns there, against 369 at pin.
+  difference at cga5d takes 1 154 ns on a page, against 641 without it and 751 at pin (Evidence).
 - **Signatures.** `+` and `-` of two operands take `MultivectorOf[A]` and `MultivectorOf[B]`, and
   negation takes `MultivectorOf[B]`. Each sum and difference with a scalar takes
   `MultivectorOf[B]`, and reads the scalar as a value of the type of the scalar basis alone. So
@@ -67,9 +67,9 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
 |--------|-------------|
 | Named type with the fewest bases that holds both | The Architect ruled the exact union |
 | Loop over the set, as at pin | It reads the set at run time, and copies it on JS |
-| One loop for each run of consecutive bases | On `MultivectorEven` it takes ×1.7 to ×2.5 of pin |
-| Each value in a `let`, then each write | It gains nothing under Nimony, as Costs says |
-| One array literal | For whole multivectors on a page it takes ×2 to ×3 of the time of the lines |
+| One loop for each run of consecutive bases | Inlined, even types take ×1.7 to ×2.5 of pin |
+| Each value in a `let`, then each write | Faster alone under Nim 2, equal under Nimony |
+| One array literal | For whole multivectors on a page it takes ×1.8 to ×2.1 of the lines |
 | No sum of two types | A caller widens both operands, then narrows the result |
 | Sums with a scalar for `Multivector` alone | Each routine takes every instance (IV.8) |
 
@@ -83,7 +83,9 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
 - **Build.** In the evaluation, `import pga` at cga5d peaks at 215.9 MiB, against 215.7 MiB at pin.
   At cga6d it takes 9.05 s against 8.69 s, a median ratio of ×1.03.
 - **A sum that nothing inlines, under Nim 2.** Of 36 operations timed alone, 11 are slower than at
-  pin. They are the three of whole multivectors in the first three rows, and two more sums:
+  pin. They are the three of whole multivectors in the first three rows, and two more sums. Each
+  figure is a median of 7 runs by hand on 2026-12-31, on the Xeon of model 167. A range spans the
+  sum, the difference and the negation:
 
   | Alone, in ns | Bits | Pin | This change | Each value in a `let` |
   |--------------|-----:|----:|------------:|----------------------:|
@@ -94,9 +96,11 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
   | `Multivector1` `+`, rga4d | 32 | 6.5 | 13.1 | 13.1 |
 
   - **Whole multivectors.** Nim passes a pointer to a result of more than 24 bytes, and that memory
-    can overlap an operand for all that gcc knows. So gcc adds one number at a time, where it adds
-    two in an inlined sum. With each value in a `let` first, gcc adds two there too. Under Nimony no
-    such pointer exists, since it returns a multivector by value, and both forms are equal.
+    can overlap an operand for all that gcc knows. At pin the body is a loop, so gcc tests for the
+    overlap as it runs, then adds two numbers at once, or four at 32 bits. It makes no such test for
+    the lines, and adds one at a time. With each value in a `let`, the overlap does not matter. Then
+    gcc adds two or four again. Under Nimony no such pointer exists, since it returns a multivector
+    by value, and both forms are equal.
   - **The two sums of 16 bytes.** Nim returns them by value, and gcc adds four numbers at once. So
     the cause is another one. It is likely a load of 16 bytes from two stores of 8, which a
     processor does not forward (not measured).
@@ -157,7 +161,7 @@ measurand, whose code stays as it is:
 |---------|----:|----:|---------:|-----------------:|
 | rga3d | ×1.00 | ×1.00 | ×1.00 | ×0.95 to ×1.05 |
 | rga4d | ×1.00 | ×1.00 | ×1.00 | ×0.93 to ×1.08 |
-| cga4d | ×1.00 | ×1.00 | ×1.01 | ×0.99 to ×1.02 |
+| cga4d | ×1.00 | ×0.99 | ×1.01 | ×0.99 to ×1.02 |
 | cga5d | ×1.00 | ×1.00 | ×1.16 | ×0.96 to ×1.08 |
 
 The bench adds whole multivectors alone, from fixed arrays to a fixed array. So it shows neither the
@@ -183,14 +187,19 @@ The loop asks three times at each step for the place of a basis in a narrow type
 place in a table, which Nim puts in the C file of the library. So gcc cannot work it out where a
 caller inlines the sum.
 
-On the JS backend, in Node, runs spread by near 15%. A sum of `Multivector1` at rga4d spreads wider,
-at 53 and 123 ns in two sets of runs, against 90 at pin:
+On a page, the same program gives these times in ns for one sum. They are medians of 7 runs by hand
+on 2027-01-01, in Chromium 159, over 16 384 objects, since the clock of a page is coarse:
 
-| Sum on JavaScript | Pin | One loop for each run | One line for each basis |
-|-------------------|----:|----------------------:|------------------------:|
-| whole, rga4d | 851 | 298 | 250 |
-| whole, cga5d | 1464 | 362 | 285 |
-| `MultivectorEven`, cga5d | 351 | 450 | 269 |
+| Sum on a page | Pin | One loop for each run | One line for each basis |
+|---------------|----:|----------------------:|------------------------:|
+| whole, rga4d | 983 | 629 | 555 |
+| whole, cga5d | 1 440 | 696 | 629 |
+| `MultivectorEven`, rga4d | 165 | 153 | 67 |
+| `MultivectorEven`, cga5d | 665 | 629 | 580 |
+
+An array literal takes 1 147 and 1 227 ns for the two whole sums. Each whole sum makes a new array,
+and that likely takes most of its time (not measured). In Node held to one core, where the collector
+of garbage costs less, a whole sum at rga4d takes 862 ns at pin and 241 with this change.
 
 **Under Nimony 6.0.0** the lines and the `let`s give the same machine code, under `-d:danger` and
 under `-d:release`. Both forms were built on the port of P21 on 2026-12-31, at rga3d and rga4d, for
