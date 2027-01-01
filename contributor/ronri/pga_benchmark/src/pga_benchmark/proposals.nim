@@ -504,7 +504,7 @@ func changesNimony*(
 ): (seq[Change], seq[Finding]) =
   ## List changes that go before `change_nimony` of proposal, in order they apply.
   ##   Port comes first, over its bases. Then comes each base of proposal that port does not hold.
-  ##   No port, and base with no edits to it, are findings at `proposal`'s directory.
+  ##   No port is finding at `proposal`'s directory. So is base with change at pin alone.
   let ports = proposals.filterIt(it.compiler == Compiler.Nimony and not it.isFrozen)
   if ports.len != 1:
     return (@[], @[Finding(
@@ -517,7 +517,7 @@ func changesNimony*(
     findings: seq[Finding]
   for base in dependencies(proposals, proposal)[0]:
     if held.anyIt(it.name == base.name): continue
-    if base.change_nimony.edits.len == 0:
+    if base.change.edits.len > 0 and base.change_nimony.edits.len == 0:
       findings.add Finding(
         path: proposal.directory,
         message: "Edits to port need those of each base; got none for `" & base.citation & "`.",
