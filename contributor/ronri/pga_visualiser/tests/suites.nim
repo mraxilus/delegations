@@ -50,6 +50,7 @@ import ./suites/[
   test_literals,
   test_look,
   test_marker,
+  test_marking,
   test_mesh,
   test_message,
   test_motors,
