@@ -62,8 +62,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 4, ElementsStyled: 2_793,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 83_524, Words: 3_218_281, WordsFirst: 3_218_281,
-      WordsMiddle: 3_218_281, WordsMost: 3_218_281, Copies: 11_473, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 83_528, Words: 3_218_649, WordsFirst: 3_218_649,
+      WordsMiddle: 3_218_649, WordsMost: 3_218_649, Copies: 11_473, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "openSample of probes_page", counts: [
@@ -115,16 +115,16 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 4, ElementsStyled: 160,
     ]),
     CostPage(name: "typeLine of probes_page", counts: [
-      Calls: 4, CallsInside: 108_740, Words: 2_673_212, WordsFirst: 668_303, WordsMiddle: 668_303,
-      WordsMost: 668_303, Copies: 28_064, Nodes: 68, Styles: 4, Layouts: 4, ElementsStyled: 128,
+      Calls: 4, CallsInside: 108_736, Words: 2_673_120, WordsFirst: 668_280, WordsMiddle: 668_280,
+      WordsMost: 668_280, Copies: 28_064, Nodes: 68, Styles: 4, Layouts: 4, ElementsStyled: 128,
     ]),
     CostPage(name: "typeName of probes_page", counts: [
       Calls: 4, CallsInside: 408, Words: 12_781, WordsFirst: 3_199, WordsMiddle: 3_194,
       WordsMost: 3_194, Copies: 48, Nodes: 4, Styles: 4, Layouts: 4, ElementsStyled: 20,
     ]),
     CostPage(name: "typeSettings of probes_page", counts: [
-      Calls: 4, CallsInside: 111_128, Words: 2_825_940, WordsFirst: 706_485, WordsMiddle: 706_485,
-      WordsMost: 706_485, Copies: 23_340, Nodes: 196, Styles: 8, Layouts: 4, ElementsStyled: 96,
+      Calls: 4, CallsInside: 111_144, Words: 2_827_412, WordsFirst: 706_853, WordsMiddle: 706_853,
+      WordsMost: 706_853, Copies: 23_340, Nodes: 196, Styles: 8, Layouts: 4, ElementsStyled: 96,
     ]),
     CostPage(name: "typeText of probes_page", counts: [
       Calls: 4, CallsInside: 104, Words: 6_964, WordsFirst: 1_741, WordsMiddle: 1_741,
