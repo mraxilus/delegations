@@ -54,7 +54,10 @@ when not defined(js):
 
     Numeral = object  ## Define what stays of number, beside text of its field.
       number: float  ## Hold number that text stands for, as program has it.
-      stood: float  ## Hold number before act under way, which text that says none leaves.
+      stood: float
+        ## Hold number before act under way, which text that says none leaves.
+        ##   It is one that text stands for, also where program holds other one by now.
+      is_told: bool  ## Tell whether person gave program number since its frame began.
       step: float
       write: proc(number: float): string  ## Write number of program.
       is_carried: bool  ## Tell whether drag moves it.
@@ -250,10 +253,17 @@ when not defined(js):
     caret.typed.text.toOpenArray(0, caret.typed.len - 1).toNumber
 
 
+  func take(numeral: var Numeral, number: float) =
+    ## Take number that person gives, and have program told where that is other one.
+    numeral.is_told = numeral.is_told or number.isOther(numeral.number)
+    numeral.number = number
+
+
   func readNumber(kept: var Kept) =
     ## Take number that text says by now, or one that stood where it says none or is as it was.
-    kept.numeral.number =
+    kept.numeral.take(
       if kept.caret.isEdited: kept.caret.read.get(kept.numeral.stood) else: kept.numeral.stood
+    )
 
 
   proc say(fields: var Fields, rank: int, number: float, text: string) =
@@ -310,10 +320,11 @@ when not defined(js):
       numeral.before = typed.text.toOpenArray(0, typed.len - 1).substr
       numeral.carried = fields.kept[rank].caret.read.get(0)
     numeral.carried += pixels * numeral.step / PIXELS_STEP_DRAG
-    let text = numeral.write(numeral.carried)
-    if text == numeral.write(numeral.before.toNumber.get(0)):
-      fields.say(rank, numeral.stood, numeral.before)
-    else: fields.say(rank, text.toNumber.get(numeral.carried), text)
+    let
+      text = numeral.write(numeral.carried)
+      is_back = text == numeral.write(numeral.before.toNumber.get(0))
+    numeral.take(if is_back: numeral.stood else: text.toNumber.get(numeral.carried))
+    fields.say(rank, numeral.number, if is_back: numeral.before else: text)
 
 
   proc step(fields: var Fields, rank: int, is_up: bool): bool =
@@ -329,7 +340,7 @@ when not defined(js):
     if next == number: return
     let text = next.toFigures(kept.numeral.step)
     kept.caret.replace(fields.steps, kept.key, text.toTyped(text.len, text.len))
-    kept.numeral.number = text.toNumber.get(next)
+    kept.numeral.take text.toNumber.get(next)
     fields.endNumber(rank)
 
 
@@ -573,17 +584,18 @@ when not defined(js):
 
     # Take number of program, unless person is in field, whose text is theirs until edits end.
     (kept.numeral.step, kept.numeral.write) = (step, write)
-    if not (kept.caret.isChanging or kept.numeral.is_carried): kept.numeral.stood = value
-    if not kept.is_on or kept.numeral.is_met: fields.meet(result.rank, value)
-    kept.numeral.is_met = false
+    if (not kept.is_on or kept.numeral.is_met) and not kept.caret.isChanging:
+      fields.meet(result.rank, value)
+      if not kept.numeral.is_carried: kept.numeral.stood = value
+    (kept.numeral.is_met, kept.numeral.is_told) = (false, false)
 
     # Answer person, and give program number that they left.
-    let (given, number) = (value, kept.numeral.number)
+    #   It has number already as edits end, and can show other one of its own under this name then.
     fields.work(controls, faces, is_enabled, BYTES_TYPED - 1, result)
-    if kept.numeral.number.isOther(number) or result.is_ended:
+    if kept.numeral.is_told:
+      result.is_changed = kept.numeral.number.isOther(value)
       value = kept.numeral.number
-      result.is_changed = value.isOther(given)
-      controls.pullOn  # Program can answer by other number, which next frame shows.
+    if result.is_changed or result.is_ended: controls.pullOn  # Program can answer by other number.
     if not kept.is_on:
       # Show number of program at once where person left field that they only looked into.
       fields.meet(result.rank, value)
