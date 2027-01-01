@@ -22,7 +22,8 @@ proc standNothing*() {.importjs:
 
 proc makeDictation*(): JsObject {.importjs:
     "(() => { const held = window.HEARD = {starts: 0, stops: 0, language: ''}; " &
-        "return held.hearer = {onPartial(f) { this.partial = f; }, onFinal(f) { this.final = f; }, " &
+        "return held.hearer = {onPartial(f) { this.partial = f; }, " &
+        "onFinal(f) { this.final = f; }, " &
         "onState(f) { this.state = f; }, async start({language}) { " &
         "if (held.is_refused) throw {code: 'not_granted'}; held.language = language; " &
         "held.starts += 1; }, " &

@@ -1,4 +1,4 @@
-## Hear person, and give page words that they say.
+## Listen to person, and give page words that they say.
 ##   Original: `curator/teacher/app/voice_page.nim` (Article II.9), which no package gives.
 ##     Here page owns button, and says itself what came of session.
 ##   Speech comes from first of these that page finds:

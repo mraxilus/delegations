@@ -1418,8 +1418,9 @@ proc saidState(): string = byId("heard-state").text
   ## Read what page says over itself of hearing person.
 
 
-proc isHearing(): bool = byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
+proc isHearing(): bool =
   ## Test button says that page listens.
+  byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
 
 
 proc checkVoice() =
@@ -1581,7 +1582,7 @@ proc checkVoiceOpening() =
 
 
 proc checkVoiceHost() =
-  ## Hear person through host of page, which has form of its own.
+  ## Listen to person through host of page, which has form of its own.
   expectThat isShown("voice"), "page offers voice of host"
   discard byId("voice").click()
   expectThat isHearing() and startsHeard() == 1 and $languageHeard() == "en-US", "host listens"

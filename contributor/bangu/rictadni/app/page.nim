@@ -122,7 +122,8 @@ proc focusShown(element: JsObject) {.importjs: "#.focus({focusVisible: true})".}
 
 proc wordsShown(element: JsObject): cstring {.importjs:
     "((e) => { const it = e.cloneNode(true); " &
-        "for (const mark of it.querySelectorAll('[aria-hidden=true], .chance, kbd')) mark.remove(); " &
+        "for (const mark of it.querySelectorAll('[aria-hidden=true], .chance, kbd')) " &
+        "mark.remove(); " &
         "return it.textContent; })(#)".}
   ## Read words that element shows, with no key and no number beside them.
 
