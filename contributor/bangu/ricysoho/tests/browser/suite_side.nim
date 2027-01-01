@@ -49,6 +49,7 @@ const  # lo stodi pe le cipra
   COUNT_CHANGES = 12
     ## lo te kancu be lo nu le mlana cu kalri ja ganlo
     ##   .i pa muvdu poi zmadu pa `px` cu se viska va'o lo nu ro nu cenba cu muvdu pa xadba be `px`
+  COUNT_CHIPS = 6  ## lo rairterkancu be lo batke poi se jmina le gapru linji
   HEIGHT_LOW = 240  ## le ni clani be pa canko poi le gapru linji cu zmadu le xadba be ke'a
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
   CARD = """
@@ -433,10 +434,22 @@ proc toRect(rect: JsObject): Rect =
     bottom: rect.bottom.to(float))
 
 
+proc footBar(frame: JsObject): float = frame.rectAt(".bar").toRect.bottom
+  ## le stuzi be le dizlo be le gapru linji ne'i le se viska
+
+
 func isApart(a, b: Rect): bool =
   ## lo du'u no pagbu be `a` cu cpana pa pagbu be `b`
   a.right <= b.left + SLACK or b.right <= a.left + SLACK or a.bottom <= b.top + SLACK or
     b.bottom <= a.top + SLACK
+
+
+func toFree(top, low, foot: float, height: int): float =
+  ## le stuzi be pa valsi ba lo nu le gapru linji cu cenba
+  ##   .i `low` .e `foot` cu du le dizlo be le linji pu je ba le nu cenba
+  ##   .i pa linji poi gapru le mulno canko cu mipri ro valsi
+  let free = foot + 28  # `GAP_BAR`
+  if foot > low and top < foot and free < float(height): free else: top
 
 
 func isShown(rect: Rect): bool = rect.right > rect.left and rect.bottom > rect.top
@@ -786,13 +799,55 @@ suite "Internal: Sidebar of what is selected":
           checkpoint $(from_top, is_behind)
           frame.lowered(0, float(height) / 2, 2.0)
           let
-            read = frame.wordSeen(from_top)
+            (read, low) = (frame.wordSeen(from_top), frame.footBar)
             at = read.topAt
           page.toggleSide(is_shown = true, is_behind = is_behind, place = read)
           for _ in 1 .. 2: discard frame.settled
-          check abs(read.topAt - at) <= 1  # `heightClient`
+          check abs(read.topAt - at.toFree(low, frame.footBar, height)) <= 1  # `heightClient`
           page.toggleSide(is_shown = false, place = read)
           for _ in 1 .. 2: discard frame.settled
+
+
+  test "Bar that grows as the sidebar opens hides no part of the word that a person just chose":
+    var count_hidden = 0
+    for frame, width, height in frames():
+      frame.queued
+      for count in 0 .. COUNT_CHIPS:
+        frame.classed("page met")
+        frame.rowsAdded(count)
+        discard frame.scrolled(0.5)
+        let (page, low) = (frame.pageAt, frame.footBar)
+        for from_top in [low - 20, low, low + 40, float(height) / 2]:
+          checkpoint $(width, count, from_top)
+          let
+            place = frame.wordSeen(from_top)
+            top = place.topAt
+          var wanted = top
+          for is_shown in [true, false]:
+            page.toggleSide(is_shown = is_shown, place = place)
+            if is_shown:
+              wanted = top.toFree(low, frame.footBar, height)
+              count_hidden += ord(wanted != top)
+            check abs(place.topAt - wanted) <= 1  # `held`
+            for _ in 1 .. 2: discard frame.settled
+            check abs(place.topAt - wanted) <= 1  # `held`
+    check count_hidden > SIZES.len  # `Article IX.3`
+
+
+  test "Bar hides no button of its own, so such a press moves the page by the move of the button":
+    for frame, _, _ in frames():
+      frame.unanchored
+      frame.queued
+      frame.classed("page met")
+      frame.rowsAdded(COUNT_CHIPS)
+      discard frame.scrolled(0.5)
+      let button = frame.contentDocument.querySelector(cstring(".find"))
+      for is_shown in [true, false]:
+        checkpoint $is_shown
+        let (at, top) = (frame.contentWindow.scrollY.to(float), button.topAt)
+        frame.pageAt.toggleSide(is_shown = is_shown, place = button)
+        for _ in 1 .. 2: discard frame.settled
+        check abs(frame.contentWindow.scrollY.to(float) - at - button.topAt + top) <= 1  # `hasPart`
 
 
   test "Word being read stays on a page too short to scroll, and at the foot of a long one":
@@ -905,6 +960,7 @@ suite "Internal: Sidebar of what is selected":
     for frame, _, _ in frames():
       frame.queued
       frame.classed("page met")
+      frame.unbarred  # pa linji poi cenba cu jmina pa nu tcidu
       let (page, counted) = (frame.pageAt, frame.placeCounted)
       proc readsAfter(count: int) =
         ## cipra lo te kancu be lo nu tcidu le stuzi pu je ba lo nu ro denpa cu gunka
@@ -1051,21 +1107,27 @@ proc runPainted() {.async.} =
         frame.styleAt(".page", "--bar-room")
       )
   for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_SHORT, true), (COUNT_WORDS, true)]:
-    for frame, width, _ in frames(count):
+    for frame, width, height in frames(count):
       frame.classed("page met")
       if is_foot: discard frame.scrolled(1)
       for _ in 1 .. 2: await frame.painted
-      let place = (if is_foot: frame.lastAt else: frame.wordAt(0))
-      var top = place.topAt
+      let
+        place = (if is_foot: frame.lastAt else: frame.wordAt(0))
+        first = place.topAt
+      var wanted = first
       for k in 1 .. COUNT_CHANGES:
         # le prenu ka'e muvdu le papri ca lo nu le mlana cu kalri ja ganlo
         if k mod 3 == 0 and count == COUNT_WORDS:
           frame.contentWindow.scrollBy(0, 7)
           frame.contentWindow.scrollBy(0, -19)
-          top = place.topAt
-        frame.pageAt.toggleSide(is_shown = k mod 2 == 1, place = place)
+          wanted = place.topAt
+        let (is_shown, low) = (k mod 2 == 1, frame.footBar)
+        frame.pageAt.toggleSide(is_shown = is_shown, place = place)
         for _ in 1 .. 2: await frame.painted
-        drifts.add ($(width, count, is_foot, k), abs(place.topAt - top))
+        # no papri ka'e muvdu le gapru be le krasi be vo'a
+        if is_shown: wanted = wanted.toFree(low, frame.footBar, height)
+        elif frame.contentWindow.scrollY.to(float) == 0: wanted = first
+        drifts.add ($(width, count, is_foot, k), abs(place.topAt - wanted))
 
   suite "Internal: Bar above what the browser scrolls to":
     test "Word that the browser scrolls to stands below the bar, however many rows the bar has":
