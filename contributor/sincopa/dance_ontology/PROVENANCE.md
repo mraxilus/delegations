@@ -6931,9 +6931,9 @@ overflow in a page, and no law of the C build sees that. The order of the four t
 one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
-`test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link nothing of the
-engine.
+slow part and `doAssert` survives it. `test_couple.nim`, `test_repair.nim`, `test_states.nim`,
+`test_rises.nim`, `test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link
+nothing of the engine.
 
 **`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
 suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller
@@ -6941,8 +6941,15 @@ has. A message inside a generic routine looks its names up where the caller stan
 locals alone. Verified by the law "caller who sees exported names alone tells window every source,
 and settles it".
 
-**`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
-two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
+**`test_couple.nim`, `test_repair.nim` and `test_refused.nim` link no engine.** They read the couple
+as points. They are three binaries, so the refusals of the rulings stand in one place, and each
+binary runs alone.
+
+**`test_repair.nim` holds the repair of a dance, since it is slow.** The runner goes through four
+files at once, so the longest file sets the time of the whole run. Two laws repair six dances, and
+each core repairs its own. On four cores on 2027-01-01, the file ran for 78 s, and `test_couple.nim`
+for 58 s. Cost: the suite writes its workers out, as `test_read.nim` does. `walk.onEveryCore` links
+the engine, and to move it would change the stamp of the answers (Kept answers).
 
 **`test_read.nim` settles its thirty couples on every core at once.** Each worker builds and settles
 its own couple, and gives back the arm poses alone. The laws read them on one thread. Its run took
@@ -6954,17 +6961,13 @@ round, one connection given back twice, and no couple settled.
 the standard library and its imports again, and one binary compiles them once. The time that this
 saves is unmeasured for the binary as it stands.
 
-**It builds in debug, because compile is expected to be most of a cold run.** The runner keeps no
-cache, so each run compiles cold, and a `-d:release` build compiles for longer. The time of each
-build is unmeasured for the binary as it stands. A release build keeps `doAssert`, `assert`, bounds
-and overflow checks too, so the choice is about time alone.
+**It builds with `-d:release` at `-O1`, because its laws now run for longer than it compiles.** The
+runner keeps no cache, so each run compiles cold. That build took 57 s to compile and 25 s to run
+here, once, on 2027-01-01. A debug build took 34 s and 70 s. Both passed the same 644 laws.
 
-`test_asks` and `test_limb` do not take `-d:danger`, so they keep bounds, overflow and `assert`
-checks.
-
-Not taken: to turn stack traces off. It keeps every check, and the time that it saves is
-unmeasured. But a test that fails on an exception it did not expect then prints no trace of where
-it came from.
+A release build keeps `doAssert`, `assert`, bounds and overflow checks. So `test_asks` and
+`test_limb`, which need them, lose none. Cost: 17 s more in all over the four cores. A law that
+fails on an exception that it did not expect prints no trace of where it came from.
 
 **Every failure shows in one run.** `test_suites.nim` leaves out `-d:nimUnittestAbortOnError:on`, as
 STYLE.md §6 asks, so a failing check does not stop the suites after it.
