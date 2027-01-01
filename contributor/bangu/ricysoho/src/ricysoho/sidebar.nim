@@ -191,13 +191,14 @@ when defined(js):
     "#.scrollTo({top: #, behavior: 'instant'})".}
     ## muvdu le papri le stuzi po'u `top` ca pa nu gunka
     ##   .i pa papri ka'e cpedu lo nu ro nu muvdu cu masno
-  proc stretched(page: JsObject): bool {.importjs: "(#.style.minHeight !== '')".}
-    ## jdice lo du'u xu kau `held` pu galfi le ni clani be le papri
   proc stretch(page: JsObject, least: float) {.importjs:
     "#.style.minHeight = 'max(100vh, ' + # + 'px)'".}
-    ## punji le cmarai ni clani be le papri
+    ## jmina pa kunti stuzi le fanmo be le papri
+    ##   .i `least` cu du le cmarai ni clani be le papri
     ##   .i `100vh` cu cmarai ne'i `STYLE_SHARED`
     ##   .i ki'u bo le canko ka'e barda binxo ba la'e di'u
+  proc settle(page: JsObject) {.importjs: "(#.style.minHeight = '')".}
+    ## vimcu le kunti stuzi pe `stretch`
   proc measured(bar: JsObject, handler: proc()) {.importjs:
     "((bar, handler) => new bar.ownerDocument.defaultView.ResizeObserver(handler).observe(bar))" &
     "(#, #)".}
@@ -209,6 +210,10 @@ when defined(js):
     ## jdice lo du'u xu kau `page` cu ponse le klesi
   proc toggled(page: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
     ## punji ja vimcu pa klesi
+  proc owed(page: JsObject): float {.importjs: "(#.sideOwed || 0)".}
+    ## le ni le romoi nu muvdu le papri kei pu srera
+  proc owe(page: JsObject, error: float) {.importjs: "#.sideOwed = #".}
+    ## morji le ni le nu muvdu le papri kei cu srera
   proc requested(page: JsObject): int {.importjs:
     "(function(page) { return page.sideRequests = (page.sideRequests || 0) + 1; })(#)".}
     ## kancu pa nu cpedu fi `toggleSide` gi'e dunda le namcu be ri
@@ -302,38 +307,49 @@ when defined(js):
 
 
   proc moved(page: JsObject, top: float) =
-    ## muvdu `page` le stuzi po'u `top` gi'e galfi le ni clani be `page` lo nu la'e di'u ka'e fasnu
+    ## muvdu `page` le stuzi po'u `top` gi'e jmina pa kunti stuzi va'o lo nu la'e di'u na ka'e fasnu
     ##   .i pa tordu papri na ka'e muvdu
     ##   .i le fanmo be pa papri cu go'i va'o lo nu le papri cu cmalu binxo
-    ##   .i le kunti stuzi cu cnita le selci'a gi'e cmalu binxo ca le bavla'i nu cpedu
+    ##   .i le papri cu fanmo bu'u le dizlo be le canko
+    ##   .i se ki'u bo le prenu na ka'e muvdu le papri fi pa kunti canko
+    ##   .i no papri ka'e muvdu le gapru be le krasi be vo'a
+    ##   .i se ki'u bo `place` cu ka'e muvdu va'o lo nu le prenu pu klama le krasi
     let
       window = page.ownerDocument.defaultView
       root = window.document.documentElement
       lacking = top + root.clientHeight.to(float) - root.scrollHeight.to(float)
-    if lacking > 0 or page.stretched: page.stretch(page.offsetHeight.to(float) + lacking)
-    # lo nu vimcu le kunti stuzi cu muvdu le papri ji'a
-    #   .i se ki'u bo `top` cu du pa stuzi gi'e na du lo ni muvdu
+    if lacking > 0: page.stretch(page.offsetHeight.to(float) + lacking)
     window.scrolled(top)
 
 
   proc held(page, place: JsObject, change: proc()) =
     ## zukte `change` gi'e jgari le stuzi be `place` ne'i le se viska
     ##   .i pa linji poi se katna cu galfi le ni gapru be ro bavla'i linji
-    ##   .i va'o lo nu `place` na zvati le se viska kei no da muvdu
+    ##   .i le kunti stuzi pe le purci nu cpedu cu se vimcu ca ro nu cenba
+    ##
+    ## ni'o va'o lo nu `place` na zvati le se viska kei no da se jgari
     ##   .i ki'u bo le prenu cu tcidu pa drata stuzi
-    if place.isNil:
-      change()
-      return
     let
-      window = place.ownerDocument.defaultView
-      top = place.topOf
+      window = page.ownerDocument.defaultView
+      top = (if place.isNil: none(float) else: some(place.topOf))
+    if top.isNone or top.get < 0 or top.get >= window.heightClient:
+      change()
+      page.settle
+      return
+    let wanted = top.get + page.owed
     change()
-    if top < 0 or top >= window.heightClient: return
-    # lo samtci cu muvdu le papri lo mulno namcu po'o gi'e ro roi basti pa xadba le zmadu
-    #   .i se ki'u bo ro nu kalri ja ganlo da'i cu muvdu le papri fi pa xadba gi'e na xruti
-    #   .i `round` cu basti pa xadba ta'i pa dunli fi le re farna
-    let shift = round(place.topOf - top)
-    if shift != 0: page.moved(window.scrollY.to(float) + shift)
+    page.settle
+    # lo samtci cu muvdu le papri lo mulno namcu po'o
+    #   .i ro nu muvdu cu srera fi su'e pa xadba be pa `px`
+    #   .i se ki'u bo le srera cu se morji
+    #   .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
+    #   .i `Chromium` ka'e pu muvdu le papri ta'i vo'a
+    #   .i se ki'u bo `exact` cu du pa stuzi be le papri gi'e na du pa ni muvdu
+    let
+      exact = window.scrollY.to(float) + place.topOf - wanted
+      scroll = round(exact)
+    if scroll != window.scrollY.to(float): page.moved(scroll)
+    page.owe(scroll - exact)
 
 
   proc classed(page, place: JsObject, classes: openArray[tuple[name: cstring, is_on: bool]]) =
@@ -346,12 +362,34 @@ when defined(js):
       for (name, is_on) in list: page.toggled(name, is_on))
 
 
+  proc watchWidth(page: JsObject) =
+    ## vimcu le kunti stuzi pe `page` ca ro lo nu le ni ganra be le canko cu cenba
+    ##   .i le ni clani be le selci'a cu cenba ca la'e di'u
+    ##   .i se ki'u bo da'i le kunti stuzi cu clani zmadu le canko
+    ##   .i pa fonxa ka'e galfi le ni clani po'o ca lo nu le prenu cu muvdu le papri
+    ##   .i la'e di'u cu vimcu no da
+    let
+      window = page.ownerDocument.defaultView
+      root = window.document.documentElement
+    var width = root.clientWidth.to(float)
+    window.listened("resize", proc(event: JsObject) =
+      let now = root.clientWidth.to(float)
+      if now == width: return
+      width = now
+      page.settle)
+
+
   proc watchBar(page: JsObject) =
-    ## ciska le ni clani be le gapru linji pe `page` le papri ca ro lo nu ri cenba
+    ## merli le ni clani be le gapru linji pe `page` ca ro lo nu le linji cu cenba
     ##   .i le linji cu se katna ca lo nu le mlana cu kalri
     ##   .i le papri cu pilno `--bar-room` lo nu le linji na gapru pa dacti poi le papri cu muvdu
     ##       ke'a ki'u le samtci
-    ##   .i pa papri po'o cu ponse pa linji
+    ##
+    ## ni'o pa linji po'o cu se merli
+    ##   .i pa papri cu bilga lo nu le linji cu zvati pu lo nu le mlana co'a kalri .e lo nu no drata
+    ##       linji cu basti
+    ##   .i le skami cu cusku le ni clani ca lo nu pixra
+    ##   .i se ki'u bo pa nu muvdu poi fasnu pu la'e di'u cu pilno le purci namcu
     let bar = page.querySelector(cstring(".bar"))
     if bar.isNil: return
     bar.measured(proc() =
@@ -381,7 +419,9 @@ when defined(js):
     let
       window = page.ownerDocument.defaultView
       (is_cut, request) = (is_shown and not is_behind, page.requested)
-    if request == 1: page.watchBar
+    if request == 1:
+      page.watchBar
+      page.watchWidth
     page.classed(place, [
       (cstring("sided"), is_shown), (cstring("structured"), is_shown and is_wide),
       (cstring("met"), page.hasClass("met") or (is_shown and not is_wide)),
