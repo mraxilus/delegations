@@ -870,6 +870,9 @@ guards. The brief chose JSON as its default.
 new gcc asks for a new baseline.
 
 - Its constant is `COSTS`, since Nim reads `BASELINE` and the type `Baseline` as one name.
+- **Each line of it fits in 100 characters, whatever its texts are**, since `koch check` refuses a
+  longer one in the project of the importer. A text breaks after a space, and inside a word that no
+  line holds. Verified by `test_guards.nim`, with a name of each length up to 210.
 - **The command fails where the file did not take each byte.** `writeFile` of Nim drops the last
   answer of the system. So
   [a full disk (#2027)](https://github.com/mraxilus/delegations/issues/2027) left an empty baseline,
@@ -923,13 +926,13 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
 narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
 reads it once at the end.
 
-- **The script of the clock marks the trace** as a count opens and as it closes. Rejected: the time
-  of each count, since it stands still where no program waits, and each event then fell outside.
+- **The script of the clock marks the trace** as a count opens and as it closes, which bounds each
+  other count of the trace too. Rejected: the time of each count, since it stands still where no
+  program waits, and each event then fell outside.
 - Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
   new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
 - Cost: at most 5% more time for a baseline, inside the spread of its runs. That is the middle of
   six runs in turns with and without the trace, on three pictures of `curator/teacher` (2026-12-28).
-- Over about 90 browsers on those pictures, two runs of one page never differed (2026-12-28).
 - **Guard refuses a page that sets marks of the same name**, since its work would then fall into
   other calls.
 - Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
@@ -974,6 +977,19 @@ reads it once at the end.
   since Chromium 159 of the drive rounds nothing.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped.
+- **What the browser draws while the page is stopped**, which counts in no call. Each call counts
+  its styles, layouts and nodes between two marks of the trace, and nothing stops the page between
+  them. Rejected: the counts that the browser gives by command. Each one comes after such a picture,
+  which styles what a closed menu had covered from the pointer.
+  [`rictadni` (#2221)](https://github.com/mraxilus/delegations/issues/2221) had to leave out five
+  acts so. Guard refused 11 of 12 baselines with them, and gave 12 of 12 alike since (2026-12-31).
+  - Rejected: no count of a pass that styled no element, as that issue proposed. Such a picture
+    styled one element in the trace.
+  - The browser writes its nodes into the trace as it collects garbage. So the page collects its
+    young garbage before each mark, which takes no node. Cost: one guard of the page of
+    `curator/teacher` took 19.7 s, and 18.4 s before, as medians of four runs in turns.
+  - Verified by driven check: a menu that covers the page closes, and no count moves by what then
+    comes under the pointer.
 - **The start of random numbers**, the language, the zone of time and the window. The language comes
   by the environment, since the browser puts that over its option `--lang`.
 
