@@ -32,7 +32,7 @@ import
             test_gathering, test_glossary, test_greys, test_holds, test_lays, test_limb, test_links,
             test_map, test_marks, test_motions, test_nights, test_packets, test_paths, test_phones,
             test_plain, test_poses, test_readme, test_recalls, test_record, test_recorder_words,
-            test_recordings, test_registers, test_render, test_renewals,
+            test_recordings, test_registers, test_render, test_renewals, test_returns,
             test_rotation, test_route, test_sessions, test_shoulder, test_slots, test_sounds,
             test_spans, test_spokes, test_streams, test_strips, test_takes, test_tallies,
             test_tilts, test_transcripts, test_transition, test_updates, test_waits, test_words,

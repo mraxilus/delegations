@@ -32,6 +32,10 @@ import ./[axes, greys, rooms]
 type  #  Define how mark looks.
   Face = array[128, float32]  ## Define slopes round mark: 16 squares, each 8 ways; one long.
 
+  Gist = array[16, float32]
+    ## Define face in few numbers: how far it goes along directions in which faces differ most, and
+    ##     how long what is left of it is, which comes last.
+
   Seen = object  ## Define one mark as one picture shows it.
     mark: int
     face: Face
@@ -48,6 +52,10 @@ const  #  Set how looks are compared.
   FACES_MOST = 4  ## Keep so many faces of each mark, from pictures that lie well apart.
   CLEAR = 0.8  ## Ask next best mark to look less alike, by this share of distance.
   LANES = 8  ## Add up so many sums side by side, which processor then takes at once.
+  SAMPLES = 2000  ## Learn directions of gist off so many faces.
+  SETTLES = 8  ## Turn directions so many times towards those in which faces differ most.
+  AT_ONCE = 512  ## Compare so many gists at once with all marks of picture: 32 KB of them.
+  ROUNDED = 1e-4'f32  ## Let sums of likeness be off by so much, since each number is rounded.
 
 const  #  Set how picture is placed among marks of other film.
   TRIES = 400  ## Try so many pairs of marks for place.
@@ -123,14 +131,69 @@ func face(grey: Grey; at: Spot; across, down: Spot; reach: float32): Face =
   for value in result.mitems: value = sqrt(value / whole)
 
 
-func alike(a, b: Face): float32 {.inline.} =
-  ## Say how alike two faces are, from nought to one.
+func product(a, b: openArray[float32]): float32 {.inline.} =
+  ## Add up products of numbers that stand side by side; `LANES` shares out their count.
   ##   Long film asks this billions of times, and sums that run side by side take two fifths as long
   ##       as one sum (measured 2027-01-01, on x86).
   var sums: array[LANES, float32]
   for i in countup(0, a.high, LANES):
     for k in 0..<LANES: sums[k] += a[i+k] * b[i+k]
   for sum in sums: result += sum
+
+
+func directions(faces: openArray[Seen]): seq[Face] =
+  ## Find directions, square to each other, in which faces differ most (power iteration).
+  ##   Likeness is bound by any directions (`gist`), so these need not be exact.
+  let every = max(faces.len div SAMPLES, 1)
+  for i in 0..<min(Gist.high, faces.len): result.add faces[i*every].face
+  for _ in 1..SETTLES:
+    # Turn each towards faces that lie along it.
+    var turned = newSeq[Face](result.len)
+    for i in countup(0, faces.high, every):
+      for k, direction in result:
+        let share = product(direction, faces[i].face)
+        for n in 0..<Face.len: turned[k][n] += share * faces[i].face[n]
+
+    # Set each square to those before it, and make it one long.
+    for k in 0..turned.high:
+      for before in 0..<k:
+        let share = product(turned[k], turned[before])
+        for n in 0..<Face.len: turned[k][n] -= share * turned[before][n]
+      let long = sqrt(product(turned[k], turned[k]))
+      for n in 0..<Face.len:
+        turned[k][n] = if long > ROUNDED: turned[k][n] / long else: 0'f32
+    result = turned
+
+
+func gist(face: Face, directions: seq[Face]): Gist =
+  ## Say face in few numbers.
+  ##   Two faces are never more alike than product of their gists is large (Cauchy and Schwarz).
+  var left = product(face, face)
+  for k, direction in directions:
+    result[k] = product(face, direction)
+    left -= result[k] * result[k]
+  result[^1] = sqrt(max(left, 0'f32))
+
+
+func nearest(
+  asked: openArray[Seen]; faces: openArray[Seen]; gists: openArray[Gist]; directions: seq[Face]
+): seq[tuple[mark: int, best, next: float32]] =
+  ## Find mark that looks most like each one asked, how alike it is, and how alike next mark is.
+  ##   Hot path: linear in faces, and in marks asked. Allocates nothing for each.
+  ##     Only faces whose gist leaves it open are compared whole.
+  var gists_asked: seq[Gist]
+  for one in asked:
+    gists_asked.add one.face.gist(directions)
+    result.add (-1, -1'f32, -1'f32)
+  for first in countup(0, faces.high, AT_ONCE):
+    for i, found in result.mpairs:
+      for k in first..min(first + AT_ONCE - 1, faces.high):
+        if product(gists_asked[i], gists[k]) + ROUNDED <= found.next: continue
+        let likeness = product(asked[i].face, faces[k].face)
+        if likeness > found.best:
+          if faces[k].mark != found.mark: found.next = found.best
+          (found.best, found.mark) = (likeness, faces[k].mark)
+        elif likeness > found.next and faces[k].mark != found.mark: found.next = likeness
 
 
 func crossing(room: Room; pairs: openArray[Pair]; held: openArray[int]): Option[Vector] =
@@ -224,6 +287,12 @@ func joined*(
 
   # Place each picture among marks of each other film, and let marks that agree vote.
   var
+    directions = newSeq[seq[Face]](films)
+    gists = newSeq[seq[Gist]](films)
+  for film, list in faces:
+    directions[film] = list.directions
+    for one in list: gists[film].add one.face.gist(directions[film])
+  var
     random = initRand(1)
     votes: CountTable[(int, int)]
     (shown, came) = (newSeq[int](films), newSeq[int](films))  # Count pictures of each film.
@@ -239,18 +308,12 @@ func joined*(
       var
         pairs: seq[Pair]
         marks: seq[int]
-      for i, one in list:
-        var (best, next, mark) = (-1'f32, -1'f32, -1)
-        for other in faces[film]:
-          let likeness = one.face.alike(other.face)
-          if likeness > best:
-            if other.mark != mark: next = best
-            (best, mark) = (likeness, other.mark)
-          elif likeness > next and other.mark != mark: next = likeness
-        if best < 0'f32: continue
-        if sqrt(max(1'f32 - best, 0'f32)) < float32(CLEAR) * sqrt(max(1'f32 - next, 0'f32)):
-          pairs.add Pair(ray: rays[moment][i], mark: mark)
-          marks.add one.mark
+      for i, found in list.nearest(faces[film], gists[film], directions[film]):
+        if found.best < 0'f32: continue
+        if sqrt(max(1'f32 - found.best, 0'f32)) <
+            float32(CLEAR) * sqrt(max(1'f32 - found.next, 0'f32)):
+          pairs.add Pair(ray: rays[moment][i], mark: found.mark)
+          marks.add list[i].mark
       for i in room.placed(moment, pairs, random):
         votes.inc (min(marks[i], pairs[i].mark), max(marks[i], pairs[i].mark))
 
