@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[marshal, os, osproc, sequtils, strutils, unicode, unittest]
+import std/[marshal, os, osproc, sequtils, strutils, unittest]
 
 import ../src/tallier/[guards, inspections]
 
@@ -157,7 +157,8 @@ suite "Internal: Guards":
   test "baseline of any text is written as module of lines that fit":
     # Tracer is that of page, whose text would fit but for name of its field before it (#2220).
     var baseline = BUILD_BEFORE
-    baseline.compiler = "GCC \"13\" \\ of \t tab,\nand \"" & "∧".repeat(200) & "\""
+    baseline.compiler = "GCC \"13\" \\ of \t tab,\nand \"" & "∧".repeat(200) & "\"" &
+      "\x80".repeat(200)  # It is no UTF-8, so these bytes make no sign (found by reviewer).
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
     baseline.tracer = "HeadlessChrome/153.0.8010.12 1280x800 --disable-smooth-scrolling " &
       "--font-render-hinting=none"
@@ -169,7 +170,7 @@ suite "Internal: Guards":
       for name in ["x".repeat(length), "x".repeat(length) & " of module"]:
         baseline.costs.add Cost(name: name)
     let text = baseline.toModule("folder/some.nim")
-    for line in text.splitLines: check line.runeLen <= 100
+    for line in text.splitLines: check line.len <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text
     check text.readBack == baseline
 

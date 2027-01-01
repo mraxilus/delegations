@@ -241,9 +241,10 @@ proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): V
 
 func splitSigns(text: string): seq[string] =
   ## Split text into signs, each as literal of Nim spells it.
-  ##   Bytes that go on sign stay with it, so text that is no UTF-8 keeps each of its bytes.
+  ##   Bytes that go on sign stay with it, up to four that UTF-8 gives one.
+  ##     So text that is no UTF-8 breaks too, and keeps each of its bytes.
   for sign in text:
-    if (ord(sign) and 0xc0) == 0x80 and result.len > 0: result[^1].add sign
+    if (ord(sign) and 0xc0) == 0x80 and result.len > 0 and result[^1].len < 4: result[^1].add sign
     elif sign in {'"', '\\'}: result.add "\\" & sign
     elif sign < ' ': result.add "\\x" & ord(sign).toHex(2)
     else: result.add $sign

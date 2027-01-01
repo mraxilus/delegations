@@ -206,6 +206,54 @@ suite "Internal: Guards of Page":
         "turnBox = () => { turn(); console.timeStamp('" & mark & "'); };</script>"))
 
 
+  test "styles that layout works out itself count too, with each of their elements":
+    # Rule that asks how wide box is holds nothing before layout knows that (found by reviewer).
+    let counts = takeBaselinePage(PATH_STYLED, hostWith("contained", """<style>
+      div { container-type: inline-size; width: 300px; } .on { width: 500px; }
+      @container (min-width: 400px) { b { outline: 1px solid; } }
+      </style><div>""" & "<b>b</b>".repeat(100) & """</div><script>globalThis.turnBox = () => {
+        document.querySelector("div").classList.toggle("on");
+      };</script>""")).costs[0].counts
+    check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (3 * 2, 3)
+    check counts[CountPage.ElementsStyled] == 3 * (1 + 100)
+
+
+  test "frame inside page counts as page does, and picture of SVG counts nowhere":
+    # Each holds document of its own, and browser lays out picture as it draws (found by reviewer).
+    for (name, work, count) in [
+      ("framed", "turned.classList.toggle('on'); turned.offsetHeight;", 3),
+      ("pictured", "room.drawImage(picture, 0, 0, 60 + turns, 60 + turns);", 0),
+    ]:
+      checkpoint name
+      let counts = takeBaselinePage(PATH_STYLED, hostWith(name, """<canvas></canvas>
+        <iframe srcdoc="<style>.on { width: 50px; }</style><p>Text</p>"></iframe><script>
+          const picture = new Image(), text = "<text x='1' y='5'>hi</text>";
+          const room = document.querySelector("canvas").getContext("2d");
+          let turns = 0, turned = null;
+          picture.src = "data:image/svg+xml," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${text}</svg>`);
+          globalThis.turnBox = () => {
+            turned ??= document.querySelector("iframe").contentDocument.querySelector("p");
+            turns += 1;
+            """ & work & """
+          };</script>""")).costs[0].counts
+      check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (count, count)
+
+
+  test "worker that collects its own garbage changes no count of nodes":
+    # Worker and page share one process, and each tells trace of its garbage (found by reviewer).
+    let counts = takeBaselinePage(PATH_STYLED, hostWith("collected", """<script>
+      const work = `const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { gc({ type: "minor" }); port2.postMessage(0); };
+        port2.postMessage(0);`;
+      for (let number = 0; number < 3; number += 1) {
+        new Worker(URL.createObjectURL(new Blob([work])));
+      }
+      globalThis.turnBox = () => { document.body.append(document.createElement("b")); };
+      </script>""")).costs[0].counts
+    check counts[CountPage.Nodes] == 3
+
+
   test "picture that browser draws while page is stopped counts in no call":
     # Menu covers text, so text comes under pointer as menu goes, and next picture styles it anew.
     #   Script runs many routines, so read of their counts takes longer than that picture does.
