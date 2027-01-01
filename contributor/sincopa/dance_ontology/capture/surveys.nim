@@ -18,7 +18,8 @@
 ##         phone;
 ##     - films are joined by marks that they share, however far apart, and solved anew at once;
 ##     - each mark is found again in every picture, and room is solved once more.
-##       Three times over, path was 0.1 cm further off on mean of 24 drawn rooms.
+##       That is done again only where it moved path far, as in film of 20 min. Three times over,
+##           path of short film was 0.1 cm further off on mean of 24 drawn rooms.
 
 {.experimental: "strictFuncs".}
 
@@ -91,6 +92,11 @@ const
     ## Count look for half that is off by so many spreads, while guess is rough: that is 0.02
     ##     radians, and turns of long film come out bent by up to 0.033.
   ROUNDS_ROUGH = 4  ## Settle so many rounds while looks that stray are still among them.
+  MOVED_MOST = 0.03
+    ## Find marks again where that moved path by more metres than this on mean. Mark 2 m away then
+    ##     lay past edge of what `returns` searches (`FAR`), so many marks were missed.
+    ##   Drawn film of 20 min moved by 24 cm, and short ones by 1 cm.
+  RETURNS_MOST = 3  ## Find marks so many times at most: drawn film of 20 min took two.
   LOOSE = 12.0 / 1920.0  ## Drop look that misses by more than this once room is rough.
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
 
@@ -362,15 +368,24 @@ func joined*(survey: Survey; room: var Room; looks: seq[Look]): seq[Glimpse] =
   for glimpse in result.mitems: glimpse.mark = joints.names.getOrDefault(glimpse.mark, glimpse.mark)
 
 
+func strayed(a, b: Room): float =
+  ## Say how many metres path of one room lies from path of other on mean, moment by moment.
+  for i, moment in a.moments:
+    result += distance(moment.place, b.moments[i].place) / float(a.moments.len)
+
+
 func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
-  ## Find each mark in every picture, and settle room on that.
-  looks = room.refound(looks, survey.takes, survey.pictures, survey.felt)
+  ## Find each mark in every picture, and settle room on that, until path moves little by it.
   result = room
-  looks = result.trimmed(looks, LOOSE)
-  var kept: Kept
-  result = result.settled(looks, survey.felt, kept, 5)
-  looks = result.trimmed(looks, TIGHT)
-  result = result.floored.settled(looks, survey.felt, kept)
+  for _ in 1..RETURNS_MOST:
+    let before = result
+    looks = result.refound(looks, survey.takes, survey.pictures, survey.felt)
+    looks = result.trimmed(looks, LOOSE)
+    var kept: Kept
+    result = result.settled(looks, survey.felt, kept, 5)
+    looks = result.trimmed(looks, TIGHT)
+    result = result.floored.settled(looks, survey.felt, kept)
+    if result.isBare(looks) or result.strayed(before) <= MOVED_MOST: return
 
 
 func grounded(
