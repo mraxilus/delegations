@@ -121,6 +121,9 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
   DEEP = ["mi djica lo nu to do"].cycle(26).join(" .i ").toTerminals
     ## pa selci'a poi vasru 26 nenri selci'a zi'e poi ro sruri be ke'a cu claxu lo valsi
     ##   .i li 26 cu jimte to `NESTS_MOST` toi
+  PARTED = [".i ni'o tu'e mi klama lu je"].cycle(8).join(" ").toTerminals
+    ## pa selci'a poi ro pagbu be ke'a cu vasru pa zo tu'e poi ca'o kalri
+    ##   .i ro srera cu rinka lo nu sisku za'u re'u ne'i lo pagbu poi lidne
   TRIED = "mi lo klama nu .i cu be do ni'o li'u ja poi".splitWhitespace.mapIt(
     FIRST & " .i " & OPENED & FIRST & " " & it & " mi klama" & CLOSED)
     ## lo selci'a poi simsa gi'e frica pa valsi
@@ -203,6 +206,11 @@ proc judgeDeep() {.apart.} =
   WRITTEN += DEEP.readGrammar.at
 
 
+proc markParted() {.apart.} =
+  ## zbasu le tricu pe lo selci'a poi pa srera cu zvati ro pagbu be ke'a
+  WRITTEN += 1 + ord(PARTED.readGrammarMarked.is_terminal)
+
+
 proc tryWords() {.apart.} =
   ## jdice lo du'u xu kau ro selci'a poi simsa cu se curmi
   ##   .i pa `TextsKept` cu ralte lo valsi .e lo pagbu pe ro lidne selci'a
@@ -217,12 +225,12 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence, readAlone, judgeQuotation, judgeNested, judgeDeep, tryWords,
+    readSentence, readAlone, judgeQuotation, judgeNested, judgeDeep, markParted, tryWords,
   ]:
     let before = WRITTEN
     probe()
     if WRITTEN == before: quit "ro cipra cu bilga lo ka ce'u zbasu su'o jalge"
-  for terminals in [LACKING, NESTED, DEEP]:
+  for terminals in [LACKING, NESTED, DEEP, PARTED]:
     if terminals.readGrammar.is_read: quit "le cipra cu bilga lo nu tcidu pa srera"
   discard TYPING_PLAIN.draw
   discard TYPING_BREAKING.draw
