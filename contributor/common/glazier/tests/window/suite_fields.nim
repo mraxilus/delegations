@@ -1021,6 +1021,13 @@ suite "Internal: Fields":
       page.place(1, 0)
       page.act act
       check (act, page.state) == (act, state & " 0 0 -")
+    # Press with Shift in other field goes there, and marks from caret of that one. Page does not.
+    var page = initPage()
+    page.rest
+    page.place(1, 4)
+    page.act "focus f"
+    page.act "extend 150 94"
+    check page.state == "g 4,15 0 0 -"
     for y in [81.0, 94.0, 107.0]:
       var page = initPage()
       page.rest
