@@ -190,8 +190,8 @@ func drag(caret: var Caret, x: float) =
 func pull*(caret: var Caret; x, along, seconds: float): bool =
   ## Slide text while pointer that marks stands at edge of field or past it, and tell whether it
   ##     goes on.
-  ##   It waits until pointer marked something since its button went down, so press that shakes there
-  ##       slides nothing.
+  ##   It waits until pointer marked something since its button went down. So press that shakes
+  ##       there slides nothing.
   ##   `x` counts from start of room, and `seconds` from last slide. `along` is place that marks go
   ##       to, which pointer over line of text or under it has at its start or end.
   let
