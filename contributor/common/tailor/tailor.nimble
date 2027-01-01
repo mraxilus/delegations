@@ -1,8 +1,8 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 #   Module takes standard library alone, so program that imports it installs nothing more.
-#   Page of settings alone reads tags by `rictadni` and lojban by `ricysoho`, so feature requires
-#       them, as `curator/knoller` requires its profiler.
-#     Both stand in one clone, since requirement gives address of repository.
+#   Page of settings alone reads tags by `rictadni` and lojban by `ricysoho`, and probes alone count
+#       by `tallier`. So feature requires all three, as `curator/knoller` requires its profiler.
+#     They stand in one clone, since requirement gives address of repository.
 
 version = "0.5.1"
 author = "Emmanuel M. Smith"
