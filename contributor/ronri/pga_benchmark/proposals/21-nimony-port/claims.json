@@ -1,6 +1,13 @@
 {
   "status": "proposed",
   "compiler": "nimony",
-  "builds_on": [],
+  "builds_on": [
+    "alias-results",
+    "cayley-cells",
+    "grade-in-place",
+    "index-checks",
+    "multivector-align",
+    "typed-sums"
+  ],
   "claims": []
 }
