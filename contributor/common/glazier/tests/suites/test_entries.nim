@@ -7,7 +7,7 @@
 
 import std/[options, random, sequtils, strutils, unittest]
 
-import ../../src/glazier/entries
+import ../../src/glazier/entries {.all.}
 
 
 const ROWS: seq[(seq[string], string, int, string, seq[int])] = @[  #!fix off
@@ -160,6 +160,28 @@ suite "Internal: Entries":
       var word: Word
       check (names, letters, word.seek(names, names.len, 0, [], letters, 9).get(-1)) ==
           (names, letters, found)
+
+
+  test "a name is begun by the letters that it is begun by once all of it is folded":
+    const
+      samples = 20_000
+      found_least = 6000  #  Expect so many names that letters begin.
+      pieces = ["a", "B", "ß", "É", "ñ", "İ", "ı", "∧", " ", "\t", "s", "S", "1", "\xff", "🎵"]
+    var
+      random = initRand(2027)
+      count_found = 0
+    for _ in 1..samples:
+      let
+        name = newSeqWith(random.rand(0..5), random.sample(pieces)).join
+        whole = name.strip(trailing = false).folded
+        # Seek other letters in half of them, and letters that it begins with in other half.
+        sought =
+          if random.rand(1) == 0: newSeqWith(random.rand(0..3), random.sample(pieces)).join.folded
+          else: whole[0..<random.rand(0..whole.len)]
+        is_begun = whole.startsWith(sought)
+      check (name, sought, name.isBegunBy(sought)) == (name, sought, is_begun)
+      count_found += int(is_begun and sought.len > 0)
+    check count_found >= found_least
 
 
   test "letters join for one second, and same one walks each name by it":

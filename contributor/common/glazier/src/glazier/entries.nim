@@ -4,7 +4,7 @@
 ##   Authority is Chromium 159 on Linux, whose page suite compares act by act.
 ##     Each rule was measured there on 2027-01-01.
 ##   Entry that is grey shows, and nobody can choose it.
-##   Cost: letters are searched through each name, one after other, at each key.
+##   Cost: letter that no name begins with asks each of them, and reads first letters of each.
 
 {.experimental: "strictFuncs".}
 
@@ -75,6 +75,29 @@ func folded(name: string): string =
     else: result.add small
 
 
+func isBegunBy(name, sought: string): bool =
+  ## Tell whether name begins with letters, which are folded already; blank before it counts not.
+  ##   It reads no more of name than fits, since each letter asks each name of list at worst.
+  var (at, place) = (0, 0)
+  while place < name.len and name[place] in Whitespace: inc place
+  while at < sought.len:
+    if place >= name.len: return false
+    if name[place] < '\x80':
+      if name[place].toLowerAscii != sought[at]: return false
+      inc at
+      inc place
+      continue
+
+    # Fold letter that has mark, or that is none of Latin, as it can become several bytes.
+    var rune: Rune
+    name.fastRuneAt(place, rune)
+    for letter in folded($rune):
+      if at >= sought.len: break
+      if letter != sought[at]: return false
+      inc at
+  true
+
+
 func isUnderWay*(word: Word, now: float): bool =
   ## Tell whether letter that comes now goes on with word.
   word.letters.len > 0 and now - word.at <= SECONDS_JOINED
@@ -105,4 +128,4 @@ proc seek*[N: Names](
   for i in 0..<count:
     let at = (max(entry, 0) + i + int(is_alone)) mod count
     if greys.isGrey(at): continue
-    if names.nameAt(at).strip(trailing = false).folded.startsWith(sought): return some(at)
+    if names.nameAt(at).isBegunBy(sought): return some(at)
