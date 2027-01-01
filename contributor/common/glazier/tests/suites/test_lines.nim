@@ -169,7 +169,7 @@ suite "Lines: Letters":
 
 
   test "a line that holds another text holds nothing of the one before":
-    for text in ["office (α) wv", "", "a", "(б) fi"]:
+    for text in ["office (α) wv", "", "a", "(б) fi", "б(", "a)()"]:
       var fresh: Line
       lay text
       fresh.lay(FACES, LARGE, text)
@@ -199,7 +199,9 @@ suite "Lines: Places":
   test "a sign that each script uses takes the one before it, or the first at the start":
     for (text, moved) in {
       "()": -10, "(a)": 0, "a()": -40, "б()": -20, "α()": -30, "()a": -40, "() б": -20,
-      "б a()": -40, "a б()": -20, "1+()": -10, "1б()": -20,
+      "б a()": -40, "a б()": -20, "1+()": -10, "1б()": -20, "б÷()": -20, "a×()": -40,
+      "a字()": -10, "()字": -10, "字б()": -20,  # Letter of any other script takes default rules.
+      "бﬀ()": -40, "aΩ()": -30,  # U+FB00 is Latin, and U+2126 Greek.
     }:
       lay text
       let

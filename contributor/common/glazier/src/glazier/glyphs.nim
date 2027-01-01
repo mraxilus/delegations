@@ -25,14 +25,12 @@ when not defined(js):
 
   import ./[letters, tables]
 
-import ./[alternates, programs]
+import ./[alternates, programs, scripts]
+
+export scripts.Script
 
 
 type  #  Define font face.
-  Script* {.pure.} = enum  ## Define script that font face states rules of its own for.
-    Common,  ## Mark text of any other script, for which font face has one set of rules.
-    Latin, Greek, Cyrillic,
-
   Part = object  ## Define part of table, and lookup that it belongs to.
     lookup, at: int
 

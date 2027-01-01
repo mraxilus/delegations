@@ -23,12 +23,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/unicode
+import std/[options, unicode]
 
 when not defined(js):
-  import std/[math, options]
+  import std/math
 
-  import ./outlines
+  import ./[outlines, scripts]
 
   {.localPassC: FLAGS_INK.}  # Browser counts sizes in 32 bits, and each step has to round so.
 
@@ -55,7 +55,7 @@ type  #  Define style of text, and line that is laid out.
   Line* = object  ## Define line that is laid out, whose room grows to longest one, once.
     letters: seq[Letter]
     width, width_fitting, height, baseline: float
-    scripts: seq[Script]  ## Hold script of each letter while line is laid out.
+    scripts: seq[Option[Script]]  ## Hold script of each letter while line is laid out.
     glyphs: seq[uint16]  ## Hold glyphs of one run of it then.
     opened: seq[tuple[closing: Rune, script: Script]]  ## Hold brackets that stand open then.
 
@@ -117,16 +117,6 @@ when not defined(js):
     ## List brackets that belong together, each opening one first.
 
 
-  func script(letter: Rune): Script =
-    ## Tell script of letter; sign that each script uses is of common one.
-    case int(letter)
-    of 0x41..0x5a, 0x61..0x7a, 0xaa, 0xba, 0xc0..0xd6, 0xd8..0xf6, 0xf8..0x2b8, 0x1e00..0x1eff:
-      Script.Latin
-    of 0x370..0x373, 0x375..0x37d, 0x37f..0x384, 0x386, 0x388..0x3ff, 0x1f00..0x1fff: Script.Greek
-    of 0x400..0x52f, 0x1c80..0x1c8f, 0x2de0..0x2dff, 0xa640..0xa69f: Script.Cyrillic
-    else: Script.Common
-
-
   func choose(line: var Line, faces: openArray[FontFace], style: Style, text: openArray[char]) =
     ## Choose font face, glyph and script of each letter, in first font face that has it.
     ##   Letter that none has is drawn by first one, as its box for what is missing.
@@ -152,18 +142,18 @@ when not defined(js):
 
 
   func fillScripts(line: var Line, text: openArray[char]) =
-    ## Give common signs script of letters before them, and of first ones at start.
+    ## Give signs script of letters before them, and of first ones at start.
     ##   Closing bracket takes script of its opening one, and signs after it go on with that.
     ##     Browser keeps that opening one, so one more closing bracket takes its script again.
     var script = Script.Common
     for one in line.scripts:
-      if one != Script.Common:
-        script = one
+      if one.isSome:
+        script = one.unsafeGet
         break
     line.opened.setLen(0)
     for i, one in line.scripts.mpairs:
-      if one != Script.Common:
-        script = one
+      if one.isSome:
+        script = one.unsafeGet
         continue
       let sign = text.runeAt(line.letters[i].at)
       for back in countdown(line.opened.high, 0):
@@ -173,7 +163,7 @@ when not defined(js):
         break
       for (opening, closing) in BRACKETS:
         if opening == sign: line.opened.add (closing, script)
-      one = script
+      one = some(script)
 
 
   proc lay*(
@@ -199,10 +189,10 @@ when not defined(js):
       kept, first = 0
     while first < line.letters.len:
       # Take run of letters that one font face draws by rules of one script.
-      let (rank, script) = (line.letters[first].face, line.scripts[first])
+      let (rank, script) = (line.letters[first].face, line.scripts[first].get)
       var last = first
       while last < line.letters.high and line.letters[last+1].face == rank and
-          line.scripts[last+1] == script: inc last
+          line.scripts[last+1].get == script: inc last
       if rank != 0:
         let other = faces[rank].reach(style, scale)
         (ascent, descent) = (max(ascent, other.ascent), max(descent, other.descent))
