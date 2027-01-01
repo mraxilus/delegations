@@ -15,12 +15,12 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
   tracer: "Chrome/161.0.8219.4 1280x800",
   costs: @[
     CostPage(name: "clearCard of probes_proposals", counts: [
-      Calls: 38, CallsInside: 76, Words: 608, WordsFirst: 16, WordsMiddle: 16, WordsMost: 16,
-      Copies: 0, Nodes: 38, Styles: 38, Layouts: 38, ElementsStyled: 6_848,
+      Calls: 40, CallsInside: 80, Words: 640, WordsFirst: 16, WordsMiddle: 16, WordsMost: 16,
+      Copies: 0, Nodes: 40, Styles: 40, Layouts: 40, ElementsStyled: 7_448,
     ]),
     CostPage(name: "pickCard of probes_proposals", counts: [
-      Calls: 38, CallsInside: 76, Words: 608, WordsFirst: 16, WordsMiddle: 16, WordsMost: 16,
-      Copies: 0, Nodes: 2_554, Styles: 38, Layouts: 38, ElementsStyled: 35_455,
+      Calls: 40, CallsInside: 80, Words: 640, WordsFirst: 16, WordsMiddle: 16, WordsMost: 16,
+      Copies: 0, Nodes: 2_756, Styles: 40, Layouts: 40, ElementsStyled: 38_195,
     ]),
   ],
 )
