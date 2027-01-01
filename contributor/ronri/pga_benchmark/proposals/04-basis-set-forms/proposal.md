@@ -184,11 +184,11 @@ withdrawn.
 
 ## Costs
 
-- **Compile cost.** With P14 and this proposal, a program that imports the library alone
-  builds at cga5d in 5.9 s, and peaks at 211 MiB. At pin it takes 5.4 to 5.6 s and 207 MiB. At
-  cga6d it takes 15.3 s and 530 MiB, against 14.7 to 14.8 s and 522 MiB. A form costs only where
-  a program uses it. The laws build every form over every pair of named types, and peak at
-  1 545 MiB at cga5d.
+- **Compile cost.** With P14 and this proposal, a program that imports the library alone compiles to
+  C at cga5d in 2.73 s, and at pin in 2.68 s. Both peak at 211 MiB. At cga6d it takes 8.72 s against
+  8.40 s, and both peak at 603 MiB. Each time is the median of 5 rounds on 2027-01-01, on a Xeon of
+  family 6 model 167. A form costs only where a program uses it. The laws build every form over
+  every pair of named types, and peak at 1 545 MiB at cga5d.
 - **Reach of the table.** The reach is what the table can produce, not what the algebra
   guarantees. A sandwich of a vector comes back as `MultivectorOdd` at each of the nine algebras,
   although its value lies in grade 1. A later proposal can declare a result set (D7 a).
