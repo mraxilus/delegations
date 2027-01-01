@@ -5970,12 +5970,14 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 | --- | --- | ---: | ---: |
 | Weight | is the pull of the ground, which nobody tells, right? | 0.4% off | 3% |
 | Unseen | do marks fall right in pictures that were left out? | 3.3 px of 1,920 | 6 px |
-| Gap | do chip and film agree across time with no film? | 0.17 spreads | 3 |
+| Gap | do chip and film agree across waits of 1 s to 8 s? | 0.17 spreads | 3 |
 | Upright | do upright edges stand upright? | 0.3 degrees | 1 degree |
 | Blind | how long did too few marks hold a phone that moved? | 0.4 s | 1.5 s |
 | Late | do the clocks of film and chip agree? | 3.2 ms | 12 ms |
 | Silent | how long did the chip say nothing? | 0 s | 0.2 s |
 
+- Gap reads each wait between two solved pictures: a gap between films, and each step of a phone
+  that lies still.
 - Cost: the solver makes Gap and Late small itself. So they show a fault only where it could not.
   The other five read what it was never told.
 - Cost: Unseen reads only marks that the solver kept, so it leans to the good side.
@@ -6082,26 +6084,36 @@ say all of it (`isCarried` of `capture/rooms.nim`).
 
 ### A phone that lies still
 
-**The chip says when the phone lies still, and then one solved picture in 4 s holds it**
-(`calmed` of `capture/carries.nim`). Most films of a dance come from such a phone. It tells nothing
-new, and each solved picture costs time.
+**The chip says when the phone lies still, and then one solved picture in 4 s holds it** (`addeds`
+of `capture/carries.nim`). Most films of a dance come from such a phone. It tells nothing new, and
+each solved picture costs time.
 
-- **It lies still where its chip turns by less than 0.01 rad/s and sways by next to nothing.** That
-  is 2 mrad and 3 mm within half a second, so a table beside dancers may shake. In the 30 s of the
-  first real recording, which a hand held, none counted as still.
+- **It lies still where it sways by next to nothing, and turns no more than its chip adds.** The
+  sway is 2 mrad and 3 mm within half a second, so a table beside dancers may shake. In the 30 s of
+  the first real recording, which a hand held, none counted as still. Three laws verify this:
+  - "hand that moves is never still, and its film is cut where too many pictures are chosen";
+  - "hand that holds phone as still as it can is not still, though it turns by nought on mean";
+  - "chip that falls silent does not say that phone lies still".
 - **What the chip reads then is what it adds of its own.** So that is taken off all readings, in a
-  straight line between two such times. The chip drifts through a night, and this follows it.
-- **The solver holds the phone to its place for as long,** within 3 mm. So a light that goes out for
-  8 s does no harm. Without that, the chip alone put the phone 4 cm off.
-- A drawn phone that was laid down filmed for 200 s. It took 18 s to solve, and 220 s with a picture
-  each two fifths of a second. Its path was 0.08 cm off. Measured 2027-01-01.
-- Each film is solved at ten pictures or more where it holds as many. A mark asks for three looks,
-  and a film of 3 s gave none at one picture in 4 s.
-- Two laws verify this:
-  - "phone that lies still is solved at few pictures, and what its chip adds is taken off";
-  - "light that goes out over phone that lies still does no harm".
-- Cost: a phone that turns evenly by less than half a degree a second passes for one that lies
-  still.
+  straight line between two such times. What it usually adds is the middle of two minutes around
+  each time, so a chip may drift far through a night. Verified by the law "phone that lies still for
+  hour is solved at few pictures, and what its chip adds is gone".
+- **A chip reads the same where the phone slides evenly, so the film alone says where it is.** To
+  hold the phone to its place wherever its chip is still was rejected. A phone that slid by 10 cm a
+  second then came out up to 18 cm off, and passed every measure. Of 20 drawn films now, at up to
+  that pace, each held and was within 0.5 cm at each moment. Verified by the law "phone that slides
+  evenly is followed, though its chip reads as if it lay still".
+- **In the dark, the solver holds the phone to its place where the light finds it there again**
+  (`rests` of `capture/rooms.nim`). That is within 3 cm. So a light that goes out for 8 s leaves
+  the path 0.1 cm off. The chip alone leaves it 0.9 to 2.1 cm off on three hands. It is all that is
+  left where the phone slid on, and 7 s of dark then left it up to 1.2 cm off. Verified by the law
+  "light that goes out over phone that lies still does no harm".
+- A drawn phone that was laid down filmed for 200 s. It took 17 s to solve, and 220 s with a
+  picture each two fifths of a second. Its path was 0.1 cm off. Measured 2027-01-01.
+- A film that lasts 2 s or more is solved at ten pictures or more. A mark asks for three looks, and
+  a film of 3 s gave none at one picture in 4 s.
+- Cost: a phone that turns evenly for minutes, by less than three degrees a second, passes for one
+  that lies still. Its turn is then taken for what the chip adds.
 - Unresolved: a real phone that was laid down. None was recorded yet, so the two bounds on sway are
   guesses. Where they are too tight, a film takes longer and comes out the same.
 
@@ -6119,16 +6131,24 @@ to 22.
   from one place alone. So the room then has no floor, and the command says what to do. The phone
   has to move for some two seconds as the film begins, before somebody lays it down.
 - **The room says how high the phone stood over its floor, and how sure that is** (`height` of
-  `capture/rooms.nim`). The doubt comes out of the equations themselves (`spread`). Over 48 drawn
-  films, the true error was 1.0 times that doubt at the root of the mean square, and 1.6 times at
-  most. The doubt ran from 1.3 to 3.7% of the height.
-- Three laws verify this:
+  `capture/rooms.nim`). It is the mean over the time of its films, since pictures stand closer while
+  a hand holds the phone. The doubt comes out of the equations themselves (`spread`). Over 44 drawn
+  recordings, the true error was 1.0 times that doubt at the root of the mean square, and 1.6 times
+  at most. The doubt ran from 1.4 to 5.7% of the height. Measured 2027-01-01.
+- A floor whose height is unsure by more than a tenth is taken away, so that no page shows a room of
+  a wrong size. Of 12 drawn phones that moved for one second and then lay still, 4 had no floor.
+- Six laws verify this:
   - "film of two who dance holds, and height of phone is off by no more than room says";
+  - "height counts time, though pictures stand closer while hand holds phone";
+  - "height counts time of films alone, since nothing shows phone between them";
+  - "floor is taken away where nothing tells well how high phone stood";
   - "phone that never moves keeps its place, and its room says no height";
   - "number is said to be off by as much as it strays once each claim is off by one".
 - Cost: the chip is taken to measure pull at its true scale. A chip that reads 1% too much makes the
   room 1% too large, and only Weight shows it.
-- Cost: to find the doubt splits the equation once more, as one round of the solver does.
+- Cost: to find the doubt splits the equation once more, as one round of the solver does. It is
+  damped a little for that. Undamped, rounding alone left one film of ten with no doubt, and so with
+  no floor.
 
 ## What a room costs to solve
 
@@ -6178,11 +6198,13 @@ which that was cut is below, with what it gives up (A phone in a room).
   the first real recording was refused. Verified by the law "long film is solved at pictures further
   apart, and never past bound".
 - **At most 900 moments are solved.** Each copy of the sums then holds 0.5 GB. That is 6 minutes of
-  film from a hand, and an hour from a phone that lies still. The command says how many pictures it
-  leaves out.
+  film from a hand, and nearly an hour from a phone that lies still. The command says how many
+  pictures it leaves out. Verified by the law "hand that moves is never still, and its film is cut
+  where too many pictures are chosen".
 - **A film is begun piece by piece.** The chip turns a phone by some of its own, up to a quarter of
   a degree each second. Over minutes, a guess off the chip alone bends so far that no later round
-  puts it right. So pieces of 25 moments, which are 5 to 10 s, each tell how the phone turned.
+  puts it right. So pieces of 25 moments each tell how the phone turned. From a hand, that is
+  5 to 10 s of film. From a phone that lies still it is up to 100 s, and the chip adds nothing then.
   - Each piece lies on the one before by the moments that both hold. Then one linear solve finds all
     places at once. Verified by the law "long film is begun near its path, though chip turns phone
     by some of its own".
