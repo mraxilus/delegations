@@ -1360,10 +1360,10 @@ Verified by `test_rga4d.nim`, suite `Internal: Changes`.
 
 **A proposal is one directory, with one shape.** `proposal.md` argues the future state,
 `change.md` holds its candidate edits, and `claims.json` lists the proposals it builds on and the
-claims that its evaluation checks. A proposal above the port holds `change_nimony.md` too, as P21
-below says. A claim is data, so the page shows each verdict beside it. The kinds are `suites`,
-`tables`, `program`, `count` and `build`. Rejected: a proposal as prose alone, because nothing could
-then say whether it still holds at head.
+claims that its evaluation checks. A proposal written again on the port holds `change_nimony.md`
+too, as P21 below says. A claim is data, so the page shows each verdict beside it. The kinds are
+`suites`, `tables`, `program`, `count` and `build`. Rejected: a proposal as prose alone, because
+nothing could then say whether it still holds at head.
 
 A program claim names its program relative to its proposal, so a new directory name moves no
 digest.
