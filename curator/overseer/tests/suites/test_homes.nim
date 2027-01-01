@@ -156,6 +156,8 @@ suite "Naming":
     #   Case as found: teacher gained cell of Lojban, so its row took four lines and test read none.
     # Title may come from koch instead, and no copy is then left to compare.
     #   Table has no row of it then, and source of page asks koch for it.
+    #   Nor does table then hold path under other name, since nothing would compare that one.
+    #     Cost: title typed in other file passes here, and drive of page alone holds that one.
     const mark = "Message.Title: ["
     for directory in ["curator/knower", "curator/teacher"]:
       let
@@ -167,6 +169,7 @@ suite "Naming":
         let sources = ["app", "tools"].mapIt(toSeq(walkFiles(ROOT / directory / it / "*.nim")))
         check sources.concat.anyIt(readFile(it).contains("titlePath(") or
           readFile(it).contains("\" name-pages "))
+        check "Delegations ›" notin shown
         continue
       let cells = shown.split(mark)[1].split(']')[0].split("Language.")[1..^1]
       checkpoint $cells
