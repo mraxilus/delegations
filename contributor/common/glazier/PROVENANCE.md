@@ -1132,6 +1132,8 @@ sets that rule.
 - Cost: a flag beside `%`, `°` or a sign of money breaks otherwise than on the page. So does a tone
   of skin on what is no person. So do the signs of U+2E00 to U+2E5D and U+FE10 to U+FE6B, and marks
   over two letters. So do the letters that syllables of Korean are built of, where they stand alone.
+- Cost: a mark on a sign of ASCII that is no letter, as U+0301 on `/`, can change where a line
+  breaks. The page asks another table there. 12 of 56 such texts part.
 - Cost: a box narrower than one letter takes `ffi` apart as `f`, `f`, `i`, and a page as `ff`, `i`.
 - Cost: Thai, Lao and Khmer break nowhere within words, where Chromium asks a dictionary.
 
@@ -1144,7 +1146,7 @@ sets that rule.
 - 5,054 letters in eight font faces, six sizes and four quarters have each pixel of the page;
 - 46 texts stand as on the page, 24 break as there, and 40 lines are as tall.
 
-`test_lines.nim` holds each two of 212 signs, 44,944 pairs, and 211 texts that a rule names.
+`test_lines.nim` holds each two of 212 signs, 44,944 pairs, and 221 texts that a rule names.
 `test_glyphs.nim` builds its font faces by the text of the specifications, and `test_scripts.nim`
 holds every code of Unicode by one digest.
 
@@ -1165,6 +1167,9 @@ holds every code of Unicode by one digest.
   does.
 - 60,000 random texts of the signs, and 5,344 of numbers and units: none breaks elsewhere. 28,400 of
   Chinese, Japanese and emoji: 603 do, for the costs that The breaks names.
+- 400 faults, planted one at a time in `lines.nim`, `glyphs.nim`, `programs.nim`, `texts.nim` and
+  `tables.nim`. 42 did not build, and the suites caught 321. Later tests catch 24 more, and the last
+  13 change nothing that a line shows.
 
 The scripts that drew the pages stand on repository issue 2025.
 
