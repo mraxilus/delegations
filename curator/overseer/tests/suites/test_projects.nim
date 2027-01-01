@@ -274,6 +274,36 @@ quit(execCmd("nim c --hints:off --compileOnly tools/page.nim"))
     check readFile(root / directories[0] / "caches.txt").splitLines == [root / "given", ""]
 
 
+  test "IX.6 program that still writes as its drive ends costs no verdict of any drive":
+    # Case as found by review: child of browser wrote to temporary folder as koch removed it.
+    #   Removal raised, so finding of drive that failed beside it went too.
+    let
+      root = createTempDir("delegations_", "_leaves")
+      temporary = getTempDir()
+    defer: removeDir(root)
+    const
+      leaves = "contributor/ronri/leaves"
+      fails = "contributor/ronri/fails"
+    root.writeInto(leaves & "/" & FILE_SCRIPT, """
+import std/[os, osproc]
+const LOOP = "i=0; until [ -e stop ] || [ $i -ge 1000000 ]; do i=$((i+1)); " &
+  ": > \"$TMPDIR/$((i % 1000))\"; done; : > stopped"
+discard startProcess("/bin/sh", args = ["-c", LOOP])
+sleep(50)  # Child writes before drive ends, and goes on past it.
+""")
+    root.writeInto(fails & "/" & FILE_SCRIPT, "quit(3)\n")
+    putEnv("TMPDIR", root)  # So folder that stays goes with root.
+    defer: putEnv("TMPDIR", temporary)
+    for _ in 1..3:
+      try:
+        check root.runDrives([leaves, fails].mapIt(Target(directory: it))).mapIt(it.path) ==
+          [fails & "/" & FILE_SCRIPT]
+      finally:  # Writer stops where check fails too, and holds few names and steps in any case.
+        const stop = ": > stop; until [ -e stopped ]; do :; done; rm stop stopped"
+        check runIn(root / leaves, "timeout", ["60", "sh", "-c", stop]) == 0
+    check toSeq(walkDirs(root / "koch_*_run")).len > 0  # Folder did stay, so child wrote in time.
+
+
   test "each project whose drive runs alone stands in tree and has drive":
     for directory in DRIVES_ALONE:
       checkpoint directory
