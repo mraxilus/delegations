@@ -8,8 +8,11 @@
 ##     Letters of one size share few heights, so little room is lost between them.
 ##     Each shelf fills from its left, so card gets what is new as one box for each shelf.
 ##   Store that has no room opens one more page, so frame never lacks any.
-##     `clean` at end of frame then begins anew with one page, and what still shows is inked again.
-##     Cost: that frame takes as long as first one did.
+##     Frame that began with empty store tells how many pages one frame needs. Once more of them are
+##         in use, `clean` forgets all, and what still shows is inked again.
+##     At least half page of new patches lies between two such frames, so none follows other one.
+##     Cost: each of them takes as long as first frame did, and up to one page more is kept than
+##         frame needs, with all that next one adds.
 ##   Copy of each page stays here, since tiles are written to it before card takes them.
 ##     Cost: 4 MB for each page, and as much on card.
 
@@ -61,6 +64,7 @@ type  #  Define patches that are kept, and where each one stands.
   Store* = object  ## Define patches that are kept.
     pages: seq[Page]
     count: int  ## Count pages that are in use; others keep their room for later.
+    most: int  ## Bound pages that are kept past end of frame; zero until frame told what it needs.
     tiles: seq[Tile]
     kept: Table[Key, Slice[int]]  ## Hold which tiles each patch has.
 
@@ -227,8 +231,13 @@ iterator fresh*(store: var Store, page: int): Patch =
 
 
 func clean*(store: var Store) =
-  ## Forget every patch where more than one page is in use; call it once frame is drawn.
-  if store.count <= 1: return
-  store.count = 0
+  ## Forget every patch where more pages are in use than frames need; call it between two frames.
+  if store.count == 0: return
+  if store.most == 0:
+    # Learn from frame that began empty, and give what moves half page of room at least.
+    let shelf = store.pages[store.count-1].shelves[^1]
+    store.most = store.count + ord(shelf.y + shelf.height > SIDE_PAGE div 2)
+  if store.count <= store.most: return
+  (store.count, store.most) = (0, 0)
   store.tiles.setLen(0)
   store.kept.clear

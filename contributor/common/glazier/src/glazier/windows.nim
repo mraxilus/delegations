@@ -50,15 +50,16 @@ when not defined(js):
       units: float  ## Hold units of SDL3 for each pixel of layout.
       number: int  ## Count windows of program up to this one, so none shares its number.
 
-    Standing = tuple[number: int, handle: HandleWindow, scale: float]
+    Standing = tuple[number: int, handle: HandleWindow, scale: float, frame: int]
       ## Define what other modules ask of window that OpenGL draws in; number 0 says none stands.
+      ##   `frame` counts those that were shown.
 
   var  #  Name window whose context is current; global, as context of OpenGL is.
     NUMBER_LAST = 0  ## Hold number of last window that opened.
     WINDOW_STANDING: Standing
       ## Hold window that OpenGL draws in.
       ##   Internal of glazier: `textures.nim` reaches it, so texture knows its own window, and
-      ##       `panes.nim`, so pane knows scale and size that it draws for.
+      ##       `panes.nim`, so pane knows scale, size and frame that it draws for.
 
   proc `=copy`*(target: var Window, source: Window) {.error.}
     ## Refuse second owner of window; pass it as `var`, or give it away with `move`.
@@ -244,7 +245,7 @@ when not defined(js):
     loadEntries()
     inc NUMBER_LAST
     window.number = NUMBER_LAST
-    WINDOW_STANDING = (NUMBER_LAST, handle, window.scale)
+    WINDOW_STANDING = (NUMBER_LAST, handle, window.scale, 0)
     window.waitScreen(true)
     some(move window)
 
@@ -262,6 +263,7 @@ when not defined(js):
     ##   Driver that queues frames can wait in first call that draws next one instead.
     ##     That is recalled, and measured nowhere here, since driver in software waits for none.
     window.handle.glSwapWindow
+    if window.number == WINDOW_STANDING.number: inc WINDOW_STANDING.frame
 
 
 

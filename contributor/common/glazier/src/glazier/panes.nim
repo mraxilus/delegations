@@ -38,7 +38,10 @@ when not defined(js):
   privateAccess(Window)
 
 
-  const  #  Give card its shaders.
+  const  #  Bound what counts as one frame, and give card its shaders.
+    DRAWS_MOST = 16
+      ## Bound draws that count as one frame, for program that reads each back and presents none.
+      ##   No frame here draws so many. Cost: ink of what moves stays for so many draws there.
     VERTEX = """
 #version 330 core
 layout(location = 0) in vec4 box;     // Left, top, right and foot, in pixels of screen.
@@ -117,6 +120,8 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
       names: Names
       plan: Plan
       pictures: seq[Card]  ## Hold pictures of frame, each until pane is drawn.
+      frame: int  ## Name frame of window that it was drawn for last.
+      draws: int  ## Count times that it was drawn for that one.
 
   proc `=copy`*(target: var Names, source: Names) {.error.}
     ## Refuse second owner of pane; pass it as `var`.
@@ -173,6 +178,9 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
     ## Take scale and size of window before first thing of frame.
     if pane.plan.isBegun: return
     pane.check
+    if pane.frame != WINDOW_STANDING.frame or pane.draws == DRAWS_MOST:
+      pane.plan.endFrame
+      (pane.frame, pane.draws) = (WINDOW_STANDING.frame, 0)
     var width, height: cint
     WINDOW_STANDING.handle.getWindowSizeInPixels(addr width, addr height)
     pane.plan.begin(WINDOW_STANDING.scale, (int(width), int(height)))
@@ -419,6 +427,7 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
     ## Draw all that was added, in its order, then empty pane for what comes next.
     ##   Each setting of OpenGL is put back, so it stands between any two calls of program.
     ##   Program can draw pane more than once in frame, as marks under its panels.
+    ##     What was inked for one of those draws stays for next frame too.
     pane.check(window.number)
     if not pane.plan.isBegun: return
     doAssert not pane.plan.isOpen,
@@ -440,6 +449,7 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
             vertexAttribDivisor(i, 1)
         pane.run(settings)
     pane.plan.clean
+    inc pane.draws
     pane.pictures.setLen(0)
 
 else:

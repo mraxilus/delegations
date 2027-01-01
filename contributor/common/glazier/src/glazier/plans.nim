@@ -122,10 +122,14 @@ when not defined(js):
 
 
   func clean*(plan: var Plan) =
-    ## Make plan ready for next frame, once card has drawn this one.
+    ## Make plan ready for what is drawn next, once card has drawn this.
     plan.quads.setLen(0)
     plan.steps.setLen(0)
     plan.cuts.setLen(0)
+
+
+  func endFrame*(plan: var Plan) =
+    ## Forget ink that frames show no more, once it fills more room than they need.
     for store in plan.stores.mitems: store.clean
 
 
