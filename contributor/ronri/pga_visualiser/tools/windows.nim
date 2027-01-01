@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strutils]
+import std/[math, os, sequtils, strutils]
 
 
 const DENSITY_WHOLE = 96  ## Name dots to inch at which Windows calls scale of screen 100%.
@@ -42,6 +42,16 @@ func versionPackage*(package: string): string =
     let parts = line.split('=', maxsplit = 1)
     if parts.len == 2 and parts[0].strip == "version": return parts[1].strip(chars = {' ', '"'})
   ""
+
+
+func foldersUnnamed*(paths, named: openArray[string]): seq[string] =
+  ## List each folder that holds licence among these paths, and none among those named.
+  ##   Folder can offer choice of licences, so naming one of them is enough.
+  let folders_named = named.mapIt(it.parentDir)
+  for path in paths:
+    if not path.extractFilename.toUpperAscii.startsWith("LICENSE"): continue
+    let folder = path.parentDir
+    if folder notin folders_named and folder notin result: result.add folder
 
 
 func densityScreen*(scale: string): int =

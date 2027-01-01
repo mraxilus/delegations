@@ -39,6 +39,17 @@ suite "Windows":
     for line in text.splitLines: check line.len <= 80
 
 
+  test "a part with a licence of its own that the folder does not name is found":
+    let paths = [
+      "sdl3/src/hidapi/LICENSE-orig.txt", "sdl3/src/hidapi/LICENSE.txt",
+      "sdl3/src/video/yuv2rgb/LICENSE", "sdl3/src/video/yuv2rgb/yuv_rgb.c",
+      "sdl3/src/video/SDL_video.c",
+    ]
+    check paths.foldersUnnamed([]) == @["sdl3/src/hidapi", "sdl3/src/video/yuv2rgb"]
+    check paths.foldersUnnamed(paths[0..0]) == @["sdl3/src/video/yuv2rgb"]  # One choice is enough.
+    check paths.foldersUnnamed([paths[1], paths[2]]).len == 0
+
+
   test "each run stands on one line, its settings first, and the mouse of the system has one":
     let
       runs = @[
