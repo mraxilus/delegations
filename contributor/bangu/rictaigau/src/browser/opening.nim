@@ -64,7 +64,7 @@ func plain*(text: string): string =
 when defined(js):
   import std/jsffi
 
-  import ./kept
+  import ./[fonts, kept]
 
   var
     DOCUMENT {.importjs: "document", nodecl.}: JsObject
@@ -83,8 +83,12 @@ when defined(js):
     HISTORY.scrollRestoration = cstring"manual"
     let held = keptAll()
     if held.len > 0: DOCUMENT.getElementById("editor").innerHTML = cstring(plain($held[0].text))
-    if storedAt(KEY_SETTINGS).contains(LINE_LETTERS):
-      DOCUMENT.querySelector("#editor .early").classList.add("no-latin")
+    let settings = storedAt(KEY_SETTINGS)
+    if settings.contains(LINE_LETTERS):
+      var chosen = FONT_FIRST
+      for font in Font:
+        if settings.contains(cstring(font.lined)): chosen = font
+      DOCUMENT.querySelector("#editor .early").classList.add("no-latin", cstring(chosen.classed))
 
 
   when isMainModule: main()

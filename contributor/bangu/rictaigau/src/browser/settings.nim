@@ -30,7 +30,7 @@ import tailor/[files, parameters, texts]
 import tailor/settings as tailored
 from tailor/words as spoken import nil
 
-import ./editor
+import ./[editor, fonts]
 
 export tailored.FLIP
 
@@ -97,6 +97,8 @@ func constructRows(): array[Action, Row] {.compileTime.} =
         values: @[("wrap", Caption.Wraps), ("behind", Caption.Behind)]),
     Action.Letters: Row(caption: Caption.Letters, help: Caption.ShowLetters, first: LATIN,
         values: @[(LATIN, Caption.Latin), ("zbalermorna", Caption.Zbalermorna)]),
+    Action.Font: Row(caption: Caption.Font, help: Caption.ShowFont, first: $FONT_FIRST,
+        values: Font.mapIt(($it, parseEnum[Caption](($it).capitalizeAscii)))),
     Action.Speech: flat(Caption.Labels, Caption.Labels, $Language.low),
     Action.View: Row(caption: Caption.View, help: Caption.View, first: "boxes",
         values: @[("boxes", Caption.Boxes), ("tree", Caption.Tree), ("nif", Caption.Nif)]),

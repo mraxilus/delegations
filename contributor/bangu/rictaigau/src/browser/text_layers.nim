@@ -40,7 +40,7 @@ from ricysoho/samples import TEXT_TALE
 from ricysoho/sidebar import Fitting, Place, grow, placeFree, readCorner
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
-import ./[editor, files, frames, kept, lessons]
+import ./[editor, files, fonts, frames, kept, lessons]
 from ./settings import ACTIONS_FILE, ACTIONS_HELD, ACTIONS_MOVING, ACTIONS_RESTED,
     ACTIONS_UNLISTED, Bound, CHOICES_FIRST, Choices, FLIP, Fault, LATIN, LUT_LINE_BY_ACTION, OFF,
     ON, TEXT_FIRST, ariaChord, chords, goal, group, help, isForeign, isOn, isWriting, names, picked,
@@ -1327,6 +1327,7 @@ var  # lo selra'e pe le papri pe lo nu ciska
   HIDDEN = (1 shl ord(Layer.Glosses)) or (1 shl ord(Layer.Classes))
     ## ro `Layer` poi le prenu cu mipri ke'a to `bit` toi
     ##   .i ro pagbu cu morji le namcu poi le pixra be ri cu mapti ke'a to `looked` toi
+  FONT_SHOWN = FONT_FIRST  ## le lertai be lo lerfu pe la zbalermorna to `fontSeen` toi
   IS_QUOTE_APART = true
     ## ro clani se sitna cu ponse lo linji ne'a le zunle be vo'a to `quoted` .e `#2311D1` toi
   NAMES = 0
@@ -3203,16 +3204,28 @@ proc indented(view: View, u: int, element: JsObject) =
   element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
 
 
-const CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
-  ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
+const
+  CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
+    ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
+  CLASS_FONT = toScript([Font.Balvi: Font.Balvi.classed, Font.Crisa: Font.Crisa.classed,
+      Font.Manri: Font.Manri.classed, Font.Drakono: Font.Drakono.classed])
+    ## le klesi pe `CSS` poi cuxna ro lertai be lo lerfu pe la zbalermorna
 
 
 func bit(layer: Layer): int = 1 shl ord(layer)
   ## le pagbu be `HIDDEN` poi sinxa `layer`
 
 
-proc lookNow(): int = HIDDEN or (NAMES shl (ord(Layer.high) + 1))
-  ## le ca se jarco be ro pagbu ta'i pa namcu to `HIDDEN` .e `NAMES` toi
+proc fontSeen(): int =
+  ## le stuna'u be le lertai be lo lerfu pe la zbalermorna .a li 0
+  ##   .i li 0 cu sinxa lo nu le papri cu jarco lo latmo lerfu
+  ##   .i se ki'u bo pa nu cuxna pa lertai cu cenba no da va'o la'e di'u
+  if (HIDDEN and Layer.Latin.bit) == 0: 0 else: 1 + ord(FONT_SHOWN)
+
+
+proc lookNow(): int =
+  ## le ca se jarco be ro pagbu ta'i pa namcu to `HIDDEN` .e `NAMES` .e `FONT_SHOWN` toi
+  HIDDEN or ((NAMES * (Font.high.ord + 2) + fontSeen()) shl (ord(Layer.high) + 1))
 
 
 proc looked(element: JsObject) =
@@ -3220,6 +3233,7 @@ proc looked(element: JsObject) =
   let was = element.lookOf
   if was == lookNow(): return
   for layer in Layer: element.toggled(CLASS_HIDDEN[layer], (HIDDEN and layer.bit) != 0)
+  for font in Font: element.toggled(CLASS_FONT[font], fontSeen() == 1 + ord(font))
   element.lookSet(lookNow())
 
 
@@ -8262,6 +8276,13 @@ proc switched(flow: Flow, layer: Layer, is_shown: bool) =
   if not flow.isNil: flow.lookedAnew
 
 
+proc lettered(flow: Flow, font: Font) =
+  ## cuxna le lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
+  ##   .i no pagbu cu cenba va'o lo nu le papri cu jarco lo latmo lerfu
+  FONT_SHOWN = font
+  if not flow.isNil and fontSeen() > 0: flow.lookedAnew
+
+
 proc placedLater() =
   ## cpedu lo nu `placedNow` cu gunka ba lo nu le mlana cu se pixra to `#1489` toi
   ##   .i ki'u bo le skami cu ganra ro linji pe le se viska ca `cutNow`
@@ -10601,6 +10622,7 @@ proc applied(action: Action) =
   of Action.Names: meant(value == "meaning")
   of Action.Lines: lined(value == "behind")
   of Action.Letters: DRAWING.switched(Layer.Latin, value == LATIN)
+  of Action.Font: DRAWING.lettered(parseEnum[Font](value))
   of Action.Speech: spoke(languageFirst(value, []))
   of Action.View: tabbed(cstring(value))
   of Action.Fresh: onlyNew(is_on)
