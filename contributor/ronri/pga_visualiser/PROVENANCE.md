@@ -577,11 +577,14 @@ outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apa
 the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
 reader can meet such a jump or none.
 
-The states `picked` and `picker` keep a wider limit for a run. In `picked` at scale 1 and in
-`picker` at 1.25 and 1.5, 8 pixels in line part by up to 49. They stand beside two corners of one
-outline, at one place of the layout in each scale. The browser seems to round each corner to a
-quarter of a pixel. That cause is inferred. Rejected: rounding each end to 1/256 pixel first, as
-Skia is recalled to do, which left those pixels and moved others at 1.5.
+The states `picked` and `picker` keep a wider limit for a run beside two corners of one outline. In
+`picked` at scale 1 and in `picker` at 1.25 and 1.5, 8 pixels in line part there by up to 49. The
+corners stand at one place of the layout in each scale, and 12 pixels round each take the limit. The
+rest of the picture keeps the limit of every other state.
+
+The browser seems to round each corner to a quarter of a pixel. That cause is inferred. Rejected:
+rounding each end to 1/256 pixel first, as Skia is recalled to do. That left those pixels, and moved
+others at 1.5.
 
 How the browser draws those corners also depends on the strips that it drew anew before. A picture
 of the overlay drawn whole again equals that of a walk, pixel for pixel (2027-01-01).
@@ -589,8 +592,8 @@ of the overlay drawn whole again equals that of a walk, pixel for pixel (2027-01
 The figures of the diagnostics move, so those states are compared row by row, each row with the
 triangle that folds it. Their pictures are compared only around the figures. The margin beside them
 has to be clear on both, so a plot that runs past its edge fails. A line of `alone` in the script
-names each row that one front-end alone has. `drive` runs the comparison at its end, and
-`nim r tools/build.nim alike` runs it by itself.
+names each row that one front-end alone has. `drive` runs the comparison once its pool is
+done, and `nim r tools/build.nim alike` runs it by itself.
 
 Nothing holds these, so a person has to look:
 
@@ -1325,6 +1328,9 @@ the whole program, which walks it in 11.0 s. The compiler then makes each small 
 column of copies in the diagnostics misses them. The 105 copies that left the row of `ui` here were
 inside Dear ImGui.
 
+A release build keeps its own `-O3` for the ink, Dear ImGui and the shim, since a later `-O2` would
+undo it.
+
 *Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
 pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
 on 2026-12-25 against HarfBuzz: each pair of printed ASCII in three font faces, and 40,000 random
@@ -1753,8 +1759,8 @@ with nothing beside it.
 the list of a full scene comes next. Cost: each part of the page launches browsers of its own.
 
 Measured on 2027-01-01 on 4 cores and software GL, one run each, with warm builds. The whole drive
-takes @DRIVE@. Before that day, the comparison alone took 6 min 30 s or more. Rejected: two halves
-of `simulated`, since each check there stands on the scene that those before it left.
+takes 5 min 35 s. Before that day, the comparison alone took 6 min 30 s or more. Rejected: two
+halves of `simulated`, since each check there stands on the scene that those before it left.
 
 
 ## Counts of the machine
@@ -7288,7 +7294,7 @@ The suite runs from thin entry points that `koch` runs through testament:
 | Entry point | Backend | Capacities | Why |
 |-------------|---------|-----------|-----|
 | `test_4d.nim` | C | Default | The desktop build, as shipped |
-| `test_4d_browser.nim`, `_aim`, `_view` | JS | Default, 4 history steps | The browser's backend |
+| `test_4d_browser.nim` and its parts | JS | Default, 4 history steps | The browser's backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
 The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
@@ -7306,10 +7312,15 @@ file, `tests/suites.nim`, imports one module for each suite from `tests/suites/`
 compile into the init function of their module, so one module makes the suite one C function. Cold
 on four cores, `gcc` took 122 s on that, and the split `test_4d` compiles in 12.6 s (2026-09-24).
 
-**The JS row runs in three parts beside each other**, which `visualiser.suites` names in the matrix
-of each file. `koch test` runs four files at once. The parts take 21, 30 and 33 s on a machine with
-4 cores, where one run of all took 108 s (2027-01-01). Two suites on the camera took half of that.
-Rejected: a release build for them, which ran no faster.
+**The JS row runs in five parts beside each other**, which `visualiser.suites` names in the matrix
+of each file. `koch test` runs four files at once. The parts take 6 to 39 s on a machine with 4
+cores, where one run of all took 108 s (2027-01-01). Two suites on the camera take half of that, so
+each has a file. Rejected: a release build for them, which ran no faster.
+
+The parts `shapes`, `scene` and `rest` ran as one file before. That file took 27 s here, and 229
+and 364 s in two runs on GitHub. The camera took 3 to 4 times as long there as here. The cause is
+unknown. Node 20, 22 and 24 run it alike here, and so does one core. So each part is apart until the
+runner shows which one is slow.
 
 **The suites test rules, and a second layer drives events** (Driven checks, Desktop driven checks).
 A rule bug earns a suite case, and a wiring bug earns a driven check, at the layer that the bug

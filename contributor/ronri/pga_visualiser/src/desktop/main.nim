@@ -6213,10 +6213,10 @@ proc runInteractive(
     #   Events above read last frame's placements, which they picked against.
     turnFrame()
     let
-      # Scripted run looks at frames that it reads pixels of, and person looks at each.
-      is_seen = not options.isDriven or options.is_timed or options.path_screenshot.len > 0 or
-        panel.is_export_requested or options.is_load_driven or alike_drive.isPictured or
-        (options.is_list_driven and count_drawn.isListPictured)
+      # Scripted run looks at frames that it reads pixels of, and person looks at each one shown.
+      is_seen = not (options.isDriven and options.is_hidden) or options.is_timed or
+        options.path_screenshot.len > 0 or panel.is_export_requested or options.is_load_driven or
+        alike_drive.isPictured or (options.is_list_driven and count_drawn.isListPictured)
       (width, height) = renderFrame(
         window,
         renderer,

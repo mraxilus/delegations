@@ -33,6 +33,8 @@ interface Judged {
   /** Same for pixel of run, and how many in line make run. */
   run_over: number;
   run_length: number;
+  /** Boxes where pixel of run may differ by `RUN_OVER_OUTLINED`, likewise boxes as below. */
+  boxes_outlined: readonly (readonly number[])[];
   /** Boxes that are left out, each by its left, top, right and foot. */
   boxes: readonly (readonly number[])[];
   /** Boxes that are judged by mean of each small square and by long runs alone, likewise. */
@@ -53,7 +55,8 @@ const RUN_COARSE = 40;
  *  Straight side of smallest button is 10 pixels long, so run is shorter than that.
  */
 const JUDGED_STILL: Judged = {
-  blot_over: 24, blot_count: 11, run_over: 20, run_length: 8, boxes: [], boxes_coarse: [],
+  blot_over: 24, blot_count: 11, run_over: 20, run_length: 8,
+  boxes_outlined: [], boxes: [], boxes_coarse: [],
 };
 /** Limits of picture taken while something slides.
  *
@@ -61,23 +64,26 @@ const JUDGED_STILL: Judged = {
  *    pixels. So only thing that is missing or misplaced by more than pixel is told.
  */
 const JUDGED_SLIDING: Judged = {
-  blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [], boxes_coarse: [],
+  blot_over: 112, blot_count: 11, run_over: 112, run_length: 12,
+  boxes_outlined: [], boxes: [], boxes_coarse: [],
 };
 
 /** State with outline that crosses view, by scale of screen. Browser seems to round corners of such
  *  outline to quarter of pixel: run of 8 pixels beside one stands up to 49 apart, and 5 at most
- *  over this limit.
- *    Same two corners show it at each scale, 681 and 750 across and 572 down in pixels of layout.
+ *  over this limit. Rest of picture keeps limit of every other state.
  */
 const STATE_OUTLINED_BY_SCALE: Readonly<Record<string, string>> = {
   1: 'picked', 1.25: 'picker', 1.5: 'picker',
 };
 const RUN_OVER_OUTLINED = 32;
+/** Same two corners at each scale, in pixels of layout, and how far from one its run stands. */
+const CORNERS_OUTLINED = [[681, 572], [750, 572]] as const;
+const PIXELS_CORNER = 12;
 
 /** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */
 async function placesApart(
-  [picture, other, judged, side, mean_coarse, run_coarse]:
-  readonly [string, string, Judged, number, number, number],
+  [picture, other, judged, side, mean_coarse, run_coarse, run_outlined]:
+  readonly [string, string, Judged, number, number, number, number],
 ): Promise<string[]> {
   const read = async (encoded: string): Promise<ImageData> => {
     const image = new Image();
@@ -105,6 +111,14 @@ async function placesApart(
   }
   for (const [left = 0, top = 0, right = 0, foot = 0] of judged.boxes) {
     for (let y = top; y < foot; y += 1) apart.fill(0, y * width + left, y * width + right);
+  }
+
+  // Let run stand further apart beside corners that browser rounds.
+  const over = new Uint8Array(width * height).fill(judged.run_over);
+  for (const [left = 0, top = 0, right = 0, foot = 0] of judged.boxes_outlined) {
+    for (let y = top; y < foot; y += 1) {
+      over.fill(run_outlined, y * width + left, y * width + right);
+    }
   }
 
   const places: string[] = [];
@@ -154,7 +168,7 @@ async function placesApart(
       let [reach, coarse] = [0, 0];
       for (let step = 0; step <= length; step += 1) {
         const at = line * down + step * across;
-        const is_apart = step < length && (apart[at] ?? 0) > judged.run_over;
+        const is_apart = step < length && (apart[at] ?? 0) > (over[at] ?? 0);
         if (is_apart && reach > 0 && is_coarse[at] === coarse) {
           reach += 1;
           continue;
@@ -175,8 +189,10 @@ function limitsOf(state: string, scale: string, mark: string | undefined): Judge
   if (mark === 'sliding') return JUDGED_SLIDING;
   return {
     ...JUDGED_STILL,
-    run_over:
-      STATE_OUTLINED_BY_SCALE[scale] === state ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
+    boxes_outlined: STATE_OUTLINED_BY_SCALE[scale] !== state ? []
+      : CORNERS_OUTLINED.map(([x, y]) => [
+        x - PIXELS_CORNER, y - PIXELS_CORNER, x + PIXELS_CORNER, y + PIXELS_CORNER,
+      ].map((side) => Math.round(side * Number(scale)))),
     boxes: mark === 'moving' ? BOXES_MOVING : [],
   };
 }
@@ -224,7 +240,11 @@ export async function comparePictures(
     };
     const compare = async (what: string, limits: Judged): Promise<void> => {
       const places = await page.evaluate(
-        placesApart, [picture, other, limits, PIXELS_SQUARE, MEAN_COARSE, RUN_COARSE] as const);
+        placesApart,
+        [
+          picture, other, limits, PIXELS_SQUARE, MEAN_COARSE, RUN_COARSE, RUN_OVER_OUTLINED,
+        ] as const,
+      );
       report(
         what, places.length === 0,
         places.length === 0 ? 'no place apart'

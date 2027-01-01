@@ -49,7 +49,9 @@ const
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
 #   Each is made fast in debug build too, as modules of ink are: panels spend most of their time
 #   there. Nim around them stays as it is, so sampler still reads its stack.
-const FLAGS_FAST = "-O2"  ## Give flags that C++ of window is compiled with in every build.
+const FLAGS_FAST =  ## Give flags that C++ of window is compiled with, past those of its build.
+  when defined(release): ""  # Keep its `-O3`, which flag given here would undo.
+  else: "-O2"
 {.compile(PATH_IMGUI_ROOTED & "/imgui.cpp", FLAGS_FAST).}
 {.compile(PATH_IMGUI_ROOTED & "/imgui_draw.cpp", FLAGS_FAST).}
 {.compile(PATH_IMGUI_ROOTED & "/imgui_tables.cpp", FLAGS_FAST).}
