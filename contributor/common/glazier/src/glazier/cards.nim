@@ -86,10 +86,16 @@ proc initProgram*(vertex, fragment: string): Uint =
 
 #[ Settings ]#
 
-proc take*(settings: var Settings) =
-  ## Read what program set.
+proc takeView*(settings: var Settings) =
+  ## Read which part of canvas program draws on, for `view`, which changes nothing else.
   getIntegerv(VIEWPORT, addr settings.viewport[0])
   getIntegerv(SCISSOR_BOX, addr settings.scissor[0])
+  settings.is_cut = isEnabled(SCISSOR_TEST) != FALSE
+
+
+proc take*(settings: var Settings) =
+  ## Read what program set; unit of textures that is current moves, until `putBack`.
+  settings.takeView
   getIntegerv(POLYGON_MODE, addr settings.modes[0])
   getIntegerv(COLOR_WRITEMASK, addr settings.mask[0])
   settings.program = read(CURRENT_PROGRAM)
@@ -103,7 +109,6 @@ proc take*(settings: var Settings) =
   for i, name in BLENDINGS: settings.blendings[i] = read(name)
   for i, capability in CAPABILITIES: settings.are_on[i] = isEnabled(capability) != FALSE
   settings.is_blending = isEnabledi(BLEND, 0) != FALSE
-  settings.is_cut = isEnabled(SCISSOR_TEST) != FALSE
 
 
 proc takeCanvas*(settings: Settings) =
@@ -111,6 +116,12 @@ proc takeCanvas*(settings: Settings) =
   bindFramebuffer(DRAW_FRAMEBUFFER, settings.canvas)
   let mask = settings.mask
   colorMaski(0, Boolean(mask[0]), Boolean(mask[1]), Boolean(mask[2]), Boolean(mask[3]))
+
+
+proc unview*(settings: Settings) =
+  ## Draw on all of canvas that program drew on.
+  let view = settings.viewport
+  viewport(view[0], view[1], view[2], view[3])
 
 
 proc uncut*(settings: Settings) =
@@ -142,12 +153,12 @@ proc putBack*(settings: Settings) =
     bindTexture(TEXTURE_2D, settings.textures[i])
   activeTexture(settings.unit)
   settings.takeCanvas
+  settings.unview
   settings.uncut
   bindVertexArray(settings.vertices)
   bindBuffer(ARRAY_BUFFER, settings.buffer)
   useProgram(settings.program)
-  let (view, blendings) = (settings.viewport, settings.blendings)
-  viewport(view[0], view[1], view[2], view[3])
+  let blendings = settings.blendings
   blendFuncSeparate(blendings[0], blendings[1], blendings[2], blendings[3])
   blendEquationSeparate(blendings[4], blendings[5])
   for i, capability in CAPABILITIES:

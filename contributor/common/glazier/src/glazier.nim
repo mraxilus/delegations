@@ -18,6 +18,8 @@
 ##   | `textures.nim`   | picture of plain pixels in window                    | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   | `typing.nim`     | what keys do in text field, and what undo takes back | nothing |
+##   | `views.nim`      | scene in part of window, and where pointer is in it  | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `windows.nim`    | window of system, with its scale and its events      | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   |------------------|------------------------------------------------------|---------|
@@ -50,6 +52,7 @@
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
 ##     Typed -> Steps -> typing
 ##     [Window, FrameLaid] -> Texture -> textures
+##     [Window, FrameLaid, Settings] -> views
 ##
 ##   TODO: Add controls, words said aloud, and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
@@ -60,9 +63,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls, shapes,
-  textures, typing, windows
+  alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls,
+  shapes, textures, typing, views, windows
 ]
 
-export alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls
-export shapes, textures, typing, windows
+export alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves
+export scrolls, shapes, textures, typing, views, windows

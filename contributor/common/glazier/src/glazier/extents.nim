@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options]
 
 
 type  #  Define size and box, both in whole units but for box of layout.
@@ -62,6 +62,14 @@ func frameDrawn*(frame: FrameLaid, scale: float): Frame =
 
   let (x, y) = (frame.x.cut, frame.y.cut)
   (x.whole, y.whole, x.size(frame.width.cut), y.size(frame.height.cut))
+
+
+func within*(frame: FrameLaid; x, y: float): Option[tuple[x, y: float]] =
+  ## Give place from upper left corner of box, in pixels of layout; none where it stands outside.
+  ##   Pointer and finger ask alike. Edge between two boxes belongs to right or lower one.
+  let place = (x - frame.x, y - frame.y)
+  if place[0] >= 0 and place[1] >= 0 and place[0] < frame.width and place[1] < frame.height:
+    result = some((x: place[0], y: place[1]))
 
 
 func middle*(frame: Frame): tuple[x, y: int] =
