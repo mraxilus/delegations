@@ -863,6 +863,44 @@ suite "Internal: Parts that Scroll":
     check not window.controls.takeMotion(10, 105, window.now)
 
 
+  test "a sheet after the rows of a part is a heading that stays over them":
+    var
+      controls: Controls
+      rows: array[6, Press]
+      button: Press
+      (now, top) = (0.0, 0.0)
+
+    proc frame() =
+      ## Lay rows out once, and heading of 20 pixels over them.
+      now += SECONDS_FRAME
+      controls.begin(SIZE.height, now)
+      controls.part("rows", (0.0, 0.0, 200.0, 100.0), 300, top):
+        for i in 0..rows.high:
+          rows[i] = controls.press("row", (0.0, 20 + 40 * float(i) - top, 200.0, 40.0), index = i)
+        controls.sheet("heading", (0.0, 0.0, 200.0, 20.0)):
+          button = controls.press("button", (150.0, 0.0, 50.0, 20.0))
+      controls.finish
+
+    frame()
+    top = 30  # First row stands from -10 to 30 now.
+    for _ in 1..2: frame()
+    for (x, y, is_row, is_button) in [
+      (50.0, 10.0, false, false), (50.0, 25.0, true, false), (170.0, 10.0, false, true),
+    ]:
+      check controls.takeButtonDown(ButtonMouse.Left, x, y, now)
+      check controls.takeButtonUp(ButtonMouse.Left, x, y, now)
+      frame()
+      check (x, y, rows[0].is_pressed, rows[0].is_over, button.is_pressed) ==
+          (x, y, is_row, is_row, is_button)
+      check controls.takeFingerDown(1, x, y, now) and controls.takeFingerUp(1, x, y, now)
+      frame()
+      check (x, y, rows[0].is_pressed, button.is_pressed) == (x, y, is_row, is_button)
+    # Wheel over heading moves rows.
+    check controls.takeTurn(50, 10, -1, now, {})
+    for _ in 1..FRAMES_MOST: frame()
+    check top == 30 + PIXELS_TURN
+
+
   test "a turn of the wheel with Shift or Control moves no part, and one over the scene is its own":
     var window = open()
     for modifier in [Modifier.Shift, Modifier.Control]:
