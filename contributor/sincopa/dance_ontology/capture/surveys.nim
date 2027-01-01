@@ -16,7 +16,8 @@
 ##   Room is solved in three steps, each off one before:
 ##     - marks that were followed give path of each film, and chip lays films beside each other;
 ##     - films are joined by marks that they share, and solved anew;
-##     - each mark is found again in every picture, and solved again, `RETURNS` times.
+##     - each mark is found again in every picture, and room is solved once more.
+##       Three times over, path was 0.1 cm further off on mean of 24 drawn rooms.
 
 {.experimental: "strictFuncs".}
 
@@ -74,7 +75,6 @@ const
   UNSURE_MOST = 0.5
     ## Say nothing of camera where it may be off by more metres: room is some few metres wide.
   PACE = 30.0  ## Say so many times each second where camera was.
-  RETURNS = 3  ## Look for marks again so many times: each finds what last one put right.
   STRAY_ROUGH = 8.0
     ## Count look for half that is off by so many spreads, while guess is rough: that is 0.02
     ##     radians, and turns of long film come out bent by up to 0.033.
@@ -326,9 +326,8 @@ func solved*(survey: Survey): Solution =
   if result.room.isBare(looks): return
   let glimpses = survey.joined(result.room, looks)
   result.room = survey.rough(glimpses, looks, result.room)
-  for _ in 1..RETURNS:
-    if result.room.isBare(looks): return
-    result.room = survey.returned(result.room, looks)
+  if result.room.isBare(looks): return
+  result.room = survey.returned(result.room, looks)
   if result.room.isBare(looks): return
   result.room = result.room.tied(looks, survey.takes)
   let edges = result.room.edges(survey.takes, survey.pictures, survey.felt)

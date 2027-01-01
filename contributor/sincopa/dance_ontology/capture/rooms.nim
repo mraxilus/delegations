@@ -54,6 +54,11 @@ type  #  Define room, and what tells of it.
     slopes: seq[Slopes]
     bias: Bias  ## Hold bias at which slopes were read.
 
+  View* = object  ## Define what camera could see from one moment.
+    eye: Vector
+    axes: Axes
+    across, down: float  ## Hold how far to each side it saw, at one ahead.
+
   Room* = object  ## Define what film and chip tell of room and of phone in it.
     moments*: seq[Moment]
     marks*: seq[Vector]
@@ -91,6 +96,7 @@ const  #  Set how far each thing may be off. Each is one spread.
 
 const  #  Set how solver goes.
   AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
+  VIEW_WIDER = 1.3  ## Take view for so many times as wide as picture.
   ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
   TURN_KEPT = 0.0005
     ## Read anew how carry moves with bias once its turn moved by more, in radians per second.
@@ -236,6 +242,28 @@ func missed(
 func missed*(room: Room, look: Look): Option[tuple[across, down: float]] =
   ## Say so for one look alone.
   room.missed(look, room.leans)
+
+
+func views*(room: Room; takes: openArray[Take]; width, height: float): seq[View] =
+  ## Say what camera could see at each moment, some wider than picture is.
+  ##   That holds what shutter and bend of lens move, which `spotted` reckons.
+  for moment in room.moments:
+    let
+      take = takes[moment.take]
+      glass = room.glasses[take.lens]
+    result.add View(
+      eye: moment.place + moment.axes.outward(glass.place),
+      axes: moment.axes * take.camera * toAxes(glass.lean),
+      across: 0.5 * VIEW_WIDER * width / take.focal, down: 0.5 * VIEW_WIDER * height / take.focal)
+
+
+func isHolding*(view: View, place: Vector): bool {.inline.} =
+  ## Say whether camera could see place.
+  let
+    off = place - view.eye
+    ahead = dot(view.axes[2], off)
+  ahead >= AHEAD_LEAST and abs(dot(view.axes[0], off)) < view.across * ahead and
+    abs(dot(view.axes[1], off)) < view.down * ahead
 
 
 func spotted*(

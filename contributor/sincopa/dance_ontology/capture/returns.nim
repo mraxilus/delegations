@@ -75,9 +75,9 @@ const  #  Set how marks are looked for in pictures.
   ALIKE_LEAST = 0.85'f32  ## Ask patch to look so much like its own first picture.
   FIT_MOST = 6.0 / 1920.0  ## Take as first picture only one whose look misses by less.
   SIZES = 3  ## Slide through so many sizes: guess is near by now.
-  LOOKS_MOST = 64
-    ## Look for mark in up to twice so many pictures, spread over films: cost of each round grows
-    ##     with square of looks at one mark.
+  LOOKS_MOST = 16
+    ## Look for mark in up to twice so many pictures, spread over those that should show it.
+    ##   Cost of each round grows with square of looks at one mark. At 64, no path was nearer.
 
 
 
@@ -356,46 +356,43 @@ func refound*(
   let
     (width, height) = (float(pictures[0][0].width), float(pictures[0][0].height))
     edge = float32(EDGE * width)
+    views = room.views(takes, width, height)
   var
     best = newSeq[int](room.marks.len)
     blurs = newSeq[float](room.marks.len)
-    spots_should = newSeq[seq[Option[Spot]]](room.moments.len)
   for i in 0..best.high: (best[i], blurs[i]) = (-1, Inf)  # Local alone, and never handed out.
   for i, look in looks:
     let miss = room.missed(look)
     if miss.isNone or hypot(miss.get.across, miss.get.down) > FIT_MOST * width: continue
     let blur = norm(look.spin) * takes[room.moments[look.moment].take].exposure * look.focal
     if blur < blurs[look.mark]: (best[look.mark], blurs[look.mark]) = (i, blur)
-  for moment in 0..room.moments.high:
-    spots_should[moment].setLen room.marks.len
-    for mark in 0..room.marks.high:
-      if best[mark] >= 0:
-        spots_should[moment][mark] = room.spotted(takes, felt, moment, mark, height)
 
-  # Follow each mark from its best picture into each other one.
+  # Follow each mark from its best picture into others that should show it.
+  #   Hot path: runs once for each mark and each moment, millions of times in long film.
   for mark in 0..room.marks.high:
     if best[mark] < 0: continue
-    let first = looks[best[mark]]
-    if spots_should[first.moment][mark].isNone: continue
-    let off = first.spot - spots_should[first.moment][mark].get
+    let
+      first = looks[best[mark]]
+      should_first = room.spotted(takes, felt, first.moment, mark, height)
+    if should_first.isNone: continue
+    let off = first.spot - should_first.get
     result.add first
-    var count, passed = 0
-    for spots in spots_should:
-      if spots[mark].isSome: inc count
-    let every = max(count div LOOKS_MOST, 1)
-    for moment in 0..room.moments.high:
-      let should = spots_should[moment][mark]
-      if moment == first.moment or should.isNone: continue
-      # Pass over pictures in turn, from another one for each mark, so that each picture has some.
-      inc passed
-      if (passed + mark) mod every != 0: continue
-      template take: untyped = takes[room.moments[moment].take]
-        ## Alias take of picture that is searched.
+    var guesses: seq[tuple[moment: int, larger: float32, spot: Spot]]
+    for moment, view in views:
+      if moment == first.moment or not view.isHolding(room.marks[mark]): continue
+      let should = room.spotted(takes, felt, moment, mark, height)
+      if should.isNone: continue
       let
-        larger = float32(first.focal / take.focal)
+        larger = float32(first.focal / takes[room.moments[moment].take].focal)
         guess = should.get + off * (1'f32 / larger)
-      if not pictures[moment][0].isWithin(guess, edge): continue
-      let found = pictures[first.moment].followed(pictures[moment], first.spot, guess, larger)
+      if pictures[moment][0].isWithin(guess, edge): guesses.add (moment, larger, guess)
+
+    # Pass over pictures in turn, from another one for each mark, so that each picture has some.
+    let every = max(guesses.len div LOOKS_MOST, 1)
+    for i in countup(mark mod every, guesses.high, every):
+      let
+        (moment, larger, guess) = guesses[i]
+        found = pictures[first.moment].followed(pictures[moment], first.spot, guess, larger)
       if found.isNone or norm(found.get - guess) > float32(FAR * width) or
           not pictures[moment][0].isWithin(found.get, edge): continue
       let likeness = likeness(
