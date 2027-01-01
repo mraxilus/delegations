@@ -712,10 +712,9 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   listener, with its verdict. The label leaves out each band, since twelve of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so its path stands above the heading, and links
-  each page above it. The build takes the path from `homes.nim` of `curator/overseer`, so the tables
-  of pages stay the one source of its links.
-  - The title stays in `app/shown.nim`, where `test_homes.nim` of `curator/overseer` holds it.
-    `drive` holds that the path reads as that title.
+  each page above it. The build takes the title and the path from `homes.nim` of
+  `curator/overseer`, so the tables of pages stay their one source. `drive` holds that the page
+  shows that title as its path.
   - The path ends with the name of the project, which `homes.nim` leaves out. The heading here is a
     finding, so it does not give that name.
   - Cost: a change of the `README.md` of the domain or of the root plans no `drive` here. So a link
