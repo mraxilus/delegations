@@ -45,6 +45,9 @@ const  # lo stodi pe le cipra
   COUNT_WORDS = 4000
     ## lo klani be lo valsi be le mupli selci'a
     ##   .i le selci'a cu bilga lo ka zmadu le ni clani be ro canko
+  COUNT_SHORT = 60
+    ## lo klani be lo valsi be pa tordu selci'a
+    ##   .i le selci'a cu mleca le ni clani be ro canko gi'e vasru su'o re linji ne'i ro canko
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
   CARD = """
 <aside class="side" id="side"><div class="side-body" id="side-body"><div class="card">
@@ -371,6 +374,10 @@ proc placeCounted(frame: JsObject): JsObject {.importjs: """(frame => ({
 proc topAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
   ## le stuzi be pa dacti ne'i le se viska
 
+proc lastAt(frame: JsObject): JsObject {.importjs:
+  "#.contentDocument.querySelector('.word:last-child')".}
+  ## le romoi valsi
+
 proc hasClass(frame: JsObject, name: cstring): bool {.importjs:
   "(#.contentDocument.querySelector('.page').classList.contains(#))".}
   ## jdice lo du'u xu kau le papri cu ponse pa klesi
@@ -392,8 +399,9 @@ func isShown(rect: Rect): bool = rect.right > rect.left and rect.bottom > rect.t
   ## lo du'u pa dacti cu se pixra
 
 
-func toHtml(): string =
+func toHtml(count = COUNT_WORDS): string =
   ## pa papri poi vasru le linji poi gapru .e pa selci'a .e le mlana .e le vreji be lo temci
+  ##   .i `count` cu du le te kancu be le valsi pe le selci'a
   let style = STYLE_SHARED & STYLE_SIDE
   # le cipra cu merli no lertai
   #   .i se ki'u bo le papri cu cpedu no lertai
@@ -405,7 +413,7 @@ func toHtml(): string =
     "<button class=\"find\">Find</button><button class=\"chip\">Menu</button></div></header>" &
     "<div class=\"work\">" &
     "<p class=\"text\">"
-  for k in 0..<COUNT_WORDS: result.add "<span class=\"word\">klama</span> "
+  for k in 0..<count: result.add "<span class=\"word\">klama</span> "
   result.add "</p><p class=\"start\">Select a word<span class=\"hint\"> with Enter</span>.</p>" &
     "</div>" & CARD % WORD_LONG &
     "<aside class=\"frames\">Speed</aside></main></body></html>"
@@ -422,9 +430,9 @@ func footAt(height: int): float = (1 - SHARE_KEYBOARD_SHOWN) * float(height) - T
   ## le ni pa jbobatke cu gapru le dizlo be pa canko
 
 
-iterator frames(): tuple[frame: JsObject, width, height: int] =
+iterator frames(count = COUNT_WORDS): tuple[frame: JsObject, width, height: int] =
   ## pa mupli papri ne'i ro canko
-  let html = cstring(toHtml())
+  let html = cstring(toHtml(count))
   for (width, height) in SIZES:
     checkpoint $(width, height)
     let frame = framed(width, height, html)
@@ -737,6 +745,45 @@ suite "Internal: Sidebar of what is selected":
         check abs(read.topAt - at) <= 1  # `heightClient`
         page.toggleSide(is_shown = false, place = read)
         for _ in 1 .. 2: discard frame.settled
+
+
+  test "Word being read stays on a page too short to scroll, and at the foot of a long one":
+    var count_moved = 0
+    for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
+      for frame, width, height in frames(count):
+        checkpoint $(width, count)
+        frame.queued
+        frame.classed("page")
+        if is_foot: discard frame.scrolled(1)
+        let
+          (page, place) = (frame.pageAt, frame.lastAt)
+          (top, at) = (place.topAt, frame.contentWindow.scrollY.to(float))
+          whole = frame.rectAt(".page").toRect
+        check top in 0.0 .. float(height)
+        check is_foot == (whole.bottom - whole.top > 2 * float(height))
+        for is_shown in [true, false]:
+          checkpoint $is_shown
+          page.toggleSide(is_shown = is_shown, place = place)
+          check frame.hasClass("met")
+          check abs(place.topAt - top) <= 1  # `moved`
+          for _ in 1 .. 2: discard frame.settled
+          check frame.hasClass("cut") == is_shown
+          check abs(place.topAt - top) <= 1  # `moved`
+          if is_shown and frame.contentWindow.scrollY.to(float) > at + 1: inc count_moved
+        # no kunti stuzi cu stali va'o lo nu le selci'a cu xruti le tordu tarmi
+        if not is_foot: check frame.rectAt(".page").toRect == whole  # `stretched`
+        frame.sized(width, 2 * height)
+        let tall = frame.rectAt(".page").toRect
+        check tall.bottom - tall.top >= float(2 * height)  # `100vh`
+        # le tricu cu cusku no da fi lo nu cuxna pa valsi
+        frame.classed("page")
+        for (is_shown, is_wide, is_met) in [
+          (true, true, false), (true, false, true), (true, true, true), (false, false, true),
+        ]:
+          checkpoint $(is_shown, is_wide)
+          page.toggleSide(is_shown = is_shown, is_wide = is_wide)
+          check frame.hasClass("met") == is_met
+    check count_moved >= SIZES.len  # `Article IX.3`
 
 
   test "Last request alone wraps the lines, and a page that asks for what it has reads no layout":
