@@ -1362,10 +1362,10 @@ func answer(controls: Controls, id: Id): Press =
 
 
 func field(
-  controls: var Controls,
-  name: string,
-  frame: FrameLaid,
-  index: int,
+  controls: var Controls;
+  name: string;
+  frame: FrameLaid;
+  index: int;
   is_enabled, is_number: bool
 ): Press {.used.} =  # Used in `fields.nim`.
   ## Declare field of text or number in this frame, and say what person does to it.
@@ -1380,18 +1380,20 @@ func field(
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
 
 
-iterator actsOn(controls: Controls, field: Id): ActField {.used.} =  # Used in `fields.nim`.
-  ## Walk what person did to this field since last frame, in order.
-  ##   Internal of glazier: `fields.nim` answers each, and calls `dropActs` then.
+func actFirst(controls: Controls, field: Id): Option[ActField] {.used.} =  # Used in `fields.nim`.
+  ## Read first act on this field since last frame that it did not answer yet.
+  ##   Internal of glazier: `fields.nim` answers each in order, and calls `dropActFirst` after it.
   for (id, act) in controls.acts_answered:
-    if id == field: yield act
+    if id == field: return some(act)
 
 
-func dropActs(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
-  ## Forget what field answered, so frame that error ends later has nothing done twice.
+func dropActFirst(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
+  ## Forget act that field answered, so frame that error ends later has nothing done twice.
   ##   Internal of glazier.
-  for i in countdown(controls.acts_answered.high, 0):
-    if controls.acts_answered[i].field == field: controls.acts_answered.delete i
+  for i in 0..controls.acts_answered.high:
+    if controls.acts_answered[i].field == field:
+      controls.acts_answered.delete i
+      return
 
 
 func giveTo(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.

@@ -25,7 +25,7 @@ import ./controls
 
 
 when not defined(js):
-  import std/[math, options, sequtils]
+  import std/[math, options, sequtils, strformat]
 
   import ./controls {.all.}
   import ./[carets, extents, glyphs, lines, numbers, sdl3, texts, typing]
@@ -57,11 +57,12 @@ when not defined(js):
       stood: float
         ## Hold number before act under way, which text that says none leaves.
         ##   It is one that text stands for, also where program holds other one by now.
-      is_told: bool  ## Tell whether person gave program number since its frame began.
+      is_told: bool  ## Tell whether person gave number that program does not have yet.
       step: float
       write: proc(number: float): string  ## Write number of program.
       is_carried: bool  ## Tell whether drag moves it.
-      carried: float  ## Hold it with figures that text does not show.
+      begun, carried: float
+        ## Hold number that showed as drag began, and where drag is, with figures that text hides.
       before: string  ## Hold text that drag began with.
       is_met: bool
         ## Tell whether text takes number of program though person is in field, as edits ended.
@@ -253,6 +254,13 @@ when not defined(js):
     caret.typed.text.toOpenArray(0, caret.typed.len - 1).toNumber
 
 
+  func shown(kept: Kept): float =
+    ## Read number from which step or drag goes on: one that text says, or 0 where it says none.
+    ##   Text of program that says none, as with unit after it, stands for number of program.
+    let is_endless = kept.numeral.number.isNaN or abs(kept.numeral.number) == Inf
+    kept.caret.read.get(if kept.caret.isEdited or is_endless: 0.0 else: kept.numeral.number)
+
+
   func take(numeral: var Numeral, number: float) =
     ## Take number that person gives, and have program told where that is other one.
     numeral.is_told = numeral.is_told or number.isOther(numeral.number)
@@ -288,7 +296,7 @@ when not defined(js):
 
     if numeral.number.isStanding(value): return
     fields.say(rank, value, numeral.write(value))
-    if numeral.is_carried: numeral.carried = fields.kept[rank].caret.read.get(value)
+    if numeral.is_carried: numeral.carried = fields.kept[rank].shown
 
 
   proc endNumber(fields: var Fields, rank: int): bool =
@@ -318,12 +326,15 @@ when not defined(js):
       let typed = fields.kept[rank].caret.typed
       numeral.is_carried = true
       numeral.before = typed.text.toOpenArray(0, typed.len - 1).substr
-      numeral.carried = fields.kept[rank].caret.read.get(0)
-    numeral.carried += pixels * numeral.step / PIXELS_STEP_DRAG
+      numeral.begun = fields.kept[rank].shown
+      numeral.carried = numeral.begun
     let
-      text = numeral.write(numeral.carried)
-      is_back = text == numeral.write(numeral.before.toNumber.get(0))
-    numeral.take(if is_back: numeral.stood else: text.toNumber.get(numeral.carried))
+      carried = numeral.carried + pixels * numeral.step / PIXELS_STEP_DRAG
+      text = numeral.write(carried)
+      is_back = text == numeral.write(numeral.begun)
+    # Keep place of drag once program wrote both, since error there brings same move again.
+    numeral.carried = carried
+    numeral.take(if is_back: numeral.stood else: text.toNumber.get(carried))
     fields.say(rank, numeral.number, if is_back: numeral.before else: text)
 
 
@@ -335,7 +346,7 @@ when not defined(js):
       ## Alias field, since copy of it would take memory.
 
     let
-      number = kept.caret.read.get(0)
+      number = kept.shown
       next = number.stepped(kept.numeral.step, is_up)
     if next == number: return
     let text = next.toFigures(kept.numeral.step)
@@ -441,7 +452,10 @@ when not defined(js):
         (kept.is_brought, is_marked) = (true, true)
         if is_number: kept.readNumber
       fields.brought = none((uint32, Typed))
-    for act in controls.actsOn(kept.id):
+    while true:
+      let next = controls.actFirst(kept.id)
+      if next.isNone: break
+      let act = next.get
       if kept.caret.isStale: kept.layOut(faces)
       let marks_before = (kept.caret.typed.start, kept.caret.typed.caret)
       answer act
@@ -452,7 +466,7 @@ when not defined(js):
         act.act notin {Act.MarkByProgram, Act.PressOther} and
         marks_before != (kept.caret.typed.start, kept.caret.typed.caret)
       )
-    controls.dropActs kept.id
+      controls.dropActFirst kept.id
     if kept.caret.isStale: kept.layOut(faces)
 
     # Follow keyboard as it comes and goes.
@@ -582,12 +596,14 @@ when not defined(js):
     template kept: untyped = fields.kept[result.rank]
       ## Alias field, since copy of it would take memory.
 
+    doAssert step > 0 and step < Inf, &"Step of number must be over zero and finite; got `{step}`."
+
     # Take number of program, unless person is in field, whose text is theirs until edits end.
     (kept.numeral.step, kept.numeral.write) = (step, write)
     if (not kept.is_on or kept.numeral.is_met) and not kept.caret.isChanging:
       fields.meet(result.rank, value)
       if not kept.numeral.is_carried: kept.numeral.stood = value
-    (kept.numeral.is_met, kept.numeral.is_told) = (false, false)
+    kept.numeral.is_met = false
 
     # Answer person, and give program number that they left.
     #   It has number already as edits end, and can show other one of its own under this name then.
@@ -595,6 +611,7 @@ when not defined(js):
     if kept.numeral.is_told:
       result.is_changed = kept.numeral.number.isOther(value)
       value = kept.numeral.number
+      kept.numeral.is_told = false
     if result.is_changed or result.is_ended: controls.pullOn  # Program can answer by other number.
     if not kept.is_on:
       # Show number of program at once where person left field that they only looked into.
