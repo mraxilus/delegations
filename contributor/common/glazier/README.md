@@ -504,8 +504,8 @@ let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShap
 | Shape | `cursor` of a page | Shows by itself |
 | --- | --- | --- |
 | `Arrow` | `default` | over each control that the other rows do not name |
-| `Hand` | `pointer` | over a `Link` |
-| `Beam` | `text` | over a field of text or of a number |
+| `Hand` | `pointer` | over a `Link` that is not grey |
+| `Beam` | `text` | over a field of text or of a number that is not grey |
 | `Across` | `ew-resize` | while a drag moves a number, wherever the pointer goes |
 
 - **Give a `press` any other shape by `shape`**, as a style sheet gives `cursor`. It counts for a
@@ -513,8 +513,13 @@ let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShap
   `shape = if is_enabled: PointerShape.Hand else: PointerShape.Arrow`.
 - **`controls.shape` holds between two frames too.** A window that draws nothing for a motion of the
   pointer calls `showPointer` right after `take`.
-- **Show another one over your scene** in place of `controls.shape`, or give it to the `View` that
-  stands for the scene.
+- **A slider or a number keeps its own shape while it is dragged.** Else the topmost control under
+  the pointer says it, whatever a button holds.
+- **Show your own shape over your scene, and while a person turns it.** `isPointerTaken` tells both,
+  as on a page whose scene catches the pointer (`setPointerCapture`):
+  `window.showPointer(if controls.isPointerTaken: controls.shape else: PointerShape.Arrow)`. With
+  `controls.shape` alone, a drag of the scene shows the hand or the beam of each control that it
+  passes. A page that does not catch the pointer does so too.
 
 ### Fields of text
 

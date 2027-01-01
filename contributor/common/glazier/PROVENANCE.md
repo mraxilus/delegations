@@ -664,14 +664,26 @@ its own. The header of the module maps its names to those of a page.
 
 - **The topmost box under the pointer says its shape, whatever a button holds.** Chromium does so
   too. While somebody marks text and the pointer leaves the field, the arrow shows, and not the
-  beam. Only the drag of a number keeps its own shape, as the page of
-  `contributor/ronri/pga_visualiser` has it.
+  beam. A slider that is dragged keeps its own, as in Chromium. The drag of a number does too, as
+  the page of `contributor/ronri/pga_visualiser` has it.
+  - **A scene decides itself which shape it keeps while it is turned.** In Chromium, a scene that
+    catches the pointer keeps its own over each control, and one that does not catch it does not.
+    So `controls.shape` is for the second, and `isPointerTaken` tells a program when to ask it for
+    the first. Cost: one condition in each program whose scene keeps its shape.
   - Each shape was read from the X server on 2027-01-01, over 19 kinds of element that Chromium 159
     showed. 15 values of `cursor` served to tell the pictures apart.
   - Glazier has four shapes. SDL3 has no open or closed hand, which `grab` and `grabbing` show.
-  - **The suite of the window reads the picture of the pointer back from the system**, on Linux and
-    on Windows. 13 faults were planted by hand, and ten fail a test. The others only ask the system
-    once more, keep a picture until SDL3 ends, or count for a system that lacks one.
+  - **The suite of the window reads the picture of the pointer back from the system.** On Linux it
+    asks the X server. On Windows it asks for the picture that the thread of the program has, since
+    a machine without a mouse shows none.
+    - **The name of a picture follows from the name of the shape.** SDL3 and a style sheet call each
+      one the same. The X server tells the name of the picture that it shows, and the suite refuses
+      the one of another shape. A theme without names, and Windows, tell only that two pictures
+      differ.
+  - **A window turns the pointer only while that stands over it**, since SDL3 has one pointer for
+    each program. So a second window leaves the shape over the first one alone.
+  - 15 faults were planted by hand, and 13 fail a test. The other two keep a picture until SDL3
+    ends, or count for a system that lacks one.
 
 ### Where the page and the window part
 
@@ -682,6 +694,8 @@ The suite leaves these out of the comparison, each by name.
 - **A key with Control, Alt or Command is for the program.** On a page, `Space` with one of them
   presses the button in focus too. A program that binds such a key would then do both.
 - **A scene under the controls gets its clicks itself**, so a `View` is never pressed or held.
+- **The pointer is an arrow over plain words.** Chromium shows a beam there, since a person can mark
+  the words of a page. Words that a program draws are no control, and nobody can mark them.
 - **A grey control and a link look held on a page where they do not here.** Chromium shows a grey
   button as held, and a link as held past the loss of its focus. A control that answers nothing
   should not look as if it did.
