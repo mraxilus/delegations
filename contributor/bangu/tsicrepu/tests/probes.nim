@@ -4,6 +4,10 @@
 ##   Page runs same routines, compiled to JavaScript.
 ##     Cost: that compiler makes other code of them, and nothing here counts that.
 ##   Speech is waves and chances that are made once, so probe does same work in each run.
+##   No probe reaches these routines of other projects, which `koch check-costs` asks about (#2319):
+##     Unprobed: isConsonant, isVowel: they make sentences of synthetic voice, before teaching.
+##     Unprobed: readWord: one run reads each word of passage three times at most.
+##     Unprobed: add, finish, initSave: one run saves its file once, at its end.
 
 {.experimental: "strictFuncs".}
 
