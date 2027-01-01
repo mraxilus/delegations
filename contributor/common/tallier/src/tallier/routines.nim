@@ -93,22 +93,40 @@ proc constructNamesRuntime(): seq[string] {.compileTime.} =
     if name.len > 0: result.add name
 
 
-proc constructNamesAllocator(): seq[string] {.compileTime.} =
+proc constructNamesAllocator(): tuple[all, inline: seq[string]] {.compileTime.} =
   ## Build list of routines that hand out memory, as this compiler holds them.
+  ##   Those that source declares inline stand in second list too, `inl` as runtime also spells it.
+  const lines_header = 8  # Of routine, before its body; longest one there has six.
   for file in ["alloc.nim", "osalloc.nim", "memalloc.nim", "mm/malloc.nim", "gc.nim", "gc_ms.nim"]:
-    for line in staticRead(FOLDER_SYSTEM & "/" & file).splitLines:
+    let lines = staticRead(FOLDER_SYSTEM & "/" & file).splitLines
+    for index, line in lines:
       let words = line.splitWhitespace
       if words.len < 2 or words[0] notin ["proc", "func"]: continue
       var name = ""
       for sign in words[1]:
         if sign notin IdentChars: break
         name.add sign
-      if name.len > 0 and name notin result: result.add name
-  result.add "collectCycles"  # Collector of cycles starts once enough blocks wait for it.
+      if name.len == 0: continue
+      if name notin result.all: result.all.add name
+
+      # Read header on until its body opens, since pragma can stand on later line.
+      for later in index..min(index + lines_header, lines.high):
+        let text = lines[later].split('#')[0].strip
+        if "inl" in text and name notin result.inline: result.inline.add name
+        if text.endsWith("=") or " = " in text.split(')')[^1] or text.len == 0: break
+  result.all.add "collectCycles"  # Collector of cycles starts once enough blocks wait for it.
 
 
 const
-  NAMES_ALLOCATOR = constructNamesAllocator()  ## Hold routines whose work hangs on whole program.
+  (NAMES_ALLOCATOR, NAMES_INLINE) = constructNamesAllocator()
+    ## Hold routines whose work hangs on whole program, then those of them declared inline.
+  NAMES_SHARED = ["cmpMem", "contains", "copyMem", "equalMem", "excl", "incl", "moveMem", "newSeq",
+    "resize", "zeroMem"]
+    ## List names there that runtime gives to other routines too, whose work is their caller's own.
+    ##   So new list of texts counts each of them, and only its one call into allocator stands out.
+    ##   Files of allocator call theirs inside routine that is on list, so nothing is lost by that.
+  NUMBERS_OVERLOAD = 10
+    ## Bound numbers that compiler gives routines of one name; 2 is most that any program here had.
   MODULES_SYSTEM = constructModulesSystem()  ## Hold modules that say nothing to reader.
   NAMES_RUNTIME = constructNamesRuntime() & @["tallierWrapper"]
     ## Hold routines of script that say nothing either, with wrapper of tallier.
@@ -268,7 +286,25 @@ func isAllocator*(symbol: string): bool =
   ##   What it runs depends on each block that program took before, and not on its caller alone.
   let routine = symbol.toRoutine
   if routine.isNone: return symbol in NAMES_ALLOCATOR  # Some have name of their own in C.
-  routine.get.module == "system" and routine.get.name in NAMES_ALLOCATOR
+  routine.get.module == "system" and routine.get.name in NAMES_ALLOCATOR and
+    routine.get.name notin NAMES_SHARED
+
+
+proc constructHeaderAllocator(): string {.compileTime.} =
+  ## Build header of C that keeps allocator out of each routine that calls it.
+  ##   It makes each of its routines weak, and compiler puts none of those inline.
+  ##     Linker could choose other body for weak one, so compiler takes none for granted.
+  ##   It names routine as C does, and name that program lacks says nothing.
+  ##     Routine declared inline is left out, since no other file sees it, and none can be weak.
+  ##     So is each `GC_…`, which program calls by itself, and which some collectors hold inline.
+  for name in NAMES_ALLOCATOR:
+    if name in NAMES_SHARED or name in NAMES_INLINE or name.startsWith("GC_"): continue
+    for number in 0..<NUMBERS_OVERLOAD:
+      result.add "#pragma weak " & name & "_u" & $number & "__system\n"
+
+
+const HEADER_ALLOCATOR* = constructHeaderAllocator()
+  ## Hold header that `guards.nim` gives C file of runtime, so that no neighbour moves its probes.
 
 
 func isShown*(routine: Routine): bool =

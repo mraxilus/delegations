@@ -9,6 +9,9 @@
 ##   Work inside allocator of Nim is left out, and calls into it are held in its place.
 ##     It hangs on each block that program took before, so neighbour moves it.
 ##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
+##     Guard knows it by names of its routines, so gcc may put none of them inline (`inspectApart`).
+##       Body put inline has no name, and its work counted as that of program.
+##       So list read 2,182 instructions, and 2,720 beside lists of three other kinds (#2266).
 ##   Copy, comparison and search of memory run in program itself, by `walks_tallier.nim`.
 ##     So they take no band either, and call that copies more shows in each count of its work.
 ##     C library would read more or less by place of its text (#2218), and pick code by processor.
@@ -25,15 +28,12 @@
 ##     Cost: calls must take equal input, else dearest one tells of its input.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
-##     Five flags of guard keep gcc from that.
+##     Four flags of guard keep gcc from that.
 ##       One has it treat routine with one caller as any other, and one has it split no routine.
 ##       One lets file grow as far as routines put inline take it.
 ##         Without it, `answerMessage` of overseer read 189,953 instructions, and 211,575 once
 ##             file of runtime held other types, as gcc then put `realloc` inline (#2017).
 ##       One has it copy no routine for fixed operands, since it weighs those of all callers.
-##       One has it put no routine of runtime inline, allocator among them, by name of that module.
-##         Guard knows allocator by name, and inline body has none, so its work counted as that of
-##             program: list read 2,182 instructions, and 2,720 beside three other kinds (#2266).
 ##     Cost: program that ships keeps limit and copies, so it can hold calls that guard has not.
 ##     Cost: gcc puts small routines inline in order that hangs on all callers, so neighbour can
 ##         still move probe that shares some with it: 2 of 240, over 30 generated programs.
@@ -42,26 +42,22 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, sequtils, strutils]
+import std/[algorithm, os, sequtils, strutils, tempfiles]
 
 import ./[inspections, routines, traces]
 
 
 const
   FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining" &
-      " --passC:--param=large-unit-insns=1000000000 --passC:-fno-ipa-cp-clone" &
-      " --system.always:\"-fno-inline-functions -fno-inline-functions-called-once " &
-      "-fno-inline-small-functions\""
+      " --passC:--param=large-unit-insns=1000000000 --passC:-fno-ipa-cp-clone"
     ## Name flags of build where importer gives none.
     ##   Number lifts what gcc lets one file grow, and no file here comes near it.
-    ##   Last one reaches C file of runtime alone, by name that Nim gives its module.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
-  FLAG_WALKS* = " --import:" & quoteShell(currentSourcePath().parentDir / "walks_tallier.nim")
+  FLAG_WALKS = " --import:" & quoteShell(currentSourcePath().parentDir / "walks_tallier.nim")
     ## Build program so that it walks its memory by `walks_tallier.nim`, in place of C library.
     ##   Baseline names no flag that holds path of one machine, so its tracer says this.
-    ##   Reached by `test_guards.nim`, whose inspection counts program as guard does.
-  TRACER_WALKS = ", over plain walks of memory"  ## Close name of tracer.
+  TRACER_APART = ", over plain walks of memory, with allocator apart"  ## Close name of tracer.
   WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
 
 
@@ -149,13 +145,27 @@ func toCounts(share: Share): array[Count, int] =
   ]
 
 
+proc inspectApart*(program, flags: string): Inspection =
+  ## Inspect program that walks its memory itself, and whose allocator stands apart.
+  ##   Header of C does second one (`routines.nim`), and reaches C file of runtime alone.
+  ##     Nim takes options of one module by its name, as `system` here.
+  ##     Cost: project that gives `system.always` itself is counted without that.
+  ##   Reached by `test_guards.nim`, which holds counts of guard beside whole ones.
+  let (header, path) = createTempFile("tallier_allocator_", ".h")
+  defer: removeFile(path)
+  header.write HEADER_ALLOCATOR
+  header.close
+  let option = "-include " & quoteShell(path)  # Nim hands it to shell once more.
+  inspect(program, flags = flags & FLAG_WALKS & " --system.always:" & quoteShell(option))
+
+
 proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   ## Count each routine that is marked `{.apart.}`, and name build that gave counts.
   ##   Others stand out, since compiler decides which of them it puts inline.
   ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
   ##       ran, second thread, or program that failed.
   let
-    inspection = inspect(program, flags = flags & FLAG_WALKS)
+    inspection = program.inspectApart(flags)
     build = inspection.build
   if inspection.code_exit != 0:
     raise newException(OSError, "Program must end with no error; got exit `" &
@@ -163,7 +173,7 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   if inspection.has_other_stack:
     raise newException(ValueError, "Program must run on one thread, since counts of two mix.")
   result = Baseline(
-    nim: build.nim, compiler: build.compiler, flags: flags, tracer: build.tracer & TRACER_WALKS)
+    nim: build.nim, compiler: build.compiler, flags: flags, tracer: build.tracer & TRACER_APART)
 
   # Take marked routines in order of their source, so number of overload stays.
   var titles: seq[string]
