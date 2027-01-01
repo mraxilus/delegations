@@ -10,13 +10,16 @@ when compileOption("profiler"):
 import std/[os, strutils, unittest]
 
 import ../../app/page/[files {.all.}, words]
-from ../../tools/page {.all.} import escapeMarkup, filledWords, TOKEN_SCRIPT, TOKEN_STYLE
+from ../../tools/page {.all.} import escapeMarkup, filledWords, pathPrinted, TOKEN_PATH,
+  TOKEN_SCRIPT, TOKEN_STYLE
 
 
 const  #  Locate shell, and fix bounds of host that serves page.
   SHELL = staticRead(
     currentSourcePath().parentDir.parentDir.parentDir / "pages" / "speech.html")
     ## Hold source of page.
+  README = staticRead(currentSourcePath().parentDir.parentDir.parentDir / "README.md")
+    ## Hold table of pages, from which koch names each.
   BYTES_FILE_MOST = 32 shl 20  ## Fix most bytes of one file that claude.ai serves beside page.
 
 
@@ -49,7 +52,38 @@ suite "Internal: Build of page":
 
 
   test "shell holds each token of build once":
-    for token in [TOKEN_SCRIPT, TOKEN_STYLE]: check SHELL.count(token) == 1
+    for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]: check SHELL.count(token) == 1
+
+
+  test "build takes path of its own page from what koch prints, and none for other title":
+    # Fault that it pins: page takes path of home page, which koch prints first.
+    const printed = """
+Notice of compiler
+Delegations › Bangu › tsicrepu
+  https://claude.ai/artifact/a
+  <nav>home</nav>
+Delegations › Bangu › tsicrepu › Lojban speech to text
+  https://claude.ai/artifact/b
+  <nav>speech</nav>
+Delegations › Bangu › tsicrepu › Tale
+  https://claude.ai/artifact/c
+  <nav>tale</nav>
+"""
+    check printed.pathPrinted("Lojban speech to text") == "<nav>speech</nav>"
+    check printed.pathPrinted("Tale") == "<nav>tale</nav>"
+    for title in ["speech to text", "Lojban speech", ""]: check printed.pathPrinted(title) == ""
+    check "".pathPrinted("Tale") == ""
+    check "a › Tale".pathPrinted("Tale") == ""  # Print stops before path.
+    check "a › Tale\n  b\n  \n".pathPrinted("Tale") == ""  # Koch knows no page above it.
+
+
+  test "table of `README.md` names page by its title, by which build finds its path":
+    check ("| [" & Message.PageTitle.words(LANGUAGE_PAGE) & "][speech]") in README
+
+
+  test "shell holds no address of page, since koch gives each":
+    # Fault that it pins: shell held copy of path, which lacked page of domain once that stood.
+    check "claude.ai/" notin SHELL
 
 
   test "shell links text of licence that build writes beside page":

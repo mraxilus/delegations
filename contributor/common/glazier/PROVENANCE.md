@@ -24,8 +24,8 @@ and Chromium 159.0.8154.112.
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and three groups of parts are here. They write files,
-draw letters and shapes, and test shown words.
+Nobody can then tell the two apart. Intended, and five groups of parts are here. They open a window,
+write files, draw letters and shapes, scroll and type, and test shown words.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -58,10 +58,433 @@ with any version.
   and `walks.nim`. They hold an outline, draw a line around it, and fill it.
 - `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
+- `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
+- `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
+- `texts.nim` is for `typing.nim`. It reads the letters of a text that can hold any byte.
 
-**The umbrella also leaves out `words.nim` and `literals.nim`.** A test or a build takes them, and
-no window that runs does. Cost: their names stand in no umbrella, so the header of
-`src/glazier.nim` says where they are.
+**The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
+no umbrella, so the header of `src/glazier.nim` says where they are.
+
+- A test or a build takes `words.nim`, `literals.nim` and `builds.nim`. No window that runs does.
+- `sdl3.nim` and `opengl.nim` bind libraries, and share plain words such as `clear` and `Event`.
+
+## Window
+
+**`openWindow` gives a window of the system with OpenGL 3.3 in it, and everything above it counts in
+pixels of layout.** That is the `px` of a page. A person sets a scale of the screen in the system,
+as 150%. A browser applies it by itself, and SDL3 only tells it. So each size that the window takes,
+and each place of the mouse, passes through `windows.nim`. A program then lays out and points as its
+page does.
+
+- **SDL3 counts in units of its own.** They are pixels of the screen on Windows and X11, and points
+  on macOS and Wayland. The window asks for each pixel of the screen there too
+  (`WINDOW_HIGH_PIXEL_DENSITY`). Nobody ran it on either.
+- **It keeps its size of layout on another screen**, about its own middle, as the window of a
+  browser does. It also stays whole on that screen, or its new size could give it the scale of the
+  first one again. A window that fills its screen keeps the size that the system gave.
+  - It goes from scale to scale through whole pixels of layout. Growing its pixels of the screen
+    by the share of both scales would round a rounded size again. An odd size would drift by one.
+- **Its least size gives way to its screen.** SDL3 holds a window at that size, so `fit` could cut
+  none below it, and the window would hide its own edges.
+  - Cost: a window that a person drags to a larger screen of the same scale keeps the lowered size
+    until the next `fit`.
+- **A window with `is_scaled = false` has one size on every machine**, as a film of it needs.
+- **The arithmetic stands alone in `extents.nim`**, so its suite needs no window.
+
+**The window is an object with one owner, and closes as that one lets it go.** The compiler refuses
+a copy (`test_window_copy_refusal.nim`). Rejected: the bare pointer of SDL3, which three handles
+share in `contributor/ronri/pga_visualiser`, so the compiler takes one for another. Each handle has
+a type of its own in `sdl3.nim`.
+
+- **It takes its size before it makes its context of OpenGL.** The other order left black each pixel
+  past the first size, at a scale of 1.5 on Mesa 25.2.8.
+- **It opens hidden**, because AccessKit asks that what answers a screen reader stands before the
+  window shows.
+- **`openWindow` gives none where the system has no window to give**, and `failure` says why. Two
+  causes are met by a person: no screen, and a driver without OpenGL 3.3. The reason is kept before
+  anything closes, because the end of a window that is half open makes an error of its own.
+- **Its frame buffer has depth and no samples.** A program can draw solid things straight into it.
+  One that smooths edges draws on a canvas of its own, as `contributor/ronri/pga_visualiser` does.
+
+**Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
+hints turn that off. A finger comes as a share of the window, so no scale touches it.
+
+**`postEvent` puts an act of a script on the queue that acts of a person come from.** So a scripted
+run goes the whole way. It writes the number of the window into the event, because Dear ImGui drops
+an event that names no window.
+
+- **It copies a text that a script posts**, and holds it until a later text is taken. SDL3 frees the
+  texts that it made itself, and keeps the address alone of any other one. A script whose text ends
+  first would leave the window to read memory that is gone.
+- **A trap:** each field of an event begins with its `kind`, so a write to a whole field clears it.
+  The doc of `kind` says to set it last.
+- Cost: one window for each program. The events of all windows come on one queue, and `takeEvent`
+  carries each one by the scale of its own window.
+
+**A person can set the scale while the program runs.** On X11 the settings daemon of the desktop
+tells it, and `followScale` takes it before the next frame. A suite sets it through `xsettingsd`, a
+small daemon of that kind.
+
+- Cost: SDL3 3.4.22 hears that daemon only as a setting changes. `X11_VideoInit` asks for the scale
+  before its client of the settings stands. So a window opens at scale 1 on a desktop that tells its
+  scale by the daemon alone, until the next change. A desktop that writes `Xft.dpi` too is read at
+  once (read in its source, and the first part run, 2026-12-31).
+- On Windows the change comes as a message of the system (read, not run).
+
+### Binding
+
+**`sdl3.nim` and `opengl.nim` bind only what a window calls, each through the header of the library
+itself.** The C compiler then owns each layout. The flag of a library stands in the module that
+needs it, so an import links it.
+
+- **A number that `case` needs is written again, and held to the header.** Each member of an enum
+  spells its name of the header, and one assertion for each is derived from that. Verified by a
+  break on purpose: `Scancode.Home` moved by one fails the build and names it. Rejected: a table
+  beside the enum, as `contributor/ronri/pga_visualiser` has, because the two can part.
+- **Every key that a keyboard writes with is listed**, because a user binds the key that it likes.
+  That covers the keys of its own that a keyboard of Japan, Korea, Brazil or Apple has. Keys that
+  play sound or open mail are left out. So is each event and button that nobody reads yet, and each
+  comes as `Other` or `Unknown`.
+- **A key has the name that the W3C gives it**, which a page reads as `code`. So `toCode` reads the
+  name off the enum, and one file of settings binds the keys of both. The suite holds each name
+  against the table of Chromium 159. Rejected: the words of SDL3, since each user would then keep a
+  table from one to the other.
+- **Both backends of C take the binding.** So a program that needs no Dear ImGui stays in C.
+- **Windows exports the calls of OpenGL 1.1 alone.** There each call is a pointer that the driver
+  gives once the context stands. The compiler writes that loader only where a program makes some
+  call. So `loadEntries` makes one, or a program that draws nothing itself does not link.
+
+## Picture of plain pixels
+
+**`textures.nim` shows plain pixels in the window as an opaque canvas of a page shows them.** A
+program gives one number for each pixel, as it does to `pictures.nim`. So one buffer serves the
+window and the file. `curator/teacher` draws only such pictures.
+
+Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at five scales, on
+2026-12-31. Half of them grew or shrank smoothly, and half kept their squares.
+
+| What | Pixels | Apart by 1 of 255 | By 2 | By more |
+| --- | ---: | ---: | ---: | ---: |
+| Smoothed | 4,569,632 | 1,343,105 | 5 | 0 |
+| Kept as squares | 4,569,632 | 2,128 | 2,177 | 4,869 |
+
+- **Each of those canvases was opaque, by `{alpha: false}`**, as the one of `curator/teacher` is. By
+  default a canvas has an alpha. Such a canvas and an `<img>` parted from the window by up to 10 of
+  255 where they were smoothed.
+  - The browser counts the way between two pixels in 16 steps there. That rule gives each pixel of
+    one such canvas within 1 of 255 (Chromium 159 with no graphics card, 2027-01-01).
+  - The window keeps the finer steps, which are nearer to the exact rule. Unverified: a browser that
+    draws by a graphics card.
+- **Each box stood on the same pixels of the screen**, and so did 2,964 boxes more, over nine
+  scales. `frameDrawn` takes the rule of Chromium's own source (`layout_unit.h`, `SnapSizeToPixel`):
+  - It holds a number in 32 bits, cuts it to 64ths of a pixel, then rounds each edge by itself.
+  - A size that comes to nothing is one pixel, where it holds more than four of the 64 parts. So a
+    thin line never vanishes.
+  - 700 of those boxes were made hard. Edges rounded from their exact place part on 131 of them.
+- **A box inside a parent at a fraction of a pixel can part by one pixel.** The browser cuts the
+  place of each parent by itself, and `draw` takes one sum. In a review, 15 of 400 such boxes
+  parted.
+- **A picture is smoothed between four pixels, also where it shrinks.** So does the canvas of a
+  page, which keeps no smaller copies. Cost: a picture far below its size flickers as it moves.
+- **Squares part only where the middle of a pixel of the screen falls between two of the picture.**
+  There the page took the left or upper one in 1,674 of 1,860 cases, and rounding gave it the other
+  one in the rest. The shader counts in whole numbers and always takes the left or upper one, so
+  each graphics card draws the same squares.
+- **`draw` and `fill` put each setting back**, so they stand between any two calls of a program.
+  - They turn off what would hide the picture or turn its light, as blending, depth or lines alone.
+    The scissor, the mask of colours and the frame buffer stay, because a program can want to cut.
+  - Cost: 33 calls of OpenGL for each picture and frame, and two for each capability that is on.
+- **A canvas of the program has to be as large as the window**, because the box is counted in that.
+  Rejected: the size of the canvas as an argument, since no user draws into a smaller one yet.
+- **A texture knows the number of its window.** One that outlives its window is refused, and gives
+  nothing back. The card of the next window can use the same names again, so without the number it
+  would take a picture of that one.
+- Rejected: a copy from one frame buffer into the other, which needs no shader. OpenGL refuses it at
+  another size where one of them has several samples for each pixel. A run on Mesa 25.2.8 gave the
+  error 1282. The canvas under a scene of `contributor/ronri/pga_visualiser` has such samples.
+- Rejected: the alpha of a pixel. The window is opaque, and so is `pictures.nim`. No user asked for
+  it (repository issue 1986).
+- Rejected: one shader for all textures. It would belong to the window, and a program shows few.
+
+In software on 4 cores, median and slowest of 60 (`-d:release`, 2026-12-31). Each picture was drawn
+into 1,280 by 720 pixels:
+
+| Picture | `fill` | `draw` |
+| --- | ---: | ---: |
+| 512 by 512 | 0.08 and 0.23 ms | 1.9 and 7.5 ms |
+| 1,280 by 720 | 0.27 and 0.74 ms | 2.4 and 3.5 ms |
+| 1,920 by 1,080 | 0.62 and 2.26 ms | 2.5 and 3.6 ms |
+
+*Checked.* `suite_textures.nim` of `tests/window` reads each pixel back, at each scale (Suites of
+the window). It holds the squares against a count on the processor. Five pictures and 60 boxes of
+the page stand in `canvases_page.nim`.
+
+Of 74 faults planted one at a time on 2026-12-31, 72 failed a test, and the other two change
+nothing. One sets a filter that the shader never asks for. The other lets rows begin at each byte,
+where a row of whole pixels does so at each fourth. **Unverified:** a real graphics card, whose
+smoothing can round in another way.
+
+## Dialog for a file
+
+**`ask` opens the dialog of the system, and `answer` gives what the person said, some frames
+later.** The answer comes on another thread, so it is copied into fixed storage there. An atomic
+flag says that it is whole. It also wakes a program that waits in `awaitEvent`.
+
+- **A cancel comes as an empty list**, from each system (read in the source of SDL3 3.4.22, and run
+  through Zenity and Wine). An empty path names no file, so it counts as `Dismissed` too.
+- **A system with no dialog answers `Absent`**, and so does a dialog that breaks. A path longer than
+  4,095 bytes does too, because a cut path would name another file.
+- **Several answers are the pieces of one name.** Zenity writes one name to a line, and SDL3 splits
+  what it writes at each line break. A dialog here asks for one file, so `take` joins the pieces
+  again. Without that, a file whose name holds a break would be saved under half of its name.
+- **The words of the dialog stand in this module until it is answered**, because SDL3 asks for that
+  in `SDL_dialog.h`. So a caller may drop its own. No test notices, since Zenity's part of SDL3
+  copies them at once.
+- Rejected: a list of acts, as `SaveScene`, which names a product. The caller knows what it asked,
+  since one question stands at once.
+
+## Build of a program with a window
+
+**`builds.nim` builds SDL3 from the archive of its publisher, and gives the flags for the
+program.** Ubuntu 24.04 has no package of SDL3. A program of the project runs these steps beside its
+build script, because that one imports no package (`CONTRIBUTOR.md`, Dependencies).
+
+- **The digest binds each byte.** The archive states its commit, `4efb4a0d9`, in `REVISION.txt`.
+- **The pin is 3.4.22, of 2026-12-01.** `contributor/ronri/pga_visualiser` still pins 3.2.30, whose
+  series got no release since 2026-01-01. A series that gets no fix is a fault by `GUIDE.md`, How to
+  add a dependency. So the two part until that project takes the window from here.
+  - Rejected: a clone at the tag, as that project makes. It needs a second pin, since a tag can
+    move, and it brings a repository that nobody reads.
+  - Rejected: the library that the publisher built for Windows. It comes as a second file, and a
+    person can move the program without it.
+- **A part that is missing is refused before the build.** For X11, `cmake` stops at each header that
+  is absent, and names the option that turns the part off. It leaves OpenGL out in silence, and
+  exits 0. So `findingParts` reads the config that it wrote, and names the package.
+  - Two parts of X11 are turned off, since no window here uses them. One holds back the saver of
+    the screen (`XSCRNSAVER`), and the other moves the pointer for a program (`XTEST`).
+  - XRandR stays. Without it, SDL3 takes all screens of a desktop for one (read in
+    `X11_InitModes_StdXlib`).
+- **The prefix says what it was made from**, in a file of its own. One of another version is made
+  anew.
+- **A run builds in a folder of its own, and moves the prefix into place whole.** So a run that is
+  cut leaves nothing that a later one trusts, and two runs side by side both end well. Both cases
+  were run on 2026-12-31. An archive likewise takes its name only once its digest is right.
+  - Cost: a run that is killed leaves about 100 MB in `build/`.
+- **A blank in the path of the project does no harm**, since each flag that names a folder is
+  quoted. A build and a drive in such a folder ran on 2026-12-31.
+- **SDL3 is built whole, but for its test library.** A build for Linux without sound, cameras and
+  gamepads took 33 s in place of 37 to 41 s. That is on 4 cores, two runs of each, on 2026-12-31.
+  Rejected, because a user can need sound for its film.
+- **A program for Windows holds each library**, that of the compiler too, and takes a stack of
+  8 MiB, as Linux gives. SDL3 states which libraries of Windows it calls, and `flagsLibraries` reads
+  that list.
+- Cost: each project builds SDL3 for itself. That is 16 MB to fetch, about 40 s for Linux, and 54 to
+  59 s for Windows.
+
+**`prepareWine` waits until no program runs in its folder of Wine.** Wine ties all programs of one
+folder to the screen of the first one. A window of the next one, on a screen of its own, then stops
+its program as it closes, with `BadWindow`. Verified by six runs on 2026-12-31, each on a new
+folder. Right after the set-up 3 of 3 failed, and after the wait none of 3.
+
+### Font faces
+
+**`fetchFaces` gives page and window one file for each font face.** The store of the repository
+names each one with its digest, and `koch fetch-assets` checks it. A window reads its outlines by
+`stb_truetype`, which opens no `.woff2`. So `faces.nim` unpacks that form, and the letters stay the
+same.
+
+- **Rejected: the `.otf` that the author of Commit Mono publishes.** It is of another version, and
+  its figure 1 has another shape (`contributor/ronri/pga_visualiser/PROVENANCE.md`, Font faces).
+- **`faces.nim` refuses the tables that WOFF2 transforms**, as those of outlines in TrueType. The
+  store has no `.woff2` of that kind, and holds its font faces of TrueType as `.ttf`. Cost: one that
+  a page ships in that form alone reaches no window from here.
+- **It refuses each file that sections 3 to 5 of the format tell a reader to refuse.** For that it
+  takes the longer call of Brotli. The shorter one says success, and hides bytes that stand behind
+  the stream.
+- **It writes each sum of the file anew**, as the format asks (WOFF2, 5). fontTools 4 then reads
+  Commit Mono with no complaint at its strictest, and finds each table equal to its own reading.
+  Fontconfig opens the file too, and so does Wine 9.0. Verified by hand on 2026-12-31.
+- **A length over 64 MB is refused before anything takes room for it.** A file of a few bytes can
+  ask for 4 GB.
+- **The suite makes its broken files from one font face of its own**, of one leaf. fontTools packed
+  it, so its reader and this one share no code. A packer in the suite writes the larger files.
+- **The licence of the font faces lands beside them**, in `LICENSE.txt`. The SIL Open Font License
+  1.1 asks that each copy holds its text, and a font face only names it.
+  - All 11 font faces of the store are under that licence, and none reserves its name. So a changed
+    form may keep the name. Read off their tables of names on 2026-12-31.
+- Cost: a machine that never ran `koch` compiles it at the first call. That took 23 and 25 s on
+  2026-12-31, and a call after it 0.4 s.
+
+### Folder for a person on Windows
+
+**`handWindows` lays out what a person gets, and the runner starts that same folder on Windows.** So
+a file that is missing there fails a run, before a person meets it. `tools/window.nim windows` calls
+it for the suites of glazier itself.
+
+- **A run works in a room of its own, and moves the folder and its zip into place at the end.** So a
+  run that fails or is cut leaves the older ones whole. It may also take a file from the older
+  folder.
+  - Two runs can end in one moment, and one of them then fails. On 2026-12-31 the folder was whole
+    after each of 30 pairs that started together, and in 8 of them one run failed.
+  - Cost: a run that is killed leaves its room in `build/windows/`.
+- **Each name and each path is checked before that.** A name must be one that Windows takes, and it
+  stands once in its folder, whatever its case. A folder that holds `build/windows` is refused,
+  since it would copy itself into itself.
+- **A folder in that place that holds no program of that name is refused.** It is of something else,
+  as the prefix of SDL3.
+- **A link comes as the file or the folder that it names**, because Windows reads no link of Linux.
+- **Each licence comes from where its part came from.** That is the archive of SDL3, the packages
+  of Ubuntu, the folder of Nim, and `NOTICE.md` for Skia.
+  - The terms of Skia, Nim, mingw-w64 and `yuv2rgb` ask for their text beside a program. `yuv2rgb`
+    stands inside SDL3, whose own licence does not name it.
+  - Those of SDL3, HIDAPI, zlib and gcc do not ask, and stand there for clarity. HIDAPI stands
+    inside SDL3 too, and gives a choice of three licences.
+  - On 2026-12-31 the notice of copyright was read in each file of SDL3 that its library for Windows
+    is compiled from. The rest are under the terms of zlib, or in the public domain. The routines of
+    mathematics by Sun ask only that their source keeps its notice.
+  - Three more parts bring nothing into the program. The code of `imKStoUCS.c` is for Linux alone.
+    The headers of Direct3D 12 (MIT) and of Vulkan (Apache-2.0) hold declarations.
+  - Cost: a program that draws no letter carries the licence of Skia all the same. To ask what a
+    program links would cost more than a text of 2 KB.
+- **The text for a person is that of the user**, since glazier holds no words that a person reads.
+- **A font face of a page goes along with that of the window**, since folders are copied whole.
+  Cost: 48 KB for Commit Mono.
+- **The program names no folder of the machine that built it.** One flag cuts each path of C, and
+  one those of Nim. `check` of `unittest` still names each file whole, so a suite does.
+- **Rejected: an installer.** A folder needs no rights of the machine and leaves nothing behind.
+- **Verified by 92 faults planted one at a time on 2026-12-31**, in both steps and in the reader.
+- Not signed. That takes a certificate, which nobody here has. So Windows warns before the first
+  run.
+
+## Suites of the window
+
+**`tests/window` opens real windows, and `drive` runs each suite on a screen of its own.** The
+window runs at the scales 1, 1.25, 1.5, 2 and 3. Two of them leave fractions of a pixel.
+`tools/window.nim` tells the suite its scale. So the suite compares with a number that it did not
+read off SDL3.
+
+- **Each suite runs inside a routine**, because a window at the top of a module closes only as the
+  program ends. A helper that captures the window holds it too, so it takes the window as a
+  parameter.
+- **An act of a person goes through the system.** On Linux `xdotool` moves the pointer, clicks,
+  turns the wheel and types. On Windows the calls of the system do. So the whole way is held, from
+  the system to pixels of layout. No tool here moves a finger, so fingers go through the queue of
+  SDL3.
+- **A script stands in for Zenity.** It keeps what it was asked, and answers in each way that SDL3
+  names. On Windows the suite types into the real dialog.
+- **The suite answers five calls in place of SDL3.** Three are of the screen: its scale, the
+  density of its pixels, and the wait for it. Two are of the window: its size in pixels and its
+  flags. No screen here changes its scale while a program runs, counts in points, or lets a window
+  fill it. The driver here has no screen to wait for.
+  - The linker takes the routine of the suite first. Windows has no such stand-in, since the program
+    holds the library whole.
+- **The suite of dialogs stands in for the queue in the same way.** It takes the answer in the
+  moment that wakes the program. So an answer that stands only after the wake fails, though a slow
+  program would never notice.
+- **A round of waiting takes 20 ms.** A wait of 1 ms is cut to none on Windows, so rounds of it end
+  before a dialog has drawn itself.
+- **`koch test` opens no window**, so it needs no SDL3. Its suites import one module each, and
+  `suite_dialogs.nim` imports the umbrella, so that one builds and links too.
+- **No probe counts a drawn frame yet**, because the window draws nothing itself.
+- **Verified by 107 faults planted one at a time on 2026-12-31**, of which 104 failed a test or the
+  build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
+  of the window. The third is the copy of the words (Dialog for a file).
+  - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
+- **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
+  the subcommand `windows` builds. The suites move one pointer, so they go one after the other. Each
+  one passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.
+  - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
+    the dialog goes, as a person does. Wine never showed that.
+  - Cost: its screen has scale 1. The other scales run under Wine, by hand.
+- Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
+- Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
+- **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
+  desktop, macOS and Wayland.
+
+## What scrolls
+
+**`scrolls.nim` moves a part as Chromium moves a part of a page, frame by frame.** A browser gives a
+page this, and a window has none of it. The header of the module maps each rule to its source.
+
+- **One part moves at once**, because the pointer, the keyboard and a finger each stand on one.
+  Cost: a part that is left while it moves stands at once, where a browser lets it go on.
+- **The program says which part it is, and where its ends are.** Glazier knows no layout.
+- **The wheel and the keys follow the rules that `contributor/ronri/pga_visualiser` measured** on
+  Chromium 161. The suite holds four of its runs.
+- **The rule of a finger was read in the sources of Chromium 159, and measured on its page.** The
+  rule of that project was recalled, and let a part run too far. At 1,000 px in a second it gave
+  265 px, by calculation, where the page ran 189 px.
+  - A part loses speed evenly, and one curve of Bézier draws that. Linux and Windows take this curve
+    by default. The older one, with a loss that grows with speed, stays on other systems.
+  - The speed of a finger is the slope of the parabola that fits its places of the last 0.1 s best.
+  - The time of a run follows the faster side of the finger, across or down. So a finger that veers
+    across sends the part on for longer, though the part goes down alone.
+  - A finger that lands on a part that runs and sends it on adds the two speeds.
+  - A finger that begins sideways moves nothing until it lifts. Sideways is 1.25 times as far across
+    as down.
+- **A part follows a finger 8 ms ahead of its last move**, or half the time between two moves where
+  that is less. So does the page, to hide the time until the next picture. The part then stands
+  that much further once the finger rests.
+- **The suite holds frames of ten runs of a finger, and the ends of 25 more.** Each rule has a run
+  on either side of it, as a rest of 70 ms and one of 90 ms.
+  - Seven of the ten stand within 1.4 px of the page, and 15 of the ends within 0.6 px. While a
+    finger is down, the page shows it up to two frames late, and the suite allows for that.
+  - In the other three, and in ten of the ends, the next finger lands on a part that still runs.
+    The frames stand up to 4.3 px apart.
+  - Such an end depends on the moment of the frame after the landing. In these runs the part goes up
+    to 27 px in that one frame, and each landing adds its own. So the suite ends each of the ten at
+    four such moments, and the end of the page stands among them.
+  - The page moves as much. Two rounds of one run ended up to 21 px apart. Where the page skipped a
+    frame just then, they ended 55 px apart.
+- **Wheel, key and finger take a part from each other as on the page.** The suite holds eleven runs
+  where two of them meet.
+  - The wheel does nothing while a finger moves the part, or while it runs on. It does move a part
+    under a finger that only rests.
+  - A key ends a run. It also takes the part from a finger, whose moves are lost until the part is
+    where the key sent it.
+  - A finger that starts to move the part takes it from a wheel or a key. A tap on a part that still
+    glides presses.
+  - Nine of the eleven end within 0.5 px of the page. In the other two, one act cuts a run or a
+    glide. They end up to 19 px apart, by the moment of the frame in which that happens.
+- **What one act cuts goes on until the next frame, and then stands.** So does the page.
+- **A part follows the first finger alone.** A page makes a pinch of two fingers, and no window has
+  one. So the page went 58 px where one finger rested and the other went 400 px, and this goes
+  395 px. The page also goes on with the second finger once the first lifts, and this does not.
+- **A part that moves sideways is a second `Scroll`, given each place the other way round.** So the
+  rules know one direction. Five fingers over a part that scrolls both ways end within 0.6 px of the
+  page, straight and slanted ones.
+  - A finger that turns on its way keeps its first direction here. On a page, one part that scrolls
+    both ways lets it turn. Unverified: a part in a part that each scroll one way.
+- **Two rules of Chromium are left out, since neither shows.** It lets no part run under 30 px in a
+  second, and leaves out steps under 0.1 px. Such a run ends within 0.2 px.
+- **A finger that rests on its place is a tap, however long it rests.** The page pressed its button
+  after 1.5 s too. A touch moves nothing up to 15.05 px, and the page parted 14.9 from 15.1.
+- **Windows is read in source alone.** It tells Chromium how many pixels an inch of its screen has,
+  and the loss of speed follows that. SDL3 does not tell it, so 96 stands here.
+- **Verified by 142 faults planted one at a time on 2027-01-01**, in this module and in
+  `typing.nim`. 138 of them fail a test. Three others move a bound by a fifth, and one takes the
+  last step of a run. None of the four shows.
+- **Unverified:** a finger on a real screen, and a screen that draws 120 frames in a second.
+
+## What is typed
+
+**`typing.nim` says what is one word in a text field, and what one undo takes back.** It came from
+`contributor/ronri/pga_visualiser` with its tables, which hold what fields of Chromium 161 did.
+Nothing here ran them again.
+
+- **The program keeps the text and draws it.** It hands over the keys that jump by a word or erase
+  one, and tells of each change.
+- **A text has a fixed length**, so it takes no heap. `glazier.bytes_typed` and
+  `glazier.steps_typed` set it, and the count of undo steps.
+- **A letter that is cut counts as one sign**, and so does each byte that begins no letter. A page
+  shows U+FFFD for each of these signs, and a pasted text or the name of a file can hold them.
+  - Unicode calls the cut part a maximal subpart. `TextDecoder` of Chromium 159 read 121,000 texts
+    of such bytes on 2027-01-01, and `texts.nim` read each one alike.
+  - `std/unicode` reads a letter that was cut as if it went on, so the caret would stand past the
+    end of the text.
+- **Windows is read in source alone.** Two rules differ there, and the build picks them.
+- Cost: a browser parts Chinese, Japanese and Thai by a dictionary. Here a run of any letters is one
+  word.
 
 ## Saves
 
@@ -775,6 +1198,10 @@ and shape one line of figures. They read three sources for shown words, and make
 - Cost: each variable of the environment adds to the bytes that the C library reads for a save. 300
   more of them added about 600, which is past the band for `writePicture`. `check-costs` counts both
   sides under one environment. So compare two outputs of `count-costs` only from one shell.
+- Cost: the order of the imports of `probes.nim` moves the bytes that the C library reads. For
+  `readModule` they went from 648,032 to 553,804, at the same instructions and calls (2026-12-31).
+  The library reads whole blocks, and the constants of the program then lie at other places. So a
+  rise of those bytes alone is no slower code.
 - Cost: one count of the file takes 41 s on this container.
 
 ## Dependencies
@@ -786,6 +1213,22 @@ notice. A program that holds them has to pass that notice on.
   licence is BSD-3-Clause.
 - The port is Nim, and nothing of Skia is built or linked. The table in the header of each module
   names its files.
+
+**SDL3 opens the window, and OpenGL draws in it.** Both are external concerns, which no part here
+exists to understand (Article II.8).
+
+- SDL3: `https://www.libsdl.org/release/SDL3-3.4.22.tar.gz`, with the digest that `builds.nim`
+  holds. Its licence is zlib's. It is built into `build/`, and never committed.
+- OpenGL: the version of the machine, by the package `libgl-dev`.
+- For tests alone: `xdotool` and `xsettingsd`, whose versions are whatever the machine has.
+
+**The Brotli library of the system unpacks a `.woff2`** (`libbrotlidec`, MIT licence), in a build
+and never in a window. It is a codec too. `faces.nim` loads it as it runs, so a program that unpacks
+nothing needs none. Its package is `libbrotli1`, and its version is whatever the machine has.
+
+**The suites on Windows carry one font face, Commit Mono** 5.3.0 of Fontsource, under the SIL Open
+Font License 1.1. Its bytes come from the store of the repository, and the text of that licence from
+its publisher, `https://openfontlicense.org/documents/OFL.txt`.
 
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).
@@ -837,6 +1280,12 @@ that requires glazier clones nothing more, and names no second package.
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
   this.
+- **Should a program open two windows?** The events of all windows come on one queue, and the window
+  that takes an event carries it by its own scale. The first program that needs a second window
+  decides it.
+- **Should SDL3 be built with D-Bus?** A Linux desktop can then show its own dialog, where Zenity is
+  not installed, and SDL3 can hear of its settings. It costs one more package for each machine that
+  builds. A person whose Linux desktop shows no dialog would decide it.
 - **Can one panel, written once, be drawn on the page and in the window?** Today the style of a
   page and the look of a window are written twice, and a comparison holds them equal. One
   description would remove most of that comparison. It would also replace the page of

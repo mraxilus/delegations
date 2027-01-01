@@ -102,6 +102,8 @@ suite "Internal: Words of tag page":
     check english.cardDrop("notes") == "Remove from notes"
     check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
     check english.cardSure(85) == "suggested at 85%"
+    check english.noticeTags("cukta datnyvei").bare == "Tags now: cukta datnyvei"
+    check english.noticeTags("") == "No tag now"  # step can take last tag away
     for (value, text) in [(0, "0"), (999, "999"), (1_000, "1,000"), (10_000, "10,000")]:
       check english.whole(value) == text  # digits in groups of three
     for (ms, text) in [(0.0, "0.0"), (1.24, "1.2"), (99.94, "99.9"), (99.96, "100"),
@@ -132,6 +134,7 @@ suite "Internal: Words of tag page":
     for text in [
       Language.English.tagRemove("cukta"),
       Language.English.cardSpelled("cukta"),
+      Language.English.noticeTags("cukta"),
       Language.English.cardTag("cukta"),
       Language.English.cardWritten("cukta"),
       Language.English.noteArticle("cukta"),
@@ -145,7 +148,11 @@ suite "Internal: Words of tag page":
   test "value that holds marks of lojban loses them, so each mark of message is its own":
     # Review finding 12 of #1713: name `a\x0Eb\x0Fc` showed `b` as lojban.
     const text_marked = "a" & MARKS_LOJBAN[0] & "b" & MARKS_LOJBAN[1] & "c"
-    for text in [Language.English.tagRemove(text_marked), Language.English.cardTag(text_marked)]:
+    for text in [
+      Language.English.tagRemove(text_marked),
+      Language.English.cardTag(text_marked),
+      Language.English.noticeTags(text_marked),
+    ]:
       let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
       check spans.len == 3 and spans[1] == "abc"
     for text in [

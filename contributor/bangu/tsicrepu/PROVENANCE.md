@@ -674,6 +674,13 @@ tree stands there, since other projects own them.
 - `tallier` measures the times that the panel shows, and only while the panel is open.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
+- The build asks `koch name-pages` for the path above the heading, so no file here copies an
+  address of it. Koch reads each one from the `README.md` of the repository, of `bangu` or of this
+  project. A copy in the shell would go stale each time that koch links one more page.
+- It finds the page by its title, so `Message.PageTitle` and the row in `README.md` say the same
+  words. `test_page.nim` holds that.
+- Each page that a build writes runs koch once more. That took 0.5 s on 2026-12-31, on the machine
+  of this delegate, with koch compiled before.
 
 **Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
 Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
