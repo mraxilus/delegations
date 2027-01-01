@@ -197,7 +197,7 @@ proc toggleTimes() =
 proc closeTimes() =
   ## Close open panel of times, and take key to button that opens it.
   toggleTimes()
-  discard byId("times-open").focus()
+  byId("times-open").takeKey
 
 
 
@@ -219,7 +219,7 @@ proc closeCard() =
   let button = buttonChosen()
   if not button.isAbsent:
     discard button.setAttribute(cstring("aria-pressed"), cstring("false"))
-    discard button.focus()
+    button.takeKey
   let is_read = not button.isAbsent and button.isInWindow
   byId("page").toggleSide(
     is_shown = false, place = if is_read: button else: firstBelow(".leaf", byId("bar"))
@@ -241,7 +241,7 @@ proc toggleCard(button: JsObject, is_by_key: bool) =
   byId("card-titles").innerHTML = cstring(leaf.toTitles(LANGUAGE_PAGE))
   byId("card-parts").innerHTML = cstring(leaf.toParts(LANGUAGE_PAGE))
   byId("page").toggleSide(is_shown = true, place = button)
-  discard (if is_by_key: byId("card-play") else: button).focus()
+  takeKey(if is_by_key: byId("card-play") else: button)
 
 
 proc stopSound() =

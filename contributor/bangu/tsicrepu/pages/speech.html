@@ -15,7 +15,7 @@
 @STYLE@
 /* Page: buttons, state, then syllables, in one column.
      Column is as wide as bar, so line of syllables breaks at edge of page alone (#1920). */
-.work { width: 100%; padding: 8px 16px 96px; display: grid; gap: 14px; }
+.work { width: 100%; padding: 8px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .work > * { min-width: 0; }
 .work > .about { padding-inline: 0; }
@@ -45,7 +45,8 @@
 
 /* Panel of times takes look of shared one, with bars of three works.
      Column ends beside it in wide window, so it hides no syllable.
-     On phone, and beside open sidebar, two would leave little text, so it stands in column. */
+     On phone, and beside open sidebar, two would leave little text, so it stands in column.
+       It follows text there, and sticks to foot of window until text ends, so person sees it. */
 .frames { font: 13px/1.5 var(--sans); padding: 10px 14px 14px; }
 .frames .close { min-width: 44px; min-height: 44px; border: 0; background: none;
   color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
@@ -57,8 +58,10 @@
 #times-model-bar { --work: var(--work-loading); }
 #times-sounds-bar { --work: var(--work-reading); }
 #times-drawing-bar { --work: var(--work-drawing); }
-.page.cut .frames { position: static; width: auto; max-width: none; }
-@media (max-width: 760px) { .frames { position: static; width: auto; max-width: none; } }
+.page.cut .frames { position: sticky; bottom: 0; width: auto; max-width: none; }
+@media (max-width: 760px) {
+  .frames { position: sticky; bottom: 0; width: auto; max-width: none; }
+}
 @media (min-width: 761px) {
   .page:not(.cut):has(#times:not([hidden])) .work { padding-right: 352px; }
 }
@@ -88,6 +91,9 @@
       <button class="chip" type="button" id="clear" disabled data-word="SpeechClear"></button>
     </div>
     <p id="status" role="status"></p>
+    <p id="blank" data-word="HeardBlank"></p>
+    <div class="heard" id="heard" lang="jbo" translate="no" role="region"
+        data-word-aria-label="HeardRegion"></div>
     <aside class="frames" id="times" hidden data-word-aria-label="TimesTitle">
       <div class="frames-top"><b data-word="TimesTitle"></b>
         <button class="close" type="button" id="times-close" data-word-aria-label="TimesClose"
@@ -107,9 +113,6 @@
         <p id="times-delay"></p>
       </div>
     </aside>
-    <p id="blank" data-word="HeardBlank"></p>
-    <div class="heard" id="heard" lang="jbo" translate="no" role="region"
-        data-word-aria-label="HeardRegion"></div>
     <details class="about">
       <summary data-word="SourcesTitle"></summary>
       <p class="credit"><span data-word="SourcesModel"></span>

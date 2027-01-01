@@ -39,6 +39,10 @@ proc countBelow*(): int {.importjs:
   ## Count pixels of page below window.
 proc scrollToEnd*() {.importjs: "scrollTo(0, document.documentElement.scrollHeight)".}
   ## Show end of page.
+proc takeKey*(element: JsObject) {.importjs: "#.focus({preventScroll: true})".}
+  ## Take key to element, and leave page where person reads.
+  ##   Browser would else scroll to what bar holds, since `scroll-padding` of shared style tells it
+  ##       that bar hides whatever stands there.
 proc isInWindow*(element: JsObject): bool {.importjs: """((element) => {
   const box = element.getBoundingClientRect();
   return box.bottom > 0 && box.top < innerHeight;
