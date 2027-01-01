@@ -105,9 +105,12 @@ when not defined(js):
 
   func toModifiers(flags: uint16): set[Modifier] =
     ## Name keys that change others, off flags of SDL3.
+    ##   Right Alt is left out, since it writes signs in many layouts, as `@` in German one.
+    ##     SDL3 names it apart there on X11 alone, so Windows tells no such layout from other ones.
+    ##     Cost: it changes nothing where layout gives it no sign, though browser takes it as Alt.
     for (flag, modifier) in [
       (MODIFIER_SHIFT, Modifier.Shift), (MODIFIER_CONTROL, Modifier.Control),
-      (MODIFIER_ALT, Modifier.Alt), (MODIFIER_COMMAND, Modifier.Command),
+      (MODIFIER_ALT_LEFT, Modifier.Alt), (MODIFIER_COMMAND, Modifier.Command),
     ]:
       if (flags and flag) != 0: result.incl modifier
 
