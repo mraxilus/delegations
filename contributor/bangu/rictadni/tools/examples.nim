@@ -96,17 +96,17 @@ const  #  Fix labels, texts and worked examples that subcommand writes.
       argument: TEXT_ALICE,
       hops: @[],
       tags: @[
-        ("cukta", "book", 85), ("nixli", "girl", 80), ("ractu", "rabbit she follows", 80),
-        ("kevna", "rabbit hole", 60), ("mensi", "sister", 45), ("mlatu", "grinning cat", 45),
-        ("nobli", "queen, as noble", 35), ("traji", "queen, as highest", 30),
-        ("turni", "queen, as ruler", 30), ("pixra", "picture", 20), ("tatpi", "tired", 10),
+        ("cukta", "book", 45), ("nixli", "girl", 40), ("ractu", "rabbit she follows", 40),
+        ("kevna", "rabbit hole", 20), ("mensi", "sister", 15), ("mlatu", "grinning cat", 15),
+        ("nobli", "queen, as noble", 7), ("traji", "queen, as highest", 5),
+        ("turni", "queen, as ruler", 5), ("pixra", "picture", 3), ("tatpi", "tired", 2),
       ],
     ),
     Example(
       name: "lojban",
       argument: "mi ciska lo xatra",
       hops: @[],
-      tags: @[("xatra", "letter", 85), ("ciska", "writing", 75)],
+      tags: @[("xatra", "letter", 60), ("ciska", "writing", 55)],
     ),
     Example(
       name: "page", argument: "https://example.org/alice",
@@ -117,8 +117,8 @@ const  #  Fix labels, texts and worked examples that subcommand writes.
         )),
       ],
       tags: @[
-        ("cukta", "book", 85), ("ractu", "rabbit", 80), ("kevna", "rabbit hole", 70),
-        ("nixli", "girl", 60), ("mensi", "sister", 45), ("tatpi", "tired", 10),
+        ("cukta", "book", 45), ("ractu", "rabbit", 40), ("kevna", "rabbit hole", 30),
+        ("nixli", "girl", 20), ("mensi", "sister", 15), ("tatpi", "tired", 2),
       ],
     ),
   ]

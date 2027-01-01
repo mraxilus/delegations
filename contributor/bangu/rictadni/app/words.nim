@@ -246,8 +246,8 @@ const  #  Fix words of each message without value, language page shows, and mark
 
     Message.CardRegion: [Language.English: "Card of the word chosen"],
     Message.CardStart: [Language.English: "Click a gismu to keep it as a tag and read it. " &
-        "Click it again to drop it. Its bar is the chance, as the model judges it, that a person " &
-        "who looks for the text searches by it."],
+        "Click it again to drop it. Its bar is how many of 100 searches for the text name it, as " &
+        "the model judges it."],
     Message.CardClose: [Language.English: "Close card"],
     Message.CardGismu: [Language.English: "gismu"],
     Message.CardRefused: [Language.English: "not a tag"],
