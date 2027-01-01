@@ -2,6 +2,7 @@
 ##   That is one picture written, one frame of film under way, end of that film, and one save.
 ##   It is also first frame that shows some word or panel, one line of figures, and one font face.
 ##   So is one line that is laid out, and one text that breaks anew as person resizes window.
+##   So is one frame of pane, which window draws some sixty times in each second.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
@@ -17,7 +18,8 @@ import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode
 
 import pkg/tallier/probes
 import ../src/glazier/[
-  alternates, films, glyphs, kerning, letters, lines, literals, pictures, saves, shapes, words
+  alternates, films, glyphs, kerning, letters, lines, literals, pictures, plans, saves, shapes,
+  stores, words
 ]
 import ./suites/[font_faces, letter_faces, pictures_page]
 
@@ -60,6 +62,14 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
   (MADE_FIRST, MADE_LAST) = (ord('a'), ord('f'))
     ## Bound letters that are made of two others, as those with marks are.
   WIDTH_TEXT = 300.0  ## Set width of box that text breaks in, in pixels.
+  ROWS = 12  ## Count rows of list on pane, each with box and line of text.
+  LOOK_PANEL = StyleBox(
+    radius: 8,
+    ground: Colour(red: 1, green: 1, blue: 1, alpha: 0.8),
+    border: Colour(alpha: 0.2),
+    thickness: 1,
+    shadow: Shadow(colour: Colour(alpha: 0.4), y: 4, blur: 12),
+  )  ## Hold look of pane, with each part that style of box can have.
 
 
 func draw(row_first: RowFirst): seq[uint32] =
@@ -217,6 +227,7 @@ var  #  Hold rooms that program keeps, since they are too large for stack.
   STEPS: seq[StepOutline]
   GLYPHS: Glyphs
   FIGURES: array[LINE_FIGURES, uint16]
+  PLAN: Plan
   PIXELS: array[PATCH_PANEL.width*PATCH_PANEL.height, uint8]
 
 
@@ -323,6 +334,34 @@ proc layLine() {.apart.} = LINE.lay(FACES, Style(size: SIZE_LETTER), LABEL)
   ## Lay out one line of text, as change of any word does.
 
 
+proc addFrame(across: float) =
+  ## Add panel with list, line with halo and curve that stands so far to right, as one frame.
+  const (dark, blue) = (Colour(alpha: 1), Colour(blue: 1, alpha: 0.9))
+  PLAN.begin(1, (1440, 900))
+  PLAN.addBox((20.0, 20.0, 260.0, 300.0), LOOK_PANEL)
+  PLAN.beginCut (20.0, 20.0, 260.0, 300.0)
+  for row in 0..<ROWS:
+    let y = 30 + 24 * float(row)
+    PLAN.addBox((26.0, y, 248.0, 20.0), StyleBox(radius: 4, ground: blue))
+    PLAN.addText(FACES, LINE, 32, y, dark)
+  PLAN.endCut
+  PLAN.beginFade(0.5)
+  PLAN.addHalo(FACES, LINE, 400, 40, blue, reach = 1)
+  PLAN.addText(FACES, LINE, 400, 40, dark)
+  PLAN.endFade
+  PLAN.addLine(CURVE.mapIt(Place(x: it.x + across, y: it.y)), blue, 1.5)
+  PLAN.clean
+
+proc addFrameFirst() {.apart.} = addFrame(0)
+  ## Draw first frame of pane, which inks each letter and each corner once.
+
+proc addFrameSame() {.apart.} = addFrame(0)
+  ## Draw frame that shows same as one before it, as most frames do.
+
+proc addFrameDragged() {.apart.} = addFrame(0.3)
+  ## Draw frame whose curve alone changed, as while person drags it.
+
+
 proc breakText() {.apart.} =
   ## Break text anew, as each frame does while person resizes window.
   for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
@@ -422,6 +461,12 @@ proc main() =
   doAssert STEPS.len > 0, "Letter must have outline."
   layLine()
   doAssert LINE.letters.len in 1..<LABEL.len, "Line must join `fi`; got `" & $LINE.letters & "`."
+  addFrameFirst()
+  let ranks = PLAN.stores.mapIt(it.rank)
+  addFrameSame()
+  doAssert PLAN.stores.mapIt(it.rank) == ranks and ranks[0] > 10, "Same frame must ink nothing."
+  addFrameDragged()
+  doAssert PLAN.stores[Stay.Moving].rank > ranks[1], "Curve that moves must be inked anew."
   breakText()
   doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
   LINES = 0

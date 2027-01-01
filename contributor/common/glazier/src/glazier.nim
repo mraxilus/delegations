@@ -11,6 +11,8 @@
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
 ##   | `lines.nim`      | line of text: its letters, their places, its breaks  | nothing |
+##   | `panes.nim`      | text, boxes, lines and pictures over scene of window | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
 ##   | `scrolls.nim`    | how part scrolls under wheel, key and finger         | nothing |
@@ -53,6 +55,10 @@
 ##     Typed -> Steps -> typing
 ##     [Window, FrameLaid] -> Texture -> textures
 ##     [Window, FrameLaid, Settings] -> views
+##     [Key, Patch] -> Tile -> Store
+##     [Colour, Shadow] -> StyleBox
+##     [Area, Store, Quad, Step] -> Plan
+##     [Plan, Texture, Line, FontFace, StyleBox] -> Pane -> panes
 ##
 ##   TODO: Add controls, words said aloud, and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
@@ -63,9 +69,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls,
+  alternates, dialogs, films, glyphs, kerning, letters, lines, panes, pictures, saves, scrolls,
   shapes, textures, typing, views, windows
 ]
 
-export alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves
+export alternates, dialogs, films, glyphs, kerning, letters, lines, panes, pictures, saves
 export scrolls, shapes, textures, typing, views, windows

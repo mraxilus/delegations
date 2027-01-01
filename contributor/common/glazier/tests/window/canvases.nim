@@ -134,11 +134,11 @@ proc openCanvas*(window: Window, samples: Sizei): Uint =
 
 
 proc settings*(): seq[Int] =
-  ## Read each setting that drawing could move, at first unit of textures and at current one.
+  ## Read each setting that drawing could move, at first units of textures and at current one.
   var values: array[4, Int]
   getIntegerv(ACTIVE_TEXTURE, addr values[0])
   let unit = Enum(values[0])
-  for at in [unit, TEXTURE0]:
+  for at in [unit, TEXTURE0, TEXTURE0 + 1, TEXTURE0 + 2]:
     activeTexture(at)
     for (name, count) in SETTINGS:
       getIntegerv(name, addr values[0])
@@ -175,6 +175,7 @@ proc spoil*(other: Texture) =
   for capability in CAPABILITIES: enable(capability)
   depthFunc(NEVER)
   blendFunc(0, 0)  # That is `GL_ZERO` twice, so all that is drawn turns black.
+  blendEquationSeparate(0x8008, 0x800B)  # That is `GL_MAX`, and `GL_FUNC_REVERSE_SUBTRACT`.
   addressed("glStencilFunc", proc (function: Enum, value: Int, mask: Uint) {.stdcall.})(NEVER, 0, 1)
   addressed("glLogicOp", proc (operation: Enum) {.stdcall.})(0x150A)  # That is `GL_INVERT`.
   addressed("glPolygonMode", proc (face, mode: Enum) {.stdcall.})(0x0408, 0x1B01)  # Lines alone.
