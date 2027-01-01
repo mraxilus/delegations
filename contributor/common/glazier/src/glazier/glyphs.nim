@@ -170,7 +170,8 @@ when not defined(js):
     # Take outlines of either kind.
     face.is_cubic = file.findTable("glyf").len == 0
     if face.is_cubic:
-      face.shapes = file.findNeeded("CFF ")
+      face.shapes = file.findTable("CFF ")
+      doAssert face.shapes.len > 0, "Font face must hold outlines, in table `glyf` or `CFF `."
       face.programs = face.part(face.shapes).initPrograms(face.units)
     else:
       (face.shapes, face.places) = (file.findNeeded("glyf"), file.findNeeded("loca"))

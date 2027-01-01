@@ -19,7 +19,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strutils]
+import std/[math, parseutils]
 
 import ./[letters, tables]
 
@@ -102,7 +102,10 @@ iterator entries(
           if half == 15: is_over = true
           elif not is_over: text.add signs[int(half)]
         inc at
-      values.add parseFloat(text)
+      var value: float
+      doAssert text.len > 0 and text.parseFloat(value) == text.len,
+        "Number of font face must be one; got `" & text & "`."
+      values.add value
     of 32..246: values.add float(first - 139)
     of 247..250:
       values.add float((first - 247) * 256 + int(table[at]) + 108)
