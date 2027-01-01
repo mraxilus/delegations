@@ -448,6 +448,7 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   ## Take button that lifts, and tell whether controls had it.
   ##   Left one presses control that it lifts over, where last button went down on that too.
   ##   Any button that lifts ends press, so right one that comes and goes takes it back.
+  ##     It ends hold of Space too, which else would press again.
   controls.takeMotion(x, y, now)
   result = controls.side == Side.Controls
   controls.buttons.excl button
@@ -457,6 +458,7 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
       controls.held == some(controls.shown[at].id):
     controls.pressed = controls.held
   controls.held = none(Id)
+  controls.held_key = none(Id)
 
 
 func takeTurn*(
@@ -525,6 +527,7 @@ func takeFingerUp*(
     if controls.isPressable(at):
       controls.pressed = some(controls.shown[at].id)
       (controls.tapped, controls.tapped_until) = (controls.pressed, now + SECONDS_TAP)
+      controls.held_key = none(Id)  # Space would press again.
   true
 
 
