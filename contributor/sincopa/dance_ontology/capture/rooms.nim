@@ -100,16 +100,20 @@ const  #  Set how far each thing may be off. Each is one spread.
     ##     off, and what it adds of its own has moved some: so it would say less than marks do.
   APART = (place: 5.0, speed: 1.0)
     ## Let phone go so many metres, and change its speed by so many m/s, where nothing carried it.
-  CALM = (place: 0.003, speed: 0.01)
-    ## Let it go and speed up by so much while it lies still. Chip that adds up its pull would let
-    ##     it stray by 2 cm within 4 s, and dark room then put it 4 cm off.
+  RESTING = (place: 0.001, speed: 0.01)
+    ## Let it go and speed up by so much while it rests in dark. Chip alone let it stray by up to
+    ##     2 cm in 8 s. Both are guesses, since nobody measured table beside dancers.
   FLOOR = 0.004  ## Let mark of floor lie so far off it, in metres.
   STRAY_FLOOR = 3.0  ## Count mark that is off floor by so many spreads for half.
   HELD = 1e4  ## Hold first place, and first heading, so firmly: nothing tells either.
 
 const  #  Set how solver goes.
-  APART_CALM = 4.0  ## Solve for pictures so many seconds apart at most while phone lies still.
-  MOMENTS_REEL = 10.0  ## Solve for so many pictures of each reel, since mark asks for some looks.
+  APART_CALM = 4.0
+    ## Solve for pictures so many seconds apart at most while phone lies still: half of
+    ##     `CARRIED_MOST`, so chip still carries phone where one of them is lost.
+  MOMENTS_REEL = 10.0
+    ## Solve for so many pictures of each reel or more: three times what `LOOKS_LEAST` asks, since
+    ##     half of pictures is often hidden.
   AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
   VIEW_WIDER = 1.3  ## Take view for so many times as wide as picture.
   ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
@@ -120,6 +124,12 @@ const  #  Set how solver goes.
     ## Stop where round gains less than this share. Size of long film that shows few marks comes out
     ##     by small gains: at 1e-3, one of them stopped 4.5 cm off, and comes within 1.1 cm here.
   LOOKS_LEAST = 3  ## Ask mark for so many looks.
+  MARKS_LEAST* = 12
+    ## Ask picture for so many marks, or it holds phone by nothing; `surveys` and `verdicts` reach
+    ##     it too.
+  RESTED_MOST = 0.03
+    ## Take phone as at rest all through dark where it stands within so many metres after that.
+    ##   Path there is off by no more then, and is that sure on first guess already.
   LOOKS_MARK* = 16
     ## Take mark in up to twice so many pictures, spread over those that show it; `returns` does
     ##     too.
@@ -422,7 +432,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
     result += dot(miss.way, miss.way) / (spread.way * spread.way) +
       dot(miss.speed, miss.speed) / (spread.speed * spread.speed) +
       dot(miss.turn, miss.turn) / (spread.turn * spread.turn)
-    if carry.is_calm: result += parted(before, after, CALM)
+    if carry.is_resting: result += parted(before, after, RESTING)
   for prior in room.priors: result += (prior.value / prior.spread) * (prior.value / prior.spread)
   if room.floor.isSome:
     for mark in room.on_floor:
@@ -583,7 +593,7 @@ func claims(
       result.tieLoose i, before, after
       continue
     result.claim i, before, after, carry, slopes[i]
-    if carry.is_calm: result.tie i, before, after, CALM
+    if carry.is_resting: result.tie i, before, after, RESTING
   for prior in room.priors:
     result.claim prior.value / prior.spread, [(result.atShared(prior.at), 1.0 / prior.spread)]
   if room.floor.isSome:
@@ -628,12 +638,33 @@ func moved(room: Room, step: Step): Room =
   if result.floor.isSome: result.floor = some(result.floor.get + step.shared[AT_FLOOR])
 
 
-func carries(room: Room, felt: Felt): seq[Carry] =
+func rests(room: Room; looks: openArray[Look]; felt: Felt): seq[bool] =
+  ## Say from which moments on phone rests until next one, while too few marks show where it is.
+  ##   Film says that it rests: its chip felt nothing, and light finds it where it was before.
+  ##     Chip alone cannot, since it reads same while phone slides evenly.
+  var
+    counts = newSeq[int](room.moments.len)
+    last = -1  # Hold last moment that marks held.
+  for look in looks: inc counts[look.moment]
+  result.setLen room.moments.len
+  for i, moment in room.moments:
+    if counts[i] < MARKS_LEAST: continue
+    if last >= 0 and i - last > 1:
+      let before = room.moments[last]
+      # Nought is exact here, since each time at rest adds nought.
+      if distance(before.place, moment.place) < RESTED_MOST and
+          felt.stirred(before.at..moment.at) == 0.0:
+        for k in last..<i: result[k] = true
+    last = i
+
+
+func carries(room: Room; felt: Felt; rests: openArray[bool] = []): seq[Carry] =
   ## Carry phone from each moment to next, by its chip alone, where that says anything.
   for i in 0..<room.moments.high:
     let (before, after) = (room.moments[i], room.moments[i+1])
     result.add if isCarried(before, after): felt.carry(before.at, after.at, room.bias)
                else: Carry(axes: AXES_ROOM)
+    result[^1].is_resting = i < rests.len and rests[i]
 
 
 func slopes(room: Room; felt: Felt; carries: openArray[Carry]): seq[Slopes] =
@@ -656,9 +687,11 @@ func settled*(
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
+  ##   Each round says anew where phone rests in dark, since rough room can hide that.
   result = room
   var
-    carries = result.carries(felt)
+    rests = result.rests(looks, felt)
+    carries = result.carries(felt, rests)
     damping = 1e-4
     cost = result.cost(looks, carries, stray)
   for _ in 0..<rounds:
@@ -674,7 +707,7 @@ func settled*(
       if step.isSome:
         let
           next = result.moved(step.get)
-          carries_next = next.carries(felt)
+          carries_next = next.carries(felt, rests)
           cost_next = next.cost(looks, carries_next, stray)
         if cost_next < cost:
           gain = cost - cost_next
@@ -684,7 +717,14 @@ func settled*(
           break
       damping *= 6.0
       is_first = false
-    if gain < GAIN_LEAST * cost: return
+
+    # Go on where claims changed, since cost is then that of others.
+    let rests_next = result.rests(looks, felt)
+    if rests_next != rests:
+      rests = rests_next
+      carries = result.carries(felt, rests)
+      cost = result.cost(looks, carries, stray)
+    elif gain < GAIN_LEAST * cost: return
 
 
 func begun*(
@@ -757,7 +797,6 @@ func begun*(
     if not isCarried(result.moments[i], result.moments[i+1]):
       equations.tieLoose i, result.moments[i], result.moments[i+1], LOOSE_APART
       continue
-    if carry.is_calm: equations.tie i, result.moments[i], result.moments[i+1], CALM
     let
       step = result.moments[i+1].at - result.moments[i].at
       # Bias of chip is unknown yet, so chip may be off by 25 times what it is allowed later.

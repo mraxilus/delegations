@@ -73,8 +73,6 @@ const  #  Set how edges are read.
 const  #  Set what counts as gap, and as blind.
   GAP_LEAST = 1.0  ## Take time between pictures as gap from so many seconds on.
   UNSEEN_LEAST = 100  ## Ask reel for so many marks before it says anything.
-  MARKS_LEAST* = 12
-    ## Ask picture for so many marks, or it holds phone by nothing; `surveys` reaches it too.
 
 
 

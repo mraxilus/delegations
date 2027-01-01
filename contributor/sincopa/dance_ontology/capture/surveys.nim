@@ -60,7 +60,8 @@ const
   APART_MOST = 0.4
     ## Solve for them so far apart at most, where film is long: at 0.8 first real path broke.
   MOMENTS_PIECE = 25
-    ## Learn turns of phone over so many moments at once, 5 to 10 s of film.
+    ## Learn turns of phone over so many moments at once: 5 to 10 s of film in hand, and up to 100 s
+    ##     at rest, where chip adds nothing by then.
     ##   Chip can turn phone by quarter degree each second, which bends longer piece past mending.
     ##   Of 40 drawn hands, none came out bent over two minutes, and one did with pieces of 40.
   BEGUN_MOST = 5  ## Begin piece so many times at most.
@@ -72,7 +73,7 @@ const
   SIZES = 3  ## Keep picture at so many sizes.
   MOMENTS_MOST = 900
     ## Solve for so many of them at most, which hold 0.5 GB in each copy of sums: 6 min of film for
-    ##     phone that moves, and one hour for phone that lies still.
+    ##     phone that moves, and nearly one hour for phone that lies still.
   ALONG_MOST = 0.004
     ## Take picture of decoder for one that phone noted, where their times in film part by less:
     ##     pictures come 0.008 apart or more, and first real phone noted them within 0.0003.
@@ -80,7 +81,8 @@ const
   UNSURE_MOST = 0.5
     ## Say nothing of camera where it may be off by more metres: room is some few metres wide.
   HEIGHT_MOST = 0.1
-    ## Take room as without floor where height over it is unsure by larger share.
+    ## Take room as without floor where height over it is unsure by larger share, since size of room
+    ##     is as unsure then, and dancers of 1.7 m would stand 17 cm off.
     ##   Phone that lay still from start gives path that holds, and room of any size.
   PACE = 30.0  ## Say so many times each second where camera was.
   STRAY_ROUGH = 8.0
