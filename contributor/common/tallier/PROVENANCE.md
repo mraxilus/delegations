@@ -869,30 +869,36 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**No routine that calls the allocator holds a body of it, so Guard always tells the two apart.**
-Guard knows the allocator by the names of its routines, and a body that gcc put inline has none. Its
-work then counted as that of the program, as
+**Guard tells the allocator apart from the program, and refuses a program where it cannot.** It
+knows the allocator by the names of its routines, and a body that gcc put inline has none. Its work
+then counted as that of the program, as
 [`rickuhi` found (#2266)](https://github.com/mraxilus/delegations/issues/2266).
 
-- **A header of C makes each routine of the allocator weak**, and gcc puts no weak routine inline.
+- **A header of C makes the routines of the allocator weak**, and gcc puts no weak routine inline.
   Nim gives it to the C file of `system` alone. So each other routine there stays as it ships.
 - It moved counts both ways. Three kinds of list that take an element in their middle were enough.
   Then a list that grows read 2,720 instructions, and 2,182 alone. A chain of 100 new objects called
   the allocator 200 times, and Guard told none.
 - Over the 26 probes of glazier and of `curator/overseer`, instructions fell by up to 12%, and none
   rose by more than 5 (2027-01-01).
+- **The header can miss a name, so Guard looks for each body that ran inline.** The debug
+  information names it, and Guard then stops with both names. It took no more time over 21 probes.
+  - A build for the debugger of Nim, and one in C++, spell each name another way. So Guard refuses
+    both, where it read the old counts in silence (review, 2027-01-01).
+  - With `-d:lto`, the linker builds the program again, and put weak routines inline. So that one
+    file stays out of it. Cost: its routines then stand further from what such a build ships.
 - **Ten names of the allocator belong to other routines too**, as `newSeq`. They count in the
-  program. Else a new list of texts reads 63 instructions at any length (review, 2027-01-01).
+  program. Else a new list of texts reads 59 instructions at any length.
 - Rejected: options that put nothing of that C file inline. A new list of 10,000 numbers then reads
   50,154 instructions, where it ships with 10,149. So Guard would weigh it five times.
-- Rejected: to know the inline body by the debug information, as #2266 proposed. Its call is gone
-  from the code around it, so two programs would still differ. Nobody tried it.
+- Rejected: to take the inline body off by the debug information, as #2266 proposed. Its call is
+  gone from the code around it, so two programs would still differ. Nobody tried it.
+- Cost: what one file of the runtime declares inline stays inline, and counts in the program.
 - Cost: a project that gives the option `system.always` itself is counted without that.
-- Cost: a name that a later Nim declares inline in another file than these six stops the build of
-  each guarded program. `GC_disable` is one today, so no name that opens with `GC_` is made weak.
 - Verified by `test_guards.nim`: each probe of `grown.nim` reads alike alone and beside its
-  neighbours. By hand, so it does with `-d:danger`, `-d:lto`, `--opt:size`, `-d:useMalloc` and
-  `--mm:refc` too (2027-01-01).
+  neighbours, also with `-d:lto`, and both builds above are refused. By hand, eight other probes
+  read alike alone and beside two kinds of neighbours, over eleven sets of flags (2027-01-01).
+  Those hold `-d:danger`, `--opt:size`, `-d:useMalloc`, `-d:nimAllocStats` and three collectors.
 
 **Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
 routine can move the count of an old one. Each flag stops one way:

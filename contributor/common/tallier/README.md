@@ -355,7 +355,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
   second thread, or an exit code. Nim drops a routine that your program names nowhere, so Guard
   cannot know of that one.
-- **`--flags:"-d:danger"`** adds flags to those of Guard.
+- **`--flags:"-d:danger"`** adds flags to those of Guard. It refuses `--debugger:native` and
+  `--backend:cpp` in most programs, since it cannot tell the allocator from your own code there.
 
 ### The acts of a page
 
