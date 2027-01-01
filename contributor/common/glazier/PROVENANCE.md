@@ -895,7 +895,7 @@ bounds of the program. Glazier takes both halves, and its suite compares with th
     keeps its old text.
 - **While a person is in the field, its text is theirs.** The program hears each number at once.
   What it made of one shows once the edits end, at `Enter`, at a step, or as the person leaves. So a
-  bound of 10 lets somebody type the 5 of 50.
+  least number of 10 lets somebody type the 5 of 50.
   - During a drag it shows at once, and the drag goes on from there. So no way is lost past a bound.
 - **The field knows no bounds**, because those belong to the meaning of the number. Cost: a step
   past a bound ends as an act, though the program then holds the number that it had.
@@ -934,6 +934,8 @@ What parts a field of text from its page stands above (Fields), and counts here 
 - **`+3e7` says a number.** A browser takes `+3` and `3e7`, and not both together.
 - **A third press in a row marks the whole number, and a drag from there marks nothing more.** Where
   the first press opened the field, the page then marks by letters.
+- **A second tap of a finger, more than half a second after the one that opened the field, puts the
+  caret.** On the page that tap does nothing, and the third one puts it.
 - **A number that the program changed while somebody typed wins where they leave no number.** The
   page above writes back the one from before they came.
 
@@ -951,6 +953,10 @@ What parts a field of text from its page stands above (Fields), and counts here 
   and 2 pastes part, by two of the differences above.
 - **Tables hold what no run shows**: the drag and its bound, its end, the wheel and its run, and
   undo. Real keys, a real pointer and a real wheel go through a real window.
+- **A script planted 370 faults in the new lines, one at a time** (2027-01-01). After the last
+  tests, 332 of them fail a test, 21 do not build, and 17 stand.
+  - Nine of those meet a value that never comes there, as a power of ten that is none. In the other
+    eight, another piece of the code gives the same answer.
 - **Cost: a letter takes 4.8 µs, a step 3.4 µs, and a move of a drag 3.1 µs**, each with its frame.
   At rest, one field and its frame take 0.6 µs, and it writes no text then. Measured on the machine
   of a delegate, 2027-01-01. A number that is none is written in each frame.
