@@ -3597,10 +3597,9 @@ func refusalAfter(
     ## datcme le jalge
   let count = before.toContext.len + ord(before == Joint.Inner)
   var place = charts.readKept(marks.run.toSurrounded(before))
-  if before == Joint.Inner and not charts.isRead(place):
+  if before == Joint.Inner and not as_open and not charts.isRead(place):
     let wider = charts.readKept(marks.run.toSurrounded(before, Selmaho.Tuhe.toTerminal))
-    if not charts.isRead(wider) and (not as_open or wider.reading.at == place.reading.at):
-      place = wider
+    if not charts.isRead(wider): place = wider
   if charts.isRead(place) or place.reading.is_deep: return
   result = some(place.reading)
   result.get.at = marks.places.placeAt(max(result.get.at - count, 0), marks.finish + 1)
