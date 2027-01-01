@@ -51,6 +51,10 @@ const  #  Bound what tally holds.
     ## Name units that bear name of what they do, where frame and run take whatever comes.
   MEASURES = ord(Measure.high) + 1
   LEVEL = 2 * MEASURES + 1  ## Count cells of one open stage: at entry, held by others, start.
+  STARTS_STEP = 4
+    ## Bound starts that search for step of clock, since each search of stopped one is for nothing.
+    ##   One takes 28 ms in Chromium 159, so it can end inside one step of coarse clock.
+    ##     Of 200 searches there, 156 found step of 33 ms, so four miss it once in 400 tallies.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
   ROUNDS_WARM = 4  ## Count rounds before first read, since engine of page runs new code slowly.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
@@ -817,7 +821,8 @@ proc start*[S](
       if is_timed: Coverage.Whole else: Coverage.Absent
     tally.instrument.gaps[Measure.TimeProcessor] =
       if is_timed: {} elif HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target}
-    if tally.count_starts == 0: tally.instrument.ms_step = readStep()  # Stopped clock has none.
+    if tally.instrument.ms_step.isNone and tally.count_starts < STARTS_STEP:
+      tally.instrument.ms_step = readStep()
     tally.now = default(Amounts)
     blocks = tally.levels.remake(DEPTH_MAX * LEVEL) +
       tally.totals.remake((ord(S.high) + 1) * COLUMNS) +
