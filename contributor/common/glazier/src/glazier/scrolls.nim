@@ -180,14 +180,31 @@ func pixelsTurn*(lines: Option[uint32], height: float): float =
   else: float(lines.get) * PIXELS_LINE
 
 
+func isGoingOn(turns: Turns; now, x, y: float; modifiers: int): bool =
+  ## Tell whether turn of wheel belongs to run of those before it, which goes on over one place.
+  now - turns.turned < SECONDS_TURNS and hypot(x - turns.x, y - turns.y) < PIXELS_TURNS and
+      modifiers == turns.modifiers
+
+
+func isSameRun*(turns: var Turns; now, x, y: float; modifiers: int): bool =
+  ## Tell whether turn of wheel belongs to run of those before it, and keep it as last of them.
+  ##   Part that run moves stays same until new run begins.
+  result = turns.isGoingOn(now, x, y, modifiers)
+  if not result: turns = Turns(x: x, y: y, modifiers: modifiers, is_part: true)
+  turns.turned = now
+
+
 func isOfPart*(turns: var Turns; now, x, y: float; modifiers: int; is_taken: bool): bool =
   ## Tell whether this turn of wheel moves part that scrolls, and not what stands under pointer.
   ##   `is_taken` says that pointer stands on something that takes wheel, as field of number does.
   ##   Run that began over part stays with it, so field that comes under pointer keeps its number.
   ##   Run that began over such field asks again at each turn, since page answers each itself.
-  let is_same = turns.is_part and now - turns.turned < SECONDS_TURNS and
-      hypot(x - turns.x, y - turns.y) < PIXELS_TURNS and modifiers == turns.modifiers
-  if not is_same: turns = Turns(x: x, y: y, modifiers: modifiers, is_part: not is_taken)
+  if not (turns.is_part and turns.isGoingOn(now, x, y, modifiers)): turns = Turns(
+    x: x,
+    y: y,
+    modifiers: modifiers,
+    is_part: not is_taken
+  )
   turns.turned = now
   turns.is_part
 

@@ -3,6 +3,7 @@
 ##   It is also first frame that shows some word or panel, one line of figures, and one font face.
 ##   So is one line that is laid out, and one text that breaks anew as person resizes window.
 ##   So is one frame of pane, which window draws some sixty times in each second.
+##   So is one frame of controls, which goes with it, and one motion of pointer over them.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
@@ -18,8 +19,8 @@ import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode
 
 import pkg/tallier/probes
 import ../src/glazier/[
-  alternates, films, glyphs, kerning, letters, lines, literals, pictures, plans, saves, shapes,
-  stores, words
+  alternates, controls, films, glyphs, kerning, letters, lines, literals, pictures, plans, saves,
+  shapes, stores, words
 ]
 import ./suites/[font_faces, letter_faces, pictures_page]
 
@@ -63,6 +64,7 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
     ## Bound letters that are made of two others, as those with marks are.
   WIDTH_TEXT = 300.0  ## Set width of box that text breaks in, in pixels.
   ROWS = 12  ## Count rows of list on pane, each with box and line of text.
+  ROWS_LISTED = 60  ## Count rows of list that scrolls, each with two controls.
   LOOK_PANEL = StyleBox(
     radius: 8,
     ground: Colour(red: 1, green: 1, blue: 1, alpha: 0.8),
@@ -140,10 +142,13 @@ let  #  Hold what probes write in globals, so that compiler knows none of it ins
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
 var  #  Hold what probes make, which `main` then reads.
+  CONTROLS: Controls
   FILM: Film
   FINDINGS: seq[Finding]
   LETTERS = 0
   LINES = 0
+  OVER = 0
+  TOP = 0.0
 
 
 func buildFace(): seq[uint8] =
@@ -362,6 +367,21 @@ proc addFrameDragged() {.apart.} = addFrame(0.3)
   ## Draw frame whose curve alone changed, as while person drags it.
 
 
+proc layControls() {.apart.} =
+  ## Declare controls of panel, as each frame does: rows that scroll, each with two buttons.
+  CONTROLS.begin(900, 0)
+  CONTROLS.sheet("panel", (20.0, 20.0, 260.0, 300.0)):
+    CONTROLS.part("rows", (20.0, 60.0, 260.0, 260.0), 24.0 * float(ROWS_LISTED), TOP):
+      for row in 0..<ROWS_LISTED:
+        let y = 60 + 24 * float(row) - TOP
+        if CONTROLS.press("name", (26.0, y, 200.0, 20.0), KindControl.Name, row).is_over: inc OVER
+        if CONTROLS.press("remove", (230.0, y, 44.0, 20.0), index = row).is_over: inc OVER
+  CONTROLS.finish
+
+proc moveOver() {.apart.} = CONTROLS.takeMotion(240, 70, 0)
+  ## Move pointer onto button of first row, which each box above it is asked about first.
+
+
 proc breakText() {.apart.} =
   ## Break text anew, as each frame does while person resizes window.
   for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
@@ -467,6 +487,10 @@ proc main() =
   doAssert PLAN.stores.mapIt(it.rank) == ranks and ranks[0] > 10, "Same frame must ink nothing."
   addFrameDragged()
   doAssert PLAN.stores[Stay.Moving].rank > ranks[1], "Curve that moves must be inked anew."
+  layControls()
+  moveOver()
+  layControls()
+  doAssert OVER == 1, "Pointer must stand over one button; got `" & $OVER & "`."
   breakText()
   doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
   LINES = 0

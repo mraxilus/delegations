@@ -34,6 +34,7 @@ const  #  Fix usage, and which suite runs where.
   RUNS = [
     ("suite_lines", {Host.Linux}, @["1"]),
     ("suite_refusals", {Host.Linux}, @["1"]),
+    ("suite_controls", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_dialogs", {Host.Linux, Host.Windows}, @["1"]),
     ("suite_panes", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_textures", {Host.Linux, Host.Windows}, @SCALES),

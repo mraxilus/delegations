@@ -9,7 +9,7 @@ import ../../src/glazier/[sdl3, windows]
 
 
 type Hand* {.pure.} = enum  ## Define keys that suite presses.
-  A, Enter, Escape,
+  A, Enter, Escape, Space, Tab,
 
 
 when defined(windows):
@@ -30,7 +30,10 @@ when defined(windows):
   {.pop.}
 
   const CODES: array[Hand, tuple[code, scan: uint8]] =
-    [(0x41'u8, 0x1E'u8), (0x0D'u8, 0x1C'u8), (0x1B'u8, 0x01'u8)]
+    [
+      (0x41'u8, 0x1E'u8), (0x0D'u8, 0x1C'u8), (0x1B'u8, 0x01'u8), (0x20'u8, 0x39'u8),
+      (0x09'u8, 0x0F'u8),
+    ]
     ## Hold number of each key for Windows, and that of its place.
 
 
@@ -95,7 +98,8 @@ when defined(windows):
 else:
   import std/[osproc, strformat, strutils]
 
-  const NAMES: array[Hand, string] = ["a", "Return", "Escape"]  ## Hold name of each key for X11.
+  const NAMES: array[Hand, string] = ["a", "Return", "Escape", "space", "Tab"]
+    ## Hold name of each key for X11.
 
 
   proc act(words: string) =
@@ -110,6 +114,18 @@ else:
 
   proc press*(hand: Hand) = act("key " & NAMES[hand])
     ## Press key and let it go.
+
+  proc hold*(hand: Hand) = act("keydown " & NAMES[hand])
+    ## Press key, and keep it down.
+
+  proc letGo*(hand: Hand) = act("keyup " & NAMES[hand])
+    ## Let go key that was held.
+
+
+  proc hide*(title: string) = act(
+    "search --onlyvisible --name " & title.quoteShell & " windowunmap"
+  )
+    ## Take window off screen, and keyboard from it, behind back of its program.
 
   proc write*(text: string) = act("type --delay 0 " & text.quoteShell)
     ## Enter text into whatever has keyboard.

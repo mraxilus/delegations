@@ -3,7 +3,10 @@
 ##   |------------------|------------------------------------------------------|---------|
 ##   | Module           | Holds                                                | Links   |
 ##   |------------------|------------------------------------------------------|---------|
+##   | `acts.nim`       | event of window on its way to control or to scene    | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `alternates.nim` | letter in form that suits its neighbours             | nothing |
+##   | `controls.nim`   | what pointer, finger and keys do to controls         | nothing |
 ##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   | `films.nim`      | film as file, i.e. animated PNG                      | zlib    |
@@ -52,6 +55,8 @@
 ##     [Extent, Frame] -> Window -> windows
 ##     Window -> Answer -> dialogs
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
+##     [Box, Scroll, Turns] -> Controls -> controls
+##     [Window, Controls] -> acts
 ##     Typed -> Steps -> typing
 ##     [Window, FrameLaid] -> Texture -> textures
 ##     [Window, FrameLaid, Settings] -> views
@@ -60,7 +65,7 @@
 ##     [Area, Store, Quad, Step] -> Plan
 ##     [Plan, Texture, Line, FontFace, StyleBox] -> Pane -> panes
 ##
-##   TODO: Add controls, words said aloud, and comparison of both front-ends.
+##   TODO: Add fields, lists that open, words said aloud, and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
 
 {.experimental: "strictFuncs".}
@@ -69,9 +74,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, glyphs, kerning, letters, lines, panes, pictures, saves, scrolls,
-  shapes, textures, typing, views, windows
+  acts, alternates, controls, dialogs, films, glyphs, kerning, letters, lines, panes, pictures,
+  saves, scrolls, shapes, textures, typing, views, windows
 ]
 
-export alternates, dialogs, films, glyphs, kerning, letters, lines, panes, pictures, saves
-export scrolls, shapes, textures, typing, views, windows
+export acts, alternates, controls, dialogs, films, glyphs, kerning, letters, lines, panes
+export pictures, saves, scrolls, shapes, textures, typing, views, windows

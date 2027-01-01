@@ -214,6 +214,10 @@ type  #  Define what SDL3 tells of screen and of each event, by its own layout.
   Rect* {.bycopy, header: HEADER, importc: "SDL_Rect".} = object
     x*, y*, w*, h*: cint
 
+  CommonEvent* {.bycopy, header: HEADER, importc: "SDL_CommonEvent".} = object
+    timestamp* {.importc.}: uint64
+      ## Hold when it happened, by clock of `getTicks`; `pushEvent` fills it in where it is 0.
+
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window that has keyboard.
     scancode* {.importc.}: uint32  ## Hold key by its place; `toScancode` names it.
@@ -256,6 +260,7 @@ type  #  Define what SDL3 tells of screen and of each event, by its own layout.
     kind* {.importc: "type".}: uint32
       ## Hold which field below counts; `toEventKind` names it for `case`.
       ##   Set it after that field, since each one begins with this number and clears it.
+    common* {.importc.}: CommonEvent  ## Hold what each kind has alike.
     key* {.importc.}: KeyboardEvent
     text* {.importc.}: TextInputEvent
     motion* {.importc.}: MouseMotionEvent
