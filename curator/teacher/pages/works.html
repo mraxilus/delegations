@@ -7,7 +7,7 @@
        `app/shown.nim`, and `data-label` gives it name for person who hears page. Both stand last in
        their tag, and script changes their words with language. `@WORD:<Message>@` takes words that
        no element shows, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font face of
-       store, and `@SCRIPT@` takes script.
+       store, `@ADDRESS@` address of page that link names, and `@SCRIPT@` script.
        Build replaces each before page ships (`tools/page.nim`).
        List of faults stays empty here, since script makes row for each fault of `faults.nim`.
        Veil over picture blurs it and then hides blur, so fault costs paint and changes nothing. -->
@@ -49,7 +49,7 @@
 [hidden] { display: none !important; }
 html { scroll-padding: 220px 0 24px; }  /* Focus moves page past curve that stays at its top. */
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
-  overflow-x: clip; }
+  overflow-x: clip; overflow-wrap: anywhere; }  /* Longer word of other language breaks in box. */
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 h1, h2, p, dl, dd { margin: 0; }
@@ -73,7 +73,8 @@ h1 { clear: both; font: 600 40px/1.05 var(--serif); text-wrap: balance; }
 h2 { font: 600 17px/1.3 var(--serif); }
 
 /* Path of page: heading names works and no project, so path ends with its name. Who hears page
-   skips mark between names. Browser that knows no text for them keeps first `content`. */
+   skips mark between names, and mark stands outside link, so no line runs under it. Browser that
+   knows no text for them keeps first `content`. */
 .path { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; margin-bottom: 10px;
   color: var(--soft); font-size: 15px; }
 .path a { color: inherit; text-underline-offset: 3px; }
@@ -107,8 +108,8 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
   --Report: #8d8b99; --Browser: #e24d8b; }
 .times { position: sticky; top: 0; z-index: 1; padding: 10px 0 12px; background: var(--ground); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#log { min-height: 32px; padding: 2px 14px; border: 1px solid var(--line); border-radius: 999px;
-  background: none; font: 400 14px/1.4 var(--mono); cursor: pointer; }
+#log { flex: none; min-height: 32px; padding: 2px 14px; border: 1px solid var(--line);
+  border-radius: 999px; background: none; font: 400 14px/1.4 var(--mono); cursor: pointer; }
 #log:hover { border-color: var(--accent); }
 #log[aria-pressed="true"] { background: var(--accent); border-color: var(--accent);
   color: var(--on-accent); }
@@ -209,10 +210,10 @@ input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--
 
 /* Kept views (`views_page`): row for each, whose first button shows it. */
 .views ol { margin: 12px 0; padding: 0; list-style: none; }  /* views_page */
-.views li { display: flex; gap: 8px; margin-top: 8px; }  /* views_page */
+.views li { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }  /* views_page */
 .views li button { min-height: 44px; padding: 8px 16px; border-radius: 8px;  /* views_page */
   border: 1px solid var(--line); background: none; cursor: pointer; }
-.views li button:first-child { flex: 1; text-align: left; }  /* views_page */
+.views li button:first-child { flex: 1 1 160px; text-align: left; }  /* views_page */
 .views li button:hover { border-color: var(--accent); }  /* views_page */
 .views p { min-height: 1.5em; margin-top: 12px;  /* views_page */
   color: var(--soft); font-size: 15px; }
@@ -306,8 +307,8 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
   <div class="side">
     <header>
       <nav class="path" lang="en">
-        <a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c" data-word="NameRepository"></a>
-        <span data-word="NameDomain"></span>
+        <a href="@ADDRESS@" data-word="NameRepository"></a>
+        <span><a href="@ADDRESS@" data-word="NameDomain"></a></span>
         <span data-word="NameProject"></span>
       </nav>
       <h1 data-word="HeadPage"></h1>

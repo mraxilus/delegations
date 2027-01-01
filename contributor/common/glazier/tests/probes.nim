@@ -15,8 +15,9 @@
 import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode]
 
 import pkg/tallier/probes
-import ../src/glazier
-import ../src/glazier/[literals, words]
+import ../src/glazier/[
+  alternates, films, kerning, letters, literals, pictures, saves, shapes, words
+]
 import ./suites/[font_faces, pictures_page]
 
 

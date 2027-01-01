@@ -563,6 +563,14 @@ suite "Merge":
       require code == 0
       check output.parseJson{"nimcache"}.getStr.normalizedPath == root / "binaries" / "nimcache"
 
+    # Drives at once build koch of one checkout, so koch gives each one folder (`projects.nim`).
+    let (output, code) = execCmdEx(
+      "KOCH_CACHE_DIR=/drive/koch " & getCurrentCompilerExe().quoteShell &
+        " dump --dump.format:json koch 2> " & "/dev/null", workingDir = root)
+    checkpoint output
+    require code == 0
+    check output.parseJson{"nimcache"}.getStr.normalizedPath == "/drive/koch"
+
 
   test "koch is optimised for delegate, and runner or `-d:debug` builds it as Nim does":
     # Runner names itself by `CI`, and delegate asks for lines of crash by flag.

@@ -26,7 +26,8 @@ pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000
 **Each work can plant faults in its frame, one or many at once.** The picture then stays the same,
 and the frame costs more. The faults stack, so many together can cost more than their sum.
 
-**`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
+**`contributor/common/tallier` measures each stage of a frame,** and the works show how a project
+takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
@@ -97,7 +98,8 @@ for each part, by steps 1 and 2 of this list.
 - **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
   `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
   `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
-  `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
+  `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`,
+  `NAMES_ASKED`, `typeLine`, `askWhich`.
 - **What goes too:** the page forgets the language that a person chose. So a page with two languages
   keeps this part.
 
@@ -109,8 +111,9 @@ for each part, by steps 1 and 2 of this list.
   `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
 - **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
   `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
-  `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
-  `askWhich`.
+  `idleShown`, `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`,
+  `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`, `signal`.
+- **What goes too:** a key of the file then makes no signal, so none calls undo there.
 
 ### Views
 
@@ -138,7 +141,7 @@ for each part, by steps 1 and 2 of this list.
   shows picks, whoever made them, and figures are keyed on a revision.
 - **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
   `tests/test_timeline.nim`.
-- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
+- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`, `Signal.Undo`, `Signal.Redo`.
 
 ### Poster
 
@@ -146,7 +149,7 @@ for each part, by steps 1 and 2 of this list.
   on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`, `glazier`.
+- **Words:** `poster`, `knoller`.
 
 ### Contrast
 
@@ -200,7 +203,7 @@ program prepares each work and then draws one frame, so compare a run with fault
 none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
-nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
+nim r dependencies/tallier/contributor/common/tallier/tools/inspect.nim \
   --flags:"-d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 -d:works.texts=100 \
   -d:works.faults=Called" tests/programs/frame.nim
 ```
@@ -220,12 +223,17 @@ it asks the browser itself to hear, which a frame can refuse.
 The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
 page too.
 
+The card of this project shows `shot.png`, which goes beside the page on claude.ai and into no
+commit. It is the built page in a window of 1280 by 800 pixels, 2 s after it opens. Take it again
+where the page changes its look.
+
 | Page | State | What it shows |
 | --- | --- | --- |
 | [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
 
 [home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
 [home.svg]: pages/pictures/teacher.svg
+[shot]: shot.png
 
 ## Status
 

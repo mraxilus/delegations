@@ -12,7 +12,7 @@
 ##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
 ##   | measure  | build page, and print time of its frame for each work and fault           |
 ##   | recount  | build page, and write what its acts cost to `tests/costs_page.nim`        |
-##   | system   | print packages that subcommands and suites need, one to line                    |
+##   | system   | print packages that subcommands and suites need, one to line              |
 ##   |----------|---------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##

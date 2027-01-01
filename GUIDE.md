@@ -767,6 +767,9 @@ one source, and koch builds all three from it.
    - Publish such a screenshot beside your home page, as `shot.png`. It is 1280 wide and 800 high,
      and comes from the built page. Take it again where that page changes its look. Then write the
      line `[shot]: shot.png` below your table, which GitHub does not show.
+   - Take it with Playwright, once the page shows what a person would see. The option `--screenshot`
+     of Chromium 158 takes it as the page loads (2027-01-01). A page that shows its own times has
+     none there yet.
    - A project of one page puts it beside that page. No screenshot goes into the repository.
 4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
    Explorer`. The list of pages and the tab of a browser show that title. So each page there says
