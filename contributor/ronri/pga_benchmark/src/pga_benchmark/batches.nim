@@ -28,7 +28,7 @@
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[json, macros, options, os, strutils]
+import std/[json, macros, options, os]
 
 # Typed references name objects that P09, `object-names`, names in `pga`; reference wins.
 import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
