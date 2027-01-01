@@ -405,7 +405,7 @@ while is_open:
       pane.cut(frame):
         for i, row in rows:
           let box: FrameLaid = (36.0, 80 + 24 * float(i) - top_rows, 200.0, 24.0)
-          if controls.press("row", box, KindControl.Name, index = i).is_pressed: select(i)
+          if controls.press("row", box, KindControl.Name, index = row.id).is_pressed: select(row)
   controls.finish
   window.draw(pane)
   window.present
@@ -427,11 +427,14 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
 - **Take events through `controls.takeEvent`**, in place of that of the window. It stops at a press,
   so the next frame answers that one before any later act. Draw that frame.
 - **Hand each event to `controls.take`**, and leave it to your scene where the answer is `false`. An
-  event that you act on yourself goes to neither.
+  event that you act on yourself goes to neither. It stops your program where a press still waits
+  for its frame, as after `window.takeEvent`.
 - **Declare each control in each frame, in the order in which `Tab` goes on.** A later one stands
   over an earlier one. Declare those out of view too, since `Tab` brings them in.
 - **An act is answered by the boxes of the last frame**, because the person acted on what it showed.
-- **A name stands for its control from frame to frame.** Give rows of one name an `index`.
+- **A name stands for its control from frame to frame.** Give rows of one name an `index` that stays
+  with its row, as a number of its own. With its place in the list, a row that leaves hands its name
+  to the next one, and a press then reaches the wrong row.
 - **`KindControl` says which keys press it.** `Button` takes `Space` and `Enter`, `Tick` takes
   `Space`, and `Link` takes `Enter`. `Name` takes the pointer alone, and `Tab` goes past it.
   - Declare your scene as a `View`, before each other control, where `Tab` has to stop at it. The
@@ -443,9 +446,12 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   - Write another place into its `top` to move a part yourself, as by a bar that you draw.
   - Ask `answerPart` for the ring of a part. It takes the keyboard where no control in it does.
 - **Draw the next frame while `isMoving` says so.** A window that rests asks it after each event. It
-  says `true` where any control would look otherwise, as where the pointer comes over one.
+  says `true` where any control would look otherwise, as where the pointer comes over one. It says
+  so once more after a press, since your answer can change what the same frame drew before.
   `controls.awaitEvent` waits only where it says `false`. So a press is answered at once, and an act
   behind it is not left for the end of a rest.
+  - It says nothing of a tip, whose delay is yours. While `rested` is above zero and below that
+    delay, let `controls.awaitEvent` wait for the rest of it alone, and draw then.
 - **Call `blur` after a press by the pointer where the keys belong to your scene.** A browser leaves
   the keyboard on the pressed button, and then `Space` presses it again.
 - **Ask `isPointerTaken` before your scene shows what is under the pointer.**

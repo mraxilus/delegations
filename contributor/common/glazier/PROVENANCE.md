@@ -595,6 +595,9 @@ read off SDL3.
   one passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.
   - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
     the dialog goes, as a person does. Wine never showed that.
+  - So each suite closes every window that it opened, and opens each one away from the pointer. A
+    window under the pointer hears of it at a moment that no suite knows. One that stays open keeps
+    SDL3 from its end, which the next suite looks for.
   - Cost: its screen has scale 1. The other scales run under Wine, by hand.
 - Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
@@ -628,6 +631,11 @@ its own. The header of the module maps its names to those of a page.
 - **A window that rests asks `isMoving` after each event.** It holds what the last frame showed of
   the controls against what the next one would. So a pointer that moves within one button costs no
   frame.
+  - The frame that answers a press asks for one more. A row that was drawn as chosen can stand
+    before the row whose press then chooses another.
+  - A pointer that holds a control asks for a frame at each move, since a bar follows it.
+- **A frame answers a press once, also where an error ends that frame.** The press would come back
+  with each later frame else, and no event with it.
 - **The program owns how far a part went**, as a number that it hands over. So it can keep it, and a
   bar that it draws needs no call.
   - A part whose size is no number yet stands at its top, as while a program divides by zero. Each
@@ -652,6 +660,15 @@ The suite leaves these out of the comparison, each by name.
   finger near a control to that control. SDL3 tells no width. The page of the recording took 25.
 - **A finger on the scene takes the keyboard from a control as it lands.** A page waits until it
   lifts.
+- **A finger beside a control is for the scene, where nothing else stands under it.** A page presses
+  the control up to some 12 px away. Here the scene has to know as the finger lands, since a drag
+  can begin there.
+- **A finger on the scene does not stop the press of another one on a control.** A page presses
+  nothing by two fingers.
+- **A key that goes on presses nothing once `Tab` took the keyboard elsewhere.** On a page, a
+  `Space` that is still down goes on to press the next button.
+- **One part moves at once** (What scrolls). So a finger loses its part where the wheel turns over
+  another one.
 - **`blur` gives the scene the arrows too.** On a page they go on scrolling the part that was
   pressed last.
 - **`Space` that lifts while a button of the mouse holds another control presses nothing.** Chromium
@@ -671,7 +688,9 @@ The suite leaves these out of the comparison, each by name.
   - It also holds 400 taps beside nine small controls that stand close, and what each one pressed.
     111 of them were picked, since each tells one rule from a near one.
   - It holds where `Tab` leaves a part, for 180 places, heights and starts of one control.
-  - 11,200 more acts and 5,000 more taps were played so once and are not kept. None of them
+  - It holds 200 taps at the edges of a part that cuts its rows. A page weighs such a row whole, and
+    a hidden one too.
+  - 11,120 more acts and 6,800 more taps were played so once and are not kept. None of them
     differed.
   - It holds rules that nobody would guess. Any button that goes down sets what a lift presses. A
     page key goes down by whole pixels. A control that a finger tapped looks held for 150 ms.
