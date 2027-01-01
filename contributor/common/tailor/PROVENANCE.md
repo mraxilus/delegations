@@ -727,14 +727,21 @@ row:
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
   them at each change. The dearest one is a word that leads by its tag alone, at 1.9 million
   instructions. Each such line builds the index of settings anew.
+- **A page shows a cost that the probes hide.** To read the marks around `milk` in
+  `write milk at 33` took 0.5% more instructions, and 2.7% more words of script in a page. There,
+  each search for a mark of more than one byte fills a table of 256 numbers first, and a compiled
+  program calls `memmem`. So a change of `src/tailor/lines.nim` is counted in a page too, by hand,
+  with the guard for pages of `tallier`. Measured on 2027-01-01 in Chromium 159.0.8154.112.
 - **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
   costs.
 
 ## Open questions
 
-- **Which count holds the cost of a page?** `contributor/common/tallier` counts copies and calls in
-  a page. A count of nodes made for each key press is the first candidate, since both pages build
-  rows anew.
+- **Which browser holds the counts of a page?** The guard for pages of `contributor/common/tallier`
+  counts the words of script, the copies and the nodes of each act. It refuses a baseline of another
+  browser. Playwright 1.63.0 pins Chromium 153, which the runner fetches, and the container of a
+  delegate holds 159. `contributor/bangu/rictadni` takes one pinned Chromium from a store in both
+  places. That costs this project one more package, and a second browser beside that of Playwright.
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
