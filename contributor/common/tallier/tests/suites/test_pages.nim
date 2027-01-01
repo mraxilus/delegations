@@ -95,16 +95,25 @@ suite "Internal: Pages":
 
   test "start copies no list, however many readings importer keeps":
     # Found by `curator/teacher` on 2026-12-31: press that started tally copied 542,879 values.
-    var
-      tally: Tally[Stage]
-      copies: seq[int]
-    for rows in [1, 500, 500, 2]:
+    # First start of tally also keeps step of clock, so each kind is held apart.
+    proc countCopies(tally: var Tally[Stage], rows: int): int =
+      ## Start tally that keeps so many frames, and give what that copied.
       tally.keep(Unit.Frame, rows = rows)
       hookCopies()
       tally.start(is_counting = false)
-      copies.add unhookCopies()
+      result = unhookCopies()
       tally.stop
-    check copies.min == copies.max
+
+    var
+      kept: Tally[Stage]
+      first, later: seq[int]
+    discard kept.countCopies(1)
+    for rows in [1, 500, 500, 2]:
+      var fresh: Tally[Stage]
+      first.add fresh.countCopies(rows)
+      later.add kept.countCopies(rows)
+    check first.min == first.max
+    check later.min == later.max
 
 
   test "tally that takes times alone leaves routine that copies as it stands":
