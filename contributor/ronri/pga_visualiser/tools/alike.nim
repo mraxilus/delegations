@@ -1665,6 +1665,37 @@ state | search-clear-held
 lift | left
 rest | 60
 state | search-cleared
+move | 1200 120
+copy | ground plane: one three o point: two
+key | Control+v
+rest | 60
+state | search-narrowed
+key | Control+a
+key | Backspace
+copy | ground plane: one three o point two three four five
+key | Control+v
+rest | 60
+state | search-narrowed-cut
+key | Control+z
+key | Control+y
+rest | 60
+state | search-narrowed-redone
+key | Control+a
+type | ground plane o point 12345678
+key | ArrowLeft
+key | ArrowLeft
+copy | 0123456
+key | Control+v
+key | Control+z
+rest | 60
+state | search-undone-at-end
+key | Control+y
+rest | 60
+state | search-caret-out
+key | Control+a
+key | Backspace
+key | Escape
+rest | 60
 click | c | 0
 click | edit | 0
 rest | 60
@@ -1679,6 +1710,7 @@ state | text-undone-picked
 """.replace(" | ", "\t")
     ## Hold script of what is typed into fields of text, and of what mouse marks there.
     ##   It undoes over fields, names object by most letters and by none, and overfills search.
+    ##   It pastes into search that has room for text only until its count comes.
     ##   Last state undoes beside picked object, whose marker moves in each frame.
   SCRIPT_SCALED* = """
 rest | 240
