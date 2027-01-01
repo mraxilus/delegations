@@ -761,13 +761,18 @@ a tally.** `curator/teacher` found that such a press took 17 ms, in
   starts with three stages (2026-12-31).
 - Rejected: a quarter of the stages for that read. A first start took 2 to 4 ms less, but times
   alone then read 0.6 to 1.6 µs, where they read 0.3 to 1.0 µs. No figure tells which one is right.
-- **The first start alone looks for the step of the clock**, which takes up to 200,000 reads. Under
-  a clock that stands still, each start made them all, as [`curator/teacher` found
-  (#2254)](https://github.com/mraxilus/delegations/issues/2254). Such a press counted 5,745,772
-  words of its page under Guard, and counts 2,345,413 now (Chromium 153, 2027-01-01).
+- **Four starts at most look for the step of the clock**, each in up to 200,000 reads. A clock that
+  stands still takes them all, and never shows a step. Without a bound, each press that starts a
+  tally makes them again, as [`curator/teacher` found
+  (#2254)](https://github.com/mraxilus/delegations/issues/2254).
   - Where no step shows, no start looks for the cost of a stage, since none can show.
-  - Cost: a clock that steps 10 ms or more can show no step at the first start, and a later start
-    could find it before. No page here met one.
+  - Those reads take 9 to 12 ms in Node and 24 to 32 ms in Chromium 159. So one search can end
+    inside one step of a coarser clock, and a later one can still find it.
+  - Of 200 searches in Chromium 159, each found a step of 16.67 ms, and 156 a step of 33 ms. Of 150
+    searches, 39 found one of 100 ms. So four of them miss it in 30% of tallies (2027-01-01).
+  - Rejected: a search at the first start alone. It lost the step of 33 ms for good in 4 of 10
+    tallies (review, 2027-01-01).
+  - Cost: a page whose own drive holds its clock pays for four searches, where Guard pays for none.
 - Rejected: lists that only grow, so that a change of `keep` makes none. Somebody who keeps fewer
   readings would then get no memory back.
 - Unmeasured: Firefox, whose clock steps 1 ms.
@@ -1011,12 +1016,12 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
   The browser holds its own time too, so `Temporal` stands still, but not in a program that waits.
   A span is read as Chromium reads it, so a timer with no end runs at once.
   - **Guard tells tallier that it holds the clock**, so no start of a tally searches for its step. A
-    first start counted 8,029,256 words with that search, and counts 229,227 (Chromium 153,
+    first start takes 229,242 words, where that search would add 7.8 million (Chromium 153,
     2027-01-01). Cost: a real first start does search, and takes the cost of a stage too. That start
     takes 10 to 12 ms, and Guard counts neither part of it.
-  - Rejected: a clock that moves by a hair after each 64 reads, as #2254 preferred. The first start
-    then counted 9,799,648 words, since tallier also took the cost of its stage. Such a clock ends
-    few other loops, since one that waits 8 ms would read it 537 million times.
+  - Rejected: a clock that moves by 2⁻²⁰ ms after each 64 reads. The first start then counted
+    9,799,648 words, since tallier also took the cost of its stage. Such a clock ends few other
+    loops, since one that waits 8 ms would read it 537 million times.
 - **What the page does by itself as it opens.** Guard waits until each file came, before the first
   call. Without that, a page that asks for a script after it loaded read 19 words in 5 of 12
   browsers, and 316 in 7. The browser tells the end of some files to somebody else alone. These are
