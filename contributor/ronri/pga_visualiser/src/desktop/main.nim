@@ -6529,6 +6529,8 @@ proc main() =
   # Take fingers and pens as themselves: SDL would send first of them as mouse too.
   sdl3.setHint(HINT_TOUCH_MOUSE, "0")
   sdl3.setHint(HINT_PEN_MOUSE, "0")
+  # Let click out of other program act at once, as browser does, and not bring window forward alone.
+  sdl3.setHint(HINT_CLICK_FOCUS, "1")
   let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)

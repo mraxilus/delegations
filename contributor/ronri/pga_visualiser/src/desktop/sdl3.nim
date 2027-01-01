@@ -190,6 +190,8 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   HINT_TOUCH_MOUSE* = "SDL_TOUCH_MOUSE_EVENTS"
     ## Name hint that turns first finger into mouse as well; see `main.main`.
   HINT_PEN_MOUSE* = "SDL_PEN_MOUSE_EVENTS"  ## Name hint that does so for pen.
+  HINT_CLICK_FOCUS* = "SDL_MOUSE_FOCUS_CLICKTHROUGH"
+    ## Name hint that hands on click which brings window forward; SDL drops it else.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Test key event's modifiers for either control key.
   MODIFIER_SHIFT* = 0x0003'u16  ## Test key event's modifiers for either shift key.
   MODIFIER_ALT* = 0x0300'u16  ## Test key event's modifiers for either alt key.
