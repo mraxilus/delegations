@@ -16,10 +16,10 @@ const  #  Name kinds of lookup.
 var ALTERNATES: Alternates  ## Hold rules; each test reads own font face into it.
 
 
-proc shaped(line: openArray[int], is_joining = true): seq[int] =
+proc shaped(line: openArray[int], is_joining = true, is_spaced = false): seq[int] =
   ## Change line of glyphs.
   var glyphs = line.mapIt(uint16(it))
-  ALTERNATES.shape(glyphs, is_joining)
+  ALTERNATES.shape(glyphs, is_joining, is_spaced)
   glyphs.mapIt int(it)
 
 
@@ -156,6 +156,23 @@ suite "GSUB — Glyph Substitution Table":
     ALTERNATES.read(file, ["ss02"])
     check shaped([5, 6]) == @[15, 16]
     check shaped([5, 6], is_joining = false) == @[15, 6]
+
+
+  test "room between letters leaves `calt` out, unless the program names it":
+    # Page of Chromium said so: `letter-spacing` beside `font-feature-settings`.
+    let lookups = [
+      lookup(CHAIN, chain([], [listed(5)], [], form = 2)),
+      lookup(CHAIN, chain([], [listed(6)], [], form = 2)), lookup(SINGLE, shifted(10, 5, 6)),
+    ]
+    let file = fontFace({"GSUB": layout([("calt", @[0]), ("ss02", @[1])], lookups)})
+    for (features, is_joining, glyphs) in [
+      (newSeq[string](), true, @[5, 6]), (@["ss02"], true, @[5, 16]), (@["ss02"], false, @[5, 6]),
+      (@["calt"], true, @[15, 6]), (@["calt"], false, @[5, 6]),
+      (@["calt", "ss02"], true, @[15, 16]),
+    ]:
+      ALTERNATES.read(file, features)
+      checkpoint $features & " " & $is_joining
+      check shaped([5, 6], is_joining, is_spaced = true) == glyphs
 
 
   test "an extension stands for the subtable that it points at":
