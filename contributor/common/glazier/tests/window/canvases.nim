@@ -24,6 +24,7 @@ const  #  Fix window and ground under its pictures.
     0x8CAA'u32: 1,  # `GL_READ_FRAMEBUFFER_BINDING`.
   }  ## List settings that hold numbers, each with count of them.
   CAPABILITIES* = [
+    0x809E'u32, 0x809F,  # That is `GL_SAMPLE_ALPHA_TO_COVERAGE`, and `GL_SAMPLE_ALPHA_TO_ONE`.
     BLEND, COLOR_LOGIC_OP, CULL_FACE, DEPTH_TEST, FRAMEBUFFER_SRGB, RASTERIZER_DISCARD,
     SAMPLE_COVERAGE, SAMPLE_MASK, STENCIL_TEST,
   ]  ## List what program can turn on, and what would then hide drawing or turn its light.
