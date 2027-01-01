@@ -108,6 +108,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
   WIDTH_SIDE_RAW = 400
     ## Hold px that sidebar takes at least for text of command line, where window has as many.
+  DEPTH_READ = 130.0
+    ## Hold px under top of window where person reads, under two rows of bar of small window.
   PART_COVERED = 0.4  ## Hold part of window that keyboard of phone covers, in this suite.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
@@ -201,6 +203,9 @@ proc coverWindow(part: float) {.importjs:
         "else delete visualViewport.height; " &
         "visualViewport.dispatchEvent(new Event('resize')); })(#)".}
   ## Say that keyboard covers part of window, as browser of phone says it; 0 takes it away.
+
+proc scrollNearest(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll page until element is in view, where it is not.
 
 proc isHeld(element: JsObject): bool {.importjs:
     "((e) => { e.scrollIntoView({block: 'nearest'}); const box = e.getBoundingClientRect(); " &
@@ -1188,12 +1193,13 @@ proc checkCard() =
 
 
 proc checkSide() {.async.} =
-  ## Open card from gismu suggested, and read place of sidebar, of text and of that gismu.
+  ## Press gismu suggested, and read place of sidebar, of text and of that gismu.
   ##   Page is as short as worked example leaves it, so it has no room of its own to scroll.
+  ##   No press has focus before it, since Safari gives none to button that person presses.
   ##   Shared sidebar holds rest in its own suite, as each size of window and each keyboard.
   typeInto("name", NAME_BESIDE)
   discard WINDOW.scrollTo(0, 0)
-  discard tile(TAG_STORED).focus()  # browser scrolls it into view
+  tile(TAG_STORED).scrollNearest
   await painted()
   let
     (side, text, pressed) = (byId("side"), all(".text")[0], tile(TAG_STORED))
@@ -1205,23 +1211,36 @@ proc checkSide() {.async.} =
     (box.left.to(float), box.top.to(float), box.right.to(float), box.bottom.to(float))
   proc depth(): float = pressed.box.top - text.box.top
     ## Read how far gismu stands under top of text.
+  proc press(element: JsObject) =
+    ## Press element that has no focus, as person does.
+    discard DOCUMENT.activeElement.blur()
+    discard element.click()
+  proc checkPlace(element: JsObject; place: float; what: string) =
+    ## Check element stands as far under top of window as it did.
+    let top = element.box.top
+    expectThat abs(top - place) < 1, what & "; got `" & $top & "` for `" & $place & "`"
   let (whole, place, depth_whole) = (text.box, pressed.box.top, depth())
   expectThat not side.isDrawn, "sidebar hides while no card is open"
   expectThat abs(whole.left + whole.right - width) < 1, "text takes whole width of window; got `" &
       $whole & "` in `" & $width & "`"
 
   # Open card: sidebar stands at once, then text wraps beside it under finger of person.
-  discard pressed.click()
+  press(pressed)
   expectThat side.isDrawn and text.box.right == whole.right, "sidebar shows before text wraps"
+  expectThat pressed.isFocused, "press gives gismu focus, in each browser"
   await painted()
   let opened = side.box
   expectThat opened.top == 0 and abs(opened.bottom - height) < 1 and abs(opened.right - width) < 1,
     "sidebar stands at edge, as tall as window; got `" & $opened & "`"
   expectThat text.box.right <= opened.left, "text wraps beside sidebar; got `" & $text.box & "`"
   expectThat depth() > depth_whole, "law covers text that grows over gismu"
-  expectThat abs(pressed.box.top - place) < 1, "gismu stays under finger; got `" &
-      $pressed.box.top & "` for `" & $place & "`"
+  pressed.checkPlace(place, "gismu stays under finger")
   look("with sidebar beside text")
+  for is_kept in [false, true]:
+    press(pressed)
+    await painted()
+    expectThat (TAG_STORED in pressed()) == is_kept, "next press finds gismu there too"
+    pressed.checkPlace(place, "gismu stays there, kept or dropped")
 
   # Cover foot of window as keyboard does: card keeps clear of it.
   coverWindow(PART_COVERED)
@@ -1234,19 +1253,55 @@ proc checkSide() {.async.} =
   # Close card: page stands as before.
   DOCUMENT.body.press("Escape")
   await painted()
-  expectThat not side.isDrawn and text.box.right == whole.right and
-      abs(pressed.box.top - place) < 1,
-    "page stands as it did before card; got `" & $text.box & "` for `" & $whole & "`"
+  expectThat not side.isDrawn and text.box.right == whole.right, "text takes whole width again"
+  pressed.checkPlace(place, "page stands as it did before card")
+  ended "Sidebar comes out at edge while card is open, and text wraps beside it"
 
-  # Press same place again: it drops gismu that first click kept, so index is as before.
-  discard pressed.click()
+  # Open card from menu, where nothing of text was pressed: first thing under bar stays.
+  DOCUMENT.body.style.minHeight = cstring("300vh")
+  discard WINDOW.scrollBy(0, pressed.box.top - DEPTH_READ)
   await painted()
-  expectThat side.isDrawn and abs(pressed.box.top - place) < 1, "second click finds gismu there too"
+  putClipboard((proc(text: cstring): JsObject = rejected(newJsObject())).toJs)
+  let changed = textChanged(byId("card"), cstring("\0"))
+  choose("Copy")
+  await changed
+  await painted()
+  expectThat side.isDrawn and abs(text.box.right - whole.right) > 1, "card of command opens"
+  pressed.checkPlace(DEPTH_READ, "what person reads stays as card opens from menu")
   closeCardSuite()
   await painted()
+  pressed.checkPlace(DEPTH_READ, "what person reads stays as that card closes")
+
+  # Open card from tag, drop that tag on card, and read on: card then closes with no opener.
+  press(all("#tags .chip")[0])
+  await painted()
+  press(all("#card .actions button")[0])
+  discard WINDOW.scrollBy(0, pressed.box.top - DEPTH_READ)
+  await painted()
+  DOCUMENT.body.press("Escape")
+  await painted()
+  pressed.checkPlace(DEPTH_READ, "what person reads stays once opener of card is gone")
+  DOCUMENT.body.style.minHeight = cstring("")
+  ended "Text stays in place as card opens from menu, and as card closes whose opener is gone"
+
+  # Press last gismu at foot of page, as first press of visit: line that goes leaves its room.
+  let last = all("#tiles .tile")[^1]
+  discard all(".page")[0].classList.remove(cstring("met"))
+  discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+  await painted()
+  let place_last = last.box.top
+  for _ in 1..2:
+    press(last)
+    await painted()
+    last.checkPlace(place_last, "gismu at foot of page stays as card opens")
+  closeCardSuite()
+  await painted()
+  last.checkPlace(place_last, "gismu at foot of page stays as first card closes")
   checkTags(NAME_BESIDE)
   typeInto("name", NAME_TAGGED)
-  ended "Sidebar comes out at edge while card is open, and text wraps beside it"
+  discard WINDOW.scrollTo(0, 0)
+  ended "First card that closes at foot of page moves no gismu"
+
 
 proc checkFocus() =
   ## Act by keyboard on each button that page then draws again, and check where focus goes.
