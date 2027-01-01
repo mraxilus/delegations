@@ -55,8 +55,8 @@ into a line, so each element touches one line more than it holds:
   this repository, keeps no multivector in raw memory.
 - **Other memory managers.** Under `--mm:refc`, `--mm:markAndSweep` or `-d:useMalloc`, a large `seq`
   starts inside a line, at pin and with this change. So the change gains nothing there.
-- **Small sequences.** A `seq` under about 4 KiB starts 16 bytes into a line, and 8 bytes at pin. So
-  it gains no line.
+- **Small sequences.** A `seq` of 2 to 4 KiB starts 16 bytes into a line, and 8 bytes at pin, so it
+  gains no line. A smaller one starts at any multiple of 16 bytes, so only some start on a line.
 - **Slower at cga5d.** On the Xeon of model 167 under SSE2, `/ m` at cga5d reads ×1.06 of pin and
   `★ m` ×1.10. Under AVX2 there, `-m` at rga3d reads ×1.15 and `★ m` ×1.07. An alignment of 64
   bytes reads within ×0.06 of each one, so the width does not cause it. The cause is not isolated.
@@ -152,7 +152,8 @@ of the ratio to pin over rga3d, rga4d, cga4d and cga5d.
 
 The gain is largest where an operation does little arithmetic for each byte that it moves.
 
-- **With P14.** Under SSE2, these are the medians of a sum and of a negation, in nanoseconds:
+- **With P14.** Under SSE2, these are the medians of a sum and of a negation, in nanoseconds, in
+  runs of 2027-01-01:
 
   | Operation | Pin | This change | P14 alone | Both |
   |-----------|----:|------------:|----------:|-----:|

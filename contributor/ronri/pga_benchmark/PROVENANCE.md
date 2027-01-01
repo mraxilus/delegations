@@ -70,7 +70,7 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-12-25. Each transform counts `⟇⟇~∘` at a motor type: 82
+Verified by the evaluation of P13. Each transform counts `⟇⟇~∘` at a motor type: 82
 multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
@@ -1439,11 +1439,10 @@ Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it
 2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
 over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
 
-**Nineteen evaluations ran twice, and each keeps the take whose unchanged measurands spread less.**
-Each one took a second take on 2026-12-25 because its first spread widely at some algebra. There the
-90th percentile of the ratios of its unchanged measurands stood past ×1.05 of the 10th. The second
-take stays for 17 of them, and the first for 2. The rule is that of the runtime baselines (D5). The
-Architect ruled it for those alone, and this project applies it to evaluations too.
+**An evaluation that spreads widely takes a second take, and keeps the take whose unchanged
+measurands spread less.** It spreads widely where the 90th percentile of their ratios stands past
+×1.05 of the 10th, at some algebra. The rule is that of the runtime baselines (D5). The Architect
+ruled it for those alone, and this project applies it to evaluations too.
 
 The cost is a spread that reads narrower than one take gives, so a page marks more times as moved.
 On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. With each first take in
@@ -3199,10 +3198,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `681633c` runs
   it in 48.65 ns on model 167. A stamp from before the ruling of 2026-11-15 names no processor.
-- Two processors took the records at this pin, and the stamp of each names its own. On 2026-12-24,
-  the evaluations of P04, P07, P08, P09, P10, P19 and four changes ran on a Xeon of family 6 model
-  207. On 2026-12-25, those of the other proposals and changes ran on model 167, as the runtime
-  baselines, the sweep and the point forms did.
+- Two processors took the records at this pin, and the stamp of each names its own. The evaluations
+  of `cayleys-hygiene`, `conformal-norms`, `imports-narrow` and `tests-pool` ran on a Xeon of family
+  6 model 207. Each other record at this pin ran on model 167.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.

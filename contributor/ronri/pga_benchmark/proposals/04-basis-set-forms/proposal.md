@@ -8,7 +8,7 @@ take any type through these forms.
 
 **What it is for.** A form writes only the coefficients that it reaches, so a dot product or a
 squared norm writes one number, not a whole multivector. The type of the result also says what it
-is. On a page that moves 512 objects, typed values cut a frame from 7.2 to 3.4 ms.
+is. On a page that moves 512 objects, typed values cut a frame from 6.3 to 2.8 ms.
 
 **What it costs.** The compiler builds a body for each type or pair of types that a program uses.
 A form that reaches no basis returns the type of no bases, whose value is zero. Each type aligns
