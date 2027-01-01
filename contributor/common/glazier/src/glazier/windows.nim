@@ -40,20 +40,25 @@ when not defined(js):
   const HEIGHT_TITLE = 32.0
     ## Guess height of title bar in pixels of layout, where system tells none before window shows.
 
-  type Window* = object  ## Define window of system, which closes as its owner lets it go.
-    handle: HandleWindow
-    context: HandleContext
-    size_least: Extent  ## Hold smallest size that person can give it, in pixels of layout.
-    is_scaled: bool  ## Tell whether it follows scale of screen.
-    scale: float  ## Hold pixels of screen for each pixel of layout.
-    units: float  ## Hold units of SDL3 for each pixel of layout.
-    number: int  ## Count windows of program up to this one, so none shares its number.
+  type  #  Define window, and what of it others of glazier reach.
+    Window* = object  ## Define window of system, which closes as its owner lets it go.
+      handle: HandleWindow
+      context: HandleContext
+      size_least: Extent  ## Hold smallest size that person can give it, in pixels of layout.
+      is_scaled: bool  ## Tell whether it follows scale of screen.
+      scale: float  ## Hold pixels of screen for each pixel of layout.
+      units: float  ## Hold units of SDL3 for each pixel of layout.
+      number: int  ## Count windows of program up to this one, so none shares its number.
+
+    Standing = tuple[number: int, handle: HandleWindow, scale: float]
+      ## Define what other modules ask of window that OpenGL draws in; number 0 says none stands.
 
   var  #  Name window whose context is current; global, as context of OpenGL is.
     NUMBER_LAST = 0  ## Hold number of last window that opened.
-    NUMBER_STANDING = 0
-      ## Hold number of window that OpenGL draws in, or 0 where none stands.
-      ##   Internal of glazier: `textures.nim` reaches it, so texture knows its own window.
+    WINDOW_STANDING: Standing
+      ## Hold window that OpenGL draws in.
+      ##   Internal of glazier: `textures.nim` reaches it, so texture knows its own window, and
+      ##       `panes.nim`, so pane knows scale and size that it draws for.
 
   proc `=copy`*(target: var Window, source: Window) {.error.}
     ## Refuse second owner of window; pass it as `var`, or give it away with `move`.
@@ -63,7 +68,7 @@ when not defined(js):
     ## Close window, once its context is gone.
     if not window.context.isNil:
       window.context.glDestroyContext
-      if window.number == NUMBER_STANDING: NUMBER_STANDING = 0
+      if window.number == WINDOW_STANDING.number: WINDOW_STANDING = default(Standing)
     if not window.handle.isNil:
       window.handle.destroyWindow
       quitSubSystem(INIT_VIDEO)
@@ -161,6 +166,8 @@ when not defined(js):
     # Read window before its least size, told in units of SDL3, can move it.
     let (frame, units_prev) = (window.frame, window.units)
     (window.scale, window.units) = (scale, units)
+    # Zero is window under way.
+    if window.number == WINDOW_STANDING.number: WINDOW_STANDING.scale = scale
     let room = window.roomScreen
     window.limit(room)
     if units != units_prev and room.width > 0 and
@@ -236,7 +243,8 @@ when not defined(js):
     if window.context.isNil: return refuse()
     loadEntries()
     inc NUMBER_LAST
-    (window.number, NUMBER_STANDING) = (NUMBER_LAST, NUMBER_LAST)
+    window.number = NUMBER_LAST
+    WINDOW_STANDING = (NUMBER_LAST, handle, window.scale)
     window.waitScreen(true)
     some(move window)
 

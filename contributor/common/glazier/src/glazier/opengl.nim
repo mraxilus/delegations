@@ -63,16 +63,29 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   DEPTH_BUFFER_BIT* = 0x00000100'u32
   DEPTH_TEST* = 0x0B71'u32
   BLEND* = 0x0BE2'u32
+  BLEND_SRC_RGB* = 0x80C9'u32
+  BLEND_DST_RGB* = 0x80C8'u32
+  BLEND_SRC_ALPHA* = 0x80CB'u32
+  BLEND_DST_ALPHA* = 0x80CA'u32
+  BLEND_EQUATION_RGB* = 0x8009'u32
+  BLEND_EQUATION_ALPHA* = 0x883D'u32
+  FUNC_ADD* = 0x8006'u32
+  ONE* = 1'u32
   MULTISAMPLE* = 0x809D'u32
   PROGRAM_POINT_SIZE* = 0x8642'u32
   SRC_ALPHA* = 0x0302'u32
   ONE_MINUS_SRC_ALPHA* = 0x0303'u32
   LESS* = 0x0201'u32
   ARRAY_BUFFER* = 0x8892'u32
+  ARRAY_BUFFER_BINDING* = 0x8894'u32
   DYNAMIC_DRAW* = 0x88E8'u32
   STATIC_DRAW* = 0x88E4'u32
+  STREAM_DRAW* = 0x88E0'u32
   FLOAT_TYPE* = 0x1406'u32
   UNSIGNED_BYTE* = 0x1401'u32
+  SHORT* = 0x1402'u32
+  UNSIGNED_SHORT* = 0x1403'u32
+  RED* = 0x1903'u32
   RGB* = 0x1907'u32
   PACK_ALIGNMENT* = 0x0D05'u32
   TRIANGLES* = 0x0004'u32
@@ -102,12 +115,17 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   TEXTURE_WRAP_T* = 0x2803'u32
   RGBA* = 0x1908'u32
   RGBA8* = 0x8058'i32
+  R8* = 0x8229'i32
   CULL_FACE* = 0x0B44'u32
   COLOR_LOGIC_OP* = 0x0BF2'u32
   FRAMEBUFFER_SRGB* = 0x8DB9'u32
   RASTERIZER_DISCARD* = 0x8C89'u32
   SAMPLE_COVERAGE* = 0x80A0'u32
   SAMPLE_MASK* = 0x8E51'u32
+  COLOR* = 0x1800'u32
+  SCISSOR_TEST* = 0x0C11'u32
+  SCISSOR_BOX* = 0x0C10'u32
+  COLOR_WRITEMASK* = 0x0C23'u32
   STENCIL_TEST* = 0x0B90'u32
   PIXEL_UNPACK_BUFFER* = 0x88EC'u32
   UNPACK_ALIGNMENT* = 0x0CF5'u32
@@ -121,6 +139,7 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   MAX_TEXTURE_SIZE* = 0x0D33'u32
   ACTIVE_TEXTURE* = 0x84E0'u32
   CURRENT_PROGRAM* = 0x8B8D'u32
+  DRAW_FRAMEBUFFER_BINDING* = 0x8CA6'u32
   PIXEL_UNPACK_BUFFER_BINDING* = 0x88EF'u32
   SAMPLER_BINDING* = 0x8919'u32
   TEXTURE_BINDING_2D* = 0x8069'u32
@@ -175,6 +194,24 @@ proc getIntegerv*(name: Enum, values: ptr Int) {.entry, importc: "glGetIntegerv"
 proc blendFunc*(source, destination: Enum) {.entry, importc: "glBlendFunc".}
   ## Set how fragment colour blends with what is already drawn.
 
+proc blendFuncSeparate*(source_rgb, destination_rgb, source_alpha, destination_alpha: Enum)
+  {.entry, importc: "glBlendFuncSeparate".}
+  ## Set how fragment blends, light and alpha each by itself.
+
+proc blendEquationSeparate*(rgb, alpha: Enum) {.entry, importc: "glBlendEquationSeparate".}
+  ## Set what is done with both parts of blend, e.g. `FUNC_ADD`.
+
+proc colorMaski*(buffer: Uint; red, green, blue, alpha: Boolean)
+  {.entry, importc: "glColorMaski".}
+  ## Say which lights of one buffer writes land in.
+
+proc clearBufferfv*(buffer: Enum, index: Int, values: ptr Float)
+  {.entry, importc: "glClearBufferfv".}
+  ## Fill one buffer of current framebuffer with these values.
+
+proc scissor*(x, y: Int; width, height: Sizei) {.entry, importc: "glScissor".}
+  ## Set box outside of which nothing is drawn, once `SCISSOR_TEST` is on.
+
 proc depthFunc*(function: Enum) {.entry, importc: "glDepthFunc".}
   ## Set comparison depth test passes on.
 
@@ -200,6 +237,14 @@ proc genFramebuffers*(count: Sizei, framebuffers: ptr Uint) {.entry, importc: "g
 
 proc bindFramebuffer*(target: Enum, framebuffer: Uint) {.entry, importc: "glBindFramebuffer".}
   ## Make framebuffer current on `target`, or window's own at zero.
+
+proc deleteFramebuffers*(count: Sizei, framebuffers: ptr Uint)
+  {.entry, importc: "glDeleteFramebuffers".}
+  ## Delete `count` framebuffer objects.
+
+proc framebufferTexture2D*(target, attachment, kind: Enum; texture: Uint; level: Int)
+  {.entry, importc: "glFramebufferTexture2D".}
+  ## Let current framebuffer draw into texture.
 
 proc genRenderbuffers*(count: Sizei, renderbuffers: ptr Uint)
   {.entry, importc: "glGenRenderbuffers".}
@@ -238,6 +283,9 @@ proc deleteVertexArrays*(count: Sizei, arrays: ptr Uint) {.entry, importc: "glDe
 
 proc genBuffers*(count: Sizei, buffers: ptr Uint) {.entry, importc: "glGenBuffers".}
   ## Create `count` buffer objects into `buffers`.
+
+proc deleteBuffers*(count: Sizei, buffers: ptr Uint) {.entry, importc: "glDeleteBuffers".}
+  ## Delete `count` buffer objects.
 
 proc bindBuffer*(target: Enum, buffer: Uint) {.entry, importc: "glBindBuffer".}
   ## Make buffer current on `target`.
