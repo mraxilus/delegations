@@ -216,6 +216,20 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
    .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
 .editor .unit:not(.off) { transform: translate(0, 0); }
+/* ro pagbu cu ganra gi'e se pixra sepi'o no drata pagbu to `#1489` toi
+   .i ki'u bo ze'a lo nu `transform` po'o cu zvati kei le skami cu pixra za'u re'u ro pagbu
+       poi muvdu
+   .i ji'a pa nu facki le dacti be le pevycpu cu tcidu so'i pagbu ze'a la'e di'u
+   .i pa valsi poi ganra zmadu le se ciska cu cliva le pagbu be vo'a to `.wide` toi
+   .i da'i le pagbu cu katna ri gi'e fanta lo nu muvdu fi le fanmo be ri
+   .i ze'a lo nu no linji cu jarco kei no da cu merli ro valsi .i se ki'u bo la'e di'u na se katna
+   .i le linji be pa srera cu cliva le pagbu `2 px` .i se ki'u bo `16 px` cu banzu
+   .i pa samtci poi na jimpe `overflow-clip-margin` da'i cu katna le linji be pa srera
+   .i se ki'u bo ri cpacu le pamoi javni po'o */
+.editor .unit:not(.off, .no-bars, .wide) { contain: layout style; }
+@supports (overflow-clip-margin: 1px) {
+  .editor .unit:not(.off, .no-bars, .wide) { contain: content; overflow-clip-margin: 16px; }
+}
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */

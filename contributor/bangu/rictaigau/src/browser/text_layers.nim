@@ -739,6 +739,8 @@ type  # lo klesi pe le se tcidu pe le papri
     ## lo stuzi poi `measured` cu tcidu ke'a pu lo nu `filled` cu ciska lo tanxe
     stretches: seq[Stretch]
     held: seq[(Shown, int)]  ## ro valsi .e ro ni gapru poi pu ponse pa pagbu be pa linji
+    wides: seq[(JsObject, bool)]
+      ## ro pagbu poi se merli ku'o .e lo du'u pa valsi be ri cu cliva le pritu to `wideSet` toi
 
 
 
@@ -824,6 +826,10 @@ proc lookOf(node: JsObject): int {.importjs: "(#.look | 0)".}
   ## ro se jarco poi le dacti be pa pagbu cu mipri ke'a ta'i `HIDDEN`
 proc lookSet(node: JsObject, look: int) {.importjs: "(#.look = #)".}
   ## ralte ro se jarco poi le dacti be pa pagbu cu mipri ke'a
+proc wideSet(node: JsObject, is_wide: bool) {.importjs: "(function(n, w) { " &
+  "if (!!n.is_wide !== w) { n.is_wide = w; n.classList.toggle('wide', w); } })(#, #)".}
+  ## punji le klesi po'u `wide` pa pagbu poi vasru pa valsi poi ganra zmadu le se ciska
+  ##   .i `.wide` pe le papri cu curmi lo nu pa valsi cu cliva le pagbu be vo'a
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
 proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
@@ -3162,7 +3168,9 @@ proc measured(view: View): Measures =
           left + float(letters) * WIDTH_LETTER)
     for top in sorted(tops):
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
-    view.steady[u] = tokens.widthsSteady(lefts, rights, tops, element.rect.left.to(float))
+    let edges = element.rect
+    view.steady[u] = tokens.widthsSteady(lefts, rights, tops, edges.left.to(float))
+    result.wides.add (element, rights.len > 0 and rights.max > edges.right.to(float) + 0.5)
 
     # ro pagbu be pa linji ne'i pa linji be lo selci'a cu zvati pa cmima be `stretches`
     #   .i pa linji poi vasru le bavla'i valsi ji'a cu ganra le kunti stuzi poi bavla'i le valsi
@@ -3207,6 +3215,7 @@ proc filled(view: View, measures: Measures) =
   ##   .i pa cmalu pagbu cu ponse lo mleca sferi gi'e ponse su'o pa sferi bu'u ro fanmo poi se katna
   ##   .i pa pagbu poi pu ponse le mintu tanxe cu jgari le tanxe gi'e cenba le stuzi po'o
   ##       to `patched` toi
+  for (element, is_wide) in measures.wides: element.wideSet(is_wide)
   var (tops, unit) = (@[0.0], -1)  # le stuzi be ro ni gapru pe pa pagbu
   for k in 0..<measures.stretches.len:
     template stretch: untyped = measures.stretches[k]
@@ -6588,6 +6597,7 @@ const  # lo stodi pe lo nu muvdu le cuxna
     ##   .i pa namcu poi zmadu cu jarco so'i linji gi'e mipri so'i valsi poi gapru ri
 
 
+
 type  # lo stuzi .e lo linji poi le cuxna ka'e zvati ke'a
   Place = object  ## pa stuzi pe le cuxna
     offset: int
@@ -6703,6 +6713,19 @@ proc placeAt(offset: int, is_last: bool): Place =
 proc caretHeld(top: float)
 
 
+proc wordWide(): bool {.importjs: "(function() { var n = getSelection().focusNode; " &
+    "var h = n && (n.nodeType === 1 ? n : n.parentElement), u = h && h.closest('.unit'); " &
+    "return !!u && h.getBoundingClientRect().right > u.getBoundingClientRect().right + 0.5; })()".}
+  ## jdice lo du'u le valsi poi le korbi cu zvati ke'a cu cliva le pagbu be vo'a
+
+
+proc wideTyped() =
+  ## curmi lo nu le valsi poi ca'o se ciska cu cliva le pagbu be vo'a to `wideSet` toi
+  ##   .i `measured` cu jdice la'e di'u ba lo nu le valsi cu mulno po'o
+  ##   .i ti tcidu ci tanxe ba lo nu le skami pu ganra le linji gi'e se ki'u bo sutra
+  if wordWide(): unitCaret().wideSet(true)
+
+
 proc caretShown() =
   ## muvdu le papri lo nu le linji pe le korbi cu zvati le se viska to `#1561` toi
   ##   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ja muvdu le korbi ta'i vo'a
@@ -6712,6 +6735,7 @@ proc caretShown() =
   ##   .i ki'u bo ro pagbu poi gapru cu banro ca lo nu ri se pixra
   let rect = caretRect(EDITOR)
   if rect.isNil: return
+  wideTyped()
   let
     (top, bottom) = (viewTop(), viewBottom())
     third = (bottom - top) / 3.0
@@ -10631,7 +10655,9 @@ proc wiredEditor() =
     COMPOSED = none((int, int))
     adopted(if was.isSome: some((was.get[0], was.get[1], false)) else: none((int, int, bool))))
   EDITOR.listened("input", Work.Typing, proc(event: JsObject) =
-    if IS_COMPOSING or event.isComposing.to(bool): return
+    if IS_COMPOSING or event.isComposing.to(bool):
+      wideTyped()
+      return
     if readBack()[0] != TEXT_CURRENT: adopted(none((int, int, bool))))
   # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
   #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
