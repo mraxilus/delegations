@@ -416,6 +416,8 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
   their time, and each animation frame that the page asked for runs once at the end. So a page that
   waits for its first frame needs a `passTime` before the first probe.
+- **A start of a tally in a guarded page** looks for no step of the clock, and reads no cost of a
+  stage. So its count holds neither, where the first start of a real page does both.
 - **The first probe waits until the page has loaded each file that it asks for by itself.** What the
   page does after a timer or a frame waits for your `passTime`.
 - **An error stops Guard.** It can be one that no code of the page catches, or a script or a style
