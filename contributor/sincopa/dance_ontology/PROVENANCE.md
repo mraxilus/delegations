@@ -6162,12 +6162,16 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
   path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
   looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
-  - **They are looked for again where that moved half of the path by more than 3 cm.** A mark 2 m
+  - **They are looked for again where that moved the path by more than 3 cm on average.** A mark 2 m
     away then lay past the edge of the search, so many marks were missed. Verified by the law "path
     that is bent comes straight, since marks are found again where it moved far".
-  - The rough path of the drawn film of 20 minutes was 26 cm off. Its marks, found once, left it 1.4
-    cm off, and its own measures refused it. Found twice, they left it 0.3 cm off.
-  - Films of up to 7 minutes move by 1.3 cm at most, and need no second time.
+  - The rough path of the drawn film of 20 minutes was 26 cm off. Its marks, found once, left it 4.7
+    cm off, and its own measures refused it. Found twice, they left it 0.3 cm off, and a third time
+    0.4 cm.
+  - Of 25 other drawn films, of up to 7 minutes, none moved by more than 2.6 cm.
+  - Rejected: to ask by how much half of the path moved. The first look moved the film of 20 minutes
+    by 22 cm on average, and half of it by 2 cm. So no second look ran, and the film was refused.
+    Verified by the law "path counts as moved far where third of it moved, and rest stood".
 - **A picture that got fewer than 60 looks so is asked for more, by marks that it still lacks.** A
   phone that lies still sees the same few marks in all of a film. With the limit for each mark
   alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
@@ -6177,9 +6181,9 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   grows with looks. All of a film of a minute stay, and each picture keeps 150 at least, of the
   marks that most pictures show. Verified by the law "long film keeps looks at marks that stay long,
   and short one keeps all".
-  - The drawn film of 20 minutes then took 16 minutes to solve. With 500 looks in each picture it
-    took 28 minutes, and came out 0.2 cm off where it is 0.3 cm off.
-  - Cost: its rough path is further off with fewer looks, so its marks are looked for twice.
+  - Rejected: 500 looks in each picture of the drawn film of 20 minutes. It came out 0.2 cm off, and
+    each stage took twice as long.
+  - Cost: its rough path is further off with fewer looks, so its marks are looked for three times.
 - **The big equation is never written down,** since it grows with the square of a film, and its
   split with the cube. Each mark says by itself what it does to a step. The solver goes down one way
   after another, and none undoes those before it (`descend` of `capture/equations.nim`). So time and
@@ -6220,7 +6224,7 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
     of 13 long films that show few marks came out at twice their size or more.
 - **Rounds end where one gains next to nothing** (`settled` of `capture/rooms.nim`).
   - Rejected: to ask besides that its step was whole, and that the claims promise no more. The path
-    was the same to the last digit on 68 drawn films.
+    was the same to the last digit on 69 drawn films, one of them 20 minutes long.
 - **The cost that accepts a step weighs each claim as the equations do.** Where the two differ, the
   solver finds steps that its own cost refuses, and creeps. Verified by the law "claims pull each
   unknown just as cost of room falls".
