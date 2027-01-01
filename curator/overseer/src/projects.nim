@@ -103,9 +103,9 @@ const  #  Name subcommands of build script of project, and packages of koch, and
   DRIVES_BESIDE = 3
     ## Count projects whose drives run at once.
     ##   Drive waits on one browser at time, so it leaves most of four cores idle.
-  DRIVES_ALONE* = ["contributor/ronri/pga_visualiser"]
+  DRIVES_ALONE* = ["contributor/bangu/tsicrepu", "contributor/ronri/pga_visualiser"]
     ## List projects whose drive runs with no other one beside it.
-    ##   Each times calls of its page by real clock, so load of others moves its verdict.
+    ##   Each holds its page to times of real clock, so load of others moves its verdict.
   FOLDER_CACHES = "nimcache/drive"
     ## Locate caches of drive that runs beside others, in its project, where git reads none.
   VARIABLE_CACHE = "XDG_CACHE_HOME"
