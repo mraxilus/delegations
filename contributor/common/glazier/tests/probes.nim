@@ -121,6 +121,7 @@ proc draw(row: Row, count: int) =
 let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
   LABEL = "Point p and line q of office (and 42 figures) meet at infinity, or nowhere: AV To."
   TEXT_LONG = repeat(LABEL & " ", 6)
+  WORD_LONG = repeat('a', 2_000)
   CANVAS = draw(RowFirst.Top)
   WINDOW = draw(RowFirst.Bottom)
   WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
@@ -326,6 +327,14 @@ proc breakText() {.apart.} =
   ## Break text anew, as each frame does while person resizes window.
   for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
 
+
+proc cutWord() {.apart.} =
+  ## Cut word that is as long as many lines, as long digest in narrow box.
+  ##   Count rises by square of its length once each part reads word to its end.
+  for _ in LINE.breakLines(
+    FACES, Style(size: SIZE_LETTER), WORD_LONG, WIDTH_TEXT, should_cut = true
+  ): inc LINES
+
 proc shapeFigures() {.apart.} = ALTERNATES.shape(FIGURES)
   ## Find forms of letters of one line, as each frame does for each line of figures.
 
@@ -415,6 +424,9 @@ proc main() =
   doAssert LINE.letters.len in 1..<LABEL.len, "Line must join `fi`; got `" & $LINE.letters & "`."
   breakText()
   doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
+  LINES = 0
+  cutWord()
+  doAssert LINES > 40, "Word must be cut; got `" & $LINES & "` lines."
   for probe in [inkWord, inkWordHaloed, inkPanel, inkStrip, inkCurve]:
     PIXELS.reset
     probe()
