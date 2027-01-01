@@ -7,7 +7,7 @@ shorthand cannot check itself. The simulation is what the notation is a shorthan
 apart so that what it says is evidence, and not an echo.
 
 It is not kept apart in its words. It uses the agreed words of the project where one fits.
-`GLOSSARY.md` holds those that are its own, such as rig, pose, strain, block, band, sweep, walk,
+`GLOSSARY.md` holds those that are its own, such as rig, pose, discomfort, block, band, sweep, walk,
 path, style and verdict. It is a witness because it imports no code and is told no answer. Where the
 simulation measures what the ontology states, the translation is evidence and not identity. So
 `words.nim` holds that translation in one table, and `verdicts.nim` uses it.
@@ -32,7 +32,7 @@ moment of the plan, and judges it as it judges a still (`rigid.gives`). Each swe
 viewer plays is planned too, at the band of its hold, also where the walk turns further.
 
 `PROVENANCE.md` records the design and the reason for each part of it. See Body rig, Rigid body
-engine, Joints that give, Walk and lift, Stance and strain, and Planned turn.
+engine, Joints that give, Walk and lift, Stance and discomfort, and Planned turn.
 
 ## What it answers
 

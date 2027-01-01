@@ -9,8 +9,8 @@ reference value second.
 A gap is over where the library spends more than its reference. It is also over where the library
 spends a zero fill, an intermediate, an error check, an allocation or a NaN. Time is over where the
 library median is more than 1.25 times the reference median. A gap is met in every other case. Bytes
-are modelled movement for each call, and runtime measurements are medians of the last bench that ran
-by hand.
+moved are modelled for each call, and runtime measurements are medians of the last bench that ran by
+hand.
 
 Each operation carries two lower bounds, and the library stands above both. The multivector lower
 bound is what the algebra demands of any implementation over a dense multivector. It is derived from

@@ -10,7 +10,7 @@
 ##     Rejected: `-d:nimPreviewCheckedFlush` in `nim.cfg`, which reaches script of page too.
 ##   Runs that change one file take turns, else each would write over what others changed.
 ##     Rejected: file that marks turn, which run that is killed leaves behind.
-##   Rejected for now: `glazier/saves`, which pinned clone lacks (`PROVENANCE.md`, Command line).
+##   Rejected for now: `glazier/saves`, which makes no private file (`PROVENANCE.md`, Command line).
 
 {.experimental: "strictFuncs".}
 

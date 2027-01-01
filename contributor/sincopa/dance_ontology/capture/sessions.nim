@@ -1,19 +1,19 @@
 ## Keep session in file, and read it back: each source of dance, and what each of them told.
 ##
-##   |--------------|----------------------------------------------------------------------|
-##   | Code         | Meaning                                                              |
-##   |--------------|----------------------------------------------------------------------|
-##   | Origin       | what source is called, and what it was worked out from               |
-##   | Journal      | session as it is written, piece after piece on end of file           |
-##   | declare      | name source and form of its numbers; gives its place among sources   |
-##   | tell         | put samples, mark of clock, or what lasted, into next piece, if right |
-##   | take         | bytes that go on end of file next                                    |
-##   | readSession  | session of file, and what stopped reader before its end              |
-##   | toJournal    | journal that goes on with session, on end of what reader kept        |
-##   | toStream     | source of session as stream, where its form is one that was asked    |
-##   | toSpans      | source of session as spans, likewise                                 |
-##   | hiddenWith   | sources that must go too, once some are hidden                       |
-##   |--------------|----------------------------------------------------------------------|
+##   |-------------|-----------------------------------------------------------------------|
+##   | Code        | Meaning                                                               |
+##   |-------------|-----------------------------------------------------------------------|
+##   | Origin      | what source is called, and what it was worked out from                |
+##   | Journal     | session as it is written, piece after piece on end of file            |
+##   | declare     | name source and form of its numbers; gives its place among sources    |
+##   | tell        | put samples, mark of clock, or what lasted, into next piece, if right |
+##   | take        | bytes that go on end of file next                                     |
+##   | readSession | session of file, and what stopped reader before its end               |
+##   | toJournal   | journal that goes on with session, on end of what reader kept         |
+##   | toStream    | source of session as stream, where its form is one that was asked     |
+##   | toSpans     | source of session as spans, likewise                                  |
+##   | hiddenWith  | sources that must go too, once some are hidden                        |
+##   |-------------|-----------------------------------------------------------------------|
 ##
 ##   File is pieces, and each of them has length and checksum of its own (`pieces`).
 ##     So live session is written as recorded one is, and phone that dies loses last piece alone.

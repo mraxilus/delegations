@@ -32,8 +32,7 @@ type  #  Define words of page by message and language.
     English = "en"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
-    # Name page, and hold its bar.
-    PageTitle  ## Name tab of browser by whole path of page, as `koch name-pages` prints it.
+    # Say in bar what page holds, and offer its menu.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
 
@@ -143,7 +142,6 @@ const  #  Fix words of each message without value, language page shows, and mark
     ## Tell whether each message comes longer and in brackets, for drive alone.
 
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.PageTitle: [Language.English: "Delegations › Bangu › rictadni"],
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
 

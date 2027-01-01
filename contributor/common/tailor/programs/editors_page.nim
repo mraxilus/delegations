@@ -49,6 +49,11 @@ const  #  Fix kept names.
   CHOSEN = "[data-language], [data-view], [data-letter], [data-change], .told, #abc, #yes, #no, " &
       "#undo, #redo"
     ## Select each node that person can choose by any modality.
+  SIGNALS_STEPPING = {Signal.Next, Signal.Previous, Signal.Undo, Signal.Redo}
+    ## List signals that key gives again while it stays down; others would take what nobody saw.
+
+static:
+  for setting in Setting: doAssert setting.described.has_value, "Page of editor draws no button."
 
 
 var  #  Hold state of page; it has one person and one file, so state is global.
@@ -72,6 +77,8 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   BY_LAST = Modality.Touch  ## Hold modality that gave last signal.
   IS_KEYED = false  ## Tell whether key, and not pointer, touched page last.
   IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
+  IS_STEPPED: bool  ## Tell whether last line or key of file stepped over names or letters.
+  WALK_HIDDEN = none(int)  ## Hold name that walk stood on as search hid it, for line that goes on.
   SWEEP: Sweep
   IS_SWEEPING = false
   SWEEP_TIMER, SCAN_TIMER: int
@@ -188,7 +195,8 @@ proc drawLetters(setting: Setting) =
     let button = makeButton(class_name, text)
     button.attribute("data-letter", cstring($i))
     button.attribute("data-group", cstring($choice.group))
-    button.marked("stepped", BY_LAST == Modality.Swipes and TALK.cursor == i)
+    button.marked("stepped",
+      (IS_STEPPED or BY_LAST == Modality.Swipes) and TALK.cursor == i)
     letters.add button
   control.add letters
 
@@ -303,7 +311,7 @@ proc drawKeys() =
   ## Name on each row keys that file binds to it, where pointer rests and for screen reader.
   ##   Row shows none of them, since they made menu busy; text lists them all.
   for setting in Setting:
-    let chords = FILE_KEYS.filterIt(it.action == setting).mapIt(it.chord).deduplicate
+    let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
     setting.nodeTold.attribute("aria-keyshortcuts", cstring(chords.join(" ")))
     setting.nodeTold.attribute("title",
       cstring((@[$shown(setting.described.helps)] & chords).join(" · ")))
@@ -333,6 +341,7 @@ proc drawProject()
 
 proc draw(answer = none(Words)) =
   ## Draw all that dialogue holds.
+  if HELD.isNone and not TALK.is_choosing: (IS_LETTERS, IS_STEPPED) = (false, false)
   drawSample()
   drawOutline()
   drawText("file", TEXT_FILE, FILE_PROBLEMS)
@@ -396,6 +405,7 @@ proc clearLine() =
   ## Clear line, so outline stands whole again.
   byId("line").value = cstring("")
   (QUERY, AT, ROWS, NAMED) = ("", -1, newSeq[Found](), newSeq[Topic]())
+  WALK_HIDDEN = none(int)
 
 
 proc reveal(setting: Setting, line = "") =
@@ -409,7 +419,8 @@ proc point(setting: Setting, modality: Modality) =
   ## Take setting as one that next value goes to; value that waits for its setting goes on waiting.
   FOCUS = some(setting)
   BY_LAST = modality
-  if TALK.action != some(setting) and TALK.between.len == 0: TALK.begin(setting, modality)
+  if TALK.action != some(setting) and TALK.between.len == 0:
+    TALK.begin(setting, modality, is_activating = false)
 
 
 proc joined(key: string, count: int) =
@@ -457,12 +468,18 @@ proc press(setting: Setting, modality: Modality, by_activation = none(Modality))
     settle(some(takesShown(setting.described)))
 
 
+proc endWalk() =
+  ## End walk over names where other signal hides its row, since take would run what nobody sees.
+  if TALK.is_choosing: TALK.leave
+
+
 proc turnBranch(topic: Topic) =
   ## Open topic, which closes any other branch, or close it where it stands open.
   ##   Row that person took stays under finger where page can scroll that far.
   let before = topic.nodeTold.rect.top.to(float)
   OPEN = if QUERY.len == 0 and OPEN.isUnder(topic): topic[0..^2] else: topic
   HELD = none(Setting)
+  endWalk()
   clearLine()
   draw()
   WINDOW.scrollBy(0, topic.nodeTold.rect.top.to(float) - before)
@@ -472,6 +489,7 @@ proc openTopic(topic: Topic) =
   ## Open topic that line named, and say how much it holds.
   OPEN = topic
   HELD = none(Setting)
+  endWalk()
   let count = CATALOGUE.placed.filterIt(it.topic.isUnder(topic)).mapIt(it.action).deduplicate.len
   draw(some(topicOpened(topic.name, count)))
 
@@ -523,6 +541,20 @@ proc run(command: Command) =
     draw()
 
 
+proc showChoice() =
+  ## Show choice that take would run now, since walk over names has no other sign on page.
+  ##   Branch that holds setting opens, and page says what setting changes.
+  let choice = TALK.choices[TALK.cursor]
+  clearLine()
+  HELD = none(Setting)
+  if choice.kind == Choosing.Undo:
+    settle(some(Message.Undo.words))
+    return
+  FOCUS = some(choice.action)
+  reveal(choice.action)
+  settle(some(takesShown(choice.action.described)))
+
+
 proc said(line: string, modality: Modality) =
   ## Run line that person typed or spoke: command, topic, or whatever dialogue makes of it.
   BY_LAST = modality
@@ -535,7 +567,19 @@ proc said(line: string, modality: Modality) =
   if topic.isSome:
     openTopic(topic.get)
     return
+  let before = (is_choosing: TALK.is_choosing, action: TALK.action, cursor: TALK.cursor,
+    typed: TALK.typed)
   TALK.say(line, modality)
+
+  # Show where step stands, in view that holds rows, whichever modality made it.
+  IS_STEPPED = TALK.is_choosing or before.is_choosing or (TALK.action == before.action and
+      (TALK.cursor != before.cursor or TALK.typed != before.typed))
+  if IS_STEPPED:
+    if VIEW_SHOWN != View.Editor: openView(View.Editor)
+    IS_LETTERS = TALK.isWanting({Kind.Text})  # Board stays once finger takes letter of it.
+  if TALK.is_choosing and TALK.told.isNone:  # Answer to line goes before name that walk is on.
+    showChoice()
+    return
 
   # Show setting that line named, with its values where line gave none.
   let setting =
@@ -545,7 +589,9 @@ proc said(line: string, modality: Modality) =
   if TALK.between.len > 0:
     settle(some(fittingShown(TALK.between.names)))
     return
-  if setting.isNone:
+  let is_left = TALK.action.isNone and TALK.told.isNone and TALK.last == RAN_LAST
+  if setting.isNone or is_left:
+    if is_left: HELD = none(Setting)  # Line left setting and ran none, so its values close.
     settle()
     return
   FOCUS = setting
@@ -690,6 +736,8 @@ proc warmSearch() =
 proc lineChanged() =
   ## Narrow outline to what line finds, as person types.
   HELD = none(Setting)
+  if TALK.is_choosing: WALK_HIDDEN = some(TALK.cursor)
+  endWalk()
   search($byId("line").value.to(cstring))
   draw()
   let found =
@@ -707,6 +755,7 @@ proc lineRun() =
     text = $byId("line").value.to(cstring)
     row = if AT in 0..ROWS.high: ROWS[AT] else: Found(is_line: true)
     named = if ROWS.len == 0: NAMED else: @[]
+    hidden = WALK_HIDDEN
   BY_LAST = Modality.Text
   if text.strip.len == 0:
     if TALK.isReady:
@@ -717,6 +766,8 @@ proc lineRun() =
   if row.setting.isSome: OPEN = row.place
   if named.len > 0: openTopic(named[0])
   elif row.is_line:
+    if hidden.isSome and TALK.action.isNone and hidden.get < TALK.choices.len:
+      (TALK.is_choosing, TALK.cursor) = (true, hidden.get)  # So "next" typed twice goes on.
     said(text, Modality.Text)
     let is_lost = TALK.told.isSome and not TALK.isReady
     if is_lost: byId("line").value = cstring(text)
@@ -825,9 +876,19 @@ proc rescan() =
 
 
 proc drawScan() =
-  ## Mark group or choice that one button would take now.
+  ## Mark group or choice that one button would take now, or name that take would run.
+  ##   Letter under steps comes into view too; one under swipes stays, since page would move.
   for node in all(".scanned"): node.marked("scanned", false)
-  if not IS_SINGLE: return
+  if not IS_SINGLE:
+    if TALK.is_choosing:
+      let
+        choice = TALK.choices[TALK.cursor]
+        node = if choice.kind == Choosing.Action: choice.action.nodeTold else: byId("undo")
+      node.marked("scanned", true)
+      node.brought
+    elif IS_STEPPED:
+      for node in all("#letters .stepped"): node.brought
+    return
   rescan()
   let
     groups = groups()
@@ -918,7 +979,7 @@ proc swiped(direction: Direction) =
     draw()
     return
   let
-    order = CATALOGUE.curation.tree.order(CATALOGUE.placed)
+    order = TALK.state.actionsOffered(Setting)
     at = if FOCUS.isSome: order.find(FOCUS.get) else: -1
   if order.len == 0: return
   if direction in {Direction.Left, Direction.Right} and at >= 0:
@@ -996,11 +1057,14 @@ proc turnSwipes(is_on: bool) =
 
 #[ Keys ]#
 
-func toChord(code: string, is_control, is_alt, is_shift: bool): string =
-  ## Write key as file names it: place of key, with those held in one order.
+func toChord(code, key: string, is_control, is_alt, is_shift: bool): string =
+  ## Write key as file names it: its letter, else place of key, with those held in one order.
+  ##   Letter goes first, since German keyboard has Z in place of Y, and French one others so.
+  ##   Alt on Mac writes sign in place of letter, so place of key stands in for it there.
   var name = code
   for prefix in ["Key", "Digit", "Arrow"]:
     if code.startsWith(prefix): name = code[prefix.len .. ^1]
+  if key.len == 1 and key[0] in Letters: name = key.toUpperAscii
   (if is_control: "Ctrl+" else: "") & (if is_alt: "Alt+" else: "") &
       (if is_shift: "Shift+" else: "") & name
 
@@ -1059,7 +1123,7 @@ proc lineKeyed(key: string): bool =
   of "Enter": lineRun()
   of "Escape":
     clearLine()
-    if TALK.isReady: TALK.leave
+    if TALK.isReady or TALK.is_choosing: TALK.leave
     draw()
   else: return false
   true
@@ -1070,7 +1134,7 @@ proc escaped(target: JsObject) =
   let control = target.closest(".control")
   if IS_EYES: turnEyes(false)
   elif IS_SINGLE: turnSingle(false)
-  elif TALK.isReady or TALK.between.len > 0:
+  elif TALK.isReady or TALK.is_choosing or TALK.between.len > 0:
     TALK.leave
     settle()
   elif not control.isNil: discard control.settingAt.get.nodeTold.focus()
@@ -1102,18 +1166,19 @@ proc isKeyTaken(event: JsObject): bool =
     key = $event.key.to(cstring)
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
     is_alt = event.altKey.to(bool)
-    chord = toChord($event.code.to(cstring), is_control, is_alt, event.shiftKey.to(bool))
+    chord = toChord($event.code.to(cstring), key, is_control, is_alt, event.shiftKey.to(bool))
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
-  # Give key that file names its action, in each view; one without modifier waits outside fields.
-  #   Key that stays down steps on, but flips once, since nobody means each value that goes by.
+  # Give key that file names what it calls there, in each view.
+  #   One without modifier waits outside fields, and so does signal, since field has own undo.
+  #   Key that stays down steps on, but flips or takes once, since nobody means each one after.
   for binding in FILE_KEYS:
-    if binding.chord != chord or (is_typing and not (is_control or is_alt)): continue
-    if event.repeat.to(bool) and
-        not binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step):
-      return true
-    said(toText($binding.action, binding.parameters), Modality.Keys)
+    let is_waiting = is_typing and (binding.signal.isSome or not (is_control or is_alt))
+    if binding.chord != chord or is_waiting: continue
+    let is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
+        binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
+    if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
     return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)

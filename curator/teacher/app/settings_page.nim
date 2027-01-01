@@ -3,6 +3,8 @@
 ##     Change rewrites one value where it stands, so comments that person wrote stay.
 ##     Line that nobody can read loses itself alone, and list under text names it.
 ##   Keys stand there too, so person gives any key to any setting, or takes it away.
+##     Key can call button of table too, as `(key "C" (clear))`.
+##     Key can make signal too, as `(key "U" (undo))`, which goes to same dialogue as typed line.
 ##     So page meets criterion 2.1.4 of WCAG 2.2 for keys of one letter.
 ##     Key that stays down steps on, but flips once, and all its steps are one act.
 ##   Text is work of person, so no act of page loses it.
@@ -49,6 +51,7 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   READ: proc (): Kept  ## Hold routine of page that gives settings as they stand.
   SHOW: proc (kept: Kept, is_act: bool, extent: Extent)
     ## Hold routine of page that shows settings, as act of its own or as part of one that goes on.
+  SIGNALLED: proc (signal: Signal)  ## Hold routine that does what key asks beside settings.
   IS_SHOWING = false  ## Tell whether page shows settings now, so that none is written meanwhile.
   IS_STEPPING = false  ## Tell whether key that stepped amount is still down.
   FIELD, LIST, LINE, DETAILS, BUTTON_BEFORE: JsObject
@@ -159,11 +162,17 @@ proc put*(kept: Kept, is_act = true) =
 
 #[ Keys ]#
 
+proc hearSignals*(handler: proc (signal: Signal)) =
+  ## Give each signal that key of file makes to handler.
+  SIGNALLED = handler
+
+
 proc takeKey(event: JsObject) =
   ## Change setting that text gives to key, where person types into no field.
   if event.isTyping or event.isComposing.to(bool): return
   let chord = toChord(
     $event.code.to(cstring),
+    $event.key.to(cstring),
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool),
     is_alt = event.altKey.to(bool),
     is_shift = event.shiftKey.to(bool),
@@ -173,7 +182,9 @@ proc takeKey(event: JsObject) =
     event.preventDefault()
     if event.repeat.to(bool) and not key.isStep: return
     keepSettings()  # Slider that person still drags stands where page shows it.
-    let outcome = KEPT_NOW.ran(key.action, key.parameters)
+    if key.signal.isSome: SIGNALLED(key.signal.get)
+    if key.action.isNone: return
+    let outcome = KEPT_NOW.ran(key.action.get, key.parameters)
     if outcome.problem.isSome: return
     IS_STEPPING = key.isStep
     put(outcome.state, is_act = not IS_STEPPING)
