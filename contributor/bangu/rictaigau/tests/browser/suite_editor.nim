@@ -61,6 +61,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   MODE_BOOK = "book"
     ## lo tadji be lo papri poi cipra le selfi'i pe `Alice` po'o to `bookTested` toi
+  MODE_TEXT = "text"
+    ## lo tadji be lo papri poi cipra le pamoi pagbu po'o to `textTested` toi
+    ##   .i re papri pe re pagbu cu ka'e fasnu ca pa temci to `#2243` toi
+  MODE_SCREEN = "screen"
+    ## lo tadji be lo papri poi cipra le remoi pagbu po'o to `screenTested` toi
   TEXT_CLL = "la bastn. cu se klama mi"  ## le mupli pe `CLL 9.18`
   PLACES_KLAMA = [("destination", "la bastn"), ("goer", "mi"), ("origin", ""), ("route", ""),
       ("means", "")]
@@ -2120,6 +2125,11 @@ func paragraphsLong(): seq[string] =
       if paragraph.article == article and paragraph.index == index: result.add paragraph.text
 
 
+func textLong(): string = (paragraphsLong() & paragraphsLong()).join(" ")
+  ## dunda pa ju'agri poi vasru re roi ro ju'agri pe `PARAGRAPHS_LONG`
+  ##   .i re pagbu pe ro cipra cu pixra ri
+
+
 proc wordAt(text: string): int =
   ## le valsi pe le se tcidu poi du `text`
   result = -1
@@ -2910,15 +2920,24 @@ proc runFramed() =
   SELF.noticeShown = proc(text: cstring) = noticed(text)
 
 
+var FAILURES_ENDED = 0
+  ## le klani be lo nu fliba be'o ca le fanmo be le romoi cipra
+  ##   .i le namcu cu zvati ro fancu ki'u lo nu za'u pa fancu cu vasru lo cipra
+
+
+proc ended(name: string) =
+  ## cusku le cmene .e le jalge be pa cipra ca le fanmo be ri
+  ##   .i le cipra cu fliba va'o lo nu su'o nu fliba cu fasnu ba le fanmo be le pu cipra
+  report "  [" & (if countFailures() > FAILURES_ENDED: "FAILED" else: "OK") & "] " & name
+  FAILURES_ENDED = countFailures()
+
+
 proc bookTested(editor: JsObject) {.async.} =
   ## cipra le selfi'i pe `Alice` ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi
   ##   .i le cipra pe le selfi'i cu temci so'i snidu
   ##   .i ki'u bo ro papri cu mulno pu le temci pe `TIMEOUT_PAGE` pe `tools/drive.nim`
-  var failures = countFailures()
 
-  template ended(test: TestBook) =
-    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & NAMES_BOOK[test]
-    failures = countFailures()
+  template ended(test: TestBook) = ended(NAMES_BOOK[test])
 
   # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
   #   .i le batke cu basti le selci'a le selfi'i gi'e cusku le krasi be le selfi'i
@@ -3277,52 +3296,11 @@ proc bookTested(editor: JsObject) {.async.} =
   ended TestBook.IndexParagraphs
 
 
-proc runSuite() {.async.} =
-  ## cipra le papri ne'i `Chromium`
-  let
-    mode = DOCUMENT.body.dataset.mode.to(cstring)
-    (is_refused, is_book) = (mode == MODE_REFUSED, mode == MODE_BOOK)
-  report "[Suite] Internal: Page of editor" &
-      (if is_refused: ", worker refused" elif is_book: ", book" else: "")
-  var failures = countFailures()
-
-  template ended(name: string) =
-    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
-    failures = countFailures()
-
-  # pa nu tcidu ne'i le papri cu se cpedu pu lo nu le gunka cu se zbasu
-  #   .i se ki'u bo le temci be ri cu cfari pu lo nu le gunka cu tcidu
-  forgotten()
-  faked(PAUSE)
-  wiredPage()
-  let script = scriptText()
-  started(script)
-  let editor = DOCUMENT.getElementById("editor")
-  if is_refused or is_book: discard fired(PAUSE)
-  else:
-    editor.focused
-    selected(0, 0)
-    editor.inputted("insertFromPaste", "mi klama ")
-    let (reads, is_busy) = (readsAsked(), isAsking())
-    discard fired(PAUSE)
-    expectThat is_busy and readsAsked() == reads, "page reads nothing beside worker that started " &
-        "after page asked; got `" & $(readsAsked() - reads) & "` reads"
-    if readsAsked() != reads:  # le papri cu tcidu no roi
-      reportEnd(1)
-      return
-    await settled()
-    expectThat not isAsking() and not isUnread(), "worker reads text that changes while it reads " &
-        "first text"
-    ended "Timer of page with no worker ends as worker starts"
-  unfaked()
-
-  if is_book:
-    # le gunka cu mulno le nu tcidu le lisri poi le papri cu jarco ke'a ca lo nu cfari
-    await settled()
-    await editor.bookTested
-    reportEnd(if countFailures() > 0: 1 else: 0)
-    return
-
+proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
+  ## cipra lo se jarco be lo selci'a .e lo nu cenba be lo selci'a
+  ##   .i `script` cu du le samtci pe le papri to `scriptText` toi
+  ##   .i le remoi pagbu pe ro cipra cu zvati `screenTested` ki'u lo nu re papri cu ka'e fasnu ca pa
+  ##       temci to `#2243` toi
   expectThat attributed(".page", "lang") == "en" and $stored() == "",
       "page starts in English, and keeps no language that nobody chose"
   expectThat languagesAmiss("en") == "", "each word of shell names English; got `" &
@@ -6229,7 +6207,7 @@ proc runSuite() {.async.} =
   ended "Draw labels sentences near view alone, and each unit labels its own as it loads"
 
   # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
-  let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
+  let text_long = textLong()
   drawn(cstring(text_long).toModel(true), none((int, int, bool)))
   await settled()
   await loadsSettled()
@@ -6584,6 +6562,10 @@ proc runSuite() {.async.} =
   ended "Each run of random keys, some in one task, shows its text, keeps its caret, and draws " &
       "what whole draw draws"
 
+
+proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
+  ## cipra lo nu lo selci'a cu stali ca lo nu muvdu .a lo nu cuxna .a lo nu le canko cu cenba
+  ##   .i le cipra cu cpacu no da poi `textTested` cu zbasu ke'a ne'i le papri
   # le pagbu poi se zbasu pu lo nu kalri pa karda cu na se jarco to `OPENED` .e `#1489` toi
   #   .i pa nu samcu'a poi le cipra cu cupra ke'a cu kalri le karda gi'e muvdu no korbi
   #   .i ki'u bo ro valsi poi mintu le valsi be le karda cu ponse le klesi `seen`
@@ -6838,6 +6820,7 @@ proc runSuite() {.async.} =
   # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno le valsi
   #   .i ji'a pa nu cuxna pa se jarco cu mulno ri to `switched` toi
   #   .i ki'u bo le papri cu pixra le valsi to `#1489D7` toi
+  let text_long = textLong()
   for is_option in [false, true]:
     drawn(cstring(text_long).toModel(true), none((int, int, bool)))
     await settled()
@@ -8517,6 +8500,48 @@ proc runSuite() {.async.} =
         "on its own thread, and mode with worker holds the read" else: "page of its own, " &
         "mode `book`, drives book, so each page ends within its time limit")
 
+
+proc runSuite() {.async.} =
+  ## cipra le papri ne'i `Chromium`
+  let
+    modes = ($DOCUMENT.body.dataset.mode.to(cstring)).splitWhitespace
+    (is_refused, is_book) = (MODE_REFUSED in modes, MODE_BOOK in modes)
+    (is_text, is_screen) = (MODE_SCREEN notin modes, MODE_TEXT notin modes)
+  report "[Suite] " & (@["Internal: Page of editor"] & modes).join(", ")
+
+  # pa nu tcidu ne'i le papri cu se cpedu pu lo nu le gunka cu se zbasu
+  #   .i se ki'u bo le temci be ri cu cfari pu lo nu le gunka cu tcidu
+  forgotten()
+  faked(PAUSE)
+  wiredPage()
+  let script = scriptText()
+  started(script)
+  let editor = DOCUMENT.getElementById("editor")
+  if is_refused or is_book: discard fired(PAUSE)
+  else:
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertFromPaste", "mi klama ")
+    let (reads, is_busy) = (readsAsked(), isAsking())
+    discard fired(PAUSE)
+    expectThat is_busy and readsAsked() == reads, "page reads nothing beside worker that started " &
+        "after page asked; got `" & $(readsAsked() - reads) & "` reads"
+    if readsAsked() != reads:  # le papri cu tcidu no roi
+      reportEnd(1)
+      return
+    await settled()
+    expectThat not isAsking() and not isUnread(), "worker reads text that changes while it reads " &
+        "first text"
+    ended "Timer of page with no worker ends as worker starts"
+  unfaked()
+
+  # le gunka cu mulno le nu tcidu le lisri poi le papri cu jarco ke'a ca lo nu cfari
+  if is_book:
+    await settled()
+    await editor.bookTested
+  else:
+    if is_text: await editor.textTested(script, is_refused)
+    if is_screen: await editor.screenTested(is_refused)
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 
