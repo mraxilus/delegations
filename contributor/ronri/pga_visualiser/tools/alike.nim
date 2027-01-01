@@ -2141,9 +2141,170 @@ state | marks-top
     ## Hold script of text that mouse marks outside fields, and of its copy.
     ##   Log of each state holds what copy would take. Last two states scroll list to either end,
     ##       since drag under way stands at another pixel by when its frames fall.
-  WALKS_ALIKE*: array[7, WalkAlike] = [
+  SCRIPT_MARKS_KEPT* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 64 287
+press | left
+move | 20 326
+lift | left
+rest | 30
+state | marks-to-next-text
+move | 90 348
+clicks | 2
+rest | 60
+key | Control+a
+rest | 30
+click | ? | 0
+rest | 60
+state | marks-all-then-help
+move | 90 287
+press | left shift
+lift | left
+rest | 30
+state | marks-all-stretched
+move | 881 580
+press | left
+move | 940 580
+lift | left
+rest | 30
+state | marks-in-tab
+click | SELECT | 0
+rest | 60
+state | marks-tab-changed
+size | 1440 480
+rest | 60
+click | CAMERA | 0
+rest | 60
+move | 1320 200
+clicks | 2
+rest | 30
+state | marks-help-low
+move | 1423 200
+press | left
+lift | left
+rest | 30
+state | marks-bar-pressed
+click | ✕ | 0
+size | 1440 900
+rest | 60
+click | edit | 1
+rest | 60
+move | 75 685
+clicks | 1
+rest | 30
+key | Control+a
+type | 12345
+rest | 30
+click | save | 0
+rest | 60
+move | 90 348
+press | left
+move | 390 348
+lift | left
+rest | 30
+state | marks-text-long
+click | undo | 0
+rest | 60
+state | marks-text-shorter
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+key | Backspace
+rest | 30
+click | save | 0
+rest | 60
+move | 60 265
+press | left
+move | 300 348
+lift | left
+rest | 30
+state | marks-nameless
+move | 350 265
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+move | 40 215
+clicks | 2
+rest | 30
+state | marks-note
+click | undo | 0
+rest | 60
+state | marks-note-gone
+move | 64 265
+clicks | 2
+rest | 30
+click | add | 0
+rest | 60
+move | 41 265
+state | marks-row-moved
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | edit | 0
+rest | 60
+move | 120 270
+clicks | 1
+rest | 30
+key | Control+a
+key | Backspace
+rest | 30
+click | save | 0
+rest | 60
+move | 330 200
+press | left
+lift | left
+key | Control+a
+rest | 30
+move | 90 300
+press | left
+move | 90 899
+rest | 600
+lift | left
+rest | 30
+key | Control+a
+rest | 30
+state | marks-nameless-far
+click | add | 0
+rest | 60
+move | 200 600
+wheel | -60
+rest | 120
+key | Control+a
+rest | 30
+state | marks-new-far
+wheel | 60
+rest | 120
+click | ✕ | 0
+rest | 60
+move | 200 600
+wheel | -60
+rest | 120
+move | 259 789
+clicks | 1
+rest | 120
+wheel | 60
+rest | 120
+key | Control+a
+rest | 30
+state | marks-form-far
+""".replace(" | ", "\t")
+    ## Hold script of what becomes of marks as texts under them change, go, come or stand far away.
+    ##   Places of pointer name texts of five objects that page opens with.
+  WALKS_ALIKE*: array[8, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
     ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
+    ("marks_kept", "1", SCRIPT_MARKS_KEPT),
     ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
