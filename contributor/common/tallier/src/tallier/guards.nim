@@ -9,9 +9,10 @@
 ##   Work inside allocator of Nim is left out, and calls into it are held in its place.
 ##     It hangs on each block that program took before, so neighbour moves it.
 ##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
-##     Guard knows it by names of its routines, so gcc may put none of them inline (`inspectApart`).
+##     Guard knows it by names of its routines, so gcc may put none of them inline.
 ##       Body put inline has no name, and its work counted as that of program.
 ##       So list read 2,182 instructions, and 2,720 beside lists of three other kinds (#2266).
+##       `allocators.nim` keeps them apart, and guard refuses program where that fails.
 ##   Copy, comparison and search of memory run in program itself, by `walks_tallier.nim`.
 ##     So they take no band either, and call that copies more shows in each count of its work.
 ##     C library would read more or less by place of its text (#2218), and pick code by processor.
@@ -42,9 +43,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, sequtils, strutils, tempfiles]
+import std/[algorithm, os, sequtils, strutils]
 
-import ./[inspections, routines, traces]
+import ./[allocators, inspections, routines, traces]
 
 
 const
@@ -147,23 +148,17 @@ func toCounts(share: Share): array[Count, int] =
 
 proc inspectApart*(program, flags: string): Inspection =
   ## Inspect program that walks its memory itself, and whose allocator stands apart.
-  ##   Header of C does second one (`routines.nim`), and reaches C file of runtime alone.
-  ##     Nim takes options of one module by its name, as `system` here.
+  ##   Header of C does second one (`allocators.nim`), and reaches C file of runtime alone.
   ##     Cost: project that gives `system.always` itself is counted without that.
   ##   Reached by `test_guards.nim`, which holds counts of guard beside whole ones.
-  let (header, path) = createTempFile("tallier_allocator_", ".h")
-  defer: removeFile(path)
-  header.write HEADER_ALLOCATOR
-  header.close
-  let option = "-include " & quoteShell(path)  # Nim hands it to shell once more.
-  inspect(program, flags = flags & FLAG_WALKS & " --system.always:" & quoteShell(option))
+  inspect(program, flags = flags & FLAG_WALKS, header_system = HEADER_ALLOCATOR)
 
 
 proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   ## Count each routine that is marked `{.apart.}`, and name build that gave counts.
   ##   Others stand out, since compiler decides which of them it puts inline.
   ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
-  ##       ran, second thread, or program that failed.
+  ##       ran, second thread, program that failed, or allocator that compiler put inline.
   let
     inspection = program.inspectApart(flags)
     build = inspection.build
@@ -172,6 +167,9 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
       $inspection.code_exit & "` with:\n" & inspection.output)
   if inspection.has_other_stack:
     raise newException(ValueError, "Program must run on one thread, since counts of two mix.")
+  if inspection.strays.len > 0:
+    raise newException(ValueError, "Allocator must stand apart from program; compiler put `" &
+      inspection.strays.join("`, `") & "`.")
   result = Baseline(
     nim: build.nim, compiler: build.compiler, flags: flags, tracer: build.tracer & TRACER_APART)
 

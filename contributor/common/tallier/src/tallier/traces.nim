@@ -25,7 +25,7 @@
 
 import std/[options, strutils]
 
-import ./[assemblies, routines, symbols]
+import ./[allocators, assemblies, symbols]
 
 
 const

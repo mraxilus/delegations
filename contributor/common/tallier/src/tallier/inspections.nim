@@ -14,9 +14,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, posix, strutils, tables]
+import std/[options, os, osproc, posix, sequtils, strutils, tables]
 
-import ./[assemblies, routines, symbols, traces]
+import ./[allocators, assemblies, routines, symbols, traces]
 
 
 const
@@ -98,6 +98,9 @@ type
     output*: string  ## Hold what program printed.
     missing*: seq[string]
       ## List names that no machine code holds: put inline, never called, or spelled wrong.
+    strays*: seq[string]
+      ## List routines of allocator whose body ran inside other routine, with name of that one.
+      ##   Counts of that one then hold work of allocator, and its calls into it are lost.
 
 
 
@@ -263,6 +266,22 @@ proc joinLines(code: seq[Instruction], runs: seq[int]): seq[LineC] =
 
 #[ Inspection ]#
 
+func namesStray(trace: Trace; symbols: seq[Symbol], code: seq[Instruction]): seq[string] =
+  ## Name each routine of allocator whose body ran inside routine that is none.
+  ##   Header for C file of runtime keeps each out (`allocators.nim`), so others stay unseen here.
+  ##     One that runtime declares inline is such one, since each program holds it so.
+  for instruction in code:
+    if instruction.places.len < 2 or trace.runs(instruction.address) == 0: continue
+    let index = symbols.find(instruction.address)
+    if index.isNone: continue
+    let owner = symbols[symbols.findOwner(index.get)].name
+    if owner.isAllocator: continue
+    for place in instruction.places[0..^2]:
+      if not place.routine.isWeak: continue
+      let names = [place.routine, owner].mapIt(it.toRoutine.get(Routine(name: it)).name)
+      if names.join("` in `") notin result: result.add names.join("` in `")
+
+
 func nameFolder*(id: Natural): string =
   ## Name folder of inspection that process of that id runs, by one length for each id.
   ##   Reached by `test_inspections.nim`, which looks for folder of command that it kills.
@@ -272,17 +291,26 @@ func nameFolder*(id: Natural): string =
 
 
 proc inspect*(
-  program: string; names: openArray[string] = [], flags = FLAGS_DEFAULT
+  program: string; names: openArray[string] = [], flags = FLAGS_DEFAULT, header_system = ""
 ): Inspection =
   ## Build program with flags, run it once, and tell what routines of those names cost.
   ##   Takes each routine that ran, where no name is given, but those of runtime and of C.
   ##     It takes each marked one in any case, also where it never ran.
   ##   Folder of program decides its configuration, as in any build of it.
   ##   Program gets no arguments and no input, and runs in folder of caller.
+  ##   C file of runtime takes in `header_system`, which `guards.nim` gives and no reader needs.
+  ##     Nim takes options of one module by its name, as `system` here.
+  ##     Linker builds that file no second time then, as it else does with `-d:lto`.
+  ##       It sees whole program, and put weak routine inline (review, 2027-01-01).
   let folder = getTempDir() / nameFolder(getCurrentProcessId())
   createDir(folder)
   defer: removeDir(folder)
-  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
+  var flags_system = ""
+  if header_system.len > 0:
+    let path = folder / "system.h"  # Here it goes with folder, also where guard is killed.
+    writeFile(path, header_system)
+    flags_system = " --system.always:" & quoteShell("-fno-lto -include " & quoteShell(path))
+  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags & flags_system &
     " --lineDir:off --passC:-gdwarf-5 --nimcache:" & quoteShell(folder / "cache") & " -o:" &
     quoteShell(folder / "program") & " " & quoteShell(program))
   result.build = nameBuild(
@@ -295,6 +323,7 @@ proc inspect*(
   result.code_exit = code_exit
   result.has_other_stack = trace.isOnOtherStack
   result.output = readFile(folder / "output")
+  result.strays = trace.namesStray(symbols, code)
 
   # Choose routines by name, or each that ran and says something where no name is given.
   var
