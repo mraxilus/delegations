@@ -161,6 +161,15 @@ func pieceAround*(text: openArray[char], place: int, as_windows: bool = IS_WINDO
   (pieces.places[first], pieces.places[last])
 
 
+func isSign(pieces: Pieces, rank: int): bool =
+  ## Tell whether control with left takes letter for sign, as one of run of them.
+  ##   `_` is one too, unless its word begins with letter or digit.
+  if pieces.kinds[rank] != Line: return pieces.kinds[rank] == Sign
+  var first = rank
+  while first > 0 and not pieces.isBroken(first): dec first
+  pieces.kinds[first] == Line
+
+
 func stopBefore*(text: openArray[char], place: int): int =
   ## Find where control with left takes caret: start of word, or of run of signs.
   let pieces = text.toPieces
@@ -169,7 +178,7 @@ func stopBefore*(text: openArray[char], place: int): int =
     dec rank
     if rank == 0: break
     if not pieces.isBroken(rank) or pieces.kinds[rank] == Blank: continue
-    if pieces.kinds[rank] in {Letter, Digit, Line} or pieces.kinds[rank-1] != Sign: break
+    if pieces.kinds[rank] in {Letter, Digit, Figure} or not pieces.isSign(rank - 1): break
   pieces.places[rank]
 
 
@@ -185,7 +194,7 @@ func stopAfter*(text: openArray[char], place: int, as_windows: bool = IS_WINDOWS
     if pieces.kinds[rank-1] == Blank:
       if as_windows: break
       continue
-    if pieces.kinds[rank-1] in {Letter, Digit} or pieces.kinds[rank] != Sign: break
+    if pieces.kinds[rank-1] in {Letter, Digit} or pieces.kinds[rank] notin {Sign, Line}: break
   if as_windows:
     while rank < pieces.count and pieces.kinds[rank] == Blank: inc rank
   pieces.places[rank]
