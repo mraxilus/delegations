@@ -11,7 +11,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unicode, unittest]
+import std/[options, os, strutils, unicode, unittest]
 
 import ../../app/words
 
@@ -104,7 +104,9 @@ suite "Internal: Words of tag page":
     check english.cardKeep("") == "Tag this thing"  # thing before it has name
     check english.cardDrop("notes") == "Remove from notes"
     check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
-    check english.cardSure(85) == "suggested at 85%"
+    check english.cardSuggested("wind", some(20)) == "suggested as “wind”, at 20%"
+    check english.cardSuggested("wind", none(int)) == "suggested as “wind”"
+    check english.cardSuggested("", some(85)) == "suggested at 85%"  # index before gloss was kept
     check english.noticeTags("cukta datnyvei").bare == "Tags now: cukta datnyvei"
     check english.noticeTags("") == "No tag now"  # step can take last tag away
     for (value, text) in [(0, "0"), (999, "999"), (1_000, "1,000"), (10_000, "10,000")]:

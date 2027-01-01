@@ -85,12 +85,12 @@ suite "Internal: Changes":
     check count_changed > COUNT_WALKS * COUNT_ACTS div 2
 
 
-  test "step keeps order and confidence of tags":
+  test "step keeps order, gloss and confidence of tags":
     var (index, changes) = (Index(), Changes())
     let
       name = NAMES[0]
       kept = @[
-        TagKept(tag: "ractu".readTag.tag, confidence: some(80)),
+        TagKept(tag: "ractu".readTag.tag, gloss: "rabbit", confidence: some(80)),
         TagKept(tag: "cukta".readTag.tag, confidence: none(int)),
       ]
     index.addTagsKept(name, kept)

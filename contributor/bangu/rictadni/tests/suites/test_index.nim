@@ -12,7 +12,7 @@
 ##   Canonical text of either form is written by suite, never by `toNif`.
 ##   Its names are sorted and distinct, and its tags are distinct and spelled as gismu joined by
 ##       `+`.
-##   Three tags in four have confidence, which old form has no place for.
+##   Three tags in four have confidence, and two in three gloss; old form has no place for either.
 ##   One text is also read into values written out by hand.
 ##   So reader is held apart from writer, and no fault both share cancels.
 ##   Steps of random walk change resource index holds three times in four.
@@ -41,9 +41,9 @@ import ../../src/rictadni/lists/gismu
 
 
 type  #  Define one random case of index, and walks that change it.
-  Row = tuple[name: string, kept: seq[(string, Option[int])]]
+  Row = tuple[name: string, kept: seq[tuple[tanru, gloss: string, confidence: Option[int]]]]
     ## Define one tagged thing as canonical text of suite spells it: name, then each tanru with its
-    ##   confidence.
+    ##   gloss, empty where it has none, and its confidence.
 
   Sample = object  ## Define one random case: index, name and tags to change it by, bad line.
     index: Index  ## Hold index built through `addTagsKept`.
@@ -77,7 +77,7 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SAMPLES = 400  ## Count random cases each law is checked over.
   FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 385 read at `SEED`.
   FLOOR_AGAIN = 250
-    ## Bound from below cases adding held tag with other confidence; 325 read at `SEED`.
+    ## Bound from below cases adding held tag with other gloss or confidence; 325 read at `SEED`.
   WALKS = 40  ## Count random walks of changes.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
@@ -86,16 +86,20 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   FLOOR_SHARED = 90
     ## Bound from below removals of tag another resource holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
+  GLOSSES = ["", "wind", "old wind", "é, or b"]
+    ## Hold glosses random tag draws, none that needs escape; empty one stands for no gloss.
   LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
   HEADER = "(.nif27)\n(.lang \"rictadni-1\")\n"  ## Hold header of NIF, written apart from library.
   HEADER_TAB = "rictadni index 1\n"  ## Hold header of form before NIF, written apart from library.
   ROWS_CANONICAL = @[
     @[],
-    @[("notes", @[("datni", none(int))])],
+    @[("notes", @[("datni", "", none(int))])],
     @[
-      (" a", @[("datni+vreji", some(85)), ("cukta", none(int))]),
-      ("notes/plan.md", @[("vreji", some(1)), ("datni", none(int)), ("datni+datni", some(99))]),
-      ("é", @[("mlatu+zdani", some(50))]),
+      (" a", @[("datni+vreji", "", some(85)), ("cukta", "", none(int))]),
+      ("notes/plan.md", @[
+        ("vreji", "old file", some(1)), ("datni", "", none(int)), ("datni+datni", "", some(99)),
+      ]),
+      ("é", @[("mlatu+zdani", "", some(50)), ("brife", "wind", none(int))]),
     ],
   ]
     ## Hold things of canonical texts written by hand: none, one, and names of space, path and `é`.
@@ -103,18 +107,18 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
     HEADER,
     HEADER & "(dacti \"notes\" (tcita \"datni\"))\n",
     HEADER & "(dacti \" a\" (tcita \"datni+vreji\" 85) (tcita \"cukta\"))\n" &
-        "(dacti \"notes/plan.md\" (tcita \"vreji\" 1) (tcita \"datni\") " &
+        "(dacti \"notes/plan.md\" (tcita \"vreji\" \"old file\" 1) (tcita \"datni\") " &
         "(tcita \"datni+datni\" 99))\n" &
-        "(dacti \"é\" (tcita \"mlatu+zdani\" 50))\n",
+        "(dacti \"é\" (tcita \"mlatu+zdani\" 50) (tcita \"brife\" \"wind\"))\n",
   ]
     ## Hold same things as NIF, written by hand.
   TEXTS_TAB = [
     HEADER_TAB,
     HEADER_TAB & "notes\tdatni\n",
     HEADER_TAB & " a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
-        "é\tmlatu+zdani\n",
+        "é\tmlatu+zdani brife\n",
   ]
-    ## Hold same things in form before NIF, written by hand; it has no place for confidence.
+    ## Hold same things in form before NIF, by hand; it has no place for gloss or confidence.
 
   #  Hold every gismu of list, cmavo left out, since random tags draw gismu alone.
   WORDS_GISMU = block:
@@ -139,9 +143,15 @@ proc confidenceRandom(): Option[int] =
   if rand(3) == 0: none(int) else: some(rand(1..99))
 
 
+proc glossRandom(): string =
+  ## Draw gloss, or empty one for none, one time in three.
+  if rand(2) == 0: "" else: GLOSSES.sample
+
+
 proc keptRandom(): seq[TagKept] =
-  ## Draw one to three random tags, each with confidence or none.
-  for _ in 1..rand(1..3): result.add TagKept(tag: tagRandom(), confidence: confidenceRandom())
+  ## Draw one to three random tags, each with gloss and confidence or without.
+  for _ in 1..rand(1..3):
+    result.add TagKept(tag: tagRandom(), gloss: glossRandom(), confidence: confidenceRandom())
 
 
 proc nameRandom(): string =
@@ -163,7 +173,8 @@ proc rowsRandom(): seq[Row] =
     var row: Row = (name, @[])
     for _ in 1..rand(1..3):
       let tanru = tagRandom().words.mapIt($it).join("+")
-      if row.kept.allIt(it[0] != tanru): row.kept.add (tanru, confidenceRandom())
+      if row.kept.allIt(it.tanru != tanru):
+        row.kept.add (tanru, glossRandom(), confidenceRandom())
     result.add row
 
 
@@ -172,23 +183,26 @@ func spelledNif(rows: openArray[Row]): string =
   result = HEADER
   for (name, kept) in rows:
     result.add "(dacti \"" & name & "\""
-    for (tanru, confidence) in kept:
+    for (tanru, gloss, confidence) in kept:
       result.add " (tcita \"" & tanru & "\"" &
+          (if gloss.len > 0: " \"" & gloss & "\"" else: "") &
           (if confidence.isSome: " " & $confidence.get else: "") & ")"
     result.add ")\n"
 
 
 func spelledTab(rows: openArray[Row]): string =
-  ## Write things in form before NIF, by hand, since library writes none; confidence goes.
+  ## Write things in form before NIF, by hand, as library writes none; gloss and confidence go.
   result = HEADER_TAB
-  for (name, kept) in rows: result.add name & "\t" & kept.mapIt(it[0]).join(" ") & "\n"
+  for (name, kept) in rows: result.add name & "\t" & kept.mapIt(it.tanru).join(" ") & "\n"
 
 
 func toRows(index: Index): seq[Row] =
   ## List things of index as rows suite spells.
-  index.resources.mapIt((
-    it.name, it.kept.mapIt((it.tag.words.mapIt($it).join("+"), it.confidence)),
-  ))
+  for resource in index.resources:
+    var row: Row = (resource.name, @[])
+    for one in resource.kept:
+      row.kept.add (one.tag.words.mapIt($it).join("+"), one.gloss, one.confidence)
+    result.add row
 
 
 proc poolSamples(): seq[Sample] =
@@ -302,7 +316,7 @@ suite "Internal: Index":
       check loaded.is_loaded  # reader accepts canonical text
       if loaded.is_loaded:
         check loaded.index.toNif == rows.spelledNif  # round trip, text through index
-        check loaded.index.toRows == rows  # each name, tag and confidence, as text gives it
+        check loaded.index.toRows == rows  # each name, tag, gloss and confidence, as text gives it
     for k, text in TEXTS_CANONICAL:
       let loaded = text.readIndex
       check loaded.is_loaded and loaded.index.toNif == text  # round trip, text by hand
@@ -323,11 +337,13 @@ suite "Internal: Index":
           HEADER & "(dacti \"notes\" (tcita \"datni\" 5))\n"  # normalises to canonical
 
 
-  test "text of form before NIF reads as same index with no confidence, and writes back as NIF":
+  test "text of form before NIF reads as same index with no gloss or confidence, and writes NIF":
     # Ruling on #1673D2: index file takes NIF, and each file before it still opens.
     func unsure(rows: seq[Row]): seq[Row] =
-      ## Drop confidence of each tag, which old form has no place for.
-      rows.mapIt((it.name, it.kept.mapIt((it[0], none(int)))))
+      ## Drop gloss and confidence of each tag, which old form has no place for.
+      result = rows
+      for row in result.mitems:
+        for one in row.kept.mitems: (one.gloss, one.confidence) = ("", none(int))
 
     randomize(SEED)
     let things = poolRows()
@@ -344,7 +360,7 @@ suite "Internal: Index":
       let loaded = text.readIndex  # tag repeated, spaces
       check loaded.is_loaded and loaded.index.toRows == ROWS_CANONICAL[1]  # normalises
     check readIndex(HEADER_TAB & "notes\t datni   vreji \n").index.toRows ==
-        @[("notes", @[("datni", none(int)), ("vreji", none(int))])]  # spaces run, tags apart
+        @[("notes", @[("datni", "", none(int)), ("vreji", "", none(int))])]  # spaces run
     check "rictadni index 1".readIndex.index == Index()  # header alone, no line feed
 
 
@@ -360,6 +376,20 @@ suite "Internal: Index":
     index.addTags("Alice's (book)", [readTanru("datni").get])
     check index.toNif ==
         HEADER & "(dacti \"Alice\\27s \\28book\\29\" (tcita \"datni\"))\n"  # NIF 2027 escapes
+
+
+  test "gloss of any bytes reads back whole, and empty one is written as none":
+    let datni = readTanru("datni").get
+    for character in '\0'..'\255':  # every byte, exhaustive, since gloss refuses none
+      for gloss in [$character, "a" & character & "b"]:
+        for confidence in [none(int), some(5)]:
+          var index: Index
+          index.addTagsKept("notes", [TagKept(tag: datni, gloss: gloss, confidence: confidence)])
+          let loaded = index.toNif.readIndex
+          check loaded.is_loaded and loaded.index == index  # byte escaped or not, back as it was
+    var index: Index
+    index.addTagsKept("notes", [TagKept(tag: datni, gloss: "", confidence: some(5))])
+    check index.toNif == HEADER & "(dacti \"notes\" (tcita \"datni\" 5))\n"  # one form for none
 
 
   test "adding tags twice changes nothing adding once did not":
@@ -380,34 +410,42 @@ suite "Internal: Index":
         check index.countTags(sample.name) == index.tagsHeld(sample.name).len  # 0 where none held
 
 
-  test "tag held keeps its confidence, or its lack of one, where it is added again":
+  test "tag held keeps its gloss and its confidence, or its lack of one, where it is added again":
     randomize(SEED)
     let (datni, vreji) = (readTanru("datni").get, readTanru("vreji").get)
-    for first in [none(int), some(1), some(99)]:
-      for second in [none(int), some(1), some(99)]:  # each pair, exhaustive over kinds
+    var origins: seq[tuple[gloss: string, confidence: Option[int]]]
+    for gloss in ["", "data"]:
+      for confidence in [none(int), some(1), some(99)]: origins.add (gloss, confidence)
+    for first in origins:
+      for second in origins:  # each pair, exhaustive over kinds
+        func keep(tag: Tag, origin: typeof(first)): TagKept =
+          ## Build tag with gloss and confidence of origin.
+          TagKept(tag: tag, gloss: origin.gloss, confidence: origin.confidence)
+
         var index: Index
-        index.addTagsKept("notes", [TagKept(tag: datni, confidence: first)])
-        index.addTagsKept("notes", [TagKept(tag: datni, confidence: second),
-            TagKept(tag: vreji, confidence: second)])
-        check index.resource("notes").get.kept == @[TagKept(tag: datni, confidence: first),
-            TagKept(tag: vreji, confidence: second)]  # tag held stays, and tag it lacks comes
+        index.addTagsKept("notes", [datni.keep(first)])
+        index.addTagsKept("notes", [datni.keep(second), vreji.keep(second)])
+        check index.resource("notes").get.kept ==
+            @[datni.keep(first), vreji.keep(second)]  # tag held stays, and tag it lacks comes
         index.removeTags("notes", [datni])
-        index.addTagsKept("notes", [TagKept(tag: datni, confidence: second)])
-        check index.resource("notes").get.kept[^1].confidence == second  # removed, so taken again
+        index.addTagsKept("notes", [datni.keep(second)])
+        check index.resource("notes").get.kept[^1] == datni.keep(second)  # removed, so taken again
     var passed = 0
     for _ in 1..SAMPLES:
       let before = indexRandom()
       if before.resources.len == 0: continue
       let
         resource = before.resources.sample
-        kept = TagKept(tag: resource.tags.sample, confidence: confidenceRandom()) & keptRandom()
+        kept = TagKept(
+          tag: resource.tags.sample, gloss: glossRandom(), confidence: confidenceRandom()
+        ) & keptRandom()
       if resource.kept.allIt(it != kept[0]): inc passed
       var after = before
       after.addTagsKept(resource.name, kept)
       let held = after.resource(resource.name).get.kept
       check held[0..<resource.kept.len] == resource.kept  # domain: each tag held stays whole
       for one in held[resource.kept.len..^1]: check one in kept[1..^1]  # rest as given
-    check passed >= FLOOR_AGAIN  # held tag came with another confidence often enough
+    check passed >= FLOOR_AGAIN  # held tag came with another origin often enough
 
 
   test "adding no tag changes nothing, so text written still reads back":
@@ -531,7 +569,11 @@ suite "Internal: Index":
     check $text_cut.len in readIndex(text_cut).problem and "`)`" in readIndex(text_cut).problem
     for node in ["(dacti)", "(dacti notes (tcita \"datni\"))", "(dacti \"beta\" \"datni\")",
         "(dacti \"beta\" (tcita))", "(dacti \"beta\" (tcita datni))",
-        "(dacti \"beta\" (tcita \"datni\" \"80\"))", "(dacti \"beta\" (tcita \"datni\" 0))",
+        "(dacti \"beta\" (tcita \"datni\" \"\"))", "(dacti \"beta\" (tcita \"datni\" \"\" 5))",
+        "(dacti \"beta\" (tcita \"datni\" \"a\" \"b\"))", "(dacti \"beta\" (tcita \"datni\" a))",
+        "(dacti \"beta\" (tcita \"datni\" 5 \"a\"))", "(dacti \"beta\" (tcita \"datni\" \"a\" 0))",
+        "(dacti \"beta\" (tcita \"datni\" \"a\" 100))",
+        "(dacti \"beta\" (tcita \"datni\" \"a\" 5 5))", "(dacti \"beta\" (tcita \"datni\" 0))",
         "(dacti \"beta\" (tcita \"datni\" 100))", "(dacti \"beta\" (tcita \"datni\" 5 5))",
         "(dacti \"beta\" (stidi \"datni\"))", "(stidi \"cukta\" \"book\" 80)", "\"beta\"",
         "(stidi \"beta\" (tcita \"datni\"))"]:

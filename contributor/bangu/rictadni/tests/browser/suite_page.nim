@@ -731,29 +731,36 @@ proc checkRuntime() {.async.} =
   expectThat texts("#tags .chip") == @["purdi"], "second click drops tag again"
   ended "Each tile keeps its gismu as tag, or drops it, and keep all keeps each"
 
-  # Read what storage and card say of confidence each tag came with.
+  # Read what storage and card say of suggestion each tag came from.
   discard tile("barda").click()
   const text_kept = "(.nif27)\n(.lang \"rictadni-1\")\n" &
-      "(dacti \"notes/text.md\" (tcita \"purdi\" 85) (tcita \"barda\"))\n"
+      "(dacti \"notes/text.md\" (tcita \"purdi\" \"garden\" 85) " &
+      "(tcita \"barda\" \"big `one`\"))\n"
     #  Hold index as its file spells it, written apart from code of page.
-  expectThat storageText() == text_kept, "storage keeps confidence of each tag; got `" &
+  expectThat storageText() == text_kept, "storage keeps gloss and confidence; got `" &
       storageText() & "`"
   discard all("#tags .chip")[1].click()
-  expectThat all("#card .sure")[0].hidden.to(bool), "card says nothing where model gave none"
+  expectThat texts("#card .suggested") == @[LANGUAGE_PAGE.cardSuggested("big `one`", none(int))],
+      "card names gloss alone where model gave no confidence; got `" &
+      $texts("#card .suggested") & "`"
   discard all("#tags .chip")[0].click()
-  expectThat not all("#card .sure")[0].hidden.to(bool) and
-      texts("#card .sure") == @[LANGUAGE_PAGE.cardSure(85)], "card names confidence; got `" &
-      $texts("#card .sure") & "`"
+  expectThat not all("#card .suggested")[0].hidden.to(bool) and
+      texts("#card .suggested") == @[LANGUAGE_PAGE.cardSuggested("garden", some(85))],
+      "card names gloss and confidence; got `" & $texts("#card .suggested") & "`"
   let act = all("#card .actions button")[0]
   discard act.click()
-  expectThat all("#card .sure")[0].hidden.to(bool), "line goes once button drops tag"
+  expectThat all("#card .suggested")[0].hidden.to(bool), "line goes once button drops tag"
   discard act.click()
-  expectThat not all("#card .sure")[0].hidden.to(bool), "line comes back as button keeps it again"
+  expectThat not all("#card .suggested")[0].hidden.to(bool), "line comes back as it is kept again"
+  DOCUMENT.body.press("/")
+  typeInto("query", "one")
+  expectThat rows() == @["notes/text.md"], "menu finds thing by word of gloss of `barda`"
+  byId("query").press("Escape")
   discard all("#tags .remove")[1].click()
   tagTyped("purdi")
-  expectThat all("#card .sure")[0].hidden.to(bool), "tag person typed has no confidence"
+  expectThat all("#card .suggested")[0].hidden.to(bool), "tag person typed came from no suggestion"
   expectThat "(tcita \"purdi\"))" in storageText(), "nor in storage; got `" & storageText() & "`"
-  ended "Tag kept from suggestion holds its confidence, and tag typed holds none"
+  ended "Tag kept from suggestion holds its gloss and confidence, and tag typed holds neither"
 
   # Press Control with Enter in field of tags, then in menu: each does one act, and never two.
   let (tags, count) = (texts("#tags .chip"), COUNT_ASKED)
