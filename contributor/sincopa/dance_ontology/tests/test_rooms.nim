@@ -67,8 +67,8 @@ const  #  Set what is drawn.
     ## Let phone be laid down, and then slide evenly on, with light out from so many seconds of
     ##     film on to so many.
   SLID_OFF_MOST: array[bool, float] = [0.006, 0.02]
-    ## Let it come out so many metres off at any moment, in light and where light goes out: 0.0025
-    ##     and 0.011 at most of four drawn rooms.
+    ## Let it come out so many metres off at any moment, in light and where light goes out: 0.005
+    ##     and 0.012 at most of 20 drawn films each.
   HOUR = [(0.6, 3600.6)]  ## Let phone film for so long.
   SEED_ADDING = 16  ## Draw chip that wanders past what `CALM_TURN` lets turn stray, in first hour.
   ADDED_LEFT = 2e-4  ## Let chip add so many radians each second once that is taken off.
@@ -472,26 +472,44 @@ suite "Internal: Rooms":
     let
       share = (0.5 * (moments[last].at + moments[last+1].at) - moments[0].at) /
         (moments[^1].at - moments[0].at)
-      far = outcome.room.height(outcome.looks, outcome.survey.felt).get.far
-      far_raised = raised.height(outcome.looks, outcome.survey.felt).get.far
+      far = outcome.room.height(outcome.looks, outcome.survey.takes, outcome.survey.felt).get.far
+      far_raised = raised.height(outcome.looks, outcome.survey.takes, outcome.survey.felt).get.far
     checkpoint &"`{last + 1}` of `{moments.len}` are in hand, for `{share}` of time"
     check far_raised - far =~ share
     check float(last + 1) / float(moments.len) - share > 0.005  # Else count of them would do too.
 
 
+  test "height counts time of films alone, since nothing shows phone between them":
+    # Raise phone through second film, and read how much of mean that film is.
+    let outcome = outcomes[0]
+    var
+      raised = outcome.room
+      spans: array[2, Slice[float]] = [Inf .. -Inf, Inf .. -Inf]  # Hold first and last moment.
+    for moment in raised.moments.mitems:
+      let film = outcome.survey.takes[moment.take].film
+      spans[film] = min(spans[film].a, moment.at) .. max(spans[film].b, moment.at)
+      if film == 1: moment.place.z += 1.0
+    let
+      lasted = spans.mapIt(it.b - it.a)
+      far = outcome.room.height(outcome.looks, outcome.survey.takes, outcome.survey.felt).get.far
+      far_raised = raised.height(outcome.looks, outcome.survey.takes, outcome.survey.felt).get.far
+    checkpoint &"height goes from `{far}` to `{far_raised}`, and films last `{lasted}`"
+    check far_raised - far =~ lasted[1] / (lasted[0] + lasted[1])
+
+
   test "floor is taken away where nothing tells well how high phone stood":
     let outcome = filmedDance(@[RESTS_DANCED..Inf])
     var room = outcome.room
-    check room.grounded(outcome.looks, outcome.survey.felt).isSome
+    check room.grounded(outcome.looks, outcome.survey.takes, outcome.survey.felt).isSome
     check room.floor.isSome and room.on_floor.len > 0
 
     # Show nothing of time in hand, since that alone tells how large room is.
     let
       looks = outcome.looks.filterIt(room.moments[it.moment].at > RESTS_DANCED + LAYING)
-      height = room.height(looks, outcome.survey.felt)
+      height = room.height(looks, outcome.survey.takes, outcome.survey.felt)
     checkpoint $height
     check height.isSome
-    check room.grounded(looks, outcome.survey.felt).isNone
+    check room.grounded(looks, outcome.survey.takes, outcome.survey.felt).isNone
     check room.floor.isNone and room.on_floor.len == 0
 
 
