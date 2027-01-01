@@ -15,6 +15,7 @@
 ##   |-----------|------------------------------------------------------------------------|
 ##   | `offers`  | list rows for line, in order of table                                  |
 ##   | `toLine`  | write row as person would type it                                      |
+##   | `isCalled`| tell whether act answers to text that person types                     |
 ##   |-----------|------------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
@@ -38,6 +39,11 @@ type Offer* = object  ## Define one row that menu gives for line.
 func names(action: Action): seq[string] =
   ## Give each word that person can type for act, that of file first.
   @[$action] & action.described.said
+
+
+func isCalled*(action: Action, text: string): bool =
+  ## Tell whether word that file or line can give for act opens as text does, in small letters.
+  action.names.anyIt(it.startsWith(text))
 
 
 func isPressed(action: Action): bool =

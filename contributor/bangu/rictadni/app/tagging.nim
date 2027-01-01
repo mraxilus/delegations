@@ -359,12 +359,17 @@ proc changed(outcome: Outcome) =
   renderFront()
 
 
-proc tagged(outcome: Outcome, words: openArray[string]) =
-  ## Show what `tag` answered for words: tags of thing in front, or why it refused them or name.
+proc refuse(outcome: Outcome, words: openArray[string]) =
+  ## Say why `tag` or `untag` refused words, or name of thing, under field that holds them.
   case outcome.code
   of 0: discard
   of 1: refuseWords(outcome.report, words.join(" "))
   else: TAGGING_PAGE.hosts.name.refuse(Message.ProblemName.words(LANGUAGE_PAGE))
+
+
+proc tagged(outcome: Outcome, words: openArray[string]) =
+  ## Show what `tag` answered for words: tags of thing in front, or why it refused them or name.
+  outcome.refuse(words)
   showNotice(
     if outcome.code != 0: none(Message)
     elif outcome.index.isSome: some(Message.NoticeKept)
@@ -392,12 +397,12 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
 
 
 proc untagWith*(words: openArray[string]) =
-  ## Run `untag` on thing in front with each word; show its tags, or why words were refused.
+  ## Run `untag` on thing in front with each word; show its tags, or why it refused words or name.
   if words.len == 0: return
   catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(@["untag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
-  if outcome.code == 1: refuseWords(outcome.report, words.join(" "))
+  outcome.refuse(words)
   showNotice(
     if outcome.code != 0: none(Message)
     elif outcome.index.isSome: some(Message.NoticeRemoved)

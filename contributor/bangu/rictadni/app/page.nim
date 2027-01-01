@@ -117,6 +117,10 @@ proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
 
+proc isControl(element: JsObject): bool {.importjs:
+    "(#.closest('a, button, summary') !== null)".}
+  ## Test element is button or link, or stands in one, so Enter and Space work it.
+
 proc isUndoing(element: JsObject): bool {.importjs:
     "((e) => !!e && (!!e.closest('textarea') || !!e.closest('input') && e.value !== ''))(#)".}
   ## Test element is field whose undo browser does by itself: text area, or field that holds text.
@@ -361,6 +365,11 @@ proc samplesOffered(): seq[Sample] =
         source: work.source.toText)
 
 
+proc samplesNamed(words: string): seq[Sample] =
+  ## List each sample whose name holds words, in order of menu; line and key name one alike.
+  SAMPLES_PAGE.filterIt(words.toLowerAscii in it.name.toLowerAscii)
+
+
 proc openSample(sample: Sample) =
   ## Put sample in front as thing of its name, with its text in field, and close menu.
   ##   Sample can stand in front already, over text that person typed there.
@@ -485,18 +494,16 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
   of Action.Ask: discard byId("form").requestSubmit()
   of Action.Change: openSettings()
   of Action.Copy: discard copyCommand()
-  of Action.Find: timed(Work.Find, event, proc() = searchMenu(words))
+  of Action.Find: timed(Work.Find, event, proc() = searchMenu($action & " " & words))
   of Action.KeepAll: timed(Work.Tag, event, proc() = keepSuggested())
   of Action.Menu: timed(Work.Menu, event, proc() = openMenu(""))
   of Action.Open: timed(Work.Find, event, proc() = openThing(words))
   of Action.Read: timed(Work.Read, event, proc() = read(words.strip))
   of Action.Report: readReport(is_asked = true)
   of Action.Sample:
-    for sample in SAMPLES_PAGE:
-      if cmpIgnoreCase(sample.name, words) != 0: continue
-      let chosen = sample
-      timed(Work.Find, event, proc() = openSample(chosen))
-      return
+    let samples = samplesNamed(words)
+    timed(Work.Find, event, proc() =
+      if samples.len > 0: openSample(samples[0]) else: searchMenu($action & " " & words))
   of Action.Sizes:
     if not CHOSEN.isOn(Action.Times): flipTimes()
     discard byId("profile-try").click()
@@ -555,7 +562,7 @@ proc itemOffer(offer: Offer): JsObject =
     if not offer.is_whole:
       searchMenu(offer.toLine)
       return
-    if offer.action != Action.Find: closeMenu()
+    closeMenu()
     perform(offer.action, [offer.action.described.toParameter(offer.words)], event))
 
 
@@ -571,6 +578,7 @@ proc listFound() =
   ## List what query says as line, each act and each sample whose name holds it, then things that it
   ##   finds; choose first thing, else first row.
   ##   Line of act with its words, as `tag cukta`, stands alone, since person means no query then.
+  ##     Line `find` gives things that its words find, and no act, though words name one.
   ##     Cost: query of two words that opens with name of act needs `find` before it.
   ##   Empty query lists no sample, since chip of each stands over list then.
   ##   Say in field whether menu lists any.
@@ -578,26 +586,29 @@ proc listFound() =
   let
     query = $byId("query").value.to(cstring)
     sought = query.strip.toLowerAscii
+    offers = CHOSEN.offers(query)
+    is_finding = offers.len > 0 and offers[0].is_whole and offers[0].action == Action.Find
   var
     offered: seq[JsObject]
-    is_line = false  # Tell whether query is act with its words, so it finds nothing beside.
-  let offers = CHOSEN.offers(query)
+    is_line = is_finding  # Tell whether query is act with its words, so no other act stands there.
   for offer in offers:
+    if is_finding: break
     if offer.is_whole and offer.action == Action.Sample:
-      for sample in SAMPLES_PAGE:
-        if offer.words.toLowerAscii in sample.name.toLowerAscii: offered.add itemSample(sample)
+      for sample in samplesNamed(offer.words): offered.add itemSample(sample)
     elif offer.is_whole or offer.action notin ACTIONS_LISTED: offered.add itemOffer(offer)
     is_line = offer.is_whole and ' ' in sought
   for action in ACTIONS_LISTED & ACTIONS_FOUND:
     if is_line or (sought.len == 0 and action in ACTIONS_FOUND): continue
-    if action.message.isNamed(sought) and action.isOffered: offered.add itemAct(action)
+    if (action.message.isNamed(sought) or action.isCalled(sought)) and action.isOffered:
+      offered.add itemAct(action)
   for direction in Direction:
     if is_line: continue
     if LUT_MESSAGE_BY_STEP[direction].isNamed(sought) and direction.isTurnable:
       offered.add itemStep(direction)
-  for sample in SAMPLES_PAGE:
-    if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
-  if is_line and offered.len > 0: listShown(offered) else: findShown(query, offered)
+  if sought.len > 0 and not is_finding:
+    for sample in samplesNamed(sought): offered.add itemSample(sample)
+  if is_line and offered.len > 0: listShown(offered)
+  else: findShown(if is_finding: offers[0].words else: query, offered)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
 
   # Give each row its id, and choose one of them; last list named row that is gone.
@@ -640,10 +651,10 @@ proc storageChanged(event: JsObject) =
 proc searchMenu(query: string) =
   ## Put query in field of menu, which opens where it is closed, and list what it finds.
   openMenu(query)
+  discard byId("query").focus()
   if $byId("query").value.to(cstring) == query: return
   byId("query").value = cstring(query)
   listFound()
-  discard byId("query").focus()
 
 
 proc openMenu(query: string) =
@@ -659,8 +670,11 @@ proc openMenu(query: string) =
 
 proc rowKeyPressed(event: JsObject) =
   ## Answer keys of field of menu: arrows walk rows, and Enter chooses row as click on it does.
-  let (key, at) = ($event.key.to(cstring), selected())
-  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or event.isControlled: return
+  ##   Key held with Control or Alt belongs to text of settings, which can give it to act.
+  let
+    (key, at) = ($event.key.to(cstring), selected())
+    is_held = event.isControlled or event.altKey.to(bool)
+  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or is_held: return
   discard event.preventDefault()
   case key
   of "Enter":
@@ -674,13 +688,18 @@ proc rowKeyPressed(event: JsObject) =
     select((at.get + (if key == "ArrowDown": 1 else: count - 1)) mod count)
 
 
-proc closeTop() =
-  ## Close menu, else card, else panel of times; panel goes first where it holds focus.
-  let panel = byId("profile")
+proc closeTop(): bool =
+  ## Close menu, else card, else panel of times, and tell whether one of them stood open.
+  ##   Panel goes before card where it holds focus.
+  let
+    (card, panel) = (byId("card"), byId("profile"))
+    is_card = not card.hidden.to(bool)
+    is_panel = not panel.hidden.to(bool)
+  result = true
   if not byId("palette-back").hidden.to(bool): closeMenu()
-  elif panel.hidden.to(bool): closeCard()
-  elif byId("card").hidden.to(bool) or panel.contains(DOCUMENT.activeElement).to(bool): flipTimes()
-  else: closeCard()
+  elif is_panel and (not is_card or panel.contains(DOCUMENT.activeElement).to(bool)): flipTimes()
+  elif is_card: closeCard()
+  else: result = false
 
 
 proc stepPressed(key: Key[Action], event: JsObject) =
@@ -702,17 +721,19 @@ proc keyPressed(event: JsObject) =
   ## Do act that text of settings gives to key, and close what stands on top at Escape.
   ##   Key that types something, as `/`, types itself in field, since name of thing is often path.
   ##   Key that text gives to nothing belongs to browser.
+  ##   Escape closes first, Enter and Space work control that has focus, and Tab moves focus.
+  ##     So no text of settings locks person by keyboard out of page.
   ##   Key that stays down acts once, since act that turns panel on would turn it off again.
   if event.isComposing.to(bool): return
   let
     pressed = settings_page.keyPressed(event)
     is_held = event.isControlled or event.altKey.to(bool)
-  if pressed.isNone:
-    if not is_held and $event.key.to(cstring) == "Escape": closeTop()
-    return
+  if not is_held and $event.key.to(cstring) == "Escape" and closeTop(): return
+  if pressed.isNone: return
   let
     key = pressed.get
     is_open = not byId("palette-back").hidden.to(bool)
+  if key.chord.isMoving or (key.chord.isWorking and event.target.isControl): return
   if key.signal.isSome:
     stepPressed(key, event)
     return

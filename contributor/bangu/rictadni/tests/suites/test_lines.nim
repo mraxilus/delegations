@@ -97,6 +97,9 @@ suite "Internal: Lines":
     for action in ACTIONS_PRESSED:
       checkpoint $action
       check ($action).rows.len == 0
+      check action.isCalled($action)
+    check Action.Ask.isCalled("sugg")  # other word for same act
+    check not Action.Ask.isCalled("sk")
 
 
   test "query that names no act gives no row":

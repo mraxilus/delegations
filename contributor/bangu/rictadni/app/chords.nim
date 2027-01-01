@@ -37,6 +37,9 @@ const
   ]
     ## Hold keys that type nothing, or whose letter page never sees, as browser names them.
   KEYS_HELD = ["Ctrl+", "Alt+", "Shift+"]  ## Hold keys that person holds with one, in their order.
+  CHORDS_MOVING = ["Tab", "Shift+Tab"]  ## Hold keys that move focus, so no act can have them.
+  CHORDS_WORKING = ["Enter", "Shift+Enter", "Space"]
+    ## Hold keys that work button or link that has focus, before any act has them.
 
 
 func nameTyped(key: string): string =
@@ -99,6 +102,14 @@ func toShortcut*(chord: string): string =
       return result[0 ..< result.len-name.len] & PREFIX_ARROW & name
   for (sign, name) in LUT_NAME_BY_SIGN:
     if sign != " " and result.endsWith(name): return result[0 ..< result.len-name.len] & sign
+
+
+func isMoving*(chord: string): bool = chord in CHORDS_MOVING
+  ## Tell whether key moves focus, so person by keyboard would be stuck without it.
+
+
+func isWorking*(chord: string): bool = chord in CHORDS_WORKING
+  ## Tell whether key works button or link that has focus, so page leaves it to that one.
 
 
 func isTyping*(chord: string): bool =
