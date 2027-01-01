@@ -545,6 +545,18 @@ async function driveDeskWords(browser: Browser): Promise<void> {
     (await seat.text('#strip')).startsWith('muvdu'), await seat.text('#strip'));
   await seat.checkExample();
 
+  // Words on buttons of answer work as line, as voice says them and as phone types them.
+  for (const [button, left] of [['.leave', 1], ['.choice', 0]] as const) {
+    for (const form of ["'", '’']) {
+      await seat.line('vimcu pixro');
+      const words = (await seat.text(`#strip ${button}`)).replace("'", form);
+      await seat.line(words);
+      report(`“${words}” answers as its button does`,
+        await page.locator(card('picture')).count() === left, await seat.told());
+      if (left === 0) await seat.line('xruti');
+    }
+  }
+
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
     const is_dressed = path === PAGE_FALSE;

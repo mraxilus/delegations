@@ -238,6 +238,9 @@ suite "Internal: Lines":
       check dialogue.state.thing("picture").isNone
     check DESK_FIRST.said("remove the pictura", "yes, done").state.thing("picture").isNone
     check DESK_FIRST.said("write", "33", "yes no").state.things[^1].text == "yes no"
+    check DESK_FIRST.said("write", "33", "okay, done").state == DESK_FIRST
+    let strange = DESK_FIRST.said("remove the pictura", "yes fnord")
+    check strange.state == DESK_FIRST and strange.told == some("fnord".wordUnknown)
 
 
   test "signal heard with doubt runs nothing, and asks for it again":
