@@ -859,6 +859,41 @@ the temporary files, and a killed program would leave it so.
 
 *Checked.* As Saves gives, by the acts of somebody else in `test_each_call.nim`.
 
+## Private files
+
+**The writer of a private file alone may read it and write it, from its first byte.**
+`contributor/bangu/rictadni` asked for it on repository issue 1986, for a paid answer and the text
+of a person. Each other save gives a new file the rights of any new file, and keeps those of an old
+one.
+
+- **A private save always renames, and never copies.** A copy would keep the rights of the old file,
+  and a program that held it open would read the new bytes. So the second file always stands beside
+  the path. A folder that takes no new file refuses the save.
+- **It replaces a plain file or a link, and nothing else.** A link is never followed, since somebody
+  else could lead it to a file of theirs. A pipe, a device and a folder are refused, and so is a
+  file that its writer may not write. The path is asked at the start, and once more at the end.
+- **Rights are given by number, and then read back.** The mask of a person can take the right to
+  write from a new file too. A disk can also say that it gave rights which it does not have. The
+  save is refused there.
+- **A folder can give each new file a list of more people who may read.** The file keeps that list,
+  but its rights leave those people none. Another user was refused such a file on 2027-01-01, and
+  read a common file beside it.
+- Cost: the new file loses the owner, the attributes and the second names of the old one. An old
+  file with a second name keeps its bytes under that one, with the rights that it had.
+- Cost: on Windows, `is_private` changes nothing. A new file there takes the rights of its folder,
+  and this writes no list of them. Rejected for now: such a list, since no user asks for it.
+- The administrator of a machine reads each file all the same, and so does a program that the writer
+  starts.
+
+*Checked.* **Verified by tests over each place, on Linux.** One saves under five masks over seven
+kinds of place. In `test_each_call.nim`, each call is refused in turn, and the program is killed
+before each. Somebody else also acts before each call. Under Wine, random files are saved so,
+and nothing reads their rights.
+
+Verified by 26 faults planted one at a time on 2027-01-01. Tests catch 24 of them. One other leaves
+out the bits that name an owner to each run, and no new file had them. The last one is read only
+where the system refuses to look at the path, and such a save is refused anyway.
+
 ## Pictures
 
 **`writePng` writes a picture as a PNG file, in a stream.** It replicates the Portable Network

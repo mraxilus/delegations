@@ -430,6 +430,10 @@ steps.note(field, typed, after, Edit.EraseWord)  # Each change of text, so undo 
   `glazier_1.part`, and an old file at the path means that the new one is gone.
 - **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
   is refused.
+- **`initSave(path, is_private = true)` makes a file that its writer alone may read**, from its
+  first byte, for a password or a private text. It replaces a plain file or a link at the path, and
+  never follows that link. On Windows it changes nothing, since a file there takes the rights of its
+  folder.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
   `uint32` does, with red in its lowest byte and an alpha that nobody reads.
 - **The program stops where the pixels do not fill the picture.** So a buffer that is too short, or
