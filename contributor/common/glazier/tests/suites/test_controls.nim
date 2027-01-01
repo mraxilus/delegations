@@ -393,6 +393,7 @@ suite "Internal: Controls":
     expectFrame(false): discard window.controls.takeKeyDown(KeyControl.Other)
     expectFrame(false):  # Scene has it.
       discard window.controls.takeButtonDown(ButtonMouse.Left, 150, 30, window.now)
+    expectFrame(false): window.controls.takeMotion(160, 30, window.now)
 
 
   test "an error in the answer to a press leaves that press answered":
@@ -1129,6 +1130,57 @@ suite "Internal: Parts that Scroll":
     check not window.controls.isAnswering
     window.rest
     check window.tops == [15.0, 0.0]
+
+
+  test "a tap shows until its moment ends, and then its window rests":
+    var window = open()
+    check window.controls.takeFingerDown(7, 10, 30, window.now)
+    check window.controls.takeFingerUp(7, 10, 30, window.now)
+    let ended = window.now + 0.15
+    for (now, is_shown) in [(window.now, true), (ended, false), (ended, false)]:
+      window.controls.begin(SIZE.height, now)
+      check window.controls.press("in", (0.0, 20.0, 50.0, 20.0)).is_held == is_shown
+      window.controls.finish
+    check not window.controls.isMoving
+
+
+  test "a control beside a finger is under it only where both share some place":
+    # Finger covers whole pixels from 237 to 263 across, and from 87 to 113 down.
+    for (x, y, is_under) in [
+      (263.0, 90.0, false), (262.0, 90.0, true), (187.0, 90.0, false), (188.0, 90.0, true),
+      (225.0, 113.0, false), (225.0, 112.0, true), (225.0, 67.0, false), (225.0, 68.0, true),
+    ]:
+      var
+        controls: Controls
+        is_pressed: bool
+      for i in 1..2:
+        controls.begin(SIZE.height, SECONDS_FRAME * float(i))
+        controls.sheet("sheet", FRAME_SHEET):
+          is_pressed = controls.press("in", (x, y, 50.0, 20.0)).is_pressed
+        controls.finish
+        if i == 2: break
+        check controls.takeFingerDown(7, 250, 100, SECONDS_FRAME)
+        check controls.takeFingerUp(7, 250, 100, SECONDS_FRAME)
+      check is_pressed == is_under
+
+
+  test "a row that a part hides is under no finger past that part, also where it stands first":
+    var
+      controls: Controls
+      top = 0.0
+      answer: Press
+    for i in 1..2:
+      controls.begin(SIZE.height, SECONDS_FRAME * float(i))
+      controls.part("part", (0.0, 0.0, 100.0, 50.0), 400, top):
+        check not controls.press("row", (0.0, 56.0, 100.0, 20.0)).is_pressed
+      # Sheet leaves some of finger to what stands under it, so row could count.
+      controls.sheet("sheet", (45.0, 50.0, 100.0, 100.0)):
+        answer = controls.press("in", (45.0, 70.0, 100.0, 8.0))
+      controls.finish
+      if i == 2: break
+      check controls.takeFingerDown(7, 50, 66, SECONDS_FRAME)
+      check controls.takeFingerUp(7, 50, 66, SECONDS_FRAME)
+    check answer.is_pressed
 
 
   test "a second finger and a finger that the system takes back press nothing":
