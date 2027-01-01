@@ -470,6 +470,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       "zdani le dargu le karce"
     ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
     ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
+  TEXT_BURST = "mi klama le zarci"  ## pa jufra poi ro lerfu be ke'a cu klama ca pa gunka
   TEXTS_BROKEN = [("mi klama .i do cadzu", 2), ("mi cusku lu mi klama .i do cadzu li'u", 2),
       ("mi klama lo zarci", 1)]
     ## lo selci'a .e le klani be lo pagbu be ri to `units` toi
@@ -6378,6 +6379,38 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no word in its own task and none in next frame, builds only words that " &
         "changed in frame after, and each unit keeps its element"
+
+  # so'i lerfu poi klama ca pa gunka cu se pixra ba lo nu le prenu cu sisti to `#1489D7` toi
+  #   .i pa samtci poi ciska pa jufra sepi'o pa valsi cu ka'e benji ro lerfu secau lo temci
+  #   .i ro valsi pu le romoi cu mulno gi'e ku'i ponse no linji pu lo nu le prenu cu sisti
+  #   .i pa valsi poi ca'o se ciska po'o cu denpa no nu sisti
+  block:
+    drawn(cstring("").toModel(true), none((int, int, bool)))
+    editor.focused
+    selected(0, 0)
+    await settled()
+    for letter in TEXT_BURST: editor.inputted("insertText", cstring($letter))
+    await settled()
+    discard fired(PAUSE_OPEN)
+    await settled()
+    await loadsStilled()
+    expectThat $current().text == TEXT_BURST and
+        wordsDrawn().len == TEXT_BURST.splitWhitespace.len and current().bars.len > 0 and
+        queryAll("#editor .cell i[data-b]").len >= current().bars.len, "pause after burst of " &
+        "letters draws each word and each bar; got `" & $wordsDrawn().len & "` words and `" &
+        $queryAll("#editor .cell i[data-b]").len & "` pieces of `" & $current().bars.len & "` bars"
+    editor.inputted("insertText", " ")
+    await settled()
+    await loadsStilled()
+    let units_still = unitElements()
+    for letter in "gi'e": editor.inputted("insertText", cstring($letter))
+    await settled()
+    discard fired(PAUSE_OPEN)
+    await settled()
+    expectThat unitElements() == units_still and
+        wordsDrawn().len == TEXT_BURST.splitWhitespace.len, "pause inside one word draws nothing; " &
+        "got `" & $wordsDrawn().len & "` words"
+  ended "Burst of letters draws once writer stops, and pause inside one word draws nothing"
 
   # pa jufra poi pa linji fanmo cu lidne ke'a cu ponse pa pagbu be vo'a to `D1 c` pe `#1055` toi
   #   .i le linji fanmo cu zbasu no kunti linji
