@@ -1019,7 +1019,7 @@ func toAct(key: KeyControl, modifiers: set[Modifier]): Option[ActField] =
   of KeyControl.V: act(Act.Paste, is_controlled)
   of KeyControl.Z: act(if is_shifted: Act.Redo else: Act.Undo, is_controlled)
   of KeyControl.Y: act(Act.Redo, is_controlled and not is_shifted)
-  of KeyControl.Enter: act(Act.Enter, modifiers == {})
+  of KeyControl.Enter: act(Act.Enter, modifiers <= {Modifier.Shift})
   of KeyControl.Escape: act(Act.Escape, modifiers == {})
   of KeyControl.Tab, KeyControl.Space, KeyControl.PageUp, KeyControl.PageDown, KeyControl.Letter,
       KeyControl.Other:
