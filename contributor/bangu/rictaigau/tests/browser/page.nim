@@ -31,6 +31,8 @@ func ariaFirst*(action: Action): string =
 proc composed*(editor: JsObject, kind: cstring) {.importjs:
   "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
   ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
+proc family*(node: JsObject): cstring {.importjs: "getComputedStyle(#).fontFamily".}
+  ## ro cmene be lo lertai be pa dacti
 proc focused*(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc forgotten*() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
@@ -61,10 +63,16 @@ proc nextTask*(): Future[void] {.importjs:
   ## dunda pa nupre be le bavla'i gunka
 proc node*(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
   ## le pamoi dacti poi mapti `selector`
+proc openedAgain*() {.importjs: "(function() { var s = document.createElement('script'); " &
+  "s.text = document.querySelector('.text script').text; document.head.append(s); s.remove(); " &
+  "})()".}
+  ## za'u re'u gunka le samtci poi jarco le selci'a pu lo nu le papri cu bredi
 proc queryAll*(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
 proc scrolledTo*(top: float) {.importjs: "window.scrollTo(0, #)".}
   ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
+proc storedTo*(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
+  ## le samtci cu ralte `value`
 proc unfocused*(node: JsObject) {.importjs: "#.blur()".}
   ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi

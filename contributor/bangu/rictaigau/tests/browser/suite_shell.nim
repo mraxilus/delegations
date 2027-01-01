@@ -300,10 +300,6 @@ proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
   return false
 
 
-proc openedAgain() {.importjs: "(function() { var s = document.createElement('script'); " &
-  "s.text = document.querySelector('.text script').text; document.head.append(s); s.remove(); " &
-  "})()".}
-  ## za'u re'u gunka le samtci poi jarco le selci'a pu lo nu le papri cu bredi
 proc stylesNamed(rule: cstring): JsObject {.importjs: "(function(r) { return Array.from(" &
   "document.querySelectorAll('style')).filter(function(s) { " &
   "return s.textContent.indexOf(r) >= 0; })[0] || null; })(#)".}
