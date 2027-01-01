@@ -259,10 +259,46 @@ over each other.
   one. A corner of a shadow grows with its spread by the formula of the style sheets.
 - **A corner that ends between two pixels leaves a trace of up to 10 of 255 past its edge.** The
   page shows it too, so each such patch is one pixel larger on each side.
-- **A thin line of a clear colour gets darker where it meets itself.** The page lays each part of a
-  line of one pixel or less over the part before it. So the ink of such a line holds the alpha of
-  its colour. Without that, up to 42 of 255 were missing where a line turns back.
-- **A point that is no number is left out**, as a canvas leaves it out.
+- **A thin line of a clear colour gets darker where it meets itself, and so does a thin round
+  border.** The page lays each part of a line of one pixel or less over the part before it. So the
+  ink of both holds the alpha of its colour. Without that, up to 42 of 255 were missing where a line
+  turns back, and up to 18 at a round corner.
+- **A number that is none draws nothing at a place, and counts as zero in a style.** A canvas leaves
+  out such a point, and a style sheet drops such a value. It comes at run time, as where a part has
+  no size yet and a program divides by it.
+
+### What is far larger than the window
+
+**A page draws a box, a shadow and a line of any size, so a pane does too.** A spread of 9,999 px is
+the usual way to dim all around a part. A long list has a ground of its whole height, and the line
+of a graph runs far outside once a person magnifies it. Rejected: to stop the program at a page of a
+store, which held such a shape to some 1,000 pixels.
+
+- **A corner that fills more than a page of a store is inked in blocks of 512 pixels.** Only the
+  blocks that show are inked, and each has a key of its own. So a large box that moves inks no more
+  than what comes into sight. A block that is full or empty takes no room.
+- **A side of more than 16,384 pixels leaves its middle out of the ink**, and the card stretches one
+  pixel there. So both ends stand where numbers of 32 bits still tell a part of a pixel.
+- **A line is cut 4,096 pixels past the window.** Each place outside of that box goes to the nearest
+  one of it. So each side inside stays as it is, and an outline runs around each place as often as
+  before.
+  - Skia puts both ends of a side at a quarter of a pixel, and gives its slope 16 bits. A side that
+    is cut close turns by the first rule, and one that is cut far off by the second. Ink of a line
+    with its end at 500 to 1,000,000 px stood as far from the true area each time.
+  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 38 of
+    255, mostly by less than 7.
+- Cost: a circle of more than 32,000 pixels still stops the program, and so does a shadow so far
+  from its box. No window shows one whole.
+
+`plans.nim` alone took these times on a window of 2,880 by 1,800 pixels (`-d:release`, 2027-01-01).
+Each is a median, of 5 first frames and of 41 others:
+
+| Shape | First frame | Same again | Moved by 7 px |
+| --- | ---: | ---: | ---: |
+| Shadow that spreads by 9,999 px | 36 ms | under 0.1 ms | under 0.1 ms |
+| Circle of 2,200 px with a border | 46 ms | under 0.1 ms | under 0.1 ms |
+| Panel of 900 by 40,000 px with border and shadow | 3 ms | under 0.1 ms | under 0.1 ms |
+| Line of 5,000 points over 250,000 px | 18 ms | 0.3 ms | 16 ms |
 
 ### Where the page and the pane still part
 
@@ -271,15 +307,15 @@ Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01
 
 | Scenes | Pixels | Apart by 1 of 255 | By 2 | By 3 to 6 | By more |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Boxes, borders and shadows | 61.5 M | 688,951 | 15,748 | 216 | 13 |
-| Boxes and borders | 65.9 M | 448,802 | 4,499 | 178 | 26 |
+| Boxes, borders and shadows | 61.5 M | 689,061 | 15,694 | 159 | 3 |
+| Boxes and borders | 65.9 M | 448,782 | 4,520 | 136 | 15 |
 | Text | 82.1 M | 1,074,176 | 218,882 | 1,841 | 0 |
 | Lines and filled outlines | 66.0 M | 263,225 | 19,947 | 117 | 0 |
-| All of them, in cuts and groups | 61.0 M | 686,571 | 184,694 | 2,170 | 35 |
+| All of them, in cuts and groups | 61.0 M | 686,712 | 184,698 | 2,114 | 32 |
 
-- **Of the 74 pixels that part by more, 43 stand at round corners.** A round box has other pixels at
-  some places of the page, which Ink names. The other 31 make up one letter, which stands a quarter
-  of a pixel off (Text).
+- **Of the 50 pixels that part by more, 31 make up one letter**, which stands a quarter of a pixel
+  off (Text). The other 19 stand at round corners of six boxes, 13 of them at one box, by up to 38.
+  A round box has other pixels at some places of the page, which Ink names.
 - **The table leaves out each box, shadow and line that crosses a seam of the page.** A page is
   drawn in tiles of 254 pixels, and an outline that crosses an edge of one is walked anew in each.
   Such an outline comes out otherwise there, by up to 82 of 255 in a few pixels. A window has no
@@ -324,7 +360,7 @@ Of the second one, 0.1 ms is the work of `plans.nim`, and the software in place 
 rest.
 
 *Checked.* `suite_panes.nim` of `tests/window` runs at each scale (Suites of the window). It holds
-24 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
+38 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
 also holds that a frame that shows the same inks nothing and takes no memory, and that a program
 loses no setting. The scripts that drew the pages stand on repository issue 2025.
 
@@ -332,6 +368,11 @@ loses no setting. The scripts that drew the pages stand on repository issue 2025
 `panes`, `views` and `cards`. 16 did not build and 251 failed a test. Later tests catch 49 more, and
 4 stood in lines that are gone. The last 80 show nowhere. They widen a margin, pack tiles in another
 way, round a share by one step, or ask the card for a name that nobody uses.
+
+45 more were planted on the same day in what a review changed, and a reviewer had named 11 of them.
+Tests catch 42. One of the others takes a pixel more of a margin, and one asks later for a blur that
+is refused anyway. The third lets a text stand at a place that is no number. Such a number turns to
+the lowest whole one on x86, and to zero on ARM, where that text would show.
 
 **Unverified:** a real graphics card, whose blending can round in another way.
 
@@ -1006,9 +1047,15 @@ In each other place that was tried, every pixel is equal.
 - **A round box, or a line, that stands elsewhere on the page.** Chromium rounds numbers by their
   size, so it draws one box in two ways at two places. Glazier gives the pixels of one place, so a
   program can keep them. A shadow has its own picture on the page, so its place changes nothing.
-  - Of 300 random round boxes and borders at whole pixels, 17 part. Each does so in 41 pixels at
-    most, by up to 8 of 255. Larger ones part by up to 13. A copy that drew each box at its place on
-    the page had all 300 equal.
+  - 2,006 random round boxes and borders of 12 to 110 pixels stood off each seam, at whole pixels of
+    scale 1 (2027-01-01). 153 of them part by more than 6 of 255, and 7 by more than 13. The worst
+    is a border of 22 px, by 89 in 39 pixels. None of 994 borders of one pixel parts by more than 6.
+  - One box of 70 by 110 px with a border stood at 210 places. The page drew it as here at 196. At
+    the other 14, all in one row, it parts by up to 58 in 14 pixels. So the place is the cause.
+  - A copy that drew each of 300 boxes at its place on the page had all of them equal.
+  - Shapes are inked for the place 16 px from the corner of a tile. At 48 px, 89 of the 2,006 would
+    part. That change waits in the queue, since each digest of `test_shapes.nim` has to be drawn
+    anew for it.
   - Of 300 random lines and outlines, 4 part, by up to 6.
   - Rejected: to draw each shape at its place in the window. It would then change as it moves, and
     the page would be met only where both stand at the same place.
@@ -1111,7 +1158,8 @@ around the shape can reach.
 
 - Rejected: to cut such a shape at the edge of the patch, as Skia does at the edge of its page. The
   program knows better where a line ends that passes behind the eye.
-- Cost: a program that throws points far off its window has to cut its lines first.
+- Cost: a program that throws points far off its window has to cut its lines first. A pane does that
+  for its user (Pane over the scene).
 
 *Checked.* These authorities hold it, each in `test_letters.nim` or `test_shapes.nim`. The last
 three are digests of all pixels, whose shapes come from a generator that the suite and a script

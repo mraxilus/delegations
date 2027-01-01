@@ -267,8 +267,17 @@ proc saveScene(path: string, scene: Scene) =
     through what is below. One can stand inside the other.
   - Lay a line out again where `followScale` changes the scale. The pane refuses one of another
     scale.
-  - A shadow takes a blur of up to 160 pixels of the screen. A corner under a border that lets its
-    background through takes up to 500.
+  - Add things after you took the events of a frame. What you add before a new size of the window
+    stands by the old one in that frame.
+  - A box can be far larger than the window, as the ground of a long list in a `cut`. So can a
+    shadow that dims all around a part, by a spread of 9,999 px. A line can end far outside, as in a
+    graph that a person magnifies.
+  - A circle stays within 32,000 pixels of the screen, and a shadow ends within as many from its
+    box. The pane stops the program past that, and where a blur is below zero or past 160 pixels.
+  - A place or a size that is no number draws nothing, and a style with such a number counts it as
+    zero. A picture stops the program there.
+  - Call `clear` after an error that skipped `draw`. What was added before shows in the next frame
+    else.
   - The pane puts back each setting of OpenGL, and heeds your scissor and your mask of colours.
 - **`window.view(frame)` lets OpenGL draw in one box of the window**, and puts back its canvas and
   its cut after that. `frame.within(x, y)` says where in that box a pointer stands.
@@ -331,7 +340,7 @@ proc saveScene(path: string, scene: Scene) =
 - **A letter over 256 px parts from that of the browser.** A browser draws such a letter without
   contrast, and glazier with it. Up to 1,390 of its pixels part, by up to 66 of 255.
 - **A place past 32,767 px stops the program**, and so does one that is no number. Where a line
-  passes behind the eye, cut it first.
+  passes behind the eye, cut it first. A pane cuts its lines itself.
 - **A box takes a radius as a style sheet does**, and at most half of its shorter side. A box with
   no width or no height draws nothing.
 - **Keep one `Area` for all calls**, and one for each thread that draws. The examples name the
