@@ -476,6 +476,17 @@ suite "Internal: Lists":
     check not shown.controls.isTyping and not shown.list.is_open
 
 
+  test "the system shows letters under way beside the list, also where that moves while it is open":
+    var shown = show(NAMES)
+    shown.controls.focus "list"
+    shown.rest
+    check shown.controls.area == FRAME
+    shown.key KeyControl.F4
+    shown.frame.y += 100
+    shown.rest
+    check shown.list.is_open and shown.controls.area == shown.frame
+
+
   test "Space opens the list, unless it goes on with a word":
     var shown = show(@["a", "New", "New York", "York"])
     shown.controls.focus "list"
@@ -668,7 +679,10 @@ suite "Internal: Lists":
         shown.rest
         check shown.lit == @[2]
         case way
-        of "blur": shown.controls.blur
+        of "blur":
+          shown.controls.blur
+          shown.draw
+          check shown.open.isNone  # Next frame shows it shut.
         of "focus": shown.controls.focus "beside"
         of "other window": shown.controls.setAway true
         else: shown.is_enabled = false
@@ -731,6 +745,7 @@ suite "Internal: Lists":
         shown.controls.focus "none"
       # Draw as window that rests does, i.e. only while controls ask for it.
       shown.draw
+      check shown.open.isNone  # Nor does it show for one frame.
       for _ in 1..FRAMES_MOST:
         if not shown.controls.isMoving: break
         shown.draw
@@ -753,8 +768,8 @@ suite "Internal: Lists":
   test "a list whose names change while it is open takes none of them that nobody lit":
     for is_by_key in [true, false]:
       for (count, key, chosen) in [
-        (3, KeyControl.Enter, 1), (3, KeyControl.Escape, 1), (10, KeyControl.Enter, 7),
-        (10, KeyControl.Escape, 7),
+        (3, KeyControl.Enter, 1), (3, KeyControl.Escape, 1), (7, KeyControl.Enter, 1),
+        (7, KeyControl.Escape, 1), (10, KeyControl.Enter, 7), (10, KeyControl.Escape, 7),
       ]:
         checkpoint $(is_by_key, count, key)
         var shown = show(MANY)
@@ -1005,9 +1020,9 @@ suite "Internal: Lists":
     discard controls.takeButtonDown(ButtonMouse.Right, 215, 60, now)
     rest()
     check not bar.is_held
-    discard controls.takeButtonUp(ButtonMouse.Right, 215, 60, now)
+    discard controls.takeButtonUp(ButtonMouse.Right, 60, 66, now)  # It lifts over entry.
     rest()
-    check presses == 1 and list.is_open
+    check presses == 1 and list.is_open and chosen == 2
     is_enabled = false
     rest()
     check controls.takeTurn(215, 60, 1, now, {})
