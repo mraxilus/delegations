@@ -89,7 +89,9 @@ const  #  Set how picture is placed among marks of other film.
   SHARE_LEAST = 0.3  ## Ask such share of all marks that looked alike to agree.
   AWAY_MOST = 1.5  ## Take no place further off than this from where chip has it, in metres.
   PICTURES_LEAST = 2  ## Ask so many pictures to vote for pair.
-  PICTURES_MOST = 32  ## Place up to twice so many pictures of each film, spread over it.
+  PICTURES_MOST = 8
+    ## Place up to twice so many pictures of each film, spread over it. Time grows with square of
+    ##     films: with 32, night of 12 films took half as long again, and was joined no better.
 
 const  #  Set how picture is placed that chip did not carry from other film.
   RISE_LEAST = 0.05  ## Ask one of two rays to rise or fall by so much: height alone ties them.
