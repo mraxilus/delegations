@@ -146,5 +146,5 @@ operand:
 The other measurands read ×0.93 to ×1.07 of pin. Functions that a change leaves alone read ×0.95 to
 ×1.04 over the evaluations, likely as the place of their code moves. So the container and the
 partner at cga5d show no gain that stands apart from that. Under P10, whose C of the partner is that
-of pin, the partner reads ×0.89 to ×0.96 too. Two projections at cga5d read ×1.05, just past that
+of pin, the partner reads ×0.89 to ×0.95 too. Two projections at cga5d read ×1.05, just past that
 range, and why is not known.

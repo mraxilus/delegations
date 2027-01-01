@@ -115,7 +115,7 @@ times the partner in five rows, at ×0.89 to ×0.95 of pin, on a Xeon of family 
 317 rows run unchanged code, and read ×0.96 to ×1.03.
 
 That gain in the partner is likely the place of its code, and not its work. The evaluation of P10
-leaves the C of the partner as at pin, and reads the same five rows at ×0.89 to ×0.96. Two
+leaves the C of the partner as at pin, and reads the same five rows at ×0.89 to ×0.95. Two
 evaluations of this proposal at library commit `7ef9f4d` read them at ×0.98 to ×1.08 on a Xeon of
 model 207, and at ×0.94 to ×0.97 on one of model 85. So no evaluation shows a gain of the partner
 apart from its place.
