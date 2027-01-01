@@ -4,16 +4,16 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[importutils, options, os, oserrors, random, sequtils, strutils, unittest]
+import std/[importutils, options, os, oserrors, random, sequtils, strformat, strutils, unittest]
 
 import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import alarm, chmod, close, dup2, EACCES, EEXIST, EMFILE, exitnow, fcntl,
-    FD_CLOEXEC, F_DUPFD, F_GETFD, fork, F_UNLCK, F_WRLCK, getrlimit, lstat, mkfifo, Mode, Nlink,
-    O_NONBLOCK, open, O_RDONLY, O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit,
-    SIG_IGN, signal, S_ISREG, umask, usleep, waitpid, WEXITSTATUS, WIFEXITED, write
+  from std/posix import alarm, chmod, close, dup2, EACCES, EEXIST, EMFILE, EPERM, exitnow,
+    fcntl, FD_CLOEXEC, F_DUPFD, F_GETFD, fork, F_UNLCK, F_WRLCK, getrlimit, lchown, lstat, mkfifo,
+    Mode, Nlink, O_NONBLOCK, open, O_RDONLY, O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid,
+    setrlimit, SIG_IGN, signal, S_ISREG, umask, usleep, waitpid, WEXITSTATUS, WIFEXITED, write
 
 
   let  #  Name what standard library leaves out.
@@ -189,6 +189,17 @@ suite "Saves":
         removeDir folder / "gone"
         let save = initSave("file")
         check save.failure.isSome and save.path_second.len == 0
+
+        # Folder above is there still, so save goes to it, and through link that stands there.
+        writeFile(folder / "named", "old")
+        createSymlink("named", folder / "link")
+        check save("../link", "new").isNone
+        check readFile(folder / "named") == "new" and (folder / "link").symlinkExists
+        var private = initSave("../link", is_private = true)
+        private.add "newer"
+        check private.move.finish.isNone
+        check readFile(folder / "named") == "new" and not (folder / "link").symlinkExists
+        check readFile(folder / "link") == "newer"
 
 
   test "a save that was never begun, or that ended, stops the program and names the call":
@@ -619,6 +630,45 @@ suite "Internal: Places":
           check initSave(path, is_private = true).failure.isSome
           check path.readFile == "old" and folder.names == @["file"]
           path.setFilePermissions {fpUserRead, fpUserWrite}
+
+        # Folder that all share lets owner alone take name away, so save there is refused at once.
+        if geteuid() == 0:
+          withoutRoot folder:
+            for (is_own, is_folder_own, is_shared) in [
+              (false, false, true), (true, false, true), (false, true, true), (false, false, false)
+            ]:
+              for place in ["file", "link", "link to nothing"]:
+                removeFile path
+                if place == "file":
+                  path.writeFile "old"
+                  doAssert chmod(cstring(path), 0o666) == 0
+                else: createSymlink(other, path)
+                if place == "link": other.writeFile "theirs"
+                doAssert seteuid(0) == 0
+                if not is_own: doAssert lchown(cstring(path), 0, 0) == 0
+                if not is_folder_own: doAssert chown(cstring(folder), 0, 0) == 0
+                doAssert chmod(cstring(folder), if is_shared: 0o1777 else: 0o777) == 0
+                doAssert seteuid(OWNER_OTHER) == 0
+                var save = initSave(path, is_private = true)
+                checkpoint &"{place}, {is_own}, {is_folder_own}, {is_shared}"
+                if is_own or is_folder_own or not is_shared:
+                  save.add "new"
+                  check save.move.finish.isNone and path.readFile == "new"
+                else: check save.failure == some(OSErrorCode(EPERM)) and save.path_second.len == 0
+                doAssert seteuid(0) == 0
+                for one in [path, other]: removeFile one
+                doAssert chown(cstring(folder), OWNER_OTHER, 0) == 0
+                doAssert seteuid(OWNER_OTHER) == 0
+          # Root takes each name away.
+          path.writeFile "old"
+          for one in [path, folder]: doAssert chown(cstring(one), OWNER_OTHER, 0) == 0
+          doAssert chmod(cstring(folder), 0o1777) == 0
+          var save = initSave(path, is_private = true)
+          save.add "new"
+          check save.move.finish.isNone and path.readFile == "new"
+          doAssert chown(cstring(folder), 0, 0) == 0
+          folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+          path.writeFile "old"
 
         # What takes path meanwhile is asked for once more: pipe stays, and link is replaced.
         for place in ["pipe", "folder", "link"]:
